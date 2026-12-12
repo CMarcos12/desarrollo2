@@ -22,8 +22,8 @@
 ## Auditoría técnica inicial (12-12-2026)
 
 ### Última ejecución verificada
-- GitHub Actions run `48985919057`, ejecución 196, commit `5e3929d8b112e8fcaaebdb471abc7f6de6c0eeb3`: compilación ESM/CommonJS, empaquetado npm, publicación de las distribuciones y todas las pruebas finalizaron correctamente.
-- La suite ejecutó **47 pruebas: 47 pasaron, 0 fallaron**.
+- GitHub Actions run `48988550389`, ejecución 211, commit de pruebas `5dfa6ed53ba43aa35a4fd79af3fabf006828c6f9`: compilación ESM/CommonJS, empaquetado npm, publicación de las distribuciones y todas las pruebas finalizaron correctamente.
+- La suite ejecutó **50 pruebas: 50 pasaron, 0 fallaron**. Se añadieron pruebas de creación de PDF multipágina desde las APIs ESM y CommonJS y de rechazo de PDF/X sin perfil ICC CMYK.
 - Los siete DOCX incluidos se convirtieron y pasaron comprobaciones qpdf y veraPDF como PDF/A-2b (`isCompliant=true`). También pasaron los casos PDF/A-1b, PDF/A-2b, PDF/A-3b y JSON multilingüe PDF/A-2b.
 - Las pruebas de saltos de sección verifican que `oddPage` deja una página en blanco cuando hace falta y que `evenPage` comienza en la página par prevista.
 - La validación se limita a los archivos de prueba de esta ejecución; no representa certificación universal ni validación PDF/X. La nueva regresión de encabezados/pies verifica tablas y variantes first-only a nivel de conversión, no una comparación visual exhaustiva con Word.
@@ -38,7 +38,7 @@
 
 ### Verificación automatizada observada
 - GitHub Actions: compilación TypeScript y declaraciones: correcta.
-- Pruebas: 45 correctas, 0 fallidas.
+- Pruebas: 50 correctas, 0 fallidas.
 - Conversiones de humo TXT, CSV, JSON y todos los DOCX incluidos: correctas.
 - Publicación de las distribuciones ESM y CommonJS en la rama de trabajo: correcta.
 - Entorno comprobado: Node.js 22 en Ubuntu.
