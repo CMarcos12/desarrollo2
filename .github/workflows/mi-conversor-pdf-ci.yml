@@ -32,7 +32,7 @@ jobs:
       - name: Install multilingual fallback fonts for integration fixtures
         run: |
           sudo apt-get update
-          sudo apt-get install -y fonts-noto-core fonts-noto-cjk qpdf poppler-utils
+          sudo apt-get install -y fonts-noto-core fonts-noto-cjk qpdf poppler-utils libreoffice-writer
           fc-cache -f
       - name: Install development dependencies
         run: npm install --no-audit --no-fund
@@ -224,6 +224,30 @@ jobs:
             test -s "/tmp/pdf-smoke/docx/${base}_pdf.pdf"
             qpdf --check "/tmp/pdf-smoke/docx/${base}_pdf.pdf"
           done
+      - name: Test PDF layout comparison utility
+        run: python3 -m unittest discover -s tests -p 'test_*.py' -v
+      - name: Compare DOCX output against LibreOffice reference PDFs
+        run: |
+          set -eu
+          FONT=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+          mkdir -p /tmp/pdf-smoke/docx-reference /tmp/pdf-smoke/layout-reports
+          libreoffice -env:UserInstallation=file:///tmp/lo-profile --headless --convert-to pdf --outdir /tmp/pdf-smoke/docx-reference pruebas/*.docx
+          for docx in pruebas/*.docx; do
+            base="$(basename "$docx" .docx)"
+            generated="/tmp/pdf-smoke/docx/${base}_pdf.pdf"
+            reference="/tmp/pdf-smoke/docx-reference/${base}.pdf"
+            test -s "$generated"
+            test -s "$reference"
+            python3 herramientas/comparar_maquetacion.py "$generated" "$reference" --json > "/tmp/pdf-smoke/layout-reports/${base}.json"
+            python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(f"{sys.argv[2]}: pages {d[\"pages_a\"]}/{d[\"pages_b\"]}, line F1 {d[\"f1\"]:.1%}, matched {d[\"matched_lines\"]}")' "/tmp/pdf-smoke/layout-reports/${base}.json" "$base"
+          done
+      - name: Upload DOCX layout comparison reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: docx-layout-comparison-reports
+          path: /tmp/pdf-smoke/layout-reports/*.json
+          if-no-files-found: ignore
       - name: Publish rebuilt ESM and CommonJS distribution files
         if: github.event_name == 'push' && github.ref == 'refs/heads/work/extract-pdf-library'
         run: |
