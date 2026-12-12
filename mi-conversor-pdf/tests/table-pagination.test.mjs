@@ -12,7 +12,7 @@ test("divide una fila de tabla muy alta entre páginas y repite la cabecera", ()
   });
 
   doc.table({
-    headers: ["ENCABEZADO"],
+    headers: ["CABECERAUNICA"],
     rows: [["contenido de celda ".repeat(240)]],
     columnWidths: [1],
     fontSize: 10,
@@ -21,9 +21,11 @@ test("divide una fila de tabla muy alta entre páginas y repite la cabecera", ()
   });
 
   assert.ok(doc.pages.length >= 4, `se esperaban varias páginas, se obtuvieron ${doc.pages.length}`);
+  const headerOp = doc.pages[0].ops.find((op) => op.includes("TJ"));
+  assert.ok(headerOp, "la cabecera debe generar texto");
   assert.ok(
-    doc.pages.every((page) => page.ops.some((op) => op.includes("TJ"))),
-    "cada página debe contener texto de la fila o la cabecera repetida",
+    doc.pages.slice(1).every((page) => page.ops.includes(headerOp)),
+    "la misma cabecera debe repetirse en cada página de continuación",
   );
   const pdf = doc.toBuffer();
   assert.equal(pdf.toString("latin1").split("/Type /Page /Parent").length - 1, doc.pages.length);
