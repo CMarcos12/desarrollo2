@@ -182,13 +182,14 @@ export function decodePng(buf: Buffer): DecodedImage {
   }
 
   const maxv = (1 << depth) - 1;
-  const sample = (row: number, idx: number): number => {
+  const sampleRaw = (row: number, idx: number): number => {
     const base = row * stride;
     if (depth === 8) return img[base + idx];
-    if (depth === 16) return img[base + idx * 2];
+    if (depth === 16) return img.readUInt16BE(base + idx * 2);
     const bit = idx * depth;
     return (img[base + (bit >> 3)] >> (8 - depth - (bit & 7))) & maxv;
   };
+  const sample = (row: number, idx: number): number => depth === 16 ? sampleRaw(row, idx) >> 8 : sampleRaw(row, idx);
   const scale = (v: number): number => (depth === 8 || depth === 16 ? v : Math.round((v * 255) / maxv));
 
   let channels: 1 | 3 = 1;
@@ -206,20 +207,20 @@ export function decodePng(buf: Buffer): DecodedImage {
     }
   } else if (ctype === 0 || ctype === 4) {
     data = new Uint8Array(pixels);
-    if (ctype === 4) alpha = new Uint8Array(pixels);
+    if (ctype === 4 || (ctype === 0 && trns)) alpha = new Uint8Array(pixels);
     for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
       const o = y * width + x;
       data[o] = scale(sample(y, x * chPerPx));
-      if (alpha) alpha[o] = scale(sample(y, x * chPerPx + 1));
+      if (ctype === 4 && alpha) alpha[o] = scale(sample(y, x * chPerPx + 1));\n      else if (ctype === 0 && alpha && trns) alpha[o] = sampleRaw(y, x) === trns.readUInt16BE(0) ? 0 : 255;
     }
   } else {
     channels = 3;
     data = new Uint8Array(pixels * 3);
-    if (ctype === 6) alpha = new Uint8Array(pixels);
+    if (ctype === 6 || (ctype === 2 && trns)) alpha = new Uint8Array(pixels);
     for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
       const o = y * width + x;
       for (let k = 0; k < 3; k++) data[o * 3 + k] = scale(sample(y, x * chPerPx + k));
-      if (alpha) alpha[o] = scale(sample(y, x * chPerPx + 3));
+      if (ctype === 6 && alpha) alpha[o] = scale(sample(y, x * chPerPx + 3));\n      else if (ctype === 2 && alpha && trns) {\n        const transparent = [trns.readUInt16BE(0), trns.readUInt16BE(2), trns.readUInt16BE(4)];\n        const match = transparent.every((v, k) => sampleRaw(y, x * chPerPx + k) === v);\n        alpha[o] = match ? 0 : 255;\n      }
     }
   }
   return { width, height, channels, data, alpha, icc, dpi };
