@@ -201,7 +201,6 @@ export function decodeJpeg(buf: Buffer): DecodedJpeg {
       if (!Number.isSafeInteger(totalBlocks) || totalBlocks > 2_000_000)
         throw new Error("JPEG: demasiados bloques para decodificar de forma segura");
       for (const c of comps) {
-        if (!qt[c.tq]) throw new Error("JPEG: falta una tabla de cuantización");
         c.pw = c.bw * 8; c.ph = c.bh * 8;
         c.coef = new Int16Array(c.bw * c.bh * 64);
       }
@@ -227,14 +226,19 @@ export function decodeJpeg(buf: Buffer): DecodedJpeg {
       const ns = buf[s++];
       if (!ns || ns > comps.length || end - s < ns * 2 + 3) throw new Error("JPEG: cabecera SOS truncada");
       const sc: { c: Comp; dc: Huff; ac: Huff }[] = [];
+      const selected: { c: Comp; dc: Huff | undefined; ac: Huff | undefined; selector: number }[] = [];
       for (let i = 0; i < ns; i++) {
         const cs = buf[s], tt = buf[s + 1]; s += 2;
-        const c = comps.find((x) => x.id === cs), dc = dcT[tt >> 4], ac = acT[tt & 15];
-        if (!c || !dc || !ac || (tt >> 4) > 3 || (tt & 15) > 3)
-          throw new Error("JPEG: componente o tabla Huffman desconocida en SOS");
-        sc.push({ c, dc, ac });
+        const c = comps.find((x) => x.id === cs);
+        if (!c || (tt >> 4) > 3 || (tt & 15) > 3 || !qt[c.tq])
+          throw new Error("JPEG: componente, cuantización o selector de tabla no válido en SOS");
+        selected.push({ c, dc: dcT[tt >> 4], ac: acT[tt & 15], selector: tt });
       }
       const ss = buf[s], se = buf[s + 1], ah = buf[s + 2] >> 4, al = buf[s + 2] & 15;
+      for (const item of selected) {
+        if (!item.dc || !item.ac) throw new Error("JPEG: falta una tabla Huffman requerida");
+        sc.push({ c: item.c, dc: item.dc, ac: item.ac });
+      }
       p = decodeScan(end, sc, info.progressive, ss, se, ah, al);
       continue;
     }
