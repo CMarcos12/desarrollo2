@@ -107,7 +107,8 @@ test("DOCX carga variantes de encabezado y pie de primera página y páginas par
 
 test("DOCX respeta los saltos de sección que comienzan en página impar o par", () => {
   const makeDocument = (type) => makeZip({
-    "word/document.xml": `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:pPr><w:sectPr><w:type w:val="${type}"/></w:sectPr></w:pPr><w:r><w:t>Sección anterior</w:t></w:r></w:p><w:p><w:r><w:t>Sección nueva</w:t></w:r></w:p><w:sectPr/></w:body></w:document>`,
+    // Los párrafos vacíos aíslan la prueba de paginación: no requieren fuentes instaladas.
+    "word/document.xml": `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:pPr><w:sectPr><w:type w:val="${type}"/></w:sectPr></w:pPr></w:p><w:p/><w:sectPr/></w:body></w:document>`,
   });
   const odd = convertDocx(makeDocument("oddPage")).doc;
   const even = convertDocx(makeDocument("evenPage")).doc;
