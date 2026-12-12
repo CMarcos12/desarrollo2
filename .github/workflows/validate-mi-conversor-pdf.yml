@@ -1,0 +1,30 @@
+name: Validate MiConversorPDF
+
+on:
+  push:
+    branches:
+      - work/expand-source-zip
+    paths:
+      - "mi-conversor-pdf/mi-conversor-pdf/**"
+      - ".github/workflows/validate-mi-conversor-pdf.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mi-conversor-pdf/mi-conversor-pdf
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: work/expand-source-zip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install development dependencies
+        run: npm install --no-audit --no-fund
+      - name: Compile TypeScript
+        run: npm run build
