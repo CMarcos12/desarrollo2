@@ -236,8 +236,12 @@ export function decodeJpeg(buf: Buffer): DecodedJpeg {
       }
       const ss = buf[s], se = buf[s + 1], ah = buf[s + 2] >> 4, al = buf[s + 2] & 15;
       for (const item of selected) {
-        if (!item.dc || !item.ac) throw new Error("JPEG: falta una tabla Huffman requerida");
-        sc.push({ c: item.c, dc: item.dc, ac: item.ac });
+        const needDc = !info.progressive || ss === 0;
+        const needAc = !info.progressive || ss > 0;
+        if ((needDc && !item.dc) || (needAc && !item.ac))
+          throw new Error("JPEG: falta una tabla Huffman requerida");
+        const fallback = item.dc ?? item.ac!;
+        sc.push({ c: item.c, dc: item.dc ?? fallback, ac: item.ac ?? fallback });
       }
       p = decodeScan(end, sc, info.progressive, ss, se, ah, al);
       continue;
