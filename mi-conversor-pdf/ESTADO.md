@@ -10,11 +10,11 @@
 1. La cobertura multilingüe requiere fuentes instaladas o suministradas. Con Noto Sans Devanagari y Noto Sans CJK disponibles, `pruebas/idiomas.json` pasó la conversión y la validación PDF/A-2b. Si falta un glifo, ahora la conversión informa su código Unicode en vez de producir `.notdef`.
 2. Corregido el caso de glifos inexistentes: la selección busca fuentes de respaldo por escritura; si ninguna contiene el carácter, la conversión falla con un mensaje explícito. La puntuación danda se asigna a la escritura devanagari para encontrar el respaldo correcto.
 3. No se incluye un perfil ICC CMYK de imprenta. Para gestión de color CMYK/PDF/X hay que proporcionar uno con `iccCmyk`; PDF/X ahora lo exige.
-4. Las filas de tabla que superan el espacio imprimible se dividen entre páginas y repiten la cabecera; las columnas no se equilibran en secciones continuas. Se corrigió además la herencia de orientación: una sección que solo modifica márgenes conserva la orientación anterior.
-4. Las filas de tabla que superan el espacio imprimible se dividen entre páginas y repiten la cabecera; las columnas no se equilibran en secciones continuas. Se corrigió además la herencia de orientación y se validan el número de columnas, la separación y el ancho útil antes de cambiar el diseño.
-4. Las filas de tabla que superan el espacio imprimible se dividen entre páginas y repiten la cabecera; las columnas no se equilibran en secciones continuas.
-5. PDF/A: once documentos de prueba pasaron veraPDF: texto en PDF/A-1b/2b/3b, los siete DOCX incluidos convertidos a PDF/A-2b y JSON multilingüe a PDF/A-2b. Esto no certifica todas las entradas posibles. PDF/X todavía no ha sido validado con Acrobat Preflight o callas pdfToolbox.
-6. Probado solo con documentos generados mediante python-docx y XML manual; faltan documentos reales de Microsoft Word.
+4. Las filas de tabla que superan el espacio imprimible se dividen entre páginas y repiten la cabecera.
+5. Las columnas no se equilibran en secciones continuas. Se corrigió la herencia de orientación y se validan el número de columnas, la separación y el ancho útil antes de cambiar el diseño.
+6. Los encabezados y pies de página se resuelven por sección; si una sección omite la referencia, hereda la de la sección anterior.
+7. PDF/A: once documentos de prueba pasaron veraPDF: texto en PDF/A-1b/2b/3b, los siete DOCX incluidos convertidos a PDF/A-2b y JSON multilingüe a PDF/A-2b. Esto no certifica todas las entradas posibles. PDF/X todavía no ha sido validado con Acrobat Preflight o callas pdfToolbox.
+8. Probado solo con documentos generados mediante python-docx y XML manual; faltan documentos reales de Microsoft Word.
 
 ## Auditoría técnica inicial (12-12-2026)
 
@@ -57,7 +57,7 @@
 ### Pendiente de validar
 - Once documentos representativos de PDF/A pasaron veraPDF: texto en PDF/A-1b/2b/3b, los siete DOCX incluidos y JSON multilingüe en PDF/A-2b. Falta ampliar la matriz de entradas, perfiles, imágenes y casos límite antes de afirmar compatibilidad general.
 - PDF/X todavía necesita validación externa con Acrobat Preflight o callas pdfToolbox.
-- No se ha completado una auditoría visual sistemática contra Microsoft Word.
+- No se ha completado una auditoría visual sistemática contra Microsoft Word; el nuevo test de secciones comprueba selección y herencia de encabezados/pies, no su fidelidad visual completa.
 - Las columnas no se equilibran en secciones continuas.
 - Faltan pruebas con más documentos reales de Microsoft Word y comparaciones de maquetación.
 - El lector ZIP verifica el CRC32 de cada entrada después de descomprimirla y rechaza contenido alterado.
