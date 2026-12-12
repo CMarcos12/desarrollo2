@@ -459,11 +459,11 @@ export class PdfDocument {
     const hit = this.pickCache.get(ck);
     if (hit) return hit;
     const cat = this.options.fontCatalog;
-    let found: ResolvedFont | null = null, fallback: ResolvedFont | null = null;
+    let found: ResolvedFont | null = null;
     // 1) la familia que pide el texto (con sustitutas de medidas equivalentes)
     if (cat && family) {
       const f = cat.font(family, key);
-      if (f) { const r = { ttf: f.ttf, fauxBold: f.fauxBold, fauxItalic: f.fauxItalic }; fallback = r; if (f.ttf.hasGlyph(cp)) found = r; }
+      if (f && f.ttf.hasGlyph(cp)) found = { ttf: f.ttf, fauxBold: f.fauxBold, fauxItalic: f.fauxItalic };
     }
     // 2) fuentes indicadas por el usuario (la del idioma primero)
     const base = lang?.split("-")[0];
@@ -472,7 +472,6 @@ export class PdfDocument {
         if (pass === 0 && !(fam.lang && base && fam.lang.split("-")[0] === base)) continue;
         const r = this.resolveIn(fam.fonts, key);
         if (!r) continue;
-        if (pass === 1) fallback ??= r;
         if (r.ttf.hasGlyph(cp)) { found = r; break; }
       }
       if (found) break;
@@ -482,8 +481,11 @@ export class PdfDocument {
       const sc = scriptOf(String.fromCodePoint(cp));
       for (const f of cat.fallbackFor(sc === "common" ? "latin" : sc, lang, key)) if (f.ttf.hasGlyph(cp)) { found = { ttf: f.ttf, fauxBold: f.fauxBold, fauxItalic: f.fauxItalic }; break; }
     }
-    const res = found ?? fallback;
-    if (!res) throw new Error("No hay fuente disponible: indica options.fonts.regular, options.fontCatalog o instala fuentes en el sistema");
+    const res = found;
+    if (!res) {
+      const code = "U+" + cp.toString(16).toUpperCase().padStart(4, "0");
+      throw new Error(`No hay una fuente instalada o configurada que contenga el carácter ${code} (${String.fromCodePoint(cp)}). Añade una fuente de respaldo con options.fallbackFonts o instala una fuente compatible con esa escritura.`);
+    }
     this.pickCache.set(ck, res);
     return res;
   }
