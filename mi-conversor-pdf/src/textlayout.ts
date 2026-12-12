@@ -189,7 +189,7 @@ export function prepareLayout(spans: Span[], fp: FontProvider, o: LayoutOptions)
       if (missing) {
         const ch = cs[missing.cluster] ?? cs[0];
         const code = "U+" + ch.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0");
-        throw new Error(`La fuente ${curRf.ttf.familyName} produjo un glifo .notdef para ${code} (${ch}); elige una fuente que cubra ese carácter.`);
+        throw new Error(`La fuente ${curRf.ttf.postScriptName} produjo un glifo .notdef para ${code} (${ch}); elige una fuente que cubra ese carácter.`);
       }
       // los clústeres se expresan respecto al texto del párrafo
       for (const g of glyphs) g.cluster += a;
