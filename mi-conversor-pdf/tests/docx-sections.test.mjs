@@ -1,0 +1,79 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readDocx } from "../dist/docx.js";
+
+function crc32(data) {
+  let c = 0xffffffff;
+  for (const byte of data) {
+    c ^= byte;
+    for (let i = 0; i < 8; i++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+  }
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function makeZip(entries) {
+  const locals = [], centrals = [];
+  let offset = 0;
+  for (const [name, value] of Object.entries(entries)) {
+    const filename = Buffer.from(name, "utf8"), raw = Buffer.from(value, "utf8");
+    const crc = crc32(raw);
+    const local = Buffer.alloc(30 + filename.length);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(20, 4);
+    local.writeUInt16LE(0x0800, 6);
+    local.writeUInt32LE(crc, 14);
+    local.writeUInt32LE(raw.length, 18);
+    local.writeUInt32LE(raw.length, 22);
+    local.writeUInt16LE(filename.length, 26);
+    filename.copy(local, 30);
+    locals.push(local, raw);
+
+    const central = Buffer.alloc(46 + filename.length);
+    central.writeUInt32LE(0x02014b50, 0);
+    central.writeUInt16LE(20, 4);
+    central.writeUInt16LE(20, 6);
+    central.writeUInt16LE(0x0800, 8);
+    central.writeUInt32LE(crc, 16);
+    central.writeUInt32LE(raw.length, 20);
+    central.writeUInt32LE(raw.length, 24);
+    central.writeUInt16LE(filename.length, 28);
+    filename.copy(central, 46);
+    central.writeUInt32LE(offset, 42);
+    centrals.push(central);
+    offset += local.length + raw.length;
+  }
+  const central = Buffer.concat(centrals);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(Object.keys(entries).length, 8);
+  end.writeUInt16LE(Object.keys(entries).length, 10);
+  end.writeUInt32LE(central.length, 12);
+  end.writeUInt32LE(offset, 16);
+  return Buffer.concat([...locals, central, end]);
+}
+
+const para = (text) => `<w:p><w:r><w:t>${text}</w:t></w:r></w:p>`;
+const header = (text, tag) => `<w:${tag} xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">${para(text)}</w:${tag}>`;
+
+test("DOCX carga encabezados y pies por sección y hereda referencias omitidas", () => {
+  const sect = (headerId, footerId) => `<w:sectPr>${headerId ? `<w:headerReference w:type="default" r:id="${headerId}"/>` : ""}${footerId ? `<w:footerReference w:type="default" r:id="${footerId}"/>` : ""}</w:sectPr>`;
+  const document = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>${para("uno").replace("</w:p>", `<w:pPr>${sect("h1", "f1")}</w:pPr></w:p>`)}${para("dos").replace("</w:p>", `<w:pPr>${sect("h2", "f2")}</w:pPr></w:p>`)}${para("tres")}${sect(undefined, undefined)}</w:body></w:document>`;
+  const rels = `<Relationships><Relationship Id="h1" Target="header1.xml"/><Relationship Id="h2" Target="header2.xml"/><Relationship Id="f1" Target="footer1.xml"/><Relationship Id="f2" Target="footer2.xml"/></Relationships>`;
+  const data = makeZip({
+    "word/document.xml": document,
+    "word/_rels/document.xml.rels": rels,
+    "word/header1.xml": header("Encabezado uno", "hdr"),
+    "word/header2.xml": header("Encabezado dos", "hdr"),
+    "word/footer1.xml": header("Pie uno", "ftr"),
+    "word/footer2.xml": header("Pie dos", "ftr"),
+  });
+  const model = readDocx(data);
+  assert.equal(model.sections.length, 3);
+  const textOf = (blocks) => blocks.flatMap((b) => b.t === "p" ? b.spans.map((s) => s.text) : []).join("");
+  assert.equal(textOf(model.sections[0].headerBlocks), "Encabezado uno");
+  assert.equal(textOf(model.sections[1].headerBlocks), "Encabezado dos");
+  assert.equal(textOf(model.sections[2].headerBlocks), "Encabezado dos");
+  assert.equal(textOf(model.sections[0].footerBlocks), "Pie uno");
+  assert.equal(textOf(model.sections[1].footerBlocks), "Pie dos");
+  assert.equal(textOf(model.sections[2].footerBlocks), "Pie dos");
+});
