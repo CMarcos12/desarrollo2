@@ -1,6 +1,7 @@
 name: MiConversorPDF build and smoke tests
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - work/extract-pdf-library
