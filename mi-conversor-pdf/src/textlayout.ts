@@ -185,6 +185,12 @@ export function prepareLayout(spans: Span[], fp: FontProvider, o: LayoutOptions)
       if (rtl) cs = cs.map((c) => { const m = mirrorChar(c); return m !== c && curRf.ttf.hasGlyph(m.codePointAt(0)!) ? m : c; });
       const script = scripts[a];
       const glyphs = shapeRun(curRf.ttf, cs, { script, rtl, lang: st.lang ? LANG_TAG[st.lang.split("-")[0]] : undefined });
+      const missing = glyphs.find((g) => g.gid === 0 && !g.ignorable && !g.hide);
+      if (missing) {
+        const ch = cs[missing.cluster] ?? cs[0];
+        const code = "U+" + ch.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0");
+        throw new Error(`La fuente ${curRf.ttf.familyName} produjo un glifo .notdef para ${code} (${ch}); elige una fuente que cubra ese carácter.`);
+      }
       // los clústeres se expresan respecto al texto del párrafo
       for (const g of glyphs) g.cluster += a;
       let w = 0;
