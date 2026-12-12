@@ -5,6 +5,8 @@
 - Texto, imágenes, cuadros de texto, gráficos, tablas, encabezados, pies, fuentes por fragmento, sustitución de fuentes, anclajes y columnas.
 - Compilación TypeScript y generación de módulos ESM/CommonJS verificadas en Node.js 22.
 - Conversión de fixtures TXT, CSV, JSON y DOCX comprobada en integración continua.
+- Auditoría automatizada de maquetación DOCX: siete fixtures se comparan con PDF exportados por LibreOffice mediante métricas de páginas, líneas, palabras y posición; los PDF y reportes se conservan como artefactos.
+- Los objetos DOCX con ajuste «arriba y abajo» anclados a párrafo pasan a la siguiente columna/página si no caben antes del margen inferior, junto con su párrafo de anclaje.
 - Saltos de sección DOCX `oddPage` y `evenPage`: se inserta una página en blanco cuando es necesaria para respetar la paridad solicitada.
 - Encabezados y pies DOCX: se cargan y dibujan tablas, gráficos y formas; las variantes `first`/`even` activan el callback incluso si no existe una variante `default`. Los campos PAGE/NUMPAGES se sustituyen también dentro de bloques anidados.
 
@@ -17,16 +19,16 @@
 6. Los encabezados y pies de página se resuelven por sección; si una sección omite la referencia, hereda la de la sección anterior. Se añadieron variantes `first` y `even`, activación por `w:titlePg` y `w:evenAndOddHeaders`, y herencia independiente de las referencias. Las pruebas verifican carga y selección de metadatos; la fidelidad visual aún requiere comparación con Word.
 7. Las relaciones internas DOCX resuelven rutas relativas `..` y nombres URI codificados; se rechazan rutas que intenten salir de la raíz del paquete.
 8. PDF/A: los once casos de la matriz actual pasaron veraPDF: texto en PDF/A-1b/2b/3b, los siete DOCX incluidos convertidos a PDF/A-2b y JSON multilingüe a PDF/A-2b. Esto no certifica todas las entradas posibles. PDF/X todavía no ha sido validado con Acrobat Preflight o callas pdfToolbox.
-9. Probado con documentos generados mediante python-docx y XML manual; faltan documentos reales de Microsoft Word y comparación visual sistemática.
+9. La comparación automática con LibreOffice ya cubre los siete DOCX incluidos. Sigue pendiente la comparación visual sistemática contra Microsoft Word y más documentos reales aportados por usuarios.
 
 ## Auditoría técnica inicial (12-12-2026)
 
 ### Última ejecución verificada
-- GitHub Actions run `48989142717`, commit de pruebas `edf1015f07cb3d996c5643cb943ea34fd420bd20`: compilación ESM/CommonJS, empaquetado npm, publicación de las distribuciones y todas las pruebas finalizaron correctamente.
-- La suite ejecutó **52 pruebas: 52 pasaron, 0 fallaron**. Se añadieron pruebas de creación de PDF multipágina desde las APIs ESM y CommonJS, rechazo de PDF/X sin ICC CMYK, secciones DOCX multicolumna, saltos de columna y dibujo de encabezados/pies first/even durante la exportación.
+- GitHub Actions run `48991338902`, commit de pruebas `ea1b89c4e9f0c8e3bc4d511567defd5c7be23ba1` (distribuciones publicadas en `5aa0b1708b5e8f480ba1cac5e7e6405eee9e7ee9`): compilación ESM/CommonJS, empaquetado npm, publicación de las distribuciones y todas las pruebas finalizaron correctamente.
+- La suite ejecutó **53 pruebas Node.js: 53 pasaron, 0 fallaron**, y **7 pruebas Python** de la herramienta de comparación. Se añadieron pruebas de creación de PDF multipágina desde las APIs ESM y CommonJS, rechazo de PDF/X sin ICC CMYK, secciones DOCX multicolumna, saltos de columna y dibujo de encabezados/pies first/even durante la exportación.
 - Los siete DOCX incluidos se convirtieron y pasaron comprobaciones qpdf y veraPDF como PDF/A-2b (`isCompliant=true`). También pasaron los casos PDF/A-1b, PDF/A-2b, PDF/A-3b y JSON multilingüe PDF/A-2b.
 - Las pruebas de saltos de sección verifican que `oddPage` deja una página en blanco cuando hace falta y que `evenPage` comienza en la página par prevista.
-- La validación se limita a los archivos de prueba de esta ejecución; no representa certificación universal ni validación PDF/X. Las nuevas regresiones verifican tablas de encabezado/pie, dibujo de las variantes first/even durante la exportación y configuración multicolumna con salto de columna; no constituyen una comparación visual exhaustiva con Word.
+- La validación se limita a los archivos de prueba de esta ejecución; no representa certificación universal ni validación PDF/X. Las regresiones verifican tablas de encabezado/pie, dibujo de variantes first/even, configuración multicolumna, y el salto a la siguiente página de objetos top/bottom anclados que invadirían el margen inferior. La comparación automatizada contra LibreOffice detectó y permitió corregir el último caso; no equivale a una comparación visual exhaustiva con Word.
 
 ### Cambios realizados en la rama de auditoría
 - Se añadió un flujo de CI para compilar TypeScript y ejecutar conversiones de humo con entradas TXT, CSV, JSON y DOCX.
@@ -38,7 +40,7 @@
 
 ### Verificación automatizada observada
 - GitHub Actions: compilación TypeScript y declaraciones: correcta.
-- Pruebas: 52 correctas, 0 fallidas.
+- Pruebas: 53 correctas, 0 fallidas; 7 pruebas Python de comparación correctas.
 - Conversiones de humo TXT, CSV, JSON y todos los DOCX incluidos: correctas.
 - Publicación de las distribuciones ESM y CommonJS en la rama de trabajo: correcta.
 - Entorno comprobado: Node.js 22 en Ubuntu.
@@ -67,9 +69,9 @@
 ### Pendiente de validar
 - Ampliar la matriz PDF/A con más documentos, perfiles, imágenes y casos límite antes de afirmar compatibilidad general.
 - PDF/X todavía necesita validación externa con Acrobat Preflight o callas pdfToolbox.
-- No se ha completado una auditoría visual sistemática contra Microsoft Word; las pruebas de encabezados/pies y saltos de sección comprueban estructura, selección y paginación básica, no fidelidad visual completa.
+- La auditoría de maquetación actual usa LibreOffice como referencia y compara texto/posición; no mide píxeles ni sustituye Microsoft Word. Se conservan artefactos para revisión visual.
 - Las columnas no se equilibran en secciones continuas.
-- Faltan documentos reales de Microsoft Word y comparaciones de maquetación.
+- Faltan más documentos reales de Microsoft Word y una comparación visual automatizada por píxeles.
 - El lector ZIP verifica el CRC32 de cada entrada después de descomprimirla y compara CRC32 y tamaños de la cabecera local con el directorio central cuando no se usa descriptor de datos.
 
 ### Paginación de tablas
