@@ -154,7 +154,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: verapdf-diagnostic-reports
-          path: /tmp/pdf-smoke/pdfa*/report.xml
+          path: |
+            /tmp/pdf-smoke/pdfa*/report.xml
+            /tmp/pdf-smoke/pdfa-docx-all/*.xml
+            /tmp/pdf-smoke/pdfa-docx-all/*.log
           if-no-files-found: ignore
       - name: Convert every bundled DOCX fixture
         run: |
