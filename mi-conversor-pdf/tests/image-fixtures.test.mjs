@@ -43,5 +43,10 @@ test("analiza el perfil ICC RGB y el ICC opcional del JPEG CMYK", () => {
     assert.equal(cmykProfile.space, "CMYK");
     const xyz = cmykProfile.toXyz([0, 0, 0, 0], "relative");
     assert.ok(xyz.every(Number.isFinite));
+    if (cmykProfile.hasLut("B2A")) {
+      const device = cmykProfile.fromXyz([0.9642, 1, 0.8249], "relative");
+      assert.equal(device.length, 4);
+      assert.ok(device.every(Number.isFinite));
+    }
   }
 });
