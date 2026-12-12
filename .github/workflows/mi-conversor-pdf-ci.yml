@@ -239,7 +239,7 @@ jobs:
             test -s "$generated"
             test -s "$reference"
             python3 herramientas/comparar_maquetacion.py "$generated" "$reference" --json > "/tmp/pdf-smoke/layout-reports/${base}.json"
-            python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(f"{sys.argv[2]}: pages {d[\"pages_a\"]}/{d[\"pages_b\"]}, line F1 {d[\"f1\"]:.1%}, matched {d[\"matched_lines\"]}")' "/tmp/pdf-smoke/layout-reports/${base}.json" "$base"
+            python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print("{}: pages {}/{}, line F1 {:.1%}, matched {}".format(sys.argv[2], d["pages_a"], d["pages_b"], d["f1"], d["matched_lines"]))' "/tmp/pdf-smoke/layout-reports/${base}.json" "$base"
           done
       - name: Upload DOCX layout comparison reports
         if: always()
