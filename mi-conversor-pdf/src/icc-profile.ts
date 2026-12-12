@@ -257,27 +257,57 @@ export class IccProfile {
   private tags = new Map<string, { o: number; size: number }>();
   private matrix: number[] | null = null; // columnas rXYZ,gXYZ,bXYZ
   private trc: Fn[] | null = null;
+  private whitePoint: [number, number, number] = [...D50];
   private cache = new Map<string, Lut | null>();
 
   constructor(readonly buf: Buffer) {
-    if (buf.length < 132 || buf.toString("latin1", 36, 40) !== "acsp") throw new Error("Perfil ICC no válido");
+    if (!Buffer.isBuffer(buf) || buf.length < 132 || buf.toString("latin1", 36, 40) !== "acsp")
+      throw new Error("Perfil ICC no válido");
+    const declaredSize = buf.readUInt32BE(0);
+    if (declaredSize < 132 || declaredSize > buf.length)
+      throw new Error("Perfil ICC dañado: tamaño declarado fuera de los límites");
     this.version = buf[8];
     this.space = buf.toString("latin1", 16, 20);
     this.pcs = buf.toString("latin1", 20, 24);
     this.channels = ({ "GRAY": 1, "RGB ": 3, "CMYK": 4, "Lab ": 3 } as Record<string, number>)[this.space] ?? 0;
     if (!this.channels) throw new Error(`Espacio de color ICC no soportado: ${this.space}`);
+    if (this.pcs !== "XYZ " && this.pcs !== "Lab ")
+      throw new Error(`Espacio PCS ICC no soportado: ${this.pcs}`);
+
     const n = buf.readUInt32BE(128);
+    if (n > Math.floor((declaredSize - 132) / 12))
+      throw new Error("Perfil ICC dañado: tabla de etiquetas truncada");
+    const tableEnd = 132 + n * 12;
     for (let i = 0; i < n; i++) {
       const p = 132 + i * 12;
-      this.tags.set(buf.toString("latin1", p, p + 4), { o: buf.readUInt32BE(p + 4), size: buf.readUInt32BE(p + 8) });
+      const sig = buf.toString("latin1", p, p + 4);
+      const o = buf.readUInt32BE(p + 4), size = buf.readUInt32BE(p + 8);
+      if (this.tags.has(sig)) throw new Error(`Perfil ICC ambiguo: etiqueta duplicada '${sig}'`);
+      if (size < 8 || o < tableEnd || o > declaredSize || size > declaredSize - o)
+        throw new Error(`Perfil ICC dañado: etiqueta '${sig}' fuera de los límites`);
+      this.tags.set(sig, { o, size });
     }
-    if (this.space === "RGB " && this.tags.has("rXYZ")) {
-      const col = (t: string): number[] => { const o = this.tags.get(t)!.o + 8; return [s15(buf, o), s15(buf, o + 4), s15(buf, o + 8)]; };
-      const r = col("rXYZ"), g = col("gXYZ"), b = col("bXYZ");
+
+    const readXyzTag = (name: string): [number, number, number] => {
+      const t = this.tags.get(name);
+      if (!t || t.size < 20 || buf.toString("latin1", t.o, t.o + 4) !== "XYZ ")
+        throw new Error(`Perfil ICC incompleto: etiqueta ${name} inválida`);
+      return [s15(buf, t.o + 8), s15(buf, t.o + 12), s15(buf, t.o + 16)];
+    };
+    if (this.space === "RGB " && ["rXYZ", "gXYZ", "bXYZ", "rTRC", "gTRC", "bTRC"].every((t) => this.tags.has(t))) {
+      const r = readXyzTag("rXYZ"), g = readXyzTag("gXYZ"), b = readXyzTag("bXYZ");
       this.matrix = [r[0], g[0], b[0], r[1], g[1], b[1], r[2], g[2], b[2]];
-      this.trc = ["rTRC", "gTRC", "bTRC"].map((t) => readCurve(buf, this.tags.get(t)!.o).fn);
+      this.trc = ["rTRC", "gTRC", "bTRC"].map((name) => {
+        const t = this.tags.get(name)!;
+        return readCurve(buf, t.o, t.o + t.size).fn;
+      });
+      const m = this.matrix;
+      const det = m[0] * (m[4] * m[8] - m[5] * m[7]) - m[1] * (m[3] * m[8] - m[5] * m[6]) + m[2] * (m[3] * m[7] - m[4] * m[6]);
+      if (!Number.isFinite(det) || Math.abs(det) < 1e-12) throw new Error("Perfil ICC inválido: matriz RGB singular");
     } else if (this.space === "GRAY" && this.tags.has("kTRC")) {
-      this.trc = [readCurve(buf, this.tags.get("kTRC")!.o).fn];
+      const t = this.tags.get("kTRC")!;
+      this.trc = [readCurve(buf, t.o, t.o + t.size).fn];
+      if (this.tags.has("wtpt")) this.whitePoint = readXyzTag("wtpt");
     }
   }
 
@@ -310,7 +340,7 @@ export class IccProfile {
       const lin = v.map((x, i) => this.trc![i](x)), m = this.matrix;
       return [m[0] * lin[0] + m[1] * lin[1] + m[2] * lin[2], m[3] * lin[0] + m[4] * lin[1] + m[5] * lin[2], m[6] * lin[0] + m[7] * lin[1] + m[8] * lin[2]];
     }
-    if (this.trc && this.space === "GRAY") { const y = this.trc[0](v[0]); return [D50[0] * y, D50[1] * y, D50[2] * y]; }
+    if (this.trc && this.space === "GRAY") { const y = this.trc[0](v[0]); return [this.whitePoint[0] * y, this.whitePoint[1] * y, this.whitePoint[2] * y]; }
     throw new Error("El perfil ICC no permite convertir desde el dispositivo");
   }
 
@@ -323,7 +353,7 @@ export class IccProfile {
       const lin = [m[0] * xyz[0] + m[1] * xyz[1] + m[2] * xyz[2], m[3] * xyz[0] + m[4] * xyz[1] + m[5] * xyz[2], m[6] * xyz[0] + m[7] * xyz[1] + m[8] * xyz[2]];
       return lin.map((x, i) => invertCache(this.trc![i], i, this)(Math.min(1, Math.max(0, x))));
     }
-    throw new Error("El perfil ICC no permite convertir hacia el dispositivo");
+    if (this.trc && this.space === "GRAY") {\n      return [invertCache(this.trc[0], 0, this)(Math.min(1, Math.max(0, xyz[1] / this.whitePoint[1])))];\n    }\n    throw new Error("El perfil ICC no permite convertir hacia el dispositivo");
   }
 
   /** Descripción legible del perfil (etiqueta 'desc'). */
