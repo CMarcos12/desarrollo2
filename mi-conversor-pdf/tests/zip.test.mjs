@@ -1,0 +1,92 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { deflateRawSync } from "node:zlib";
+import { ZipReader } from "../dist/zip.js";
+
+function makeZip(name, value, method = 0) {
+  const filename = Buffer.from(name, "utf8");
+  const raw = Buffer.from(value, "utf8");
+  const compressed = method === 8 ? deflateRawSync(raw) : raw;
+  const local = Buffer.alloc(30 + filename.length);
+  local.writeUInt32LE(0x04034b50, 0);
+  local.writeUInt16LE(20, 4);
+  local.writeUInt16LE(0x0800, 6);
+  local.writeUInt16LE(method, 8);
+  local.writeUInt32LE(compressed.length, 18);
+  local.writeUInt32LE(raw.length, 22);
+  local.writeUInt16LE(filename.length, 26);
+  filename.copy(local, 30);
+
+  const centralOffset = local.length + compressed.length;
+  const central = Buffer.alloc(46 + filename.length);
+  central.writeUInt32LE(0x02014b50, 0);
+  central.writeUInt16LE(20, 4);
+  central.writeUInt16LE(20, 6);
+  central.writeUInt16LE(0x0800, 8);
+  central.writeUInt16LE(method, 10);
+  central.writeUInt32LE(compressed.length, 20);
+  central.writeUInt32LE(raw.length, 24);
+  central.writeUInt16LE(filename.length, 28);
+  filename.copy(central, 46);
+
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(1, 8);
+  end.writeUInt16LE(1, 10);
+  end.writeUInt32LE(central.length, 12);
+  end.writeUInt32LE(centralOffset, 16);
+  return { buffer: Buffer.concat([local, compressed, central, end]), centralOffset };
+}
+
+test("lee entradas ZIP almacenadas y deflate", () => {
+  for (const method of [0, 8]) {
+    const { buffer } = makeZip("word/document.xml", "<doc>áéí</doc>", method);
+    const zip = new ZipReader(buffer);
+    assert.equal(zip.has("word/document.xml"), true);
+    assert.equal(zip.text("word/document.xml"), "<doc>áéí</doc>");
+  }
+});
+
+test("rechaza archivos que no son ZIP y directorios centrales truncados", () => {
+  assert.throws(() => new ZipReader(Buffer.from("no es zip")), /ZIP|válido/i);
+  const { buffer } = makeZip("a.txt", "hola");
+  assert.throws(() => new ZipReader(buffer.subarray(0, buffer.length - 8)), /ZIP|directorio|dañado/i);
+});
+
+test("rechaza tamaños descomprimidos falsificados", () => {
+  const { buffer, centralOffset } = makeZip("a.txt", "contenido", 8);
+  buffer.writeUInt32LE(10_000, centralOffset + 24);
+  const zip = new ZipReader(buffer);
+  assert.throws(() => zip.read("a.txt"), /dañado|tamaño/i);
+});
+
+test("rechaza entradas que declaran un tamaño excesivo", () => {
+  const { buffer, centralOffset } = makeZip("a.txt", "x");
+  buffer.writeUInt32LE(128 * 1024 * 1024 + 1, centralOffset + 24);
+  assert.throws(() => new ZipReader(buffer), /demasiado grande/i);
+});
+
+test("rechaza entradas ZIP duplicadas y cabeceras locales inconsistentes", () => {
+  const first = makeZip("same.txt", "uno");
+  const second = makeZip("same.txt", "dos");
+  const combined = Buffer.concat([
+    first.buffer.subarray(0, first.centralOffset),
+    second.buffer.subarray(0, second.centralOffset),
+  ]);
+  const centralOffset = combined.length;
+  const centralA = first.buffer.subarray(first.centralOffset, first.buffer.length - 22);
+  const centralB = second.buffer.subarray(second.centralOffset, second.buffer.length - 22);
+  const central = Buffer.concat([centralA, centralB]);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(2, 8);
+  end.writeUInt16LE(2, 10);
+  end.writeUInt32LE(central.length, 12);
+  end.writeUInt32LE(centralOffset, 16);
+  assert.throws(() => new ZipReader(Buffer.concat([combined, central, end])), /duplicada/i);
+
+  const { buffer } = makeZip("a.txt", "hola");
+  buffer.writeUInt16LE(99, 8);
+  const zip = new ZipReader(buffer);
+  assert.throws(() => zip.read("a.txt"), /no coincide/i);
+});
