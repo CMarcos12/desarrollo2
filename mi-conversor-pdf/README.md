@@ -110,14 +110,11 @@ El texto de los PDF se puede copiar y buscar en los 30 idiomas (se comprobó con
 
 1. Cambia el nombre: `src/config.ts` (`PRODUCER`), `package.json` y `LICENSE.txt` (es una plantilla; tú decides las condiciones).
 2. **Fuentes y perfiles ICC no incluidos**: cada uno tiene su licencia (ver `FUENTES.md`). El programa rechaza fuentes con `fsType` que prohíba incrustar.
-3. **No está certificado.** Se verificó con `qpdf`, Poppler, `pdf-lib`, LittleCMS y HarfBuzz, **no** con un validador oficial. Antes de anunciarlo como
-   Las muestras PDF/A-1b, 2b y 3b, además de DOCX y JSON multilingüe en PDF/A-2b, pasan veraPDF en CI. Para validar tus propios documentos, usa **veraPDF** (PDF/A) y **Acrobat Preflight o callas pdfToolbox** (PDF/X).
+3. **Conformidad normativa:** muestras PDF/A-1b, 2b y 3b, además de DOCX y JSON multilingüe en PDF/A-2b, pasaron veraPDF en CI. Esto no certifica cualquier documento generado. PDF/X todavía no tiene validación externa oficial en este proyecto; para tus propios archivos usa **veraPDF** (PDF/A) y **Acrobat Preflight o callas pdfToolbox** (PDF/X).
 
 ## Limitaciones conocidas
 
-- **Fuentes probadas.** Las pruebas se hicieron con DejaVu Sans, FreeSans, FreeSerif, Loma y Noto Sans CJK. Las fuentes Noto de árabe, devanágari, bengalí, tamil y
-  tailandés **no estaban disponibles** en mi entorno: deberían funcionar, pero pruébalas. Las escrituras índicas requieren fuentes con etiquetas OpenType modernas
-  (`dev2`, `bng2`, `tml2`); las fuentes antiguas (solo `deva`, `beng`, `taml`) no se soportan. Urdu en estilo **Nastaliq** y el posicionamiento cursivo árabe (GPOS tipo 3) no están implementados.
+- **Fuentes probadas.** CI instala Noto Sans Core y Noto CJK para comprobar árabe, devanágari, bengalí, tamil, tailandés y CJK. Las fuentes no se distribuyen con el paquete: debes instalarlas o proporcionarlas con `--fallback`. Si no hay glifo disponible, la conversión informa el código Unicode y se detiene en lugar de generar `.notdef`. Las escrituras índicas requieren fuentes con etiquetas OpenType modernas (`dev2`, `bng2`, `tml2`); las fuentes antiguas (solo `deva`, `beng`, `taml`) no se soportan. Urdu en estilo **Nastaliq** y el posicionamiento cursivo árabe (GPOS tipo 3) no están implementados.
 - **Gestión de color.** Conversión RGB↔CMYK con perfiles ICC (tablas LUT y matrices), interpolación tetraédrica y compensación de punto negro. Difiere de LittleCMS
   en ~1 nivel de media (sobre 255) y hasta ~30 en colores fuera de gamut (se verificó con sRGB y con un perfil tipo Adobe RGB de origen). **No limita la tinta total**: solo la informa.
   No hay *trapping* ni se conservan degradados vectoriales de Word.
