@@ -42,6 +42,13 @@
 - Se corrigió una falsa vía de aceptación PDF/X: `outputConditionIdentifier` ya no puede sustituir al perfil ICC CMYK de salida. El perfil indicado se analiza y se rechaza si no es CMYK.
 - Pruebas de regresión para PDF/X sin perfil ICC y para un perfil RGB usado indebidamente como CMYK superadas.
 
+### Decodificadores de imagen verificados en CI
+- PNG: límites de dimensiones y descompresión, validación de chunks/filtros, Adam7 y transparencia tRNS.
+- BMP: validación de cabeceras, paletas, dimensiones y datos de píxeles.
+- GIF: validación de subbloques, paletas, LZW y dimensiones.
+- JPEG: límites de segmentos, dimensiones, secuencias de ICC, tablas y scans truncados.
+- Se ejecutan pruebas con los fixtures reales incluidos: PNG entrelazado/alfa, BMP, GIF, JPEG Adobe/CMYK/gris/progresivo/sRGB y perfil ICC.
+
 ### Pendiente de validar
 - La ejecución de CI no equivale a una auditoría visual ni a una validación de estándares PDF/A o PDF/X.
 - No se ha comprobado todavía el resultado contra veraPDF, Acrobat Preflight o callas pdfToolbox.
