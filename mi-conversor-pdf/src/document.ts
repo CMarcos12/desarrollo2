@@ -1011,7 +1011,7 @@ export class PdfDocument {
           }
           return ls.splice(0, count);
         });
-        if (chunks.every((part) => part.length === 0) && remaining.some((ls) => ls.length > 0)) {
+        if (chunks.every((part) => part.length === 0) && (remaining.some((ls) => ls.length > 0) || available < -0.01)) {
           if (this.pages.length === stalledPage || this.cursor <= this.top() + 0.5 && stalledPage >= 0) {
             throw new Error("La fila de tabla no cabe en el área imprimible ni siquiera después de repetir la cabecera.");
           }
