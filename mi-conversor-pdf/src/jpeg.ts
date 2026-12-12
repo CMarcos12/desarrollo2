@@ -25,13 +25,18 @@ export function jpegInfo(buf: Buffer): JpegInfo {
   if (!isJpeg(buf)) throw new Error("No es un JPEG válido");
   const info: JpegInfo = { width: 0, height: 0, components: 0, bits: 8, progressive: false, adobe: false, adobeTransform: -1, icc: null, dpi: null };
   const iccParts = new Map<number, Buffer>();
-  let p = 2;
-  while (p + 4 <= buf.length) {
+  let iccTotal = 0, iccBytes = 0, p = 2;
+  while (p + 2 <= buf.length) {
     if (buf[p] !== 0xff) { p++; continue; }
     const m = buf[p + 1];
     if (m === 0xff) { p++; continue; }
+    if (m === 0xd9) break;
     if (m === 0xd8 || m === 0x01 || m === 0x00 || (m >= 0xd0 && m <= 0xd7)) { p += 2; continue; }
+    if (p + 4 > buf.length) throw new Error("JPEG dañado: cabecera de segmento truncada");
     const len = buf.readUInt16BE(p + 2);
+    if (len < 2 || len > buf.length - p - 2)
+      throw new Error("JPEG dañado: segmento fuera de los límites");
+
     if (m === 0xee && len >= 14 && buf.toString("latin1", p + 4, p + 9) === "Adobe") {
       info.adobe = true;
       info.adobeTransform = buf[p + 15];
@@ -40,22 +45,45 @@ export function jpegInfo(buf: Buffer): JpegInfo {
       const u = buf[p + 11], dx = buf.readUInt16BE(p + 12);
       if (dx > 0) info.dpi = u === 1 ? dx : u === 2 ? Math.round(dx * 2.54) : null;
     }
-    if (m === 0xe2 && len > 16 && buf.toString("latin1", p + 4, p + 15) === "ICC_PROFILE") {
-      iccParts.set(buf[p + 16], Buffer.from(buf.subarray(p + 18, p + 2 + len)));
+    if (m === 0xe2 && len >= 16 && buf.toString("latin1", p + 4, p + 15) === "ICC_PROFILE" && buf[p + 15] === 0) {
+      const seq = buf[p + 16], count = buf[p + 17];
+      if (!seq || !count || seq > count || len < 16)
+        throw new Error("JPEG: fragmento ICC con secuencia no válida");
+      if (iccTotal && iccTotal !== count) throw new Error("JPEG: fragmentos ICC con recuentos incompatibles");
+      if (iccParts.has(seq)) throw new Error("JPEG: fragmento ICC duplicado");
+      const part = Buffer.from(buf.subarray(p + 18, p + 2 + len));
+      iccBytes += part.length;
+      if (iccBytes > 64 * 1024 * 1024) throw new Error("JPEG: perfil ICC demasiado grande");
+      iccTotal = count;
+      iccParts.set(seq, part);
     }
     if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) {
       if (m > 0xc2) throw new Error("JPEG aritmético/sin pérdida no soportado");
+      if (len < 11) throw new Error("JPEG: segmento SOF truncado");
       info.progressive = m === 0xc2;
       info.bits = buf[p + 4];
       info.height = buf.readUInt16BE(p + 5);
       info.width = buf.readUInt16BE(p + 7);
       info.components = buf[p + 9];
+      if (len < 8 + info.components * 3) throw new Error("JPEG: tabla de componentes SOF truncada");
+      const pixels = info.width * info.height;
+      if (!info.width || !info.height || !Number.isSafeInteger(pixels) || pixels > 50_000_000)
+        throw new Error("JPEG: dimensiones ausentes o demasiado grandes");
+      if (![1, 3, 4].includes(info.components)) throw new Error("Número de componentes JPEG no soportado");
     }
     if (m === 0xda) break;
     p += 2 + len;
   }
   if (!info.width || !info.height) throw new Error("JPEG sin cabecera SOF");
-  if (iccParts.size) info.icc = Buffer.concat([...iccParts.entries()].sort((a, b) => a[0] - b[0]).map((e) => e[1]));
+  if (iccTotal && iccParts.size === iccTotal) {
+    const parts: Buffer[] = [];
+    for (let i = 1; i <= iccTotal; i++) {
+      const part = iccParts.get(i);
+      if (!part) { parts.length = 0; break; }
+      parts.push(part);
+    }
+    if (parts.length === iccTotal) info.icc = Buffer.concat(parts);
+  }
   return info;
 }
 
