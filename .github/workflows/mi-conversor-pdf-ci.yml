@@ -47,3 +47,13 @@ jobs:
           test -s /tmp/pdf-smoke/salidas/datos_pdf.pdf
           test -s /tmp/pdf-smoke/salidas/informe_pdf.pdf
           test -s /tmp/pdf-smoke/salidas/prueba_pdf.pdf
+      - name: Convert every bundled DOCX fixture
+        run: |
+          set -eu
+          FONT=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+          mkdir -p /tmp/pdf-smoke/docx
+          for docx in pruebas/*.docx; do
+            node dist/cli.js "$docx" -f pdf --font "$FONT" -o /tmp/pdf-smoke/docx
+            base="$(basename "$docx" .docx)"
+            test -s "/tmp/pdf-smoke/docx/${base}_pdf.pdf"
+          done
