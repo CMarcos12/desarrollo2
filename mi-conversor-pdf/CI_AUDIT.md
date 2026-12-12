@@ -3,7 +3,7 @@
 The GitHub Actions workflow `.github/workflows/mi-conversor-pdf-ci.yml` checks:
 
 1. TypeScript builds for ESM and CommonJS.
-2. `npm pack --dry-run` includes ESM output, CommonJS output, declarations, and README.
+2. `npm pack` includes ESM output, CommonJS output, declarations, and README; the generated `.tgz` is uploaded as the `mi-conversor-pdf-package` artifact.
 3. ZIP reader regression tests for stored/deflate entries, malformed archives, size limits, duplicate entries, inconsistent headers, unsupported methods, and CRC32 integrity.
 4. ICC profile tests for grayscale/RGB and CMYK transforms, malformed profiles, tone curves, mft2, mBA, and 1D/2D CLUTs.
 5. PDF/X output-intent tests for PDF/X-1a, PDF/X-3 and PDF/X-4, including rejection of missing or non-CMYK output profiles; all three generated samples pass qpdf structural checks.
