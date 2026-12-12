@@ -47,6 +47,36 @@ jobs:
           test -s /tmp/pdf-smoke/salidas/datos_pdf.pdf
           test -s /tmp/pdf-smoke/salidas/informe_pdf.pdf
           test -s /tmp/pdf-smoke/salidas/prueba_pdf.pdf
+      - name: Diagnose missing glyphs in DOCX test fixture
+        run: |
+          python -m pip install --quiet fonttools
+          python - <<'PY'
+          import unicodedata
+          import xml.etree.ElementTree as ET
+          import zipfile
+          from pathlib import Path
+          from fontTools.ttLib import TTFont
+          font = TTFont("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
+          cmap = set().union(*(table.cmap.keys() for table in font["cmap"].tables))
+          for path in sorted(Path("pruebas").glob("*.docx")):
+              chars = set()
+              with zipfile.ZipFile(path) as z:
+                  for name in z.namelist():
+                      if name.startswith("word/") and name.endswith(".xml"):
+                          try:
+                              root = ET.fromstring(z.read(name))
+                          except ET.ParseError:
+                              continue
+                          for node in root.iter():
+                              if node.tag.endswith("}t") and node.text:
+                                  chars.update(ord(c) for c in node.text)
+              missing = sorted(cp for cp in chars if cp not in cmap and cp not in (9, 10, 13, 0x200c, 0x200d, 0xfe0e, 0xfe0f))
+              print(f"{path}: {len(missing)} codepoints absent from DejaVuSans")
+              for cp in missing:
+                  try: name = unicodedata.name(chr(cp))
+                  except ValueError: name = "UNNAMED"
+                  print(f"  U+{cp:04X} {name}")
+          PY
       - name: Generate PDF/A validation samples
         run: |
           set -eu
