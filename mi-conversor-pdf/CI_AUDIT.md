@@ -12,11 +12,12 @@ The GitHub Actions workflow `.github/workflows/mi-conversor-pdf-ci.yml` checks:
 8. PDF/A generation and veraPDF validation.
 9. Multilingual text extraction with Poppler across eleven writing systems.
 10. Table pagination regression: oversized rows split across pages, headers repeat, and blank rows move when they do not fit.
+11. DOCX section header/footer regression: each section selects its own default header and footer, and omitted references inherit from the preceding section.
 
-Latest verified suite: **40 tests passed, 0 failed**. This includes section-orientation inheritance and invalid multi-column layout regression tests. ESM/CommonJS builds, package contents, image fixtures, and all bundled DOCX conversion smoke tests succeeded.
+Latest verified suite on the DOCX section-header change: **41 tests passed, 0 failed**. This includes section-orientation inheritance, invalid multi-column layout, and per-section DOCX header/footer selection with inheritance. ESM/CommonJS builds, package contents, image fixtures, and all bundled DOCX conversion smoke tests succeeded.
 
 veraPDF returned `isCompliant=true` for all eleven PDF/A fixtures: text in PDF/A-1b, 2b, and 3b; all seven bundled DOCX fixtures converted to PDF/A-2b; and the multilingual JSON fixture converted to PDF/A-2b. Reports are uploaded as the `verapdf-diagnostic-reports` workflow artifact.
 
 Poppler successfully extracted test strings in Latin, Chinese, Japanese, Devanagari, Bengali, Thai, Tamil, Korean, Hebrew, and Greek. qpdf structural checks passed for generated PDF files.
 
-These results establish conformance for the tested files only. They do not certify every possible input. PDF/X still requires an external preflight validator, and visual fidelity against Microsoft Word remains to be audited.
+These results establish conformance for the tested files only. They do not certify every possible input. PDF/X still requires an external preflight validator, and visual fidelity against Microsoft Word remains to be audited. The DOCX section-header/footer regression verifies relationship selection and inheritance, not pixel-level layout fidelity.
