@@ -12,7 +12,7 @@ All notable changes in the audit branch are documented here.
 - Hardened ICC profile parsing with declared-size, tag-table, tag-offset, tag-size, and tone-curve bounds checks; duplicate ICC tags and singular RGB matrices are rejected.
 - Added direct grayscale ICC conversion in both directions (gray ↔ RGB), including byte-buffer conversion.
 - Added 1D and 2D CLUT interpolation, bounded LUT table reads, mft2 XYZ PCS decoding, and corrected mBA curve/CLUT channel handling.
-- PDF/X creation now requires a parseable CMYK ICC output profile; a condition identifier alone is no longer accepted as a substitute.
+- PDF/X creation now requires a parseable CMYK ICC output profile; a condition identifier alone is no longer accepted as a substitute. Regression tests exercise PDF/X-1a, PDF/X-3, and PDF/X-4 output intents.
 - Font selection now rejects missing glyphs instead of silently selecting a font that would emit `.notdef`; combining marks and joiners inherit the preceding font, and Devanagari danda punctuation selects the appropriate fallback script.
 - Added ZIP regression tests for stored/deflate entries, malformed archives, false size declarations, oversized entries, duplicates, inconsistent local headers, and unsupported compression methods.
 - Documented that the library requires Node.js core modules and is not directly browser-compatible.
