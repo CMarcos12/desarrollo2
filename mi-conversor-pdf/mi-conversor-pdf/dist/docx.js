@@ -1,0 +1,1372 @@
+/**
+ * Conversión de documentos Word (.docx) a PDF.
+ * Lee el ZIP/XML de OOXML y lo dibuja con el motor de PdfDocument:
+ * texto, listas, tablas (anidadas, combinadas, con bordes y estilos), imágenes,
+ * cuadros de texto, formas, gráficos, secciones, encabezados y pies.
+ */
+import { ZipReader } from "./zip.js";
+import { attr, elems, kid, kids, parseXml, textOf } from "./xml.js";
+import { PdfDocument } from "./document.js";
+const tw = (v) => (v === undefined || v === "" || isNaN(Number(v)) ? undefined : Number(v) / 20);
+const num = (v) => (v === undefined || isNaN(Number(v)) ? undefined : Number(v));
+const tog = (n) => {
+    if (!n)
+        return undefined;
+    const v = attr(n, "w:val");
+    return !(v === "0" || v === "false" || v === "off" || v === "none");
+};
+const EMU = 12700;
+function isSupportedImage(b) {
+    return (b.length > 8 && b.readUInt32BE(0) === 0x89504e47) || (b[0] === 0xff && b[1] === 0xd8) || b.toString("latin1", 0, 3) === "GIF" || (b[0] === 0x42 && b[1] === 0x4d);
+}
+function parseRPr(n) {
+    const r = {};
+    if (!n)
+        return r;
+    const set = (k, v) => { if (v !== undefined)
+        r[k] = v; };
+    set("b", tog(kid(n, "w:b")));
+    set("i", tog(kid(n, "w:i")));
+    set("u", tog(kid(n, "w:u")));
+    set("strike", tog(kid(n, "w:strike")) ?? tog(kid(n, "w:dstrike")));
+    set("caps", tog(kid(n, "w:caps")) ?? tog(kid(n, "w:smallCaps")));
+    set("vanish", tog(kid(n, "w:vanish")));
+    const rf = kid(n, "w:rFonts");
+    if (rf) {
+        r.fAscii = attr(rf, "w:ascii");
+        r.fHAnsi = attr(rf, "w:hAnsi");
+        r.fEa = attr(rf, "w:eastAsia");
+        r.fCs = attr(rf, "w:cs");
+        // el tema manda sobre el nombre si van juntos; un nombre sin tema anula el tema heredado ("" = borrar)
+        const th = (t, f) => t ?? (f ? "" : undefined);
+        r.tAscii = th(attr(rf, "w:asciiTheme") ?? attr(rf, "w:hAnsiTheme"), attr(rf, "w:ascii") ?? attr(rf, "w:hAnsi"));
+        r.tEa = th(attr(rf, "w:eastAsiaTheme"), attr(rf, "w:eastAsia"));
+        r.tCs = th(attr(rf, "w:cstheme"), attr(rf, "w:cs"));
+    }
+    const hl = attr(kid(n, "w:highlight"), "w:val");
+    const HL = { yellow: "FFFF00", green: "00FF00", cyan: "00FFFF", magenta: "FF00FF", blue: "0000FF", red: "FF0000", darkBlue: "000080", darkCyan: "008080", darkGreen: "008000", darkMagenta: "800080", darkRed: "800000", darkYellow: "808000", darkGray: "808080", lightGray: "C0C0C0", black: "000000", white: "FFFFFF" };
+    const shf = attr(kid(n, "w:shd"), "w:fill");
+    if (hl && HL[hl])
+        r.bg = "#" + HL[hl];
+    else if (shf && shf !== "auto")
+        r.bg = "#" + shf;
+    for (const k of Object.keys(r))
+        if (r[k] === undefined)
+            delete r[k];
+    const col = attr(kid(n, "w:color"), "w:val");
+    if (col)
+        r.color = col;
+    const sz = num(attr(kid(n, "w:sz"), "w:val"));
+    if (sz)
+        r.sz = sz / 2;
+    const va = attr(kid(n, "w:vertAlign"), "w:val");
+    if (va)
+        r.vert = va;
+    const lg = kid(n, "w:lang");
+    if (lg) {
+        if (attr(lg, "w:val"))
+            r.lang = attr(lg, "w:val");
+        if (attr(lg, "w:eastAsia"))
+            r.eastAsia = attr(lg, "w:eastAsia");
+    }
+    return r;
+}
+function parsePPr(n) {
+    const p = {};
+    if (!n)
+        return p;
+    const jc = attr(kid(n, "w:jc"), "w:val");
+    if (jc)
+        p.jc = jc;
+    const sp = kid(n, "w:spacing");
+    if (sp) {
+        p.before = tw(attr(sp, "w:before"));
+        p.after = tw(attr(sp, "w:after"));
+        p.line = num(attr(sp, "w:line"));
+        p.lineRule = attr(sp, "w:lineRule");
+    }
+    const ind = kid(n, "w:ind");
+    if (ind) {
+        p.left = tw(attr(ind, "w:left") ?? attr(ind, "w:start"));
+        p.right = tw(attr(ind, "w:right") ?? attr(ind, "w:end"));
+        p.firstLine = tw(attr(ind, "w:firstLine"));
+        p.hanging = tw(attr(ind, "w:hanging"));
+    }
+    if (kid(n, "w:bidi"))
+        p.bidi = tog(kid(n, "w:bidi"));
+    if (kid(n, "w:contextualSpacing"))
+        p.ctx = tog(kid(n, "w:contextualSpacing"));
+    const pb = kid(n, "w:pBdr");
+    if (pb)
+        p.pBdr = parseBorders(pb);
+    const pshd = attr(kid(n, "w:shd"), "w:fill");
+    if (pshd && pshd !== "auto")
+        p.shd = "#" + pshd;
+    const tb = kid(n, "w:tabs");
+    if (tb)
+        p.tabsDef = kids(tb, "w:tab").map((t) => ({ pos: (num(attr(t, "w:pos")) ?? 0) / 20, val: attr(t, "w:val") ?? "left", leader: attr(t, "w:leader") }));
+    if (kid(n, "w:widowControl"))
+        p.widow = tog(kid(n, "w:widowControl"));
+    if (kid(n, "w:keepNext"))
+        p.keepNext = tog(kid(n, "w:keepNext"));
+    if (kid(n, "w:keepLines"))
+        p.keepLines = tog(kid(n, "w:keepLines"));
+    if (kid(n, "w:pageBreakBefore"))
+        p.pageBreakBefore = tog(kid(n, "w:pageBreakBefore"));
+    const np = kid(n, "w:numPr");
+    if (np) {
+        p.numId = num(attr(kid(np, "w:numId"), "w:val"));
+        p.ilvl = num(attr(kid(np, "w:ilvl"), "w:val")) ?? 0;
+    }
+    for (const k of Object.keys(p))
+        if (p[k] === undefined)
+            delete p[k];
+    return p;
+}
+function parseBorders(n) {
+    const b = {};
+    if (!n)
+        return b;
+    const map = { "w:top": "top", "w:left": "left", "w:start": "left", "w:bottom": "bottom", "w:right": "right", "w:end": "right", "w:insideH": "insideH", "w:insideV": "insideV" };
+    for (const c of elems(n)) {
+        const k = map[c.name];
+        if (!k)
+            continue;
+        const v = attr(c, "w:val") ?? "none";
+        if (v === "none" || v === "nil") {
+            b[k] = null;
+            continue;
+        }
+        const col = attr(c, "w:color");
+        b[k] = { w: (num(attr(c, "w:sz")) ?? 4) / 8, color: col && col !== "auto" ? "#" + col : "#000000", space: num(attr(c, "w:space")) };
+    }
+    return b;
+}
+const merge = (...xs) => Object.assign({}, ...xs.map((x) => Object.fromEntries(Object.entries(x).filter(([, v]) => v !== undefined))));
+class Reader {
+    zip;
+    styles = new Map();
+    defaultP = {};
+    defaultR = {};
+    defaultParaStyle = "Normal";
+    abstract = new Map();
+    nums = new Map();
+    counters = new Map();
+    rels = new Map();
+    theme = new Map();
+    themeFonts = {};
+    warnings = [];
+    warned = new Set();
+    sections = [];
+    secIndex = 0;
+    cellP = {};
+    cellR = {};
+    defaultTab = 0;
+    constructor(zip) {
+        this.zip = zip;
+    }
+    /** Familia de un nombre de tema de Word ("minorHAnsi", "majorEastAsia", "minorBidi"…). */
+    themeFont(ref) {
+        if (!ref)
+            return undefined;
+        const which = ref.startsWith("major") ? "major" : "minor";
+        const kind = /EastAsia$/i.test(ref) ? "ea" : /Bidi$|^cs$/i.test(ref) ? "cs" : "latin";
+        return this.themeFonts[which + kind] || undefined;
+    }
+    warn(msg) { if (!this.warned.has(msg)) {
+        this.warned.add(msg);
+        this.warnings.push(msg);
+    } }
+    // ---------- tema y colores
+    loadTheme() {
+        const xml = this.zip.text("word/theme/theme1.xml");
+        if (!xml)
+            return;
+        const tree = parseXml(xml);
+        const findN = (n, name) => { if (n.name === name)
+            return n; for (const c of elems(n)) {
+            const f = findN(c, name);
+            if (f)
+                return f;
+        } return undefined; };
+        for (const which of ["major", "minor"]) {
+            const fn = findN(tree, `a:${which}Font`);
+            for (const k of ["latin", "ea", "cs"]) {
+                const tf = attr(kid(fn, `a:${k}`), "typeface");
+                if (tf)
+                    this.themeFonts[which + k] = tf;
+            }
+        }
+        const cs = findN(tree, "a:clrScheme");
+        if (!cs)
+            return;
+        for (const c of elems(cs)) {
+            const v = elems(c)[0];
+            const hex = attr(v, "val") ?? attr(v, "lastClr");
+            if (hex)
+                this.theme.set(c.name.replace("a:", ""), hex);
+        }
+    }
+    /** Color de un nodo (a:solidFill, a:fillRef…) con modificadores de luminosidad. */
+    clr(n) {
+        const c = n && elems(n).find((x) => ["a:srgbClr", "a:schemeClr", "a:sysClr", "a:prstClr"].includes(x.name));
+        if (!c)
+            return undefined;
+        let hex;
+        if (c.name === "a:srgbClr")
+            hex = attr(c, "val");
+        else if (c.name === "a:sysClr")
+            hex = attr(c, "lastClr");
+        else if (c.name === "a:prstClr")
+            hex = { black: "000000", white: "FFFFFF", red: "FF0000", green: "008000", blue: "0000FF", yellow: "FFFF00", gray: "808080" }[attr(c, "val") ?? ""];
+        else {
+            const m = { bg1: "lt1", tx1: "dk1", bg2: "lt2", tx2: "dk2" };
+            const nm = attr(c, "val") ?? "";
+            hex = this.theme.get(m[nm] ?? nm);
+        }
+        if (!hex || !/^[0-9a-fA-F]{6}$/.test(hex))
+            return undefined;
+        const lm = num(attr(kid(c, "a:lumMod"), "val")), lo = num(attr(kid(c, "a:lumOff"), "val"));
+        if (lm !== undefined || lo !== undefined)
+            hex = adjustLum(hex, (lm ?? 100000) / 100000, (lo ?? 0) / 100000);
+        return "#" + hex;
+    }
+    // ---------- estilos
+    loadStyles() {
+        const xml = this.zip.text("word/styles.xml");
+        if (!xml)
+            return;
+        const root = parseXml(xml);
+        const dd = kid(root, "w:docDefaults");
+        this.defaultR = parseRPr(kid(kid(dd, "w:rPrDefault"), "w:rPr"));
+        this.defaultP = parsePPr(kid(kid(dd, "w:pPrDefault"), "w:pPr"));
+        for (const s of kids(root, "w:style")) {
+            const id = attr(s, "w:styleId");
+            if (!id)
+                continue;
+            const cond = {};
+            for (const c of kids(s, "w:tblStylePr")) {
+                const sh = attr(kid(kid(c, "w:tcPr"), "w:shd"), "w:fill");
+                cond[attr(c, "w:type") ?? ""] = { r: parseRPr(kid(c, "w:rPr")), p: parsePPr(kid(c, "w:pPr")), fill: sh && sh !== "auto" ? "#" + sh : undefined };
+            }
+            const sfill = attr(kid(kid(s, "w:tblPr"), "w:shd"), "w:fill") ?? attr(kid(kid(s, "w:tcPr"), "w:shd"), "w:fill");
+            this.styles.set(id, { id, type: attr(s, "w:type") ?? "paragraph", basedOn: attr(kid(s, "w:basedOn"), "w:val"), p: parsePPr(kid(s, "w:pPr")), r: parseRPr(kid(s, "w:rPr")), borders: parseBorders(kid(kid(s, "w:tblPr"), "w:tblBorders")), cond, fill: sfill && sfill !== "auto" ? "#" + sfill : undefined });
+            if (attr(s, "w:default") === "1" && attr(s, "w:type") === "paragraph")
+                this.defaultParaStyle = id;
+        }
+    }
+    chain(id) {
+        const out = [];
+        const seen = new Set();
+        while (id && !seen.has(id) && this.styles.has(id)) {
+            seen.add(id);
+            const s = this.styles.get(id);
+            out.unshift(s);
+            id = s.basedOn;
+        }
+        return out;
+    }
+    styleP(id) { return merge(this.defaultP, this.cellP, ...this.chain(id ?? this.defaultParaStyle).map((s) => s.p)); }
+    styleR(pid, cid) { return merge(this.defaultR, this.cellR, ...this.chain(pid ?? this.defaultParaStyle).map((s) => s.r), ...this.chain(cid).map((s) => s.r)); }
+    // ---------- numeración
+    loadNumbering() {
+        const xml = this.zip.text("word/numbering.xml");
+        if (!xml)
+            return;
+        const root = parseXml(xml);
+        for (const a of kids(root, "w:abstractNum")) {
+            const id = num(attr(a, "w:abstractNumId"));
+            if (id === undefined)
+                continue;
+            const lv = new Map();
+            for (const l of kids(a, "w:lvl")) {
+                const il = num(attr(l, "w:ilvl")) ?? 0;
+                lv.set(il, { fmt: attr(kid(l, "w:numFmt"), "w:val") ?? "decimal", text: attr(kid(l, "w:lvlText"), "w:val") ?? "", start: num(attr(kid(l, "w:start"), "w:val")) ?? 1, p: parsePPr(kid(l, "w:pPr")), r: parseRPr(kid(l, "w:rPr")) });
+            }
+            this.abstract.set(id, lv);
+        }
+        for (const n of kids(root, "w:num")) {
+            const id = num(attr(n, "w:numId")), a = num(attr(kid(n, "w:abstractNumId"), "w:val"));
+            if (id !== undefined && a !== undefined)
+                this.nums.set(id, a);
+        }
+    }
+    numberPrefix(numId, ilvl) {
+        const lv = this.abstract.get(this.nums.get(numId) ?? -1)?.get(ilvl);
+        if (!lv)
+            return null;
+        const c = this.counters.get(numId) ?? [];
+        c[ilvl] = (c[ilvl] === undefined ? lv.start : c[ilvl] + 1);
+        for (let k = ilvl + 1; k < c.length; k++)
+            c[k] = undefined;
+        this.counters.set(numId, c);
+        if (lv.fmt === "bullet") {
+            let ch = lv.text || "•";
+            if (/[\uf000-\uf0ff]/.test(ch))
+                ch = "•";
+            else if (ch === "o")
+                ch = "◦";
+            else if (ch === "§")
+                ch = "▪";
+            return { text: ch, lvl: lv };
+        }
+        const text = lv.text.replace(/%(\d)/g, (_, d) => {
+            const k = Number(d) - 1;
+            const lk = this.abstract.get(this.nums.get(numId) ?? -1)?.get(k);
+            return fmtNum(c[k] ?? lk?.start ?? 1, lk?.fmt ?? "decimal");
+        });
+        return { text, lvl: lv };
+    }
+    loadRels(part = "word/document.xml") {
+        const m = new Map();
+        const slash = part.lastIndexOf("/");
+        const xml = this.zip.text(`${part.slice(0, slash)}/_rels/${part.slice(slash + 1)}.rels`);
+        if (!xml)
+            return m;
+        for (const r of kids(parseXml(xml), "Relationship")) {
+            const id = attr(r, "Id"), t = attr(r, "Target");
+            if (id && t && attr(r, "TargetMode") !== "External")
+                m.set(id, t.startsWith("/") ? t.slice(1) : part.slice(0, slash + 1) + t);
+        }
+        return m;
+    }
+    parseSect(n) {
+        const sz = kid(n, "w:pgSz"), mg = kid(n, "w:pgMar");
+        const pick = (name) => {
+            const r = kids(n, name).find((x) => (attr(x, "w:type") ?? "default") === "default");
+            return r ? attr(r, "r:id") : undefined;
+        };
+        return {
+            w: tw(attr(sz, "w:w")) ?? 595.3, h: tw(attr(sz, "w:h")) ?? 841.9,
+            top: Math.abs(tw(attr(mg, "w:top")) ?? 72), right: tw(attr(mg, "w:right")) ?? 72, bottom: Math.abs(tw(attr(mg, "w:bottom")) ?? 72), left: tw(attr(mg, "w:left")) ?? 72,
+            header: tw(attr(mg, "w:header")) ?? 36, footer: tw(attr(mg, "w:footer")) ?? 36,
+            cols: (num(attr(kid(n, "w:cols"), "w:num")) ?? 1) > 1 ? { n: num(attr(kid(n, "w:cols"), "w:num")) ?? 1, gap: (num(attr(kid(n, "w:cols"), "w:space")) ?? 720) / 20 } : undefined,
+            headerRef: pick("w:headerReference"), footerRef: pick("w:footerReference"), type: attr(kid(n, "w:type"), "w:val"),
+        };
+    }
+    // ---------- párrafos
+    paragraph(p) {
+        const ppr = kid(p, "w:pPr");
+        const styleId = attr(kid(ppr, "w:pStyle"), "w:val");
+        const direct = parsePPr(ppr);
+        let pp = merge(this.styleP(styleId), direct);
+        const out = [];
+        const extras = [];
+        let spans = [];
+        let prefix = null;
+        if (pp.numId && pp.numId > 0) {
+            prefix = this.numberPrefix(pp.numId, pp.ilvl ?? 0);
+            if (prefix) {
+                const lp = prefix.lvl.p;
+                pp = merge(pp, { left: direct.left ?? lp.left ?? pp.left, hanging: direct.hanging ?? lp.hanging ?? pp.hanging, firstLine: direct.firstLine });
+            }
+        }
+        const baseR = this.styleR(styleId);
+        // las tabulaciones se acumulan desde los estilos y el párrafo; "clear" borra una heredada
+        const tabMap = new Map();
+        for (const t of [...this.chain(styleId ?? this.defaultParaStyle).flatMap((s) => s.p.tabsDef ?? []), ...(direct.tabsDef ?? [])]) {
+            if (t.val === "clear")
+                tabMap.delete(t.pos);
+            else
+                tabMap.set(t.pos, t);
+        }
+        const tabs = [...tabMap.values()].filter((t) => ["left", "center", "right", "decimal"].includes(t.val)).map((t) => ({ pos: t.pos, align: t.val, leader: t.leader === "dot" || t.leader === "hyphen" || t.leader === "underscore" || t.leader === "middleDot" ? t.leader : undefined }));
+        const fields = [];
+        const makeSpan = (text, rp) => {
+            const bold = !!rp.b, ital = !!rp.i;
+            const font = bold && ital ? "bolditalic" : bold ? "bold" : ital ? "italic" : "regular";
+            const base = rp.sz ?? 11;
+            const sup = rp.vert === "superscript", sub = rp.vert === "subscript";
+            const hasCjk = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(text);
+            const lang = hasCjk && rp.eastAsia ? rp.eastAsia : rp.lang;
+            const col = rp.color && rp.color !== "auto" ? "#" + rp.color : "#000000";
+            return { family: this.themeFont(rp.tAscii) ?? rp.fAscii ?? rp.fHAnsi, familyEa: this.themeFont(rp.tEa) ?? rp.fEa, familyCs: this.themeFont(rp.tCs) ?? rp.fCs, bg: rp.bg, text: rp.caps ? text.toUpperCase() : text, font, size: sup || sub ? base * 0.65 : base, color: col, underline: rp.u, strike: rp.strike, shift: sup ? base * 0.35 : sub ? -base * 0.15 : undefined, lang };
+        };
+        const pStyle = () => {
+            const rtl = pp.bidi ? true : undefined;
+            let align = "start";
+            switch (pp.jc) {
+                case "center":
+                    align = "center";
+                    break;
+                // en párrafos bidi de Word, «left» significa «inicio» y «right» significa «fin»
+                case "right":
+                case "end":
+                    align = pp.bidi || pp.jc === "end" ? "end" : "right";
+                    break;
+                case "left":
+                case "start":
+                    align = pp.bidi || pp.jc === "start" ? "start" : "left";
+                    break;
+                case "both":
+                case "distribute":
+                    align = "justify";
+                    break;
+                default: align = "start";
+            }
+            if (!pp.bidi && align === "left")
+                align = "start";
+            const st = { align, rtl, spaceBefore: pp.before ?? 0, spaceAfter: pp.after ?? 0, indentLeft: pp.left ?? 0, indentRight: pp.right ?? 0, firstLine: pp.hanging ? -pp.hanging : pp.firstLine ?? 0, size: baseR.sz ?? 11 };
+            const L = pp.line;
+            if (L !== undefined) {
+                if (pp.lineRule === "exact")
+                    st.lineExact = L / 20;
+                else if (pp.lineRule === "atLeast")
+                    st.lineAtLeast = L / 20;
+                else
+                    st.lineHeight = L / 240;
+            }
+            else
+                st.lineHeight = 1;
+            st.lineNatural = true;
+            if (tabs.length)
+                st.tabs = tabs;
+            if (pp.pBdr) {
+                const bd = pp.pBdr;
+                st.border = { top: bd.top, left: bd.left, bottom: bd.bottom, right: bd.right };
+            }
+            if (pp.shd)
+                st.shade = pp.shd;
+            if (this.defaultTab)
+                st.tabDefault = this.defaultTab;
+            st.widowControl = pp.widow ?? true;
+            st.keepNext = pp.keepNext;
+            st.keepLines = pp.keepLines;
+            return st;
+        };
+        const addRun = (r) => {
+            const rpr = kid(r, "w:rPr");
+            const rs = attr(kid(rpr, "w:rStyle"), "w:val");
+            const rp = merge(baseR, ...this.chain(rs).map((s) => s.r), parseRPr(rpr));
+            let text = "";
+            const flush = () => {
+                if (!text)
+                    return;
+                const f = fields[fields.length - 1];
+                if (f && (f.phase === "instr" || f.token)) {
+                    text = "";
+                    return;
+                }
+                if (!rp.vanish)
+                    spans.push(makeSpan(text, rp));
+                text = "";
+            };
+            for (const c of elems(r)) {
+                switch (c.name) {
+                    case "w:t":
+                        text += textOf(c);
+                        break;
+                    case "w:tab":
+                        text += "\t";
+                        break;
+                    case "w:br":
+                    case "w:cr":
+                        if (attr(c, "w:type") === "page" || attr(c, "w:type") === "column") {
+                            flush();
+                            out.push({ t: "p", spans, st: pStyle(), pageBreakBefore: false });
+                            spans = [];
+                            out.push({ t: attr(c, "w:type") === "column" ? "cb" : "pb" });
+                        }
+                        else
+                            text += "\n";
+                        break;
+                    case "w:noBreakHyphen":
+                        text += "\u2011";
+                        break;
+                    case "w:fldChar": {
+                        flush();
+                        const ty = attr(c, "w:fldCharType");
+                        if (ty === "begin")
+                            fields.push({ instr: "", phase: "instr", token: null });
+                        else if (ty === "separate") {
+                            const f = fields[fields.length - 1];
+                            if (f) {
+                                f.phase = "result";
+                                const t = f.instr.trim().toUpperCase();
+                                f.token = t.startsWith("NUMPAGES") ? "\uE001" : t.startsWith("PAGE") ? "\uE000" : null;
+                                if (f.token)
+                                    spans.push(makeSpan(f.token, rp));
+                            }
+                        }
+                        else if (ty === "end")
+                            fields.pop();
+                        break;
+                    }
+                    case "w:instrText": {
+                        const f = fields[fields.length - 1];
+                        if (f)
+                            f.instr += textOf(c);
+                        break;
+                    }
+                    case "w:drawing":
+                    case "w:pict":
+                    case "mc:AlternateContent":
+                        this.drawing(c, extras, pp);
+                        break;
+                    default: break;
+                }
+            }
+            flush();
+        };
+        const walk = (n) => {
+            for (const c of elems(n)) {
+                if (c.name === "w:r")
+                    addRun(c);
+                else if (c.name === "w:fldSimple") {
+                    const t = (attr(c, "w:instr") ?? "").trim().toUpperCase();
+                    const tok = t.startsWith("NUMPAGES") ? "\uE001" : t.startsWith("PAGE") ? "\uE000" : null;
+                    if (tok)
+                        spans.push(makeSpan(tok, baseR));
+                    else
+                        walk(c);
+                }
+                else if (["w:hyperlink", "w:ins", "w:smartTag", "w:sdt", "w:sdtContent", "w:customXml"].includes(c.name))
+                    walk(c);
+            }
+        };
+        walk(p);
+        if (prefix)
+            spans.unshift(makeSpan(prefix.text + "\t", merge(baseR, prefix.lvl.r)));
+        const sp = kid(ppr, "w:sectPr");
+        const floats = extras.filter((b) => b.t === "float"), inline = extras.filter((b) => b.t !== "float");
+        if (spans.length || !inline.length) {
+            const st = pStyle();
+            if (!spans.length)
+                spans.push({ text: "", size: baseR.sz ?? 11 });
+            out.push({ t: "p", spans, st, pageBreakBefore: !!pp.pageBreakBefore, styleKey: styleId ?? "", ctx: !!pp.ctx });
+        }
+        out.push(...inline);
+        out.unshift(...floats); // los objetos anclados se colocan al empezar el párrafo de anclaje
+        if (sp) {
+            this.sections.push(this.parseSect(sp));
+            this.secIndex++;
+            out.push({ t: "section", index: this.secIndex });
+        }
+        return out;
+    }
+    // ---------- dibujos: imágenes, formas con texto, gráficos
+    floatSpec(anchor) {
+        const emu = (n) => (num(n ? textOf(n).trim() : undefined) ?? 0) / EMU;
+        const ph = kid(anchor, "wp:positionH"), pv = kid(anchor, "wp:positionV");
+        const al = (n) => { const a = kid(n, "wp:align"); return a ? textOf(a).trim() : undefined; };
+        const wrapEl = elems(anchor).find((e) => e.name.startsWith("wp:wrap"));
+        const wrap = !wrapEl || wrapEl.name === "wp:wrapNone" ? "none" : wrapEl.name === "wp:wrapTopAndBottom" ? "topbottom" : "square";
+        const d = (k) => (num(attr(anchor, k)) ?? 0) / EMU;
+        return {
+            relH: attr(ph, "relativeFrom") ?? "column", alignH: al(ph), offH: emu(kid(ph, "wp:posOffset")),
+            relV: attr(pv, "relativeFrom") ?? "paragraph", alignV: al(pv), offV: emu(kid(pv, "wp:posOffset")),
+            wrap, behind: attr(anchor, "behindDoc") === "1", dist: { t: d("distT"), b: d("distB"), l: d("distL"), r: d("distR") },
+        };
+    }
+    drawing(n, out, pp) {
+        const root = n.name === "mc:AlternateContent" ? kid(n, "mc:Choice") ?? n : n;
+        const find = (x, name) => { if (x.name === name)
+            return x; for (const c of elems(x)) {
+            const f = find(c, name);
+            if (f)
+                return f;
+        } return undefined; };
+        const ext = find(root, "wp:extent");
+        const ew = (num(attr(ext, "cx")) ?? 0) / EMU, eh = (num(attr(ext, "cy")) ?? 0) / EMU;
+        const anchor = find(root, "wp:anchor");
+        const spec = anchor ? this.floatSpec(anchor) : null;
+        const posH = anchor ? textOf(kid(kid(anchor, "wp:positionH") ?? anchor, "wp:align") ?? { name: "", attrs: {}, children: [] }).trim() : "";
+        const align = posH === "center" ? "center" : posH === "right" ? "right" : pp.jc === "center" ? "center" : pp.jc === "right" ? "right" : "left";
+        const local = [];
+        let found = false;
+        const visit = (x) => {
+            if (x.name === "pic:pic") {
+                found = true;
+                this.picture(x, local, ew, eh, align);
+                return;
+            }
+            if (x.name === "wps:wsp") {
+                found = true;
+                const b = this.shape(x, ew, eh, align);
+                if (b)
+                    local.push(b);
+                return;
+            }
+            if (x.name === "wpg:wgp") {
+                found = true;
+                const g = this.group(x, ew, eh, align);
+                if (g)
+                    local.push(g);
+                return;
+            }
+            if (x.name === "c:chart") {
+                found = true;
+                const b = this.chart(attr(x, "r:id"), ew, eh, align);
+                if (b)
+                    local.push(b);
+                return;
+            }
+            if (x.name === "mc:Fallback")
+                return;
+            if (x.name === "v:shape" || x.name === "v:rect" || x.name === "v:roundrect" || x.name === "v:oval") {
+                found = true;
+                this.vml(x, local, align);
+                return;
+            }
+            for (const c of elems(x))
+                visit(c);
+        };
+        visit(root);
+        if (!found)
+            this.warn("Elemento gráfico no soportado (SmartArt u objeto incrustado)");
+        for (const b of local)
+            out.push(spec ? { t: "float", spec, inner: b } : b);
+    }
+    /** Grupo de formas: cada hijo conserva su posición relativa dentro del grupo. */
+    group(x, ew, eh, align) {
+        const xf = kid(kid(x, "wpg:grpSpPr"), "a:xfrm");
+        const ext = kid(xf, "a:ext"), cho = kid(xf, "a:chOff"), che = kid(xf, "a:chExt");
+        const gw = ext ? (num(attr(ext, "cx")) ?? 0) / EMU : ew, gh = ext ? (num(attr(ext, "cy")) ?? 0) / EMU : eh;
+        const sx = ext && che && num(attr(che, "cx")) ? (num(attr(ext, "cx")) ?? 1) / (num(attr(che, "cx")) ?? 1) : 1;
+        const sy = ext && che && num(attr(che, "cy")) ? (num(attr(ext, "cy")) ?? 1) / (num(attr(che, "cy")) ?? 1) : 1;
+        const ox = num(attr(cho, "x")) ?? 0, oy = num(attr(cho, "y")) ?? 0;
+        const children = [];
+        for (const c of elems(x)) {
+            if (c.name === "wpg:grpSpPr" || c.name === "wpg:cNvGrpSpPr")
+                continue;
+            const spPr = kid(c, c.name === "pic:pic" ? "pic:spPr" : "wps:spPr") ?? kid(c, "wpg:grpSpPr");
+            const cx = kid(spPr, "a:xfrm");
+            const off = kid(cx, "a:off"), ce = kid(cx, "a:ext");
+            const w = ((num(attr(ce, "cx")) ?? 0) * sx) / EMU, h = ((num(attr(ce, "cy")) ?? 0) * sy) / EMU;
+            const dx = (((num(attr(off, "x")) ?? 0) - ox) * sx) / EMU, dy = (((num(attr(off, "y")) ?? 0) - oy) * sy) / EMU;
+            const tmp = [];
+            if (c.name === "pic:pic")
+                this.picture(c, tmp, w, h, "left");
+            else if (c.name === "wps:wsp") {
+                const b = this.shape(c, w, h, "left");
+                if (b)
+                    tmp.push(b);
+            }
+            else if (c.name === "wpg:wgp") {
+                const g = this.group(c, w, h, "left");
+                if (g)
+                    tmp.push(g);
+            }
+            for (const b of tmp) {
+                if (b.t === "img" || b.t === "box") {
+                    b.w = w || b.w;
+                    b.h = h || b.h;
+                }
+                children.push({ b, dx, dy, w: w || ("w" in b ? b.w : 0), h: h || ("h" in b ? b.h : 0) });
+            }
+        }
+        return { t: "group", w: gw || ew, h: gh || eh, align, children };
+    }
+    /** Marco gris que conserva el tamaño de un objeto que no se puede dibujar (la maquetación no cambia). */
+    placeholder(label, w, h, align) {
+        return { t: "box", w: w || 100, h: h || 60, kind: "rect", fill: "#F2F2F2", stroke: "#999999", strokeW: 0.5, pad: [4, 4, 4, 4], align, anchor: "ctr",
+            blocks: [{ t: "p", spans: [{ text: label, size: 8, color: "#666666" }], st: { align: "center", size: 8 }, pageBreakBefore: false }] };
+    }
+    picture(x, out, ew, eh, align) {
+        const blip = (function f(n) { if (n.name === "a:blip")
+            return n; for (const c of elems(n)) {
+            const r = f(c);
+            if (r)
+                return r;
+        } return undefined; })(x);
+        const id = attr(blip, "r:embed");
+        const xf = kid(kid(x, "pic:spPr"), "a:xfrm");
+        const sx = kid(xf, "a:ext");
+        const w = sx ? (num(attr(sx, "cx")) ?? 0) / EMU : ew, h = sx ? (num(attr(sx, "cy")) ?? 0) / EMU : eh;
+        const target = id ? this.rels.get(id) : undefined;
+        const data = target ? this.zip.read(target) : null;
+        if (!data) {
+            this.warn(attr(blip, "r:link") ? "Imagen vinculada a un archivo externo: se dibuja un marco" : `Imagen no encontrada (${id ?? "sin id"}): se dibuja un marco`);
+            out.push(this.placeholder("[imagen no disponible]", w, h, align));
+            return;
+        }
+        if (!isSupportedImage(data)) {
+            const ext = (target?.split(".").pop() ?? "").toUpperCase();
+            this.warn(`Imagen ${ext} no soportada (usa JPG, PNG, GIF o BMP): se dibuja un marco del mismo tamaño`);
+            out.push(this.placeholder(`[imagen ${ext} no soportada]`, w, h, align));
+            return;
+        }
+        const sr = kid(kid(x, "pic:blipFill"), "a:srcRect");
+        const f = (k) => Math.max(0, (num(attr(sr, k)) ?? 0) / 100000);
+        const crop = sr ? { l: f("l"), t: f("t"), r: f("r"), b: f("b") } : undefined;
+        const rot = (num(attr(xf, "rot")) ?? 0) / 60000;
+        out.push({ t: "img", buf: data, w, h, align, crop: crop && (crop.l || crop.t || crop.r || crop.b) ? crop : undefined, rot: rot || undefined });
+    }
+    shape(x, ew, eh, align) {
+        const spPr = kid(x, "wps:spPr");
+        const sx = kid(kid(spPr, "a:xfrm"), "a:ext");
+        const w = sx ? (num(attr(sx, "cx")) ?? 0) / EMU : ew, h = sx ? (num(attr(sx, "cy")) ?? 0) / EMU : eh;
+        const kind = attr(kid(spPr, "a:prstGeom"), "prst") ?? "rect";
+        const style = kid(x, "wps:style");
+        let fill;
+        if (kid(spPr, "a:noFill"))
+            fill = undefined;
+        else if (kid(spPr, "a:solidFill"))
+            fill = this.clr(kid(spPr, "a:solidFill"));
+        else if (style && (num(attr(kid(style, "a:fillRef"), "idx")) ?? 0) > 0)
+            fill = this.clr(kid(style, "a:fillRef"));
+        let stroke, strokeW = 0.75;
+        const ln = kid(spPr, "a:ln");
+        if (ln && kid(ln, "a:noFill"))
+            stroke = undefined;
+        else if (ln && kid(ln, "a:solidFill")) {
+            stroke = this.clr(kid(ln, "a:solidFill"));
+            strokeW = (num(attr(ln, "w")) ?? 9525) / EMU;
+        }
+        else if (style && (num(attr(kid(style, "a:lnRef"), "idx")) ?? 0) > 0) {
+            stroke = this.clr(kid(style, "a:lnRef"));
+            strokeW = (num(attr(ln, "w")) ?? 12700) / EMU;
+        }
+        let fillImg;
+        const bf = kid(spPr, "a:blipFill");
+        if (bf) {
+            const rid = attr(kid(bf, "a:blip"), "r:embed");
+            const dt = rid ? this.rels.get(rid) : undefined;
+            const buf = dt ? this.zip.read(dt) : null;
+            if (buf && isSupportedImage(buf))
+                fillImg = buf;
+        }
+        const bp = kid(x, "wps:bodyPr");
+        const ins = (k, d) => (num(attr(bp, k)) ?? d) / EMU;
+        const pad = [ins("lIns", 91440), ins("tIns", 45720), ins("rIns", 91440), ins("bIns", 45720)];
+        const tx = kid(kid(x, "wps:txbx"), "w:txbxContent");
+        const blocks = tx ? this.blocksOf(tx) : [];
+        if (!["rect", "roundRect", "ellipse", "line", "straightConnector1", "flowChartProcess", "snip1Rect", "wedgeRectCallout"].includes(kind))
+            this.warn(`Forma «${kind}» dibujada como rectángulo`);
+        return { t: "box", w: w || 100, h: h || 40, kind, fill, stroke, strokeW, pad, blocks, align, anchor: attr(bp, "anchor"), fillImg };
+    }
+    /** Cuadros de texto en formato VML antiguo (w:pict). */
+    vml(x, out, align) {
+        if ((function f(n) { if (n.name === "v:textpath")
+            return true; return elems(n).some(f); })(x)) {
+            this.warn("Texto WordArt / marca de agua de texto: no soportado");
+            return;
+        }
+        const style = attr(x, "style") ?? "";
+        const dim0 = (k) => { const m = new RegExp(k + ":\\s*([\\d.]+)(pt|in|cm|mm|px)?").exec(style); if (!m)
+            return 0; const v = Number(m[1]); const u = m[2] ?? "pt"; return u === "in" ? v * 72 : u === "cm" ? v * 28.35 : u === "mm" ? v * 2.835 : u === "px" ? v * 0.75 : v; };
+        const imd = (function f(n) { if (n.name === "v:imagedata")
+            return n; for (const c of elems(n)) {
+            const r = f(c);
+            if (r)
+                return r;
+        } return undefined; })(x);
+        if (imd) {
+            const rid = attr(imd, "r:id"), tg = rid ? this.rels.get(rid) : undefined, buf = tg ? this.zip.read(tg) : null;
+            if (buf && isSupportedImage(buf))
+                out.push({ t: "img", buf, w: dim0("width"), h: dim0("height"), align });
+            else {
+                this.warn("Imagen VML/objeto incrustado no soportado: se dibuja un marco");
+                out.push(this.placeholder("[objeto no soportado]", dim0("width"), dim0("height"), align));
+            }
+            return;
+        }
+        const dim = (k) => { const m = new RegExp(k + ":\\s*([\\d.]+)(pt|in|cm|mm|px)?").exec(style); if (!m)
+            return 0; const v = Number(m[1]); const u = m[2] ?? "pt"; return u === "in" ? v * 72 : u === "cm" ? v * 28.35 : u === "mm" ? v * 2.835 : u === "px" ? v * 0.75 : v; };
+        const tb = (function f(n) { if (n.name === "w:txbxContent")
+            return n; for (const c of elems(n)) {
+            const r = f(c);
+            if (r)
+                return r;
+        } return undefined; })(x);
+        const fill = attr(x, "fillcolor"), stroke = attr(x, "strokecolor");
+        out.push({ t: "box", w: dim("width") || 150, h: dim("height") || 40, kind: x.name === "v:oval" ? "ellipse" : "rect", fill: fill && /^#/.test(fill) ? fill : undefined, stroke: stroke && /^#/.test(stroke) ? stroke : "#000000", strokeW: 0.75, pad: [7.2, 3.6, 7.2, 3.6], blocks: tb ? this.blocksOf(tb) : [], align });
+    }
+    blocksOf(n) {
+        const sp = this.cellP, sr = this.cellR;
+        this.cellP = {};
+        this.cellR = {};
+        const out = [];
+        for (const c of elems(n)) {
+            if (c.name === "w:p")
+                out.push(...this.paragraph(c).filter((b) => b.t !== "section"));
+            else if (c.name === "w:tbl")
+                out.push({ t: "tbl", tbl: this.table(c) });
+        }
+        this.cellP = sp;
+        this.cellR = sr;
+        return out;
+    }
+    chart(id, ew, eh, align) {
+        const path = id ? this.rels.get(id) : undefined;
+        const xml = path ? this.zip.text(path) : null;
+        if (!xml) {
+            this.warn("Gráfico no encontrado");
+            return null;
+        }
+        const root = parseXml(xml);
+        const ch = kid(root, "c:chart");
+        const find = (x, name) => { if (x.name === name)
+            return x; for (const c of elems(x)) {
+            const f = find(c, name);
+            if (f)
+                return f;
+        } return undefined; };
+        const findAll = (x, name, acc = []) => { if (x.name === name)
+            acc.push(x); for (const c of elems(x))
+            findAll(c, name, acc); return acc; };
+        const title = ch && kid(ch, "c:title") ? findAll(kid(ch, "c:title"), "a:t").map(textOf).join("") : undefined;
+        const plot = kid(ch, "c:plotArea");
+        if (!plot) {
+            this.warn("Gráfico sin área de trazado");
+            return null;
+        }
+        const pts = (n) => {
+            const out = [];
+            if (!n)
+                return out;
+            for (const p of findAll(n, "c:pt"))
+                out[num(attr(p, "idx")) ?? out.length] = textOf(kid(p, "c:v") ?? p);
+            return Array.from(out, (v) => v ?? "");
+        };
+        for (const c of elems(plot)) {
+            let kind = null;
+            if (/^c:(bar|bar3D)Chart$/.test(c.name))
+                kind = "bar";
+            else if (/^c:(line|line3D|area|area3D|scatter|radar)Chart$/.test(c.name))
+                kind = "line";
+            else if (/^c:(pie|pie3D|doughnut|ofPie)Chart$/.test(c.name))
+                kind = "pie";
+            if (!kind)
+                continue;
+            if (kind === "bar" && attr(kid(c, "c:barDir"), "val") === "bar")
+                this.warn("Gráfico de barras horizontales: se dibuja con columnas verticales");
+            const grouping = attr(kid(c, "c:grouping"), "val") ?? "clustered";
+            const series = kids(c, "c:ser").map((s) => ({
+                name: pts(kid(s, "c:tx"))[0] ?? "",
+                values: pts(kid(s, "c:val") ?? kid(s, "c:yVal")).map((v) => Number(v) || 0),
+                color: this.clr(kid(kid(s, "c:spPr"), "a:solidFill")),
+            }));
+            const cat = pts(kid(kids(c, "c:ser")[0], "c:cat") ?? kid(kids(c, "c:ser")[0], "c:xVal"));
+            const n = Math.max(cat.length, ...series.map((s) => s.values.length), 0);
+            const labels = Array.from({ length: n }, (_, i) => cat[i] ?? String(i + 1));
+            return { t: "chart", w: ew || 360, h: eh || 220, align, spec: { kind, title, labels, series, stacked: grouping === "stacked" || grouping === "percentStacked" } };
+        }
+        this.warn("Tipo de gráfico no soportado (se admiten barras, líneas, áreas y circulares)");
+        return null;
+    }
+    // ---------- tablas
+    table(t) {
+        const pr = kid(t, "w:tblPr");
+        const sid = attr(kid(pr, "w:tblStyle"), "w:val");
+        const chain = this.chain(sid);
+        const styleBorders = merge(...chain.map((s) => s.borders));
+        const direct = parseBorders(kid(pr, "w:tblBorders"));
+        const borders = merge(styleBorders, direct);
+        const cols = kids(kid(t, "w:tblGrid"), "w:gridCol").map((c) => tw(attr(c, "w:w")) ?? 50);
+        const mar = kid(pr, "w:tblCellMar");
+        const fp = kid(pr, "w:tblpPr");
+        const fspec = fp ? {
+            relH: { text: "column", margin: "margin", page: "page" }[attr(fp, "w:horzAnchor") ?? "text"] ?? "column",
+            alignH: attr(fp, "w:tblpXSpec"), offH: tw(attr(fp, "w:tblpX")) ?? 0,
+            relV: { text: "paragraph", margin: "margin", page: "page" }[attr(fp, "w:vertAnchor") ?? "text"] ?? "paragraph",
+            alignV: attr(fp, "w:tblpYSpec") === "inline" ? undefined : attr(fp, "w:tblpYSpec"), offV: tw(attr(fp, "w:tblpY")) ?? 0,
+            wrap: "square", behind: false,
+            dist: { t: tw(attr(fp, "w:topFromText")) ?? 0, b: tw(attr(fp, "w:bottomFromText")) ?? 0, l: tw(attr(fp, "w:leftFromText")) ?? 0, r: tw(attr(fp, "w:rightFromText")) ?? 0 },
+        } : undefined;
+        const tbl = { float: fspec, cols, rows: [], borders, jc: attr(kid(pr, "w:jc"), "w:val"), padX: tw(attr(kid(mar, "w:left"), "w:w")) ?? 5.4, padY: tw(attr(kid(mar, "w:top"), "w:w")) ?? 0 };
+        const look = kid(pr, "w:tblLook");
+        const lv = num(attr(look, "w:val") ?? "") ?? 0x04a0;
+        const firstRow = attr(look, "w:firstRow") ? attr(look, "w:firstRow") === "1" : (lv & 0x20) !== 0;
+        const banded = attr(look, "w:noHBand") ? attr(look, "w:noHBand") !== "1" : (lv & 0x200) === 0;
+        const cond = merge(...chain.map((s) => s.cond));
+        // las condiciones de cada estilo se fusionan por tipo
+        const condMerged = {};
+        for (const s of chain)
+            for (const [k, v] of Object.entries(s.cond))
+                condMerged[k] = { r: merge(condMerged[k]?.r ?? {}, v.r), p: merge(condMerged[k]?.p ?? {}, v.p), fill: v.fill ?? condMerged[k]?.fill };
+        void cond;
+        const styleFill = [...chain].reverse().find((s) => s.fill)?.fill;
+        const savedP = this.cellP, savedR = this.cellR;
+        const baseP = merge(...chain.map((x) => x.p)), baseR = merge(...chain.map((x) => x.r));
+        let rowIdx = 0;
+        for (const tr of kids(t, "w:tr")) {
+            const trp = kid(tr, "w:trPr");
+            const header = !!kid(trp, "w:tblHeader");
+            const rh = kid(trp, "w:trHeight");
+            const minH = rh ? tw(attr(rh, "w:val")) : undefined;
+            const dataIdx = rowIdx - (firstRow ? 1 : 0);
+            const cf = firstRow && rowIdx === 0 ? condMerged["firstRow"] : banded && dataIdx >= 0 ? condMerged[dataIdx % 2 === 0 ? "band1Horz" : "band2Horz"] : undefined;
+            this.cellP = merge(baseP, cf?.p ?? {});
+            this.cellR = merge(baseR, cf?.r ?? {});
+            const cells = [];
+            for (const tc of kids(tr, "w:tc")) {
+                const tp = kid(tc, "w:tcPr");
+                const span = num(attr(kid(tp, "w:gridSpan"), "w:val")) ?? 1;
+                const vm = kid(tp, "w:vMerge");
+                const vmerge = vm ? (attr(vm, "w:val") === "restart" ? "restart" : "cont") : null;
+                const fill = attr(kid(tp, "w:shd"), "w:fill");
+                const own = fill && fill !== "auto" ? "#" + fill : undefined;
+                const blocks = [];
+                for (const c of elems(tc)) {
+                    if (c.name === "w:p")
+                        blocks.push(...this.paragraph(c).filter((b) => b.t !== "section" && b.t !== "pb"));
+                    else if (c.name === "w:tbl") {
+                        const sp2 = this.cellP, sr2 = this.cellR;
+                        blocks.push({ t: "tbl", tbl: this.table(c) });
+                        this.cellP = sp2;
+                        this.cellR = sr2;
+                    }
+                }
+                const cb = kid(tp, "w:tcBorders");
+                cells.push({ span, vmerge, fill: own ?? cf?.fill ?? (rowIdx === 0 && firstRow ? undefined : styleFill), blocks, borders: cb ? parseBorders(cb) : undefined, valign: attr(kid(tp, "w:vAlign"), "w:val") });
+            }
+            tbl.rows.push({ header, minH, cells });
+            rowIdx++;
+        }
+        // las celdas combinadas verticalmente heredan el fondo de la celda de origen
+        const starts = (cells) => { let c = 0; return cells.map((x) => { const k = c; c += x.span; return k; }); };
+        tbl.rows.forEach((row, ri) => {
+            if (ri === 0)
+                return;
+            const sc = starts(row.cells), up = tbl.rows[ri - 1], su = starts(up.cells);
+            row.cells.forEach((cell, ci) => { if (cell.vmerge === "cont" && !cell.fill) {
+                const u = up.cells[su.indexOf(sc[ci])];
+                if (u)
+                    cell.fill = u.fill;
+            } });
+        });
+        this.cellP = savedP;
+        this.cellR = savedR;
+        if (!tbl.cols.length)
+            tbl.cols = [100];
+        return tbl;
+    }
+    body(body) {
+        const out = [];
+        const visit = (n) => {
+            for (const c of elems(n)) {
+                if (c.name === "w:p")
+                    out.push(...this.paragraph(c));
+                else if (c.name === "w:tbl") {
+                    const tb = this.table(c);
+                    out.push(tb.float ? { t: "float", spec: tb.float, inner: { t: "tbl", tbl: tb } } : { t: "tbl", tbl: tb });
+                }
+                else if (c.name === "w:sdt")
+                    visit(kid(c, "w:sdtContent") ?? c);
+                else if (c.name === "w:sectPr")
+                    this.sections.push(this.parseSect(c));
+            }
+        };
+        visit(body);
+        for (let i = 0; i + 1 < out.length; i++) {
+            const a = out[i], b = out[i + 1];
+            if (a.t === "p" && b.t === "p" && a.ctx && b.ctx && a.styleKey === b.styleKey) {
+                a.st.spaceAfter = 0;
+                b.st.spaceBefore = 0;
+            }
+        }
+        return out;
+    }
+}
+function adjustLum(hex, mod, off) {
+    const r = parseInt(hex.slice(0, 2), 16) / 255, g = parseInt(hex.slice(2, 4), 16) / 255, b = parseInt(hex.slice(4, 6), 16) / 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    let l = (mx + mn) / 2, h = 0, s = 0;
+    if (mx !== mn) {
+        const d = mx - mn;
+        s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+        h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+        h /= 6;
+    }
+    l = Math.min(1, Math.max(0, l * mod + off));
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+    const f = (t) => { t = (t + 1) % 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; };
+    const c = s === 0 ? [l, l, l] : [f(h + 1 / 3), f(h), f(h - 1 / 3)];
+    return c.map((v) => Math.round(v * 255).toString(16).padStart(2, "0")).join("");
+}
+function fmtNum(n, fmt) {
+    const roman = (x) => {
+        const m = [[1000, "m"], [900, "cm"], [500, "d"], [400, "cd"], [100, "c"], [90, "xc"], [50, "l"], [40, "xl"], [10, "x"], [9, "ix"], [5, "v"], [4, "iv"], [1, "i"]];
+        let s = "";
+        for (const [v, r] of m)
+            while (x >= v) {
+                s += r;
+                x -= v;
+            }
+        return s;
+    };
+    const alpha = (x) => { let s = ""; while (x > 0) {
+        x--;
+        s = String.fromCharCode(97 + (x % 26)) + s;
+        x = Math.floor(x / 26);
+    } return s; };
+    switch (fmt) {
+        case "lowerLetter": return alpha(n);
+        case "upperLetter": return alpha(n).toUpperCase();
+        case "lowerRoman": return roman(n);
+        case "upperRoman": return roman(n).toUpperCase();
+        case "decimalZero": return String(n).padStart(2, "0");
+        default: return String(n);
+    }
+}
+// ------------------------------------------------------------------ lectura
+export function readDocx(data) {
+    const zip = new ZipReader(data);
+    const xml = zip.text("word/document.xml");
+    if (!xml)
+        throw new Error("El archivo no contiene word/document.xml (¿es un .docx válido?)");
+    const rd = new Reader(zip);
+    rd.loadTheme();
+    rd.loadStyles();
+    rd.loadNumbering();
+    rd.rels = rd.loadRels();
+    const settings = zip.text("word/settings.xml");
+    if (settings) {
+        const dt = num(attr(kid(parseXml(settings), "w:defaultTabStop"), "w:val"));
+        if (dt)
+            rd.defaultTab = dt / 20;
+    }
+    const root = parseXml(xml);
+    const bodyNode = kid(root, "w:body");
+    if (!bodyNode)
+        throw new Error("Documento sin cuerpo");
+    const blocks = rd.body(bodyNode);
+    const sections = rd.sections.length ? rd.sections : [{ w: 595.3, h: 841.9, top: 72, right: 72, bottom: 72, left: 72, header: 36, footer: 36 }];
+    const core = zip.text("docProps/core.xml");
+    let title, author;
+    const empty = { name: "", attrs: {}, children: [] };
+    if (core) {
+        const c = parseXml(core);
+        title = textOf(kid(c, "dc:title") ?? empty) || undefined;
+        author = textOf(kid(c, "dc:creator") ?? empty) || undefined;
+    }
+    const loadHF = (ref) => {
+        const path = ref ? rd.rels.get(ref) : undefined;
+        const x = path ? zip.text(path) : null;
+        if (!x || !path)
+            return [];
+        const out = [];
+        const saved = rd.rels;
+        rd.rels = rd.loadRels(path); // las imágenes de encabezados y pies están en sus propias relaciones
+        for (const c of elems(parseXml(x)))
+            if (c.name === "w:p")
+                out.push(...rd.paragraph(c).filter((b) => b.t === "p" || b.t === "float" || b.t === "img" || b.t === "box"));
+        rd.rels = saved;
+        return out;
+    };
+    const s0 = sections[0];
+    return { blocks, sections, title, author, header: loadHF(s0.headerRef), footer: loadHF(s0.footerRef), warnings: rd.warnings };
+}
+// ------------------------------------------------------------------ dibujo
+const sectOpts = (s) => ({ pageSize: [s.w, s.h], margin: { top: s.top, right: s.right, bottom: s.bottom, left: s.left } });
+function alignedX(align, width, w) { return align === "center" ? (width - w) / 2 : align === "right" ? width - w : 0; }
+/** Prepara una lista de bloques (celda, cuadro de texto…) y devuelve altura y función de dibujo. */
+function prepBlocks(doc, blocks, width) {
+    const items = [];
+    for (const b of blocks) {
+        if (b.t === "p") {
+            const p = doc.prepareParagraph(b.spans, { ...b.st, spaceBefore: 0 }, width);
+            items.push({ h: p.height + (b.st.spaceAfter ?? 0), draw: p.draw });
+        }
+        else if (b.t === "img") {
+            const w = Math.min(b.w || width, width), h = b.w ? (b.h * w) / b.w : 40;
+            items.push({ h: h + 4, draw: (x, y) => { doc.image(b.buf, { x: x + alignedX(b.align, width, w), y, width: w, height: h, crop: b.crop, rotate: b.rot }); } });
+        }
+        else if (b.t === "tbl") {
+            const T = buildTable(doc, b.tbl, width);
+            const h = T.rows.reduce((a, r) => a + r.h, 0);
+            items.push({ h: h + 4, draw: (x, y) => { let yy = y; for (const r of T.rows) {
+                    r.draw(x + T.off, yy);
+                    yy += r.h;
+                } } });
+        }
+        else if (b.t === "box") {
+            const it = prepBox(doc, b, width);
+            items.push({ h: it.h + 4, draw: (x, y) => it.draw(x + alignedX(b.align, width, Math.min(b.w, width)), y) });
+        }
+        else if (b.t === "chart") {
+            const w = Math.min(b.w, width);
+            items.push({ h: b.h + 6, draw: (x, y) => drawChart(doc, b.spec, x + alignedX(b.align, width, w), y, w, b.h) });
+        }
+        else if (b.t === "group") {
+            const w = Math.min(b.w, width);
+            items.push({ h: b.h + 4, draw: (x, y) => drawGroup(doc, b, x + alignedX(b.align, width, w), y) });
+        }
+        else if (b.t === "float")
+            items.push(...prepBlocks(doc, [b.inner], width).items);
+    }
+    return { h: items.reduce((a, i) => a + i.h, 0), items };
+}
+/** Mide un bloque y devuelve una función para dibujarlo en (x, y) absolutos. */
+function measureBlock(doc, b, availW) {
+    switch (b.t) {
+        case "img": {
+            const w = b.w || availW / 2, h = b.h || w * 0.6;
+            return { w, h, draw: (x, y) => { doc.image(b.buf, { x, y, width: w, height: h, crop: b.crop, rotate: b.rot }); } };
+        }
+        case "box": {
+            const it = prepBox(doc, b, 1e6);
+            return { w: b.w, h: it.h, draw: it.draw };
+        }
+        case "chart": return { w: b.w, h: b.h, draw: (x, y) => drawChart(doc, b.spec, x, y, b.w, b.h) };
+        case "tbl": {
+            const T = buildTable(doc, b.tbl, availW);
+            const h = T.rows.reduce((a, r) => a + r.h, 0);
+            return { w: T.width, h, draw: (x, y) => { let yy = y; for (const r of T.rows) {
+                    r.draw(x, yy);
+                    yy += r.h;
+                } } };
+        }
+        case "group": return { w: b.w, h: b.h, draw: (x, y) => drawGroup(doc, b, x, y) };
+        default: return null;
+    }
+}
+function drawGroup(doc, g, x, y) {
+    for (const ch of g.children) {
+        const m = measureBlock(doc, ch.b, ch.w || g.w);
+        if (m)
+            m.draw(x + ch.dx, y + ch.dy);
+    }
+}
+function placeFloat(doc, b, anchorY) {
+    const avail = doc.pageWidth - doc.margins.left - doc.margins.right;
+    const mm = measureBlock(doc, b.inner, avail);
+    if (!mm)
+        return;
+    const sp = b.spec;
+    doc.placeObject({ w: mm.w, h: mm.h, relH: sp.relH, alignH: sp.alignH, offH: sp.offH, relV: sp.relV, alignV: sp.alignV, offV: sp.offV, wrap: sp.wrap, behind: sp.behind, dist: sp.dist, draw: mm.draw }, anchorY);
+}
+function prepBox(doc, b, maxW) {
+    const w = Math.min(b.w, maxW);
+    // en elipses el texto cabe en el rectángulo inscrito (≈ 14,6 % de margen por lado)
+    const ex = b.kind === "ellipse" ? w * 0.146 : 0, ey = b.kind === "ellipse" ? b.h * 0.146 : 0;
+    const pl = b.pad[0] + ex, pt = b.pad[1] + ey, pr = b.pad[2] + ex, pb = b.pad[3] + ey;
+    const inner = prepBlocks(doc, b.blocks, Math.max(w - pl - pr, 4));
+    const h = Math.max(b.h, inner.h + pt + pb);
+    return {
+        h,
+        draw: (x, y) => {
+            const st = { fill: b.fill, stroke: b.stroke, lineWidth: b.strokeW };
+            if (b.kind === "ellipse")
+                doc.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, st);
+            else if (b.kind === "line" || b.kind === "straightConnector1")
+                doc.line(x, y + h / 2, x + w, y + h / 2, { stroke: b.stroke ?? "#000000", lineWidth: b.strokeW });
+            else if (b.fill || b.stroke)
+                doc.rect(x, y, w, h, st);
+            if (b.fillImg)
+                doc.image(b.fillImg, { x, y, width: w, height: h });
+            if (b.fillImg && b.stroke)
+                doc.rect(x, y, w, h, { stroke: b.stroke, lineWidth: b.strokeW });
+            const free = h - pt - pb - inner.h;
+            let yy = y + pt + (b.anchor === "ctr" ? free / 2 : b.anchor === "b" ? free : 0);
+            for (const it of inner.items) {
+                it.draw(x + pl, yy);
+                yy += it.h;
+            }
+        },
+    };
+}
+function drawChart(doc, s, x, y, w, h) {
+    const series = s.series.map((v) => ({ name: v.name, values: v.values, color: v.color }));
+    if (s.kind === "bar")
+        doc.groupedBarChart({ x, y, width: w, height: h, labels: s.labels, series, title: s.title, stacked: s.stacked });
+    else if (s.kind === "line")
+        doc.lineChart({ x, y, width: w, height: h, labels: s.labels, series, title: s.title });
+    else
+        doc.pieChart({ x, y, width: w, height: h, title: s.title, data: s.labels.map((l, i) => ({ label: l, value: s.series[0]?.values[i] ?? 0 })) });
+}
+function buildTable(doc, t, avail) {
+    const total = t.cols.reduce((a, b) => a + b, 0);
+    const k = total > avail ? avail / total : 1;
+    const cols = t.cols.map((c) => c * k);
+    const width = cols.reduce((a, b) => a + b, 0);
+    const off = t.jc === "center" ? (avail - width) / 2 : t.jc === "right" ? avail - width : 0;
+    const nrows = t.rows.length, ncols = cols.length;
+    const nextCont = (ri, startCol) => {
+        const nr = t.rows[ri + 1];
+        if (!nr)
+            return false;
+        let c = 0;
+        for (const cell of nr.cells) {
+            if (c === startCol)
+                return cell.vmerge === "cont";
+            c += cell.span;
+        }
+        return false;
+    };
+    const rows = t.rows.map((row, ri) => {
+        let col = 0;
+        const infos = row.cells.map((c) => {
+            const w = cols.slice(col, col + c.span).reduce((a, b) => a + b, 0);
+            const rel = cols.slice(0, col).reduce((a, b) => a + b, 0);
+            const info = { c, w, rel, c0: col, c1: col + c.span - 1, p: prepBlocks(doc, c.blocks, Math.max(w - 2 * t.padX, 4)) };
+            col += c.span;
+            return info;
+        });
+        // como Word: contenido + márgenes de celda (0 por defecto) + grosor del borde horizontal
+        const h = Math.max(...infos.map((i) => i.p.h), 10, row.minH ?? 0) + 2 * t.padY + (t.borders.insideH?.w ?? t.borders.top?.w ?? 0);
+        const edge = (own, tbl) => (own !== undefined ? own : tbl);
+        return {
+            header: row.header,
+            h,
+            draw: (x, y) => {
+                for (const i of infos) {
+                    const cx = x + i.rel;
+                    if (i.c.fill)
+                        doc.rect(cx, y, i.w, h, { fill: i.c.fill });
+                    const b = t.borders, cb = i.c.borders ?? {};
+                    const top = i.c.vmerge === "cont" ? null : edge(cb.top, ri === 0 ? b.top : b.insideH);
+                    const bottom = nextCont(ri, i.c0) ? null : edge(cb.bottom, ri === nrows - 1 ? b.bottom : b.insideH);
+                    const left = edge(cb.left, i.c0 === 0 ? b.left : b.insideV), right = edge(cb.right, i.c1 === ncols - 1 ? b.right : b.insideV);
+                    const ln = (e, x1, y1, x2, y2) => { if (e)
+                        doc.line(x1, y1, x2, y2, { stroke: e.color, lineWidth: e.w }); };
+                    ln(top, cx, y, cx + i.w, y);
+                    ln(bottom, cx, y + h, cx + i.w, y + h);
+                    ln(left, cx, y, cx, y + h);
+                    ln(right, cx + i.w, y, cx + i.w, y + h);
+                    const inner = h - 2 * t.padY, free = inner - i.p.h;
+                    let yy = y + t.padY + (i.c.valign === "center" ? free / 2 : i.c.valign === "bottom" ? free : 0);
+                    for (const it of i.p.items) {
+                        it.draw(cx + t.padX, yy);
+                        yy += it.h;
+                    }
+                }
+            },
+        };
+    });
+    return { off, width, rows };
+}
+function renderTable(doc, t) {
+    const m = doc.margins;
+    const avail = doc.pageWidth - m.left - m.right;
+    const T = buildTable(doc, t, avail);
+    const headers = T.rows.filter((r) => r.header);
+    const drawAt = (r) => { r.draw(m.left + T.off, doc.y); doc.y += r.h; };
+    for (const r of T.rows) {
+        if (doc.y + r.h > doc.bottomLimit && doc.y > m.top + 0.5) {
+            doc.pageBreak();
+            if (!r.header)
+                for (const hr of headers)
+                    drawAt(hr);
+        }
+        drawAt(r);
+    }
+}
+function drawHeaderFooter(doc, model, s, pageIndex, total) {
+    const sub = (spans) => spans.map((r) => ({ ...r, text: r.text.replace(/\uE000/g, String(pageIndex + 1)).replace(/\uE001/g, String(total)) }));
+    const pm = doc.pageMargins;
+    const w = doc.pageWidth - pm.left - pm.right;
+    const L = pm.left;
+    const imgSize = (b) => { const iw = Math.min(b.w || w, w); return { w: iw, h: b.w ? (b.h * iw) / b.w : 30 }; };
+    let y = s.header;
+    for (const b of model.header) {
+        if (b.t === "p")
+            y += doc.text(sub(b.spans), L, y, { ...b.st, width: w }) + (b.st.spaceAfter ?? 0);
+        else if (b.t === "float")
+            placeFloat(doc, b, y);
+        else if (b.t === "img") {
+            const z = imgSize(b);
+            doc.image(b.buf, { x: L + alignedX(b.align, w, z.w), y, width: z.w, height: z.h, crop: b.crop, rotate: b.rot });
+            y += z.h;
+        }
+    }
+    if (model.footer.length) {
+        const prep = model.footer.map((b) => (b.t === "p" ? doc.prepareParagraph(sub(b.spans), b.st, w) : null));
+        const h = model.footer.reduce((a, b, i) => a + (b.t === "p" ? prep[i].height : b.t === "img" ? imgSize(b).h : 0), 0);
+        let fy = doc.pageHeight - s.footer - h;
+        model.footer.forEach((b, i) => {
+            if (b.t === "p") {
+                prep[i].draw(L, fy);
+                fy += prep[i].height;
+            }
+            else if (b.t === "float")
+                placeFloat(doc, b, fy);
+            else if (b.t === "img") {
+                const z = imgSize(b);
+                doc.image(b.buf, { x: L + alignedX(b.align, w, z.w), y: fy, width: z.w, height: z.h, crop: b.crop, rotate: b.rot });
+                fy += z.h;
+            }
+        });
+    }
+}
+export function renderDocx(doc, model, opts = {}) {
+    const s0 = model.sections[0];
+    if (opts.continueDoc)
+        doc.section({ ...sectOpts(s0), columns: s0.cols });
+    else if (s0.cols)
+        doc.setColumns(s0.cols.n, s0.cols.gap);
+    let curSect = 0;
+    doc.setHeaderFooter(model.header.length || model.footer.length ? (d, pi, total) => drawHeaderFooter(d, model, model.sections[Math.min(curSect, model.sections.length - 1)] ?? s0, pi, total) : null);
+    const flowItem = (b) => {
+        const m = doc.margins, avail = doc.pageWidth - m.left - m.right;
+        const { h, items } = prepBlocks(doc, [b], avail);
+        doc.ensureRoom(Math.min(h, doc.bottomLimit - m.top));
+        let y = doc.y;
+        for (const it of items) {
+            it.draw(m.left, y);
+            y += it.h;
+        }
+        doc.y = y;
+    };
+    for (let bi = 0; bi < model.blocks.length; bi++) {
+        const b = model.blocks[bi];
+        switch (b.t) {
+            case "p": {
+                if (b.pageBreakBefore && doc.y > doc.margins.top + 0.5)
+                    doc.pageBreak();
+                doc.paragraph(b.spans, b.st);
+                break;
+            }
+            case "img": {
+                const maxW = doc.pageWidth - doc.margins.left - doc.margins.right;
+                let w = b.w || maxW / 2, h = b.h || w * 0.6;
+                if (w > maxW) {
+                    h = (h * maxW) / w;
+                    w = maxW;
+                }
+                doc.image(b.buf, { width: w, height: h, align: b.align, crop: b.crop, rotate: b.rot });
+                break;
+            }
+            case "tbl":
+                renderTable(doc, b.tbl);
+                break;
+            case "box":
+            case "chart":
+            case "group":
+                flowItem(b);
+                break;
+            case "float": {
+                // si el párrafo de anclaje empieza en página nueva, el objeto va en esa página
+                const nxt = model.blocks.slice(bi + 1).find((x) => x.t !== "float");
+                if (nxt && nxt.t === "p" && nxt.pageBreakBefore && doc.y > doc.margins.top + 0.5)
+                    doc.pageBreak();
+                doc.flushSpace();
+                placeFloat(doc, b, doc.y);
+                break;
+            }
+            case "pb":
+                doc.pageBreak();
+                break;
+            case "cb":
+                doc.columnBreak();
+                break;
+            case "section": {
+                const next = model.sections[b.index];
+                if (next && next.type !== "continuous") {
+                    curSect = b.index;
+                    doc.section({ ...sectOpts(next), columns: next.cols });
+                }
+                else if (next) {
+                    curSect = b.index;
+                    doc.setColumns(next.cols?.n ?? 1, next.cols?.gap);
+                } // sección continua: solo cambian las columnas
+                break;
+            }
+        }
+    }
+}
+/** Convierte un .docx a un PdfDocument (usa tamaño de página y márgenes del documento). */
+export function convertDocx(data, options = {}) {
+    const model = readDocx(data);
+    const s0 = model.sections[0];
+    const doc = new PdfDocument({ ...options, ...sectOpts(s0), title: options.title ?? model.title, author: options.author ?? model.author, landscape: false });
+    renderDocx(doc, model);
+    return { doc, warnings: model.warnings };
+}
+/** Añade un .docx a un documento existente (para unir varios archivos). */
+export function appendDocx(doc, data) {
+    const model = readDocx(data);
+    renderDocx(doc, model, { continueDoc: true });
+    return model.warnings;
+}
