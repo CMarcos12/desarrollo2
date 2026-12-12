@@ -986,9 +986,17 @@ function drawHeaderFooter(doc: PdfDocument, model: DocxModel, s: Sect, pageIndex
   const even = !!model.evenAndOddHeaders && (pageIndex + 1) % 2 === 0;
   const headerBlocks = first ? (s.headerFirstBlocks ?? []) : even ? (s.headerEvenBlocks?.length ? s.headerEvenBlocks : s.headerBlocks ?? model.header) : (s.headerBlocks ?? model.header);
   const footerBlocks = first ? (s.footerFirstBlocks ?? []) : even ? (s.footerEvenBlocks?.length ? s.footerEvenBlocks : s.footerBlocks ?? model.footer) : (s.footerBlocks ?? model.footer);
-  const prepared = (blocks: Block[]) => blocks.map((b) => {
+  const substituteFields = (b: Block): Block => {
+    if (b.t === "p") return { ...b, spans: sub(b.spans) };
+    if (b.t === "tbl") return { ...b, tbl: { ...b.tbl, rows: b.tbl.rows.map((row) => ({ ...row, cells: row.cells.map((cell) => ({ ...cell, blocks: cell.blocks.map(substituteFields) })) })) } };
+    if (b.t === "box") return { ...b, blocks: b.blocks.map(substituteFields) };
+    if (b.t === "float") return { ...b, inner: substituteFields(b.inner) };
+    if (b.t === "group") return { ...b, children: b.children.map((child) => ({ ...child, b: substituteFields(child.b) })) };
+    return b;
+  };
+  const prepared = (blocks: Block[]) => blocks.map(substituteFields).map((b) => {
     if (b.t === "p") {
-      const p = doc.prepareParagraph(sub(b.spans), b.st, w);
+      const p = doc.prepareParagraph(b.spans, b.st, w);
       return { h: p.height + (b.st.spaceAfter ?? 0), draw: (x: number, y: number) => p.draw(x, y) };
     }
     if (b.t === "img") {
