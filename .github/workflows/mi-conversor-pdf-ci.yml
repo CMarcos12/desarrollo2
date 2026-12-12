@@ -104,16 +104,18 @@ jobs:
         run: |
           set -eu
           FONT=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
-          mkdir -p /tmp/pdf-smoke/pdfa1 /tmp/pdf-smoke/pdfa2 /tmp/pdf-smoke/pdfa3 /tmp/pdf-smoke/pdfa-docx /tmp/pdf-smoke/pdfa-languages
+          mkdir -p /tmp/pdf-smoke/pdfa1 /tmp/pdf-smoke/pdfa2 /tmp/pdf-smoke/pdfa3 /tmp/pdf-smoke/pdfa-docx-all /tmp/pdf-smoke/pdfa-languages
           node dist/cli.js /tmp/pdf-smoke/texto.txt -f pdfa-1b --font "$FONT" -o /tmp/pdf-smoke/pdfa1
           node dist/cli.js /tmp/pdf-smoke/texto.txt -f pdfa-2b --font "$FONT" -o /tmp/pdf-smoke/pdfa2
           node dist/cli.js /tmp/pdf-smoke/texto.txt -f pdfa-3b --font "$FONT" -o /tmp/pdf-smoke/pdfa3
-          node dist/cli.js pruebas/prueba.docx -f pdfa-2b --font "$FONT" -o /tmp/pdf-smoke/pdfa-docx
+          for docx in pruebas/*.docx; do
+            node dist/cli.js "$docx" -f pdfa-2b --font "$FONT" -o /tmp/pdf-smoke/pdfa-docx-all
+          done
           node dist/cli.js pruebas/idiomas.json -f pdfa-2b --font "$FONT" -o /tmp/pdf-smoke/pdfa-languages
           test -s /tmp/pdf-smoke/pdfa1/texto_pdfa-1b.pdf
           test -s /tmp/pdf-smoke/pdfa2/texto_pdfa-2b.pdf
           test -s /tmp/pdf-smoke/pdfa3/texto_pdfa-3b.pdf
-          test -s /tmp/pdf-smoke/pdfa-docx/prueba_pdfa-2b.pdf
+          test "$(find /tmp/pdf-smoke/pdfa-docx-all -maxdepth 1 -name '*.pdf' | wc -l)" -eq 7
           test -s /tmp/pdf-smoke/pdfa-languages/idiomas_pdfa-2b.pdf
       - name: Validate PDF/A samples with veraPDF
         id: verapdf
@@ -126,16 +128,24 @@ jobs:
           b=$?
           docker run --rm -v /tmp/pdf-smoke/pdfa3:/data ghcr.io/verapdf/cli:latest -f 3b /data/texto_pdfa-3b.pdf > /tmp/pdf-smoke/pdfa3/report.xml 2> /tmp/pdf-smoke/pdfa3/verapdf.log
           c=$?
-          docker run --rm -v /tmp/pdf-smoke/pdfa-docx:/data ghcr.io/verapdf/cli:latest -f 2b /data/prueba_pdfa-2b.pdf > /tmp/pdf-smoke/pdfa-docx/report.xml 2> /tmp/pdf-smoke/pdfa-docx/verapdf.log
-          d=$?
+          docx_failed=0
+          for pdf in /tmp/pdf-smoke/pdfa-docx-all/*.pdf; do
+            base="$(basename "$pdf" .pdf)"
+            docker run --rm -v /tmp/pdf-smoke/pdfa-docx-all:/data ghcr.io/verapdf/cli:latest -f 2b "/data/$(basename "$pdf")" > "/tmp/pdf-smoke/pdfa-docx-all/$base.xml" 2> "/tmp/pdf-smoke/pdfa-docx-all/$base.log"
+            rc=$?
+            echo "DOCX $base veraPDF exit code: $rc"
+            grep -o 'isCompliant="[^"]*"' "/tmp/pdf-smoke/pdfa-docx-all/$base.xml" || true
+            cat "/tmp/pdf-smoke/pdfa-docx-all/$base.log"
+            if [ "$rc" -ne 0 ]; then docx_failed=1; fi
+          done
           docker run --rm -v /tmp/pdf-smoke/pdfa-languages:/data ghcr.io/verapdf/cli:latest -f 2b /data/idiomas_pdfa-2b.pdf > /tmp/pdf-smoke/pdfa-languages/report.xml 2> /tmp/pdf-smoke/pdfa-languages/verapdf.log
           e=$?
           echo "PDF/A-1b veraPDF exit code: $a"; grep -o 'isCompliant="[^"]*"' /tmp/pdf-smoke/pdfa1/report.xml || true; cat /tmp/pdf-smoke/pdfa1/verapdf.log
           echo "PDF/A-2b veraPDF exit code: $b"; grep -o 'isCompliant="[^"]*"' /tmp/pdf-smoke/pdfa2/report.xml || true; cat /tmp/pdf-smoke/pdfa2/verapdf.log
           echo "PDF/A-3b veraPDF exit code: $c"; grep -o 'isCompliant="[^"]*"' /tmp/pdf-smoke/pdfa3/report.xml || true; cat /tmp/pdf-smoke/pdfa3/verapdf.log
-          echo "DOCX → PDF/A-2b veraPDF exit code: $d"; grep -o 'isCompliant="[^"]*"' /tmp/pdf-smoke/pdfa-docx/report.xml || true; cat /tmp/pdf-smoke/pdfa-docx/verapdf.log
+          echo "DOCX batch failure flag: $docx_failed"
           echo "Multilingual JSON → PDF/A-2b veraPDF exit code: $e"; grep -o 'isCompliant="[^"]*"' /tmp/pdf-smoke/pdfa-languages/report.xml || true; cat /tmp/pdf-smoke/pdfa-languages/verapdf.log
-          if [ "$a" -ne 0 ] || [ "$b" -ne 0 ] || [ "$c" -ne 0 ] || [ "$d" -ne 0 ] || [ "$e" -ne 0 ]; then exit 1; fi
+          if [ "$a" -ne 0 ] || [ "$b" -ne 0 ] || [ "$c" -ne 0 ] || [ "$docx_failed" -ne 0 ] || [ "$e" -ne 0 ]; then exit 1; fi
       - name: Report veraPDF diagnostic result
         if: steps.verapdf.outcome == 'failure'
         run: echo "::warning::veraPDF did not complete validation or reported nonconformities; inspect the reports. The library is not certified."
