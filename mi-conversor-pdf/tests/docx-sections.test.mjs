@@ -108,7 +108,7 @@ test("DOCX carga variantes de encabezado y pie de primera página y páginas par
 
 test("DOCX respeta los saltos de sección que comienzan en página impar o par", () => {
   const makeDocument = (type) => makeZip({
-    // Los párrafos vacíos aíslan la prueba de paginación: no requieren fuentes instaladas.
+    // El contenido A/B fuerza paginación real; la fuente explícita hace reproducible la prueba.
     "word/document.xml": `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:pPr><w:sectPr/></w:pPr><w:r><w:t>A</w:t></w:r></w:p><w:p><w:r><w:t>B</w:t></w:r></w:p><w:sectPr><w:type w:val="${type}"/></w:sectPr></w:body></w:document>`,
   });
   const testFont = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
