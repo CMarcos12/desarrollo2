@@ -995,26 +995,57 @@ export class PdfDocument {
     const border = o.borderColor ?? "#999999";
     const draw = (cells: (string | number)[], header: boolean, idx: number): void => {
       const st: TextStyle = { font: header ? "bold" : "regular", size, lineHeight: 1.25, color: header ? o.headerColor ?? "#000000" : "#000000", rtl: o.rtl, lang: o.lang };
-      const lines = Array.from({ length: ncols }, (_, i) => this.layout(String(cells[i] ?? ""), st, Math.max(widths[i] - 2 * pad, 4)));
-      const h = Math.max(...lines.map((ls) => ls.reduce((a, l) => a + l.height, 0))) + 2 * pad;
-      if (this.cursor + h > this.bottom() && this.cursor > this.top() + 0.5) {
-        this.addPage();
-        if ((o.repeatHeader ?? true) && o.headers && !header) draw(o.headers, true, -1);
-      }
-      // en tablas RTL las columnas se disponen de derecha a izquierda
-      let cx = o.rtl ? x0 + totalW : x0;
-      for (let i = 0; i < ncols; i++) {
-        const fill = header ? o.headerFill ?? "#E6E6E6" : o.zebra && idx % 2 === 1 ? o.zebra : undefined;
-        const colX = o.rtl ? cx - widths[i] : cx;
-        this.rect(colX, this.cursor, widths[i], h, { fill, stroke: border, lineWidth: 0.5 });
-        let yy = this.cursor + pad;
-        for (const l of lines[i]) {
-          this.drawLayoutLine(l, colX + pad, yy, widths[i] - 2 * pad, o.align?.[i] ?? "start");
-          yy += l.height;
+      const remaining = Array.from({ length: ncols }, (_, i) => this.layout(String(cells[i] ?? ""), st, Math.max(widths[i] - 2 * pad, 4)));
+      let first = true;
+      // Una fila alta se divide en fragmentos: nunca se dibuja fuera del área imprimible.
+      // Cada columna conserva su orden de líneas; el alto de cada fragmento lo determina la
+      // columna que más texto necesita en ese fragmento.
+      let stalledPage = -1;
+      while (first || remaining.some((ls) => ls.length > 0)) {
+        const available = this.bottom() - this.cursor - 2 * pad;
+        const chunks = remaining.map((ls) => {
+          let height = 0, count = 0;
+          while (count < ls.length && height + ls[count].height <= available + 0.01) {
+            height += ls[count].height;
+            count++;
+          }
+          return ls.splice(0, count);
+        });
+        if (chunks.every((part) => part.length === 0) && remaining.some((ls) => ls.length > 0)) {
+          if (this.pages.length === stalledPage || this.cursor <= this.top() + 0.5 && stalledPage >= 0) {
+            throw new Error("La fila de tabla no cabe en el área imprimible ni siquiera después de repetir la cabecera.");
+          }
+          if (this.cursor > this.top() + 0.5) {
+            this.addPage();
+            if ((o.repeatHeader ?? true) && o.headers && !header) draw(o.headers, true, -1);
+            stalledPage = this.pages.length;
+            continue;
+          }
+          throw new Error("La altura útil de página es insuficiente para una línea de tabla.");
         }
-        cx += o.rtl ? -widths[i] : widths[i];
+        const h = Math.max(0, ...chunks.map((part) => part.reduce((a, l) => a + l.height, 0))) + 2 * pad;
+        // en tablas RTL las columnas se disponen de derecha a izquierda
+        let cx = o.rtl ? x0 + totalW : x0;
+        for (let i = 0; i < ncols; i++) {
+          const fill = header ? o.headerFill ?? "#E6E6E6" : o.zebra && idx % 2 === 1 ? o.zebra : undefined;
+          const colX = o.rtl ? cx - widths[i] : cx;
+          this.rect(colX, this.cursor, widths[i], h, { fill, stroke: border, lineWidth: 0.5 });
+          let yy = this.cursor + pad;
+          for (const l of chunks[i]) {
+            this.drawLayoutLine(l, colX + pad, yy, widths[i] - 2 * pad, o.align?.[i] ?? "start");
+            yy += l.height;
+          }
+          cx += o.rtl ? -widths[i] : widths[i];
+        }
+        this.cursor += h;
+        first = false;
+        stalledPage = -1;
+        if (remaining.some((ls) => ls.length > 0)) {
+          this.addPage();
+          if ((o.repeatHeader ?? true) && o.headers && !header) draw(o.headers, true, -1);
+          stalledPage = this.pages.length;
+        }
       }
-      this.cursor += h;
     };
     if (o.headers) draw(o.headers, true, -1);
     o.rows.forEach((r, i) => draw(r, false, i));
