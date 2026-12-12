@@ -23,6 +23,7 @@ const LOCAL_SIG = 0x04034b50;
 
 export class ZipReader {
   private entries = new Map<string, ZipEntry>();
+  private centralOffset = 0;
 
   constructor(private readonly buf: Buffer) {
     if (!Buffer.isBuffer(buf) || buf.length < EOCD_MIN)
@@ -34,7 +35,7 @@ export class ZipReader {
     for (let p = buf.length - EOCD_MIN; p >= min; p--) {
       if (buf.readUInt32LE(p) !== EOCD_SIG) continue;
       const commentLength = buf.readUInt16LE(p + 20);
-      if (p + EOCD_MIN + commentLength <= buf.length) { eocd = p; break; }
+      if (p + EOCD_MIN + commentLength === buf.length) { eocd = p; break; }
     }
     if (eocd < 0) throw new Error("ZIP inválido: no se encuentra el directorio central");
 
@@ -54,6 +55,7 @@ export class ZipReader {
     if (centralOffset + centralSize > eocd || centralOffset + centralSize < centralOffset)
       throw new Error("ZIP dañado: directorio central fuera de los límites");
 
+    this.centralOffset = centralOffset;
     let p = centralOffset;
     let totalSize = 0;
     for (let i = 0; i < count; i++) {
@@ -112,7 +114,7 @@ export class ZipReader {
 
     if (localFlags !== e.flags || localMethod !== e.method)
       throw new Error(`ZIP dañado: cabecera local no coincide para '${name}'`);
-    if (start > b.length || end > b.length || end < start)
+    if (start > b.length || end > this.centralOffset || end < start)
       throw new Error(`ZIP dañado: datos truncados para '${name}'`);
     const localName = b.toString("utf8", p + 30, p + 30 + nlen);
     if (localName !== name)
