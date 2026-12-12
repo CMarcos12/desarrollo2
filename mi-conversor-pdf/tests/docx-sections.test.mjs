@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readDocx } from "../dist/docx.js";
+import { readDocx, convertDocx } from "../dist/docx.js";
 
 function crc32(data) {
   let c = 0xffffffff;
@@ -102,4 +102,15 @@ test("DOCX carga variantes de encabezado y pie de primera página y páginas par
   assert.equal(textOf(section.footerBlocks), "Footer default");
   assert.equal(textOf(section.footerFirstBlocks), "Footer first");
   assert.equal(textOf(section.footerEvenBlocks), "Footer even");
+});
+
+
+test("DOCX respeta los saltos de sección que comienzan en página impar o par", () => {
+  const makeDocument = (type) => makeZip({
+    "word/document.xml": `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:pPr><w:sectPr><w:type w:val="${type}"/></w:sectPr></w:pPr><w:r><w:t>Sección anterior</w:t></w:r></w:p><w:p><w:r><w:t>Sección nueva</w:t></w:r></w:p><w:sectPr/></w:body></w:document>`,
+  });
+  const odd = convertDocx(makeDocument("oddPage")).doc;
+  const even = convertDocx(makeDocument("evenPage")).doc;
+  assert.equal(odd.pageCount, 3, "la sección impar debe dejar una página en blanco si hace falta");
+  assert.equal(even.pageCount, 2, "la sección par debe comenzar en la segunda página");
 });
