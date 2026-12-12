@@ -53,7 +53,7 @@
 - Se ejecutan pruebas con los fixtures reales incluidos: PNG entrelazado/alfa, BMP, GIF, JPEG Adobe/CMYK/gris/progresivo/sRGB y perfil ICC.
 
 ### Pendiente de validar
-- Los cinco documentos representativos de PDF/A pasaron veraPDF, pero falta ampliar la matriz de entradas, perfiles, imágenes y casos límite antes de afirmar compatibilidad general.
+- Once documentos representativos de PDF/A pasaron veraPDF: texto en PDF/A-1b/2b/3b, los siete DOCX incluidos y JSON multilingüe en PDF/A-2b. Falta ampliar la matriz de entradas, perfiles, imágenes y casos límite antes de afirmar compatibilidad general.
 - PDF/X todavía necesita validación externa con Acrobat Preflight o callas pdfToolbox.
 - No se ha completado una auditoría visual sistemática contra Microsoft Word.
 - Las columnas no se equilibran en secciones continuas.
