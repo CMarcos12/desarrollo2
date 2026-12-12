@@ -58,4 +58,4 @@
 - No se ha completado una auditoría visual sistemática contra Microsoft Word.
 - Las filas de tabla no se parten entre páginas; las columnas no se equilibran en secciones continuas.
 - Faltan pruebas con más documentos reales de Microsoft Word y comparaciones de maquetación.
-- El lector ZIP no valida todavía CRC32 de cada entrada.
+- El lector ZIP verifica el CRC32 de cada entrada después de descomprimirla y rechaza contenido alterado.
