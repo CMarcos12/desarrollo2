@@ -142,8 +142,17 @@ interface Sect {
     footer: number;
     headerRef?: string;
     footerRef?: string;
+    headerFirstRef?: string;
+    footerFirstRef?: string;
+    headerEvenRef?: string;
+    footerEvenRef?: string;
+    titlePg?: boolean;
     headerBlocks?: Block[];
     footerBlocks?: Block[];
+    headerFirstBlocks?: Block[];
+    footerFirstBlocks?: Block[];
+    headerEvenBlocks?: Block[];
+    footerEvenBlocks?: Block[];
     type?: string;
 }
 export interface DocxModel {
@@ -154,6 +163,7 @@ export interface DocxModel {
     header: Block[];
     footer: Block[];
     warnings: string[];
+    evenAndOddHeaders?: boolean;
 }
 export declare function readDocx(data: Buffer): DocxModel;
 export declare function renderDocx(doc: PdfDocument, model: DocxModel, opts?: {
