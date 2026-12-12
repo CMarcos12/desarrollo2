@@ -7,11 +7,11 @@
 - Conversión de fixtures TXT, CSV, JSON y DOCX comprobada en integración continua.
 
 ## Fallos conocidos y pendientes
-1. Convertir `pruebas/idiomas.json` sin indicar fuentes puede fallar: no hay fuente disponible para todos los idiomas; indicar `options.fonts.regular`, `options.fontCatalog` o instalar fuentes del sistema.
-2. Tres documentos PDF/A de prueba fallaban la regla “codes select the .notdef glyph” cuando un carácter no existe en la fuente elegida.
+1. La cobertura multilingüe requiere fuentes instaladas o suministradas. Con Noto Sans Devanagari y Noto Sans CJK disponibles, `pruebas/idiomas.json` pasó la conversión y la validación PDF/A-2b. Si falta un glifo, ahora la conversión informa su código Unicode en vez de producir `.notdef`.
+2. Corregido el caso de glifos inexistentes: la selección busca fuentes de respaldo por escritura; si ninguna contiene el carácter, la conversión falla con un mensaje explícito. La puntuación danda se asigna a la escritura devanagari para encontrar el respaldo correcto.
 3. No se incluye un perfil ICC CMYK de imprenta. Para gestión de color CMYK/PDF/X hay que proporcionar uno con `iccCmyk`; PDF/X ahora lo exige.
 4. Las filas de tabla no se parten entre páginas; las columnas no se equilibran en secciones continuas.
-5. PDF/A y PDF/X NO están certificados. No se ha completado una validación con veraPDF, Acrobat Preflight o callas pdfToolbox.
+5. PDF/A: cinco documentos representativos pasaron veraPDF (PDF/A-1b, 2b, 3b, DOCX→2b y JSON multilingüe→2b). Esto no certifica todas las entradas posibles. PDF/X todavía no ha sido validado con Acrobat Preflight o callas pdfToolbox.
 6. Probado solo con documentos generados mediante python-docx y XML manual; faltan documentos reales de Microsoft Word.
 7. README.md puede estar desactualizado respecto a funciones nuevas (fuentes automáticas, anclajes, columnas y `--verificar`).
 
@@ -42,7 +42,7 @@
 - Se corrigió una falsa vía de aceptación PDF/X: `outputConditionIdentifier` ya no puede sustituir al perfil ICC CMYK de salida. El perfil indicado se analiza y se rechaza si no es CMYK.
 - Pruebas de regresión para PDF/X sin perfil ICC y para un perfil RGB usado indebidamente como CMYK superadas.
 
-### Decodificadores de imagen verificados en CI
+### Fuentes y glifos\n- La selección de fuente no vuelve a usar una fuente que carezca del carácter solicitado. Si no existe respaldo, informa el código U+xxxx.\n- Las pruebas CI instalan Noto Sans Core y CJK para cubrir escrituras devanagari y han. El programa no incluye estas fuentes: el usuario debe instalarlas o proporcionarlas, respetando sus licencias.\n\n### Decodificadores de imagen verificados en CI
 - PNG: límites de dimensiones y descompresión, validación de chunks/filtros, Adam7 y transparencia tRNS.
 - BMP: validación de cabeceras, paletas, dimensiones y datos de píxeles.
 - GIF: validación de subbloques, paletas, LZW y dimensiones.
