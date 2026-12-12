@@ -80,7 +80,7 @@ def compare_page(a: list[dict[str, Any]], b: list[dict[str, Any]],
     for line in b:
         by_text_b[line["text"]].append(line)
 
-    matched = sum((Counter(by_text_a) & Counter(by_text_b)).values())
+    matched = sum((Counter(line["text"] for line in a) & Counter(line["text"] for line in b)).values())
     total_a, total_b = len(a), len(b)
     precision = matched / total_a if total_a else (1.0 if not total_b else 0.0)
     recall = matched / total_b if total_b else (1.0 if not total_a else 0.0)
