@@ -111,7 +111,7 @@ El texto de los PDF se puede copiar y buscar en los 30 idiomas (se comprobó con
 1. Cambia el nombre: `src/config.ts` (`PRODUCER`), `package.json` y `LICENSE.txt` (es una plantilla; tú decides las condiciones).
 2. **Fuentes y perfiles ICC no incluidos**: cada uno tiene su licencia (ver `FUENTES.md`). El programa rechaza fuentes con `fsType` que prohíba incrustar.
 3. **No está certificado.** Se verificó con `qpdf`, Poppler, `pdf-lib`, LittleCMS y HarfBuzz, **no** con un validador oficial. Antes de anunciarlo como
-   "PDF/A" o "PDF/X" validado, pruébalo con **veraPDF** (PDF/A) y **Acrobat Preflight o callas pdfToolbox** (PDF/X).
+   Las muestras PDF/A-1b, 2b y 3b, además de DOCX y JSON multilingüe en PDF/A-2b, pasan veraPDF en CI. Para validar tus propios documentos, usa **veraPDF** (PDF/A) y **Acrobat Preflight o callas pdfToolbox** (PDF/X).
 
 ## Limitaciones conocidas
 
