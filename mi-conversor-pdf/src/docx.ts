@@ -1021,7 +1021,11 @@ export function renderDocx(doc: PdfDocument, model: DocxModel, opts: { continueD
   let curSect = 0;
   const pageSections = new Map<number, number>([[0, 0]]);
   const sectionFirstPages = new Map<number, number>([[0, 0]]);
-  doc.setHeaderFooter(model.header.length || model.footer.length || model.sections.some((section) => section.headerBlocks?.length || section.footerBlocks?.length)
+  const hasSectionHeadersOrFooters = model.sections.some((section) =>
+    section.headerBlocks?.length || section.footerBlocks?.length ||
+    section.headerFirstBlocks?.length || section.footerFirstBlocks?.length ||
+    section.headerEvenBlocks?.length || section.footerEvenBlocks?.length);
+  doc.setHeaderFooter(model.header.length || model.footer.length || hasSectionHeadersOrFooters
     ? (d, pi, total) => { const si = pageSections.get(pi) ?? 0; drawHeaderFooter(d, model, model.sections[si] ?? s0, pi, total, pi === (sectionFirstPages.get(si) ?? 0)); }
     : null);
   const flowItem = (b: Block): void => {
