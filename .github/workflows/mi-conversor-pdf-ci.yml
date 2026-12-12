@@ -246,7 +246,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: docx-layout-comparison-reports
-          path: /tmp/pdf-smoke/layout-reports/*.json
+          path: |
+            /tmp/pdf-smoke/layout-reports/*.json
+            /tmp/pdf-smoke/docx/*.pdf
+            /tmp/pdf-smoke/docx-reference/*.pdf
           if-no-files-found: ignore
       - name: Publish rebuilt ESM and CommonJS distribution files
         if: github.event_name == 'push' && github.ref == 'refs/heads/work/extract-pdf-library'
