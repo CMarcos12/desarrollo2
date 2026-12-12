@@ -22,7 +22,7 @@ test("divide una fila de tabla muy alta entre páginas y repite la cabecera", ()
 
   assert.ok(doc.pages.length >= 4, `se esperaban varias páginas, se obtuvieron ${doc.pages.length}`);
   assert.ok(
-    doc.pages.every((page) => page.ops.some((op) => op.includes("Tj"))),
+    doc.pages.every((page) => page.ops.some((op) => op.includes("TJ"))),
     "cada página debe contener texto de la fila o la cabecera repetida",
   );
   const pdf = doc.toBuffer();
