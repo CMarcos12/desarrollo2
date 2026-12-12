@@ -1,0 +1,65 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readDocx } from "../dist/docx.js";
+
+function crc32(data) {
+  let c = 0xffffffff;
+  for (const byte of data) {
+    c ^= byte;
+    for (let i = 0; i < 8; i++) c = (c & 1) ? (0xedb88320 ^ c) : (c >>> 1);
+  }
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function makeZip(entries) {
+  const locals = [], centrals = [];
+  let offset = 0;
+  for (const [name, value] of Object.entries(entries)) {
+    const filename = Buffer.from(name, "utf8"), raw = Buffer.from(value);
+    const crc = crc32(raw);
+    const local = Buffer.alloc(30 + filename.length);
+    local.writeUInt32LE(0x04034b50, 0); local.writeUInt16LE(20, 4); local.writeUInt16LE(0x0800, 6);
+    local.writeUInt32LE(crc, 14); local.writeUInt32LE(raw.length, 18); local.writeUInt32LE(raw.length, 22);
+    local.writeUInt16LE(filename.length, 26); filename.copy(local, 30);
+    locals.push(local, raw);
+    const central = Buffer.alloc(46 + filename.length);
+    central.writeUInt32LE(0x02014b50, 0); central.writeUInt16LE(20, 4); central.writeUInt16LE(20, 6);
+    central.writeUInt16LE(0x0800, 8); central.writeUInt32LE(crc, 16); central.writeUInt32LE(raw.length, 20);
+    central.writeUInt32LE(raw.length, 24); central.writeUInt16LE(filename.length, 28); filename.copy(central, 46);
+    central.writeUInt32LE(offset, 42); centrals.push(central); offset += local.length + raw.length;
+  }
+  const central = Buffer.concat(centrals), end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(Object.keys(entries).length, 8);
+  end.writeUInt16LE(Object.keys(entries).length, 10); end.writeUInt32LE(central.length, 12);
+  end.writeUInt32LE(offset, 16);
+  return Buffer.concat([...locals, central, end]);
+}
+
+const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00]);
+const document = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body><w:p><w:r><w:drawing><wp:inline><wp:extent cx="127000" cy="127000"/><a:graphic><a:graphicData><pic:pic><pic:blipFill><a:blip r:embed="rImg"/></pic:blipFill><pic:spPr><a:xfrm><a:ext cx="127000" cy="127000"/></a:xfrm></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p><w:sectPr/></w:body></w:document>`;
+
+test("DOCX resuelve relaciones relativas con segmentos .. y nombres URI codificados", () => {
+  const rels = `<Relationships><Relationship Id="rImg" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/my%20picture.png"/></Relationships>`;
+  const data = makeZip({
+    "word/document.xml": document,
+    "word/_rels/document.xml.rels": rels,
+    "media/my picture.png": png,
+  });
+  const model = readDocx(data);
+  const img = model.blocks.find((block) => block.t === "img");
+  assert.ok(img, "la imagen relacionada debe cargarse");
+  assert.deepEqual(img.buf, png);
+  assert.equal(model.warnings.some((warning) => warning.includes("Imagen no encontrada")), false);
+});
+
+test("DOCX rechaza relaciones internas que intentan salir de la raíz del paquete", () => {
+  const rels = `<Relationships><Relationship Id="rImg" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../../../outside.png"/></Relationships>`;
+  const data = makeZip({
+    "word/document.xml": document,
+    "word/_rels/document.xml.rels": rels,
+    "outside.png": png,
+  });
+  const model = readDocx(data);
+  assert.equal(model.blocks.some((block) => block.t === "img"), false);
+  assert.ok(model.warnings.some((warning) => warning.includes("salir del paquete")));
+});
