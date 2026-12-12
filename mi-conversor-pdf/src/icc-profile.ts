@@ -81,7 +81,15 @@ function invert(fn: Fn): Fn {
 
 // ---------------------------------------------------------------- CLUT
 export class Clut {
-  constructor(readonly grid: number[], readonly outCh: number, readonly data: Float32Array) {}
+  constructor(readonly grid: number[], readonly outCh: number, readonly data: Float32Array) {
+    if (grid.length < 1 || grid.length > 4 || grid.some((g) => !Number.isInteger(g) || g < 2 || g > 255))
+      throw new Error("CLUT: dimensiones de cuadrícula no válidas");
+    if (!Number.isInteger(outCh) || outCh < 1 || outCh > 4)
+      throw new Error("CLUT: número de canales de salida no válido");
+    const cells = grid.reduce((a, g) => a * g, 1);
+    if (!Number.isSafeInteger(cells) || cells * outCh !== data.length)
+      throw new Error("CLUT: tamaño de datos incoherente");
+  }
 
   static fromFunction(n: number, inCh: number, outCh: number, fn: (i: number[], o: number[]) => void): Clut {
     const total = Math.pow(n, inCh), data = new Float32Array(total * outCh);
@@ -128,6 +136,24 @@ export class Clut {
     for (let d = n - 1; d >= 0; d--) { strides[d] = s / o; s *= this.grid[d]; }
     // trabajamos con índices de "celda" (sin multiplicar por outCh) y multiplicamos al leer
     const cell = strides.map((v) => v * o);
+    if (n === 1) {
+      const f = clamp(inp[0]) * (this.grid[0] - 1);
+      const i = Math.min(Math.floor(f), this.grid[0] - 2), r = f - i;
+      const base = i * cell[0];
+      for (let c = 0; c < o; c++) out[c] = this.data[base + c] + (this.data[base + cell[0] + c] - this.data[base + c]) * r;
+      return;
+    }
+    if (n === 2) {
+      const fx = clamp(inp[0]) * (this.grid[0] - 1), fy = clamp(inp[1]) * (this.grid[1] - 1);
+      const x = Math.min(Math.floor(fx), this.grid[0] - 2), y = Math.min(Math.floor(fy), this.grid[1] - 2);
+      const rx = fx - x, ry = fy - y, base = x * cell[0] + y * cell[1];
+      for (let c = 0; c < o; c++) {
+        const a = this.data[base + c], b = this.data[base + cell[0] + c];
+        const d = this.data[base + cell[1] + c], e = this.data[base + cell[0] + cell[1] + c];
+        out[c] = (a * (1 - rx) + b * rx) * (1 - ry) + (d * (1 - rx) + e * rx) * ry;
+      }
+      return;
+    }
     if (n === 3) { this.tetra(0, cell, clamp(inp[0]), clamp(inp[1]), clamp(inp[2]), out); return; }
     if (n === 4) {
       const g0 = this.grid[0];
