@@ -13,12 +13,13 @@ The GitHub Actions workflow `.github/workflows/mi-conversor-pdf-ci.yml` checks:
 9. Multilingual text extraction with Poppler across eleven writing systems.
 10. Table pagination regression: oversized rows split across pages, headers repeat, and blank rows move when they do not fit.
 11. DOCX section header/footer regression: each section selects its own default header and footer, and omitted references inherit from the preceding section.
-12. DOCX first-page/even-page header and footer references: `w:titlePg`, `w:evenAndOddHeaders`, and all six default/first/even header/footer relationships are parsed and tested for loading.
-13. DOCX package relationship paths: parent-relative media paths and percent-encoded names resolve to ZIP entries; attempts to traverse above the package root are rejected.
-14. DOCX section start parity: `oddPage` inserts a blank page when needed and `evenPage` starts the next section on an even page.
-15. DOCX header/footer content: tables are parsed and rendered; first/even-only variants activate header/footer rendering, and PAGE/NUMPAGES fields are substituted inside nested blocks.
+12. DOCX multicolumn layout: section column count/spacing and explicit column breaks are parsed and exercised through PDF generation.
+13. DOCX first-page/even-page header and footer references: `w:titlePg`, `w:evenAndOddHeaders`, and all six default/first/even header/footer relationships are parsed and tested for loading.
+14. DOCX package relationship paths: parent-relative media paths and percent-encoded names resolve to ZIP entries; attempts to traverse above the package root are rejected.
+15. DOCX section start parity: `oddPage` inserts a blank page when needed and `evenPage` starts the next section on an even page.
+16. DOCX header/footer content: tables are parsed and rendered; first/even-only variants activate header/footer rendering, and PAGE/NUMPAGES fields are substituted inside nested blocks.
 
-Latest verified suite: **50 tests passed, 0 failed** (GitHub Actions run `48988550389`, test commit `5dfa6ed53ba43aa35a4fd79af3fabf006828c6f9`). The public API smoke tests generate a two-page PDF through both ESM and CommonJS imports and verify rejection of PDF/X without a CMYK output profile. ESM/CommonJS builds, npm package contents, image fixtures, all bundled DOCX conversion smoke tests, and publication of rebuilt ESM/CommonJS distribution files succeeded.
+Latest verified suite: **52 tests passed, 0 failed** (GitHub Actions run `48989142717`, test commit `edf1015f07cb3d996c5643cb943ea34fd420bd20`). The public API smoke tests generate a two-page PDF through both ESM and CommonJS imports and verify rejection of PDF/X without a CMYK output profile. DOCX regression tests now exercise multicolumn section layout, explicit column breaks, and export-time drawing of first/even headers and footers. ESM/CommonJS builds, npm package contents, image fixtures, all bundled DOCX conversion smoke tests, and publication of rebuilt ESM/CommonJS distribution files succeeded.
 
 veraPDF returned `isCompliant=true` for all eleven PDF/A fixtures: text in PDF/A-1b, 2b, and 3b; all seven bundled DOCX fixtures converted to PDF/A-2b; and the multilingual JSON fixture converted to PDF/A-2b. Reports are uploaded as the `verapdf-diagnostic-reports` workflow artifact.
 
