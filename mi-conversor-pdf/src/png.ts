@@ -16,7 +16,7 @@ export interface DecodedImage {
 const MAX_PIXELS = 50_000_000;
 const MAX_DECODED_BYTES = 256 * 1024 * 1024;
 const MAX_ICC_BYTES = 16 * 1024 * 1024;
-const ADAM7: [number, number, number, number][] = [[0, 0, 8, 8], [4, 0, 8, 8], [0, 4, 4, 8], [2, 0, 4, 4], [0, 2, 2, 4], [1, 0, 1, 2], [0, 1, 1, 2]];
+const ADAM7: [number, number, number, number][] = [[0, 0, 8, 8], [4, 0, 8, 8], [0, 4, 4, 8], [2, 0, 4, 4], [0, 2, 2, 4], [1, 0, 2, 2], [0, 1, 1, 2]];
 
 export function isPng(b: Buffer): boolean {
   return b.length > 8 && b.readUInt32BE(0) === 0x89504e47 && b.readUInt32BE(4) === 0x0d0a1a0a;
