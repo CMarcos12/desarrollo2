@@ -11,6 +11,9 @@ const SCRIPT_RES: [ScriptKey, RegExp][] = [
 ];
 
 export function scriptOf(ch: string): ScriptKey {
+  const cp = ch.codePointAt(0) ?? 0;
+  // Danda y doble danda son puntuación común Unicode, pero se usan con escrituras índicas.
+  if (cp === 0x0964 || cp === 0x0965) return "devanagari";
   for (const [k, re] of SCRIPT_RES) if (re.test(ch)) return k;
   return "common";
 }
