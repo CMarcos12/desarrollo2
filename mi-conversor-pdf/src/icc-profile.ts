@@ -361,7 +361,9 @@ export class IccProfile {
       const lin = [m[0] * xyz[0] + m[1] * xyz[1] + m[2] * xyz[2], m[3] * xyz[0] + m[4] * xyz[1] + m[5] * xyz[2], m[6] * xyz[0] + m[7] * xyz[1] + m[8] * xyz[2]];
       return lin.map((x, i) => invertCache(this.trc![i], i, this)(Math.min(1, Math.max(0, x))));
     }
-    if (this.trc && this.space === "GRAY") {\n      return [invertCache(this.trc[0], 0, this)(Math.min(1, Math.max(0, xyz[1] / this.whitePoint[1])))];\n    }\n    throw new Error("El perfil ICC no permite convertir hacia el dispositivo");
+    if (this.trc && this.space === "GRAY") {
+      return [invertCache(this.trc[0], 0, this)(Math.min(1, Math.max(0, xyz[1] / this.whitePoint[1])))];
+    }\n    throw new Error("El perfil ICC no permite convertir hacia el dispositivo");
   }
 
   /** Descripción legible del perfil (etiqueta 'desc'). */
