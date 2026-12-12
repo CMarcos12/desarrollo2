@@ -29,3 +29,16 @@ test("inserta un OutputIntent CMYK cuando se proporciona un ICC real", () => {
   assert.ok(source.includes("/DestOutputProfile"));
   assert.ok(source.includes("/N 4"));
 });
+
+test("inserta OutputIntent CMYK en los tres perfiles PDF/X", () => {
+  const jpeg = readFileSync(new URL("../pruebas/img/cmyk_fogra.jpg", import.meta.url));
+  const iccCmyk = jpegInfo(jpeg).icc;
+  assert.ok(iccCmyk);
+  for (const profile of ["pdfx-1a", "pdfx-3", "pdfx-4"]) {
+    const pdf = new PdfDocument({ profile, iccCmyk, colorManagement: false }).toBuffer();
+    const source = pdf.toString("latin1");
+    assert.ok(source.includes("/DestOutputProfile"), profile);
+    assert.ok(source.includes("/GTS_PDFX"), profile);
+    assert.ok(source.includes("/N 4"), profile);
+  }
+});
