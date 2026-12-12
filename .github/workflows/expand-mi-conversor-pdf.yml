@@ -1,0 +1,64 @@
+name: Expand MiConversorPDF source archive
+
+on:
+  push:
+    branches:
+      - work/expand-source-zip
+    paths-ignore:
+      - "mi-conversor-pdf/**"
+
+permissions:
+  contents: write
+
+jobs:
+  expand:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout working branch
+        uses: actions/checkout@v4
+        with:
+          ref: work/expand-source-zip
+          fetch-depth: 0
+
+      - name: Safely extract project ZIP
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path, PurePosixPath
+          from zipfile import ZipFile
+          import shutil
+
+          archive = Path("mi-conversor-pdf.zip")
+          target = Path("mi-conversor-pdf")
+          if not archive.is_file():
+              raise SystemExit("No se encontró mi-conversor-pdf.zip")
+          if target.exists():
+              raise SystemExit("El destino mi-conversor-pdf/ ya existe; se cancela para no sobrescribir.")
+          target.mkdir()
+          with ZipFile(archive) as zf:
+              bad = zf.testzip()
+              if bad:
+                  raise SystemExit(f"ZIP corrupto: {bad}")
+              for info in zf.infolist():
+                  name = info.filename.replace("\\", "/")
+                  rel = PurePosixPath(name)
+                  if rel.is_absolute() or ".." in rel.parts:
+                      raise SystemExit(f"Ruta insegura en ZIP: {name}")
+                  out = target.joinpath(*rel.parts)
+                  if info.is_dir():
+                      out.mkdir(parents=True, exist_ok=True)
+                      continue
+                  out.parent.mkdir(parents=True, exist_ok=True)
+                  with zf.open(info) as src, out.open("wb") as dst:
+                      shutil.copyfileobj(src, dst)
+          print(f"Archivos extraídos: {sum(1 for p in target.rglob('*') if p.is_file())}")
+          PY
+
+      - name: Commit extracted source on working branch
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add mi-conversor-pdf/
+          git commit -m "chore: expand MiConversorPDF source archive"
+          git push origin work/expand-source-zip
