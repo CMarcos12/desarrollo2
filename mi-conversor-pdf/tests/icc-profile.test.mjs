@@ -78,6 +78,15 @@ test("rechaza buffers ICC con longitud declarada o tabla de etiquetas inválidas
   badOffset.writeUInt32BE(badOffset.length + 20, 136);
   assert.throws(() => new IccProfile(badOffset), /fuera de los límites/i);
 
+
+  const misaligned = grayProfile();
+  misaligned.writeUInt32BE(177, 148);
+  assert.throws(() => new IccProfile(misaligned), /alineación/i);
+
+  const overlapping = grayProfile();
+  overlapping.writeUInt32BE(160, 148);
+  assert.throws(() => new IccProfile(overlapping), /solapa/i);
+
   const truncatedCurve = grayProfile();
   truncatedCurve.writeUInt32BE(8, 152);
   assert.throws(() => new IccProfile(truncatedCurve), /curva ICC truncada/i);
