@@ -1378,7 +1378,9 @@ function renderDocx(doc, model, opts = {}) {
         }
         for (let pi = firstPage; pi < doc.pageCount; pi++)
             pageSections.set(pi, curSect);
-        if (b.t === "section" && model.sections[b.index]?.type === "continuous")
+        // A section may replace the initial empty page without increasing pageCount.
+        // Always assign the current page too, including continuous section breaks.
+        if (b.t === "section")
             pageSections.set(doc.pageCount - 1, curSect);
     }
 }
