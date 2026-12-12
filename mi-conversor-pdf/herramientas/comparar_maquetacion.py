@@ -86,6 +86,14 @@ def compare_page(a: list[dict[str, Any]], b: list[dict[str, Any]],
     recall = matched / total_b if total_b else (1.0 if not total_a else 0.0)
     f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
 
+    words_a = Counter(word for line in a for word in line["text"].split())
+    words_b = Counter(word for line in b for word in line["text"].split())
+    matched_words = sum((words_a & words_b).values())
+    count_words_a, count_words_b = sum(words_a.values()), sum(words_b.values())
+    word_precision = matched_words / count_words_a if count_words_a else (1.0 if not count_words_b else 0.0)
+    word_recall = matched_words / count_words_b if count_words_b else (1.0 if not count_words_a else 0.0)
+    word_f1 = 2 * word_precision * word_recall / (word_precision + word_recall) if word_precision + word_recall else 0.0
+
     width_a, height_a = size_a
     width_b, height_b = size_b
     distances = []
@@ -104,6 +112,12 @@ def compare_page(a: list[dict[str, Any]], b: list[dict[str, Any]],
         "precision": precision,
         "recall": recall,
         "f1": f1,
+        "words_a": count_words_a,
+        "words_b": count_words_b,
+        "matched_words": matched_words,
+        "word_precision": word_precision,
+        "word_recall": word_recall,
+        "word_f1": word_f1,
         "mean_normalized_position_error": mean_position_error,
         "missing_from_b": total_a - matched,
         "missing_from_a": total_b - matched,
@@ -126,6 +140,8 @@ def compare_pdfs(pdf_a: str, pdf_b: str) -> dict[str, Any]:
             pages.append({
                 "page": number, "lines_a": 0, "lines_b": 0, "matched_lines": 0,
                 "precision": 0.0, "recall": 0.0, "f1": 0.0,
+                "words_a": 0, "words_b": 0, "matched_words": 0,
+                "word_precision": 0.0, "word_recall": 0.0, "word_f1": 0.0,
                 "mean_normalized_position_error": None,
                 "missing_from_b": 0, "missing_from_a": 0,
                 "missing_examples_from_b": [], "missing_examples_from_a": [],
@@ -142,6 +158,12 @@ def compare_pdfs(pdf_a: str, pdf_b: str) -> dict[str, Any]:
     precision = matched / total_a if total_a else (1.0 if not total_b else 0.0)
     recall = matched / total_b if total_b else (1.0 if not total_a else 0.0)
     f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+    total_words_a = sum(page["words_a"] for page in pages)
+    total_words_b = sum(page["words_b"] for page in pages)
+    matched_words = sum(page["matched_words"] for page in pages)
+    word_precision = matched_words / total_words_a if total_words_a else (1.0 if not total_words_b else 0.0)
+    word_recall = matched_words / total_words_b if total_words_b else (1.0 if not total_words_a else 0.0)
+    word_f1 = 2 * word_precision * word_recall / (word_precision + word_recall) if word_precision + word_recall else 0.0
     position_values = [
         (page["mean_normalized_position_error"], page["matched_lines"])
         for page in pages if page["mean_normalized_position_error"] is not None
@@ -163,6 +185,12 @@ def compare_pdfs(pdf_a: str, pdf_b: str) -> dict[str, Any]:
         "precision": precision,
         "recall": recall,
         "f1": f1,
+        "words_a": total_words_a,
+        "words_b": total_words_b,
+        "matched_words": matched_words,
+        "word_precision": word_precision,
+        "word_recall": word_recall,
+        "word_f1": word_f1,
         "mean_normalized_position_error": position_error,
         "pages": pages,
         "note": "Comparación de texto extraído y posiciones de líneas; no mide diferencias visuales de fuentes, imágenes, colores ni trazos.",
@@ -185,7 +213,7 @@ def main() -> int:
         return 0
     print(f"Páginas: generado {report['pages_a']} | referencia {report['pages_b']}")
     print(f"Líneas coincidentes: {report['matched_lines']}/{max(report['lines_a'], report['lines_b'], 1)}")
-    print(f"Precisión: {report['precision']:.1%} | cobertura: {report['recall']:.1%} | F1: {report['f1']:.1%}")
+    print(f"Líneas F1: {report['f1']:.1%} | palabras F1: {report['word_f1']:.1%} (coinciden {report['matched_words']}/{max(report['words_a'], report['words_b'], 1)})")
     if report["mean_normalized_position_error"] is not None:
         print(f"Desplazamiento medio normalizado: {report['mean_normalized_position_error']:.4%} de la diagonal de página")
     for page in report["pages"]:
