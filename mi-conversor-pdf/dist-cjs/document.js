@@ -692,7 +692,7 @@ class PdfDocument {
                 default: return [m.left, PW - m.right]; // margin, column, character
             }
         };
-        const vOrig = (rel) => {
+        const vOrig = (rel, anchor = ay) => {
             switch (rel) {
                 case "page": return [0, PH];
                 case "topMargin":
@@ -700,16 +700,29 @@ class PdfDocument {
                 case "bottomMargin":
                 case "outsideMargin": return [PH - m.bottom, PH];
                 case "paragraph":
-                case "line": return [ay, ay];
+                case "line": return [anchor, anchor];
                 default: return [m.top, PH - m.bottom]; // margin
             }
         };
-        const [hs, he] = hOrig(o.relH ?? "column"), [vs, ve] = vOrig(o.relV ?? "paragraph");
-        let x = hs + (o.offH ?? 0), y = vs + (o.offV ?? 0);
+        const [hs, he] = hOrig(o.relH ?? "column");
+        const resolveY = (anchor) => {
+            const [vs, ve] = vOrig(o.relV ?? "paragraph", anchor);
+            let value = vs + (o.offV ?? 0);
+            if (o.alignV)
+                value = o.alignV === "center" ? vs + (ve - vs - o.h) / 2 : o.alignV === "bottom" ? ve - o.h : vs;
+            return value;
+        };
+        let x = hs + (o.offH ?? 0), y = resolveY(ay);
         if (o.alignH)
             x = o.alignH === "center" ? hs + (he - hs - o.w) / 2 : o.alignH === "right" || o.alignH === "outside" ? he - o.w : hs;
-        if (o.alignV)
-            y = o.alignV === "center" ? vs + (ve - vs - o.h) / 2 : o.alignV === "bottom" ? ve - o.h : vs;
+        // Los objetos top/bottom anclados a un párrafo no deben invadir el margen inferior:
+        // si no caben, pasan a la siguiente columna/página junto con el párrafo de anclaje.
+        const flowTop = this.cols.n > 1 ? this.cols.top : this.m.top;
+        if (!o.behind && o.wrap === "topbottom" && (o.relV === "paragraph" || o.relV === "line")
+            && this.cursor > flowTop + 0.5 && y + o.h + (o.dist?.b ?? 0) > this.bottomLimit) {
+            this.breakPage();
+            y = resolveY(this.cursor);
+        }
         // el objeto se mantiene dentro de la página
         if (x + o.w > PW)
             x = PW - o.w;
