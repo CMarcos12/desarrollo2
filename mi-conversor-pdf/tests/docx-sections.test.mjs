@@ -118,3 +118,22 @@ test("DOCX respeta los saltos de sección que comienzan en página impar o par",
   assert.equal(odd.pageCount, 3, "la sección impar debe dejar una página en blanco si hace falta");
   assert.equal(even.pageCount, 2, "la sección par debe comenzar en la segunda página");
 });
+
+
+test("DOCX conserva y renderiza tablas en encabezados y pies", () => {
+  const table = (value) => `<w:tbl><w:tblPr/><w:tblGrid><w:gridCol w:w="2400"/></w:tblGrid><w:tr><w:tc><w:p><w:r><w:t>${value}</w:t></w:r></w:p></w:tc></w:tr></w:tbl>`;
+  const document = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>${para("cuerpo")}<w:sectPr><w:headerReference w:type="default" r:id="h1"/><w:footerReference w:type="default" r:id="f1"/></w:sectPr></w:body></w:document>`;
+  const rels = `<Relationships><Relationship Id="h1" Target="header1.xml"/><Relationship Id="f1" Target="footer1.xml"/></Relationships>`;
+  const data = makeZip({
+    "word/document.xml": document,
+    "word/_rels/document.xml.rels": rels,
+    "word/header1.xml": `<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">${table("Tabla del encabezado")}</w:hdr>`,
+    "word/footer1.xml": `<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">${table("Tabla del pie")}</w:ftr>`,
+  });
+  const model = readDocx(data);
+  const cellText = (block) => block.tbl.rows.flatMap((row) => row.cells.flatMap((cell) => cell.blocks.flatMap((b) => b.t === "p" ? b.spans.map((span) => span.text) : []))).join("");
+  assert.equal(model.sections[0].headerBlocks[0].t, "tbl");
+  assert.equal(cellText(model.sections[0].headerBlocks[0]), "Tabla del encabezado");
+  assert.equal(model.sections[0].footerBlocks[0].t, "tbl");
+  assert.equal(cellText(model.sections[0].footerBlocks[0]), "Tabla del pie");
+});
