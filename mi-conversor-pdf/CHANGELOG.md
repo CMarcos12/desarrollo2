@@ -8,6 +8,7 @@ All notable changes in the audit branch are documented here.
 - Added dual ESM and CommonJS build outputs and conditional package exports.
 - Added automated tests for the public ESM and CommonJS entry points.
 - Fixed section orientation inheritance: a section that changes only margins or columns now preserves the previous page orientation; explicit portrait/landscape changes remain supported, with regression coverage.
+- Added validation for column count, spacing, and available text width; invalid multi-column layouts now fail before mutating document layout state, with regression coverage.
 - Added pagination for oversized table rows across pages, repeating table headers on continuation pages, and regression coverage for blank rows at page boundaries.
 - Hardened the DOCX ZIP reader with archive structure validation, duplicate-entry rejection, supported-method checks, decompressed-size limits, and CRC32 integrity verification.
 - Hardened ICC profile parsing with declared-size, tag-table, tag-offset, tag-size, and tone-curve bounds checks; duplicate ICC tags and singular RGB matrices are rejected.
