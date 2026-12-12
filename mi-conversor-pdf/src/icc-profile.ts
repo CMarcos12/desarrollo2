@@ -348,13 +348,21 @@ export class IccProfile {
     if (n > Math.floor((declaredSize - 132) / 12))
       throw new Error("Perfil ICC dañado: tabla de etiquetas truncada");
     const tableEnd = 132 + n * 12;
+    const ranges: { start: number; end: number }[] = [];
     for (let i = 0; i < n; i++) {
       const p = 132 + i * 12;
       const sig = buf.toString("latin1", p, p + 4);
       const o = buf.readUInt32BE(p + 4), size = buf.readUInt32BE(p + 8);
       if (this.tags.has(sig)) throw new Error(`Perfil ICC ambiguo: etiqueta duplicada '${sig}'`);
-      if (size < 8 || o < tableEnd || o > declaredSize || size > declaredSize - o)
-        throw new Error(`Perfil ICC dañado: etiqueta '${sig}' fuera de los límites`);
+      if (size < 8 || o < tableEnd || o > declaredSize || size > declaredSize - o || o % 4 !== 0)
+        throw new Error(`Perfil ICC dañado: etiqueta '${sig}' fuera de los límites o sin alineación`);
+      const end = o + size;
+      for (const range of ranges) {
+        const overlaps = o < range.end && range.start < end;
+        const shared = o === range.start && end === range.end;
+        if (overlaps && !shared) throw new Error(`Perfil ICC dañado: etiqueta '${sig}' se solapa con otra etiqueta`);
+      }
+      ranges.push({ start: o, end });
       this.tags.set(sig, { o, size });
     }
 
