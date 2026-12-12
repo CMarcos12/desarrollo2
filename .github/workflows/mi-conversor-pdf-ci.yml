@@ -61,9 +61,9 @@ jobs:
         continue-on-error: true
         run: |
           set +e
-          docker run --rm -v /tmp/pdf-smoke/pdfa1:/data ghcr.io/verapdf/cli:v1.30.4 -f 1b /data/texto_pdf.pdf > /tmp/pdf-smoke/pdfa1/report.xml 2> /tmp/pdf-smoke/pdfa1/verapdf.log
+          docker run --rm -v /tmp/pdf-smoke/pdfa1:/data ghcr.io/verapdf/cli:v1.31.212 -f 1b /data/texto_pdf.pdf > /tmp/pdf-smoke/pdfa1/report.xml 2> /tmp/pdf-smoke/pdfa1/verapdf.log
           a=$?
-          docker run --rm -v /tmp/pdf-smoke/pdfa2:/data ghcr.io/verapdf/cli:v1.30.4 -f 2b /data/texto_pdf.pdf > /tmp/pdf-smoke/pdfa2/report.xml 2> /tmp/pdf-smoke/pdfa2/verapdf.log
+          docker run --rm -v /tmp/pdf-smoke/pdfa2:/data ghcr.io/verapdf/cli:v1.31.212 -f 2b /data/texto_pdf.pdf > /tmp/pdf-smoke/pdfa2/report.xml 2> /tmp/pdf-smoke/pdfa2/verapdf.log
           b=$?
           echo "PDF/A-1b veraPDF exit code: $a"
           grep -o 'isCompliant="[^"]*"' /tmp/pdf-smoke/pdfa1/report.xml || true
