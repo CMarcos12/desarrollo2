@@ -1365,7 +1365,10 @@ export function renderDocx(doc, model, opts = {}) {
     let curSect = 0;
     const pageSections = new Map([[0, 0]]);
     const sectionFirstPages = new Map([[0, 0]]);
-    doc.setHeaderFooter(model.header.length || model.footer.length || model.sections.some((section) => section.headerBlocks?.length || section.footerBlocks?.length)
+    const hasSectionHeadersOrFooters = model.sections.some((section) => section.headerBlocks?.length || section.footerBlocks?.length ||
+        section.headerFirstBlocks?.length || section.footerFirstBlocks?.length ||
+        section.headerEvenBlocks?.length || section.footerEvenBlocks?.length);
+    doc.setHeaderFooter(model.header.length || model.footer.length || hasSectionHeadersOrFooters
         ? (d, pi, total) => { const si = pageSections.get(pi) ?? 0; drawHeaderFooter(d, model, model.sections[si] ?? s0, pi, total, pi === (sectionFirstPages.get(si) ?? 0)); }
         : null);
     const flowItem = (b) => {
