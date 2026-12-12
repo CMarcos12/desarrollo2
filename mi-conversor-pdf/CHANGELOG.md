@@ -10,6 +10,9 @@ All notable changes in the audit branch are documented here.
 - Fixed section orientation inheritance: a section that changes only margins or columns now preserves the previous page orientation; explicit portrait/landscape changes remain supported, with regression coverage.
 - Added validation for column count, spacing, and available text width; invalid multi-column layouts now fail before mutating document layout state, with regression coverage.
 - Added pagination for oversized table rows across pages, repeating table headers on continuation pages, and regression coverage for blank rows at page boundaries.
+- Added DOCX multicolumn section regression coverage: section column count/spacing and explicit column breaks are parsed and passed through PDF rendering.
+- Added an export-time DOCX header/footer regression: first-page and even-page variants are selected and the callback draws on both pages during PDF serialization.
+- Updated the DOCX conversion support matrix to document existing multicolumn sections, column breaks, first/even headers and footers, and anchored objects more accurately.
 - Added DOCX first-page and even-page header/footer variants: parses `w:titlePg`, `w:evenAndOddHeaders`, and `headerReference`/`footerReference` types `first` and `even`; references inherit independently across sections, with a regression fixture covering all six variants.
 - Added DOCX section start parity: `w:type="oddPage"` and `w:type="evenPage"` are mapped to page-parity-aware section starts, inserting a blank page when needed; synthetic conversion tests cover both cases.
 - Fixed DOCX header/footer omissions: tables, charts and grouped drawings are retained and rendered; documents that define only `first`/`even` variants still activate header/footer processing. PAGE/NUMPAGES tokens are substituted recursively inside tables, text boxes and grouped blocks.
@@ -26,6 +29,6 @@ All notable changes in the audit branch are documented here.
 - Hardened BMP and GIF decoders with dimension, palette, block, LZW, and data-bound checks.
 - Hardened JPEG segment parsing, ICC fragment sequencing, component/table checks, scan truncation detection, and memory limits.
 - Added integration tests against the project's real PNG, BMP, GIF, baseline/progressive/grayscale/RGB/CMYK JPEG, and ICC fixtures.
-- Updated CI audit records with the latest successful 47-test run and the PDF/A results observed from veraPDF.
+- Updated CI audit records with the latest successful 52-test run and the PDF/A results observed from veraPDF.
 
 This audit does not claim universal or official PDF/A or PDF/X conformance. The current veraPDF results apply only to the tested fixtures.
