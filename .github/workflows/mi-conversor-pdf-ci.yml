@@ -27,8 +27,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: mi-conversor-pdf/package.json
       - name: Install development dependencies
         run: npm install --no-audit --no-fund
       - name: Compile TypeScript and declaration files
@@ -39,9 +37,11 @@ jobs:
           FONT=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
           test -s "$FONT"
           mkdir -p /tmp/pdf-smoke
-          printf 'Prueba de texto\n\nSegunda línea con acentos: acción, niño, São Paulo.\n' > /tmp/pdf-smoke/prueba.txt
-          printf 'Nombre,Valor\nUno,1\nDos,2\n' > /tmp/pdf-smoke/prueba.csv
-          node dist/cli.js /tmp/pdf-smoke/prueba.txt /tmp/pdf-smoke/prueba.csv pruebas/prueba.docx -f pdf --font "$FONT" -o /tmp/pdf-smoke/salidas --verificar
-          test -s /tmp/pdf-smoke/salidas/prueba_pdf.pdf
-          test -s /tmp/pdf-smoke/salidas/prueba_pdf.pdf
+          printf 'Prueba de texto\n\nSegunda línea con acentos: acción, niño, São Paulo.\n' > /tmp/pdf-smoke/texto.txt
+          printf 'Nombre,Valor\nUno,1\nDos,2\n' > /tmp/pdf-smoke/datos.csv
+          printf '{"blocks":[{"type":"heading","text":"Informe de prueba"},{"type":"paragraph","text":"Generación JSON con acentos: información."}]}' > /tmp/pdf-smoke/informe.json
+          node dist/cli.js /tmp/pdf-smoke/texto.txt /tmp/pdf-smoke/datos.csv /tmp/pdf-smoke/informe.json pruebas/prueba.docx -f pdf --font "$FONT" -o /tmp/pdf-smoke/salidas --verificar
+          test -s /tmp/pdf-smoke/salidas/texto_pdf.pdf
+          test -s /tmp/pdf-smoke/salidas/datos_pdf.pdf
+          test -s /tmp/pdf-smoke/salidas/informe_pdf.pdf
           test -s /tmp/pdf-smoke/salidas/prueba_pdf.pdf
