@@ -3,6 +3,15 @@ import assert from "node:assert/strict";
 import { deflateRawSync } from "node:zlib";
 import { ZipReader } from "../dist/zip.js";
 
+function crc32(data) {
+  let c = 0xffffffff;
+  for (const byte of data) {
+    c ^= byte;
+    for (let i = 0; i < 8; i++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+  }
+  return (c ^ 0xffffffff) >>> 0;
+}
+
 function makeZip(name, value, method = 0) {
   const filename = Buffer.from(name, "utf8");
   const raw = Buffer.from(value, "utf8");
@@ -12,6 +21,7 @@ function makeZip(name, value, method = 0) {
   local.writeUInt16LE(20, 4);
   local.writeUInt16LE(0x0800, 6);
   local.writeUInt16LE(method, 8);
+  local.writeUInt32LE(crc32(raw), 14);
   local.writeUInt32LE(compressed.length, 18);
   local.writeUInt32LE(raw.length, 22);
   local.writeUInt16LE(filename.length, 26);
@@ -24,6 +34,7 @@ function makeZip(name, value, method = 0) {
   central.writeUInt16LE(20, 6);
   central.writeUInt16LE(0x0800, 8);
   central.writeUInt16LE(method, 10);
+  central.writeUInt32LE(crc32(raw), 16);
   central.writeUInt32LE(compressed.length, 20);
   central.writeUInt32LE(raw.length, 24);
   central.writeUInt16LE(filename.length, 28);
@@ -96,4 +107,13 @@ test("rechaza métodos de compresión desconocidos", () => {
   buffer.writeUInt16LE(99, 8);
   buffer.writeUInt16LE(99, centralOffset + 10);
   assert.throws(() => new ZipReader(buffer), /Método de compresión ZIP no soportado/i);
+});
+
+test("rechaza entradas cuyo contenido no coincide con el CRC32 del directorio central", () => {
+  const { buffer, centralOffset } = makeZip("integridad.txt", "contenido original");
+  const zip = new ZipReader(buffer);
+  assert.equal(zip.text("integridad.txt"), "contenido original");
+  buffer[30 + Buffer.byteLength("integridad.txt")] ^= 0x01;
+  const damaged = new ZipReader(buffer);
+  assert.throws(() => damaged.read("integridad.txt"), /CRC32 incorrecto/i);
 });
