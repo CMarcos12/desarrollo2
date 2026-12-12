@@ -125,7 +125,7 @@ export function decodeJpeg(buf: Buffer): DecodedJpeg {
   const qt: Int32Array[] = [];
   const dcT: Huff[] = [], acT: Huff[] = [];
   let comps: Comp[] = [];
-  let restart = 0;
+  let restart = 0, sawScan = false;
   let hmax = 1, vmax = 1, mcusX = 0, mcusY = 0;
   let p = 2;
   const len = buf.length;
@@ -223,6 +223,7 @@ export function decodeJpeg(buf: Buffer): DecodedJpeg {
       if (segLen < 4) throw new Error("JPEG: segmento DRI truncado");
       restart = buf.readUInt16BE(s);
     } else if (m === 0xda) {
+      sawScan = true;
       if (!comps.length || s >= end) throw new Error("JPEG: scan sin componentes");
       const ns = buf[s++];
       if (!ns || ns > comps.length || end - s < ns * 2 + 3) throw new Error("JPEG: cabecera SOS truncada");
@@ -250,8 +251,7 @@ export function decodeJpeg(buf: Buffer): DecodedJpeg {
     p = end;
   }
 
-  // ---------- decodificación de un scan
-  function decodeScan(start: number, sc: { c: Comp; dc: Huff; ac: Huff }[], prog: boolean, ss: number, se: number, ah: number, al: number): number {
+  if (!comps.length || !sawScan) throw new Error("JPEG sin datos de imagen decodificables");\n\n  // ---------- decodificación de un scan\n  function decodeScan(start: number, sc: { c: Comp; dc: Huff; ac: Huff }[], prog: boolean, ss: number, se: number, ah: number, al: number): number {
     pos = start; bitBuf = 0; bitCnt = 0; hit = false; truncatedScan = false;
     let eobrun = 0;
     const doRestart = (): void => {
