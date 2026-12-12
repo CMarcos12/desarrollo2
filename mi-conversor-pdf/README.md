@@ -11,9 +11,11 @@ y el motor de color ICC.
 ## Instalación
 
 ```bash
-npm install      # solo herramientas de desarrollo (TypeScript y tipos de Node)
+npm install      # herramientas de desarrollo; prepare compila ESM y CommonJS
 npm run build    # compila ESM a dist/ y CommonJS a dist-cjs/
+npm pack         # prepack recompila y prepara el paquete distribuible
 ```
+El repositorio incluye las salidas compiladas ESM, CommonJS y declaraciones TypeScript. Los scripts `prepare` y `prepack` las regeneran automáticamente.
 Requiere Node.js 18 o superior con ICU completo (el de nodejs.org lo incluye).
 
 ## Uso rápido
