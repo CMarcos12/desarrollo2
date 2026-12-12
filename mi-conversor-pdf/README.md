@@ -84,6 +84,19 @@ node dist/cli.js folleto.docx -f pdfx-4 --icc-cmyk FOGRA39L_coated.icc --condici
 ```
 Esto se comprobó con una auditoría independiente (`qpdf` + `pdfimages`) sobre los 7 perfiles: 0 operadores RGB y 0 imágenes RGB en `cmyk` y `pdfx-*`.
 
+## Auditoría de maquetación DOCX
+
+Para comparar un PDF generado con otro exportado desde Word o LibreOffice, usa la herramienta auxiliar:
+
+```bash
+python3 herramientas/comparar_maquetacion.py generado.pdf referencia.pdf
+python3 herramientas/comparar_maquetacion.py generado.pdf referencia.pdf --json
+```
+
+Requiere `pdfinfo` y `pdftotext` (Poppler). Informa número de páginas, coincidencia de líneas, coincidencia de palabras por página y en el documento completo, líneas/palabras no coincidentes y desplazamiento normalizado de las líneas. La puntuación global de palabras distingue pérdida de contenido de texto que simplemente pasó a otra página.
+
+La comparación es textual y geométrica; **no es una comparación visual píxel por píxel ni certifica equivalencia con Microsoft Word**. En CI se generan referencias con LibreOffice para los siete DOCX incluidos y se guardan los PDF de ambos motores y los informes JSON como artefacto de GitHub Actions.
+
 ## Qué convierte de Word (resto)
 
 Estilos con herencia, negrita/cursiva/subrayado/tachado/color/tamaño/superíndice/subíndice/mayúsculas, alineación y justificado, sangrías (incluida francesa),
