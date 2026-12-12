@@ -1,0 +1,91 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { buildSrgbProfile, IccProfile, ColorTransform } from "../dist/icc-profile.js";
+
+function grayProfile() {
+  const wtpt = Buffer.alloc(20);
+  wtpt.write("XYZ ", 0, "latin1");
+  wtpt.writeInt32BE(Math.round(0.9642 * 65536), 8);
+  wtpt.writeInt32BE(65536, 12);
+  wtpt.writeInt32BE(Math.round(0.8249 * 65536), 16);
+
+  const curve = Buffer.alloc(14);
+  curve.write("curv", 0, "latin1");
+  curve.writeUInt32BE(1, 8);
+  curve.writeUInt16BE(563, 12); // gamma 2.1992
+
+  const tableEnd = 132 + 2 * 12;
+  const profile = Buffer.alloc(tableEnd + wtpt.length + curve.length);
+  profile.writeUInt32BE(profile.length, 0);
+  profile.writeUInt32BE(0x02100000, 8);
+  profile.write("mntr", 12, "latin1");
+  profile.write("GRAY", 16, "latin1");
+  profile.write("XYZ ", 20, "latin1");
+  profile.write("acsp", 36, "latin1");
+  profile.writeInt32BE(Math.round(0.9642 * 65536), 68);
+  profile.writeInt32BE(65536, 72);
+  profile.writeInt32BE(Math.round(0.8249 * 65536), 76);
+  profile.writeUInt32BE(2, 128);
+
+  profile.write("wtpt", 132, "latin1");
+  profile.writeUInt32BE(tableEnd, 136);
+  profile.writeUInt32BE(wtpt.length, 140);
+  wtpt.copy(profile, tableEnd);
+
+  const curveOffset = tableEnd + wtpt.length;
+  profile.write("kTRC", 144, "latin1");
+  profile.writeUInt32BE(curveOffset, 148);
+  profile.writeUInt32BE(curve.length, 152);
+  curve.copy(profile, curveOffset);
+  return profile;
+}
+
+test("convierte ICC gris a RGB y RGB a ICC gris", () => {
+  const gray = new IccProfile(grayProfile());
+  const rgb = new IccProfile(buildSrgbProfile());
+  const grayToRgb = new ColorTransform(gray, rgb, { blackPointCompensation: false });
+  const rgbToGray = new ColorTransform(rgb, gray, { blackPointCompensation: false });
+
+  const rgbValue = grayToRgb.convertColor([0.5]);
+  assert.equal(rgbValue.length, 3);
+  assert.ok(rgbValue.every((v) => Number.isFinite(v) && v >= 0 && v <= 1));
+  assert.ok(Math.abs(rgbValue[0] - rgbValue[1]) < 0.02);
+  assert.ok(Math.abs(rgbValue[1] - rgbValue[2]) < 0.02);
+
+  const grayValue = rgbToGray.convertColor([0.5, 0.5, 0.5]);
+  assert.equal(grayValue.length, 1);
+  assert.ok(grayValue[0] > 0.45 && grayValue[0] < 0.55);
+
+  const rgbBytes = grayToRgb.convertBytes(Uint8Array.from([0, 128, 255]));
+  assert.equal(rgbBytes.length, 9);
+  assert.ok(rgbBytes[0] < rgbBytes[3] && rgbBytes[3] < rgbBytes[6]);
+  const grayBytes = rgbToGray.convertBytes(Uint8Array.from([0, 0, 0, 128, 128, 128, 255, 255, 255]));
+  assert.equal(grayBytes.length, 3);
+  assert.ok(grayBytes[0] < grayBytes[1] && grayBytes[1] < grayBytes[2]);
+});
+
+test("rechaza buffers ICC con longitud declarada o tabla de etiquetas inválidas", () => {
+  const tooLarge = grayProfile();
+  tooLarge.writeUInt32BE(tooLarge.length + 1, 0);
+  assert.throws(() => new IccProfile(tooLarge), /tamaño declarado/i);
+
+  const tooManyTags = grayProfile();
+  tooManyTags.writeUInt32BE(0xffffffff, 128);
+  assert.throws(() => new IccProfile(tooManyTags), /tabla de etiquetas/i);
+
+  const badOffset = grayProfile();
+  badOffset.writeUInt32BE(badOffset.length + 20, 136);
+  assert.throws(() => new IccProfile(badOffset), /fuera de los límites/i);
+
+  const truncatedCurve = grayProfile();
+  truncatedCurve.writeUInt32BE(8, 152);
+  assert.throws(() => new IccProfile(truncatedCurve), /curva ICC truncada/i);
+});
+
+test("rechaza buffers de píxeles que no contienen píxeles completos", () => {
+  const gray = new IccProfile(grayProfile());
+  const rgb = new IccProfile(buildSrgbProfile());
+  const transform = new ColorTransform(gray, rgb, { blackPointCompensation: false });
+  assert.throws(() => transform.convertBytes(Uint8Array.from([0, 1])), /múltiplos/i);
+  assert.throws(() => transform.convertColor([]), /componentes ICC/i);
+});
