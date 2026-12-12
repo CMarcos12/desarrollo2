@@ -389,7 +389,8 @@ export class PdfDocument {
   /** Inicia una sección nueva (en página nueva) con tamaño y márgenes propios. */
   section(o: { pageSize?: PageSize; landscape?: boolean; margin?: number | { top: number; right: number; bottom: number; left: number }; columns?: { n: number; gap?: number } } = {}): this {
     if (o.pageSize) this.defaultSize = o.pageSize;
-    this.defaultLandscape = o.landscape;
+    // Si la sección no especifica orientación, conserva la de la sección anterior/documento.
+    if (o.landscape !== undefined) this.defaultLandscape = o.landscape;
     this.baseM = null; this.cols = { n: 1, gap: 0, idx: 0, top: 0 };
     if (o.margin !== undefined) this.m = typeof o.margin === "number" ? { top: o.margin, right: o.margin, bottom: o.margin, left: o.margin } : o.margin;
     // si la página actual sigue vacía se reutiliza
