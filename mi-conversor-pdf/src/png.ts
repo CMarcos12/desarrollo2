@@ -211,7 +211,8 @@ export function decodePng(buf: Buffer): DecodedImage {
     for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
       const o = y * width + x;
       data[o] = scale(sample(y, x * chPerPx));
-      if (ctype === 4 && alpha) alpha[o] = scale(sample(y, x * chPerPx + 1));\n      else if (ctype === 0 && alpha && trns) alpha[o] = sampleRaw(y, x) === trns.readUInt16BE(0) ? 0 : 255;
+      if (ctype === 4 && alpha) alpha[o] = scale(sample(y, x * chPerPx + 1));
+      else if (ctype === 0 && alpha && trns) alpha[o] = sampleRaw(y, x) === trns.readUInt16BE(0) ? 0 : 255;
     }
   } else {
     channels = 3;
@@ -220,7 +221,12 @@ export function decodePng(buf: Buffer): DecodedImage {
     for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
       const o = y * width + x;
       for (let k = 0; k < 3; k++) data[o * 3 + k] = scale(sample(y, x * chPerPx + k));
-      if (ctype === 6 && alpha) alpha[o] = scale(sample(y, x * chPerPx + 3));\n      else if (ctype === 2 && alpha && trns) {\n        const transparent = [trns.readUInt16BE(0), trns.readUInt16BE(2), trns.readUInt16BE(4)];\n        const match = transparent.every((v, k) => sampleRaw(y, x * chPerPx + k) === v);\n        alpha[o] = match ? 0 : 255;\n      }
+      if (ctype === 6 && alpha) alpha[o] = scale(sample(y, x * chPerPx + 3));
+      else if (ctype === 2 && alpha && trns) {
+        const transparent = [trns.readUInt16BE(0), trns.readUInt16BE(2), trns.readUInt16BE(4)];
+        const match = transparent.every((v, k) => sampleRaw(y, x * chPerPx + k) === v);
+        alpha[o] = match ? 0 : 255;
+      }
     }
   }
   return { width, height, channels, data, alpha, icc, dpi };
