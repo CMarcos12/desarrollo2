@@ -140,3 +140,19 @@ test("DOCX conserva y renderiza tablas en encabezados y pies", () => {
   const rendered = convertDocx(data, { fonts: { regular: testFont } }).doc;
   assert.equal(rendered.pageCount, 1, "las tablas de encabezado y pie deben poder dibujarse en el PDF");
 });
+
+
+test("DOCX activa el renderizado cuando solo existen variantes first/even", () => {
+  const document = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>${para("cuerpo")}<w:sectPr><w:titlePg/><w:headerReference w:type="first" r:id="hf"/><w:footerReference w:type="first" r:id="ff"/></w:sectPr></w:body></w:document>`;
+  const rels = `<Relationships><Relationship Id="hf" Target="header-first.xml"/><Relationship Id="ff" Target="footer-first.xml"/></Relationships>`;
+  const data = makeZip({
+    "word/document.xml": document,
+    "word/_rels/document.xml.rels": rels,
+    "word/header-first.xml": header("Solo primera página", "hdr"),
+    "word/footer-first.xml": header("Pie primera página", "ftr"),
+  });
+  const testFont = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+  const doc = convertDocx(data, { fonts: { regular: testFont } }).doc;
+  assert.equal(typeof doc.headerFooter, "function", "las variantes first/even deben activar el callback de encabezado/pie");
+  assert.ok(doc.toBuffer().length > 0);
+});
