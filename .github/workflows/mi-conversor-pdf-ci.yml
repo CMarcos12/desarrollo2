@@ -1,4 +1,5 @@
 name: MiConversorPDF build and smoke tests
+# Build and verify the current ESM/CommonJS sources before publishing them.
 
 on:
   workflow_dispatch:
