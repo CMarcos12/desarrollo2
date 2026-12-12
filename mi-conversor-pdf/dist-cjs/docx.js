@@ -1089,9 +1089,12 @@ function readDocx(data) {
         const out = [];
         const saved = rd.rels;
         rd.rels = rd.loadRels(path); // las imágenes de encabezados y pies están en sus propias relaciones
-        for (const c of (0, xml_js_1.elems)((0, xml_js_1.parseXml)(x)))
+        for (const c of (0, xml_js_1.elems)((0, xml_js_1.parseXml)(x))) {
             if (c.name === "w:p")
-                out.push(...rd.paragraph(c).filter((b) => b.t === "p" || b.t === "float" || b.t === "img" || b.t === "box"));
+                out.push(...rd.paragraph(c).filter((b) => ["p", "float", "img", "box", "chart", "group"].includes(b.t)));
+            else if (c.name === "w:tbl")
+                out.push({ t: "tbl", tbl: rd.table(c) });
+        }
         rd.rels = saved;
         return out;
     };
@@ -1321,35 +1324,42 @@ function drawHeaderFooter(doc, model, s, pageIndex, total, firstPageOfSection) {
     const even = !!model.evenAndOddHeaders && (pageIndex + 1) % 2 === 0;
     const headerBlocks = first ? (s.headerFirstBlocks ?? []) : even ? (s.headerEvenBlocks?.length ? s.headerEvenBlocks : s.headerBlocks ?? model.header) : (s.headerBlocks ?? model.header);
     const footerBlocks = first ? (s.footerFirstBlocks ?? []) : even ? (s.footerEvenBlocks?.length ? s.footerEvenBlocks : s.footerBlocks ?? model.footer) : (s.footerBlocks ?? model.footer);
-    let y = s.header;
-    for (const b of headerBlocks) {
-        if (b.t === "p")
-            y += doc.text(sub(b.spans), L, y, { ...b.st, width: w }) + (b.st.spaceAfter ?? 0);
-        else if (b.t === "float")
-            placeFloat(doc, b, y);
-        else if (b.t === "img") {
-            const z = imgSize(b);
-            doc.image(b.buf, { x: L + alignedX(b.align, w, z.w), y, width: z.w, height: z.h, crop: b.crop, rotate: b.rot });
-            y += z.h;
+    const prepared = (blocks) => blocks.map((b) => {
+        if (b.t === "p") {
+            const p = doc.prepareParagraph(sub(b.spans), b.st, w);
+            return { h: p.height + (b.st.spaceAfter ?? 0), draw: (x, y) => p.draw(x, y) };
         }
+        if (b.t === "img") {
+            const z = imgSize(b);
+            return { h: z.h, draw: (x, y) => doc.image(b.buf, { x: x + alignedX(b.align, w, z.w), y, width: z.w, height: z.h, crop: b.crop, rotate: b.rot }) };
+        }
+        if (b.t === "float")
+            return { h: 0, draw: (_x, y) => placeFloat(doc, b, y) };
+        if (b.t === "tbl") {
+            const T = buildTable(doc, b.tbl, w), h = T.rows.reduce((a, r) => a + r.h, 0);
+            return { h, draw: (x, y) => { let yy = y; for (const r of T.rows) {
+                    r.draw(x + T.off, yy);
+                    yy += r.h;
+                } } };
+        }
+        if (b.t === "box" || b.t === "chart" || b.t === "group") {
+            const m = measureBlock(doc, b, w);
+            if (m)
+                return { h: m.h, draw: (x, y) => m.draw(x + alignedX(b.align, w, m.w), y) };
+        }
+        return { h: 0, draw: (_x, _y) => undefined };
+    });
+    let y = s.header;
+    for (const item of prepared(headerBlocks)) {
+        item.draw(L, y);
+        y += item.h;
     }
-    if (footerBlocks.length) {
-        const prep = footerBlocks.map((b) => (b.t === "p" ? doc.prepareParagraph(sub(b.spans), b.st, w) : null));
-        const h = footerBlocks.reduce((a, b, i) => a + (b.t === "p" ? prep[i].height : b.t === "img" ? imgSize(b).h : 0), 0);
-        let fy = doc.pageHeight - s.footer - h;
-        footerBlocks.forEach((b, i) => {
-            if (b.t === "p") {
-                prep[i].draw(L, fy);
-                fy += prep[i].height;
-            }
-            else if (b.t === "float")
-                placeFloat(doc, b, fy);
-            else if (b.t === "img") {
-                const z = imgSize(b);
-                doc.image(b.buf, { x: L + alignedX(b.align, w, z.w), y: fy, width: z.w, height: z.h, crop: b.crop, rotate: b.rot });
-                fy += z.h;
-            }
-        });
+    const footerItems = prepared(footerBlocks);
+    const footerHeight = footerItems.reduce((a, item) => a + item.h, 0);
+    let fy = doc.pageHeight - s.footer - footerHeight;
+    for (const item of footerItems) {
+        item.draw(L, fy);
+        fy += item.h;
     }
 }
 function renderDocx(doc, model, opts = {}) {
