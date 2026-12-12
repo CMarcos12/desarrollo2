@@ -377,9 +377,14 @@ export class PdfDocument {
   }
   /** Reparte el texto en `n` columnas a partir de la posición actual (n = 1 vuelve a una sola columna). */
   setColumns(n: number, gap = 18): this {
+    if (!Number.isInteger(n) || n < 1) throw new RangeError("El número de columnas debe ser un entero mayor o igual que 1.");
+    if (!Number.isFinite(gap) || gap < 0) throw new RangeError("La separación entre columnas debe ser un número finito no negativo.");
+    const base = this.baseM ?? this.m;
+    if (n > 1 && this.page.w - base.left - base.right - gap * (n - 1) <= 0)
+      throw new RangeError("El número de columnas y su separación no dejan ancho disponible para el texto.");
     if (!this.baseM) this.baseM = { ...this.m };
     this.flushSpace();
-    this.cols = { n: Math.max(1, n), gap, idx: 0, top: this.cursor };
+    this.cols = { n, gap, idx: 0, top: this.cursor };
     if (n <= 1) { this.m = { ...this.baseM }; this.baseM = null; } else this.applyColumn();
     return this;
   }
