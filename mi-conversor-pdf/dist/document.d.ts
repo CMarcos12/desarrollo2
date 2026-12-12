@@ -52,7 +52,7 @@ export interface DocumentOptions {
      * falten se toman de fuentes adecuadas a su escritura.
      */
     fontCatalog?: FontCatalog;
-    /** Perfil ICC CMYK de la imprenta (FOGRA39, SWOP…). Obligatorio en PDF/X salvo que indiques `outputConditionIdentifier`. */
+    /** Perfil ICC CMYK de salida (FOGRA39, SWOP…). Obligatorio en PDF/X; el identificador de condición no lo sustituye. */
     iccCmyk?: Buffer;
     outputConditionIdentifier?: string;
     outputCondition?: string;
@@ -480,8 +480,8 @@ export declare class PdfDocument {
     private buildFont;
     toBuffer(): Buffer;
     /**
-     * Verificación previa: qué espacios de color, fuentes e imágenes (con su resolución real y tinta total)
-     * contiene el documento. Llámalo antes de `toBuffer()`.
+     * Diagnóstico preliminar de colores, fuentes e imágenes. `ok` significa que no se detectaron
+     * advertencias de esta revisión; NO certifica conformidad PDF/A ni PDF/X.
      */
     report(): PreflightReport;
     save(path: string): void;

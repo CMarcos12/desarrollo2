@@ -23,24 +23,33 @@ function tableCurve(t) {
     };
 }
 /** Lee una curva 'curv' o 'para' y devuelve la función y su tamaño en bytes. */
-function readCurve(b, o) {
+function readCurve(b, o, limit = b.length) {
+    if (!Number.isInteger(o) || o < 0 || o + 12 > limit || limit > b.length)
+        throw new Error("Curva ICC truncada");
     const sig = b.toString("latin1", o, o + 4);
     if (sig === "curv") {
         const n = b.readUInt32BE(o + 8);
+        const size = 12 + n * 2;
+        if (!Number.isSafeInteger(size) || size > limit - o)
+            throw new Error("Curva ICC: tabla fuera de los límites");
         if (n === 0)
             return { fn: (x) => x, size: 12 };
         if (n === 1) {
             const g = b.readUInt16BE(o + 12) / 256;
             return { fn: (x) => Math.pow(x, g), size: 14 };
         }
+        if (n > 1_000_000)
+            throw new Error("Curva ICC demasiado grande");
         const t = new Float64Array(n);
         for (let i = 0; i < n; i++)
             t[i] = b.readUInt16BE(o + 12 + i * 2) / 65535;
-        return { fn: tableCurve(t), size: 12 + n * 2 };
+        return { fn: tableCurve(t), size };
     }
     if (sig === "para") {
         const type = b.readUInt16BE(o + 8);
         const cnt = [1, 3, 4, 5, 7][type];
+        if (cnt === undefined || o + 12 + cnt * 4 > limit)
+            throw new Error("Curva ICC paramétrica inválida o truncada");
         const p = [];
         for (let i = 0; i < cnt; i++)
             p.push(s15(b, o + 12 + i * 4));
@@ -77,6 +86,13 @@ export class Clut {
         this.grid = grid;
         this.outCh = outCh;
         this.data = data;
+        if (grid.length < 1 || grid.length > 4 || grid.some((g) => !Number.isInteger(g) || g < 2 || g > 255))
+            throw new Error("CLUT: dimensiones de cuadrícula no válidas");
+        if (!Number.isInteger(outCh) || outCh < 1 || outCh > 4)
+            throw new Error("CLUT: número de canales de salida no válido");
+        const cells = grid.reduce((a, g) => a * g, 1);
+        if (!Number.isSafeInteger(cells) || cells * outCh !== data.length)
+            throw new Error("CLUT: tamaño de datos incoherente");
     }
     static fromFunction(n, inCh, outCh, fn) {
         const total = Math.pow(n, inCh), data = new Float32Array(total * outCh);
@@ -136,6 +152,25 @@ export class Clut {
         }
         // trabajamos con índices de "celda" (sin multiplicar por outCh) y multiplicamos al leer
         const cell = strides.map((v) => v * o);
+        if (n === 1) {
+            const f = clamp(inp[0]) * (this.grid[0] - 1);
+            const i = Math.min(Math.floor(f), this.grid[0] - 2), r = f - i;
+            const base = i * cell[0];
+            for (let c = 0; c < o; c++)
+                out[c] = this.data[base + c] + (this.data[base + cell[0] + c] - this.data[base + c]) * r;
+            return;
+        }
+        if (n === 2) {
+            const fx = clamp(inp[0]) * (this.grid[0] - 1), fy = clamp(inp[1]) * (this.grid[1] - 1);
+            const x = Math.min(Math.floor(fx), this.grid[0] - 2), y = Math.min(Math.floor(fy), this.grid[1] - 2);
+            const rx = fx - x, ry = fy - y, base = x * cell[0] + y * cell[1];
+            for (let c = 0; c < o; c++) {
+                const a = this.data[base + c], b = this.data[base + cell[0] + c];
+                const d = this.data[base + cell[1] + c], e = this.data[base + cell[0] + cell[1] + c];
+                out[c] = (a * (1 - rx) + b * rx) * (1 - ry) + (d * (1 - rx) + e * rx) * ry;
+            }
+            return;
+        }
         if (n === 3) {
             this.tetra(0, cell, clamp(inp[0]), clamp(inp[1]), clamp(inp[2]), out);
             return;
@@ -157,81 +192,117 @@ export class Clut {
         throw new Error("CLUT con un número de canales no soportado");
     }
 }
-function readClutData(b, o, grid, outCh, prec) {
-    const total = grid.reduce((a, c) => a * c, 1) * outCh;
+function readClutData(b, o, grid, outCh, prec, limit = b.length) {
+    if (grid.length < 1 || grid.length > 4 || grid.some((g) => !Number.isInteger(g) || g < 2 || g > 255))
+        throw new Error("CLUT ICC: dimensiones no válidas");
+    if (!Number.isInteger(outCh) || outCh < 1 || outCh > 4 || (prec !== 1 && prec !== 2))
+        throw new Error("CLUT ICC: canales o precisión no válidos");
+    const cells = grid.reduce((a, c) => a * c, 1);
+    const total = cells * outCh, byteLength = total * prec;
+    if (!Number.isSafeInteger(byteLength) || byteLength > 64 * 1024 * 1024 || o < 0 || o > limit || byteLength > limit - o)
+        throw new Error("CLUT ICC: datos truncados o demasiado grandes");
     const data = new Float32Array(total);
     for (let i = 0; i < total; i++)
         data[i] = prec === 1 ? b[o + i] / 255 : b.readUInt16BE(o + i * 2) / 65535;
     return new Clut(grid, outCh, data);
 }
-function readMft(b, o, is16) {
+function readMft(b, o, is16, pcsIsXyz, limit) {
+    if (o < 0 || o + 48 > limit)
+        throw new Error("LUT ICC truncada");
     const inCh = b[o + 8], outCh = b[o + 9], g = b[o + 10];
+    if (inCh < 1 || inCh > 4 || outCh < 1 || outCh > 4 || g < 2)
+        throw new Error("LUT ICC: dimensiones no válidas");
+    if (!is16 && pcsIsXyz)
+        throw new Error("LUT ICC mft1 con PCS XYZ ambiguo; se requiere mft2");
     let p = o + 48, nIn = 256, nOut = 256;
     if (is16) {
+        if (p + 4 > limit)
+            throw new Error("LUT ICC mft2 truncada");
         nIn = b.readUInt16BE(p);
         nOut = b.readUInt16BE(p + 2);
         p += 4;
+        if (nIn < 2 || nOut < 2)
+            throw new Error("LUT ICC mft2: tablas de curva insuficientes");
     }
+    const bytes = is16 ? 2 : 1;
+    const inputBytes = inCh * nIn * bytes;
+    if (!Number.isSafeInteger(inputBytes) || inputBytes > limit - p)
+        throw new Error("LUT ICC: tablas de entrada truncadas");
     const rd = (off, i) => (is16 ? b.readUInt16BE(off + i * 2) / 65535 : b[off + i] / 255);
     const inCurves = [];
     for (let c = 0; c < inCh; c++) {
         const t = new Float64Array(nIn);
         for (let i = 0; i < nIn; i++)
-            t[i] = rd(p + c * nIn * (is16 ? 2 : 1), i);
+            t[i] = rd(p + c * nIn * bytes, i);
         inCurves.push(tableCurve(t));
     }
-    p += inCh * nIn * (is16 ? 2 : 1);
-    const clut = readClutData(b, p, new Array(inCh).fill(g), outCh, is16 ? 2 : 1);
-    p += Math.pow(g, inCh) * outCh * (is16 ? 2 : 1);
+    p += inputBytes;
+    const clut = readClutData(b, p, new Array(inCh).fill(g), outCh, bytes, limit);
+    p += Math.pow(g, inCh) * outCh * bytes;
+    const outputBytes = outCh * nOut * bytes;
+    if (outputBytes > limit - p)
+        throw new Error("LUT ICC: tablas de salida truncadas");
     const outCurves = [];
     for (let c = 0; c < outCh; c++) {
         const t = new Float64Array(nOut);
         for (let i = 0; i < nOut; i++)
-            t[i] = rd(p + c * nOut * (is16 ? 2 : 1), i);
+            t[i] = rd(p + c * nOut * bytes, i);
         outCurves.push(tableCurve(t));
     }
     const tmp = new Float64Array(outCh);
     return {
-        inCh, outCh, pcsEnc: is16 ? "lab16legacy" : "lab8",
+        inCh, outCh, pcsEnc: is16 ? (pcsIsXyz ? "xyz16" : "lab16legacy") : "lab8",
         run: (v) => { clut.eval(v.map((x, i) => inCurves[i](x)), tmp); return Array.from(tmp, (x, i) => outCurves[i](x)); },
     };
 }
-function readMabba(b, o, isBtoA, pcsIsXyz) {
+function readMabba(b, o, isBtoA, pcsIsXyz, limit) {
+    if (o < 0 || o + 32 > limit)
+        throw new Error("LUT ICC mAB/mBA truncada");
     const inCh = b[o + 8], outCh = b[o + 9];
+    if (isBtoA ? (inCh !== 3 || ![1, 3, 4].includes(outCh)) : (![1, 3, 4].includes(inCh) || outCh !== 3))
+        throw new Error("LUT ICC mAB/mBA: canales incompatibles con el PCS");
     const offB = b.readUInt32BE(o + 12), offMat = b.readUInt32BE(o + 16), offM = b.readUInt32BE(o + 20), offC = b.readUInt32BE(o + 24), offA = b.readUInt32BE(o + 28);
     const curves = (off, n) => {
         if (!off)
             return null;
-        const out = [];
         let p = o + off;
+        if (off < 32 || p > limit)
+            throw new Error("LUT ICC: desplazamiento de curva fuera de los límites");
+        const out = [];
         for (let i = 0; i < n; i++) {
-            const c = readCurve(b, p);
+            const c = readCurve(b, p, limit);
             out.push(c.fn);
             p += (c.size + 3) & ~3;
+            if (p > limit)
+                throw new Error("LUT ICC: curvas truncadas");
         }
         return out;
     };
-    const chB = curves(offB, isBtoA ? inCh : outCh), chM = curves(offM, isBtoA ? outCh : outCh);
+    const chB = curves(offB, isBtoA ? inCh : outCh);
+    const chM = curves(offM, 3);
     const chA = curves(offA, isBtoA ? outCh : inCh);
     let mat = null;
     if (offMat) {
+        const p = o + offMat;
+        if (offMat < 32 || p > limit || 48 > limit - p)
+            throw new Error("LUT ICC: matriz truncada");
         mat = [];
         for (let i = 0; i < 12; i++)
-            mat.push(s15(b, o + offMat + i * 4));
+            mat.push(s15(b, p + i * 4));
     }
     let clut = null;
     if (offC) {
-        const gp = o + offC, grid = [];
-        const nin = isBtoA ? outCh : inCh, nout = isBtoA ? inCh : outCh;
-        void nout;
-        for (let i = 0; i < (isBtoA ? inCh : inCh); i++)
+        const gp = o + offC, clutInCh = isBtoA ? 3 : inCh;
+        if (offC < 32 || gp > limit || 20 > limit - gp)
+            throw new Error("LUT ICC: cabecera CLUT truncada");
+        const grid = [];
+        for (let i = 0; i < clutInCh; i++)
             grid.push(b[gp + i]);
-        clut = readClutData(b, gp + 20, grid, isBtoA ? outCh : outCh, b[gp + 16]);
-        void nin;
+        clut = readClutData(b, gp + 20, grid, isBtoA ? outCh : 3, b[gp + 16], limit);
     }
     const applyC = (cs, v) => (cs ? v.map((x, i) => cs[i](x)) : v);
     const applyMat = (v) => mat ? [0, 1, 2].map((r) => mat[r * 3] * v[0] + mat[r * 3 + 1] * v[1] + mat[r * 3 + 2] * v[2] + mat[9 + r]) : v;
-    const tmp = new Float64Array(outCh);
+    const tmp = new Float64Array(isBtoA ? outCh : 3);
     const doClut = (v) => { if (!clut)
         return v; clut.eval(v, tmp); return Array.from(tmp); };
     const run = isBtoA
@@ -288,30 +359,69 @@ export class IccProfile {
     tags = new Map();
     matrix = null; // columnas rXYZ,gXYZ,bXYZ
     trc = null;
+    whitePoint = [...D50];
     cache = new Map();
     constructor(buf) {
         this.buf = buf;
-        if (buf.length < 132 || buf.toString("latin1", 36, 40) !== "acsp")
+        if (!Buffer.isBuffer(buf) || buf.length < 132 || buf.toString("latin1", 36, 40) !== "acsp")
             throw new Error("Perfil ICC no válido");
+        const declaredSize = buf.readUInt32BE(0);
+        if (declaredSize < 132 || declaredSize > buf.length)
+            throw new Error("Perfil ICC dañado: tamaño declarado fuera de los límites");
         this.version = buf[8];
         this.space = buf.toString("latin1", 16, 20);
         this.pcs = buf.toString("latin1", 20, 24);
         this.channels = { "GRAY": 1, "RGB ": 3, "CMYK": 4, "Lab ": 3 }[this.space] ?? 0;
         if (!this.channels)
             throw new Error(`Espacio de color ICC no soportado: ${this.space}`);
+        if (this.pcs !== "XYZ " && this.pcs !== "Lab ")
+            throw new Error(`Espacio PCS ICC no soportado: ${this.pcs}`);
         const n = buf.readUInt32BE(128);
+        if (n > Math.floor((declaredSize - 132) / 12))
+            throw new Error("Perfil ICC dañado: tabla de etiquetas truncada");
+        const tableEnd = 132 + n * 12;
+        const ranges = [];
         for (let i = 0; i < n; i++) {
             const p = 132 + i * 12;
-            this.tags.set(buf.toString("latin1", p, p + 4), { o: buf.readUInt32BE(p + 4), size: buf.readUInt32BE(p + 8) });
+            const sig = buf.toString("latin1", p, p + 4);
+            const o = buf.readUInt32BE(p + 4), size = buf.readUInt32BE(p + 8);
+            if (this.tags.has(sig))
+                throw new Error(`Perfil ICC ambiguo: etiqueta duplicada '${sig}'`);
+            if (size < 8 || o < tableEnd || o > declaredSize || size > declaredSize - o || o % 4 !== 0)
+                throw new Error(`Perfil ICC dañado: etiqueta '${sig}' fuera de los límites o sin alineación`);
+            const end = o + size;
+            for (const range of ranges) {
+                const overlaps = o < range.end && range.start < end;
+                const shared = o === range.start && end === range.end;
+                if (overlaps && !shared)
+                    throw new Error(`Perfil ICC dañado: etiqueta '${sig}' se solapa con otra etiqueta`);
+            }
+            ranges.push({ start: o, end });
+            this.tags.set(sig, { o, size });
         }
-        if (this.space === "RGB " && this.tags.has("rXYZ")) {
-            const col = (t) => { const o = this.tags.get(t).o + 8; return [s15(buf, o), s15(buf, o + 4), s15(buf, o + 8)]; };
-            const r = col("rXYZ"), g = col("gXYZ"), b = col("bXYZ");
+        const readXyzTag = (name) => {
+            const t = this.tags.get(name);
+            if (!t || t.size < 20 || buf.toString("latin1", t.o, t.o + 4) !== "XYZ ")
+                throw new Error(`Perfil ICC incompleto: etiqueta ${name} inválida`);
+            return [s15(buf, t.o + 8), s15(buf, t.o + 12), s15(buf, t.o + 16)];
+        };
+        if (this.space === "RGB " && ["rXYZ", "gXYZ", "bXYZ", "rTRC", "gTRC", "bTRC"].every((t) => this.tags.has(t))) {
+            const r = readXyzTag("rXYZ"), g = readXyzTag("gXYZ"), b = readXyzTag("bXYZ");
             this.matrix = [r[0], g[0], b[0], r[1], g[1], b[1], r[2], g[2], b[2]];
-            this.trc = ["rTRC", "gTRC", "bTRC"].map((t) => readCurve(buf, this.tags.get(t).o).fn);
+            this.trc = ["rTRC", "gTRC", "bTRC"].map((name) => {
+                const t = this.tags.get(name);
+                return readCurve(buf, t.o, t.o + t.size).fn;
+            });
+            const m = this.matrix;
+            const det = m[0] * (m[4] * m[8] - m[5] * m[7]) - m[1] * (m[3] * m[8] - m[5] * m[6]) + m[2] * (m[3] * m[7] - m[4] * m[6]);
+            if (!Number.isFinite(det) || Math.abs(det) < 1e-12)
+                throw new Error("Perfil ICC inválido: matriz RGB singular");
         }
         else if (this.space === "GRAY" && this.tags.has("kTRC")) {
-            this.trc = [readCurve(buf, this.tags.get("kTRC").o).fn];
+            const t = this.tags.get("kTRC");
+            this.trc = [readCurve(buf, t.o, t.o + t.size).fn];
+            if (this.tags.has("wtpt"))
+                this.whitePoint = readXyzTag("wtpt");
         }
     }
     static parse(b) { return new IccProfile(b); }
@@ -333,15 +443,20 @@ export class IccProfile {
             const sig = this.buf.toString("latin1", t.o, t.o + 4);
             let l;
             if (sig === "mft1")
-                l = readMft(this.buf, t.o, false);
+                l = readMft(this.buf, t.o, false, this.pcs === "XYZ ", t.o + t.size);
             else if (sig === "mft2")
-                l = readMft(this.buf, t.o, true);
+                l = readMft(this.buf, t.o, true, this.pcs === "XYZ ", t.o + t.size);
             else if (sig === "mAB " || sig === "mBA ")
-                l = readMabba(this.buf, t.o, sig === "mBA ", this.pcs === "XYZ ");
+                l = readMabba(this.buf, t.o, sig === "mBA ", this.pcs === "XYZ ", t.o + t.size);
             else {
                 this.cache.set(key, null);
                 continue;
             }
+            const channelsMatch = dir === "A2B"
+                ? l.inCh === this.channels && l.outCh === 3
+                : l.inCh === 3 && l.outCh === this.channels;
+            if (!channelsMatch)
+                throw new Error(`LUT ICC ${key}: número de canales incompatible con el perfil`);
             this.cache.set(key, l);
             return l;
         }
@@ -358,7 +473,7 @@ export class IccProfile {
         }
         if (this.trc && this.space === "GRAY") {
             const y = this.trc[0](v[0]);
-            return [D50[0] * y, D50[1] * y, D50[2] * y];
+            return [this.whitePoint[0] * y, this.whitePoint[1] * y, this.whitePoint[2] * y];
         }
         throw new Error("El perfil ICC no permite convertir desde el dispositivo");
     }
@@ -371,6 +486,9 @@ export class IccProfile {
             const m = inv3(this.matrix);
             const lin = [m[0] * xyz[0] + m[1] * xyz[1] + m[2] * xyz[2], m[3] * xyz[0] + m[4] * xyz[1] + m[5] * xyz[2], m[6] * xyz[0] + m[7] * xyz[1] + m[8] * xyz[2]];
             return lin.map((x, i) => invertCache(this.trc[i], i, this)(Math.min(1, Math.max(0, x))));
+        }
+        if (this.trc && this.space === "GRAY") {
+            return [invertCache(this.trc[0], 0, this)(Math.min(1, Math.max(0, xyz[1] / this.whitePoint[1])))];
         }
         throw new Error("El perfil ICC no permite convertir hacia el dispositivo");
     }
@@ -442,7 +560,7 @@ export class ColorTransform {
     }
     exact(inp, out) {
         const intent = this.opts.intent ?? "relative";
-        let xyz = this.src.toXyz(inp, intent);
+        let xyz = this.src.toXyz(Array.from(inp), intent);
         if (this.bpc) {
             const { s, o } = this.bpc;
             xyz = xyz.map((v, i) => {
@@ -456,12 +574,20 @@ export class ColorTransform {
     }
     /** Convierte un color (componentes 0-1). */
     convertColor(v) {
+        if (v.length !== this.inCh || v.some((x) => !Number.isFinite(x)))
+            throw new Error(`Se esperaban ${this.inCh} componentes ICC finitos`);
+        const input = v.map((x) => Math.min(1, Math.max(0, x)));
         const o = new Float64Array(this.outCh);
-        this.link.eval(v, o);
+        if (this.link)
+            this.link.eval(input, o);
+        else
+            this.exact(input, o);
         return Array.from(o, (x) => Math.min(1, Math.max(0, x)));
     }
     /** Convierte un buffer de píxeles de 8 bits (entrelazado). */
     convertBytes(input) {
+        if (input.length % this.inCh !== 0)
+            throw new Error(`El buffer ICC debe contener múltiplos de ${this.inCh} canales`);
         const n = input.length / this.inCh, out = new Uint8Array(n * this.outCh);
         const tmp = new Float64Array(this.outCh), inp = new Array(this.inCh).fill(0);
         let lastKey = -1, lastOut = [];
@@ -473,7 +599,10 @@ export class ColorTransform {
                 key = key * 256 + v;
             }
             if (key !== lastKey) {
-                this.link.eval(inp, tmp);
+                if (this.link)
+                    this.link.eval(inp, tmp);
+                else
+                    this.exact(inp, tmp);
                 lastOut = Array.from(tmp, (x) => Math.round(Math.min(1, Math.max(0, x)) * 255));
                 lastKey = key;
             }

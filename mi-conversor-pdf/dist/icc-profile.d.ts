@@ -24,6 +24,7 @@ export declare class IccProfile {
     private tags;
     private matrix;
     private trc;
+    private whitePoint;
     private cache;
     constructor(buf: Buffer);
     static parse(b: Buffer): IccProfile;

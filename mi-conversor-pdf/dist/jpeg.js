@@ -6,8 +6,8 @@ export function jpegInfo(buf) {
         throw new Error("No es un JPEG válido");
     const info = { width: 0, height: 0, components: 0, bits: 8, progressive: false, adobe: false, adobeTransform: -1, icc: null, dpi: null };
     const iccParts = new Map();
-    let p = 2;
-    while (p + 4 <= buf.length) {
+    let iccTotal = 0, iccBytes = 0, p = 2;
+    while (p + 2 <= buf.length) {
         if (buf[p] !== 0xff) {
             p++;
             continue;
@@ -17,11 +17,17 @@ export function jpegInfo(buf) {
             p++;
             continue;
         }
+        if (m === 0xd9)
+            break;
         if (m === 0xd8 || m === 0x01 || m === 0x00 || (m >= 0xd0 && m <= 0xd7)) {
             p += 2;
             continue;
         }
+        if (p + 4 > buf.length)
+            throw new Error("JPEG dañado: cabecera de segmento truncada");
         const len = buf.readUInt16BE(p + 2);
+        if (len < 2 || len > buf.length - p - 2)
+            throw new Error("JPEG dañado: segmento fuera de los límites");
         if (m === 0xee && len >= 14 && buf.toString("latin1", p + 4, p + 9) === "Adobe") {
             info.adobe = true;
             info.adobeTransform = buf[p + 15];
@@ -31,17 +37,38 @@ export function jpegInfo(buf) {
             if (dx > 0)
                 info.dpi = u === 1 ? dx : u === 2 ? Math.round(dx * 2.54) : null;
         }
-        if (m === 0xe2 && len > 16 && buf.toString("latin1", p + 4, p + 15) === "ICC_PROFILE") {
-            iccParts.set(buf[p + 16], Buffer.from(buf.subarray(p + 18, p + 2 + len)));
+        if (m === 0xe2 && len >= 16 && buf.toString("latin1", p + 4, p + 15) === "ICC_PROFILE" && buf[p + 15] === 0) {
+            const seq = buf[p + 16], count = buf[p + 17];
+            if (!seq || !count || seq > count || len < 16)
+                throw new Error("JPEG: fragmento ICC con secuencia no válida");
+            if (iccTotal && iccTotal !== count)
+                throw new Error("JPEG: fragmentos ICC con recuentos incompatibles");
+            if (iccParts.has(seq))
+                throw new Error("JPEG: fragmento ICC duplicado");
+            const part = Buffer.from(buf.subarray(p + 18, p + 2 + len));
+            iccBytes += part.length;
+            if (iccBytes > 64 * 1024 * 1024)
+                throw new Error("JPEG: perfil ICC demasiado grande");
+            iccTotal = count;
+            iccParts.set(seq, part);
         }
         if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) {
             if (m > 0xc2)
                 throw new Error("JPEG aritmético/sin pérdida no soportado");
+            if (len < 11)
+                throw new Error("JPEG: segmento SOF truncado");
             info.progressive = m === 0xc2;
             info.bits = buf[p + 4];
             info.height = buf.readUInt16BE(p + 5);
             info.width = buf.readUInt16BE(p + 7);
             info.components = buf[p + 9];
+            if (len < 8 + info.components * 3)
+                throw new Error("JPEG: tabla de componentes SOF truncada");
+            const pixels = info.width * info.height;
+            if (!info.width || !info.height || !Number.isSafeInteger(pixels) || pixels > 50_000_000)
+                throw new Error("JPEG: dimensiones ausentes o demasiado grandes");
+            if (![1, 3, 4].includes(info.components))
+                throw new Error("Número de componentes JPEG no soportado");
         }
         if (m === 0xda)
             break;
@@ -49,8 +76,19 @@ export function jpegInfo(buf) {
     }
     if (!info.width || !info.height)
         throw new Error("JPEG sin cabecera SOF");
-    if (iccParts.size)
-        info.icc = Buffer.concat([...iccParts.entries()].sort((a, b) => a[0] - b[0]).map((e) => e[1]));
+    if (iccTotal && iccParts.size === iccTotal) {
+        const parts = [];
+        for (let i = 1; i <= iccTotal; i++) {
+            const part = iccParts.get(i);
+            if (!part) {
+                parts.length = 0;
+                break;
+            }
+            parts.push(part);
+        }
+        if (parts.length === iccTotal)
+            info.icc = Buffer.concat(parts);
+    }
     return info;
 }
 const ZZ = [0, 1, 8, 16, 9, 2, 3, 10, 17, 24, 32, 25, 18, 11, 4, 5, 12, 19, 26, 33, 40, 48, 41, 34, 27, 20, 13, 6, 7, 14, 21, 28,
@@ -80,16 +118,20 @@ export function decodeJpeg(buf) {
     const qt = [];
     const dcT = [], acT = [];
     let comps = [];
-    let restart = 0;
+    let restart = 0, sawScan = false;
     let hmax = 1, vmax = 1, mcusX = 0, mcusY = 0;
     let p = 2;
     const len = buf.length;
     // estado de bits compartido por los scans
-    let pos = 0, bitBuf = 0, bitCnt = 0, hit = false;
+    let pos = 0, bitBuf = 0, bitCnt = 0, hit = false, truncatedScan = false;
     const readBit = () => {
         if (bitCnt === 0) {
-            if (hit || pos >= len)
+            if (hit)
                 return 0;
+            if (pos >= len) {
+                truncatedScan = true;
+                return 0;
+            }
             const b = buf[pos++];
             if (b === 0xff) {
                 const nx = buf[pos];
@@ -134,13 +176,21 @@ export function decodeJpeg(buf) {
             continue;
         if (m === 0xd9)
             break;
+        if (p + 2 > len)
+            throw new Error("JPEG dañado: longitud de segmento truncada");
         const segLen = buf.readUInt16BE(p);
+        if (segLen < 2 || segLen > len - p)
+            throw new Error("JPEG dañado: segmento fuera de los límites");
         let s = p + 2;
         const end = p + segLen;
         if (m === 0xdb) {
             while (s < end) {
+                if (s >= end)
+                    throw new Error("JPEG: tabla de cuantización truncada");
                 const pq = buf[s] >> 4, tq = buf[s] & 15;
                 s++;
+                if (pq > 1 || tq > 3 || end - s < 64 * (pq ? 2 : 1))
+                    throw new Error("JPEG: tabla de cuantización inválida");
                 const t = new Int32Array(64);
                 for (let i = 0; i < 64; i++) {
                     t[i] = pq ? buf.readUInt16BE(s) : buf[s];
@@ -150,19 +200,31 @@ export function decodeJpeg(buf) {
             }
         }
         else if (m === 0xc0 || m === 0xc1 || m === 0xc2) {
+            if (end - s < 6)
+                throw new Error("JPEG: cabecera SOF truncada");
             const nc = buf[s + 5];
+            if (nc !== info.components || end - s < 6 + nc * 3)
+                throw new Error("JPEG: componentes SOF truncados");
             comps = [];
             for (let i = 0; i < nc; i++) {
-                const o = s + 6 + i * 3;
-                comps.push({ id: buf[o], h: buf[o + 1] >> 4, v: buf[o + 1] & 15, tq: buf[o + 2], coef: new Int16Array(0), bw: 0, bh: 0, pw: 0, ph: 0, pred: 0, plane: new Uint8Array(0) });
+                const o = s + 6 + i * 3, h = buf[o + 1] >> 4, v = buf[o + 1] & 15, tq = buf[o + 2];
+                if (!h || !v || h > 4 || v > 4 || tq > 3 || comps.some((c) => c.id === buf[o]))
+                    throw new Error("JPEG: muestreo o identificador de componente no válido");
+                comps.push({ id: buf[o], h, v, tq, coef: new Int16Array(0), bw: 0, bh: 0, pw: 0, ph: 0, pred: 0, plane: new Uint8Array(0) });
             }
             hmax = Math.max(...comps.map((c) => c.h));
             vmax = Math.max(...comps.map((c) => c.v));
             mcusX = Math.ceil(info.width / (8 * hmax));
             mcusY = Math.ceil(info.height / (8 * vmax));
+            let totalBlocks = 0;
             for (const c of comps) {
                 c.bw = mcusX * c.h;
                 c.bh = mcusY * c.v;
+                totalBlocks += c.bw * c.bh;
+            }
+            if (!Number.isSafeInteger(totalBlocks) || totalBlocks > 2_000_000)
+                throw new Error("JPEG: demasiados bloques para decodificar de forma segura");
+            for (const c of comps) {
                 c.pw = c.bw * 8;
                 c.ph = c.bh * 8;
                 c.coef = new Int16Array(c.bw * c.bh * 64);
@@ -170,8 +232,12 @@ export function decodeJpeg(buf) {
         }
         else if (m === 0xc4) {
             while (s < end) {
+                if (s + 17 > end)
+                    throw new Error("JPEG: tabla Huffman truncada");
                 const tc = buf[s] >> 4, th = buf[s] & 15;
                 s++;
+                if (tc > 1 || th > 3)
+                    throw new Error("JPEG: selector de tabla Huffman no válido");
                 const counts = [];
                 let total = 0;
                 for (let i = 0; i < 16; i++) {
@@ -179,38 +245,58 @@ export function decodeJpeg(buf) {
                     total += buf[s + i];
                 }
                 s += 16;
+                if (total > 256 || total > end - s)
+                    throw new Error("JPEG: valores Huffman truncados");
                 const vals = Array.from(buf.subarray(s, s + total));
                 s += total;
                 (tc === 0 ? dcT : acT)[th] = buildHuff(counts, vals);
             }
         }
         else if (m === 0xdd) {
+            if (segLen < 4)
+                throw new Error("JPEG: segmento DRI truncado");
             restart = buf.readUInt16BE(s);
         }
         else if (m === 0xda) {
-            const ns = buf[s];
-            s++;
+            sawScan = true;
+            if (!comps.length || s >= end)
+                throw new Error("JPEG: scan sin componentes");
+            const ns = buf[s++];
+            if (!ns || ns > comps.length || end - s < ns * 2 + 3)
+                throw new Error("JPEG: cabecera SOS truncada");
             const sc = [];
+            const selected = [];
             for (let i = 0; i < ns; i++) {
                 const cs = buf[s], tt = buf[s + 1];
                 s += 2;
                 const c = comps.find((x) => x.id === cs);
-                if (!c)
-                    throw new Error("JPEG: componente desconocido en SOS");
-                sc.push({ c, dc: dcT[tt >> 4], ac: acT[tt & 15] });
+                if (!c || (tt >> 4) > 3 || (tt & 15) > 3 || !qt[c.tq])
+                    throw new Error("JPEG: componente, cuantización o selector de tabla no válido en SOS");
+                selected.push({ c, dc: dcT[tt >> 4], ac: acT[tt & 15], selector: tt });
             }
             const ss = buf[s], se = buf[s + 1], ah = buf[s + 2] >> 4, al = buf[s + 2] & 15;
+            for (const item of selected) {
+                const needDc = !info.progressive || ss === 0;
+                const needAc = !info.progressive || ss > 0;
+                if ((needDc && !item.dc) || (needAc && !item.ac))
+                    throw new Error("JPEG: falta una tabla Huffman requerida");
+                const fallback = item.dc ?? item.ac;
+                sc.push({ c: item.c, dc: item.dc ?? fallback, ac: item.ac ?? fallback });
+            }
             p = decodeScan(end, sc, info.progressive, ss, se, ah, al);
             continue;
         }
         p = end;
     }
+    if (!comps.length || !sawScan)
+        throw new Error("JPEG sin datos de imagen decodificables");
     // ---------- decodificación de un scan
     function decodeScan(start, sc, prog, ss, se, ah, al) {
         pos = start;
         bitBuf = 0;
         bitCnt = 0;
         hit = false;
+        truncatedScan = false;
         let eobrun = 0;
         const doRestart = () => {
             bitCnt = 0;
@@ -347,6 +433,8 @@ export function decodeJpeg(buf) {
         }
         while (pos + 1 < len && !(buf[pos] === 0xff && buf[pos + 1] !== 0 && !(buf[pos + 1] >= 0xd0 && buf[pos + 1] <= 0xd7)))
             pos++;
+        if (truncatedScan)
+            throw new Error("JPEG: datos de scan truncados");
         return pos;
     }
     // ---------- cuantización inversa + IDCT de todos los bloques

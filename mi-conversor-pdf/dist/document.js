@@ -83,12 +83,17 @@ export class PdfDocument {
         this.spec = PROFILES[profile];
         if (!this.spec)
             throw new Error(`Perfil desconocido: ${profile}`);
-        if (this.spec.pdfx && !options.iccCmyk && !options.outputConditionIdentifier)
-            throw new Error("PDF/X necesita un perfil ICC CMYK (iccCmyk) o una condición de salida registrada (outputConditionIdentifier, p. ej. 'FOGRA39').");
+        if (this.spec.pdfx && !options.iccCmyk)
+            throw new Error("PDF/X requiere un perfil ICC CMYK de salida (iccCmyk). outputConditionIdentifier identifica la condición de impresión, pero no sustituye al perfil ICC.");
         if (options.iccCmyk) {
-            const p = options.iccCmyk;
-            if (p.length < 132 || p.toString("latin1", 36, 40) !== "acsp" || p.toString("latin1", 16, 20) !== "CMYK")
-                throw new Error("El archivo ICC indicado no es un perfil CMYK válido.");
+            try {
+                const p = IccProfile.parse(options.iccCmyk);
+                if (p.space !== "CMYK")
+                    throw new Error("El espacio de color no es CMYK");
+            }
+            catch (error) {
+                throw new Error("El archivo iccCmyk no es un perfil ICC CMYK válido: " + (error instanceof Error ? error.message : String(error)));
+            }
         }
         this.w.version = this.spec.version;
         this.catalogObj = this.w.alloc();
@@ -366,16 +371,12 @@ export class PdfDocument {
         if (hit)
             return hit;
         const cat = this.options.fontCatalog;
-        let found = null, fallback = null;
+        let found = null;
         // 1) la familia que pide el texto (con sustitutas de medidas equivalentes)
         if (cat && family) {
             const f = cat.font(family, key);
-            if (f) {
-                const r = { ttf: f.ttf, fauxBold: f.fauxBold, fauxItalic: f.fauxItalic };
-                fallback = r;
-                if (f.ttf.hasGlyph(cp))
-                    found = r;
-            }
+            if (f && f.ttf.hasGlyph(cp))
+                found = { ttf: f.ttf, fauxBold: f.fauxBold, fauxItalic: f.fauxItalic };
         }
         // 2) fuentes indicadas por el usuario (la del idioma primero)
         const base = lang?.split("-")[0];
@@ -386,8 +387,6 @@ export class PdfDocument {
                 const r = this.resolveIn(fam.fonts, key);
                 if (!r)
                     continue;
-                if (pass === 1)
-                    fallback ??= r;
                 if (r.ttf.hasGlyph(cp)) {
                     found = r;
                     break;
@@ -405,9 +404,11 @@ export class PdfDocument {
                     break;
                 }
         }
-        const res = found ?? fallback;
-        if (!res)
-            throw new Error("No hay fuente disponible: indica options.fonts.regular, options.fontCatalog o instala fuentes en el sistema");
+        const res = found;
+        if (!res) {
+            const code = "U+" + cp.toString(16).toUpperCase().padStart(4, "0");
+            throw new Error(`No hay una fuente instalada o configurada que contenga el carácter ${code} (${String.fromCodePoint(cp)}). Añade una fuente de respaldo con options.fallbackFonts o instala una fuente compatible con esa escritura.`);
+        }
         this.pickCache.set(ck, res);
         return res;
     }
@@ -1034,27 +1035,59 @@ export class PdfDocument {
         const border = o.borderColor ?? "#999999";
         const draw = (cells, header, idx) => {
             const st = { font: header ? "bold" : "regular", size, lineHeight: 1.25, color: header ? o.headerColor ?? "#000000" : "#000000", rtl: o.rtl, lang: o.lang };
-            const lines = Array.from({ length: ncols }, (_, i) => this.layout(String(cells[i] ?? ""), st, Math.max(widths[i] - 2 * pad, 4)));
-            const h = Math.max(...lines.map((ls) => ls.reduce((a, l) => a + l.height, 0))) + 2 * pad;
-            if (this.cursor + h > this.bottom() && this.cursor > this.top() + 0.5) {
-                this.addPage();
-                if ((o.repeatHeader ?? true) && o.headers && !header)
-                    draw(o.headers, true, -1);
-            }
-            // en tablas RTL las columnas se disponen de derecha a izquierda
-            let cx = o.rtl ? x0 + totalW : x0;
-            for (let i = 0; i < ncols; i++) {
-                const fill = header ? o.headerFill ?? "#E6E6E6" : o.zebra && idx % 2 === 1 ? o.zebra : undefined;
-                const colX = o.rtl ? cx - widths[i] : cx;
-                this.rect(colX, this.cursor, widths[i], h, { fill, stroke: border, lineWidth: 0.5 });
-                let yy = this.cursor + pad;
-                for (const l of lines[i]) {
-                    this.drawLayoutLine(l, colX + pad, yy, widths[i] - 2 * pad, o.align?.[i] ?? "start");
-                    yy += l.height;
+            const remaining = Array.from({ length: ncols }, (_, i) => this.layout(String(cells[i] ?? ""), st, Math.max(widths[i] - 2 * pad, 4)));
+            let first = true;
+            // Una fila alta se divide en fragmentos: nunca se dibuja fuera del área imprimible.
+            // Cada columna conserva su orden de líneas; el alto de cada fragmento lo determina la
+            // columna que más texto necesita en ese fragmento.
+            let stalledPage = -1;
+            while (first || remaining.some((ls) => ls.length > 0)) {
+                const available = this.bottom() - this.cursor - 2 * pad;
+                const chunks = remaining.map((ls) => {
+                    let height = 0, count = 0;
+                    while (count < ls.length && height + ls[count].height <= available + 0.01) {
+                        height += ls[count].height;
+                        count++;
+                    }
+                    return ls.splice(0, count);
+                });
+                if (chunks.every((part) => part.length === 0) && (remaining.some((ls) => ls.length > 0) || available < -0.01)) {
+                    if (this.pages.length === stalledPage || this.cursor <= this.top() + 0.5 && stalledPage >= 0) {
+                        throw new Error("La fila de tabla no cabe en el área imprimible ni siquiera después de repetir la cabecera.");
+                    }
+                    if (this.cursor > this.top() + 0.5) {
+                        this.addPage();
+                        if ((o.repeatHeader ?? true) && o.headers && !header)
+                            draw(o.headers, true, -1);
+                        stalledPage = this.pages.length;
+                        continue;
+                    }
+                    throw new Error("La altura útil de página es insuficiente para una línea de tabla.");
                 }
-                cx += o.rtl ? -widths[i] : widths[i];
+                const h = Math.max(0, ...chunks.map((part) => part.reduce((a, l) => a + l.height, 0))) + 2 * pad;
+                // en tablas RTL las columnas se disponen de derecha a izquierda
+                let cx = o.rtl ? x0 + totalW : x0;
+                for (let i = 0; i < ncols; i++) {
+                    const fill = header ? o.headerFill ?? "#E6E6E6" : o.zebra && idx % 2 === 1 ? o.zebra : undefined;
+                    const colX = o.rtl ? cx - widths[i] : cx;
+                    this.rect(colX, this.cursor, widths[i], h, { fill, stroke: border, lineWidth: 0.5 });
+                    let yy = this.cursor + pad;
+                    for (const l of chunks[i]) {
+                        this.drawLayoutLine(l, colX + pad, yy, widths[i] - 2 * pad, o.align?.[i] ?? "start");
+                        yy += l.height;
+                    }
+                    cx += o.rtl ? -widths[i] : widths[i];
+                }
+                this.cursor += h;
+                first = false;
+                stalledPage = -1;
+                if (remaining.some((ls) => ls.length > 0)) {
+                    this.addPage();
+                    if ((o.repeatHeader ?? true) && o.headers && !header)
+                        draw(o.headers, true, -1);
+                    stalledPage = this.pages.length;
+                }
             }
-            this.cursor += h;
         };
         if (o.headers)
             draw(o.headers, true, -1);
@@ -1385,8 +1418,8 @@ export class PdfDocument {
         return w.build(this.catalogObj, info, id);
     }
     /**
-     * Verificación previa: qué espacios de color, fuentes e imágenes (con su resolución real y tinta total)
-     * contiene el documento. Llámalo antes de `toBuffer()`.
+     * Diagnóstico preliminar de colores, fuentes e imágenes. `ok` significa que no se detectaron
+     * advertencias de esta revisión; NO certifica conformidad PDF/A ni PDF/X.
      */
     report() {
         const sp = this.spec, warnings = [];
@@ -1411,10 +1444,6 @@ export class PdfDocument {
         });
         if (sp.colorSpace === "cmyk" && rgb > 0)
             warnings.push(`Se encontraron ${rgb} operadores de color RGB en un perfil CMYK.`);
-        if ((sp.pdfa || sp.pdfx) && ![...this.entries.values()].every((e) => e.used.size >= 0))
-            warnings.push("Fuentes sin incrustar.");
-        if (sp.pdfx && !this.options.iccCmyk)
-            warnings.push("PDF/X sin perfil ICC incrustado: solo se declara la condición de salida.");
         const fonts = [...this.entries.values()].map((e) => ({ name: e.ttf.postScriptName, embedded: true, glyphs: e.used.size }));
         return { profile: this.options.profile ?? "pdf", colorSpace: sp.colorSpace, pages: this.pages.length, fonts, images, colorOperators: { rgb, cmyk, gray }, warnings, ok: warnings.length === 0 };
     }

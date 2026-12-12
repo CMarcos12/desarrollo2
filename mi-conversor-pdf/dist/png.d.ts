@@ -5,9 +5,9 @@ export interface DecodedImage {
     channels: 1 | 3;
     data: Uint8Array;
     alpha: Uint8Array | null;
-    /** Perfil ICC incrustado, si lo hay. */
+    /** Perfil ICC incrustado (si lo hay). */
     icc?: Buffer | null;
-    /** Resolución en ppp, si consta. */
+    /** Resolución en ppp (si consta). */
     dpi?: number | null;
 }
 export declare function isPng(b: Buffer): boolean;
