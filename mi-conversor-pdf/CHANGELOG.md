@@ -7,7 +7,7 @@ All notable changes in the audit branch are documented here.
 - Added CI on GitHub Actions for TypeScript compilation and conversion smoke tests.
 - Added dual ESM and CommonJS build outputs and conditional package exports.
 - Added automated tests for the public ESM and CommonJS entry points.
-- Hardened the DOCX ZIP reader with archive structure validation, duplicate-entry rejection, supported-method checks, and decompressed-size limits.
+- Hardened the DOCX ZIP reader with archive structure validation, duplicate-entry rejection, supported-method checks, decompressed-size limits, and CRC32 integrity verification.
 - Hardened ICC profile parsing with declared-size, tag-table, tag-offset, tag-size, and tone-curve bounds checks; duplicate ICC tags and singular RGB matrices are rejected.
 - Added direct grayscale ICC conversion in both directions (gray ↔ RGB), including byte-buffer conversion.
 - Added 1D and 2D CLUT interpolation, bounded LUT table reads, mft2 XYZ PCS decoding, and corrected mBA curve/CLUT channel handling.
