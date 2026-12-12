@@ -122,11 +122,11 @@ type Block =
 interface FloatSpec { relH: string; alignH?: string; offH: number; relV: string; alignV?: string; offV: number; wrap: "none" | "square" | "topbottom"; behind: boolean; dist: { t: number; b: number; l: number; r: number } }
 interface Cell { span: number; vmerge: "restart" | "cont" | null; fill?: string; blocks: Block[]; borders?: Borders; valign?: string }
 interface Tbl { float?: FloatSpec; cols: number[]; rows: { header: boolean; minH?: number; cells: Cell[] }[]; borders: Borders; jc?: string; padX: number; padY: number }
-interface Sect { cols?: { n: number; gap: number }; w: number; h: number; top: number; right: number; bottom: number; left: number; header: number; footer: number; headerRef?: string; footerRef?: string; headerBlocks?: Block[]; footerBlocks?: Block[]; type?: string }
+interface Sect { cols?: { n: number; gap: number }; w: number; h: number; top: number; right: number; bottom: number; left: number; header: number; footer: number; headerRef?: string; footerRef?: string; headerFirstRef?: string; footerFirstRef?: string; headerEvenRef?: string; footerEvenRef?: string; titlePg?: boolean; headerBlocks?: Block[]; footerBlocks?: Block[]; headerFirstBlocks?: Block[]; footerFirstBlocks?: Block[]; headerEvenBlocks?: Block[]; footerEvenBlocks?: Block[]; type?: string }
 
 export interface DocxModel {
   blocks: Block[]; sections: Sect[]; title?: string; author?: string;
-  header: Block[]; footer: Block[]; warnings: string[];
+  header: Block[]; footer: Block[]; warnings: string[]; evenAndOddHeaders?: boolean;
 }
 
 class Reader {
@@ -302,8 +302,8 @@ class Reader {
 
   parseSect(n: XNode): Sect {
     const sz = kid(n, "w:pgSz"), mg = kid(n, "w:pgMar");
-    const pick = (name: string): string | undefined => {
-      const r = kids(n, name).find((x) => (attr(x, "w:type") ?? "default") === "default");
+    const pick = (name: string, variant: string): string | undefined => {
+      const r = kids(n, name).find((x) => (attr(x, "w:type") ?? "default") === variant);
       return r ? attr(r, "r:id") : undefined;
     };
     return {
@@ -311,7 +311,10 @@ class Reader {
       top: Math.abs(tw(attr(mg, "w:top")) ?? 72), right: tw(attr(mg, "w:right")) ?? 72, bottom: Math.abs(tw(attr(mg, "w:bottom")) ?? 72), left: tw(attr(mg, "w:left")) ?? 72,
       header: tw(attr(mg, "w:header")) ?? 36, footer: tw(attr(mg, "w:footer")) ?? 36,
       cols: (num(attr(kid(n, "w:cols"), "w:num")) ?? 1) > 1 ? { n: num(attr(kid(n, "w:cols"), "w:num")) ?? 1, gap: (num(attr(kid(n, "w:cols"), "w:space")) ?? 720) / 20 } : undefined,
-      headerRef: pick("w:headerReference"), footerRef: pick("w:footerReference"), type: attr(kid(n, "w:type"), "w:val"),
+      headerRef: pick("w:headerReference", "default"), footerRef: pick("w:footerReference", "default"),
+      headerFirstRef: pick("w:headerReference", "first"), footerFirstRef: pick("w:footerReference", "first"),
+      headerEvenRef: pick("w:headerReference", "even"), footerEvenRef: pick("w:footerReference", "even"),
+      titlePg: !!kid(n, "w:titlePg"), type: attr(kid(n, "w:type"), "w:val"),
     };
   }
 
@@ -767,6 +770,7 @@ export function readDocx(data: Buffer): DocxModel {
   const rd = new Reader(zip);
   rd.loadTheme(); rd.loadStyles(); rd.loadNumbering(); rd.rels = rd.loadRels();
   const settings = zip.text("word/settings.xml");
+  const evenAndOddHeaders = settings ? !!kid(parseXml(settings), "w:evenAndOddHeaders") : false;
   if (settings) { const dt = num(attr(kid(parseXml(settings), "w:defaultTabStop"), "w:val")); if (dt) rd.defaultTab = dt / 20; }
   const root = parseXml(xml);
   const bodyNode = kid(root, "w:body");
@@ -790,17 +794,24 @@ export function readDocx(data: Buffer): DocxModel {
   };
   // In OOXML, sections without an explicit reference inherit the previous section's header/footer.
   let inheritedHeader: string | undefined, inheritedFooter: string | undefined;
+  let inheritedHeaderFirst: string | undefined, inheritedFooterFirst: string | undefined;
+  let inheritedHeaderEven: string | undefined, inheritedFooterEven: string | undefined;
   const sectionModels = sections.map((section) => {
     inheritedHeader = section.headerRef ?? inheritedHeader;
     inheritedFooter = section.footerRef ?? inheritedFooter;
+    inheritedHeaderFirst = section.headerFirstRef ?? inheritedHeaderFirst;
+    inheritedFooterFirst = section.footerFirstRef ?? inheritedFooterFirst;
+    inheritedHeaderEven = section.headerEvenRef ?? inheritedHeaderEven;
+    inheritedFooterEven = section.footerEvenRef ?? inheritedFooterEven;
     return {
       ...section,
-      headerBlocks: loadHF(inheritedHeader),
-      footerBlocks: loadHF(inheritedFooter),
+      headerBlocks: loadHF(inheritedHeader), footerBlocks: loadHF(inheritedFooter),
+      headerFirstBlocks: loadHF(inheritedHeaderFirst), footerFirstBlocks: loadHF(inheritedFooterFirst),
+      headerEvenBlocks: loadHF(inheritedHeaderEven), footerEvenBlocks: loadHF(inheritedFooterEven),
     };
   });
   const s0 = sectionModels[0];
-  return { blocks, sections: sectionModels, title, author, header: s0.headerBlocks ?? [], footer: s0.footerBlocks ?? [], warnings: rd.warnings };
+  return { blocks, sections: sectionModels, title, author, header: s0.headerBlocks ?? [], footer: s0.footerBlocks ?? [], warnings: rd.warnings, evenAndOddHeaders } as DocxModel;
 }
 
 // ------------------------------------------------------------------ dibujo
@@ -962,19 +973,22 @@ function renderTable(doc: PdfDocument, t: Tbl): void {
   }
 }
 
-function drawHeaderFooter(doc: PdfDocument, model: DocxModel, s: Sect, pageIndex: number, total: number): void {
+function drawHeaderFooter(doc: PdfDocument, model: DocxModel, s: Sect, pageIndex: number, total: number, firstPageOfSection: boolean): void {
   const sub = (spans: RichSpan[]): RichSpan[] => spans.map((r) => ({ ...r, text: r.text.replace(/\uE000/g, String(pageIndex + 1)).replace(/\uE001/g, String(total)) }));
   const pm = doc.pageMargins;
   const w = doc.pageWidth - pm.left - pm.right;
   const L = pm.left;
   const imgSize = (b: Extract<Block, { t: "img" }>): { w: number; h: number } => { const iw = Math.min(b.w || w, w); return { w: iw, h: b.w ? (b.h * iw) / b.w : 30 }; };
+  const first = firstPageOfSection && s.titlePg;
+  const even = !!model.evenAndOddHeaders && (pageIndex + 1) % 2 === 0;
+  const headerBlocks = first ? (s.headerFirstBlocks ?? []) : even ? (s.headerEvenBlocks?.length ? s.headerEvenBlocks : s.headerBlocks ?? model.header) : (s.headerBlocks ?? model.header);
+  const footerBlocks = first ? (s.footerFirstBlocks ?? []) : even ? (s.footerEvenBlocks?.length ? s.footerEvenBlocks : s.footerBlocks ?? model.footer) : (s.footerBlocks ?? model.footer);
   let y = s.header;
-  for (const b of s.headerBlocks ?? model.header) {
+  for (const b of headerBlocks) {
     if (b.t === "p") y += doc.text(sub(b.spans), L, y, { ...b.st, width: w }) + (b.st.spaceAfter ?? 0);
     else if (b.t === "float") placeFloat(doc, b, y);
     else if (b.t === "img") { const z = imgSize(b); doc.image(b.buf, { x: L + alignedX(b.align, w, z.w), y, width: z.w, height: z.h, crop: b.crop, rotate: b.rot }); y += z.h; }
   }
-  const footerBlocks = s.footerBlocks ?? model.footer;
   if (footerBlocks.length) {
     const prep = footerBlocks.map((b) => (b.t === "p" ? doc.prepareParagraph(sub(b.spans), b.st, w) : null));
     const h = footerBlocks.reduce((a, b, i) => a + (b.t === "p" ? prep[i]!.height : b.t === "img" ? imgSize(b).h : 0), 0);
@@ -993,8 +1007,9 @@ export function renderDocx(doc: PdfDocument, model: DocxModel, opts: { continueD
   else if (s0.cols) doc.setColumns(s0.cols.n, s0.cols.gap);
   let curSect = 0;
   const pageSections = new Map<number, number>([[0, 0]]);
+  const sectionFirstPages = new Map<number, number>([[0, 0]]);
   doc.setHeaderFooter(model.header.length || model.footer.length || model.sections.some((section) => section.headerBlocks?.length || section.footerBlocks?.length)
-    ? (d, pi, total) => drawHeaderFooter(d, model, model.sections[pageSections.get(pi) ?? 0] ?? s0, pi, total)
+    ? (d, pi, total) => { const si = pageSections.get(pi) ?? 0; drawHeaderFooter(d, model, model.sections[si] ?? s0, pi, total, pi === (sectionFirstPages.get(si) ?? 0)); }
     : null);
   const flowItem = (b: Block): void => {
     const m = doc.margins, avail = doc.pageWidth - m.left - m.right;
@@ -1034,8 +1049,8 @@ export function renderDocx(doc: PdfDocument, model: DocxModel, opts: { continueD
       case "cb": doc.columnBreak(); break;
       case "section": {
         const next = model.sections[b.index];
-        if (next && next.type !== "continuous") { curSect = b.index; doc.section({ ...sectOpts(next), columns: next.cols }); }
-        else if (next) { curSect = b.index; doc.setColumns(next.cols?.n ?? 1, next.cols?.gap); } // sección continua: solo cambian las columnas
+        if (next && next.type !== "continuous") { curSect = b.index; doc.section({ ...sectOpts(next), columns: next.cols }); sectionFirstPages.set(curSect, doc.pageCount - 1); }
+        else if (next) { curSect = b.index; doc.setColumns(next.cols?.n ?? 1, next.cols?.gap); sectionFirstPages.set(curSect, doc.pageCount - 1); } // sección continua: solo cambian las columnas
         break;
       }
     }
