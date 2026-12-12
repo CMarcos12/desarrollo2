@@ -420,7 +420,7 @@ export class ColorTransform {
     } catch { return [0, 0, 0]; }
   }
 
-  private exact(inp: ArrayLike<number>, out: number[]): void {
+  private exact(inp: ArrayLike<number>, out: number[] | Float64Array): void {
     const intent = this.opts.intent ?? "relative";
     let xyz = this.src.toXyz(Array.from(inp), intent);
     if (this.bpc) {
