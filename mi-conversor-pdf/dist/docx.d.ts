@@ -142,6 +142,8 @@ interface Sect {
     footer: number;
     headerRef?: string;
     footerRef?: string;
+    headerBlocks?: Block[];
+    footerBlocks?: Block[];
     type?: string;
 }
 export interface DocxModel {

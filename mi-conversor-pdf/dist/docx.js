@@ -1045,8 +1045,19 @@ export function readDocx(data) {
         rd.rels = saved;
         return out;
     };
-    const s0 = sections[0];
-    return { blocks, sections, title, author, header: loadHF(s0.headerRef), footer: loadHF(s0.footerRef), warnings: rd.warnings };
+    // In OOXML, sections without an explicit reference inherit the previous section's header/footer.
+    let inheritedHeader, inheritedFooter;
+    const sectionModels = sections.map((section) => {
+        inheritedHeader = section.headerRef ?? inheritedHeader;
+        inheritedFooter = section.footerRef ?? inheritedFooter;
+        return {
+            ...section,
+            headerBlocks: loadHF(inheritedHeader),
+            footerBlocks: loadHF(inheritedFooter),
+        };
+    });
+    const s0 = sectionModels[0];
+    return { blocks, sections: sectionModels, title, author, header: s0.headerBlocks ?? [], footer: s0.footerBlocks ?? [], warnings: rd.warnings };
 }
 // ------------------------------------------------------------------ dibujo
 const sectOpts = (s) => ({ pageSize: [s.w, s.h], margin: { top: s.top, right: s.right, bottom: s.bottom, left: s.left } });
@@ -1250,7 +1261,7 @@ function drawHeaderFooter(doc, model, s, pageIndex, total) {
     const L = pm.left;
     const imgSize = (b) => { const iw = Math.min(b.w || w, w); return { w: iw, h: b.w ? (b.h * iw) / b.w : 30 }; };
     let y = s.header;
-    for (const b of model.header) {
+    for (const b of s.headerBlocks ?? model.header) {
         if (b.t === "p")
             y += doc.text(sub(b.spans), L, y, { ...b.st, width: w }) + (b.st.spaceAfter ?? 0);
         else if (b.t === "float")
@@ -1261,11 +1272,12 @@ function drawHeaderFooter(doc, model, s, pageIndex, total) {
             y += z.h;
         }
     }
-    if (model.footer.length) {
-        const prep = model.footer.map((b) => (b.t === "p" ? doc.prepareParagraph(sub(b.spans), b.st, w) : null));
-        const h = model.footer.reduce((a, b, i) => a + (b.t === "p" ? prep[i].height : b.t === "img" ? imgSize(b).h : 0), 0);
+    const footerBlocks = s.footerBlocks ?? model.footer;
+    if (footerBlocks.length) {
+        const prep = footerBlocks.map((b) => (b.t === "p" ? doc.prepareParagraph(sub(b.spans), b.st, w) : null));
+        const h = footerBlocks.reduce((a, b, i) => a + (b.t === "p" ? prep[i].height : b.t === "img" ? imgSize(b).h : 0), 0);
         let fy = doc.pageHeight - s.footer - h;
-        model.footer.forEach((b, i) => {
+        footerBlocks.forEach((b, i) => {
             if (b.t === "p") {
                 prep[i].draw(L, fy);
                 fy += prep[i].height;
@@ -1287,7 +1299,10 @@ export function renderDocx(doc, model, opts = {}) {
     else if (s0.cols)
         doc.setColumns(s0.cols.n, s0.cols.gap);
     let curSect = 0;
-    doc.setHeaderFooter(model.header.length || model.footer.length ? (d, pi, total) => drawHeaderFooter(d, model, model.sections[Math.min(curSect, model.sections.length - 1)] ?? s0, pi, total) : null);
+    const pageSections = new Map([[0, 0]]);
+    doc.setHeaderFooter(model.header.length || model.footer.length || model.sections.some((section) => section.headerBlocks?.length || section.footerBlocks?.length)
+        ? (d, pi, total) => drawHeaderFooter(d, model, model.sections[pageSections.get(pi) ?? 0] ?? s0, pi, total)
+        : null);
     const flowItem = (b) => {
         const m = doc.margins, avail = doc.pageWidth - m.left - m.right;
         const { h, items } = prepBlocks(doc, [b], avail);
@@ -1301,6 +1316,7 @@ export function renderDocx(doc, model, opts = {}) {
     };
     for (let bi = 0; bi < model.blocks.length; bi++) {
         const b = model.blocks[bi];
+        const firstPage = doc.pageCount;
         switch (b.t) {
             case "p": {
                 if (b.pageBreakBefore && doc.y > doc.margins.top + 0.5)
@@ -1354,6 +1370,10 @@ export function renderDocx(doc, model, opts = {}) {
                 break;
             }
         }
+        for (let pi = firstPage; pi < doc.pageCount; pi++)
+            pageSections.set(pi, curSect);
+        if (b.t === "section" && model.sections[b.index]?.type === "continuous")
+            pageSections.set(doc.pageCount - 1, curSect);
     }
 }
 /** Convierte un .docx a un PdfDocument (usa tamaño de página y márgenes del documento). */
