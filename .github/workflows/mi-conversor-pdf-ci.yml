@@ -38,6 +38,24 @@ jobs:
         run: npm run build
       - name: Run ZIP parser and ICC regression tests
         run: node --test tests/*.test.mjs
+      - name: Inspect system font fallback discovery
+        run: |
+          echo "Hindi font match:"
+          fc-match -f '%{family} | %{file}\n' 'Noto Sans Devanagari'
+          echo "Hindi fonts installed:"
+          fc-list :lang=hi family file | head -20
+          node --input-type=module - <<'NODE'
+          import { FontCatalog } from "./dist/fontcatalog.js";
+          const c = new FontCatalog();
+          for (const [script, lang] of [["devanagari", "hi"], ["han", "zh-CN"]]) {
+            const fonts = c.fallbackFor(script, lang, "regular");
+            console.log(script, fonts.map(f => ({
+              name: f.ttf.postScriptName,
+              danda: f.ttf.hasGlyph(0x0964),
+              han: f.ttf.hasGlyph(0x6f22)
+            })));
+          }
+          NODE
       - name: Smoke test text, CSV, JSON and DOCX inputs
         run: |
           set -eu
