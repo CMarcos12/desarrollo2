@@ -86,7 +86,7 @@ test("rechaza buffers ICC con longitud declarada o tabla de etiquetas inválidas
 test("rechaza buffers de píxeles que no contienen píxeles completos", () => {
   const gray = new IccProfile(grayProfile());
   const rgb = new IccProfile(buildSrgbProfile());
-  const transform = new ColorTransform(gray, rgb, { blackPointCompensation: false });
+  const transform = new ColorTransform(rgb, gray, { blackPointCompensation: false });
   assert.throws(() => transform.convertBytes(Uint8Array.from([0, 1])), /múltiplos/i);
   assert.throws(() => transform.convertColor([]), /componentes ICC/i);
 });
