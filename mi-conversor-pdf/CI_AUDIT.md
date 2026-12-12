@@ -15,11 +15,12 @@ The GitHub Actions workflow `.github/workflows/mi-conversor-pdf-ci.yml` checks:
 11. DOCX section header/footer regression: each section selects its own default header and footer, and omitted references inherit from the preceding section.
 12. DOCX first-page/even-page header and footer references: `w:titlePg`, `w:evenAndOddHeaders`, and all six default/first/even header/footer relationships are parsed and tested for loading.
 13. DOCX package relationship paths: parent-relative media paths and percent-encoded names resolve to ZIP entries; attempts to traverse above the package root are rejected.
+14. DOCX section start parity: `oddPage` inserts a blank page when needed and `evenPage` starts the next section on an even page.
 
-Latest verified suite: **44 tests passed, 0 failed** (GitHub Actions run `48980834801`). The suite includes first-page/even-page DOCX header/footer relationship parsing and selection metadata, per-section default header/footer selection and inheritance, and safe relative/encoded resource resolution. This includes section-orientation inheritance, invalid multi-column layout, per-section DOCX header/footer selection and inheritance, and safe resolution of relative/encoded DOCX resource paths. ESM/CommonJS builds, package contents, image fixtures, and all bundled DOCX conversion smoke tests succeeded.
+Latest verified suite: **45 tests passed, 0 failed** (GitHub Actions run `48985919057`, commit `5e3929d8b112e8fcaaebdb471abc7f6de6c0eeb3`). ESM/CommonJS builds, npm package contents, image fixtures, all bundled DOCX conversion smoke tests, and publication of rebuilt ESM/CommonJS distribution files succeeded.
 
 veraPDF returned `isCompliant=true` for all eleven PDF/A fixtures: text in PDF/A-1b, 2b, and 3b; all seven bundled DOCX fixtures converted to PDF/A-2b; and the multilingual JSON fixture converted to PDF/A-2b. Reports are uploaded as the `verapdf-diagnostic-reports` workflow artifact.
 
 Poppler successfully extracted test strings in Latin, Chinese, Japanese, Devanagari, Bengali, Thai, Tamil, Korean, Hebrew, and Greek. qpdf structural checks passed for generated PDF files.
 
-These results establish conformance for the tested files only. They do not certify every possible input. PDF/X still requires an external preflight validator, and visual fidelity against Microsoft Word remains to be audited. The DOCX header/footer regression verifies relationship parsing, inheritance and variant content loading, not pixel-level layout fidelity or all page-parity/restart-numbering cases.
+These results establish conformance for the tested files only. They do not certify every possible input. PDF/X still requires an external preflight validator, and visual fidelity against Microsoft Word remains to be audited. DOCX header/footer tests verify relationship parsing, inheritance and variant loading; the section-parity test verifies page count for a small synthetic document, not all Word pagination cases.
