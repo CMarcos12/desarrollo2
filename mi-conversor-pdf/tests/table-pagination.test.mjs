@@ -27,4 +27,9 @@ test("divide una fila de tabla muy alta entre páginas y repite la cabecera", ()
   );
   const pdf = doc.toBuffer();
   assert.equal(pdf.toString("latin1").split("/Type /Page /Parent").length - 1, doc.pages.length);
+
+  const blank = new PdfDocument({ pageSize: [180, 160], margin: 10, fonts: { regular: font } });
+  blank.spacer(135);
+  blank.table({ rows: [[""]], padding: 4 });
+  assert.equal(blank.pages.length, 2, "una fila vacía también debe pasar a la página siguiente si no cabe");
 });
