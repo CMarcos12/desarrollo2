@@ -54,8 +54,8 @@ jobs:
           mkdir -p /tmp/pdf-smoke/pdfa1 /tmp/pdf-smoke/pdfa2
           node dist/cli.js /tmp/pdf-smoke/texto.txt -f pdfa-1b --font "$FONT" -o /tmp/pdf-smoke/pdfa1
           node dist/cli.js /tmp/pdf-smoke/texto.txt -f pdfa-2b --font "$FONT" -o /tmp/pdf-smoke/pdfa2
-          test -s /tmp/pdf-smoke/pdfa1/texto_pdf.pdf
-          test -s /tmp/pdf-smoke/pdfa2/texto_pdf.pdf
+          test -s /tmp/pdf-smoke/pdfa1/texto_pdfa-1b.pdf
+          test -s /tmp/pdf-smoke/pdfa2/texto_pdfa-2b.pdf
       - name: Validate PDF/A samples with veraPDF
         id: verapdf
         continue-on-error: true
