@@ -13,7 +13,7 @@ The GitHub Actions workflow `.github/workflows/mi-conversor-pdf-ci.yml` checks:
 9. Multilingual text extraction with Poppler across eleven writing systems.
 10. Table pagination regression: oversized rows split across pages, headers repeat, and blank rows move when they do not fit.
 
-Latest verified suite: **38 tests passed, 0 failed**. ESM/CommonJS builds, package contents, image fixtures, and all bundled DOCX conversion smoke tests succeeded.
+Latest verified suite: **40 tests passed, 0 failed**. This includes section-orientation inheritance and invalid multi-column layout regression tests. ESM/CommonJS builds, package contents, image fixtures, and all bundled DOCX conversion smoke tests succeeded.
 
 veraPDF returned `isCompliant=true` for all eleven PDF/A fixtures: text in PDF/A-1b, 2b, and 3b; all seven bundled DOCX fixtures converted to PDF/A-2b; and the multilingual JSON fixture converted to PDF/A-2b. Reports are uploaded as the `verapdf-diagnostic-reports` workflow artifact.
 
