@@ -77,3 +77,29 @@ test("DOCX carga encabezados y pies por sección y hereda referencias omitidas",
   assert.equal(textOf(model.sections[1].footerBlocks), "Pie dos");
   assert.equal(textOf(model.sections[2].footerBlocks), "Pie dos");
 });
+
+
+test("DOCX carga variantes de encabezado y pie de primera página y páginas pares", () => {
+  const document = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>${para("contenido")}<w:sectPr><w:titlePg/><w:headerReference w:type="default" r:id="hd"/><w:headerReference w:type="first" r:id="hf"/><w:headerReference w:type="even" r:id="he"/><w:footerReference w:type="default" r:id="fd"/><w:footerReference w:type="first" r:id="ff"/><w:footerReference w:type="even" r:id="fe"/></w:sectPr></w:body></w:document>`;
+  const rels = `<Relationships><Relationship Id="hd" Target="header-default.xml"/><Relationship Id="hf" Target="header-first.xml"/><Relationship Id="he" Target="header-even.xml"/><Relationship Id="fd" Target="footer-default.xml"/><Relationship Id="ff" Target="footer-first.xml"/><Relationship Id="fe" Target="footer-even.xml"/></Relationships>`;
+  const data = makeZip({
+    "word/document.xml": document, "word/_rels/document.xml.rels": rels,
+    "word/settings.xml": `<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:evenAndOddHeaders/></w:settings>`,
+    "word/header-default.xml": header("Header default", "hdr"),
+    "word/header-first.xml": header("Header first", "hdr"),
+    "word/header-even.xml": header("Header even", "hdr"),
+    "word/footer-default.xml": header("Footer default", "ftr"),
+    "word/footer-first.xml": header("Footer first", "ftr"),
+    "word/footer-even.xml": header("Footer even", "ftr"),
+  });
+  const model = readDocx(data), section = model.sections[0];
+  const textOf = (blocks) => blocks.flatMap((b) => b.t === "p" ? b.spans.map((s) => s.text) : []).join("");
+  assert.equal(model.evenAndOddHeaders, true);
+  assert.equal(section.titlePg, true);
+  assert.equal(textOf(section.headerBlocks), "Header default");
+  assert.equal(textOf(section.headerFirstBlocks), "Header first");
+  assert.equal(textOf(section.headerEvenBlocks), "Header even");
+  assert.equal(textOf(section.footerBlocks), "Footer default");
+  assert.equal(textOf(section.footerFirstBlocks), "Footer first");
+  assert.equal(textOf(section.footerEvenBlocks), "Footer even");
+});
