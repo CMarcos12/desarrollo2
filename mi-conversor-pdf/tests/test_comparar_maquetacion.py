@@ -25,6 +25,13 @@ class LayoutComparisonTests(unittest.TestCase):
         result = MODULE.compare_page(a, b, (100, 200), (200, 400))
         self.assertAlmostEqual(result["mean_normalized_position_error"], 0.0)
 
+    def test_report_includes_samples_of_unmatched_lines(self):
+        a = [{"text": "solo en A", "x": 0.0, "y": 0.0}]
+        b = [{"text": "solo en B", "x": 0.0, "y": 0.0}]
+        result = MODULE.compare_page(a, b, (100, 200), (100, 200))
+        self.assertEqual(result["missing_examples_from_b"], ["solo en A"])
+        self.assertEqual(result["missing_examples_from_a"], ["solo en B"])
+
     def test_empty_pages_are_perfectly_equal(self):
         result = MODULE.compare_page([], [], (100, 200), (100, 200))
         self.assertEqual(result["f1"], 1.0)
