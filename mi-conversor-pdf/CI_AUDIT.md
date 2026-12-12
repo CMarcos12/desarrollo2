@@ -13,9 +13,9 @@ The GitHub Actions workflow `.github/workflows/mi-conversor-pdf-ci.yml` checks:
 9. Multilingual text extraction with Poppler across eleven writing systems.
 10. Table pagination regression: oversized rows split across pages, headers repeat, and blank rows move when they do not fit.
 11. DOCX section header/footer regression: each section selects its own default header and footer, and omitted references inherit from the preceding section.
-12. DOCX package relationship paths: parent-relative media paths and percent-encoded names resolve to ZIP entries; attempts to traverse above the package root are rejected. Regression tests added; this change is awaiting CI.
+12. DOCX package relationship paths: parent-relative media paths and percent-encoded names resolve to ZIP entries; attempts to traverse above the package root are rejected.
 
-Latest verified suite on the DOCX section-header change: **41 tests passed, 0 failed**. This includes section-orientation inheritance, invalid multi-column layout, and per-section DOCX header/footer selection with inheritance. ESM/CommonJS builds, package contents, image fixtures, and all bundled DOCX conversion smoke tests succeeded.
+Latest verified suite on the DOCX relationship-path change: **43 tests passed, 0 failed**. This includes section-orientation inheritance, invalid multi-column layout, per-section DOCX header/footer selection and inheritance, and safe resolution of relative/encoded DOCX resource paths. ESM/CommonJS builds, package contents, image fixtures, and all bundled DOCX conversion smoke tests succeeded.
 
 veraPDF returned `isCompliant=true` for all eleven PDF/A fixtures: text in PDF/A-1b, 2b, and 3b; all seven bundled DOCX fixtures converted to PDF/A-2b; and the multilingual JSON fixture converted to PDF/A-2b. Reports are uploaded as the `verapdf-diagnostic-reports` workflow artifact.
 
