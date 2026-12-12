@@ -201,12 +201,15 @@ jobs:
             test -s "/tmp/pdf-smoke/docx/${base}_pdf.pdf"
             qpdf --check "/tmp/pdf-smoke/docx/${base}_pdf.pdf"
           done
-      - name: Rebase, retest and commit rebuilt distribution files
+      - name: Commit rebuilt ESM and CommonJS distribution files
         if: github.event_name == 'push' && github.ref == 'refs/heads/work/extract-pdf-library'
         run: |
-          git fetch origin work/extract-pdf-library
-          git rebase FETCH_HEAD
-          npm test
+          remote_head="$(git ls-remote origin refs/heads/work/extract-pdf-library | cut -f1)"
+          local_head="$(git rev-parse HEAD)"
+          if [ "$remote_head" != "$local_head" ]; then
+            echo "Branch advanced during CI; skipping generated-output commit."
+            exit 0
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add mi-conversor-pdf/dist mi-conversor-pdf/dist-cjs
@@ -215,4 +218,6 @@ jobs:
             exit 0
           fi
           git commit -m "Refresh ESM and CommonJS distribution outputs [skip ci]"
-          git push origin HEAD:refs/heads/work/extract-pdf-library
+          if ! git push origin HEAD:refs/heads/work/extract-pdf-library; then
+            echo "::warning::Branch advanced while publishing build outputs; the newer branch commit will be built by its own CI run."
+          fi
