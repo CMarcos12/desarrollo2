@@ -966,7 +966,10 @@ export function renderDocx(doc: PdfDocument, model: DocxModel, opts: { continueD
   if (opts.continueDoc) doc.section({ ...sectOpts(s0), columns: s0.cols });
   else if (s0.cols) doc.setColumns(s0.cols.n, s0.cols.gap);
   let curSect = 0;
-  doc.setHeaderFooter(model.header.length || model.footer.length ? (d, pi, total) => drawHeaderFooter(d, model, model.sections[Math.min(curSect, model.sections.length - 1)] ?? s0, pi, total) : null);
+  const pageSections = new Map<number, number>([[0, 0]]);
+  doc.setHeaderFooter(model.header.length || model.footer.length || model.sections.some((section) => section.headerBlocks?.length || section.footerBlocks?.length)
+    ? (d, pi, total) => drawHeaderFooter(d, model, model.sections[pageSections.get(pi) ?? 0] ?? s0, pi, total)
+    : null);
   const flowItem = (b: Block): void => {
     const m = doc.margins, avail = doc.pageWidth - m.left - m.right;
     const { h, items } = prepBlocks(doc, [b], avail);
@@ -977,6 +980,7 @@ export function renderDocx(doc: PdfDocument, model: DocxModel, opts: { continueD
   };
   for (let bi = 0; bi < model.blocks.length; bi++) {
     const b = model.blocks[bi];
+    const firstPage = doc.pageCount;
     switch (b.t) {
       case "p": {
         if (b.pageBreakBefore && doc.y > doc.margins.top + 0.5) doc.pageBreak();
@@ -1009,6 +1013,8 @@ export function renderDocx(doc: PdfDocument, model: DocxModel, opts: { continueD
         break;
       }
     }
+    for (let pi = firstPage; pi < doc.pageCount; pi++) pageSections.set(pi, curSect);
+    if (b.t === "section" && model.sections[b.index]?.type === "continuous") pageSections.set(doc.pageCount - 1, curSect);
   }
 }
 
