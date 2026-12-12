@@ -289,6 +289,7 @@ class PdfDocument {
     get pageMargins() { return this.baseM ?? this.m; }
     /** Inicia una sección nueva (en página nueva) con tamaño y márgenes propios. */
     section(o = {}) {
+        const previousSize = [this.page.w, this.page.h];
         if (o.pageSize)
             this.defaultSize = o.pageSize;
         // Si la sección no especifica orientación, conserva la de la sección anterior/documento.
@@ -298,10 +299,15 @@ class PdfDocument {
         this.cols = { n: 1, gap: 0, idx: 0, top: 0 };
         if (o.margin !== undefined)
             this.m = typeof o.margin === "number" ? { top: o.margin, right: o.margin, bottom: o.margin, left: o.margin } : o.margin;
-        // si la página actual sigue vacía se reutiliza
-        if (!this.page.ops.length && this.pages.length === 1) {
+        // si la página inicial sigue vacía se reutiliza
+        if (!this.page.ops.length && !this.page.floats.length && this.pages.length === 1) {
             this.pages.pop();
         }
+        // OOXML puede exigir que la sección comience en una página impar o par.
+        // Se conserva una página en blanco con el tamaño de la sección anterior cuando hace falta.
+        const desiredParity = o.startOn === "odd" ? 0 : o.startOn === "even" ? 1 : null;
+        if (desiredParity !== null && this.pages.length % 2 !== desiredParity)
+            this.addPage(previousSize, false);
         this.addPage();
         if (o.columns && o.columns.n > 1)
             this.setColumns(o.columns.n, o.columns.gap);
