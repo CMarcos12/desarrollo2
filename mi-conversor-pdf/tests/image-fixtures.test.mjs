@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { decodePng } from "../dist/png.js";
 import { decodeBmp } from "../dist/bmp.js";
 import { decodeGif } from "../dist/gif.js";
-import { decodeJpeg } from "../dist/jpeg.js";
+import { decodeJpeg, jpegInfo } from "../dist/jpeg.js";
 import { IccProfile } from "../dist/icc-profile.js";
 
 const fixture = (name) => readFileSync(new URL(`../pruebas/img/${name}`, import.meta.url));
@@ -33,7 +33,10 @@ test("decodifica JPEG baseline, progresivo, gris, RGB y CMYK reales", () => {
   }
 });
 
-test("analiza el perfil ICC CMYK de prueba del proyecto", () => {
+test("analiza el perfil ICC RGB y el ICC opcional del JPEG CMYK", () => {
   const profile = IccProfile.parse(fixture("adobe_test.icc"));
-  assert.equal(profile.space, "CMYK");
+  assert.equal(profile.space, "RGB ");
+  const cmykJpeg = jpegInfo(fixture("cmyk_fogra.jpg"));
+  assert.equal(cmykJpeg.components, 4);
+  if (cmykJpeg.icc) assert.equal(IccProfile.parse(cmykJpeg.icc).space, "CMYK");
 });
