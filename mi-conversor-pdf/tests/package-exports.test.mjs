@@ -30,7 +30,7 @@ function smokeDocument(PdfDocument) {
   assert.ok(Buffer.isBuffer(pdf));
   assert.match(pdf.subarray(0, 8).toString("ascii"), /^%PDF-/);
   assert.ok(pdf.length > 500, "generated PDF should not be empty");
-  assert.match(pdf.toString("latin1"), /\/Count\\s+2/, "two pages should be present");
+  assert.match(pdf.toString("latin1"), /\/Count\s+2/, "two pages should be present");
 }
 
 test("la API ESM crea un PDF multipágina con formas y vectores", () => {
