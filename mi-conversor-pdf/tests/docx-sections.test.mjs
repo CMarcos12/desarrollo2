@@ -156,3 +156,40 @@ test("DOCX activa el renderizado cuando solo existen variantes first/even", () =
   assert.equal(typeof doc.headerFooter, "function", "las variantes first/even deben activar el callback de encabezado/pie");
   assert.ok(doc.toBuffer().length > 0);
 });
+
+
+test("DOCX interpreta secciones multicolumna y saltos de columna", () => {
+  const document = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Columna izquierda</w:t><w:br w:type="column"/><w:t>Columna derecha</w:t></w:r></w:p><w:sectPr><w:cols w:num="2" w:space="360"/></w:sectPr></w:body></w:document>`;
+  const data = makeZip({ "word/document.xml": document });
+  const model = readDocx(data);
+  assert.deepEqual(model.sections[0].cols, { n: 2, gap: 18 });
+  assert.ok(model.blocks.some((block) => block.t === "cb"), "el salto de columna debe mantenerse en el modelo");
+  const font = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+  const rendered = convertDocx(data, { fonts: { regular: font } }).doc;
+  assert.equal(rendered.pageCount, 1);
+  assert.ok(rendered.toBuffer().length > 0);
+});
+
+test("DOCX dibuja encabezados y pies first/even al exportar el PDF", () => {
+  const document = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>${para("cuerpo")}<w:p><w:r><w:br w:type="page"/></w:r></w:p>${para("segunda página")}<w:sectPr><w:titlePg/><w:headerReference w:type="default" r:id="hd"/><w:headerReference w:type="first" r:id="hf"/><w:headerReference w:type="even" r:id="he"/><w:footerReference w:type="default" r:id="fd"/><w:footerReference w:type="first" r:id="ff"/><w:footerReference w:type="even" r:id="fe"/></w:sectPr></w:body></w:document>`;
+  const rels = `<Relationships><Relationship Id="hd" Target="header-default.xml"/><Relationship Id="hf" Target="header-first.xml"/><Relationship Id="he" Target="header-even.xml"/><Relationship Id="fd" Target="footer-default.xml"/><Relationship Id="ff" Target="footer-first.xml"/><Relationship Id="fe" Target="footer-even.xml"/></Relationships>`;
+  const data = makeZip({
+    "word/document.xml": document,
+    "word/_rels/document.xml.rels": rels,
+    "word/settings.xml": `<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:evenAndOddHeaders/></w:settings>`,
+    "word/header-default.xml": header("Header default", "hdr"),
+    "word/header-first.xml": header("Header first", "hdr"),
+    "word/header-even.xml": header("Header even", "hdr"),
+    "word/footer-default.xml": header("Footer default", "ftr"),
+    "word/footer-first.xml": header("Footer first", "ftr"),
+    "word/footer-even.xml": header("Footer even", "ftr"),
+  });
+  const font = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+  const doc = convertDocx(data, { fonts: { regular: font } }).doc;
+  assert.equal(doc.pageCount, 2);
+  const before = doc.pages.map((page) => page.ops.length);
+  const pdf = doc.toBuffer();
+  assert.ok(pdf.length > 0);
+  assert.equal(doc.pages.length, 2);
+  assert.ok(doc.pages.every((page, i) => page.ops.length > before[i]), "el callback debe dibujar encabezado y pie en ambas páginas");
+});
