@@ -363,7 +363,8 @@ export class IccProfile {
     }
     if (this.trc && this.space === "GRAY") {
       return [invertCache(this.trc[0], 0, this)(Math.min(1, Math.max(0, xyz[1] / this.whitePoint[1])))];
-    }\n    throw new Error("El perfil ICC no permite convertir hacia el dispositivo");
+    }
+    throw new Error("El perfil ICC no permite convertir hacia el dispositivo");
   }
 
   /** Descripción legible del perfil (etiqueta 'desc'). */
