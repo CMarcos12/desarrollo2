@@ -13,7 +13,6 @@
 4. Las filas de tabla no se parten entre páginas; las columnas no se equilibran en secciones continuas.
 5. PDF/A: cinco documentos representativos pasaron veraPDF (PDF/A-1b, 2b, 3b, DOCX→2b y JSON multilingüe→2b). Esto no certifica todas las entradas posibles. PDF/X todavía no ha sido validado con Acrobat Preflight o callas pdfToolbox.
 6. Probado solo con documentos generados mediante python-docx y XML manual; faltan documentos reales de Microsoft Word.
-7. README.md puede estar desactualizado respecto a funciones nuevas (fuentes automáticas, anclajes, columnas y `--verificar`).
 
 ## Auditoría técnica inicial (12-12-2026)
 
