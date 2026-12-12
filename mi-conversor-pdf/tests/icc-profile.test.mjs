@@ -144,3 +144,48 @@ test("interpreta LUT ICC mft2 con PCS XYZ y origen gris", () => {
   assert.ok(Math.abs(xyz[1] - 0.5) < 0.002);
   assert.ok(Math.abs(xyz[2] - 0.41245) < 0.002);
 });
+
+function grayProfileWithXyzMba() {
+  const base = grayProfile();
+  const wtpt = base.subarray(156, 176);
+  const curve = base.subarray(176, 190);
+  const mba = Buffer.alloc(68);
+  mba.write("mBA ", 0, "latin1");
+  mba[8] = 3; mba[9] = 1;
+  mba.writeUInt32BE(32, 24); // CLUT offset relative to mBA tag
+  mba[32] = 2; mba[33] = 2; mba[34] = 2;
+  mba[48] = 2; // 16-bit CLUT values
+  [0, 0, 65535, 65535, 0, 0, 65535, 65535].forEach((v, i) => mba.writeUInt16BE(v, 52 + i * 2));
+
+  const tableEnd = 132 + 3 * 12;
+  const wtptOffset = tableEnd, curveOffset = wtptOffset + wtpt.length;
+  const mbaOffset = Math.ceil((curveOffset + curve.length) / 4) * 4;
+  const out = Buffer.alloc(mbaOffset + mba.length);
+  base.copy(out, 0, 0, 128);
+  out.writeUInt32BE(out.length, 0);
+  out.writeUInt32BE(3, 128);
+  out.write("wtpt", 132, "latin1");
+  out.writeUInt32BE(wtptOffset, 136); out.writeUInt32BE(wtpt.length, 140);
+  out.write("kTRC", 144, "latin1");
+  out.writeUInt32BE(curveOffset, 148); out.writeUInt32BE(curve.length, 152);
+  out.write("B2A0", 156, "latin1");
+  out.writeUInt32BE(mbaOffset, 160); out.writeUInt32BE(mba.length, 164);
+  wtpt.copy(out, wtptOffset); curve.copy(out, curveOffset); mba.copy(out, mbaOffset);
+  return out;
+}
+
+test("interpreta LUT ICC mBA de tres canales PCS a escala de grises", () => {
+  const profile = new IccProfile(grayProfileWithXyzMba());
+  const dark = profile.fromXyz([0.1, 0.1, 0.1], "relative");
+  const light = profile.fromXyz([0.8, 0.8, 0.8], "relative");
+  assert.equal(dark.length, 1);
+  assert.equal(light.length, 1);
+  assert.ok(dark[0] < light[0]);
+});
+
+test("rechaza una LUT ICC cuyo CLUT excede el tamaño declarado de su etiqueta", () => {
+  const malformed = grayProfileWithXyzMft2();
+  malformed.writeUInt32BE(60, 164); // etiqueta A2B0 demasiado corta para su CLUT y curvas
+  const profile = new IccProfile(malformed);
+  assert.throws(() => profile.toXyz([0.5], "relative"), /truncad|límites/i);
+});
