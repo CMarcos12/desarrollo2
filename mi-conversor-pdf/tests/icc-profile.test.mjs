@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildSrgbProfile, IccProfile, ColorTransform } from "../dist/icc-profile.js";
+import { buildSrgbProfile } from "../dist/icc.js";
+import { IccProfile, ColorTransform } from "../dist/icc-profile.js";
 
 function grayProfile() {
   const wtpt = Buffer.alloc(20);
