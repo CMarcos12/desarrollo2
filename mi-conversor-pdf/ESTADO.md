@@ -23,7 +23,7 @@
 - Se añadió un flujo de CI para compilar TypeScript y ejecutar conversiones de humo con entradas TXT, CSV, JSON y DOCX.
 - Se endureció el lector ZIP usado por DOCX: límites de entradas y tamaño descomprimido (128 MiB por entrada y 512 MiB acumulados), rechazo de ZIP64, archivos cifrados, multidisco, métodos no admitidos, entradas duplicadas, tamaños incoherentes y cabeceras truncadas o inconsistentes.
 - Se añadieron pruebas de regresión para ZIP almacenado/deflate, archivos truncados, tamaños falsificados, entradas excesivas, duplicados, cabeceras inconsistentes y métodos no admitidos.
-- Se añadió el comando `npm test` (compilación + pruebas con `node:test`).
+- Se añadió el comando `npm test` (compilación ESM + CommonJS y pruebas con `node:test`).\n- Se añadieron compilaciones y exportaciones diferenciadas para ESM y CommonJS, con pruebas de ambos puntos de entrada.
 
 ### Verificación automatizada observada
 - GitHub Actions: compilación TypeScript y declaraciones: correcta.
