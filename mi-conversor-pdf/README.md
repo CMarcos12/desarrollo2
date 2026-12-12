@@ -12,7 +12,7 @@ y el motor de color ICC.
 
 ```bash
 npm install      # solo herramientas de desarrollo (TypeScript y tipos de Node)
-npm run build    # compila a dist/
+npm run build    # compila ESM a dist/ y CommonJS a dist-cjs/
 ```
 Requiere Node.js 18 o superior con ICU completo (el de nodejs.org lo incluye).
 
@@ -41,7 +41,7 @@ Opciones de color: `--intencion perceptual|relative|saturation`, `--sin-bpc`, `-
 | `pdfa-1b` / `pdfa-2b` / `pdfa-3b` | PDF/A con fuentes incrustadas, XMP y Output Intent sRGB |
 | `pdfx-1a` / `pdfx-3` / `pdfx-4` | PDF/X en CMYK con Output Intent, TrimBox/BleedBox y marcas GTS_PDFX |
 
-Como librería: mira `ejemplos/usar-como-libreria.mjs` (`PdfDocument`, `convertDocx`).
+Como librería: mira `ejemplos/usar-como-libreria.mjs` (`PdfDocument`, `convertDocx`).\n\n**Módulos:** el paquete publica ESM (`import`) y CommonJS (`require`). Ejemplo CommonJS:\n\n```js\nconst { PdfDocument, convertDocx } = require("mi-conversor-pdf");\n```\n\n**Entorno:** requiere Node.js 18 o superior y módulos integrados de Node (`fs`, `zlib`, `crypto`, `path`). No es una biblioteca ejecutable directamente en navegadores sin una capa de compatibilidad específica.
 
 ## Imágenes, cuadros y tablas
 
