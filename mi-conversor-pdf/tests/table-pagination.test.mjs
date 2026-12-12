@@ -26,5 +26,5 @@ test("divide una fila de tabla muy alta entre páginas y repite la cabecera", ()
     "cada página debe contener texto de la fila o la cabecera repetida",
   );
   const pdf = doc.toBuffer();
-  assert.equal(pdf.toString("latin1").split("/Type /Page").length - 1, doc.pages.length);
+  assert.equal(pdf.toString("latin1").split("/Type /Page /Parent").length - 1, doc.pages.length);
 });
