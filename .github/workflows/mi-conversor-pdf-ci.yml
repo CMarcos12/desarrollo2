@@ -31,6 +31,8 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Compile TypeScript and declaration files
         run: npm run build
+      - name: Run ZIP parser security regression tests
+        run: node --test tests/*.test.mjs
       - name: Smoke test text, CSV, JSON and DOCX inputs
         run: |
           set -eu
