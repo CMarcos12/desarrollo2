@@ -26,3 +26,22 @@ veraPDF returned `isCompliant=true` for all eleven PDF/A fixtures: text in PDF/A
 Poppler successfully extracted test strings in Latin, Chinese, Japanese, Devanagari, Bengali, Thai, Tamil, Korean, Hebrew, and Greek. qpdf structural checks passed for generated PDF files.
 
 These results establish conformance for the tested files only. They do not certify every possible input. PDF/X still requires an external preflight validator, and visual fidelity against Microsoft Word remains to be audited. DOCX header/footer tests verify relationship parsing, inheritance, table rendering and first-only activation; the section-parity test verifies page count for a small synthetic document, not all Word pagination cases. They do not establish pixel-level fidelity against Microsoft Word.
+
+
+## Comparación de maquetación DOCX (12-12-2026)
+
+GitHub Actions run `48991338902` completó compilación, empaquetado, 53 pruebas Node.js, 7 pruebas Python, conversión de los siete DOCX y comparación con referencias PDF de LibreOffice. Los artefactos incluyen fuentes DOCX, PDF generado, PDF de referencia e informes JSON.
+
+Métricas posteriores a instalar sustitutas compatibles con Calibri/Cambria y corregir el desbordamiento de objetos top/bottom:
+
+| Fixture | Páginas generadas/referencia | F1 de líneas | F1 de palabras por documento |
+|---|---:|---:|---:|
+| anclados.docx | 3/3 | 64,8 % | 100 % |
+| columnas.docx | 2/2 | 97,4 % | 100 % |
+| cuadros_tablas.docx | 2/2 | 89,9 % | 96,2 % |
+| imagenes_omitidas.docx | 1/1 | 93,3 % | 96,0 % |
+| prueba.docx | 4/4 | 88,9 % | 95,8 % |
+| realista.docx | 5/5 | 94,3 % | 100 % |
+| tabulaciones.docx | 1/1 | 77,8 % | 95,6 % |
+
+La puntuación de líneas depende de los saltos de línea exactos; la puntuación de palabras del documento completo no penaliza texto que simplemente pasa a otra página. Estas métricas no evalúan la equivalencia visual de fuentes, imágenes, colores ni trazos, y LibreOffice no es Microsoft Word.
