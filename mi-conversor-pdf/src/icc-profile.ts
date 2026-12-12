@@ -34,19 +34,27 @@ function tableCurve(t: Float64Array): Fn {
 }
 
 /** Lee una curva 'curv' o 'para' y devuelve la función y su tamaño en bytes. */
-function readCurve(b: Buffer, o: number): { fn: Fn; size: number } {
+function readCurve(b: Buffer, o: number, limit = b.length): { fn: Fn; size: number } {
+  if (!Number.isInteger(o) || o < 0 || o + 12 > limit || limit > b.length)
+    throw new Error("Curva ICC truncada");
   const sig = b.toString("latin1", o, o + 4);
   if (sig === "curv") {
     const n = b.readUInt32BE(o + 8);
+    const size = 12 + n * 2;
+    if (!Number.isSafeInteger(size) || size > limit - o)
+      throw new Error("Curva ICC: tabla fuera de los límites");
     if (n === 0) return { fn: (x) => x, size: 12 };
     if (n === 1) { const g = b.readUInt16BE(o + 12) / 256; return { fn: (x) => Math.pow(x, g), size: 14 }; }
+    if (n > 1_000_000) throw new Error("Curva ICC demasiado grande");
     const t = new Float64Array(n);
     for (let i = 0; i < n; i++) t[i] = b.readUInt16BE(o + 12 + i * 2) / 65535;
-    return { fn: tableCurve(t), size: 12 + n * 2 };
+    return { fn: tableCurve(t), size };
   }
   if (sig === "para") {
     const type = b.readUInt16BE(o + 8);
     const cnt = [1, 3, 4, 5, 7][type];
+    if (cnt === undefined || o + 12 + cnt * 4 > limit)
+      throw new Error("Curva ICC paramétrica inválida o truncada");
     const p: number[] = [];
     for (let i = 0; i < cnt; i++) p.push(s15(b, o + 12 + i * 4));
     return { fn: parametric(type, p), size: 12 + cnt * 4 };
