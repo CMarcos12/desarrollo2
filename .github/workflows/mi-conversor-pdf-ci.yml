@@ -38,9 +38,9 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Compile TypeScript and declaration files
         run: npm run build
-      - name: Verify distributable npm package contents
+      - name: Build and verify distributable npm package
         run: |
-          npm pack --dry-run --json > /tmp/mi-conversor-pdf-pack.json
+          npm pack --json > /tmp/mi-conversor-pdf-pack.json
           node - <<'NODE'
           const fs = require("node:fs");
           const files = JSON.parse(fs.readFileSync("/tmp/mi-conversor-pdf-pack.json", "utf8"))[0].files.map(f => f.path);
@@ -49,6 +49,12 @@ jobs:
           }
           console.log("npm package includes ESM, CommonJS, declarations and README");
           NODE
+      - name: Upload distributable npm package
+        uses: actions/upload-artifact@v4
+        with:
+          name: mi-conversor-pdf-package
+          path: mi-conversor-pdf/*.tgz
+          if-no-files-found: error
       - name: Run ZIP parser and ICC regression tests
         run: node --test tests/*.test.mjs
       - name: Inspect system font fallback discovery
