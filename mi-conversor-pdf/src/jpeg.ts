@@ -251,7 +251,10 @@ export function decodeJpeg(buf: Buffer): DecodedJpeg {
     p = end;
   }
 
-  if (!comps.length || !sawScan) throw new Error("JPEG sin datos de imagen decodificables");\n\n  // ---------- decodificación de un scan\n  function decodeScan(start: number, sc: { c: Comp; dc: Huff; ac: Huff }[], prog: boolean, ss: number, se: number, ah: number, al: number): number {
+  if (!comps.length || !sawScan) throw new Error("JPEG sin datos de imagen decodificables");
+
+  // ---------- decodificación de un scan
+  function decodeScan(start: number, sc: { c: Comp; dc: Huff; ac: Huff }[], prog: boolean, ss: number, se: number, ah: number, al: number): number {
     pos = start; bitBuf = 0; bitCnt = 0; hit = false; truncatedScan = false;
     let eobrun = 0;
     const doRestart = (): void => {
