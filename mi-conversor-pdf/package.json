@@ -10,7 +10,8 @@
   },
   "scripts": {
     "build": "tsc",
-    "ejemplo": "node dist/cli.js pruebas/prueba.docx -f pdfa-2b --font RUTA/A/TU_FUENTE.ttf -o salida"
+    "ejemplo": "node dist/cli.js pruebas/prueba.docx -f pdfa-2b --font RUTA/A/TU_FUENTE.ttf -o salida",
+    "test": "npm run build && node --test tests/*.test.mjs"
   },
   "engines": {
     "node": ">=18"
