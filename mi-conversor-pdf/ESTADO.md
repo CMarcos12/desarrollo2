@@ -10,7 +10,7 @@
 1. La cobertura multilingüe requiere fuentes instaladas o suministradas. Con Noto Sans Devanagari y Noto Sans CJK disponibles, `pruebas/idiomas.json` pasó la conversión y la validación PDF/A-2b. Si falta un glifo, ahora la conversión informa su código Unicode en vez de producir `.notdef`.
 2. Corregido el caso de glifos inexistentes: la selección busca fuentes de respaldo por escritura; si ninguna contiene el carácter, la conversión falla con un mensaje explícito. La puntuación danda se asigna a la escritura devanagari para encontrar el respaldo correcto.
 3. No se incluye un perfil ICC CMYK de imprenta. Para gestión de color CMYK/PDF/X hay que proporcionar uno con `iccCmyk`; PDF/X ahora lo exige.
-4. Las filas de tabla no se parten entre páginas; las columnas no se equilibran en secciones continuas.
+4. Las filas de tabla que superan el espacio imprimible se dividen entre páginas y repiten la cabecera; las columnas no se equilibran en secciones continuas.
 5. PDF/A: once documentos de prueba pasaron veraPDF: texto en PDF/A-1b/2b/3b, los siete DOCX incluidos convertidos a PDF/A-2b y JSON multilingüe a PDF/A-2b. Esto no certifica todas las entradas posibles. PDF/X todavía no ha sido validado con Acrobat Preflight o callas pdfToolbox.
 6. Probado solo con documentos generados mediante python-docx y XML manual; faltan documentos reales de Microsoft Word.
 
@@ -56,7 +56,12 @@
 - Los cinco documentos representativos de PDF/A pasaron veraPDF, pero falta ampliar la matriz de entradas, perfiles, imágenes y casos límite antes de afirmar compatibilidad general.
 - PDF/X todavía necesita validación externa con Acrobat Preflight o callas pdfToolbox.
 - No se ha completado una auditoría visual sistemática contra Microsoft Word.
-- Las filas de tabla no se parten entre páginas; las columnas no se equilibran en secciones continuas.
+- Las columnas no se equilibran en secciones continuas.
 - Faltan pruebas con más documentos reales de Microsoft Word y comparaciones de maquetación.
 - El lector ZIP verifica el CRC32 de cada entrada después de descomprimirla y rechaza contenido alterado.
 - El lector ZIP también compara CRC32 y tamaños de la cabecera local con el directorio central cuando no se usa descriptor de datos; se añadieron regresiones para los tres campos.
+
+### Paginación de tablas
+- Las filas con contenido más alto que el espacio disponible se dividen en fragmentos en páginas sucesivas; cada celda conserva el orden de sus líneas y la cabecera se repite por defecto.
+- Se añadieron pruebas de regresión para filas extensas, repetición de cabecera y filas vacías al final de página.
+- La opción `repeatHeader: false` permite desactivar la repetición de cabecera.
