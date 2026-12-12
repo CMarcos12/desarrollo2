@@ -136,6 +136,23 @@ jobs:
           find /tmp/pdf-smoke -type f -name '*.pdf' -print0 | while IFS= read -r -d '' pdf; do
             qpdf --check "$pdf"
           done
+          node --input-type=module - <<'NODE'
+          import { readFileSync, writeFileSync } from "node:fs";
+          import { PdfDocument } from "./dist/document.js";
+          import { jpegInfo } from "./dist/jpeg.js";
+          const image = readFileSync("pruebas/img/cmyk_fogra.jpg");
+          const iccCmyk = jpegInfo(image).icc;
+          if (!iccCmyk) throw new Error("CMYK fixture does not contain an ICC profile");
+          for (const profile of ["pdfx-1a", "pdfx-3", "pdfx-4"]) {
+            const pdf = new PdfDocument({ profile, iccCmyk, colorManagement: false }).toBuffer();
+            writeFileSync(`/tmp/pdf-smoke/${profile}.pdf`, pdf);
+          }
+          NODE
+          for pdf in /tmp/pdf-smoke/pdfx-*.pdf; do
+            qpdf --check "$pdf"
+            grep -a -q "/GTS_PDFX" "$pdf"
+            grep -a -q "/DestOutputProfile" "$pdf"
+          done
           pdftotext -enc UTF-8 /tmp/pdf-smoke/pdfa-languages/idiomas_pdfa-2b.pdf /tmp/pdf-smoke/idiomas-extraido.txt
           grep -Fq 'The quick brown fox' /tmp/pdf-smoke/idiomas-extraido.txt
           grep -Fq '你好，世界' /tmp/pdf-smoke/idiomas-extraido.txt
