@@ -38,5 +38,5 @@ test("analiza el perfil ICC RGB y el ICC opcional del JPEG CMYK", () => {
   assert.equal(profile.space, "RGB ");
   const cmykJpeg = jpegInfo(fixture("cmyk_fogra.jpg"));
   assert.equal(cmykJpeg.components, 4);
-  if (cmykJpeg.icc) assert.equal(IccProfile.parse(cmykJpeg.icc).space, "CMYK");
+  if (cmykJpeg.icc) {\n    const cmykProfile = IccProfile.parse(cmykJpeg.icc);\n    assert.equal(cmykProfile.space, "CMYK");\n    const xyz = cmykProfile.toXyz([0, 0, 0, 0], "relative");\n    assert.ok(xyz.every(Number.isFinite));\n  }
 });
