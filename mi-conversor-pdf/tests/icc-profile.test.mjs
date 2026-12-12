@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildSrgbProfile } from "../dist/icc.js";
-import { IccProfile, ColorTransform } from "../dist/icc-profile.js";
+import { Clut, IccProfile, ColorTransform } from "../dist/icc-profile.js";
 
 function grayProfile() {
   const wtpt = Buffer.alloc(20);
@@ -89,4 +89,58 @@ test("rechaza buffers de píxeles que no contienen píxeles completos", () => {
   const transform = new ColorTransform(rgb, gray, { blackPointCompensation: false });
   assert.throws(() => transform.convertBytes(Uint8Array.from([0, 1])), /múltiplos/i);
   assert.throws(() => transform.convertColor([]), /componentes ICC/i);
+});
+
+function grayProfileWithXyzMft2() {
+  const base = grayProfile();
+  const wtpt = base.subarray(156, 176);
+  const curve = base.subarray(176, 190);
+  const mft = Buffer.alloc(80);
+  mft.write("mft2", 0, "latin1");
+  mft[8] = 1; mft[9] = 3; mft[10] = 2;
+  for (let i = 0; i < 9; i++) mft.writeInt32BE(i % 4 === 0 ? 65536 : 0, 12 + i * 4);
+  mft.writeUInt16BE(2, 48); mft.writeUInt16BE(2, 50);
+  mft.writeUInt16BE(0, 52); mft.writeUInt16BE(65535, 54);
+  const clut = [0, 0, 0, 31627, 32768, 27005];
+  clut.forEach((v, i) => mft.writeUInt16BE(v, 56 + i * 2));
+  for (let c = 0; c < 3; c++) {
+    mft.writeUInt16BE(0, 68 + c * 4);
+    mft.writeUInt16BE(65535, 70 + c * 4);
+  }
+
+  const tableEnd = 132 + 3 * 12;
+  const wtptOffset = tableEnd, curveOffset = wtptOffset + wtpt.length;
+  const mftOffset = Math.ceil((curveOffset + curve.length) / 4) * 4;
+  const out = Buffer.alloc(mftOffset + mft.length);
+  base.copy(out, 0, 0, 128);
+  out.writeUInt32BE(out.length, 0);
+  out.writeUInt32BE(3, 128);
+  out.write("wtpt", 132, "latin1");
+  out.writeUInt32BE(wtptOffset, 136); out.writeUInt32BE(wtpt.length, 140);
+  out.write("kTRC", 144, "latin1");
+  out.writeUInt32BE(curveOffset, 148); out.writeUInt32BE(curve.length, 152);
+  out.write("A2B0", 156, "latin1");
+  out.writeUInt32BE(mftOffset, 160); out.writeUInt32BE(mft.length, 164);
+  wtpt.copy(out, wtptOffset); curve.copy(out, curveOffset); mft.copy(out, mftOffset);
+  return out;
+}
+
+test("interpola CLUT ICC de uno y dos canales", () => {
+  const one = new Clut([2], 1, Float32Array.from([0, 1]));
+  const oneOut = new Float64Array(1);
+  one.eval([0.25], oneOut);
+  assert.ok(Math.abs(oneOut[0] - 0.25) < 1e-6);
+
+  const two = new Clut([2, 2], 1, Float32Array.from([0, 1, 1, 2]));
+  const twoOut = new Float64Array(1);
+  two.eval([0.25, 0.75], twoOut);
+  assert.ok(Math.abs(twoOut[0] - 1) < 1e-6);
+});
+
+test("interpreta LUT ICC mft2 con PCS XYZ y origen gris", () => {
+  const profile = new IccProfile(grayProfileWithXyzMft2());
+  const xyz = profile.toXyz([0.5], "relative");
+  assert.ok(Math.abs(xyz[0] - 0.4821) < 0.002);
+  assert.ok(Math.abs(xyz[1] - 0.5) < 0.002);
+  assert.ok(Math.abs(xyz[2] - 0.41245) < 0.002);
 });
