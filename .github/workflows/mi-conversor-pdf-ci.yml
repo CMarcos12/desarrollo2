@@ -32,7 +32,7 @@ jobs:
       - name: Install multilingual fallback fonts for integration fixtures
         run: |
           sudo apt-get update
-          sudo apt-get install -y fonts-noto-core fonts-noto-cjk qpdf poppler-utils libreoffice-writer
+          sudo apt-get install -y fonts-noto-core fonts-noto-cjk fonts-crosextra-carlito fonts-crosextra-caladea qpdf poppler-utils libreoffice-writer
           fc-cache -f
       - name: Install development dependencies
         run: npm install --no-audit --no-fund
@@ -128,7 +128,7 @@ jobs:
           node dist/cli.js /tmp/pdf-smoke/texto.txt -f pdfa-2b --font "$FONT" -o /tmp/pdf-smoke/pdfa2
           node dist/cli.js /tmp/pdf-smoke/texto.txt -f pdfa-3b --font "$FONT" -o /tmp/pdf-smoke/pdfa3
           for docx in pruebas/*.docx; do
-            node dist/cli.js "$docx" -f pdfa-2b --font "$FONT" -o /tmp/pdf-smoke/pdfa-docx-all
+            node dist/cli.js "$docx" -f pdfa-2b -o /tmp/pdf-smoke/pdfa-docx-all
           done
           node dist/cli.js pruebas/idiomas.json -f pdfa-2b --font "$FONT" -o /tmp/pdf-smoke/pdfa-languages
           test -s /tmp/pdf-smoke/pdfa1/texto_pdfa-1b.pdf
@@ -218,8 +218,10 @@ jobs:
           set -eu
           FONT=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
           mkdir -p /tmp/pdf-smoke/docx
+          echo "Calibri substitution: $(fc-match -f '%{family} | %{file}' Calibri)"
+          echo "Cambria substitution: $(fc-match -f '%{family} | %{file}' Cambria)"
           for docx in pruebas/*.docx; do
-            node dist/cli.js "$docx" -f pdf --font "$FONT" -o /tmp/pdf-smoke/docx
+            node dist/cli.js "$docx" -f pdf -o /tmp/pdf-smoke/docx
             base="$(basename "$docx" .docx)"
             test -s "/tmp/pdf-smoke/docx/${base}_pdf.pdf"
             qpdf --check "/tmp/pdf-smoke/docx/${base}_pdf.pdf"
