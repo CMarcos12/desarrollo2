@@ -12,6 +12,7 @@ All notable changes in the audit branch are documented here.
 - Added pagination for oversized table rows across pages, repeating table headers on continuation pages, and regression coverage for blank rows at page boundaries.
 - Added DOCX first-page and even-page header/footer variants: parses `w:titlePg`, `w:evenAndOddHeaders`, and `headerReference`/`footerReference` types `first` and `even`; references inherit independently across sections, with a regression fixture covering all six variants.
 - Added DOCX section start parity: `w:type="oddPage"` and `w:type="evenPage"` are mapped to page-parity-aware section starts, inserting a blank page when needed; synthetic conversion tests cover both cases.
+- Fixed DOCX header/footer omissions: tables, charts and grouped drawings are retained and rendered; documents that define only `first`/`even` variants still activate header/footer processing. PAGE/NUMPAGES tokens are substituted recursively inside tables, text boxes and grouped blocks.
 - Fixed DOCX package relationship resolution: relative `..` segments are normalized, percent-encoded URI path segments are decoded for ZIP lookup, and targets that escape the package root or contain invalid path forms are ignored with a warning. Added regression tests for encoded image names, parent-relative media paths, and root traversal.
 - Hardened the DOCX ZIP reader with archive structure validation, duplicate-entry rejection, supported-method checks, decompressed-size limits, and CRC32 integrity verification.
 - Hardened ICC profile parsing with declared-size, tag-table, tag-offset, tag-size, and tone-curve bounds checks; duplicate ICC tags and singular RGB matrices are rejected.
@@ -25,6 +26,6 @@ All notable changes in the audit branch are documented here.
 - Hardened BMP and GIF decoders with dimension, palette, block, LZW, and data-bound checks.
 - Hardened JPEG segment parsing, ICC fragment sequencing, component/table checks, scan truncation detection, and memory limits.
 - Added integration tests against the project's real PNG, BMP, GIF, baseline/progressive/grayscale/RGB/CMYK JPEG, and ICC fixtures.
-- Updated CI audit records with the latest successful 45-test run and the PDF/A results observed from veraPDF.
+- Updated CI audit records with the latest successful 47-test run and the PDF/A results observed from veraPDF.
 
 This audit does not claim universal or official PDF/A or PDF/X conformance. The current veraPDF results apply only to the tested fixtures.
