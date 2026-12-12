@@ -132,6 +132,16 @@ export class ZipReader {
 
     if (localFlags !== e.flags || localMethod !== e.method)
       throw new Error(`ZIP dañado: cabecera local no coincide para '${name}'`);
+    // Sin descriptor de datos, la cabecera local también debe coincidir con el directorio central.
+    // Se omite esta comparación cuando el bit 3 está activo: en ese caso los valores
+    // pueden estar en un descriptor posterior a los datos comprimidos.
+    if (!(e.flags & 0x0008)) {
+      const localCrc = b.readUInt32LE(p + 14);
+      const localCsize = b.readUInt32LE(p + 18);
+      const localUsize = b.readUInt32LE(p + 22);
+      if (localCrc !== e.crc || localCsize !== e.csize || localUsize !== e.usize)
+        throw new Error(`ZIP dañado: CRC o tamaños de cabecera local no coinciden para '${name}'`);
+    }
     if (start > b.length || end > this.centralOffset || end < start)
       throw new Error(`ZIP dañado: datos truncados para '${name}'`);
     const localName = b.toString("utf8", p + 30, p + 30 + nlen);
