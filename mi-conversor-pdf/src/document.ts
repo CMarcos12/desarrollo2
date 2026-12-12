@@ -729,18 +729,18 @@ export class PdfDocument {
         default: return [m.left, PW - m.right]; // margin, column, character
       }
     };
-    const vOrig = (rel: string): [number, number] => {
+    const vOrig = (rel: string, anchor = ay): [number, number] => {
       switch (rel) {
         case "page": return [0, PH];
         case "topMargin": case "insideMargin": return [0, m.top];
         case "bottomMargin": case "outsideMargin": return [PH - m.bottom, PH];
-        case "paragraph": case "line": return [ay, ay];
+        case "paragraph": case "line": return [anchor, anchor];
         default: return [m.top, PH - m.bottom]; // margin
       }
     };
     const [hs, he] = hOrig(o.relH ?? "column");
     const resolveY = (anchor: number): number => {
-      const [vs, ve] = vOrig(o.relV ?? "paragraph");
+      const [vs, ve] = vOrig(o.relV ?? "paragraph", anchor);
       let value = vs + (o.offV ?? 0);
       if (o.alignV) value = o.alignV === "center" ? vs + (ve - vs - o.h) / 2 : o.alignV === "bottom" ? ve - o.h : vs;
       return value;
