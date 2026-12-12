@@ -14,6 +14,10 @@ All notable changes in the audit branch are documented here.
 - PDF/X creation now requires a parseable CMYK ICC output profile; a condition identifier alone is no longer accepted as a substitute.
 - Added ZIP regression tests for stored/deflate entries, malformed archives, false size declarations, oversized entries, duplicates, inconsistent local headers, and unsupported compression methods.
 - Documented that the library requires Node.js core modules and is not directly browser-compatible.
+- Hardened PNG decoding with chunk/dimension validation, bounded IDAT and ICC decompression, filter validation, Adam7 checks, and tRNS transparency handling.
+- Hardened BMP and GIF decoders with dimension, palette, block, LZW, and data-bound checks.
+- Hardened JPEG segment parsing, ICC fragment sequencing, component/table checks, scan truncation detection, and memory limits.
+- Added integration tests against the project's real PNG, BMP, GIF, baseline/progressive/grayscale/RGB/CMYK JPEG, and ICC fixtures.
 - Documented outstanding PDF/A, PDF/X, layout, and real-Word-document validation work.
 
 This audit does not claim official PDF/A or PDF/X conformance.
