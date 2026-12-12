@@ -131,10 +131,10 @@ export function decodeJpeg(buf: Buffer): DecodedJpeg {
   const len = buf.length;
 
   // estado de bits compartido por los scans
-  let pos = 0, bitBuf = 0, bitCnt = 0, hit = false;
+  let pos = 0, bitBuf = 0, bitCnt = 0, hit = false, truncatedScan = false;
   const readBit = (): number => {
     if (bitCnt === 0) {
-      if (hit || pos >= len) return 0;
+      if (hit) return 0;\n      if (pos >= len) { truncatedScan = true; return 0; }
       const b = buf[pos++];
       if (b === 0xff) {
         const nx = buf[pos];
@@ -251,7 +251,7 @@ export function decodeJpeg(buf: Buffer): DecodedJpeg {
 
   // ---------- decodificación de un scan
   function decodeScan(start: number, sc: { c: Comp; dc: Huff; ac: Huff }[], prog: boolean, ss: number, se: number, ah: number, al: number): number {
-    pos = start; bitBuf = 0; bitCnt = 0; hit = false;
+    pos = start; bitBuf = 0; bitCnt = 0; hit = false; truncatedScan = false;
     let eobrun = 0;
     const doRestart = (): void => {
       bitCnt = 0; hit = false; eobrun = 0;
@@ -346,7 +346,7 @@ export function decodeJpeg(buf: Buffer): DecodedJpeg {
         }
     }
     while (pos + 1 < len && !(buf[pos] === 0xff && buf[pos + 1] !== 0 && !(buf[pos + 1] >= 0xd0 && buf[pos + 1] <= 0xd7))) pos++;
-    return pos;
+    if (truncatedScan) throw new Error("JPEG: datos de scan truncados");\n    return pos;
   }
 
   // ---------- cuantización inversa + IDCT de todos los bloques
