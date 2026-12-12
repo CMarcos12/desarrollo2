@@ -8,7 +8,8 @@ The GitHub Actions workflow `.github/workflows/mi-conversor-pdf-ci.yml` currentl
 4. PDF generation from every DOCX file bundled in `pruebas/`.
 5. ICC regression tests: grayscale-to-RGB and RGB-to-grayscale transforms, pixel buffers, malformed profile lengths, tag tables, offsets, truncated TRCs/LUTs, mft2 XYZ PCS, mBA transforms, and 1D/2D CLUT interpolation.
 6. PDF/X regression tests: reject missing CMYK output profiles and reject RGB profiles supplied as CMYK.
+7. Image decoder regression tests using the actual bundled PNG, BMP, GIF, baseline/progressive/grayscale/RGB/CMYK JPEG, and ICC fixtures.
 
-Latest full run: 17 tests passed, 0 failed; TypeScript ESM/CommonJS builds and all conversion smoke tests succeeded.
+Latest full run: 32 tests passed, 0 failed; TypeScript ESM/CommonJS builds and all conversion smoke tests succeeded.
 
 These checks establish that the build and the listed conversion paths execute in the CI environment. They do not establish visual fidelity against Microsoft Word or official PDF/A/PDF/X conformance.
