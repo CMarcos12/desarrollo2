@@ -324,9 +324,49 @@ class Reader {
         if (!xml)
             return m;
         for (const r of kids(parseXml(xml), "Relationship")) {
-            const id = attr(r, "Id"), t = attr(r, "Target");
-            if (id && t && attr(r, "TargetMode") !== "External")
-                m.set(id, t.startsWith("/") ? t.slice(1) : part.slice(0, slash + 1) + t);
+            const id = attr(r, "Id"), target = attr(r, "Target");
+            if (!id || !target || attr(r, "TargetMode") === "External")
+                continue;
+            // OPC relationship targets are URI references relative to the owning part.
+            // Resolve dot segments and decode each URI path segment before ZIP lookup.
+            if (target.includes("\\") || target.includes("?") || target.includes("#")) {
+                this.warn(`Relación DOCX ignorada por tener una ruta no válida: ${id}`);
+                continue;
+            }
+            const segments = target.startsWith("/") ? [] : part.slice(0, slash).split("/").filter(Boolean);
+            let valid = true;
+            for (const raw of target.split("/")) {
+                if (!raw)
+                    continue;
+                let segment;
+                try {
+                    segment = decodeURIComponent(raw);
+                }
+                catch {
+                    valid = false;
+                    break;
+                }
+                if (!segment || segment === ".")
+                    continue;
+                if (segment === "..") {
+                    if (!segments.length) {
+                        valid = false;
+                        break;
+                    }
+                    segments.pop();
+                }
+                else if (segment.includes("/") || segment.includes("\\") || segment.includes("\0")) {
+                    valid = false;
+                    break;
+                }
+                else
+                    segments.push(segment);
+            }
+            if (!valid || !segments.length) {
+                this.warn(`Relación DOCX ignorada por salir del paquete o tener una ruta inválida: ${id}`);
+                continue;
+            }
+            m.set(id, segments.join("/"));
         }
         return m;
     }
