@@ -392,10 +392,14 @@ export class IccProfile {
       if (!t) { this.cache.set(key, null); continue; }
       const sig = this.buf.toString("latin1", t.o, t.o + 4);
       let l: Lut;
-      if (sig === "mft1") l = readMft(this.buf, t.o, false);
-      else if (sig === "mft2") l = readMft(this.buf, t.o, true);
-      else if (sig === "mAB " || sig === "mBA ") l = readMabba(this.buf, t.o, sig === "mBA ", this.pcs === "XYZ ");
+      if (sig === "mft1") l = readMft(this.buf, t.o, false, this.pcs === "XYZ ", t.o + t.size);
+      else if (sig === "mft2") l = readMft(this.buf, t.o, true, this.pcs === "XYZ ", t.o + t.size);
+      else if (sig === "mAB " || sig === "mBA ") l = readMabba(this.buf, t.o, sig === "mBA ", this.pcs === "XYZ ", t.o + t.size);
       else { this.cache.set(key, null); continue; }
+      const channelsMatch = dir === "A2B"
+        ? l.inCh === this.channels && l.outCh === 3
+        : l.inCh === 3 && l.outCh === this.channels;
+      if (!channelsMatch) throw new Error(`LUT ICC ${key}: número de canales incompatible con el perfil`);
       this.cache.set(key, l);
       return l;
     }
