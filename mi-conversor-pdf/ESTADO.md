@@ -12,12 +12,16 @@
 3. No se incluye un perfil ICC CMYK de imprenta. Para gestión de color CMYK/PDF/X hay que proporcionar uno con `iccCmyk`; PDF/X ahora lo exige.
 4. Las filas de tabla que superan el espacio imprimible se dividen entre páginas y repiten la cabecera.
 5. Las columnas no se equilibran en secciones continuas. Se corrigió la herencia de orientación y se validan el número de columnas, la separación y el ancho útil antes de cambiar el diseño.
-6. Los encabezados y pies de página se resuelven por sección; si una sección omite la referencia, hereda la de la sección anterior.
-7. Las relaciones internas DOCX ahora resuelven rutas relativas `..` y nombres URI codificados; se rechazan rutas que intenten salir de la raíz del paquete. Las pruebas de regresión de rutas relativas, nombres codificados y rechazo de traversal ya pasaron en CI (43 pruebas totales, 0 fallidas).
+6. Los encabezados y pies de página se resuelven por sección; si una sección omite la referencia, hereda la de la sección anterior. Se añadieron variantes `first` y `even`, activación por `w:titlePg` y `w:evenAndOddHeaders`, y herencia independiente de las referencias. La prueba automatizada comprueba la carga de las seis variantes; la selección visual por página aún requiere pruebas de renderizado y comparación con Word.
+7. Las relaciones internas DOCX ahora resuelven rutas relativas `..` y nombres URI codificados; se rechazan rutas que intenten salir de la raíz del paquete. Las pruebas de regresión de rutas relativas, nombres codificados y rechazo de traversal ya pasaron en CI (44 pruebas totales, 0 fallidas).
 7. PDF/A: once documentos de prueba pasaron veraPDF: texto en PDF/A-1b/2b/3b, los siete DOCX incluidos convertidos a PDF/A-2b y JSON multilingüe a PDF/A-2b. Esto no certifica todas las entradas posibles. PDF/X todavía no ha sido validado con Acrobat Preflight o callas pdfToolbox.
 8. Probado solo con documentos generados mediante python-docx y XML manual; faltan documentos reales de Microsoft Word.
 
 ## Auditoría técnica inicial (12-12-2026)
+
+### Última ejecución verificada
+- GitHub Actions run `48980834801`: compilación y publicación de distribución correctas; 44 pruebas pasaron y 0 fallaron. Las conversiones DOCX incluidas pasaron qpdf y veraPDF informó código de salida 0 para los siete PDF/A-2b generados a partir de DOCX, además de los casos PDF/A-1b/2b/3b y multilingüe.
+- La nueva prueba de variantes de encabezado/pie verifica lectura de relaciones y contenido para `default`, `first` y `even`; no equivale a verificar la composición visual final ni la paridad en todos los saltos de sección.
 
 ### Cambios realizados en la rama de auditoría
 - Se añadió un flujo de CI para compilar TypeScript y ejecutar conversiones de humo con entradas TXT, CSV, JSON y DOCX.
