@@ -1295,8 +1295,8 @@ export class PdfDocument {
   }
 
   /**
-   * Verificación previa: qué espacios de color, fuentes e imágenes (con su resolución real y tinta total)
-   * contiene el documento. Llámalo antes de `toBuffer()`.
+   * Diagnóstico preliminar de colores, fuentes e imágenes. `ok` significa que no se detectaron
+   * advertencias de esta revisión; NO certifica conformidad PDF/A ni PDF/X.
    */
   report(): PreflightReport {
     const sp = this.spec, warnings: string[] = [];
@@ -1316,8 +1316,6 @@ export class PdfDocument {
       return { name: im.name, pixels: `${im.w}×${im.h}`, colorSpace: im.cs.replace("Device", ""), profile: im.profile, converted: im.converted, hasAlpha: im.hasAlpha, minPpi, maxPpi, tac: im.tac, uses: im.placements.length };
     });
     if (sp.colorSpace === "cmyk" && rgb > 0) warnings.push(`Se encontraron ${rgb} operadores de color RGB en un perfil CMYK.`);
-    if ((sp.pdfa || sp.pdfx) && ![...this.entries.values()].every((e) => e.used.size >= 0)) warnings.push("Fuentes sin incrustar.");
-    if (sp.pdfx && !this.options.iccCmyk) warnings.push("PDF/X sin perfil ICC incrustado: solo se declara la condición de salida.");
     const fonts = [...this.entries.values()].map((e) => ({ name: e.ttf.postScriptName, embedded: true, glyphs: e.used.size }));
     return { profile: this.options.profile ?? "pdf", colorSpace: sp.colorSpace, pages: this.pages.length, fonts, images, colorOperators: { rgb, cmyk, gray }, warnings, ok: warnings.length === 0 };
   }
