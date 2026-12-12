@@ -267,7 +267,7 @@ function readMabba(b: Buffer, o: number, isBtoA: boolean, pcsIsXyz: boolean, lim
   }
   let clut: Clut | null = null;
   if (offC) {
-    const gp = o + offC, clutInCh = 3;
+    const gp = o + offC, clutInCh = isBtoA ? 3 : inCh;
     if (offC < 32 || gp > limit || 20 > limit - gp) throw new Error("LUT ICC: cabecera CLUT truncada");
     const grid: number[] = [];
     for (let i = 0; i < clutInCh; i++) grid.push(b[gp + i]);
