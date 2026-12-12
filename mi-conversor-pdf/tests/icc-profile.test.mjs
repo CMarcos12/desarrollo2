@@ -176,8 +176,8 @@ function grayProfileWithXyzMba() {
 
 test("interpreta LUT ICC mBA de tres canales PCS a escala de grises", () => {
   const profile = new IccProfile(grayProfileWithXyzMba());
-  const dark = profile.fromXyz([0.1, 0.1, 0.1], "relative");
-  const light = profile.fromXyz([0.8, 0.8, 0.8], "relative");
+  const dark = profile.fromXyz([0.1, 0.2, 0.1], "relative");
+  const light = profile.fromXyz([0.8, 1.6, 0.8], "relative");
   assert.equal(dark.length, 1);
   assert.equal(light.length, 1);
   assert.ok(dark[0] < light[0]);
