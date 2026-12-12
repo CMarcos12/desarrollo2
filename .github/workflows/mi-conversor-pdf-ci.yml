@@ -30,7 +30,7 @@ jobs:
       - name: Install multilingual fallback fonts for integration fixtures
         run: |
           sudo apt-get update
-          sudo apt-get install -y fonts-noto-core fonts-noto-cjk
+          sudo apt-get install -y fonts-noto-core fonts-noto-cjk qpdf poppler-utils
           fc-cache -f
       - name: Install development dependencies
         run: npm install --no-audit --no-fund
@@ -117,6 +117,24 @@ jobs:
           test -s /tmp/pdf-smoke/pdfa3/texto_pdfa-3b.pdf
           test "$(find /tmp/pdf-smoke/pdfa-docx-all -maxdepth 1 -name '*.pdf' | wc -l)" -eq 7
           test -s /tmp/pdf-smoke/pdfa-languages/idiomas_pdfa-2b.pdf
+      - name: Check PDF structure and multilingual text extraction
+        run: |
+          set -eu
+          find /tmp/pdf-smoke -type f -name '*.pdf' -print0 | while IFS= read -r -d '' pdf; do
+            qpdf --check "$pdf"
+          done
+          pdftotext -enc UTF-8 /tmp/pdf-smoke/pdfa-languages/idiomas_pdfa-2b.pdf /tmp/pdf-smoke/idiomas-extraido.txt
+          grep -Fq 'The quick brown fox' /tmp/pdf-smoke/idiomas-extraido.txt
+          grep -Fq '你好，世界' /tmp/pdf-smoke/idiomas-extraido.txt
+          grep -Fq 'El veloz murciélago' /tmp/pdf-smoke/idiomas-extraido.txt
+          grep -Fq 'こんにちは世界' /tmp/pdf-smoke/idiomas-extraido.txt
+          grep -Fq 'नमस्ते दुनिया' /tmp/pdf-smoke/idiomas-extraido.txt
+          grep -Fq 'হ্যালো বিশ্ব' /tmp/pdf-smoke/idiomas-extraido.txt
+          grep -Fq 'สวัสดีชาวโลก' /tmp/pdf-smoke/idiomas-extraido.txt
+          grep -Fq 'வணக்கம் உலகம்' /tmp/pdf-smoke/idiomas-extraido.txt
+          grep -Fq '안녕하세요, 세계' /tmp/pdf-smoke/idiomas-extraido.txt
+          grep -Fq 'שלום עולם' /tmp/pdf-smoke/idiomas-extraido.txt
+          grep -Fq 'Γεια σου κόσμε' /tmp/pdf-smoke/idiomas-extraido.txt
       - name: Validate PDF/A samples with veraPDF
         id: verapdf
         continue-on-error: true
