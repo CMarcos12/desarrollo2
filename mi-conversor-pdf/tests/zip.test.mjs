@@ -102,6 +102,15 @@ test("rechaza entradas ZIP duplicadas y cabeceras locales inconsistentes", () =>
   assert.throws(() => zip.read("a.txt"), /no coincide/i);
 });
 
+test("rechaza CRC y tamaños locales inconsistentes con el directorio central", () => {
+  for (const [offset, value] of [[14, 0], [18, 999], [22, 999]]) {
+    const { buffer } = makeZip("a.txt", "contenido");
+    buffer.writeUInt32LE(value, offset);
+    const zip = new ZipReader(buffer);
+    assert.throws(() => zip.read("a.txt"), /CRC o tamaños de cabecera local no coinciden/i);
+  }
+});
+
 test("rechaza métodos de compresión desconocidos", () => {
   const { buffer, centralOffset } = makeZip("a.txt", "hola");
   buffer.writeUInt16LE(99, 8);
