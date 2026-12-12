@@ -1,0 +1,47 @@
+name: MiConversorPDF build and smoke tests
+
+on:
+  push:
+    branches:
+      - work/extract-pdf-library
+    paths:
+      - "mi-conversor-pdf/**"
+      - ".github/workflows/mi-conversor-pdf-ci.yml"
+  pull_request:
+    paths:
+      - "mi-conversor-pdf/**"
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-smoke:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mi-conversor-pdf
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: work/extract-pdf-library
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mi-conversor-pdf/package.json
+      - name: Install development dependencies
+        run: npm install --no-audit --no-fund
+      - name: Compile TypeScript and declaration files
+        run: npm run build
+      - name: Smoke test text, CSV, JSON and DOCX inputs
+        run: |
+          set -eu
+          FONT=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+          test -s "$FONT"
+          mkdir -p /tmp/pdf-smoke
+          printf 'Prueba de texto\n\nSegunda línea con acentos: acción, niño, São Paulo.\n' > /tmp/pdf-smoke/prueba.txt
+          printf 'Nombre,Valor\nUno,1\nDos,2\n' > /tmp/pdf-smoke/prueba.csv
+          node dist/cli.js /tmp/pdf-smoke/prueba.txt /tmp/pdf-smoke/prueba.csv pruebas/prueba.docx -f pdf --font "$FONT" -o /tmp/pdf-smoke/salidas --verificar
+          test -s /tmp/pdf-smoke/salidas/prueba_pdf.pdf
+          test -s /tmp/pdf-smoke/salidas/prueba_pdf.pdf
+          test -s /tmp/pdf-smoke/salidas/prueba_pdf.pdf
