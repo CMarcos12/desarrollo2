@@ -241,12 +241,15 @@ export class PdfDocument {
     const profile = options.profile ?? "pdf";
     this.spec = PROFILES[profile];
     if (!this.spec) throw new Error(`Perfil desconocido: ${profile}`);
-    if (this.spec.pdfx && !options.iccCmyk && !options.outputConditionIdentifier)
-      throw new Error("PDF/X necesita un perfil ICC CMYK (iccCmyk) o una condición de salida registrada (outputConditionIdentifier, p. ej. 'FOGRA39').");
+    if (this.spec.pdfx && !options.iccCmyk)
+      throw new Error("PDF/X requiere un perfil ICC CMYK de salida (iccCmyk). outputConditionIdentifier identifica la condición de impresión, pero no sustituye al perfil ICC.");
     if (options.iccCmyk) {
-      const p = options.iccCmyk;
-      if (p.length < 132 || p.toString("latin1", 36, 40) !== "acsp" || p.toString("latin1", 16, 20) !== "CMYK")
-        throw new Error("El archivo ICC indicado no es un perfil CMYK válido.");
+      try {
+        const p = IccProfile.parse(options.iccCmyk);
+        if (p.space !== "CMYK") throw new Error("El espacio de color no es CMYK");
+      } catch (error) {
+        throw new Error("El archivo iccCmyk no es un perfil ICC CMYK válido: " + (error instanceof Error ? error.message : String(error)));
+      }
     }
     this.w.version = this.spec.version;
     this.catalogObj = this.w.alloc();
