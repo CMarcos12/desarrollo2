@@ -36,6 +36,17 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Compile TypeScript and declaration files
         run: npm run build
+      - name: Verify distributable npm package contents
+        run: |
+          npm pack --dry-run --json > /tmp/mi-conversor-pdf-pack.json
+          node - <<'NODE'
+          const fs = require("node:fs");
+          const files = JSON.parse(fs.readFileSync("/tmp/mi-conversor-pdf-pack.json", "utf8"))[0].files.map(f => f.path);
+          for (const required of ["dist/index.js", "dist/index.d.ts", "dist-cjs/index.js", "dist-cjs/package.json", "README.md"]) {
+            if (!files.includes(required)) throw new Error("Missing npm package file: " + required);
+          }
+          console.log("npm package includes ESM, CommonJS, declarations and README");
+          NODE
       - name: Run ZIP parser and ICC regression tests
         run: node --test tests/*.test.mjs
       - name: Inspect system font fallback discovery
@@ -186,4 +197,5 @@ jobs:
             node dist/cli.js "$docx" -f pdf --font "$FONT" -o /tmp/pdf-smoke/docx
             base="$(basename "$docx" .docx)"
             test -s "/tmp/pdf-smoke/docx/${base}_pdf.pdf"
+            qpdf --check "/tmp/pdf-smoke/docx/${base}_pdf.pdf"
           done
