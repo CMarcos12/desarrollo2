@@ -40,6 +40,13 @@ class LayoutComparisonTests(unittest.TestCase):
         self.assertEqual(result["word_f1"], 1.0)
         self.assertEqual(result["matched_words"], 2)
 
+    def test_document_word_metrics_ignore_page_reflow(self):
+        generated = [{"text": "texto que pasa", "x": 0.0, "y": 0.0}]
+        reference = [{"text": "texto", "x": 0.0, "y": 0.0}, {"text": "que pasa", "x": 0.0, "y": 10.0}]
+        result = MODULE.word_metrics(generated, reference)
+        self.assertEqual(result["word_f1"], 1.0)
+        self.assertEqual(result["matched_words"], 3)
+
     def test_empty_pages_are_perfectly_equal(self):
         result = MODULE.compare_page([], [], (100, 200), (100, 200))
         self.assertEqual(result["f1"], 1.0)
