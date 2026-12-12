@@ -32,6 +32,14 @@ class LayoutComparisonTests(unittest.TestCase):
         self.assertEqual(result["missing_examples_from_b"], ["solo en A"])
         self.assertEqual(result["missing_examples_from_a"], ["solo en B"])
 
+    def test_word_score_is_not_penalized_by_different_line_wrapping(self):
+        a = [{"text": "hola mundo", "x": 0.0, "y": 0.0}]
+        b = [{"text": "hola", "x": 0.0, "y": 0.0}, {"text": "mundo", "x": 0.0, "y": 10.0}]
+        result = MODULE.compare_page(a, b, (100, 200), (100, 200))
+        self.assertEqual(result["f1"], 0.0)
+        self.assertEqual(result["word_f1"], 1.0)
+        self.assertEqual(result["matched_words"], 2)
+
     def test_empty_pages_are_perfectly_equal(self):
         result = MODULE.compare_page([], [], (100, 200), (100, 200))
         self.assertEqual(result["f1"], 1.0)
