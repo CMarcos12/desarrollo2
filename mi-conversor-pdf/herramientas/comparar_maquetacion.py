@@ -144,14 +144,18 @@ def compare_pdfs(pdf_a: str, pdf_b: str) -> dict[str, Any]:
     all_lines_b: list[dict[str, Any]] = []
     for number in range(1, max(pages_a, pages_b) + 1):
         if number > pages_a or number > pages_b:
-            pages.append({
-                "page": number, "lines_a": 0, "lines_b": 0, "matched_lines": 0,
-                "precision": 0.0, "recall": 0.0, "f1": 0.0,
-                "words_a": 0, "words_b": 0, "matched_words": 0,
-                "word_precision": 0.0, "word_recall": 0.0, "word_f1": 0.0,
-                "mean_normalized_position_error": None,
-                "missing_from_b": 0, "missing_from_a": 0,
-                "missing_examples_from_b": [], "missing_examples_from_a": [],
+            if number <= pages_a:
+                width_a, height_a, lines_a = extract_lines(pdf_a, number)
+            else:
+                width_a, height_a, lines_a = 0.0, 0.0, []
+            if number <= pages_b:
+                width_b, height_b, lines_b = extract_lines(pdf_b, number)
+            else:
+                width_b, height_b, lines_b = 0.0, 0.0, []
+            all_lines_a.extend(lines_a)
+            all_lines_b.extend(lines_b)
+            pages.append(compare_page(lines_a, lines_b, (width_a, height_a), (width_b, height_b)) | {
+                "page": number,
                 "page_missing_from": "a" if number > pages_a else "b",
             })
             continue
@@ -167,9 +171,6 @@ def compare_pdfs(pdf_a: str, pdf_b: str) -> dict[str, Any]:
     precision = matched / total_a if total_a else (1.0 if not total_b else 0.0)
     recall = matched / total_b if total_b else (1.0 if not total_a else 0.0)
     f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
-    pagewise_words = word_metrics(
-        [line for page in pages for line in []], []
-    )
     pagewise_words = {
         "words_a": sum(page["words_a"] for page in pages),
         "words_b": sum(page["words_b"] for page in pages),
