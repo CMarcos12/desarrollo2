@@ -18,7 +18,7 @@ The GitHub Actions workflow `.github/workflows/mi-conversor-pdf-ci.yml` checks:
 14. DOCX section start parity: `oddPage` inserts a blank page when needed and `evenPage` starts the next section on an even page.
 15. DOCX header/footer content: tables are parsed and rendered; first/even-only variants activate header/footer rendering, and PAGE/NUMPAGES fields are substituted inside nested blocks.
 
-Latest verified suite: **47 tests passed, 0 failed** (GitHub Actions run `48985919057`, commit `5e3929d8b112e8fcaaebdb471abc7f6de6c0eeb3`). ESM/CommonJS builds, npm package contents, image fixtures, all bundled DOCX conversion smoke tests, and publication of rebuilt ESM/CommonJS distribution files succeeded.
+Latest verified suite: **50 tests passed, 0 failed** (GitHub Actions run `48988550389`, test commit `5dfa6ed53ba43aa35a4fd79af3fabf006828c6f9`). The public API smoke tests generate a two-page PDF through both ESM and CommonJS imports and verify rejection of PDF/X without a CMYK output profile. ESM/CommonJS builds, npm package contents, image fixtures, all bundled DOCX conversion smoke tests, and publication of rebuilt ESM/CommonJS distribution files succeeded.
 
 veraPDF returned `isCompliant=true` for all eleven PDF/A fixtures: text in PDF/A-1b, 2b, and 3b; all seven bundled DOCX fixtures converted to PDF/A-2b; and the multilingual JSON fixture converted to PDF/A-2b. Reports are uploaded as the `verapdf-diagnostic-reports` workflow artifact.
 
