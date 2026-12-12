@@ -1,19 +1,22 @@
 # Automated CI checks
 
-The GitHub Actions workflow `.github/workflows/mi-conversor-pdf-ci.yml` currently checks:
+The GitHub Actions workflow `.github/workflows/mi-conversor-pdf-ci.yml` checks:
 
-1. ESM and CommonJS TypeScript builds.
-2. ZIP reader regression tests, including malformed and oversized archive cases and CRC32 content integrity.
-3. PDF generation from TXT, CSV, JSON, and one DOCX smoke fixture.
-4. PDF generation from every DOCX file bundled in `pruebas/`.
-5. ICC regression tests: grayscale-to-RGB and RGB-to-grayscale transforms, pixel buffers, malformed profile lengths, tag tables, offsets, truncated TRCs/LUTs, mft2 XYZ PCS, mBA transforms, and 1D/2D CLUT interpolation.
-6. PDF/X regression tests: reject missing CMYK output profiles and reject RGB profiles supplied as CMYK.
-7. Image decoder regression tests using the actual bundled PNG, BMP, GIF, baseline/progressive/grayscale/RGB/CMYK JPEG, and ICC fixtures.
+1. TypeScript builds for ESM and CommonJS.
+2. `npm pack --dry-run` includes ESM output, CommonJS output, declarations, and README.
+3. ZIP reader regression tests for stored/deflate entries, malformed archives, size limits, duplicate entries, inconsistent headers, unsupported methods, and CRC32 integrity.
+4. ICC profile tests for grayscale/RGB and CMYK transforms, malformed profiles, tone curves, mft2, mBA, and 1D/2D CLUTs.
+5. PDF/X output-intent tests, including rejection of missing or non-CMYK output profiles.
+6. Real bundled PNG, BMP, GIF, baseline/progressive/grayscale/RGB/CMYK JPEG, and ICC image fixtures.
+7. TXT, CSV, JSON, and every bundled DOCX conversion; generated PDFs are checked with qpdf.
+8. PDF/A generation and veraPDF validation.
+9. Multilingual text extraction with Poppler across eleven writing systems.
+10. Table pagination regression: oversized rows split across pages, headers repeat, and blank rows move when they do not fit.
 
-Latest verified run: 36 tests passed, 0 failed; TypeScript ESM/CommonJS builds, all image fixtures, and all bundled DOCX conversion smoke tests succeeded.
+Latest verified suite: **36 tests passed, 0 failed**. ESM/CommonJS builds, package contents, image fixtures, and all bundled DOCX conversion smoke tests succeeded.
 
-veraPDF reports (`isCompliant=true` for all 11 files): PDF/A-1b/2b/3b text, all 7 bundled DOCX fixtures→PDF/A-2b, and multilingual JSON→PDF/A-2b. The reports are uploaded as the `verapdf-diagnostic-reports` workflow artifact.
+veraPDF returned `isCompliant=true` for all eleven PDF/A fixtures: text in PDF/A-1b, 2b, and 3b; all seven bundled DOCX fixtures converted to PDF/A-2b; and the multilingual JSON fixture converted to PDF/A-2b. Reports are uploaded as the `verapdf-diagnostic-reports` workflow artifact.
 
-The package runs `npm run build` from its `prepare` and `prepack` lifecycle scripts so ESM and CommonJS outputs are refreshed when installing from Git or packing the library.
+Poppler successfully extracted test strings in Latin, Chinese, Japanese, Devanagari, Bengali, Thai, Tamil, Korean, Hebrew, and Greek. qpdf structural checks passed for generated PDF files.
 
-The five listed PDF/A samples have `isCompliant=true` in veraPDF. This is evidence for those specific files, not certification of every possible document. PDF/X still requires an external preflight validator, and visual fidelity against Microsoft Word remains to be audited.
+These results establish conformance for the tested files only. They do not certify every possible input. PDF/X still requires an external preflight validator, and visual fidelity against Microsoft Word remains to be audited.
