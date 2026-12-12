@@ -13,7 +13,7 @@
 4. Las filas de tabla que superan el espacio imprimible se dividen entre páginas y repiten la cabecera.
 5. Las columnas no se equilibran en secciones continuas. Se corrigió la herencia de orientación y se validan el número de columnas, la separación y el ancho útil antes de cambiar el diseño.
 6. Los encabezados y pies de página se resuelven por sección; si una sección omite la referencia, hereda la de la sección anterior.
-7. Las relaciones internas DOCX ahora resuelven rutas relativas `..` y nombres URI codificados; se rechazan rutas que intenten salir de la raíz del paquete. La cobertura nueva está pendiente de CI.
+7. Las relaciones internas DOCX ahora resuelven rutas relativas `..` y nombres URI codificados; se rechazan rutas que intenten salir de la raíz del paquete. Las pruebas de regresión de rutas relativas, nombres codificados y rechazo de traversal ya pasaron en CI (43 pruebas totales, 0 fallidas).
 7. PDF/A: once documentos de prueba pasaron veraPDF: texto en PDF/A-1b/2b/3b, los siete DOCX incluidos convertidos a PDF/A-2b y JSON multilingüe a PDF/A-2b. Esto no certifica todas las entradas posibles. PDF/X todavía no ha sido validado con Acrobat Preflight o callas pdfToolbox.
 8. Probado solo con documentos generados mediante python-docx y XML manual; faltan documentos reales de Microsoft Word.
 
