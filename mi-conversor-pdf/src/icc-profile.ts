@@ -433,13 +433,19 @@ export class ColorTransform {
 
   /** Convierte un color (componentes 0-1). */
   convertColor(v: number[]): number[] {
+    if (v.length !== this.inCh || v.some((x) => !Number.isFinite(x)))
+      throw new Error(`Se esperaban ${this.inCh} componentes ICC finitos`);
+    const input = v.map((x) => Math.min(1, Math.max(0, x)));
     const o = new Float64Array(this.outCh);
-    this.link!.eval(v, o);
+    if (this.link) this.link.eval(input, o);
+    else this.exact(input, o);
     return Array.from(o, (x) => Math.min(1, Math.max(0, x)));
   }
 
   /** Convierte un buffer de píxeles de 8 bits (entrelazado). */
   convertBytes(input: Uint8Array): Uint8Array {
+    if (input.length % this.inCh !== 0)
+      throw new Error(`El buffer ICC debe contener múltiplos de ${this.inCh} canales`);
     const n = input.length / this.inCh, out = new Uint8Array(n * this.outCh);
     const tmp = new Float64Array(this.outCh), inp = new Array(this.inCh).fill(0);
     let lastKey = -1, lastOut: number[] = [];
@@ -447,7 +453,8 @@ export class ColorTransform {
       let key = 0;
       for (let c = 0; c < this.inCh; c++) { const v = input[p * this.inCh + c]; inp[c] = v / 255; key = key * 256 + v; }
       if (key !== lastKey) {
-        this.link!.eval(inp, tmp);
+        if (this.link) this.link.eval(inp, tmp);
+        else this.exact(inp, tmp);
         lastOut = Array.from(tmp, (x) => Math.round(Math.min(1, Math.max(0, x)) * 255));
         lastKey = key;
       }
