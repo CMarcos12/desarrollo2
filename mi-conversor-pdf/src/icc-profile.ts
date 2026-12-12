@@ -181,66 +181,102 @@ interface Lut {
   pcsEnc: "lab8" | "lab16legacy" | "lab16" | "xyz16";
 }
 
-function readClutData(b: Buffer, o: number, grid: number[], outCh: number, prec: number): Clut {
-  const total = grid.reduce((a, c) => a * c, 1) * outCh;
+function readClutData(b: Buffer, o: number, grid: number[], outCh: number, prec: number, limit = b.length): Clut {
+  if (grid.length < 1 || grid.length > 4 || grid.some((g) => !Number.isInteger(g) || g < 2 || g > 255))
+    throw new Error("CLUT ICC: dimensiones no válidas");
+  if (!Number.isInteger(outCh) || outCh < 1 || outCh > 4 || (prec !== 1 && prec !== 2))
+    throw new Error("CLUT ICC: canales o precisión no válidos");
+  const cells = grid.reduce((a, c) => a * c, 1);
+  const total = cells * outCh, byteLength = total * prec;
+  if (!Number.isSafeInteger(byteLength) || byteLength > 64 * 1024 * 1024 || o < 0 || o > limit || byteLength > limit - o)
+    throw new Error("CLUT ICC: datos truncados o demasiado grandes");
   const data = new Float32Array(total);
   for (let i = 0; i < total; i++) data[i] = prec === 1 ? b[o + i] / 255 : b.readUInt16BE(o + i * 2) / 65535;
   return new Clut(grid, outCh, data);
 }
 
-function readMft(b: Buffer, o: number, is16: boolean): Lut {
+function readMft(b: Buffer, o: number, is16: boolean, pcsIsXyz: boolean, limit: number): Lut {
+  if (o < 0 || o + 48 > limit) throw new Error("LUT ICC truncada");
   const inCh = b[o + 8], outCh = b[o + 9], g = b[o + 10];
+  if (inCh < 1 || inCh > 4 || outCh < 1 || outCh > 4 || g < 2)
+    throw new Error("LUT ICC: dimensiones no válidas");
+  if (!is16 && pcsIsXyz)
+    throw new Error("LUT ICC mft1 con PCS XYZ ambiguo; se requiere mft2");
   let p = o + 48, nIn = 256, nOut = 256;
-  if (is16) { nIn = b.readUInt16BE(p); nOut = b.readUInt16BE(p + 2); p += 4; }
+  if (is16) {
+    if (p + 4 > limit) throw new Error("LUT ICC mft2 truncada");
+    nIn = b.readUInt16BE(p); nOut = b.readUInt16BE(p + 2); p += 4;
+    if (nIn < 2 || nOut < 2) throw new Error("LUT ICC mft2: tablas de curva insuficientes");
+  }
+  const bytes = is16 ? 2 : 1;
+  const inputBytes = inCh * nIn * bytes;
+  if (!Number.isSafeInteger(inputBytes) || inputBytes > limit - p) throw new Error("LUT ICC: tablas de entrada truncadas");
   const rd = (off: number, i: number): number => (is16 ? b.readUInt16BE(off + i * 2) / 65535 : b[off + i] / 255);
   const inCurves: Fn[] = [];
   for (let c = 0; c < inCh; c++) {
     const t = new Float64Array(nIn);
-    for (let i = 0; i < nIn; i++) t[i] = rd(p + c * nIn * (is16 ? 2 : 1), i);
+    for (let i = 0; i < nIn; i++) t[i] = rd(p + c * nIn * bytes, i);
     inCurves.push(tableCurve(t));
   }
-  p += inCh * nIn * (is16 ? 2 : 1);
-  const clut = readClutData(b, p, new Array(inCh).fill(g), outCh, is16 ? 2 : 1);
-  p += Math.pow(g, inCh) * outCh * (is16 ? 2 : 1);
+  p += inputBytes;
+  const clut = readClutData(b, p, new Array(inCh).fill(g), outCh, bytes, limit);
+  p += Math.pow(g, inCh) * outCh * bytes;
+  const outputBytes = outCh * nOut * bytes;
+  if (outputBytes > limit - p) throw new Error("LUT ICC: tablas de salida truncadas");
   const outCurves: Fn[] = [];
   for (let c = 0; c < outCh; c++) {
     const t = new Float64Array(nOut);
-    for (let i = 0; i < nOut; i++) t[i] = rd(p + c * nOut * (is16 ? 2 : 1), i);
+    for (let i = 0; i < nOut; i++) t[i] = rd(p + c * nOut * bytes, i);
     outCurves.push(tableCurve(t));
   }
   const tmp = new Float64Array(outCh);
   return {
-    inCh, outCh, pcsEnc: is16 ? "lab16legacy" : "lab8",
+    inCh, outCh, pcsEnc: is16 ? (pcsIsXyz ? "xyz16" : "lab16legacy") : "lab8",
     run: (v) => { clut.eval(v.map((x, i) => inCurves[i](x)), tmp); return Array.from(tmp, (x, i) => outCurves[i](x)); },
   };
 }
 
-function readMabba(b: Buffer, o: number, isBtoA: boolean, pcsIsXyz: boolean): Lut {
+function readMabba(b: Buffer, o: number, isBtoA: boolean, pcsIsXyz: boolean, limit: number): Lut {
+  if (o < 0 || o + 32 > limit) throw new Error("LUT ICC mAB/mBA truncada");
   const inCh = b[o + 8], outCh = b[o + 9];
+  if (isBtoA ? (inCh !== 3 || ![1, 3, 4].includes(outCh)) : (![1, 3, 4].includes(inCh) || outCh !== 3))
+    throw new Error("LUT ICC mAB/mBA: canales incompatibles con el PCS");
   const offB = b.readUInt32BE(o + 12), offMat = b.readUInt32BE(o + 16), offM = b.readUInt32BE(o + 20), offC = b.readUInt32BE(o + 24), offA = b.readUInt32BE(o + 28);
   const curves = (off: number, n: number): Fn[] | null => {
     if (!off) return null;
-    const out: Fn[] = []; let p = o + off;
-    for (let i = 0; i < n; i++) { const c = readCurve(b, p); out.push(c.fn); p += (c.size + 3) & ~3; }
+    let p = o + off;
+    if (off < 32 || p > limit) throw new Error("LUT ICC: desplazamiento de curva fuera de los límites");
+    const out: Fn[] = [];
+    for (let i = 0; i < n; i++) {
+      const c = readCurve(b, p, limit);
+      out.push(c.fn);
+      p += (c.size + 3) & ~3;
+      if (p > limit) throw new Error("LUT ICC: curvas truncadas");
+    }
     return out;
   };
-  const chB = curves(offB, isBtoA ? inCh : outCh), chM = curves(offM, isBtoA ? outCh : outCh);
+  const chB = curves(offB, isBtoA ? inCh : outCh);
+  const chM = curves(offM, 3);
   const chA = curves(offA, isBtoA ? outCh : inCh);
   let mat: number[] | null = null;
-  if (offMat) { mat = []; for (let i = 0; i < 12; i++) mat.push(s15(b, o + offMat + i * 4)); }
+  if (offMat) {
+    const p = o + offMat;
+    if (offMat < 32 || p > limit || 48 > limit - p) throw new Error("LUT ICC: matriz truncada");
+    mat = [];
+    for (let i = 0; i < 12; i++) mat.push(s15(b, p + i * 4));
+  }
   let clut: Clut | null = null;
   if (offC) {
-    const gp = o + offC, grid: number[] = [];
-    const nin = isBtoA ? outCh : inCh, nout = isBtoA ? inCh : outCh;
-    void nout;
-    for (let i = 0; i < (isBtoA ? inCh : inCh); i++) grid.push(b[gp + i]);
-    clut = readClutData(b, gp + 20, grid, isBtoA ? outCh : outCh, b[gp + 16]);
-    void nin;
+    const gp = o + offC, clutInCh = 3;
+    if (offC < 32 || gp > limit || 20 > limit - gp) throw new Error("LUT ICC: cabecera CLUT truncada");
+    const grid: number[] = [];
+    for (let i = 0; i < clutInCh; i++) grid.push(b[gp + i]);
+    clut = readClutData(b, gp + 20, grid, isBtoA ? outCh : 3, b[gp + 16], limit);
   }
   const applyC = (cs: Fn[] | null, v: number[]): number[] => (cs ? v.map((x, i) => cs[i](x)) : v);
   const applyMat = (v: number[]): number[] =>
     mat ? [0, 1, 2].map((r) => mat![r * 3] * v[0] + mat![r * 3 + 1] * v[1] + mat![r * 3 + 2] * v[2] + mat![9 + r]) : v;
-  const tmp = new Float64Array(outCh);
+  const tmp = new Float64Array(isBtoA ? outCh : 3);
   const doClut = (v: number[]): number[] => { if (!clut) return v; clut.eval(v, tmp); return Array.from(tmp); };
   const run = isBtoA
     ? (v: number[]): number[] => applyC(chA, doClut(applyC(chM, applyMat(applyC(chB, v)))))
