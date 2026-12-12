@@ -107,6 +107,14 @@ def compare_page(a: list[dict[str, Any]], b: list[dict[str, Any]],
         "mean_normalized_position_error": mean_position_error,
         "missing_from_b": total_a - matched,
         "missing_from_a": total_b - matched,
+        "missing_examples_from_b": [
+            text for text, count in (Counter(line["text"] for line in a) - Counter(line["text"] for line in b)).items()
+            for _ in range(min(count, 2))
+        ][:10],
+        "missing_examples_from_a": [
+            text for text, count in (Counter(line["text"] for line in b) - Counter(line["text"] for line in a)).items()
+            for _ in range(min(count, 2))
+        ][:10],
     }
 
 
@@ -120,6 +128,7 @@ def compare_pdfs(pdf_a: str, pdf_b: str) -> dict[str, Any]:
                 "precision": 0.0, "recall": 0.0, "f1": 0.0,
                 "mean_normalized_position_error": None,
                 "missing_from_b": 0, "missing_from_a": 0,
+                "missing_examples_from_b": [], "missing_examples_from_a": [],
                 "page_missing_from": "a" if number > pages_a else "b",
             })
             continue
