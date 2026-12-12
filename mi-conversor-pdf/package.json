@@ -13,7 +13,9 @@
     "ejemplo": "node dist/cli.js pruebas/prueba.docx -f pdfa-2b --font RUTA/A/TU_FUENTE.ttf -o salida",
     "test": "npm run build && node --test tests/*.test.mjs",
     "build:esm": "tsc -p tsconfig.json",
-    "build:cjs": "tsc -p tsconfig.cjs.json && node -e \"require('node:fs').writeFileSync('dist-cjs/package.json', JSON.stringify({ type: 'commonjs' }))\""
+    "build:cjs": "tsc -p tsconfig.cjs.json && node -e \"require('node:fs').writeFileSync('dist-cjs/package.json', JSON.stringify({ type: 'commonjs' }))\"",
+    "prepare": "npm run build",
+    "prepack": "npm run build"
   },
   "engines": {
     "node": ">=18"
