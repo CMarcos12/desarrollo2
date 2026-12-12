@@ -10,6 +10,8 @@ The GitHub Actions workflow `.github/workflows/mi-conversor-pdf-ci.yml` currentl
 6. PDF/X regression tests: reject missing CMYK output profiles and reject RGB profiles supplied as CMYK.
 7. Image decoder regression tests using the actual bundled PNG, BMP, GIF, baseline/progressive/grayscale/RGB/CMYK JPEG, and ICC fixtures.
 
-Latest full run: 33 tests passed, 0 failed; TypeScript ESM/CommonJS builds, all image fixtures, and all bundled DOCX conversion smoke tests succeeded.\n\nveraPDF reports (`isCompliant=true` for every file): PDF/A-1b text, PDF/A-2b text, PDF/A-3b text, DOCX→PDF/A-2b, and multilingual JSON→PDF/A-2b. The reports are uploaded as the `verapdf-diagnostic-reports` workflow artifact.
+Latest full run: 33 tests passed, 0 failed; TypeScript ESM/CommonJS builds, all image fixtures, and all bundled DOCX conversion smoke tests succeeded.
 
-These checks establish that the build and the listed conversion paths execute in the CI environment. They do not establish visual fidelity against Microsoft Word or official PDF/A/PDF/X conformance.
+veraPDF reports (`isCompliant=true` for every file): PDF/A-1b text, PDF/A-2b text, PDF/A-3b text, DOCX→PDF/A-2b, and multilingual JSON→PDF/A-2b. The reports are uploaded as the `verapdf-diagnostic-reports` workflow artifact.
+
+The five listed PDF/A samples have `isCompliant=true` in veraPDF. This is evidence for those specific files, not certification of every possible document. PDF/X still requires an external preflight validator, and visual fidelity against Microsoft Word remains to be audited.
