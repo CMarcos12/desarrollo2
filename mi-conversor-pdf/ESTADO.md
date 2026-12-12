@@ -31,7 +31,7 @@
 - Conversiones de humo TXT, CSV, JSON y DOCX: correctas.
 - Entorno comprobado: Node.js 22 en Ubuntu.
 
-### Pendiente de validar
+### Avances ICC verificados en CI\n- Se validan los límites declarados del perfil ICC y de la tabla de etiquetas antes de leerlas.\n- Las curvas TRC se leen dentro del tamaño declarado de su etiqueta; se rechazan curvas truncadas y perfiles con etiquetas duplicadas o matrices RGB singulares.\n- Se corrigió la conversión ICC de un canal: ahora admite transformaciones gris → RGB y RGB → gris, tanto por color como por buffers de píxeles.\n- Pruebas automatizadas de perfiles grises válidos y perfiles ICC malformados superadas.\n\n### Pendiente de validar
 - La ejecución de CI no equivale a una auditoría visual ni a una validación de estándares PDF/A o PDF/X.
 - No se ha comprobado todavía el resultado contra veraPDF, Acrobat Preflight o callas pdfToolbox.
 - Siguen pendientes los fallos y limitaciones enumerados arriba: glifos ausentes en algunos PDF/A, división de filas de tablas, documentos reales creados por Microsoft Word y otras limitaciones de maquetación.
