@@ -87,14 +87,15 @@ Esto se comprobó con una auditoría independiente (`qpdf` + `pdfimages`) sobre 
 ## Qué convierte de Word (resto)
 
 Estilos con herencia, negrita/cursiva/subrayado/tachado/color/tamaño/superíndice/subíndice/mayúsculas, alineación y justificado, sangrías (incluida francesa),
-interlineado (múltiple, exacto, mínimo), espaciado entre párrafos (y contextual), listas con viñetas y numeradas, tabulaciones, saltos de página y de sección
-con **tamaño y orientación propios**, encabezados y pies con **PAGE / NUMPAGES**, párrafos de derecha a izquierda (con la regla de Word por la que «izquierda» = «inicio»),
-idioma por fragmento y título/autor.
+interlineado (múltiple, exacto, mínimo), espaciado entre párrafos (y contextual), listas con viñetas y numeradas, tabulaciones, saltos de página, columna y sección
+con **tamaño, orientación y configuración de columnas**, encabezados y pies por sección con variantes **primera página / páginas pares** y campos **PAGE / NUMPAGES**,
+párrafos de derecha a izquierda (con la regla de Word por la que «izquierda» = «inicio»), idioma por fragmento y título/autor.
+Las imágenes, formas y tablas flotantes conservan su anclaje y posición; se aplican las modalidades básicas de ajuste cuadrado y superior/inferior cuando el documento las define.
+La fidelidad de composición compleja debe comprobarse frente al documento original, ya que no se replica todo el motor de maquetación de Microsoft Word.
 
-**No convierte (se avisa por consola):** SmartArt y objetos incrustados, efectos de forma (sombras, degradados), imágenes EMF/WMF/SVG/TIFF/WebP, notas al pie, columnas,
-imágenes y cuadros flotantes con ajuste de texto (se colocan en línea), encabezados distintos para primera página o páginas pares, enlaces pulsables,
-control de cambios (se muestra el texto vigente), campos distintos de PAGE/NUMPAGES. Los gráficos de barras horizontales se dibujan con columnas; no se dibujan
-títulos de ejes ni etiquetas de datos.
+**No convierte (se avisa por consola cuando es posible):** SmartArt y objetos OLE incrustados, efectos avanzados de forma (sombras y degradados), imágenes EMF/WMF/SVG/TIFF/WebP,
+notas al pie, enlaces pulsables y control de cambios (se representa el texto vigente). Solo se sustituyen los campos PAGE y NUMPAGES; otros campos no se calculan.
+Los gráficos de barras horizontales se dibujan como columnas verticales; no se dibujan títulos de ejes ni etiquetas de datos.
 
 ## Idiomas (30)
 
