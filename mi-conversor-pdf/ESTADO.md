@@ -6,6 +6,7 @@
 - Compilación TypeScript y generación de módulos ESM/CommonJS verificadas en Node.js 22.
 - Conversión de fixtures TXT, CSV, JSON y DOCX comprobada en integración continua.
 - Saltos de sección DOCX `oddPage` y `evenPage`: se inserta una página en blanco cuando es necesaria para respetar la paridad solicitada.
+- Encabezados y pies DOCX: se cargan y dibujan tablas, gráficos y formas; las variantes `first`/`even` activan el callback incluso si no existe una variante `default`. Los campos PAGE/NUMPAGES se sustituyen también dentro de bloques anidados.
 
 ## Fallos conocidos y pendientes
 1. La cobertura multilingüe requiere fuentes instaladas o suministradas. Con Noto Sans Devanagari y Noto Sans CJK disponibles, `pruebas/idiomas.json` pasó la conversión y la validación PDF/A-2b. Si falta un glifo, ahora la conversión informa su código Unicode en vez de producir `.notdef`.
@@ -22,10 +23,10 @@
 
 ### Última ejecución verificada
 - GitHub Actions run `48985919057`, ejecución 196, commit `5e3929d8b112e8fcaaebdb471abc7f6de6c0eeb3`: compilación ESM/CommonJS, empaquetado npm, publicación de las distribuciones y todas las pruebas finalizaron correctamente.
-- La suite ejecutó **45 pruebas: 45 pasaron, 0 fallaron**.
+- La suite ejecutó **47 pruebas: 47 pasaron, 0 fallaron**.
 - Los siete DOCX incluidos se convirtieron y pasaron comprobaciones qpdf y veraPDF como PDF/A-2b (`isCompliant=true`). También pasaron los casos PDF/A-1b, PDF/A-2b, PDF/A-3b y JSON multilingüe PDF/A-2b.
 - Las pruebas de saltos de sección verifican que `oddPage` deja una página en blanco cuando hace falta y que `evenPage` comienza en la página par prevista.
-- La validación se limita a los archivos de prueba de esta ejecución; no representa certificación universal ni validación PDF/X.
+- La validación se limita a los archivos de prueba de esta ejecución; no representa certificación universal ni validación PDF/X. La nueva regresión de encabezados/pies verifica tablas y variantes first-only a nivel de conversión, no una comparación visual exhaustiva con Word.
 
 ### Cambios realizados en la rama de auditoría
 - Se añadió un flujo de CI para compilar TypeScript y ejecutar conversiones de humo con entradas TXT, CSV, JSON y DOCX.
