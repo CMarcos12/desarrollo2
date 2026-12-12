@@ -74,7 +74,14 @@ jobs:
           if [ "$a" -ne 0 ] || [ "$b" -ne 0 ]; then exit 1; fi
       - name: Report veraPDF diagnostic result
         if: steps.verapdf.outcome == 'failure'
-        run: echo "::warning::veraPDF found PDF/A validation failures; see the preceding reports. The library is not certified."
+        run: echo "::warning::veraPDF did not complete validation or reported nonconformities; inspect the reports. The library is not certified."
+      - name: Upload veraPDF reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verapdf-diagnostic-reports
+          path: /tmp/pdf-smoke/pdfa*/report.xml
+          if-no-files-found: ignore
       - name: Convert every bundled DOCX fixture
         run: |
           set -eu
