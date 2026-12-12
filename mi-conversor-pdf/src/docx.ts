@@ -1049,7 +1049,7 @@ export function renderDocx(doc: PdfDocument, model: DocxModel, opts: { continueD
       case "cb": doc.columnBreak(); break;
       case "section": {
         const next = model.sections[b.index];
-        if (next && next.type !== "continuous") { curSect = b.index; doc.section({ ...sectOpts(next), columns: next.cols }); sectionFirstPages.set(curSect, doc.pageCount - 1); }
+        if (next && next.type !== "continuous") { curSect = b.index; doc.section({ ...sectOpts(next), columns: next.cols, startOn: next.type === "oddPage" ? "odd" : next.type === "evenPage" ? "even" : undefined }); sectionFirstPages.set(curSect, doc.pageCount - 1); }
         else if (next) { curSect = b.index; doc.setColumns(next.cols?.n ?? 1, next.cols?.gap); sectionFirstPages.set(curSect, doc.pageCount - 1); } // sección continua: solo cambian las columnas
         break;
       }
