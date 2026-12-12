@@ -29,6 +29,9 @@ All notable changes in the audit branch are documented here.
 - Hardened BMP and GIF decoders with dimension, palette, block, LZW, and data-bound checks.
 - Hardened JPEG segment parsing, ICC fragment sequencing, component/table checks, scan truncation detection, and memory limits.
 - Added integration tests against the project's real PNG, BMP, GIF, baseline/progressive/grayscale/RGB/CMYK JPEG, and ICC fixtures.
-- Updated CI audit records with the latest successful 52-test run and the PDF/A results observed from veraPDF.
+- Added a PDF layout comparison tool with page-aligned line/word scores, document-wide word fidelity, unmatched text samples, and normalized position error; CI compares all seven DOCX fixtures against LibreOffice PDFs and retains source DOCX, generated/reference PDFs, and JSON reports.
+- Corrected CI DOCX font setup to install Carlito/Caladea and allow the FontCatalog to resolve Calibri/Cambria substitutions instead of forcing DejaVu Sans for every DOCX.
+- Fixed top/bottom-wrapped anchored objects that crossed the bottom content margin: they now move to the next column/page with their anchor paragraph. The `anclados.docx` regression now matches the reference page count (3/3) and all document words (100%).
+- Updated CI audit records with the latest successful 53-test run and the PDF/A results observed from veraPDF.
 
 This audit does not claim universal or official PDF/A or PDF/X conformance. The current veraPDF results apply only to the tested fixtures.
