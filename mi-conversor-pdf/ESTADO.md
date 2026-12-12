@@ -15,3 +15,24 @@
 5. PDF/A y PDF/X NO están certificados (no pude ejecutar veraPDF ni Preflight).
 6. Probado solo con documentos que yo generé (python-docx y XML manual), no con archivos de Microsoft Word reales.
 7. README.md está desactualizado respecto a las funciones nuevas (fuentes automáticas, anclajes, columnas, --verificar).
+
+
+## Auditoría técnica inicial (12-12-2026)
+
+### Cambios realizados en la rama de auditoría
+- Se añadió un flujo de CI para compilar TypeScript y ejecutar conversiones de humo con entradas TXT, CSV, JSON y DOCX.
+- Se endureció el lector ZIP usado por DOCX: límites de entradas y tamaño descomprimido (128 MiB por entrada y 512 MiB acumulados), rechazo de ZIP64, archivos cifrados, multidisco, métodos no admitidos, entradas duplicadas, tamaños incoherentes y cabeceras truncadas o inconsistentes.
+- Se añadieron pruebas de regresión para ZIP almacenado/deflate, archivos truncados, tamaños falsificados, entradas excesivas, duplicados, cabeceras inconsistentes y métodos no admitidos.
+- Se añadió el comando `npm test` (compilación + pruebas con `node:test`).
+
+### Verificación automatizada observada
+- GitHub Actions: compilación TypeScript y declaraciones: correcta.
+- Pruebas de regresión del lector ZIP: correctas.
+- Conversiones de humo TXT, CSV, JSON y DOCX: correctas.
+- Entorno comprobado: Node.js 22 en Ubuntu.
+
+### Pendiente de validar
+- La ejecución de CI no equivale a una auditoría visual ni a una validación de estándares PDF/A o PDF/X.
+- No se ha comprobado todavía el resultado contra veraPDF, Acrobat Preflight o callas pdfToolbox.
+- Siguen pendientes los fallos y limitaciones enumerados arriba: glifos ausentes en algunos PDF/A, división de filas de tablas, documentos reales creados por Microsoft Word y otras limitaciones de maquetación.
+- El lector ZIP no valida todavía CRC32 de cada entrada.
