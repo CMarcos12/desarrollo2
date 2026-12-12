@@ -6,14 +6,14 @@ The GitHub Actions workflow `.github/workflows/mi-conversor-pdf-ci.yml` checks:
 2. `npm pack --dry-run` includes ESM output, CommonJS output, declarations, and README.
 3. ZIP reader regression tests for stored/deflate entries, malformed archives, size limits, duplicate entries, inconsistent headers, unsupported methods, and CRC32 integrity.
 4. ICC profile tests for grayscale/RGB and CMYK transforms, malformed profiles, tone curves, mft2, mBA, and 1D/2D CLUTs.
-5. PDF/X output-intent tests, including rejection of missing or non-CMYK output profiles.
+5. PDF/X output-intent tests for PDF/X-1a, PDF/X-3 and PDF/X-4, including rejection of missing or non-CMYK output profiles.
 6. Real bundled PNG, BMP, GIF, baseline/progressive/grayscale/RGB/CMYK JPEG, and ICC image fixtures.
 7. TXT, CSV, JSON, and every bundled DOCX conversion; generated PDFs are checked with qpdf.
 8. PDF/A generation and veraPDF validation.
 9. Multilingual text extraction with Poppler across eleven writing systems.
 10. Table pagination regression: oversized rows split across pages, headers repeat, and blank rows move when they do not fit.
 
-Latest verified suite: **36 tests passed, 0 failed**. ESM/CommonJS builds, package contents, image fixtures, and all bundled DOCX conversion smoke tests succeeded.
+Latest verified suite: **38 tests passed, 0 failed**. ESM/CommonJS builds, package contents, image fixtures, and all bundled DOCX conversion smoke tests succeeded.
 
 veraPDF returned `isCompliant=true` for all eleven PDF/A fixtures: text in PDF/A-1b, 2b, and 3b; all seven bundled DOCX fixtures converted to PDF/A-2b; and the multilingual JSON fixture converted to PDF/A-2b. Reports are uploaded as the `verapdf-diagnostic-reports` workflow artifact.
 
