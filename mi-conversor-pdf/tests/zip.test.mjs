@@ -90,3 +90,10 @@ test("rechaza entradas ZIP duplicadas y cabeceras locales inconsistentes", () =>
   const zip = new ZipReader(buffer);
   assert.throws(() => zip.read("a.txt"), /no coincide/i);
 });
+
+test("rechaza métodos de compresión desconocidos", () => {
+  const { buffer, centralOffset } = makeZip("a.txt", "hola");
+  buffer.writeUInt16LE(99, 8);
+  buffer.writeUInt16LE(99, centralOffset + 10);
+  assert.throws(() => new ZipReader(buffer), /Método de compresión ZIP no soportado/i);
+});
