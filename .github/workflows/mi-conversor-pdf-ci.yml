@@ -252,7 +252,7 @@ jobs:
             /tmp/pdf-smoke/layout-reports/*.json
             /tmp/pdf-smoke/docx/*.pdf
             /tmp/pdf-smoke/docx-reference/*.pdf
-            pruebas/*.docx
+            mi-conversor-pdf/pruebas/*.docx
           if-no-files-found: ignore
       - name: Publish rebuilt ESM and CommonJS distribution files
         if: github.event_name == 'push' && github.ref == 'refs/heads/work/extract-pdf-library'
