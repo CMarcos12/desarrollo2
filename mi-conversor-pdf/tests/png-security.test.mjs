@@ -12,12 +12,12 @@ function chunk(type, body) {
   return Buffer.concat([head, body, Buffer.alloc(4)]);
 }
 
-function png({ width = 1, height = 1, depth = 8, colorType = 2, interlace = 0, raw = Buffer.from([0, 255, 0, 0]) } = {}) {
+function png({ width = 1, height = 1, depth = 8, colorType = 2, interlace = 0, raw = Buffer.from([0, 255, 0, 0]), trns = null } = {}) {
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(width, 0);
   ihdr.writeUInt32BE(height, 4);
   ihdr[8] = depth; ihdr[9] = colorType; ihdr[12] = interlace;
-  return Buffer.concat([signature, chunk("IHDR", ihdr), chunk("IDAT", deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
+  return Buffer.concat([signature, chunk("IHDR", ihdr), ...(trns ? [chunk("tRNS", trns)] : []), chunk("IDAT", deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
 }
 
 test("decodifica PNG RGB mínimo y conserva dimensiones", () => {
@@ -50,4 +50,22 @@ test("rechaza dimensiones excesivas, chunks truncados y filtros inválidos", () 
 test("limita la salida de descompresión de IDAT", () => {
   const bomb = png({ raw: Buffer.alloc(100_000, 1) });
   assert.throws(() => decodePng(bomb), /IDAT inválido|tamaño/i);
+});
+
+test("conserva la transparencia tRNS de PNG gris y RGB", () => {
+  const gray = decodePng(png({
+    colorType: 0,
+    raw: Buffer.from([0, 10]),
+    trns: Buffer.from([0, 10]),
+  }));
+  assert.deepEqual([...gray.data], [10]);
+  assert.deepEqual([...gray.alpha], [0]);
+
+  const rgb = decodePng(png({
+    colorType: 2,
+    raw: Buffer.from([0, 10, 20, 30]),
+    trns: Buffer.from([0, 10, 0, 20, 0, 30]),
+  }));
+  assert.deepEqual([...rgb.data], [10, 20, 30]);
+  assert.deepEqual([...rgb.alpha], [0]);
 });
