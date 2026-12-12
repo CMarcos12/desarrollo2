@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { readDocx, convertDocx } from "../dist/docx.js";
+import { FontCatalog } from "../dist/fontcatalog.js";
 
 function crc32(data) {
   let c = 0xffffffff;
@@ -192,4 +193,11 @@ test("DOCX dibuja encabezados y pies first/even al exportar el PDF", () => {
   assert.ok(pdf.length > 0);
   assert.equal(doc.pages.length, 2);
   assert.ok(doc.pages.every((page, i) => page.ops.length > before[i]), "el callback debe dibujar encabezado y pie en ambas páginas");
+});
+
+
+test("DOCX mueve un objeto top/bottom al siguiente flujo si invade el margen inferior", () => {
+  const data = readFileSync(new URL("../pruebas/anclados.docx", import.meta.url));
+  const doc = convertDocx(data, { fontCatalog: new FontCatalog() }).doc;
+  assert.equal(doc.pageCount, 3, "la imagen top/bottom no debe invadir el margen inferior ni adelantar contenido de la página siguiente");
 });
