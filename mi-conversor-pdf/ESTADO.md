@@ -5,6 +5,7 @@
 - Texto, imágenes, cuadros de texto, gráficos, tablas, encabezados, pies, fuentes por fragmento, sustitución de fuentes, anclajes y columnas.
 - Compilación TypeScript y generación de módulos ESM/CommonJS verificadas en Node.js 22.
 - Conversión de fixtures TXT, CSV, JSON y DOCX comprobada en integración continua.
+- Saltos de sección DOCX `oddPage` y `evenPage`: se inserta una página en blanco cuando es necesaria para respetar la paridad solicitada.
 
 ## Fallos conocidos y pendientes
 1. La cobertura multilingüe requiere fuentes instaladas o suministradas. Con Noto Sans Devanagari y Noto Sans CJK disponibles, `pruebas/idiomas.json` pasó la conversión y la validación PDF/A-2b. Si falta un glifo, ahora la conversión informa su código Unicode en vez de producir `.notdef`.
@@ -12,16 +13,19 @@
 3. No se incluye un perfil ICC CMYK de imprenta. Para gestión de color CMYK/PDF/X hay que proporcionar uno con `iccCmyk`; PDF/X ahora lo exige.
 4. Las filas de tabla que superan el espacio imprimible se dividen entre páginas y repiten la cabecera.
 5. Las columnas no se equilibran en secciones continuas. Se corrigió la herencia de orientación y se validan el número de columnas, la separación y el ancho útil antes de cambiar el diseño.
-6. Los encabezados y pies de página se resuelven por sección; si una sección omite la referencia, hereda la de la sección anterior. Se añadieron variantes `first` y `even`, activación por `w:titlePg` y `w:evenAndOddHeaders`, y herencia independiente de las referencias. La prueba automatizada comprueba la carga de las seis variantes; la selección visual por página aún requiere pruebas de renderizado y comparación con Word.
-7. Las relaciones internas DOCX ahora resuelven rutas relativas `..` y nombres URI codificados; se rechazan rutas que intenten salir de la raíz del paquete. Las pruebas de regresión de rutas relativas, nombres codificados y rechazo de traversal ya pasaron en CI (44 pruebas totales, 0 fallidas).
-7. PDF/A: once documentos de prueba pasaron veraPDF: texto en PDF/A-1b/2b/3b, los siete DOCX incluidos convertidos a PDF/A-2b y JSON multilingüe a PDF/A-2b. Esto no certifica todas las entradas posibles. PDF/X todavía no ha sido validado con Acrobat Preflight o callas pdfToolbox.
-8. Probado solo con documentos generados mediante python-docx y XML manual; faltan documentos reales de Microsoft Word.
+6. Los encabezados y pies de página se resuelven por sección; si una sección omite la referencia, hereda la de la sección anterior. Se añadieron variantes `first` y `even`, activación por `w:titlePg` y `w:evenAndOddHeaders`, y herencia independiente de las referencias. Las pruebas verifican carga y selección de metadatos; la fidelidad visual aún requiere comparación con Word.
+7. Las relaciones internas DOCX resuelven rutas relativas `..` y nombres URI codificados; se rechazan rutas que intenten salir de la raíz del paquete.
+8. PDF/A: los once casos de la matriz actual pasaron veraPDF: texto en PDF/A-1b/2b/3b, los siete DOCX incluidos convertidos a PDF/A-2b y JSON multilingüe a PDF/A-2b. Esto no certifica todas las entradas posibles. PDF/X todavía no ha sido validado con Acrobat Preflight o callas pdfToolbox.
+9. Probado con documentos generados mediante python-docx y XML manual; faltan documentos reales de Microsoft Word y comparación visual sistemática.
 
 ## Auditoría técnica inicial (12-12-2026)
 
 ### Última ejecución verificada
-- GitHub Actions run `48980834801`: compilación y publicación de distribución correctas; 44 pruebas pasaron y 0 fallaron. Las conversiones DOCX incluidas pasaron qpdf y veraPDF informó código de salida 0 para los siete PDF/A-2b generados a partir de DOCX, además de los casos PDF/A-1b/2b/3b y multilingüe.
-- La nueva prueba de variantes de encabezado/pie verifica lectura de relaciones y contenido para `default`, `first` y `even`; no equivale a verificar la composición visual final ni la paridad en todos los saltos de sección.
+- GitHub Actions run `48985919057`, ejecución 196, commit `5e3929d8b112e8fcaaebdb471abc7f6de6c0eeb3`: compilación ESM/CommonJS, empaquetado npm, publicación de las distribuciones y todas las pruebas finalizaron correctamente.
+- La suite ejecutó **45 pruebas: 45 pasaron, 0 fallaron**.
+- Los siete DOCX incluidos se convirtieron y pasaron comprobaciones qpdf y veraPDF como PDF/A-2b (`isCompliant=true`). También pasaron los casos PDF/A-1b, PDF/A-2b, PDF/A-3b y JSON multilingüe PDF/A-2b.
+- Las pruebas de saltos de sección verifican que `oddPage` deja una página en blanco cuando hace falta y que `evenPage` comienza en la página par prevista.
+- La validación se limita a los archivos de prueba de esta ejecución; no representa certificación universal ni validación PDF/X.
 
 ### Cambios realizados en la rama de auditoría
 - Se añadió un flujo de CI para compilar TypeScript y ejecutar conversiones de humo con entradas TXT, CSV, JSON y DOCX.
@@ -29,11 +33,13 @@
 - Se añadieron pruebas de regresión para ZIP almacenado/deflate, archivos truncados, tamaños falsificados, entradas excesivas, duplicados, cabeceras inconsistentes y métodos no admitidos.
 - Se añadió el comando `npm test` (compilación ESM + CommonJS y pruebas con `node:test`).
 - Se añadieron compilaciones y exportaciones diferenciadas para ESM y CommonJS, con pruebas de ambos puntos de entrada.
+- Se implementaron los saltos de sección DOCX `oddPage` y `evenPage`, con prueba de paginación real y fuente de prueba explícita.
 
 ### Verificación automatizada observada
 - GitHub Actions: compilación TypeScript y declaraciones: correcta.
-- Pruebas de regresión del lector ZIP: correctas.
-- Conversiones de humo TXT, CSV, JSON y DOCX: correctas.
+- Pruebas: 45 correctas, 0 fallidas.
+- Conversiones de humo TXT, CSV, JSON y todos los DOCX incluidos: correctas.
+- Publicación de las distribuciones ESM y CommonJS en la rama de trabajo: correcta.
 - Entorno comprobado: Node.js 22 en Ubuntu.
 
 ### Avances ICC verificados en CI
@@ -44,9 +50,7 @@
 - Se limitaron las lecturas de LUT mft1/mft2 y mAB/mBA al tamaño declarado de su etiqueta; se controlan canales, dimensiones, precisión y tamaño máximo de CLUT.
 - Se corrigió la interpretación de PCS XYZ en mft2 y el número de curvas/canales en transformaciones mBA. Los perfiles mft1 con PCS XYZ se rechazan explícitamente porque su codificación PCS de 8 bits es ambigua.
 - Pruebas automatizadas de perfiles grises válidos, perfiles ICC malformados, LUT mft2 XYZ, LUT mBA y CLUT 1D/2D superadas.
-
 - Se corrigió una falsa vía de aceptación PDF/X: `outputConditionIdentifier` ya no puede sustituir al perfil ICC CMYK de salida. El perfil indicado se analiza y se rechaza si no es CMYK.
-- Pruebas de regresión para PDF/X sin perfil ICC y para un perfil RGB usado indebidamente como CMYK superadas.
 
 ### Fuentes y glifos
 - La selección de fuente no vuelve a usar una fuente que carezca del carácter solicitado. Si no existe respaldo, informa el código U+xxxx.
@@ -60,15 +64,13 @@
 - Se ejecutan pruebas con los fixtures reales incluidos: PNG entrelazado/alfa, BMP, GIF, JPEG Adobe/CMYK/gris/progresivo/sRGB y perfil ICC.
 
 ### Pendiente de validar
-- Once documentos representativos de PDF/A pasaron veraPDF: texto en PDF/A-1b/2b/3b, los siete DOCX incluidos y JSON multilingüe en PDF/A-2b. Falta ampliar la matriz de entradas, perfiles, imágenes y casos límite antes de afirmar compatibilidad general.
+- Ampliar la matriz PDF/A con más documentos, perfiles, imágenes y casos límite antes de afirmar compatibilidad general.
 - PDF/X todavía necesita validación externa con Acrobat Preflight o callas pdfToolbox.
-- No se ha completado una auditoría visual sistemática contra Microsoft Word; el nuevo test de secciones comprueba selección y herencia de encabezados/pies, no su fidelidad visual completa.
+- No se ha completado una auditoría visual sistemática contra Microsoft Word; las pruebas de encabezados/pies y saltos de sección comprueban estructura, selección y paginación básica, no fidelidad visual completa.
 - Las columnas no se equilibran en secciones continuas.
-- Faltan pruebas con más documentos reales de Microsoft Word y comparaciones de maquetación.
-- El lector ZIP verifica el CRC32 de cada entrada después de descomprimirla y rechaza contenido alterado.
-- El lector ZIP también compara CRC32 y tamaños de la cabecera local con el directorio central cuando no se usa descriptor de datos; se añadieron regresiones para los tres campos.
+- Faltan documentos reales de Microsoft Word y comparaciones de maquetación.
+- El lector ZIP verifica el CRC32 de cada entrada después de descomprimirla y compara CRC32 y tamaños de la cabecera local con el directorio central cuando no se usa descriptor de datos.
 
 ### Paginación de tablas
 - Las filas con contenido más alto que el espacio disponible se dividen en fragmentos en páginas sucesivas; cada celda conserva el orden de sus líneas y la cabecera se repite por defecto.
-- Se añadieron pruebas de regresión para filas extensas, repetición de cabecera y filas vacías al final de página.
 - La opción `repeatHeader: false` permite desactivar la repetición de cabecera.
