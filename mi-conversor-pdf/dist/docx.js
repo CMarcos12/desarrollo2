@@ -1416,7 +1416,7 @@ export function renderDocx(doc, model, opts = {}) {
                 const next = model.sections[b.index];
                 if (next && next.type !== "continuous") {
                     curSect = b.index;
-                    doc.section({ ...sectOpts(next), columns: next.cols });
+                    doc.section({ ...sectOpts(next), columns: next.cols, startOn: next.type === "oddPage" ? "odd" : next.type === "evenPage" ? "even" : undefined });
                     sectionFirstPages.set(curSect, doc.pageCount - 1);
                 }
                 else if (next) {
