@@ -6,6 +6,7 @@ import { decodeBmp } from "../dist/bmp.js";
 import { decodeGif } from "../dist/gif.js";
 import { decodeJpeg, jpegInfo } from "../dist/jpeg.js";
 import { IccProfile } from "../dist/icc-profile.js";
+import { scriptOf } from "../dist/shape.js";
 
 const fixture = (name) => readFileSync(new URL(`../pruebas/img/${name}`, import.meta.url));
 
@@ -49,4 +50,9 @@ test("analiza el perfil ICC RGB y el ICC opcional del JPEG CMYK", () => {
       assert.ok(device.every(Number.isFinite));
     }
   }
+});
+
+test("clasifica danda y doble danda como puntuación devanagari", () => {
+  assert.equal(scriptOf("।"), "devanagari");
+  assert.equal(scriptOf("॥"), "devanagari");
 });
