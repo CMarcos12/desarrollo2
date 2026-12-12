@@ -193,8 +193,8 @@ export function prepareLayout(spans: Span[], fp: FontProvider, o: LayoutOptions)
       a = end;
     };
     for (let i = a + 1; i < p.e; i++) {
-      const nf = fontOf(i);
       const inherit = /^[\p{M}\u200c\u200d]$/u.test(chars[i]); // marcas y uniones heredan la fuente anterior
+      const nf = inherit ? curRf : fontOf(i);
       const fontChange = !inherit && !sameFont(nf, curRf);
       if (sidx[i] !== sidx[a] || bd.levels[i] !== bd.levels[a] || scripts[i] !== scripts[a] || fontChange) {
         flush(i);
