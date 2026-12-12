@@ -266,10 +266,17 @@ class PdfDocument {
     }
     /** Reparte el texto en `n` columnas a partir de la posición actual (n = 1 vuelve a una sola columna). */
     setColumns(n, gap = 18) {
+        if (!Number.isInteger(n) || n < 1)
+            throw new RangeError("El número de columnas debe ser un entero mayor o igual que 1.");
+        if (!Number.isFinite(gap) || gap < 0)
+            throw new RangeError("La separación entre columnas debe ser un número finito no negativo.");
+        const base = this.baseM ?? this.m;
+        if (n > 1 && this.page.w - base.left - base.right - gap * (n - 1) <= 0)
+            throw new RangeError("El número de columnas y su separación no dejan ancho disponible para el texto.");
         if (!this.baseM)
             this.baseM = { ...this.m };
         this.flushSpace();
-        this.cols = { n: Math.max(1, n), gap, idx: 0, top: this.cursor };
+        this.cols = { n, gap, idx: 0, top: this.cursor };
         if (n <= 1) {
             this.m = { ...this.baseM };
             this.baseM = null;
@@ -284,7 +291,9 @@ class PdfDocument {
     section(o = {}) {
         if (o.pageSize)
             this.defaultSize = o.pageSize;
-        this.defaultLandscape = o.landscape;
+        // Si la sección no especifica orientación, conserva la de la sección anterior/documento.
+        if (o.landscape !== undefined)
+            this.defaultLandscape = o.landscape;
         this.baseM = null;
         this.cols = { n: 1, gap: 0, idx: 0, top: 0 };
         if (o.margin !== undefined)
