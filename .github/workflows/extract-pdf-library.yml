@@ -1,0 +1,38 @@
+name: Extract PDF library source for audit
+
+on:
+  push:
+    branches:
+      - work/extract-pdf-library
+    paths:
+      - .github/workflows/extract-pdf-library.yml
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout working branch
+        uses: actions/checkout@v4
+        with:
+          ref: work/extract-pdf-library
+          fetch-depth: 0
+      - name: Extract original archive without modifying it
+        run: |
+          test -f mi-conversor-pdf.zip
+          mkdir -p extracted
+          unzip -q -o mi-conversor-pdf.zip -d extracted
+          test -d extracted/mi-conversor-pdf/src
+          cp -a extracted/mi-conversor-pdf ./mi-conversor-pdf
+          rm -rf extracted
+      - name: Commit extracted project files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add mi-conversor-pdf
+          if ! git diff --cached --quiet; then
+            git commit -m "Extract MiConversorPDF source for audit"
+            git push origin work/extract-pdf-library
+          fi
