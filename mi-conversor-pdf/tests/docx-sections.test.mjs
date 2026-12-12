@@ -136,4 +136,7 @@ test("DOCX conserva y renderiza tablas en encabezados y pies", () => {
   assert.equal(cellText(model.sections[0].headerBlocks[0]), "Tabla del encabezado");
   assert.equal(model.sections[0].footerBlocks[0].t, "tbl");
   assert.equal(cellText(model.sections[0].footerBlocks[0]), "Tabla del pie");
+  const testFont = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+  const rendered = convertDocx(data, { fonts: { regular: testFont } }).doc;
+  assert.equal(rendered.pageCount, 1, "las tablas de encabezado y pie deben poder dibujarse en el PDF");
 });
