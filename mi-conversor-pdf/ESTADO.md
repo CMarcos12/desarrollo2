@@ -59,3 +59,4 @@
 - Las filas de tabla no se parten entre páginas; las columnas no se equilibran en secciones continuas.
 - Faltan pruebas con más documentos reales de Microsoft Word y comparaciones de maquetación.
 - El lector ZIP verifica el CRC32 de cada entrada después de descomprimirla y rechaza contenido alterado.
+- El lector ZIP también compara CRC32 y tamaños de la cabecera local con el directorio central cuando no se usa descriptor de datos; se añadieron regresiones para los tres campos.
