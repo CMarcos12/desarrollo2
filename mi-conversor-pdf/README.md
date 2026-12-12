@@ -56,7 +56,8 @@ y **gráficos** de Word (columnas agrupadas y apiladas, líneas, áreas y circul
 
 **Tablas** — anchos de columna, celdas combinadas horizontal y verticalmente, **tablas anidadas**, bordes por tabla y por celda (grosor y color), sombreado,
 alineación vertical, altura de fila, **formato de primera fila y filas alternas de los estilos de tabla**, fila de encabezado repetida en cada página,
-tablas de derecha a izquierda, y las que crees por código (`table`) o leas de un CSV.
+tablas de derecha a izquierda, y las que crees por código (`table`) o leas de un CSV. Las filas más altas que el espacio imprimible se dividen entre páginas,
+manteniendo el orden del texto y repitiendo la cabecera en cada página de continuación (puede desactivarse con `repeatHeader: false`).
 
 ## «CMYK real»: qué significa aquí y cómo comprobarlo
 
