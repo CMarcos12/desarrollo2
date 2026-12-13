@@ -344,11 +344,16 @@ class Reader {
                 continue;
             }
             seen.add(id);
-            if (ambiguous.has(id) || !target || (0, xml_js_1.attr)(r, "TargetMode") === "External")
+            const targetMode = (0, xml_js_1.attr)(r, "TargetMode");
+            if (targetMode !== undefined && targetMode !== "Internal" && targetMode !== "External") {
+                this.warn(`Relación DOCX ignorada por tener TargetMode no válido: ${id}`);
+                continue;
+            }
+            if (ambiguous.has(id) || !target || targetMode === "External")
                 continue;
             // OPC relationship targets are URI references relative to the owning part.
             // Resolve dot segments and decode each URI path segment before ZIP lookup.
-            if (target.includes("\\") || target.includes("?") || target.includes("#")) {
+            if (target.includes("\\") || target.includes("?") || target.includes("#") || target.startsWith("//") || /^[A-Za-z][A-Za-z0-9+.-]*:/.test(target)) {
                 this.warn(`Relación DOCX ignorada por tener una ruta no válida: ${id}`);
                 continue;
             }
@@ -374,7 +379,7 @@ class Reader {
                     }
                     segments.pop();
                 }
-                else if (segment.includes("/") || segment.includes("\\") || segment.includes("\0")) {
+                else if (segment.includes("/") || segment.includes("\\") || /[\u0000-\u001f\u007f]/.test(segment)) {
                     valid = false;
                     break;
                 }

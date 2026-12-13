@@ -45,6 +45,11 @@ function tagEnd(src, start) {
     throw new Error("XML inválido: etiqueta sin cierre");
 }
 function parseXml(src) {
+    // UTF-8 XML may start with a BOM; it is not part of the document's character data.
+    if (src.charCodeAt(0) === 0xfeff)
+        src = src.slice(1);
+    // XML 1.0 end-of-line normalization is performed before tokenization.
+    src = src.replace(/\r\n?/g, "\n");
     for (const ch of src) {
         if (!validXmlCodePoint(ch.codePointAt(0)))
             throw new Error("XML inválido: carácter literal no permitido");
@@ -55,6 +60,8 @@ function parseXml(src) {
     let rootSeen = false;
     let rootClosed = false;
     let nodeCount = 0;
+    let declarationSeen = false;
+    let markupSeen = false;
     const fail = (message) => { throw new Error(`XML inválido: ${message} (posición ${i})`); };
     const appendText = (value) => {
         if (value.includes("]]>"))
@@ -81,9 +88,11 @@ function parseXml(src) {
             const end = src.indexOf("-->", i + 4);
             if (end < 0)
                 fail("comentario sin cierre");
-            if (src.slice(i + 4, end).includes("--"))
-                fail("comentario contiene '--'");
+            const body = src.slice(i + 4, end);
+            if (body.includes("--") || body.endsWith("-"))
+                fail("comentario contiene una secuencia de guiones no permitida");
             i = end + 3;
+            markupSeen = true;
             continue;
         }
         if (src.startsWith("<![CDATA[", i)) {
@@ -98,12 +107,31 @@ function parseXml(src) {
                     fail("carácter no permitido en CDATA");
             stack[stack.length - 1].children.push(value);
             i = end + 3;
+            markupSeen = true;
             continue;
         }
         if (src.startsWith("<?", i)) {
             const end = src.indexOf("?>", i + 2);
             if (end < 0)
                 fail("instrucción de procesamiento sin cierre");
+            const body = src.slice(i + 2, end);
+            const pi = /^([A-Za-z_:][A-Za-z0-9_.:-]*)(?:\s+([\s\S]*))?$/.exec(body);
+            if (!pi)
+                throw new Error(`XML inválido: objetivo de instrucción de procesamiento no válido (posición ${i})`);
+            const target = pi[1];
+            if (target.toLowerCase() === "xml") {
+                if (target !== "xml" || declarationSeen || markupSeen || i !== 0)
+                    fail("declaración XML fuera de posición o duplicada");
+                const declaration = /^xml\s+version=(['"])1\.0\1(?:\s+encoding=(['"])[A-Za-z][A-Za-z0-9._-]*\2)?(?:\s+standalone=(['"])(?:yes|no)\3)?\s*$/.test(body);
+                if (!declaration)
+                    fail("declaración XML no válida");
+                declarationSeen = true;
+            }
+            else {
+                if (target.toLowerCase() === "xml")
+                    fail("objetivo de instrucción reservado");
+                markupSeen = true;
+            }
             i = end + 2;
             continue;
         }
@@ -114,6 +142,8 @@ function parseXml(src) {
         if (!inner.trim())
             fail("etiqueta vacía");
         if (inner[0] === "/") {
+            if (/\s/.test(inner[1] ?? ""))
+                fail("espacio no permitido antes del nombre de cierre");
             const name = inner.slice(1).trim();
             if (!/^[A-Za-z_:][A-Za-z0-9_.:-]*$/.test(name))
                 fail("nombre de cierre no válido");
@@ -127,9 +157,12 @@ function parseXml(src) {
             i = end + 1;
             continue;
         }
-        const selfClose = /\/$/.test(inner.trimEnd());
+        const trimmed = inner.trimEnd();
+        const selfClose = trimmed.endsWith("/");
+        if (selfClose && !inner.endsWith("/"))
+            fail("espacio no permitido entre '/' y '>'");
         if (selfClose)
-            inner = inner.trimEnd().slice(0, -1);
+            inner = inner.slice(0, -1);
         const nameMatch = /^([A-Za-z_:][A-Za-z0-9_.:-]*)(?=\s|$)/.exec(inner);
         if (!nameMatch)
             throw new Error(`XML inválido: nombre de elemento no válido (posición ${i})`);
@@ -165,14 +198,17 @@ function parseXml(src) {
             const rawValue = rest.slice(p + 1, close);
             if (rawValue.includes("<"))
                 fail(`el atributo ${key} contiene '<' sin escapar`);
-            attrs[key] = decode(rawValue);
+            attrs[key] = decode(rawValue.replace(/[\t\n\r]/g, " "));
             p = close + 1;
+            if (p < rest.length && !/\s/.test(rest[p]))
+                fail(`falta espacio antes del atributo siguiente a ${key}`);
         }
         nodeCount++;
         if (nodeCount > MAX_XML_NODES)
             fail(`el documento supera el límite de ${MAX_XML_NODES} elementos`);
         if (!selfClose && stack.length >= MAX_XML_DEPTH)
             fail(`profundidad XML superior a ${MAX_XML_DEPTH}`);
+        markupSeen = true;
         const node = { name, attrs, children: [] };
         stack[stack.length - 1].children.push(node);
         if (selfClose) {
