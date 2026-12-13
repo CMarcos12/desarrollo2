@@ -62,3 +62,5 @@ This audit does not claim universal or official PDF/A or PDF/X conformance. The 
 - DOCX/OPC: se validan `TargetMode` y las referencias URI internas; se rechazan esquemas y autoridades externas disfrazadas de rutas internas, separadores codificados y caracteres de control en segmentos. Los IDs duplicados siguen invalidándose incluso si la relación repetida contiene otros campos inválidos. Se añadieron pruebas.
 - XML/OOXML: se implementó la normalización de finales de línea XML 1.0 antes del análisis; los espacios literales de atributos se normalizan sin alterar tabulaciones introducidas mediante referencias numéricas. Se añadieron pruebas.
 - CI: la integración completa del 13-12-2026 terminó correctamente en GitHub Actions run `49078038389`: 82 pruebas Node.js y 7 pruebas Python aprobadas, siete DOCX convertidos y comparados con LibreOffice, y once archivos PDF/A con resultado `isCompliant=true` en veraPDF. La auditoría detallada está en `CI_AUDIT.md`.
+
+- DOCX/tablas: `w:trHeight` distingue `exact` (altura fija) de `atLeast` (altura mínima); reglas desconocidas se interpretan como `atLeast` con advertencia y valores no válidos se ignoran.
