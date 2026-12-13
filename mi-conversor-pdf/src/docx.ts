@@ -914,7 +914,14 @@ function renderTable(doc: PdfDocument, t: Tbl): void {
   const m = doc.margins;
   const avail = doc.pageWidth - m.left - m.right;
   const T = buildTable(doc, t, avail);
-  const headers = T.rows.filter((r) => r.header);
+  // OOXML solo permite repetir como cabecera el bloque contiguo de filas
+  // marcado desde el inicio de la tabla. Una fila marcada más abajo no debe
+  // reaparecer artificialmente en todas las páginas posteriores.
+  const headers: TRow[] = [];
+  for (const row of T.rows) {
+    if (!row.header) break;
+    headers.push(row);
+  }
   const drawAt = (r: TRow): void => { r.draw(m.left + T.off, doc.y); doc.y += r.h; };
   for (const r of T.rows) {
     if (doc.y + r.h > doc.bottomLimit && doc.y > m.top + 0.5) {
