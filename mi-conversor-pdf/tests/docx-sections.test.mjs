@@ -515,3 +515,30 @@ test("DOCX admite cero como valor inicial de numeración de página", () => {
   });
   assert.equal(readDocx(data).sections[0].pageNumStart, 0);
 });
+
+
+test("DOCX aplaza una fila fragmentada cuando keepLines no cabe tras un título keepNext", () => {
+  const lineParagraph = (count, { keepLines = false, keepNext = false } = {}) => {
+    const properties = `<w:spacing w:line="360" w:lineRule="exact"/>${keepLines ? "<w:keepLines/>" : ""}${keepNext ? "<w:keepNext/>" : ""}`;
+    const runs = Array.from({ length: count }, (_, index) =>
+      `<w:t xml:space="preserve">Línea ${index + 1} </w:t>${index + 1 < count ? "<w:br/>" : ""}`).join("");
+    return `<w:p><w:pPr>${properties}</w:pPr><w:r>${runs}</w:r></w:p>`;
+  };
+  const document = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+    ${lineParagraph(20)}
+    ${lineParagraph(14, { keepNext: true })}
+    <w:tbl><w:tblGrid><w:gridCol w:w="2400"/><w:gridCol w:w="2400"/></w:tblGrid><w:tr>
+      <w:tc>${lineParagraph(25, { keepLines: true })}</w:tc>
+      <w:tc>${lineParagraph(60)}</w:tc>
+    </w:tr></w:tbl><w:sectPr/></w:body></w:document>`;
+  const data = makeZip({ "word/document.xml": document });
+  const model = readDocx(data);
+  const title = model.blocks.find((block) => block.t === "p" && block.st.keepNext);
+  const table = model.blocks.find((block) => block.t === "tbl");
+  assert.ok(title, "el título debe conservar w:keepNext");
+  assert.equal(table.tbl.rows[0].cells[0].blocks[0].st.keepLines, true);
+  const font = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+  const rendered = convertDocx(data, { fonts: { regular: font } }).doc;
+  assert.ok(rendered.pageCount >= 3, "la fila debe continuar en páginas nuevas sin perder el párrafo indivisible");
+  assert.ok(rendered.toBuffer().length > 0);
+});
