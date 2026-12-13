@@ -336,7 +336,7 @@ test("DOCX interpreta secciones multicolumna y saltos de columna", () => {
 });
 
 test("DOCX conserva los anchos y separaciones de columnas OOXML desiguales", () => {
-  const document = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${para("Columna uno")}<w:p><w:r><w:br w:type="column"/></w:r></w:p>${para("Columna dos")}<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/><w:cols w:num="2" w:equalWidth="0"><w:col w:w="3600" w:space="480"/><w:col w:w="4800"/></w:cols></w:sectPr></w:body></w:document>`;
+  const document = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${para("Columna uno")}<w:p><w:r><w:br w:type="column"/></w:r></w:p>${para("Columna dos")}<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/><w:cols w:num="2" w:equalWidth="false"><w:col w:w="3600" w:space="480"/><w:col w:w="4800"/></w:cols></w:sectPr></w:body></w:document>`;
   const data = makeZip({ "word/document.xml": document });
   const model = readDocx(data);
   assert.deepEqual(model.sections[0].cols, { n: 2, gap: 36, widths: [180, 240], gaps: [24] });
