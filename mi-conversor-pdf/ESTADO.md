@@ -1,6 +1,7 @@
 # Estado actual (versión intermedia, NO final)
 
 ## Funciones implementadas (pruebas internas; no equivalen a conformidad normativa)
+- DOCX/paginación: `w:keepNext` antes de una tabla reserva el espacio del título y de las cabeceras repetidas al calcular el primer fragmento de una fila más alta que una página; la prueba de integración verifica que el título, la cabecera y el inicio de la fila queden juntos.
 - DOCX/tablas: soporte de bordes diagonales de celda `w:tl2br` y `w:tr2bl`, con color, grosor y desactivación explícita `nil`/`none`.
 - DOCX/tablas: bordes `w:start`/`w:end` resueltos según dirección visual RTL/LTR, tanto para bordes de tabla como de celda; los lados físicos explícitos tienen prioridad. Los bordes de párrafo mantienen la resolución según `w:bidi`.
 - DOCX/tablas RTL: `w:start`/`w:end` se asignan a los lados visuales correctos según `w:bidiVisual`, tanto para márgenes de tabla como de celda y estilos condicionales.
