@@ -970,12 +970,19 @@ function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; wid
         .filter((v) => v > 0.1 && streams.every((stream) => stream.every((part) => !(part.start < v - 0.1 && part.end > v + 0.1))))
         .sort((a, b) => a - b);
       const ranges: { start: number; end: number }[] = [];
-      let start = 0;
+      let start = 0, boundaryIndex = 0;
       while (start < contentH - 0.1) {
-        const end = ordered.filter((v) => v > start + 0.1 && v <= start + maxContent + 0.1).at(-1);
+        while (boundaryIndex < ordered.length && ordered[boundaryIndex] <= start + 0.1) boundaryIndex++;
+        let end: number | undefined;
+        let nextIndex = boundaryIndex;
+        while (nextIndex < ordered.length && ordered[nextIndex] <= start + maxContent + 0.1) {
+          end = ordered[nextIndex];
+          nextIndex++;
+        }
         if (end === undefined) return null;
         ranges.push({ start, end });
         start = end;
+        boundaryIndex = nextIndex;
       }
       if (ranges.length < 2) return null;
       return ranges.map(({ start: from, end: to }, fragmentIndex) => {
