@@ -53,6 +53,9 @@ test("las columnas de ancho explícito conservan sus medidas y separaciones", ()
   doc.setColumnWidths([180, 240], [24]);
   assert.equal(doc.contentWidth, 180);
   assert.equal(doc.margins.left, 72);
+  doc.pageBreak();
+  assert.equal(doc.contentWidth, 180, "la geometría desigual debe conservarse al crear una página nueva");
+  assert.equal(doc.margins.left, 72);
   doc.columnBreak();
   assert.equal(doc.contentWidth, 240);
   assert.equal(doc.margins.left, 276);
