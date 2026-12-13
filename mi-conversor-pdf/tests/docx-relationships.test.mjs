@@ -533,3 +533,28 @@ test("DOCX usa la cuadrícula inferida para el estilo lastColumn si falta tblGri
   assert.deepEqual(table.tbl.rows[1].cells.map((cell) => cell.fill), [undefined, undefined, "#AA5500"]);
   assert.ok(model.warnings.some((message) => message.includes("no incluye w:tblGrid")));
 });
+
+
+test("DOCX ignora gridBefore/gridAfter fuera de rango antes de calcular estilos de columna", () => {
+  const styles = `<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+    <w:style w:type="table" w:styleId="GridOffsetLastColumn">
+      <w:tblStylePr w:type="lastColumn"><w:tcPr><w:shd w:fill="CC6600"/></w:tcPr></w:tblStylePr>
+    </w:style>
+  </w:styles>`;
+  const cell = (text) => `<w:tc><w:p><w:r><w:t>${text}</w:t></w:r></w:p></w:tc>`;
+  const xml = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+    <w:tbl><w:tblPr><w:tblStyle w:val="GridOffsetLastColumn"/><w:tblLook w:val="0100"/></w:tblPr>
+      <w:tblGrid><w:gridCol w:w="1000"/><w:gridCol w:w="1000"/></w:tblGrid>
+      <w:tr><w:trPr><w:gridBefore w:val="999"/><w:gridAfter w:val="-2"/></w:trPr>${cell("A")}</w:tr>
+      <w:tr>${cell("B")}${cell("C")}</w:tr>
+    </w:tbl><w:sectPr/></w:body></w:document>`;
+  const model = readDocx(makeZip({ "word/document.xml": xml, "word/styles.xml": styles }));
+  const table = model.blocks.find((block) => block.t === "tbl");
+  assert.ok(table);
+  assert.equal(table.tbl.rows[0].cells.length, 1, "los offsets inválidos no deben crear celdas de relleno");
+  assert.equal(table.tbl.rows[0].cells[0].fill, undefined,
+    "un gridBefore inválido no debe desplazar artificialmente la celda a lastColumn");
+  assert.equal(table.tbl.rows[1].cells[1].fill, "#CC6600");
+  assert.ok(model.warnings.some((message) => message.includes("w:gridBefore inválido")));
+  assert.ok(model.warnings.some((message) => message.includes("w:gridAfter inválido")));
+});
