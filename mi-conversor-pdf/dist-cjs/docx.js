@@ -1318,7 +1318,12 @@ class Reader {
                 const conditionalBorders = merge(cf?.borders ?? {}, colCf?.borders ?? {}, cornerCf?.borders ?? {});
                 const directBorders = cb ? parseBorders(cb) : undefined;
                 const borders = directBorders ? merge(conditionalBorders, directBorders) : Object.keys(conditionalBorders).length ? conditionalBorders : undefined;
-                cells.push({ span, vmerge, fill: own ?? cornerCf?.fill ?? colCf?.fill ?? cf?.fill ?? styleFill, blocks, borders, valign: (0, xml_js_1.attr)((0, xml_js_1.kid)(tp, "w:vAlign"), "w:val") ?? cornerCf?.valign ?? colCf?.valign ?? cf?.valign, margins });
+                const rawVAlign = (0, xml_js_1.attr)((0, xml_js_1.kid)(tp, "w:vAlign"), "w:val") ?? cornerCf?.valign ?? colCf?.valign ?? cf?.valign;
+                const valign = rawVAlign === undefined || ["top", "center", "bottom"].includes(rawVAlign) ? rawVAlign : undefined;
+                if (rawVAlign !== undefined && valign === undefined) {
+                    this.warn(`w:vAlign "${rawVAlign}" no es válido; se usa la alineación superior`);
+                }
+                cells.push({ span, vmerge, fill: own ?? cornerCf?.fill ?? colCf?.fill ?? cf?.fill ?? styleFill, blocks, borders, valign, margins });
                 this.cellP = savedCellP;
                 this.cellR = savedCellR;
                 columnIndex += span;
