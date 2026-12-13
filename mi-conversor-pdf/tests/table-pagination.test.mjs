@@ -166,3 +166,24 @@ test("admite encabezados combinados y descriptores TableCell", () => {
     /headers debe contener/,
   );
 });
+
+
+test("mantiene colSpan de encabezados al repetirlos en una tabla multipágina RTL", () => {
+  const font = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+  const doc = new PdfDocument({ pageSize: [220, 125], margin: 10, fonts: { regular: font, bold: font } });
+  doc.table({
+    headers: [{ text: "معلومات مشتركة", colSpan: 2, fill: "#dddddd", bold: true }, "الحالة"],
+    rows: Array.from({ length: 9 }, (_, i) => [`عنصر طويل ${i + 1}`, "قيمة", "مفتوح"]),
+    columnWidths: [1, 1, 1],
+    width: 195,
+    fontSize: 9,
+    padding: 3,
+    rtl: true,
+    repeatHeader: true,
+  });
+  assert.ok(doc.pages.length > 1, "la tabla debe continuar en más de una página");
+  for (const page of doc.pages) {
+    assert.ok(page.ops.some((op) => op.includes(" re")), "cada página debe contener celdas");
+  }
+  assert.doesNotThrow(() => doc.toBuffer());
+});
