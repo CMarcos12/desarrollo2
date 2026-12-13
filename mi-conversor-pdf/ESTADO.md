@@ -1,6 +1,7 @@
 # Estado actual (versión intermedia, NO final)
 
 ## Funciones implementadas (pruebas internas; no equivalen a conformidad normativa)
+- DOCX/objetos flotantes: `wp:anchor/@simplePos` admite coordenadas absolutas de página y prevalece sobre `positionH`/`positionV`; si las coordenadas no son válidas se emite advertencia y se conserva el posicionamiento relativo. Incluye pruebas de conversión de EMU a puntos y coordenadas finales.
 - Layout/objetos flotantes: `behindDoc` no genera exclusiones de texto, por lo que el contenido puede superponerse al objeto situado detrás. Los objetos delante del texto conservan el ajuste rectangular/top-bottom. Hay prueba directa de ambos comportamientos.
 - DOCX/objetos flotantes: el indicador `behindDoc` interpreta correctamente `1`, `true` y `on`; la prueba automatizada comprueba posición relativa a página/párrafo, offsets EMU, distancias y ajuste superior/inferior.
 - DOCX/tablas: las filas que exceden una página comienzan en página/columna limpia si ya se dibujaron filas de datos de la misma tabla. La primera fila extensa conserva el espacio restante cuando es necesario unirla a un título `keepNext`; cada continuación recupera la capacidad completa. La regresión de CI detectó y motivó esta separación de casos.
