@@ -611,16 +611,22 @@ export class PdfDocument {
         const w = width - il - ir;
         const lines = this.layout(content, st, w);
         const height = lines.reduce((a, l) => a + l.height, 0);
+        const drawRange = (x, y, startLine = 0, endLine = lines.length) => {
+            const start = Math.max(0, Math.min(startLine, lines.length));
+            const end = Math.max(start, Math.min(endLine, lines.length));
+            // El rango seleccionado comienza en y, sin conservar el desplazamiento
+            // de las líneas anteriores: permite reubicar líneas en fragmentos de página.
+            let yy = y;
+            for (let i = start; i < end; i++) {
+                const line = lines[i];
+                const first = i === 0 ? st.firstLine ?? 0 : 0;
+                this.drawLayoutLine(line, x + il + (line.rtl ? 0 : first), yy, w - first, this.lineAlign(st));
+                yy += line.height;
+            }
+        };
         return {
-            height, lines,
-            draw: (x, y) => {
-                let yy = y;
-                lines.forEach((l, i) => {
-                    const f = i === 0 ? st.firstLine ?? 0 : 0;
-                    this.drawLayoutLine(l, x + il + (l.rtl ? 0 : f), yy, w - f, this.lineAlign(st));
-                    yy += l.height;
-                });
-            },
+            height, lines, drawRange,
+            draw: (x, y) => drawRange(x, y),
         };
     }
     /** Zonas ocupadas por objetos flotantes: devuelve el hueco horizontal libre para una línea en (y, h). */

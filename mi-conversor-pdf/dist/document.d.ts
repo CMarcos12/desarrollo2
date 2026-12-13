@@ -335,6 +335,7 @@ export declare class PdfDocument {
     prepareParagraph(content: string | RichSpan[], st: TextStyle, width: number): {
         height: number;
         lines: Line[];
+        drawRange: (x: number, y: number, startLine?: number, endLine?: number) => void;
         draw: (x: number, y: number) => void;
     };
     /** Zonas ocupadas por objetos flotantes: devuelve el hueco horizontal libre para una línea en (y, h). */

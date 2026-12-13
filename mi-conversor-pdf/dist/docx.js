@@ -1078,7 +1078,20 @@ function prepBlocks(doc, blocks, width) {
     for (const b of blocks) {
         if (b.t === "p") {
             const p = doc.prepareParagraph(b.spans, { ...b.st, spaceBefore: 0 }, width);
-            items.push({ h: p.height + (b.st.spaceAfter ?? 0), draw: p.draw });
+            const parts = p.lines.map((line, index) => ({
+                h: line.height,
+                draw: (x, y) => p.drawRange(x, y, index, index + 1),
+            }));
+            const after = b.st.spaceAfter ?? 0;
+            if (after > 0)
+                parts.push({ h: after, draw: () => undefined });
+            items.push({ h: p.height + after, parts, draw: (x, y) => {
+                    let yy = y;
+                    for (const part of parts) {
+                        part.draw(x, yy);
+                        yy += part.h;
+                    }
+                } });
         }
         else if (b.t === "img") {
             const w = Math.min(b.w || width, width), h = b.w ? (b.h * w) / b.w : 40;
@@ -1218,7 +1231,7 @@ function buildTable(doc, t, avail) {
         // como Word: contenido + márgenes de celda (0 por defecto) + grosor del borde horizontal
         const h = Math.max(...infos.map((i) => i.p.h), 10, row.minH ?? 0) + 2 * t.padY + (t.borders.insideH?.w ?? t.borders.top?.w ?? 0);
         const edge = (own, tbl) => (own !== undefined ? own : tbl);
-        return {
+        const result = {
             header: row.header,
             h,
             draw: (x, y, forceTop = false) => {
@@ -1245,6 +1258,88 @@ function buildTable(doc, t, avail) {
                 }
             },
         };
+        result.split = (maxHeight) => {
+            const borderH = t.borders.insideH?.w ?? t.borders.top?.w ?? 0;
+            const maxContent = maxHeight - 2 * t.padY - borderH;
+            const contentH = Math.max(...infos.map((i) => i.p.h), 10);
+            // Solo se fragmentan filas compuestas por párrafos de texto preparados línea a línea.
+            // Imágenes, gráficos, cuadros y tablas anidadas permanecen atómicos.
+            if (maxContent < 8 || (row.minH ?? 0) > contentH + 0.5)
+                return null;
+            const rawStreams = infos.map((info) => {
+                const parts = [];
+                let offset = 0;
+                for (const item of info.p.items) {
+                    if (!item.parts)
+                        return null;
+                    for (const part of item.parts) {
+                        parts.push({ start: offset, end: offset + part.h, item: part });
+                        offset += part.h;
+                    }
+                }
+                return parts;
+            });
+            if (rawStreams.some((stream) => stream === null))
+                return null;
+            const streams = rawStreams;
+            if (!streams.length)
+                return null;
+            const cuts = new Set([contentH]);
+            for (const stream of streams)
+                for (const part of stream)
+                    cuts.add(part.end);
+            // Una frontera de fragmento debe coincidir con un límite de línea en todas
+            // las celdas: nunca se deja una línea a medias ni se pierde al cambiar de página.
+            const ordered = [...cuts]
+                .filter((v) => v > 0.1 && streams.every((stream) => stream.every((part) => !(part.start < v - 0.1 && part.end > v + 0.1))))
+                .sort((a, b) => a - b);
+            const ranges = [];
+            let start = 0;
+            while (start < contentH - 0.1) {
+                const end = ordered.filter((v) => v > start + 0.1 && v <= start + maxContent + 0.1).at(-1);
+                if (end === undefined)
+                    return null;
+                ranges.push({ start, end });
+                start = end;
+            }
+            if (ranges.length < 2)
+                return null;
+            return ranges.map(({ start: from, end: to }, fragmentIndex) => {
+                const first = fragmentIndex === 0, last = fragmentIndex === ranges.length - 1;
+                const fragmentHeight = to - from + 2 * t.padY + borderH;
+                return {
+                    header: false,
+                    h: fragmentHeight,
+                    draw: (x, y, forceTop = false) => {
+                        for (let cellIndex = 0; cellIndex < infos.length; cellIndex++) {
+                            const info = infos[cellIndex], cx = x + info.rel, cb = info.c.borders ?? {}, b = t.borders;
+                            if (info.c.fill)
+                                doc.rect(cx, y, info.w, fragmentHeight, { fill: info.c.fill });
+                            const top = first
+                                ? (info.c.vmerge === "cont" ? (forceTop ? edge(cb.top, b.top) : null) : edge(cb.top, ri === 0 ? b.top : b.insideH))
+                                : edge(cb.top, b.insideH);
+                            const bottom = last
+                                ? (nextCont(ri, info.c0) ? null : edge(cb.bottom, ri === nrows - 1 ? b.bottom : b.insideH))
+                                : edge(cb.bottom, b.insideH);
+                            const left = edge(cb.left, info.c0 === 0 ? b.left : b.insideV);
+                            const right = edge(cb.right, info.c1 === ncols - 1 ? b.right : b.insideV);
+                            const ln = (e, x1, y1, x2, y2) => { if (e)
+                                doc.line(x1, y1, x2, y2, { stroke: e.color, lineWidth: e.w }); };
+                            ln(top, cx, y, cx + info.w, y);
+                            ln(bottom, cx, y + fragmentHeight, cx + info.w, y + fragmentHeight);
+                            ln(left, cx, y, cx, y + fragmentHeight);
+                            ln(right, cx + info.w, y, cx + info.w, y + fragmentHeight);
+                            for (const part of streams[cellIndex]) {
+                                if (part.start >= from - 0.1 && part.end <= to + 0.1) {
+                                    part.item.draw(cx + t.padX, y + t.padY + part.start - from);
+                                }
+                            }
+                        }
+                    },
+                };
+            });
+        };
+        return result;
     });
     return { off, width, rows };
 }
@@ -1271,7 +1366,30 @@ function renderTable(doc, t) {
         const r = T.rows[rowIndex];
         const required = r.h + (!r.header && headers.length ? headerHeight : 0);
         if (required > pageCapacity + 0.5) {
-            throw new Error(`La fila ${rowIndex + 1} de la tabla (${r.h.toFixed(1)} pt${!r.header && headers.length ? ` más ${headerHeight.toFixed(1)} pt de encabezado` : ""}) supera el alto útil de página (${pageCapacity.toFixed(1)} pt). Esta fila todavía no se puede dividir entre páginas; se cancela la conversión para evitar recortar contenido.`);
+            const fragments = !r.header ? r.split?.(pageCapacity - headerHeight) : null;
+            if (!fragments?.length) {
+                throw new Error(`La fila ${rowIndex + 1} de la tabla (${r.h.toFixed(1)} pt${!r.header && headers.length ? ` más ${headerHeight.toFixed(1)} pt de encabezado` : ""}) supera el alto útil de página (${pageCapacity.toFixed(1)} pt). Solo se pueden dividir filas compuestas por párrafos de texto; imágenes, tablas anidadas, cuadros y alturas mínimas explícitas siguen siendo indivisibles. Se cancela la conversión para evitar recortar contenido.`);
+            }
+            for (let fragmentIndex = 0; fragmentIndex < fragments.length; fragmentIndex++) {
+                const fragment = fragments[fragmentIndex];
+                let forceTop = false;
+                if (doc.y + fragment.h > doc.bottomLimit && doc.y > m.top + 0.5) {
+                    doc.pageBreak();
+                    for (const hr of headers)
+                        drawAt(hr);
+                    forceTop = true;
+                }
+                else if (fragmentIndex > 0) {
+                    // Una continuación no debe quedarse en el espacio residual de la página.
+                    doc.pageBreak();
+                    for (const hr of headers)
+                        drawAt(hr);
+                    forceTop = true;
+                }
+                fragment.draw(m.left + T.off, doc.y, forceTop);
+                doc.y += fragment.h;
+            }
+            continue;
         }
         if (doc.y + r.h > doc.bottomLimit && doc.y > m.top + 0.5) {
             doc.pageBreak();
