@@ -1,7 +1,7 @@
 # Estado actual (versión intermedia, NO final)
 
 ## Funciones implementadas (pruebas internas; no equivalen a conformidad normativa)
-- DOCX/objetos flotantes: se conserva `wp:wrapSquare/@wrapText` (`left`, `right`, `bothSides`, `largest`) en las exclusiones de texto; el motor limita el tramo de línea al lado indicado o escoge el más ancho. Los valores desconocidos generan advertencia y usan `bothSides`. Pruebas de regresión añadidas.
+- DOCX/objetos flotantes: se conserva `wp:wrapSquare/@wrapText` (`left`, `right`, `bothSides`, `largest`) en las exclusiones de texto; el motor limita el tramo de línea al lado indicado o escoge el más ancho. Los valores desconocidos generan advertencia y usan `bothSides`. Si no existe espacio suficiente en el lado solicitado, el texto continúa debajo del objeto en vez de invadir el lado contrario. Pruebas de parseo OOXML y regresión añadidas.
 - DOCX/objetos flotantes: las reglas de anclaje no implementadas se hacen explícitas: `relativeFrom=character` se aproxima a columna, `insideMargin`/`outsideMargin` no resuelven márgenes espejo, y `allowOverlap=false`/`layoutInCell=false` generan advertencias en vez de aparentar que se cumplen. Prueba de regresión añadida.
 - DOCX/objetos flotantes: los objetos `simplePos` mantienen su coordenada absoluta sin reanclaje automático al párrafo si el ajuste `topbottom` rebasa el área imprimible; el flujo de texto no altera su posición de página. Prueba de regresión añadida.
 - DOCX/objetos flotantes: `wp:anchor/@simplePos` admite coordenadas absolutas de página y prevalece sobre `positionH`/`positionV`; si las coordenadas no son válidas se emite advertencia y se conserva el posicionamiento relativo. Incluye pruebas de conversión de EMU a puntos y coordenadas finales.
