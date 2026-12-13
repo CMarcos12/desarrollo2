@@ -272,11 +272,6 @@ class Reader {
     for (const r of kids(parseXml(xml), "Relationship")) {
       const id = attr(r, "Id"), target = attr(r, "Target");
       if (!id) continue;
-      const targetMode = attr(r, "TargetMode");
-      if (targetMode !== undefined && targetMode !== "Internal" && targetMode !== "External") {
-        this.warn(`Relación DOCX ignorada por tener TargetMode no válido: ${id}`);
-        continue;
-      }
       // Relationship IDs must be unique in an OPC relationships part. Never let
       // a later duplicate silently replace an earlier target in the lookup map.
       if (seen.has(id)) {
@@ -286,6 +281,11 @@ class Reader {
         continue;
       }
       seen.add(id);
+      const targetMode = attr(r, "TargetMode");
+      if (targetMode !== undefined && targetMode !== "Internal" && targetMode !== "External") {
+        this.warn(`Relación DOCX ignorada por tener TargetMode no válido: ${id}`);
+        continue;
+      }
       if (ambiguous.has(id) || !target || targetMode === "External") continue;
       // OPC relationship targets are URI references relative to the owning part.
       // Resolve dot segments and decode each URI path segment before ZIP lookup.
