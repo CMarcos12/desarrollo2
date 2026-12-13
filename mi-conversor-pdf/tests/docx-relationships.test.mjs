@@ -243,8 +243,12 @@ test("DOCX genera marcadores PDF jerárquicos desde estilos de título y outline
   const model = readDocx(data);
   const headings = model.blocks.filter((block) => block.t === "p" && block.outline);
   assert.deepEqual(headings.map((block) => [block.outline.title, block.outline.level]), [
-    ["Chapter One", 1], ["Details", 2], ["Appendix", 3], ["Chapter Two", 1], ["Table Subheading", 2],
+    ["Chapter One", 1], ["Details", 2], ["Appendix", 3], ["Chapter Two", 1],
   ]);
+  const table = model.blocks.find((block) => block.t === "tbl");
+  const tableHeading = table.tbl.rows.flatMap((row) => row.cells.flatMap((cell) => cell.blocks)).find((block) => block.t === "p" && block.outline);
+  assert.equal(tableHeading.outline.title, "Table Subheading");
+  assert.equal(tableHeading.outline.level, 2);
   assert.equal(headings[0].outline.destination, "__docx_heading_2");
   assert.equal(headings[1].outline.destination, "__docx_heading_3");
   assert.equal(headings[2].outline.destination, "__docx_heading_4");
