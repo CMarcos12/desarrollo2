@@ -49,7 +49,9 @@ Como librería: mira `ejemplos/usar-como-libreria.mjs` (`PdfDocument`, `convertD
 
 ```js
 doc.paragraph([
-  { text: "Abrir documentación", href: "https://example.com/docs", color: "#0563C1", underline: true },\n  { text: "Ir al capítulo", href: "#capitulo-1" },\n  { text: "Capítulo 1", anchor: "capitulo-1" }
+  { text: "Abrir documentación", href: "https://example.com/docs", color: "#0563C1", underline: true },
+  { text: "Ir al capítulo", href: "#capitulo-1" },
+  { text: "Capítulo 1", anchor: "capitulo-1" }
 ]);
 ```
 
