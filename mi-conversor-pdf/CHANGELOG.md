@@ -120,3 +120,5 @@ This audit does not claim universal or official PDF/A or PDF/X conformance. The 
 - Se añaden dos regresiones específicas para caché manipulada y raíz JSON nula.
 - GitHub Actions ejecutó la batería completa: 146 pruebas Node.js aprobadas, compilación ESM/CommonJS y conversión de fixtures completadas.
 - Las salidas JavaScript y declaraciones se regeneraron en el commit `2a94b15faef0d89d4d566e5c69ecd6870998ab1b`.
+
+- Fuentes: se corrige la documentación de `TtfFont` para reflejar soporte de contornos TrueType `glyf`, OpenType CFF y colecciones TTC indexadas. Se añade una prueba de regresión del subset CFF con una fuente CJK del entorno de CI.
