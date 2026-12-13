@@ -264,8 +264,8 @@ test("DOCX genera marcadores PDF jerárquicos desde estilos de título y outline
   assert.match(pdf, /\/Title \(Chapter Two\)/);
   assert.match(pdf, /\/Title \(Table Subheading\)/);
   assert.match(pdf, /\/First \d+ 0 R \/Last \d+ 0 R \/Count 1/);
-  const pageObjects = [...pdf.matchAll(/(\\d+) 0 obj\\n<< \/Type \/Page /g)].map((match) => match[1]);
-  const chapterTwoPage = pdf.match(/\\(__docx_heading_1\\) \\[(\\d+) 0 R \/XYZ/)?.[1];
+  const pageObjects = [...pdf.matchAll(/(\d+) 0 obj\n<< \/Type \/Page /g)].map((match) => match[1]);
+  const chapterTwoPage = pdf.match(/\(__docx_heading_1\) \[(\d+) 0 R \/XYZ/)?.[1];
   assert.equal(pageObjects.length, 2);
   assert.equal(chapterTwoPage, pageObjects[1]);
 });
