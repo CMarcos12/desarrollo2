@@ -1047,7 +1047,7 @@ function measureBlock(doc: PdfDocument, b: Block, availW: number): { w: number; 
     case "tbl": {
       const T = buildTable(doc, b.tbl, availW);
       const h = T.rows.reduce((a, r) => a + r.h, 0);
-      return { w: T.width, h, draw: (x, y) => { let yy = y; for (const r of T.rows) { r.draw(x, yy); yy += r.h; } } };
+      return { w: T.width, h, draw: (x, y) => { let yy = y; for (const r of T.rows) { r.draw(x + T.off, yy); yy += r.h; } } };
     }
     case "group": return { w: b.w, h: b.h, draw: (x, y) => drawGroup(doc, b, x, y) };
     default: return null;
