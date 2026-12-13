@@ -89,6 +89,16 @@ test("DOCX valida continuidad y extensión de las celdas combinadas verticalment
   assert.ok(mismatched.warnings.some((w) => w.includes("w:vMerge de continuación")));
 });
 
+
+test("DOCX interpreta márgenes individuales de celda y rechaza valores negativos", () => {
+  const document = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:tbl><w:tblGrid><w:gridCol w:w="2400"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcMar><w:top w:w="300"/><w:end w:w="400"/><w:bottom w:w="500"/><w:start w:w="600"/></w:tcMar></w:tcPr>${para("márgenes")}</w:tc></w:tr><w:tr><w:tc><w:tcPr><w:tcMar><w:left w:w="-20"/></w:tcMar></w:tcPr>${para("margen inválido")}</w:tc></w:tr></w:tbl><w:sectPr/></w:body></w:document>`;
+  const model = readDocx(makeZip({ "word/document.xml": document }));
+  const [valid, invalid] = model.blocks[0].tbl.rows.map((row) => row.cells[0]);
+  assert.deepEqual(valid.margins, { top: 15, right: 20, bottom: 25, left: 30 });
+  assert.deepEqual(invalid.margins, { top: undefined, right: undefined, bottom: undefined, left: undefined });
+  assert.ok(model.warnings.some((warning) => warning.includes("w:tcMar contiene un margen no válido")));
+});
+
 test("DOCX carga encabezados y pies por sección y hereda referencias omitidas", () => {
   const sect = (headerId, footerId) => `<w:sectPr>${headerId ? `<w:headerReference w:type="default" r:id="${headerId}"/>` : ""}${footerId ? `<w:footerReference w:type="default" r:id="${footerId}"/>` : ""}</w:sectPr>`;
   const document = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>${para("uno").replace("</w:p>", `<w:pPr>${sect("h1", "f1")}</w:pPr></w:p>`)}${para("dos").replace("</w:p>", `<w:pPr>${sect("h2", "f2")}</w:pPr></w:p>`)}${para("tres")}${sect(undefined, undefined)}</w:body></w:document>`;
