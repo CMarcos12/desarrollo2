@@ -1182,8 +1182,10 @@ export class PdfDocument {
         && (cell.fill === undefined || validColor(cell.fill))
         && (cell.color === undefined || validColor(cell.color));
     };
-    if (o.headers?.some((v) => !validCell(v))) {
-      throw new TypeError("headers debe contener cadenas, números finitos u objetos TableCell válidos con text.");
+    if (o.headers?.some((v) => typeof v !== "string" && !(
+      !!v && typeof v === "object" && !Array.isArray(v) && validCell(v)
+    ))) {
+      throw new TypeError("headers debe contener cadenas u objetos TableCell válidos con text.");
     }
     for (let r = 0; r < o.rows.length; r++) {
       const row = o.rows[r];
