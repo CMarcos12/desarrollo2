@@ -265,7 +265,7 @@ jobs:
           section.bottom_margin = Inches(0.55)
           section.left_margin = Inches(0.55)
           section.right_margin = Inches(0.55)
-          table = doc.add_table(rows=2, cols=2)
+          table = doc.add_table(rows=3, cols=2)
           table.autofit = False
           table.columns[0].width = Inches(2.1)
           table.columns[1].width = Inches(4.6)
@@ -276,7 +276,9 @@ jobs:
           tr_pr.append(repeat)
           header.cells[0].text = "REPEATED-TABLE-HEADER"
           header.cells[1].text = "DESCRIPTION-HEADER"
-          row = table.rows[1]
+          table.rows[1].cells[0].text = "PRECEDING-DATA-ROW"
+          table.rows[1].cells[1].text = "SHORT-ROW-CONTENT"
+          row = table.rows[2]
           row.cells[0].text = "LONG-ROW-START " + ("short-cell " * 650) + " LONG-ROW-END"
           row.cells[1].text = "SECOND-COLUMN-START " + ("long-cell-content " * 1500) + " SECOND-COLUMN-END"
           doc.save("/tmp/pdf-smoke/long-docx-table-row.docx")
