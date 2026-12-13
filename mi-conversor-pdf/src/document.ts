@@ -1180,7 +1180,7 @@ export class PdfDocument {
           || (cell.fill !== undefined && !validColor(cell.fill))
           || (cell.color !== undefined && !validColor(cell.color));
       })) {
-        throw new TypeError(`La fila ${r + 1} debe contener cadenas, números finitos u objetos TableCell válidos con text.`);
+        throw new TypeError(`La fila ${r + 1} debe ser un arreglo de cadenas o números finitos, u objetos TableCell válidos con text.`);
       }
     }
     const size = o.fontSize ?? 10, pad = o.padding ?? 4;
