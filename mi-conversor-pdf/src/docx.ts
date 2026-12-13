@@ -394,7 +394,8 @@ class Reader {
         if (count <= 1) return undefined;
         const defaultGap = (num(attr(node, "w:space")) ?? 720) / 20;
         const children = node ? elems(node).filter((child) => child.name === "w:col") : [];
-        if (attr(node, "w:equalWidth") === "0" && children.length === count) {
+        const unequal = ["0", "false", "off", "no"].includes((attr(node, "w:equalWidth") ?? "").toLowerCase());
+        if (unequal && children.length === count) {
           const widths = children.map((child) => tw(attr(child, "w:w")) ?? Number.NaN);
           const gaps = children.slice(0, -1).map((child) => tw(attr(child, "w:space")) ?? defaultGap);
           const usable = (tw(attr(sz, "w:w")) ?? 595.3) - (tw(attr(mg, "w:left")) ?? 72) - (tw(attr(mg, "w:right")) ?? 72);
@@ -403,7 +404,7 @@ class Reader {
             return { n: count, gap: defaultGap, widths, gaps };
           }
           this.warn("Los anchos explícitos de w:cols son inválidos o exceden el ancho imprimible; se usarán columnas uniformes.");
-        } else if (attr(node, "w:equalWidth") === "0") {
+        } else if (unequal) {
           this.warn("w:cols declara anchos desiguales, pero no contiene una definición w:col completa; se usarán columnas uniformes.");
         }
         return { n: count, gap: defaultGap };
