@@ -61,3 +61,17 @@ La integración generó y verificó documentos de texto, CSV, JSON y los siete D
 La comparación con referencias PDF de LibreOffice mantuvo las mismas cantidades de páginas en los siete DOCX. F1 de palabras por documento: 100 % en anclados, columnas y realista; 96,2 % en cuadros_tablas; 96,0 % en imagenes_omitidas; 95,8 % en prueba; 95,6 % en tabulaciones. F1 de líneas y de palabras por página varían por los saltos de línea y página; las métricas completas están en los artefactos de la ejecución.
 
 Estos resultados validan únicamente las entradas, perfiles y entornos ejecutados. No constituyen garantía universal para cualquier DOCX ni equivalencia visual con Microsoft Word. PDF/X sigue necesitando preflight externo.
+
+## Hipervínculos PDF y DOCX (13-12-2026)
+
+GitHub Actions [run 49079042301](https://github.com/CMarcos12/desarrollo2/actions/runs/49079042301), sobre el commit `cb09751146f371036b030a3f2d3488c85c31f848`, finalizó correctamente y publicó las distribuciones ESM/CommonJS actualizadas en el commit `84651a78653c1e01e96c61b106edf7c3033d46b3`.
+
+- **84 pruebas Node.js aprobadas, 0 fallidas**; **7 pruebas Python aprobadas**.
+- Compilación TypeScript, declaraciones, empaquetado npm, pruebas ZIP/ICC, pruebas de entradas TXT/CSV/JSON/DOCX y smoke tests ESM/CommonJS aprobados.
+- La prueba DOCX verifica que un hipervínculo externo permitido se transforma en una anotación PDF `/Link` con acción `/URI`; se comprueba también el rechazo de esquemas activos (`javascript:`, `data:`) y destinos con credenciales.
+- El motor crea rectángulos de enlace desde las posiciones de los tokens tipográficos, por lo que los enlaces pueden abarcar varias palabras y líneas. `RichSpan.href` expone la misma capacidad en la API.
+- Se recompilaron y publicaron `dist/`, `dist-cjs/` y declaraciones TypeScript.
+- veraPDF devolvió `isCompliant="true"` en los once archivos PDF/A de la batería existente. La batería de esta ejecución no incluye todavía un PDF/A específico con anotaciones URI; esa combinación requiere una validación dedicada.
+- Los siete DOCX conservaron las cantidades de páginas de las referencias LibreOffice. F1 de palabras por documento: 100 % en anclados, columnas y realista; 96,2 % en cuadros_tablas; 96,0 % en imagenes_omitidas; 95,8 % en prueba; 95,6 % en tabulaciones.
+
+PDF/X omite las anotaciones URI y registra una advertencia de preflight. Los enlaces internos a marcadores de Word y los campos HYPERLINK complejos siguen fuera del alcance; se conserva el texto y se advierte cuando no hay un destino externo seguro. La validación sigue limitada a las entradas, perfiles y entornos realmente ejecutados.
