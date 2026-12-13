@@ -60,8 +60,10 @@ export class ZipReader {
         if (centralOffset + centralSize > eocd || centralOffset + centralSize < centralOffset)
             throw new Error("ZIP dañado: directorio central fuera de los límites");
         this.centralOffset = centralOffset;
+        const centralEnd = centralOffset + centralSize;
         let p = centralOffset;
         let totalSize = 0;
+        const localOffsets = new Set();
         for (let i = 0; i < count; i++) {
             if (p + 46 > centralOffset + centralSize || buf.readUInt32LE(p) !== CENTRAL_SIG)
                 throw new Error("ZIP dañado: entrada del directorio central inválida");
@@ -82,10 +84,19 @@ export class ZipReader {
                 throw new Error("ZIP multidisco no soportado");
             if (offset === 0xffffffff || csize === 0xffffffff || usize === 0xffffffff)
                 throw new Error("ZIP64 no está soportado");
-            if (flags & 0x0001)
-                throw new Error("ZIP cifrado no soportado");
+            if (offset >= centralOffset)
+                throw new Error("ZIP dañado: la cabecera local apunta dentro del directorio central");
+            if (localOffsets.has(offset))
+                throw new Error("ZIP ambiguo: referencia duplicada a la misma cabecera local");
+            localOffsets.add(offset);
             if (method !== 0 && method !== 8)
                 throw new Error(`Método de compresión ZIP no soportado: ${method}`);
+            // Solo se admiten UTF-8, descriptor de datos y las opciones estándar de DEFLATE.
+            // Los bits de cifrado fuerte, datos parcheados y opciones reservadas alteran
+            // la interpretación de los datos y no deben ignorarse silenciosamente.
+            const supportedFlags = method === 8 ? 0x080e : 0x0808;
+            if (flags & ~supportedFlags)
+                throw new Error("ZIP usa indicadores generales no soportados (cifrado, formato extendido o bits reservados)");
             if (usize > MAX_ENTRY_SIZE)
                 throw new Error(`Entrada ZIP demasiado grande (máximo ${MAX_ENTRY_SIZE} bytes)`);
             totalSize += usize;
@@ -97,6 +108,8 @@ export class ZipReader {
             this.entries.set(name, { method, flags, csize, usize, crc, offset });
             p = end;
         }
+        if (p !== centralEnd)
+            throw new Error("ZIP dañado: el tamaño del directorio central no coincide con sus entradas");
     }
     has(name) { return this.entries.has(name); }
     names() { return [...this.entries.keys()]; }
@@ -127,6 +140,20 @@ export class ZipReader {
         }
         if (start > b.length || end > this.centralOffset || end < start)
             throw new Error(`ZIP dañado: datos truncados para '${name}'`);
+        if (e.flags & 0x0008) {
+            // El descriptor posterior a los datos puede llevar la firma opcional 0x08074b50.
+            let descriptor = end;
+            if (descriptor + 12 > this.centralOffset)
+                throw new Error(`ZIP dañado: descriptor de datos truncado para '${name}'`);
+            if (b.readUInt32LE(descriptor) === 0x08074b50)
+                descriptor += 4;
+            if (descriptor + 12 > this.centralOffset)
+                throw new Error(`ZIP dañado: descriptor de datos truncado para '${name}'`);
+            if (b.readUInt32LE(descriptor) !== e.crc ||
+                b.readUInt32LE(descriptor + 4) !== e.csize ||
+                b.readUInt32LE(descriptor + 8) !== e.usize)
+                throw new Error(`ZIP dañado: descriptor de datos no coincide para '${name}'`);
+        }
         const localName = b.toString("utf8", p + 30, p + 30 + nlen);
         if (localName !== name)
             throw new Error(`ZIP dañado: nombre local no coincide para '${name}'`);
