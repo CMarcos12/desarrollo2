@@ -956,3 +956,42 @@ test("DOCX interpreta wrapText de OOXML para cada modo de wrapSquare", () => {
     assert.equal(floating.spec.wrapSide, expected, `wrapText="${value}"`);
   }
 });
+
+test("DOCX parsea wrapPolygon y lo conserva en objetos wrapTight/wrapThrough", () => {
+  for (const mode of ["wrapTight", "wrapThrough"]) {
+    const xml = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+      xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+      xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
+      xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
+      xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
+      <w:body><w:p><w:r><w:drawing><wp:anchor>
+        <wp:positionH relativeFrom="page"><wp:posOffset>1270000</wp:posOffset></wp:positionH>
+        <wp:positionV relativeFrom="page"><wp:posOffset>1270000</wp:posOffset></wp:positionV>
+        <wp:extent cx="1270000" cy="1270000"/>
+        <wp:${mode}><wp:wrapPolygon edited="0"><wp:start x="0" y="0"/>
+          <wp:lineTo x="21600" y="0"/><wp:lineTo x="10800" y="21600"/><wp:lineTo x="0" y="0"/>
+        </wp:wrapPolygon></wp:${mode}>
+        <wp:docPr id="7" name="Polygon wrap"/>
+        <a:graphic><a:graphicData><pic:pic><pic:blipFill><a:blip r:embed="rImg"/></pic:blipFill>
+          <pic:spPr><a:xfrm><a:ext cx="1270000" cy="1270000"/></a:xfrm></pic:spPr>
+        </pic:pic></a:graphicData></a:graphic>
+      </wp:anchor></w:drawing></w:r></w:p><w:sectPr/></w:body></w:document>`;
+    const rels = '<Relationships><Relationship Id="rImg" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image.png"/></Relationships>';
+    const model = readDocx(makeZip({ "word/document.xml": xml, "word/_rels/document.xml.rels": rels, "media/image.png": png }));
+    const floating = model.blocks.find((block) => block.t === "float");
+    assert.ok(floating);
+    assert.equal(floating.spec.wrap, "square");
+    assert.deepEqual(floating.spec.polygon, [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0.5, y: 1 }, { x: 0, y: 0 }]);
+    assert.equal(model.warnings.some((message) => message.includes("no está implementado") && message.includes(mode)), false);
+  }
+});
+
+test("DOCX usa el contorno poligonal al calcular el espacio libre de texto", () => {
+  const doc = new PdfDocument({ colorManagement: false, pageSize: [300, 400], margin: 20 });
+  doc.addExclusion({ x: 100, y: 100, w: 100, h: 100 }, "square", { t: 0, b: 0, l: 0, r: 0 }, "both",
+    [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0.5, y: 1 }, { x: 0, y: 0 }]);
+  const upper = doc["polygonBandIntervals"](doc.page.floats[0], 100, 110);
+  const lower = doc["polygonBandIntervals"](doc.page.floats[0], 185, 195);
+  assert.ok(upper[0][1] - upper[0][0] > lower[0][1] - lower[0][0],
+    "el ancho excluido debe estrecharse hacia el vértice del triángulo");
+});
