@@ -1109,18 +1109,34 @@ class Reader {
             tbl.rows.push({ header, minH, exactH, cells });
             rowIdx++;
         }
-        // las celdas combinadas verticalmente heredan el fondo de la celda de origen
-        const starts = (cells) => { let c = 0; return cells.map((x) => { const k = c; c += x.span; return k; }); };
-        tbl.rows.forEach((row, ri) => {
-            if (ri === 0)
-                return;
-            const sc = starts(row.cells), up = tbl.rows[ri - 1], su = starts(up.cells);
-            row.cells.forEach((cell, ci) => { if (cell.vmerge === "cont" && !cell.fill) {
-                const u = up.cells[su.indexOf(sc[ci])];
-                if (u)
-                    cell.fill = u.fill;
-            } });
-        });
+        // Una combinación vertical solo continúa en filas adyacentes y debe conservar
+        // exactamente el mismo intervalo de cuadrícula (columna inicial + gridSpan).
+        // Se reconstruye el conjunto activo en cada fila: una celda normal o ausente
+        // termina la combinación y nunca se permite que reaparezca varias filas después.
+        let activeMerges = new Map();
+        for (const row of tbl.rows) {
+            const nextMerges = new Map();
+            let start = 0;
+            for (const cell of row.cells) {
+                const key = `${start}:${cell.span}`;
+                if (cell.vmerge === "restart") {
+                    nextMerges.set(key, cell.fill);
+                }
+                else if (cell.vmerge === "cont") {
+                    if (activeMerges.has(key)) {
+                        if (!cell.fill)
+                            cell.fill = activeMerges.get(key);
+                        nextMerges.set(key, cell.fill ?? activeMerges.get(key));
+                    }
+                    else {
+                        this.warn("w:vMerge de continuación no tiene una celda de origen adyacente con el mismo intervalo de cuadrícula; se ignora");
+                        cell.vmerge = null;
+                    }
+                }
+                start += cell.span;
+            }
+            activeMerges = nextMerges;
+        }
         this.cellP = savedP;
         this.cellR = savedR;
         if (!tbl.cols.length) {
