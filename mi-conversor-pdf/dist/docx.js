@@ -1458,7 +1458,13 @@ function prepBlocks(doc, blocks, width) {
     for (const b of blocks) {
         if (b.t === "p") {
             const p = doc.prepareParagraph(b.spans, { ...b.st, spaceBefore: 0 }, width);
-            items.push({ h: p.height + (b.st.spaceAfter ?? 0), draw: p.draw });
+            p.lines.forEach((line, index) => {
+                const last = index === p.lines.length - 1;
+                items.push({
+                    h: line.height + (last ? b.st.spaceAfter ?? 0 : 0),
+                    draw: (x, y) => p.drawLines(index, index + 1, x, y),
+                });
+            });
         }
         else if (b.t === "img") {
             const w = Math.min(b.w || width, width), h = b.w ? (b.h * w) / b.w : 40;
@@ -1613,36 +1619,68 @@ function buildTable(doc, t, avail) {
         // exact fija la geometría de la fila aunque el contenido no quepa; atLeast es una altura mínima.
         const h = row.exactH ?? Math.max(contentHeight, row.minH ?? 0);
         const edge = (own, tbl) => (own !== undefined ? own : tbl);
-        return {
-            header: row.header,
-            h,
-            draw: (x, y) => {
-                for (const i of infos) {
-                    const cx = x + i.rel;
-                    if (i.c.fill)
-                        doc.rect(cx, y, i.w, h, { fill: i.c.fill });
-                    const b = resolveTableBorders(t.borders, !!t.bidiVisual);
-                    const cb = resolveTableBorders(i.c.borders ?? {}, !!t.bidiVisual);
-                    const top = i.c.vmerge === "cont" ? null : edge(cb.top, ri === 0 ? b.top : b.insideH);
-                    const bottom = nextCont(ri, i.c0) ? null : edge(cb.bottom, ri === nrows - 1 ? b.bottom : b.insideH);
-                    const left = edge(cb.left, i.c0 === 0 ? b.left : b.insideV), right = edge(cb.right, i.c1 === ncols - 1 ? b.right : b.insideV);
-                    const ln = (e, x1, y1, x2, y2) => { if (e)
-                        doc.line(x1, y1, x2, y2, { stroke: e.color, lineWidth: e.w }); };
-                    ln(top, cx, y, cx + i.w, y);
-                    ln(bottom, cx, y + h, cx + i.w, y + h);
-                    ln(left, cx, y, cx, y + h);
-                    ln(right, cx + i.w, y, cx + i.w, y + h);
-                    ln(cb.tl2br, cx, y, cx + i.w, y + h);
-                    ln(cb.tr2bl, cx + i.w, y, cx, y + h);
-                    const inner = h - i.mt - i.mb, free = inner - i.p.h;
-                    let yy = y + i.mt + (i.c.valign === "center" ? free / 2 : i.c.valign === "bottom" ? free : 0);
-                    for (const it of i.p.items) {
-                        it.draw(cx + i.ml, yy);
-                        yy += it.h;
-                    }
+        const drawCells = (x, y, rowHeight, parts, first, last) => {
+            for (let ci = 0; ci < infos.length; ci++) {
+                const i = infos[ci], cx = x + i.rel;
+                if (i.c.fill)
+                    doc.rect(cx, y, i.w, rowHeight, { fill: i.c.fill });
+                const b = resolveTableBorders(t.borders, !!t.bidiVisual);
+                const cb = resolveTableBorders(i.c.borders ?? {}, !!t.bidiVisual);
+                const top = i.c.vmerge === "cont" ? null : edge(first ? cb.top : undefined, first ? (ri === 0 ? b.top : b.insideH) : b.insideH);
+                const bottom = nextCont(ri, i.c0) ? null : edge(last ? cb.bottom : undefined, last && ri === nrows - 1 ? b.bottom : b.insideH);
+                const left = edge(cb.left, i.c0 === 0 ? b.left : b.insideV), right = edge(cb.right, i.c1 === ncols - 1 ? b.right : b.insideV);
+                const ln = (e, x1, y1, x2, y2) => { if (e)
+                    doc.line(x1, y1, x2, y2, { stroke: e.color, lineWidth: e.w }); };
+                ln(top, cx, y, cx + i.w, y);
+                ln(bottom, cx, y + rowHeight, cx + i.w, y + rowHeight);
+                ln(left, cx, y, cx, y + rowHeight);
+                ln(right, cx + i.w, y, cx + i.w, y + rowHeight);
+                if (first && last) {
+                    ln(cb.tl2br, cx, y, cx + i.w, y + rowHeight);
+                    ln(cb.tr2bl, cx + i.w, y, cx, y + rowHeight);
                 }
-            },
+                let yy = y + i.mt;
+                for (const item of parts[ci]) {
+                    item.draw(cx + i.ml, yy);
+                    yy += item.h;
+                }
+            }
         };
+        const draw = (x, y) => drawCells(x, y, h, infos.map((i) => i.p.items), true, true);
+        const split = (maxHeight) => {
+            if (!Number.isFinite(maxHeight) || maxHeight <= 0)
+                throw new RangeError("La altura disponible para fragmentar una fila DOCX no es válida.");
+            const remaining = infos.map((i) => i.p.items.slice());
+            const fragments = [];
+            while (remaining.some((items) => items.length > 0)) {
+                const parts = [];
+                let fragmentHeight = 10;
+                for (let ci = 0; ci < infos.length; ci++) {
+                    const info = infos[ci], capacity = maxHeight - info.mt - info.mb;
+                    const selected = [];
+                    let used = 0;
+                    while (remaining[ci].length && used + remaining[ci][0].h <= capacity + 0.01) {
+                        const item = remaining[ci].shift();
+                        selected.push(item);
+                        used += item.h;
+                    }
+                    if (!selected.length && remaining[ci].length) {
+                        throw new Error("Una imagen, tabla anidada u otro bloque indivisible de una celda DOCX supera la altura imprimible; no se puede fragmentar automáticamente.");
+                    }
+                    parts.push(selected);
+                    fragmentHeight = Math.max(fragmentHeight, used + info.mt + info.mb);
+                }
+                if (parts.every((part) => part.length === 0))
+                    throw new Error("No fue posible avanzar al fragmentar una fila de tabla DOCX.");
+                fragments.push({ parts, h: fragmentHeight });
+            }
+            return fragments.map((fragment, index) => ({
+                header: row.header,
+                h: fragment.h,
+                draw: (x, y) => drawCells(x, y, fragment.h, fragment.parts, index === 0, index === fragments.length - 1),
+            }));
+        };
+        return { header: row.header, h, draw, split };
     });
     return { off, width, rows };
 }
@@ -1653,11 +1691,44 @@ function renderTable(doc, t) {
     const headers = T.rows.filter((r) => r.header);
     const drawAt = (r) => { r.draw(doc.margins.left + T.off, doc.y); doc.y += r.h; };
     for (const r of T.rows) {
-        if (doc.y + r.h > doc.bottomLimit && doc.y > m.top + 0.5) {
+        const pageCapacity = doc.bottomLimit - doc.margins.top;
+        if (r.h > pageCapacity + 0.01 && r.split) {
+            // Una fila que supera la página completa debe comenzar en una página limpia.
+            // Así cada fragmento dispone de una altura predecible y las cabeceras repetidas
+            // no pueden empujar el texto fuera del área imprimible.
+            if (doc.y > doc.margins.top + 0.5)
+                doc.columnBreak();
+            const repeatHeight = r.header ? 0 : headers.reduce((sum, header) => sum + header.h, 0);
+            const fragmentCapacity = pageCapacity - repeatHeight;
+            const fragments = r.split(fragmentCapacity);
+            if (!fragments.length) {
+                if (r.h > pageCapacity + 0.01)
+                    throw new Error("La fila DOCX no contiene fragmentos de texto paginables y supera la altura imprimible.");
+                drawAt(r);
+                continue;
+            }
+            for (const fragment of fragments) {
+                if (doc.y + fragment.h > doc.bottomLimit + 0.01) {
+                    doc.columnBreak();
+                    if (!r.header)
+                        for (const header of headers)
+                            drawAt(header);
+                }
+                if (doc.y + fragment.h > doc.bottomLimit + 0.01) {
+                    throw new Error("La cabecera repetida de una tabla DOCX no deja espacio suficiente para continuar una fila fragmentada.");
+                }
+                drawAt(fragment);
+            }
+            continue;
+        }
+        if (doc.y + r.h > doc.bottomLimit && doc.y > doc.margins.top + 0.5) {
             doc.columnBreak();
             if (!r.header)
                 for (const hr of headers)
                     drawAt(hr);
+        }
+        if (doc.y + r.h > doc.bottomLimit + 0.01) {
+            throw new Error("Una fila DOCX supera la altura imprimible y contiene bloques que no se pueden dividir automáticamente.");
         }
         drawAt(r);
     }
