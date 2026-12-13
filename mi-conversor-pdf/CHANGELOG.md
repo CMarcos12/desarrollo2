@@ -64,3 +64,5 @@ This audit does not claim universal or official PDF/A or PDF/X conformance. The 
 - CI: la integración completa del 13-12-2026 terminó correctamente en GitHub Actions run `49078038389`: 82 pruebas Node.js y 7 pruebas Python aprobadas, siete DOCX convertidos y comparados con LibreOffice, y once archivos PDF/A con resultado `isCompliant=true` en veraPDF. La auditoría detallada está en `CI_AUDIT.md`.
 
 - DOCX/tablas: `w:trHeight` distingue `exact` (altura fija) de `atLeast` (altura mínima); reglas desconocidas se interpretan como `atLeast` con advertencia y valores no válidos se ignoran.
+
+- DOCX/tablas: al quedarse sin espacio vertical, la tabla continúa en la siguiente columna disponible antes de pasar a otra página; se añadió una regresión con filas de altura fija en una sección de dos columnas.
