@@ -390,3 +390,24 @@ test("DOCX aplica estilos lastRow y las cuatro condiciones de esquina", () => {
   assert.deepEqual(top.map((cell) => cell.fill), ["#000000", undefined, "#00FFFF"]);
   assert.deepEqual(bottom.map((cell) => cell.fill), ["#FF00FF", "#FFFF00", "#FFFFFF"]);
 });
+
+
+test("DOCX no activa formatos condicionales implícitos cuando tblLook contiene una máscara inválida", () => {
+  const styles = `<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+    <w:style w:type="table" w:styleId="InvalidLook">
+      <w:tblStylePr w:type="firstRow"><w:tcPr><w:shd w:fill="FF0000"/></w:tcPr></w:tblStylePr>
+      <w:tblStylePr w:type="firstColumn"><w:tcPr><w:shd w:fill="00FF00"/></w:tcPr></w:tblStylePr>
+      <w:tblStylePr w:type="band1Vert"><w:tcPr><w:shd w:fill="0000FF"/></w:tcPr></w:tblStylePr>
+    </w:style>
+  </w:styles>`;
+  const xml = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+    <w:tbl><w:tblPr><w:tblStyle w:val="InvalidLook"/><w:tblLook w:val="0G80"/></w:tblPr>
+      <w:tblGrid><w:gridCol w:w="1200"/><w:gridCol w:w="1200"/></w:tblGrid>
+      <w:tr><w:tc><w:p><w:r><w:t>Primera</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Segunda</w:t></w:r></w:p></w:tc></w:tr>
+    </w:tbl><w:sectPr/></w:body></w:document>`;
+  const model = readDocx(makeZip({ "word/document.xml": xml, "word/styles.xml": styles }));
+  const table = model.blocks.find((block) => block.t === "tbl");
+  assert.ok(table);
+  assert.deepEqual(table.tbl.rows[0].cells.map((cell) => cell.fill), [undefined, undefined]);
+  assert.ok(model.warnings.some((message) => message.includes("máscara hexadecimal no válida")));
+});
