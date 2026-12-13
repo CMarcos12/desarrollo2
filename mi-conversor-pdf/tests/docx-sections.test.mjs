@@ -171,6 +171,16 @@ test("DOCX interpreta secciones multicolumna y saltos de columna", () => {
   assert.ok(rendered.toBuffer().length > 0);
 });
 
+test("DOCX continúa una tabla en la columna siguiente antes de crear otra página", () => {
+  const row = (value) => `<w:tr><w:trPr><w:trHeight w:val="5000" w:hRule="exact"/></w:trPr><w:tc>${para(value)}</w:tc></w:tr>`;
+  const document = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:tbl><w:tblGrid><w:gridCol w:w="2400"/></w:tblGrid>${row("fila uno")}${row("fila dos")}${row("fila tres")}</w:tbl><w:sectPr><w:cols w:num="2" w:space="360"/></w:sectPr></w:body></w:document>`;
+  const data = makeZip({ "word/document.xml": document });
+  const font = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+  const rendered = convertDocx(data, { fonts: { regular: font } }).doc;
+  assert.equal(rendered.pageCount, 1, "las tres filas deben distribuirse entre las dos columnas de la misma página");
+  assert.ok(rendered.toBuffer().length > 0);
+});
+
 test("DOCX dibuja encabezados y pies first/even al exportar el PDF", () => {
   const document = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>${para("cuerpo")}<w:p><w:r><w:br w:type="page"/></w:r></w:p>${para("segunda página")}<w:sectPr><w:titlePg/><w:headerReference w:type="default" r:id="hd"/><w:headerReference w:type="first" r:id="hf"/><w:headerReference w:type="even" r:id="he"/><w:footerReference w:type="default" r:id="fd"/><w:footerReference w:type="first" r:id="ff"/><w:footerReference w:type="even" r:id="fe"/></w:sectPr></w:body></w:document>`;
   const rels = `<Relationships><Relationship Id="hd" Target="header-default.xml"/><Relationship Id="hf" Target="header-first.xml"/><Relationship Id="he" Target="header-even.xml"/><Relationship Id="fd" Target="footer-default.xml"/><Relationship Id="ff" Target="footer-first.xml"/><Relationship Id="fe" Target="footer-even.xml"/></Relationships>`;
