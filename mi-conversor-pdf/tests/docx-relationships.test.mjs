@@ -196,7 +196,7 @@ test("DOCX rechaza campos HYPERLINK complejos con esquemas activos", () => {
 
 
 test("DOCX convierte marcadores y enlaces internos aunque el destino aparezca después", () => {
-  const xml = '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:hyperlink w:anchor="TargetSection"><w:r><w:t>Ir a destino</w:t></w:r></w:hyperlink></w:p><w:p><w:bookmarkStart w:id="0" w:name="TargetSection"/><w:r><w:t>Sección de destino</w:t></w:r><w:bookmarkEnd w:id="0"/></w:p><w:sectPr/></w:body></w:document>';
+  const xml = '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:hyperlink w:anchor="TargetSection"><w:r><w:t>Ir a destino</w:t></w:r></w:hyperlink></w:p><w:p><w:pPr><w:pageBreakBefore/></w:pPr><w:bookmarkStart w:id="0" w:name="TargetSection"/><w:r><w:t>Sección de destino</w:t></w:r><w:bookmarkEnd w:id="0"/></w:p><w:sectPr/></w:body></w:document>';
   const data = makeZip({ "word/document.xml": xml });
   const model = readDocx(data);
   const source = model.blocks.find((block) => block.t === "p" && block.spans.some((span) => span.text === "Ir a destino"));
@@ -211,6 +211,10 @@ test("DOCX convierte marcadores y enlaces internos aunque el destino aparezca de
   assert.match(pdf, /TargetSection/);
   assert.match(pdf, /\/Subtype \/Link/);
   assert.match(pdf, /\/Dest \(TargetSection\)/);
+  const pageObjects = [...pdf.matchAll(/(\d+) 0 obj\n<< \/Type \/Page /g)].map((match) => match[1]);
+  const destinationPage = pdf.match(/TargetSection \[(\d+) 0 R \/XYZ/)?.[1];
+  assert.equal(pageObjects.length, 2);
+  assert.equal(destinationPage, pageObjects[1]);
 });
 
 test("DOCX ignora nombres de marcador no válidos para destinos PDF", () => {
