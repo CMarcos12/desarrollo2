@@ -73,7 +73,8 @@ GitHub Actions [run 49082207253](https://github.com/CMarcos12/desarrollo2/action
 - La API `PdfDocument.addOutlineItem(title, level, destination)` permite construir marcadores desde TypeScript/JavaScript; valida nivel, título y nombre de destino, y avisa si el destino no existe.
 - `appendDocx` renombra destinos y referencias internas de cada DOCX añadido para evitar colisiones de marcadores entre archivos concatenados.
 - La muestra PDF/A-2b que contiene enlaces URI, enlaces internos y marcadores jerárquicos pasó veraPDF. **Los 12 archivos PDF/A** de la batería devolvieron `isCompliant="true"`.
-- Los siete DOCX de referencia se convirtieron y compararon con LibreOffice; las comprobaciones de páginas y fidelidad textual finalizaron correctamente.
+- Los siete DOCX de referencia se convirtieron y compararon con LibreOffice; las cantidades de páginas coincidieron en los siete. F1 de palabras del documento: anclados 100 %, columnas 100 %, cuadros_tablas 96,2 %, imagenes_omitidas 96,0 %, prueba 95,8 %, realista 100 % y tabulaciones 95,6 %.
+- veraPDF informó `isCompliant="true"` en los **12 PDF/A** comprobados, incluidos los PDF/A-2b con enlaces URI, destinos internos y marcadores jerárquicos.
 
 Los resultados se limitan a los fixtures, perfiles y entornos ejecutados. No constituyen garantía de equivalencia visual total con Microsoft Word ni certificación universal de PDF/A/PDF/X.
 
