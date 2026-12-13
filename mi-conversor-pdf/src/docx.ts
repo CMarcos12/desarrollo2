@@ -193,10 +193,12 @@ class Reader {
       }
       return raw / 20;
     };
-    return {
-      top: read("top"), right: read("right"), bottom: read("bottom"), left: read("left"),
-      start: read("start"), end: read("end"),
-    };
+    const result: { top?: number; right?: number; bottom?: number; left?: number; start?: number; end?: number } = {};
+    for (const side of ["top", "right", "bottom", "left", "start", "end"] as const) {
+      const value = read(side);
+      if (value !== undefined) result[side] = value;
+    }
+    return result;
   }
 
   // ---------- tema y colores
