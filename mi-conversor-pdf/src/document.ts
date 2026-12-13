@@ -1182,14 +1182,16 @@ export class PdfDocument {
       throw new TypeError("valign debe contener valores top, center o bottom y no superar el número de columnas.");
     }
     const border = o.borderColor ?? "#999999";
+    let repeatedHeaderHeight = 0;
     const draw = (cells: (string | number)[], header: boolean, idx: number): void => {
       const st: TextStyle = { font: header ? "bold" : "regular", size, lineHeight: 1.25, color: header ? o.headerColor ?? "#000000" : "#000000", rtl: o.rtl, lang: o.lang };
       const remaining = Array.from({ length: ncols }, (_, i) => this.layout(String(cells[i] ?? ""), st, widths[i] - 2 * pad));
-      // Mantiene juntas las filas que caben en una página completa. Las filas realmente
-      // más altas que el área imprimible conservan el comportamiento de fragmentación.
+      if (header) repeatedHeaderHeight = Math.max(0, ...remaining.map((lines) => lines.reduce((height, line) => height + line.height, 0))) + 2 * pad;
+      // Mantiene juntas las filas que caben en una página completa después de reservar
+      // el espacio de la cabecera repetida. Las filas más altas siguen fragmentándose.
       if (!header && o.keepRows) {
         const rowHeight = Math.max(0, ...remaining.map((lines) => lines.reduce((height, line) => height + line.height, 0))) + 2 * pad;
-        const pageCapacity = this.bottom() - this.top();
+        const pageCapacity = this.bottom() - this.top() - (o.headers ? repeatedHeaderHeight : 0);
         const available = this.bottom() - this.cursor;
         if (rowHeight <= pageCapacity + 0.01 && rowHeight > available + 0.01 && this.cursor > this.top() + 0.5) {
           this.addPage();
