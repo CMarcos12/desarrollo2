@@ -64,14 +64,13 @@ Estos resultados validan únicamente las entradas, perfiles y entornos ejecutado
 
 ## Hipervínculos PDF y DOCX (13-12-2026)
 
-GitHub Actions [run 49079042301](https://github.com/CMarcos12/desarrollo2/actions/runs/49079042301), sobre el commit `cb09751146f371036b030a3f2d3488c85c31f848`, finalizó correctamente y publicó las distribuciones ESM/CommonJS actualizadas en el commit `84651a78653c1e01e96c61b106edf7c3033d46b3`.
+GitHub Actions [run 49079463957](https://github.com/CMarcos12/desarrollo2/actions/runs/49079463957), sobre el commit `a33874c718bf28d1bfce40aed54cf57328b4c88f`, finalizó correctamente. Las distribuciones ESM/CommonJS se regeneraron y publicaron en el commit `64fba116cd04db3048e6ec5cdb563fa2df66ab3a`.
 
-- **84 pruebas Node.js aprobadas, 0 fallidas**; **7 pruebas Python aprobadas**.
-- Compilación TypeScript, declaraciones, empaquetado npm, pruebas ZIP/ICC, pruebas de entradas TXT/CSV/JSON/DOCX y smoke tests ESM/CommonJS aprobados.
-- La prueba DOCX verifica que un hipervínculo externo permitido se transforma en una anotación PDF `/Link` con acción `/URI`; se comprueba también el rechazo de esquemas activos (`javascript:`, `data:`) y destinos con credenciales.
-- El motor crea rectángulos de enlace desde las posiciones de los tokens tipográficos, por lo que los enlaces pueden abarcar varias palabras y líneas. `RichSpan.href` expone la misma capacidad en la API.
-- Se recompilaron y publicaron `dist/`, `dist-cjs/` y declaraciones TypeScript.
-- veraPDF devolvió `isCompliant="true"` en los once archivos PDF/A de la batería existente. La batería de esta ejecución no incluye todavía un PDF/A específico con anotaciones URI; esa combinación requiere una validación dedicada.
+- **86 pruebas Node.js aprobadas, 0 fallidas**; **7 pruebas Python aprobadas**.
+- Compilación TypeScript, declaraciones, empaquetado npm, pruebas ZIP/ICC, entradas TXT/CSV/JSON/DOCX y smoke tests ESM/CommonJS aprobados.
+- Los hipervínculos DOCX se resuelven tanto desde elementos `w:hyperlink` con relaciones externas como desde campos complejos `HYPERLINK`. Las pruebas verifican destinos `http:` seguros, generación de anotaciones PDF `/Link` con acción `/URI`, y rechazo de esquemas activos y destinos con credenciales.
+- `RichSpan.href` permite crear enlaces directamente desde la API. Las zonas clicables se generan a partir de las posiciones tipográficas de cada token. Se añadió la bandera PDF `/F 4` para cumplir los requisitos de impresión de anotaciones PDF/A.
+- veraPDF devolvió `isCompliant="true"` en **doce** archivos PDF/A: los once casos anteriores y una muestra PDF/A-2b con anotación URI. La muestra específica confirma la compatibilidad del enlace externo con el perfil PDF/A-2b.
 - Los siete DOCX conservaron las cantidades de páginas de las referencias LibreOffice. F1 de palabras por documento: 100 % en anclados, columnas y realista; 96,2 % en cuadros_tablas; 96,0 % en imagenes_omitidas; 95,8 % en prueba; 95,6 % en tabulaciones.
 
-PDF/X omite las anotaciones URI y registra una advertencia de preflight. Los enlaces internos a marcadores de Word siguen fuera del alcance; se conserva el texto y se advierte cuando no hay un destino externo seguro. Se añadieron pruebas para campos complejos HYPERLINK seguros e inseguros, además de las relaciones `w:hyperlink`. La validación sigue limitada a las entradas, perfiles y entornos realmente ejecutados.
+PDF/X omite las anotaciones URI y registra una advertencia de preflight. Los enlaces internos a marcadores de Word siguen fuera del alcance; se conserva el texto y se advierte cuando no existe un destino externo seguro. La validación se limita a las entradas, perfiles y entornos ejecutados.
