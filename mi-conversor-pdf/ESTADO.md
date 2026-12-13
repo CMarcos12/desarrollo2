@@ -85,3 +85,5 @@
 - La opción `repeatHeader: false` permite desactivar la repetición de cabecera.
 
 - DOCX/tablas: `w:cantSplit w:val="0"` se detecta y genera advertencia; la división de filas en fragmentos aún no está implementada.
+
+- DOCX/tablas: los márgenes predeterminados `w:tblCellMar` se aplican de forma independiente a los cuatro lados y aceptan `start`/`end`; los márgenes explícitos `w:tcMar` prevalecen por lado. Valores inválidos usan el margen predeterminado correspondiente y generan advertencia.
