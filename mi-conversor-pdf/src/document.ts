@@ -1168,7 +1168,7 @@ export class PdfDocument {
       || (Array.isArray(v) && v.length === 3 && v.every((n) => typeof n === "number" && Number.isFinite(n)))
       || (!!v && typeof v === "object" && ["c", "m", "y", "k"].every((key) => typeof (v as Record<string, unknown>)[key] === "number" && Number.isFinite((v as Record<string, number>)[key])));
     const spanOf = (v: TableCellValue): number => typeof v === "object" ? v.colSpan ?? 1 : 1;
-    const logicalColumns = (row: TableCellValue[]): number => row.reduce((n, v) => n + spanOf(v), 0);
+    const logicalColumns = (row: TableCellValue[]): number => row.reduce<number>((n, v) => n + spanOf(v), 0);
     for (let r = 0; r < o.rows.length; r++) {
       const row = o.rows[r];
       if (!Array.isArray(row) || row.some((v) => {
