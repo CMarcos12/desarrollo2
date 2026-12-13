@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readDocx, convertDocx } from "../dist/docx.js";
+import { readDocx, convertDocx, appendDocx } from "../dist/docx.js";
 import { FontCatalog } from "../dist/fontcatalog.js";
 import { PdfDocument } from "../dist/document.js";
 
@@ -266,6 +266,21 @@ test("DOCX utiliza w:outlineLvl directo aunque el estilo no sea Heading", () => 
   const heading = model.blocks.find((block) => block.t === "p");
   assert.equal(heading.outline.title, "Direct Outline Title");
   assert.equal(heading.outline.level, 1);
+});
+
+test("appendDocx evita colisiones de marcadores y conserva enlaces internos entre importaciones", () => {
+  const styles = '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:style w:type="paragraph" w:styleId="Heading1"/></w:styles>';
+  const xml = '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:hyperlink w:anchor="section"><w:r><w:t>Jump to section</w:t></w:r></w:hyperlink></w:p><w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:bookmarkStart w:id="1" w:name="section"/><w:r><w:t>Section</w:t></w:r><w:bookmarkEnd w:id="1"/></w:p><w:sectPr/></w:body></w:document>';
+  const data = makeZip({ "word/document.xml": xml, "word/styles.xml": styles });
+  const doc = new PdfDocument({ fontCatalog: new FontCatalog() });
+  appendDocx(doc, data);
+  appendDocx(doc, data);
+  const pdf = doc.toBuffer().toString("latin1");
+  assert.match(pdf, /\(__docx_dest_1\)/);
+  assert.match(pdf, /\(__docx_dest_2\)/);
+  assert.match(pdf, /\/Dest \(__docx_dest_1\)/);
+  assert.match(pdf, /\/Dest \(__docx_dest_2\)/);
+  assert.equal((pdf.match(/\/Title \(Section\)/g) ?? []).length, 2);
 });
 
 test("DOCX ignora nombres de marcador no válidos para destinos PDF", () => {
