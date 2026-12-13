@@ -56,6 +56,13 @@
 - `columnas.docx` pasó de 4 a **2 páginas**, igual que LibreOffice. La comparación mejoró a line F1 **89,6 %**, page-word F1 **89,1 %** y document-word F1 **100 %**.
 - Las doce muestras PDF/A de la integración volvieron a pasar veraPDF. Esto valida esos casos concretos, no certifica cualquier entrada. PDF/X sigue pendiente de preflight externo.
 
+## Capacidad de columna en secciones continuas (13-12-2026)
+- `PdfDocument.columnTop` expone el inicio vertical real de la columna activa, separado de `pageMargins.top`. La altura disponible de una retícula continua se calcula desde ese origen hasta el límite inferior de página.
+- DOCX preevalúa cadenas `w:keepNext` y el primer fragmento de una tabla usando la capacidad de la columna actual. Si la cadena o fila cabe en una página completa, pero no en la retícula continua reducida, se inicia una página nueva en vez de probar otra columna con la misma altura insuficiente.
+- Las filas fragmentables siguen dividiéndose con la capacidad real de la columna; una fila que cabe en página completa pero no en la retícula continua se traslada completa a la página nueva.
+- Regresiones nuevas: API `columnTop` al cambiar de retícula y crear página, cadena `keepNext` que debe permanecer junta en una página nueva, y fila de tabla indivisible/alta en sección continua.
+- GitHub Actions run `49120859960` (head `1dd3bf52`) terminó **success en los cinco jobs**: 163/163 pruebas en Node.js 18, 20, 22 y 24, además de la integración extendida Node.js 22. Las doce muestras PDF/A pasaron veraPDF; qpdf, conversión DOCX, verificaciones keepNext y comparación con LibreOffice también aprobaron.
+
 ## Columnas OOXML de ancho desigual (13-12-2026)
 - `PdfDocument.setColumnWidths(widths, gaps)` permite definir geometría explícita en puntos: anchos positivos por columna y separación no negativa entre cada par. Valida el ancho imprimible antes de modificar el estado y conserva la geometría al avanzar a otra página.
 - El lector DOCX interpreta `w:cols w:equalWidth="false"` (también `0`, `off` y `no`) junto con cada `w:col/@w:w` y `w:col/@w:space`. Si la lista está incompleta, los anchos son inválidos o exceden el ancho útil, emite una advertencia y usa columnas uniformes en lugar de romper la conversión.
