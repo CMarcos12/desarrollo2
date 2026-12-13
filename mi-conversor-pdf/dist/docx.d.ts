@@ -1,3 +1,4 @@
+import type { ZipReaderOptions } from "./zip.js";
 import { PdfDocument, DocumentOptions, RichSpan, TextStyle, Align } from "./document.js";
 type Edge = {
     w: number;
@@ -153,7 +154,7 @@ export interface DocxModel {
     footer: Block[];
     warnings: string[];
 }
-export declare function readDocx(data: Buffer): DocxModel;
+export declare function readDocx(data: Buffer, zipOptions?: ZipReaderOptions): DocxModel;
 export declare function renderDocx(doc: PdfDocument, model: DocxModel, opts?: {
     continueDoc?: boolean;
 }): void;
@@ -162,7 +163,7 @@ export interface DocxResult {
     warnings: string[];
 }
 /** Convierte un .docx a un PdfDocument (usa tamaño de página y márgenes del documento). */
-export declare function convertDocx(data: Buffer, options?: DocumentOptions): DocxResult;
+export declare function convertDocx(data: Buffer, options?: DocumentOptions, zipOptions?: ZipReaderOptions): DocxResult;
 /** Añade un .docx a un documento existente (para unir varios archivos). */
-export declare function appendDocx(doc: PdfDocument, data: Buffer): string[];
+export declare function appendDocx(doc: PdfDocument, data: Buffer, zipOptions?: ZipReaderOptions): string[];
 export {};

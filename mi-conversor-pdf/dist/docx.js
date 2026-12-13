@@ -1022,8 +1022,8 @@ function fmtNum(n, fmt) {
     }
 }
 // ------------------------------------------------------------------ lectura
-export function readDocx(data) {
-    const zip = new ZipReader(data);
+export function readDocx(data, zipOptions = {}) {
+    const zip = new ZipReader(data, zipOptions);
     const xml = zip.text("word/document.xml");
     if (!xml)
         throw new Error("El archivo no contiene word/document.xml (¿es un .docx válido?)");
@@ -1391,16 +1391,16 @@ export function renderDocx(doc, model, opts = {}) {
     }
 }
 /** Convierte un .docx a un PdfDocument (usa tamaño de página y márgenes del documento). */
-export function convertDocx(data, options = {}) {
-    const model = readDocx(data);
+export function convertDocx(data, options = {}, zipOptions = {}) {
+    const model = readDocx(data, zipOptions);
     const s0 = model.sections[0];
     const doc = new PdfDocument({ ...options, ...sectOpts(s0), title: options.title ?? model.title, author: options.author ?? model.author, landscape: false });
     renderDocx(doc, model);
     return { doc, warnings: model.warnings };
 }
 /** Añade un .docx a un documento existente (para unir varios archivos). */
-export function appendDocx(doc, data) {
-    const model = readDocx(data);
+export function appendDocx(doc, data, zipOptions = {}) {
+    const model = readDocx(data, zipOptions);
     renderDocx(doc, model, { continueDoc: true });
     return model.warnings;
 }

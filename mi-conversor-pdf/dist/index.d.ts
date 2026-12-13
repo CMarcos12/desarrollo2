@@ -6,3 +6,4 @@ export { IccProfile, ColorTransform } from "./icc-profile.js";
 export type { Intent } from "./icc-profile.js";
 export { convertDocx, appendDocx, readDocx, renderDocx } from "./docx.js";
 export { FontCatalog } from "./fontcatalog.js";
+export type { ZipReaderOptions } from "./zip.js";
