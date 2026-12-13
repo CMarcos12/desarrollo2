@@ -97,13 +97,17 @@
 - JPEG: límites de segmentos, dimensiones, secuencias de ICC, tablas y scans truncados.
 - Se ejecutan pruebas con los fixtures reales incluidos: PNG entrelazado/alfa, BMP, GIF, JPEG Adobe/CMYK/gris/progresivo/sRGB y perfil ICC.
 
+### Integridad del lector ZIP verificada en CI
+- El lector comprueba el CRC32 del contenido descomprimido y, cuando no hay descriptor de datos, compara CRC32 y tamaños de la cabecera local con el directorio central. También valida descriptores con firma opcional y rechaza descriptores truncados o inconsistentes.
+- `tests/zip.test.mjs` incluye regresiones para contenido alterado, cabeceras locales incoherentes y descriptores de datos. Estas pruebas forman parte de `node --test tests/*.test.mjs`.
+
 ### Pendiente de validar
 - Ampliar la matriz PDF/A con más documentos, perfiles, imágenes y casos límite antes de afirmar compatibilidad general.
 - PDF/X todavía necesita validación externa con Acrobat Preflight o callas pdfToolbox.
 - La auditoría de maquetación actual usa LibreOffice como referencia y compara texto/posición; no mide píxeles ni sustituye Microsoft Word. Se conservan artefactos para revisión visual.
 - Las columnas no se equilibran en secciones continuas.
 - Faltan más documentos reales de Microsoft Word y una comparación visual automatizada por píxeles.
-- El lector ZIP verifica el CRC32 de cada entrada después de descomprimirla y compara CRC32 y tamaños de la cabecera local con el directorio central cuando no se usa descriptor de datos.
+
 
 ### Paginación de tablas
 - En `PdfDocument.table()` y en tablas DOCX, las filas de texto largas se fragmentan por líneas y continúan en páginas nuevas; se repiten los encabezados. DOCX respeta `w:cantSplit` y falla explícitamente si un bloque indivisible supera el área imprimible.
