@@ -466,3 +466,25 @@ test("DOCX los indicadores explícitos false de tblLook prevalecen sobre los bit
   assert.ok(table);
   assert.deepEqual(table.tbl.rows[0].cells.map((cell) => cell.fill), [undefined, undefined]);
 });
+
+
+test("DOCX determina lastColumn contra la cuadrícula completa en filas irregulares", () => {
+  const styles = `<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+    <w:style w:type="table" w:styleId="RaggedLastColumn">
+      <w:tblStylePr w:type="lastColumn"><w:tcPr><w:shd w:fill="FF8800"/></w:tcPr></w:tblStylePr>
+    </w:style>
+  </w:styles>`;
+  const cell = (text) => `<w:tc><w:p><w:r><w:t>${text}</w:t></w:r></w:p></w:tc>`;
+  const xml = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+    <w:tbl><w:tblPr><w:tblStyle w:val="RaggedLastColumn"/><w:tblLook w:val="0100"/></w:tblPr>
+      <w:tblGrid><w:gridCol w:w="1000"/><w:gridCol w:w="1000"/><w:gridCol w:w="1000"/></w:tblGrid>
+      <w:tr>${cell("A")}${cell("B")}</w:tr>
+      <w:tr>${cell("C")}${cell("D")}${cell("E")}</w:tr>
+    </w:tbl><w:sectPr/></w:body></w:document>`;
+  const model = readDocx(makeZip({ "word/document.xml": xml, "word/styles.xml": styles }));
+  const table = model.blocks.find((block) => block.t === "tbl");
+  assert.ok(table);
+  assert.deepEqual(table.tbl.rows[0].cells.map((cell) => cell.fill), [undefined, undefined],
+    "una fila que termina antes de la última columna de la cuadrícula no debe recibir lastColumn");
+  assert.deepEqual(table.tbl.rows[1].cells.map((cell) => cell.fill), [undefined, undefined, "#FF8800"]);
+});
