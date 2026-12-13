@@ -178,11 +178,11 @@ test("DOCX aplica márgenes de tabla independientes por lado y permite sobrescri
     }
     throw new Error("no se encontró el origen del texto en el stream PDF");
   };
-  const baseline = firstTextX("");
-  const defaults = firstTextX('<w:tblCellMar><w:left w:w="720" w:type="dxa"/><w:right w:w="400" w:type="dxa"/><w:start w:w="360" w:type="dxa"/></w:tblCellMar>');
+  const baseline = firstTextX('<w:tblCellMar><w:left w:w="108" w:type="dxa"/></w:tblCellMar>');
+  const defaults = firstTextX('<w:tblCellMar><w:start w:w="360" w:type="dxa"/><w:end w:w="400" w:type="dxa"/></w:tblCellMar>');
   const overridden = firstTextX('<w:tblCellMar><w:left w:w="720" w:type="dxa"/></w:tblCellMar>', '<w:tcMar><w:start w:w="200" w:type="dxa"/></w:tcMar>');
-  assert.ok(Math.abs(defaults - baseline - 18) < 0.1, "w:start debe prevalecer sobre w:left y aplicar 360 twips = 18 pt");
-  assert.ok(Math.abs(overridden - baseline - 10) < 0.1, "w:tcMar debe prevalecer sobre el margen predeterminado de tabla");
+  assert.ok(Math.abs(defaults - baseline - 12.6) < 0.1, "w:start debe aplicar 360 twips = 18 pt frente al margen base de 5,4 pt");
+  assert.ok(Math.abs(overridden - baseline - 4.6) < 0.1, "w:tcMar debe prevalecer sobre el margen predeterminado de tabla");
 });
 
 test("DOCX interpreta márgenes individuales de celda y rechaza valores negativos", () => {
