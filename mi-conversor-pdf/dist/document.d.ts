@@ -190,6 +190,8 @@ export interface TableOptions {
     /** Pesos relativos de cada columna. */
     columnWidths?: number[];
     align?: Align[];
+    /** Alineación vertical por columna; se aplica en cada fragmento de fila paginada. */
+    valign?: ("top" | "center" | "bottom")[];
     fontSize?: number;
     headerFill?: Color;
     headerColor?: Color;
@@ -199,6 +201,8 @@ export interface TableOptions {
     x?: number;
     width?: number;
     repeatHeader?: boolean;
+    /** Si es true, traslada a la página siguiente las filas que caben completas en una página pero no en el espacio restante. Las filas más altas que una página siguen fragmentándose. */
+    keepRows?: boolean;
     /** Tabla de derecha a izquierda (árabe, hebreo, persa, urdu). */
     rtl?: boolean;
     lang?: string;
