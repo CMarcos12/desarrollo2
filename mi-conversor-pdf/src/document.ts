@@ -180,7 +180,7 @@ export interface TableOptions {
 }
 
 interface FontEntry { ttf: TtfFont; used: Set<number>; texts: Map<number, string>; res: string; alloc: Map<string, number>; dups: Map<number, number>; nextDup: number }
-interface Excl { x: number; y: number; w: number; h: number; mode: "square" | "topbottom"; dt: number; db: number; dl: number; dr: number }
+interface Excl { x: number; y: number; w: number; h: number; mode: "square" | "topbottom"; side: "both" | "left" | "right" | "largest"; dt: number; db: number; dl: number; dr: number }
 interface PageData { floats: Excl[]; ops: string[]; fonts: Set<FontEntry>; images: Map<string, number>; annotations: { rect: [number, number, number, number]; uri?: string; dest?: string }[]; w: number; h: number }
 interface OutlineEntry { title: string; level: number; destination: string }
 interface OutlineNode extends OutlineEntry { children: OutlineNode[]; obj?: number }
@@ -728,7 +728,15 @@ export class PdfDocument {
         const x0 = f.x - f.dl, x1 = f.x + f.w + f.dr;
         segs = segs.flatMap(([p, q]) => (x1 <= p || x0 >= q ? [[p, q] as [number, number]] : ([[p, Math.min(q, x0)], [Math.max(p, x1), q]] as [number, number][]).filter(([s, e]) => e - s > 1)));
       }
-      const best = segs.sort((s1, s2) => s2[1] - s2[0] - (s1[1] - s1[0]))[0];
+      // wrapText=left/right restringe el flujo al lado indicado del objeto.
+      // bothSides y largest eligen el tramo horizontal más ancho disponible.
+      const square = ex.filter((f) => f.mode === "square");
+      const side = square.find((f) => f.side === "left" || f.side === "right")?.side;
+      const edgeLeft = square.length ? Math.min(...square.map((f) => f.x - f.dl)) : L;
+      const edgeRight = square.length ? Math.max(...square.map((f) => f.x + f.w + f.dr)) : R;
+      const eligible = side === "left" ? segs.filter(([, b]) => b <= edgeLeft + 0.01)
+        : side === "right" ? segs.filter(([a]) => a >= edgeRight - 0.01) : segs;
+      const best = (eligible.length ? eligible : segs).sort((s1, s2) => s2[1] - s2[0] - (s1[1] - s1[0]))[0];
       if (best && best[1] - best[0] >= Math.min(40, R - L)) return { l: best[0], r: best[1] };
       this.cursor = Math.max(...ex.map((f) => f.y + f.h + f.db)); this.ensureSpace(h);
     }
@@ -736,8 +744,8 @@ export class PdfDocument {
   }
 
   /** Registra un objeto flotante: el texto de los párrafos siguientes lo rodeará. */
-  addExclusion(r: { x: number; y: number; w: number; h: number }, mode: "square" | "topbottom", dist: { t: number; b: number; l: number; r: number } = { t: 0, b: 0, l: 0, r: 0 }): void {
-    this.page.floats.push({ ...r, mode, dt: dist.t, db: dist.b, dl: dist.l, dr: dist.r });
+  addExclusion(r: { x: number; y: number; w: number; h: number }, mode: "square" | "topbottom", dist: { t: number; b: number; l: number; r: number } = { t: 0, b: 0, l: 0, r: 0 }, side: "both" | "left" | "right" | "largest" = "both"): void {
+    this.page.floats.push({ ...r, mode, side, dt: dist.t, db: dist.b, dl: dist.l, dr: dist.r });
   }
 
   /** Dibuja `fn` detrás del texto de la página actual. */
@@ -757,7 +765,7 @@ export class PdfDocument {
     relV?: string; alignV?: string; offV?: number;
     /** Coordenadas absolutas desde la esquina superior izquierda de página (wp:simplePos). */
     simplePos?: { x: number; y: number };
-    wrap?: "none" | "square" | "topbottom"; behind?: boolean;
+    wrap?: "none" | "square" | "topbottom"; wrapSide?: "both" | "left" | "right" | "largest"; behind?: boolean;
     dist?: { t: number; b: number; l: number; r: number };
     draw: (x: number, y: number) => void;
   }, anchorY?: number): { x: number; y: number } {
@@ -805,7 +813,7 @@ export class PdfDocument {
     if (y < 0) y = 0;
     if (o.behind) this.behind(() => o.draw(x, y)); else o.draw(x, y);
     // behindDoc places the object underneath text; it must not reserve text-flow space.
-    if (!o.behind && (o.wrap === "square" || o.wrap === "topbottom")) this.addExclusion({ x, y, w: o.w, h: o.h }, o.wrap, o.dist);
+    if (!o.behind && (o.wrap === "square" || o.wrap === "topbottom")) this.addExclusion({ x, y, w: o.w, h: o.h }, o.wrap, o.dist, o.wrapSide ?? "both");
     return { x, y };
   }
 
