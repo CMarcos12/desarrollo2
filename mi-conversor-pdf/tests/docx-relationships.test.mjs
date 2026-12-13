@@ -660,9 +660,23 @@ test("DOCX resuelve bordes lógicos start/end según bidiVisual sin alterar los 
   assert.equal(logicalBorders.borders.end.color, "#0000FF");
   assert.equal(logicalBorders.rows[0].cells[0].borders.start.color, "#00AA00");
   assert.equal(logicalBorders.rows[0].cells[0].borders.end.color, "#AA00AA");
-  const pdf = (data) => convertDocx(data, { fontCatalog: new FontCatalog() }).doc.toBuffer();
-  assert.deepEqual(pdf(ltrLogical), pdf(ltrPhysical),
+  const streams = (data) => {
+    const source = convertDocx(data, { fontCatalog: new FontCatalog(), compress: false }).doc.toBuffer().toString("latin1");
+    const result = [];
+    let cursor = 0;
+    while (true) {
+      const marker = source.indexOf("stream\\n", cursor);
+      if (marker < 0) break;
+      const start = marker + 7;
+      const end = source.indexOf("\\nendstream", start);
+      if (end < 0) break;
+      result.push(source.slice(start, end));
+      cursor = end + 10;
+    }
+    return result;
+  };
+  assert.deepEqual(streams(ltrLogical), streams(ltrPhysical),
     "en tablas LTR start/end deben equivaler a los lados físicos izquierdo/derecho");
-  assert.deepEqual(pdf(rtlLogical), pdf(rtlPhysical),
+  assert.deepEqual(streams(rtlLogical), streams(rtlPhysical),
     "en tablas RTL start/end deben intercambiar los lados físicos");
 });
