@@ -18,6 +18,7 @@ All notable changes in the audit branch are documented here.
 - Fixed DOCX header/footer omissions: tables, charts and grouped drawings are retained and rendered; documents that define only `first`/`even` variants still activate header/footer processing. PAGE/NUMPAGES tokens are substituted recursively inside tables, text boxes and grouped blocks.
 - Fixed DOCX package relationship resolution: relative `..` segments are normalized, percent-encoded URI path segments are decoded for ZIP lookup, and targets that escape the package root or contain invalid path forms are ignored with a warning. Added regression tests for encoded image names, parent-relative media paths, and root traversal.
 - Hardened the DOCX ZIP reader with archive structure validation, duplicate-entry rejection, supported-method checks, decompressed-size limits, and CRC32 integrity verification.
+- Tightened ZIP central-directory integrity checks: declared directory size must end exactly after the declared entries; local-header offsets must remain before the central directory and cannot be reused by multiple entries.
 - Hardened ICC profile parsing with declared-size, tag-table, tag-offset, tag-size, and tone-curve bounds checks; duplicate ICC tags and singular RGB matrices are rejected.
 - Added direct grayscale ICC conversion in both directions (gray ↔ RGB), including byte-buffer conversion.
 - Added 1D and 2D CLUT interpolation, bounded LUT table reads, mft2 XYZ PCS decoding, and corrected mBA curve/CLUT channel handling.
