@@ -63,3 +63,17 @@ test("DOCX rechaza relaciones internas que intentan salir de la raíz del paquet
   assert.equal(model.blocks.some((block) => block.t === "img"), false);
   assert.ok(model.warnings.some((warning) => warning.includes("salir del paquete")));
 });
+
+
+test("DOCX no permite que un ID de relación duplicado sustituya el destino original", () => {
+  const rels = `<Relationships><Relationship Id="rImg" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/my%20picture.png"/><Relationship Id="rImg" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/other.png"/></Relationships>`;
+  const data = makeZip({
+    "word/document.xml": document,
+    "word/_rels/document.xml.rels": rels,
+    "media/my picture.png": png,
+    "media/other.png": Buffer.from([1, 2, 3]),
+  });
+  const model = readDocx(data);
+  assert.equal(model.blocks.some((block) => block.t === "img"), false);
+  assert.ok(model.warnings.some((warning) => warning.includes("identificador duplicado")));
+});
