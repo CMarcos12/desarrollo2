@@ -219,6 +219,22 @@ test("DOCX convierte marcadores y enlaces internos aunque el destino aparezca de
   assert.equal(destinationPage, pageObjects[1]);
 });
 
+test("API PDF permite crear marcadores jerárquicos y advierte destinos inexistentes", () => {
+  const doc = new PdfDocument({ fontCatalog: new FontCatalog() });
+  doc.paragraph([{ text: "Root chapter", anchor: "root-chapter" }]);
+  doc.addOutlineItem("Root chapter", 1, "root-chapter");
+  doc.paragraph([{ text: "Nested section", anchor: "nested-section" }]);
+  doc.addOutlineItem("Nested section", 2, "nested-section");
+  doc.addOutlineItem("Missing destination", 1, "not-present");
+  assert.throws(() => doc.addOutlineItem("Invalid level", 10, "root-chapter"), /nivel/);
+  const pdf = doc.toBuffer().toString("latin1");
+  assert.match(pdf, /\/Type \/Outlines/);
+  assert.match(pdf, /\/Title \(Root chapter\)/);
+  assert.match(pdf, /\/Title \(Nested section\)/);
+  assert.match(pdf, /\/First \d+ 0 R \/Last \d+ 0 R \/Count 1/);
+  assert.ok(doc.report().warnings.some((message) => message.includes("no existe su destino")));
+});
+
 test("DOCX genera marcadores PDF jerárquicos desde estilos de título y outlineLvl", () => {
   const styles = '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:style w:type="paragraph" w:styleId="Heading1"><w:pPr><w:outlineLvl w:val="0"/></w:pPr></w:style><w:style w:type="paragraph" w:styleId="Heading2" w:basedOn="Heading1"><w:pPr><w:outlineLvl w:val="1"/></w:pPr></w:style><w:style w:type="paragraph" w:styleId="Normal"/></w:styles>';
   const xml = '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Chapter One</w:t></w:r></w:p><w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr><w:r><w:t>Detalles</w:t></w:r></w:p><w:p><w:r><w:t>Texto normal</w:t></w:r></w:p><w:p><w:pPr><w:pStyle w:val="Heading1"/><w:outlineLvl w:val="9"/></w:pPr><w:r><w:t>No es un título</w:t></w:r></w:p><w:p><w:pPr><w:outlineLvl w:val="2"/></w:pPr><w:r><w:t>Apéndice</w:t></w:r></w:p><w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:bookmarkStart w:id="4" w:name="__docx_heading_1"/><w:r><w:t>Chapter Two</w:t></w:r><w:bookmarkEnd w:id="4"/></w:p><w:sectPr/></w:body></w:document>';
