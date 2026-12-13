@@ -1146,6 +1146,18 @@ export function renderDocx(doc: PdfDocument, model: DocxModel, opts: { continueD
     for (const it of items) { it.draw(m.left, y); y += it.h; }
     doc.y = y;
   };
+  // Register outline entries before layout so headings nested in tables, text boxes,
+  // floating objects and grouped drawings participate in the document navigation tree.
+  const registerOutlines = (blocks: Block[]): void => {
+    for (const block of blocks) {
+      if (block.t === "p" && block.outline) doc.addOutlineItem(block.outline.title, block.outline.level, block.outline.destination);
+      else if (block.t === "tbl") for (const row of block.tbl.rows) for (const cell of row.cells) registerOutlines(cell.blocks);
+      else if (block.t === "box") registerOutlines(block.blocks);
+      else if (block.t === "float") registerOutlines([block.inner]);
+      else if (block.t === "group") for (const child of block.children) registerOutlines([child.b]);
+    }
+  };
+  registerOutlines(model.blocks);
   for (let bi = 0; bi < model.blocks.length; bi++) {
     const b = model.blocks[bi];
     const firstPage = doc.pageCount;
@@ -1153,7 +1165,6 @@ export function renderDocx(doc: PdfDocument, model: DocxModel, opts: { continueD
       case "p": {
         if (b.pageBreakBefore && doc.y > doc.margins.top + 0.5) doc.pageBreak();
         doc.paragraph(b.spans, b.st);
-        if (b.outline) doc.addOutlineItem(b.outline.title, b.outline.level, b.outline.destination);
         break;
       }
       case "img": {
