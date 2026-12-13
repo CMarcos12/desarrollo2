@@ -1,6 +1,6 @@
 /**
- * Lector y "subsetter" TrueType escrito desde cero.
- * Soporta fuentes .ttf con contornos glyf (no .otf/CFF ni .ttc).
+ * Lector y subsetter de fuentes TrueType/OpenType escrito desde cero.
+ * Admite contornos TrueType (glyf), OpenType CFF y colecciones TTC mediante índice.
  */
 interface TableRec {
     offset: number;
