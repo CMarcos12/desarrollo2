@@ -331,7 +331,7 @@ test("DOCX aplica estilos condicionales firstColumn y lastColumn según tblLook"
     <w:style w:type="table" w:styleId="GridTable">
       <w:tblStylePr w:type="firstColumn"><w:tcPr><w:shd w:fill="FF0000"/></w:tcPr><w:rPr><w:b/></w:rPr></w:tblStylePr>
       <w:tblStylePr w:type="lastColumn"><w:tcPr><w:shd w:fill="0000FF"/></w:tcPr></w:tblStylePr>
-      <w:tblStylePr w:type="band1Vert"><w:tcPr><w:shd w:fill="00FF00"/></w:tcPr></w:tblStylePr>
+      <w:tblStylePr w:type="band2Vert"><w:tcPr><w:shd w:fill="00FF00"/></w:tcPr></w:tblStylePr>
     </w:style>
   </w:styles>`;
   const xml = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
@@ -363,7 +363,7 @@ test("DOCX interpreta w:tblLook w:val como máscara hexadecimal", () => {
   const table = model.blocks.find((block) => block.t === "tbl");
   assert.ok(table);
   assert.equal(table.tbl.rows[0].cells[0].fill, "#FF0000", "el bit hexadecimal 0x0080 activa firstColumn");
-  assert.equal(table.tbl.rows[0].cells[1].fill, "#00FF00", "al no activar noVBand, la segunda columna recibe band1Vert");
+  assert.equal(table.tbl.rows[0].cells[1].fill, "#00FF00", "al no activar noVBand, la segunda columna recibe band2Vert");
 });
 
 
