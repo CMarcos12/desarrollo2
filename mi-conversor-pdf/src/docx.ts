@@ -1140,13 +1140,22 @@ function prepBlocks(doc: PdfDocument, blocks: Block[], width: number): { h: numb
   for (const b of blocks) {
     if (b.t === "p") {
       const p = doc.prepareParagraph(b.spans, { ...b.st, spaceBefore: 0 }, width);
-      p.lines.forEach((line, index) => {
-        const last = index === p.lines.length - 1;
+      if (b.st.keepLines) {
+        // w:keepLines makes the complete paragraph an indivisible table-cell item.
+        // This lets a row fragment move it to the next page instead of cutting it.
         items.push({
-          h: line.height + (last ? b.st.spaceAfter ?? 0 : 0),
-          draw: (x, y) => p.drawLines(index, index + 1, x, y),
+          h: p.height + (b.st.spaceAfter ?? 0),
+          draw: (x, y) => p.drawLines(0, p.lines.length, x, y),
         });
-      });
+      } else {
+        p.lines.forEach((line, index) => {
+          const last = index === p.lines.length - 1;
+          items.push({
+            h: line.height + (last ? b.st.spaceAfter ?? 0 : 0),
+            draw: (x, y) => p.drawLines(index, index + 1, x, y),
+          });
+        });
+      }
     } else if (b.t === "img") {
       const w = Math.min(b.w || width, width), h = b.w ? (b.h * w) / b.w : 40;
       items.push({ h: h + 4, draw: (x, y) => { doc.image(b.buf, { x: x + alignedX(b.align, width, w), y, width: w, height: h, crop: b.crop, rotate: b.rot }); } });
