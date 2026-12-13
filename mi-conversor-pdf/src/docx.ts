@@ -137,6 +137,7 @@ class Reader {
   nums = new Map<number, number>();
   counters = new Map<number, number[]>();
   rels = new Map<string, string>();
+  externalRels = new Map<string, string>();
   theme = new Map<string, string>();
   themeFonts: Record<string, string> = {};
   warnings: string[] = [];
@@ -264,6 +265,7 @@ class Reader {
 
   loadRels(part = "word/document.xml"): Map<string, string> {
     const m = new Map<string, string>();
+    const external = new Map<string, string>();
     const seen = new Set<string>();
     const ambiguous = new Set<string>();
     const slash = part.lastIndexOf("/");
@@ -276,6 +278,7 @@ class Reader {
       // a later duplicate silently replace an earlier target in the lookup map.
       if (seen.has(id)) {
         m.delete(id);
+        external.delete(id);
         ambiguous.add(id);
         this.warn(`Relación DOCX ignorada por tener un identificador duplicado: ${id}`);
         continue;
@@ -286,7 +289,21 @@ class Reader {
         this.warn(`Relación DOCX ignorada por tener TargetMode no válido: ${id}`);
         continue;
       }
-      if (ambiguous.has(id) || !target || targetMode === "External") continue;
+      if (ambiguous.has(id) || !target) continue;
+      if (targetMode === "External") {
+        const type = attr(r, "Type") ?? "";
+        if (type.endsWith("/hyperlink")) {
+          let valid = false;
+          try {
+            const uri = new URL(target);
+            valid = target.length <= 2048 && ["http:", "https:", "mailto:"].includes(uri.protocol)
+              && !uri.username && !uri.password && !/[\\u0000-\\u0020\\u007f]/.test(target);
+          } catch { valid = false; }
+          if (valid) external.set(id, target);
+          else this.warn(`Hipervínculo DOCX externo ignorado por tener un destino no seguro: ${id}`);
+        }
+        continue;
+      }
       // OPC relationship targets are URI references relative to the owning part.
       // Resolve dot segments and decode each URI path segment before ZIP lookup.
       if (target.includes("\\") || target.includes("?") || target.includes("#") || target.startsWith("//") || /^[A-Za-z][A-Za-z0-9+.-]*:/.test(target)) {
@@ -314,6 +331,7 @@ class Reader {
       }
       m.set(id, segments.join("/"));
     }
+    this.externalRels = external;
     return m;
   }
 
@@ -359,7 +377,7 @@ class Reader {
     const tabs = [...tabMap.values()].filter((t) => ["left", "center", "right", "decimal"].includes(t.val)).map((t) => ({ pos: t.pos, align: t.val as "left" | "center" | "right" | "decimal", leader: t.leader === "dot" || t.leader === "hyphen" || t.leader === "underscore" || t.leader === "middleDot" ? t.leader : undefined }));
     const fields: { instr: string; phase: "instr" | "result"; token: string | null }[] = [];
 
-    const makeSpan = (text: string, rp: RP): RichSpan => {
+    const makeSpan = (text: string, rp: RP, href?: string): RichSpan => {
       const bold = !!rp.b, ital = !!rp.i;
       const font: FontKey = bold && ital ? "bolditalic" : bold ? "bold" : ital ? "italic" : "regular";
       const base = rp.sz ?? 11;
@@ -367,7 +385,7 @@ class Reader {
       const hasCjk = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(text);
       const lang = hasCjk && rp.eastAsia ? rp.eastAsia : rp.lang;
       const col = rp.color && rp.color !== "auto" ? "#" + rp.color : "#000000";
-      return { family: this.themeFont(rp.tAscii) ?? rp.fAscii ?? rp.fHAnsi, familyEa: this.themeFont(rp.tEa) ?? rp.fEa, familyCs: this.themeFont(rp.tCs) ?? rp.fCs, bg: rp.bg, text: rp.caps ? text.toUpperCase() : text, font, size: sup || sub ? base * 0.65 : base, color: col, underline: rp.u, strike: rp.strike, shift: sup ? base * 0.35 : sub ? -base * 0.15 : undefined, lang };
+      return { family: this.themeFont(rp.tAscii) ?? rp.fAscii ?? rp.fHAnsi, familyEa: this.themeFont(rp.tEa) ?? rp.fEa, familyCs: this.themeFont(rp.tCs) ?? rp.fCs, bg: rp.bg, text: rp.caps ? text.toUpperCase() : text, font, size: sup || sub ? base * 0.65 : base, color: col, underline: rp.u, strike: rp.strike, shift: sup ? base * 0.35 : sub ? -base * 0.15 : undefined, lang, href };
     };
     const pStyle = (): TextStyle => {
       const rtl = pp.bidi ? true : undefined;
@@ -398,7 +416,7 @@ class Reader {
       return st;
     };
 
-    const addRun = (r: XNode, inHyperlink = false): void => {
+    const addRun = (r: XNode, inHyperlink = false, href?: string): void => {
       const rpr = kid(r, "w:rPr");
       const rs = attr(kid(rpr, "w:rStyle"), "w:val");
       // Word aplica el estilo Hyperlink (azul y subrayado) por defecto; el formato
@@ -409,7 +427,7 @@ class Reader {
         if (!text) return;
         const f = fields[fields.length - 1];
         if (f && (f.phase === "instr" || f.token)) { text = ""; return; }
-        if (!rp.vanish) spans.push(makeSpan(text, rp));
+        if (!rp.vanish) spans.push(makeSpan(text, rp, href));
         text = "";
       };
       for (const c of elems(r)) {
@@ -436,20 +454,20 @@ class Reader {
       }
       flush();
     };
-    const walk = (n: XNode, inHyperlink = false): void => {
+    const walk = (n: XNode, inHyperlink = false, href?: string): void => {
       for (const c of elems(n)) {
-        if (c.name === "w:r") addRun(c, inHyperlink);
+        if (c.name === "w:r") addRun(c, inHyperlink, href);
         else if (c.name === "w:hyperlink") {
-          // El texto y su apariencia se conservan; el motor PDF aún no emite
-          // anotaciones /Link, por lo que advertimos que el destino no será clicable.
-          this.warn("Hipervínculo DOCX conservado como texto azul subrayado; el destino no es interactivo en el PDF");
-          walk(c, true);
+          const rid = attr(c, "r:id");
+          const target = rid ? this.externalRels.get(rid) : undefined;
+          if (!target) this.warn("Hipervínculo DOCX interno o sin relación externa segura conservado como texto azul subrayado, sin destino PDF.");
+          walk(c, true, target);
         }
         else if (c.name === "w:fldSimple") {
           const t = (attr(c, "w:instr") ?? "").trim().toUpperCase();
           const tok = t.startsWith("NUMPAGES") ? "\uE001" : t.startsWith("PAGE") ? "\uE000" : null;
           if (tok) spans.push(makeSpan(tok, baseR)); else walk(c);
-        } else if (["w:ins", "w:smartTag", "w:sdt", "w:sdtContent", "w:customXml"].includes(c.name)) walk(c, inHyperlink);
+        } else if (["w:ins", "w:smartTag", "w:sdt", "w:sdtContent", "w:customXml"].includes(c.name)) walk(c, inHyperlink, href);
       }
     };
     walk(p);
