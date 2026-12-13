@@ -3,6 +3,7 @@
 All notable changes in the audit branch are documented here.
 
 ## Unreleased — ongoing technical audit
+- DOCX/tablas: se interpretan y dibujan los bordes diagonales de celda `w:tl2br` y `w:tr2bl`, incluidos los valores `nil`/`none` para desactivarlos.
 - DOCX/tablas: los bordes lógicos `w:start`/`w:end` se conservan y se resuelven a izquierda/derecha según `w:bidiVisual`; los bordes físicos explícitos prevalecen. Los bordes lógicos de párrafo también se resuelven según `w:bidi`.
 - DOCX/tablas: los márgenes lógicos `w:start` y `w:end` se conservan y se resuelven a izquierda/derecha según `w:bidiVisual`; los márgenes físicos explícitos prevalecen y se mantienen separados hasta conocer la dirección visual de la tabla.
 - DOCX/tablas: si `w:tblGrid` declara menos columnas que las utilizadas por las filas, la cuadrícula se amplía con anchos uniformes para evitar celdas sin ancho y aplicar `lastColumn` solo a la columna final real.
