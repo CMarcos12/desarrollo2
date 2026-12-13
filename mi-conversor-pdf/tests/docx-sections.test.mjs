@@ -407,6 +407,20 @@ test("DOCX mueve keepNext a página nueva si una sección continua reduce la alt
   assert.ok(Math.max(...positions) < 200, "ningún párrafo de la cadena debe quedar en la segunda columna reducida de la página inicial");
 });
 
+test("DOCX inicia en página nueva una fila que no cabe en columnas de sección continua reducida", () => {
+  const firstSection = `<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720"/></w:sectPr>`;
+  const continuousColumns = `<w:type w:val="continuous"/><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720"/><w:cols w:num="2" w:space="360"/>`;
+  const before = `<w:p><w:pPr><w:spacing w:after="9000"/>${firstSection}</w:pPr><w:r><w:t>Contenido previo</w:t></w:r></w:p>`;
+  const row = `<w:tr><w:trPr><w:trHeight w:val="8000" w:hRule="exact"/></w:trPr><w:tc>${para("Fila alta que cabe en una página completa")}</w:tc></w:tr>`;
+  const table = `<w:tbl><w:tblGrid><w:gridCol w:w="9600"/></w:tblGrid>${row}</w:tbl>`;
+  const document = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${before}${table}<w:sectPr>${continuousColumns}</w:sectPr></w:body></w:document>`;
+  const data = makeZip({ "word/document.xml": document });
+  const font = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+  const rendered = convertDocx(data, { fonts: { regular: font } }).doc;
+  assert.equal(rendered.pageCount, 2, "la fila indivisible debe pasar a una página con altura completa, sin probar una segunda columna igualmente reducida");
+  assert.ok(rendered.toBuffer().length > 0);
+});
+
 test("DOCX continúa una tabla en la columna siguiente antes de crear otra página", () => {
   const row = (value) => `<w:tr><w:trPr><w:trHeight w:val="5000" w:hRule="exact"/></w:trPr><w:tc>${para(value)}</w:tc></w:tr>`;
   const document = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:tbl><w:tblGrid><w:gridCol w:w="2400"/></w:tblGrid>${row("fila uno")}${row("fila dos")}${row("fila tres")}</w:tbl><w:sectPr><w:cols w:num="2" w:space="360"/></w:sectPr></w:body></w:document>`;
