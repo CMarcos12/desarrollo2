@@ -243,6 +243,20 @@ test("DOCX aplica el reinicio y formato de página al campo PAGE del encabezado 
 });
 
 
+test("DOCX solo repite encabezados de tabla contiguos al inicio y respeta w:val=0", () => {
+  const data = makeZip({
+    "word/document.xml": `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:tbl><w:tblGrid><w:gridCol w:w="2400"/></w:tblGrid><w:tr><w:trPr><w:tblHeader/></w:trPr><w:tc>${para("encabezado")}</w:tc></w:tr><w:tr><w:trPr><w:tblHeader w:val="0"/></w:trPr><w:tc>${para("cuerpo")}</w:tc></w:tr><w:tr><w:trPr><w:tblHeader/></w:trPr><w:tc>${para("encabezado tardio")}</w:tc></w:tr></w:tbl></w:body></w:document>`,
+  });
+  const model = readDocx(data);
+  const table = model.blocks.find((block) => block.t === "tbl").tbl;
+  assert.deepEqual(table.rows.map((row) => row.header), [true, false, false]);
+  assert.ok(model.warnings.some((warning) => warning.includes("w:tblHeader")));
+  const font = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+  const rendered = convertDocx(data, { fonts: { regular: font } }).doc;
+  assert.equal(rendered.pageCount, 1);
+  assert.ok(rendered.toBuffer().length > 0);
+});
+
 test("DOCX conserva columnas omitidas al inicio y al final de cada fila", () => {
   const data = makeZip({
     "word/document.xml": `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:tbl><w:tblGrid><w:gridCol w:w="1200"/><w:gridCol w:w="1200"/><w:gridCol w:w="1200"/><w:gridCol w:w="1200"/></w:tblGrid><w:tr><w:trPr><w:gridBefore w:val="1"/><w:gridAfter w:val="1"/></w:trPr><w:tc><w:p><w:r><w:t>centro</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>centro dos</w:t></w:r></w:p></w:tc></w:tr></w:tbl></w:body></w:document>`,
