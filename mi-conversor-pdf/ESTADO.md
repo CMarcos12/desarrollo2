@@ -38,7 +38,7 @@
 - DOCX/tablas: `w:gridBefore` y `w:gridAfter` conservan la alineación de celdas en la cuadrícula; si falta `w:tblGrid`, se infiere la cantidad de columnas y se advierte que sus anchos son aproximados.
 - DOCX: reinicio y formato de numeración de página por sección mediante `w:pgNumType`; los campos PAGE respetan `w:start` (0–32767) y los formatos decimal, romano y alfabético admitidos.
 - Conversión DOCX → PDF y generación PDF/A, CMYK y PDF/X mediante los perfiles disponibles en la API.
-- Texto, imágenes, cuadros de texto, gráficos, tablas, encabezados, pies, fuentes por fragmento, sustitución de fuentes, anclajes y columnas.
+- Texto, imágenes, cuadros de texto, gráficos, tablas, encabezados, pies, fuentes por fragmento, sustitución de fuentes, anclajes y columnas. El motor acepta geometría explícita para columnas desiguales OOXML y advierte/recurre a columnas uniformes si las medidas no caben.
 - Compilación TypeScript, módulos ESM/CommonJS y suite automatizada verificadas en Node.js 18, 20, 22 y 24 mediante matriz de CI.
 - Conversión de fixtures TXT, CSV, JSON y DOCX comprobada en integración continua.
 - Auditoría automatizada de maquetación DOCX: siete fixtures se comparan con PDF exportados por LibreOffice mediante métricas de páginas, líneas, palabras y posición; los PDF y reportes se conservan como artefactos.
@@ -55,6 +55,12 @@
 - GitHub Actions run `49117304172` (head `652f19d4`) terminó **success** en los cinco jobs. La matriz Node.js 18/20/22/24 aprobó **156/156 pruebas en cada runtime**; la integración extendida Node.js 22 también aprobó conversión DOCX, qpdf, comparación con LibreOffice y veraPDF.
 - `columnas.docx` pasó de 4 a **2 páginas**, igual que LibreOffice. La comparación mejoró a line F1 **89,6 %**, page-word F1 **89,1 %** y document-word F1 **100 %**.
 - Las doce muestras PDF/A de la integración volvieron a pasar veraPDF. Esto valida esos casos concretos, no certifica cualquier entrada. PDF/X sigue pendiente de preflight externo.
+
+## Columnas OOXML de ancho desigual (13-12-2026)
+- `PdfDocument.setColumnWidths(widths, gaps)` permite definir geometría explícita en puntos: anchos positivos por columna y separación no negativa entre cada par. Valida el ancho imprimible antes de modificar el estado y conserva la geometría al avanzar a otra página.
+- El lector DOCX interpreta `w:cols w:equalWidth="false"` (también `0`, `off` y `no`) junto con cada `w:col/@w:w` y `w:col/@w:space`. Si la lista está incompleta, los anchos son inválidos o exceden el ancho útil, emite una advertencia y usa columnas uniformes en lugar de romper la conversión.
+- Se añadieron pruebas para medidas asimétricas, separación, paso de columna, reinicio a columnas uniformes y rechazo de configuraciones que exceden el ancho imprimible.
+- CI del código `4b835c03` está validando la nueva lectura de `equalWidth="false"`; el head anterior `5ab38462` ya aprobó 160/160 pruebas en Node.js 18/20/22/24. La integración extendida y la CI del head actual deben terminar antes de dar esta tanda por validada.
 
 ## Continuidad de secciones multicolumna
 - La regresión de transición entre dos columnas con alturas distintas y una sección posterior de ancho completo sigue cubriendo que el cursor no retroceda y que no haya superposición. Fue validada anteriormente en Node.js 18/20/22/24 (run `49112896488`).
