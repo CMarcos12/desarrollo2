@@ -51,6 +51,8 @@ export function parseXml(src: string): XNode {
   let rootSeen = false;
   let rootClosed = false;
   let nodeCount = 0;
+  let declarationSeen = false;
+  let markupSeen = false;
   const fail = (message: string): never => { throw new Error(`XML inválido: ${message} (posición ${i})`); };
   const appendText = (value: string): void => {
     if (value.includes("]]>")) fail("la secuencia ']]>' no está permitida fuera de CDATA");
@@ -69,8 +71,10 @@ export function parseXml(src: string): XNode {
     if (src.startsWith("<!--", i)) {
       const end = src.indexOf("-->", i + 4);
       if (end < 0) fail("comentario sin cierre");
-      if (src.slice(i + 4, end).includes("--")) fail("comentario contiene '--'");
+      const body = src.slice(i + 4, end);
+      if (body.includes("--") || body.endsWith("-")) fail("comentario contiene una secuencia de guiones no permitida");
       i = end + 3;
+      markupSeen = true;
       continue;
     }
     if (src.startsWith("<![CDATA[", i)) {
@@ -81,11 +85,26 @@ export function parseXml(src: string): XNode {
       for (const ch of value) if (!validXmlCodePoint(ch.codePointAt(0)!)) fail("carácter no permitido en CDATA");
       stack[stack.length - 1].children.push(value);
       i = end + 3;
+      markupSeen = true;
       continue;
     }
     if (src.startsWith("<?", i)) {
       const end = src.indexOf("?>", i + 2);
       if (end < 0) fail("instrucción de procesamiento sin cierre");
+      const body = src.slice(i + 2, end);
+      const pi = /^([A-Za-z_:][A-Za-z0-9_.:-]*)(?:\\s+([\\s\\S]*))?$/.exec(body);
+      if (!pi) fail("objetivo de instrucción de procesamiento no válido");
+      const target = pi[1];
+      if (target.toLowerCase() === "xml") {
+        if (target !== "xml" || declarationSeen || markupSeen || i !== 0)
+          fail("declaración XML fuera de posición o duplicada");
+        const declaration = /^xml\\s+version=(['"])1\\.0\\1(?:\\s+encoding=(['"])[A-Za-z][A-Za-z0-9._-]*\\2)?(?:\\s+standalone=(['"])(?:yes|no)\\3)?\\s*$/.test(body);
+        if (!declaration) fail("declaración XML no válida");
+        declarationSeen = true;
+      } else {
+        if (target.toLowerCase() === "xml") fail("objetivo de instrucción reservado");
+        markupSeen = true;
+      }
       i = end + 2;
       continue;
     }
@@ -132,12 +151,15 @@ export function parseXml(src: string): XNode {
       if (key in attrs) fail(`atributo duplicado: ${key}`);
       const rawValue = rest.slice(p + 1, close);
       if (rawValue.includes("<")) fail(`el atributo ${key} contiene '<' sin escapar`);
-      attrs[key] = decode(rawValue);
+      attrs[key] = decode(rawValue).replace(/[\\t\\n\\r]/g, " ");
       p = close + 1;
+      if (p < rest.length && !/\\s/.test(rest[p]))
+        fail(`falta espacio antes del atributo siguiente a ${key}`);
     }
     nodeCount++;
     if (nodeCount > MAX_XML_NODES) fail(`el documento supera el límite de ${MAX_XML_NODES} elementos`);
     if (!selfClose && stack.length >= MAX_XML_DEPTH) fail(`profundidad XML superior a ${MAX_XML_DEPTH}`);
+    markupSeen = true;
     const node: XNode = { name, attrs, children: [] };
     stack[stack.length - 1].children.push(node);
     if (selfClose) {
