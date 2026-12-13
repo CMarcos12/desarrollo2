@@ -122,6 +122,8 @@ try {
   assert.ok(zip.has("[Content_Types].xml"), "DOCX debe exponer el manifiesto OOXML");
   assert.ok((zip.read("word/document.xml")?.length ?? 0) > 0, "DOCX debe permitir leer el documento principal");
   assert.throws(() => new ZipReader(docxBytes, { maxEntrySize: 1 }), /supera el tamaño descomprimido máximo/, "Debe limitar el tamaño descomprimido de cada entrada");
+  assert.throws(() => readDocx(docxBytes, { maxEntrySize: 1 }), /supera el tamaño descomprimido máximo/, "readDocx debe exponer los límites ZIP configurables");
+  assert.throws(() => convertDocx(docxBytes, {}, { maxEntries: 1 }), /máximo de entradas permitido/, "convertDocx debe propagar los límites ZIP configurables");
   assert.throws(() => new ZipReader(docxBytes, { maxTotalUncompressedSize: 1 }), /tamaño descomprimido acumulado máximo/, "Debe limitar el tamaño descomprimido acumulado");
   assert.throws(() => new ZipReader(docxBytes, { maxEntries: 1 }), /máximo de entradas permitido/, "Debe limitar la cantidad de entradas ZIP");
   assert.throws(() => new ZipReader(docxBytes, { maxEntrySize: -1 }), /Límite ZIP inválido/, "Debe rechazar límites de seguridad inválidos");
