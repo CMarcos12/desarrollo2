@@ -44,7 +44,7 @@ export function parseXml(src: string): XNode {
   // UTF-8 XML may start with a BOM; it is not part of the document's character data.
   if (src.charCodeAt(0) === 0xfeff) src = src.slice(1);
   // XML 1.0 end-of-line normalization is performed before tokenization.
-  src = src.replace(/\\r\\n?/g, "\\n");
+  src = src.replace(/\r\n?/g, "\n");
   for (const ch of src) {
     if (!validXmlCodePoint(ch.codePointAt(0)!))
       throw new Error("XML inválido: carácter literal no permitido");
@@ -158,7 +158,7 @@ export function parseXml(src: string): XNode {
       if (key in attrs) fail(`atributo duplicado: ${key}`);
       const rawValue = rest.slice(p + 1, close);
       if (rawValue.includes("<")) fail(`el atributo ${key} contiene '<' sin escapar`);
-      attrs[key] = decode(rawValue).replace(/[\t\n\r]/g, " ");
+      attrs[key] = decode(rawValue.replace(/[\t\n\r]/g, " "));
       p = close + 1;
       if (p < rest.length && !/\s/.test(rest[p]))
         fail(`falta espacio antes del atributo siguiente a ${key}`);
