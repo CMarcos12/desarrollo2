@@ -221,34 +221,34 @@ test("DOCX convierte marcadores y enlaces internos aunque el destino aparezca de
 
 test("DOCX genera marcadores PDF jerárquicos desde estilos de título y outlineLvl", () => {
   const styles = '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:style w:type="paragraph" w:styleId="Heading1"><w:pPr><w:outlineLvl w:val="0"/></w:pPr></w:style><w:style w:type="paragraph" w:styleId="Heading2" w:basedOn="Heading1"><w:pPr><w:outlineLvl w:val="1"/></w:pPr></w:style><w:style w:type="paragraph" w:styleId="Normal"/></w:styles>';
-  const xml = '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Capítulo uno</w:t></w:r></w:p><w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr><w:r><w:t>Detalles</w:t></w:r></w:p><w:p><w:r><w:t>Texto normal</w:t></w:r></w:p><w:p><w:pPr><w:pStyle w:val="Heading1"/><w:outlineLvl w:val="9"/></w:pPr><w:r><w:t>No es un título</w:t></w:r></w:p><w:p><w:pPr><w:outlineLvl w:val="2"/></w:pPr><w:r><w:t>Apéndice</w:t></w:r></w:p><w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:bookmarkStart w:id="4" w:name="__docx_heading_1"/><w:r><w:t>Capítulo dos</w:t></w:r><w:bookmarkEnd w:id="4"/></w:p><w:sectPr/></w:body></w:document>';
+  const xml = '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Chapter One</w:t></w:r></w:p><w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr><w:r><w:t>Detalles</w:t></w:r></w:p><w:p><w:r><w:t>Texto normal</w:t></w:r></w:p><w:p><w:pPr><w:pStyle w:val="Heading1"/><w:outlineLvl w:val="9"/></w:pPr><w:r><w:t>No es un título</w:t></w:r></w:p><w:p><w:pPr><w:outlineLvl w:val="2"/></w:pPr><w:r><w:t>Apéndice</w:t></w:r></w:p><w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:bookmarkStart w:id="4" w:name="__docx_heading_1"/><w:r><w:t>Chapter Two</w:t></w:r><w:bookmarkEnd w:id="4"/></w:p><w:sectPr/></w:body></w:document>';
   const data = makeZip({ "word/document.xml": xml, "word/styles.xml": styles });
   const model = readDocx(data);
   const headings = model.blocks.filter((block) => block.t === "p" && block.outline);
   assert.deepEqual(headings.map((block) => [block.outline.title, block.outline.level]), [
-    ["Capítulo uno", 1], ["Detalles", 2], ["Apéndice", 3], ["Capítulo dos", 1],
+    ["Chapter One", 1], ["Detalles", 2], ["Apéndice", 3], ["Chapter Two", 1],
   ]);
   assert.equal(headings[0].outline.destination, "__docx_heading_2");
   assert.equal(headings[1].outline.destination, "__docx_heading_3");
   assert.equal(headings[2].outline.destination, "__docx_heading_4");
   assert.equal(headings[3].outline.destination, "__docx_heading_1");
-  assert.equal(headings[3].spans.find((span) => span.text === "Capítulo dos").anchor, "__docx_heading_1");
+  assert.equal(headings[3].spans.find((span) => span.text === "Chapter Two").anchor, "__docx_heading_1");
   const { doc } = convertDocx(data, { fontCatalog: new FontCatalog() });
   const pdf = doc.toBuffer().toString("latin1");
   assert.match(pdf, /\/Type \/Outlines/);
   assert.match(pdf, /\/PageMode \/UseOutlines/);
-  assert.match(pdf, /\/Title \(Capítulo uno\)/);
+  assert.match(pdf, /\/Title \(Chapter One\)/);
   assert.match(pdf, /\/Title \(Detalles\)/);
   assert.match(pdf, /\/Title \(Apéndice\)/);
-  assert.match(pdf, /\/Title \(Capítulo dos\)/);
+  assert.match(pdf, /\/Title \(Chapter Two\)/);
   assert.match(pdf, /\/First \d+ 0 R \/Last \d+ 0 R \/Count 1/);
 });
 
 test("DOCX utiliza w:outlineLvl directo aunque el estilo no sea Heading", () => {
-  const xml = '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:pPr><w:pStyle w:val="Normal"/><w:outlineLvl w:val="0"/></w:pPr><w:r><w:t>Título definido por nivel</w:t></w:r></w:p><w:sectPr/></w:body></w:document>';
+  const xml = '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:pPr><w:pStyle w:val="Normal"/><w:outlineLvl w:val="0"/></w:pPr><w:r><w:t>Direct Outline Title</w:t></w:r></w:p><w:sectPr/></w:body></w:document>';
   const model = readDocx(makeZip({ "word/document.xml": xml }));
   const heading = model.blocks.find((block) => block.t === "p");
-  assert.equal(heading.outline.title, "Título definido por nivel");
+  assert.equal(heading.outline.title, "Direct Outline Title");
   assert.equal(heading.outline.level, 1);
 });
 
@@ -262,11 +262,11 @@ test("DOCX ignora nombres de marcador no válidos para destinos PDF", () => {
 
 
 test("DOCX convierte campos HYPERLINK con modificador local \\l en enlaces a marcadores", () => {
-  const xml = '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> HYPERLINK \\l "ChapterTwo" </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>Capítulo dos</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p><w:p><w:bookmarkStart w:id="2" w:name="ChapterTwo"/><w:r><w:t>Contenido del capítulo</w:t></w:r><w:bookmarkEnd w:id="2"/></w:p><w:sectPr/></w:body></w:document>';
+  const xml = '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> HYPERLINK \\l "ChapterTwo" </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>Chapter Two</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p><w:p><w:bookmarkStart w:id="2" w:name="ChapterTwo"/><w:r><w:t>Contenido del capítulo</w:t></w:r><w:bookmarkEnd w:id="2"/></w:p><w:sectPr/></w:body></w:document>';
   const data = makeZip({ "word/document.xml": xml });
   const model = readDocx(data);
-  const paragraph = model.blocks.find((block) => block.t === "p" && block.spans.some((span) => span.text === "Capítulo dos"));
-  assert.equal(paragraph.spans.find((span) => span.text === "Capítulo dos").href, "#ChapterTwo");
+  const paragraph = model.blocks.find((block) => block.t === "p" && block.spans.some((span) => span.text === "Chapter Two"));
+  assert.equal(paragraph.spans.find((span) => span.text === "Chapter Two").href, "#ChapterTwo");
   const { doc } = convertDocx(data, { fontCatalog: new FontCatalog() });
   const pdf = doc.toBuffer().toString("latin1");
   assert.match(pdf, /\/Dest \(ChapterTwo\)/);
