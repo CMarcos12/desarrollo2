@@ -201,3 +201,24 @@ test("DOCX mueve un objeto top/bottom al siguiente flujo si invade el margen inf
   const doc = convertDocx(data, { fontCatalog: new FontCatalog() }).doc;
   assert.equal(doc.pageCount, 3, "la imagen top/bottom no debe invadir el margen inferior ni adelantar contenido de la página siguiente");
 });
+
+
+test("DOCX conserva el reinicio y formato de numeración de página por sección", () => {
+  const data = makeZip({
+    "word/document.xml": `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${para("inicio")}<w:sectPr><w:pgNumType w:start="7" w:fmt="upperRoman"/></w:sectPr></w:body></w:document>`,
+  });
+  const section = readDocx(data).sections[0];
+  assert.equal(section.pageNumStart, 7);
+  assert.equal(section.pageNumFmt, "upperRoman");
+});
+
+test("DOCX ignora valores de numeración de página inválidos con advertencias", () => {
+  const data = makeZip({
+    "word/document.xml": `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${para("inicio")}<w:sectPr><w:pgNumType w:start="0" w:fmt="ordinal"/></w:sectPr></w:body></w:document>`,
+  });
+  const model = readDocx(data);
+  assert.equal(model.sections[0].pageNumStart, undefined);
+  assert.equal(model.sections[0].pageNumFmt, undefined);
+  assert.ok(model.warnings.some((warning) => warning.includes("w:start")));
+  assert.ok(model.warnings.some((warning) => warning.includes("Formato de numeración")));
+});
