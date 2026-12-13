@@ -222,6 +222,25 @@ try {
   assert.ok(malformedMerge.warnings.some((warning) => warning.includes("combinación vertical continuada sin una fila anterior")),
     "Una combinación vertical huérfana debe generar una advertencia");
 
+  // Una fila DOCX que supera incluso una página completa no debe dibujarse fuera del área imprimible.
+  // Hasta implementar fragmentación interna de sus celdas, la conversión debe fallar explícitamente.
+  const oversizedEntries = sourceZip.names().map((name) => {
+    let data = sourceZip.read(name);
+    if (name === "word/document.xml") {
+      let xml = data.toString("utf8");
+      const rowTag = xml.match(/<w:tr(?=[\\s>])[^>]*>/);
+      assert.ok(rowTag, "El fixture debe contener al menos una fila de tabla");
+      xml = xml.replace(rowTag[0], rowTag[0] + '<w:trPr><w:trHeight w:val="30000" w:hRule="exact"/></w:trPr>');
+      data = Buffer.from(xml);
+    }
+    return [name, data];
+  });
+  assert.throws(
+    () => convertDocx(makeZip(oversizedEntries), { fontCatalog: catalog }),
+    /La fila \\d+ de la tabla .* supera el alto útil de página.*todavía no se puede dividir/,
+    "Una fila DOCX imposible de alojar en una página debe producir un error explícito, no contenido recortado",
+  );
+
   // Una fila más alta que la página debe continuar en páginas siguientes y repetir encabezado.
   const longTable = new PdfDocument({ fontCatalog: catalog });
   const longCell = Array.from({ length: 1800 }, (_, i) =>
