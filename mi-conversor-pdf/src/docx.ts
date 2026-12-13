@@ -947,7 +947,7 @@ function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; wid
       // Solo se fragmentan filas compuestas por párrafos de texto preparados línea a línea.
       // Imágenes, gráficos, cuadros y tablas anidadas permanecen atómicos.
       if (maxContent < 8 || (row.minH ?? 0) > contentH + 0.5) return null;
-      const streams = infos.map((info) => {
+      const rawStreams = infos.map((info) => {
         const parts: { start: number; end: number; item: Item }[] = [];
         let offset = 0;
         for (const item of info.p.items) {
@@ -959,6 +959,8 @@ function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; wid
         }
         return parts;
       });
+      if (rawStreams.some((stream) => stream === null)) return null;
+      const streams = rawStreams as { start: number; end: number; item: Item }[][];
       if (!streams.length) return null;
       const cuts = new Set<number>([contentH]);
       for (const stream of streams) for (const part of stream) cuts.add(part.end);
