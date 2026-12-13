@@ -3,6 +3,8 @@
 All notable changes in the audit branch are documented here.
 
 ## Unreleased — ongoing technical audit
+- DOCX/tablas: se admiten márgenes `w:tcMar` en estilos condicionales (`firstRow`, columnas y esquinas); los márgenes directos de `w:tcPr` prevalecen lado por lado y los lados ausentes heredan el nivel inferior.
+- DOCX/tablas: `w:gridBefore` y `w:gridAfter` se validan antes de posicionar celdas; valores negativos, no enteros, no numéricos o fuera de rango se ignoran con advertencia y no desplazan falsamente la cuadrícula.
 - DOCX/tablas: las pruebas cubren también la cuadrícula inferida cuando falta `w:tblGrid`, incluida la aplicación correcta de `lastColumn` en filas de distinta longitud.
 - DOCX/tablas: los rellenos de estilos condicionales ahora se superponen a las propiedades de la tabla sin borrar el sombreado base cuando una condición (por ejemplo `firstRow`) solo define bordes o alineación.
 - DOCX/tablas: el estilo condicional `lastColumn` se calcula respecto a la cuadrícula completa (`w:tblGrid` o su inferencia), no respecto al número de celdas de una fila irregular.
