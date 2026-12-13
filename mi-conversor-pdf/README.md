@@ -45,7 +45,7 @@ Opciones de color: `--intencion perceptual|relative|saturation`, `--sin-bpc`, `-
 
 Como librería: mira `ejemplos/usar-como-libreria.mjs` (`PdfDocument`, `convertDocx`).
 
-**Enlaces y destinos en texto generado por código:** un fragmento `RichSpan` puede incluir `href` con una URI `http:`, `https:`, `mailto:` o una referencia interna `#marcador`. Para crear un destino, incluye `anchor: "marcador"` en el fragmento que comienza en ese punto. Los enlaces internos se resuelven después de diseñar todas las páginas, así que pueden apuntar a destinos que aparecen más adelante. Los destinos no seguros o inexistentes se omiten; PDF/X no emite estas anotaciones.
+**Enlaces y destinos en texto generado por código:** un fragmento `RichSpan` puede incluir `href` con una URI `http:`, `https:`, `mailto:` o una referencia interna `#marcador`. Para crear un destino, incluye `anchor: "marcador"` en el fragmento que comienza en ese punto. Los enlaces internos se resuelven después de diseñar todas las páginas, así que pueden apuntar a destinos que aparecen más adelante. Los destinos no seguros o inexistentes se omiten; PDF/X no emite estas anotaciones. Al combinar varios DOCX con `appendDocx`, los nombres de marcadores y sus enlaces internos se renombran por documento para evitar colisiones.
 
 ```js
 doc.paragraph([
