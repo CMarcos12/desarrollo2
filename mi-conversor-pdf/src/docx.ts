@@ -136,7 +136,7 @@ type Block =
   | { t: "cb" }
   | { t: "section"; index: number };
 /** Anclaje de un objeto flotante (wp:anchor / w:tblpPr). */
-interface FloatSpec { relH: string; alignH?: string; offH: number; relV: string; alignV?: string; offV: number; simplePos?: { x: number; y: number }; wrap: "none" | "square" | "topbottom"; wrapSide: "both" | "left" | "right" | "largest"; behind: boolean; dist: { t: number; b: number; l: number; r: number } }
+interface FloatSpec { relH: string; alignH?: string; offH: number; relV: string; alignV?: string; offV: number; simplePos?: { x: number; y: number }; wrap: "none" | "square" | "topbottom"; polygon?: { x: number; y: number }[]; wrapSide: "both" | "left" | "right" | "largest"; behind: boolean; dist: { t: number; b: number; l: number; r: number } }
 interface Cell { span: number; vmerge: "restart" | "cont" | null; fill?: string; blocks: Block[]; borders?: Borders; valign?: string; margins?: { top?: number; right?: number; bottom?: number; left?: number; start?: number; end?: number } }
 interface Tbl { float?: FloatSpec; indent?: number; cols: number[]; rows: { header: boolean; minH?: number; exactH?: number; cantSplit?: boolean; cells: Cell[] }[]; borders: Borders; jc?: string; cellMargins: { top: number; right: number; bottom: number; left: number }; bidiVisual?: boolean }
 interface Sect { cols?: { n: number; gap: number }; w: number; h: number; top: number; right: number; bottom: number; left: number; header: number; footer: number; headerRef?: string; footerRef?: string; headerFirstRef?: string; footerFirstRef?: string; headerEvenRef?: string; footerEvenRef?: string; titlePg?: boolean; headerBlocks?: Block[]; footerBlocks?: Block[]; headerFirstBlocks?: Block[]; footerFirstBlocks?: Block[]; headerEvenBlocks?: Block[]; footerEvenBlocks?: Block[]; pageNumStart?: number; pageNumFmt?: string; type?: string }
@@ -603,12 +603,26 @@ class Reader {
     if (!wrapEl || wrapEl.name === "wp:wrapNone") wrap = "none";
     else if (wrapEl.name === "wp:wrapTopAndBottom") wrap = "topbottom";
     else if (wrapEl.name === "wp:wrapSquare") wrap = "square";
+    else if (wrapEl.name === "wp:wrapTight" || wrapEl.name === "wp:wrapThrough") wrap = "square";
     else {
-      // wrapTight/wrapThrough require polygon-aware text exclusion, which the
-      // current layout engine does not implement. Keep a conservative rectangular
-      // exclusion, but never silently imply that the original contour was honored.
       this.warn(`El ajuste de imagen ${wrapEl.name.replace("wp:", "")} no está implementado; se aproxima mediante ajuste rectangular`);
       wrap = "square";
+    }
+    let polygon: { x: number; y: number }[] | undefined;
+    if (wrapEl.name === "wp:wrapTight" || wrapEl.name === "wp:wrapThrough") {
+      const poly = kid(wrapEl, "wp:wrapPolygon");
+      const start = kid(poly, "wp:start");
+      const rawPoints = [
+        ...(start ? [start] : []),
+        ...kids(poly, "wp:lineTo"),
+      ].map((point) => ({ x: num(attr(point, "x")), y: num(attr(point, "y")) }));
+      if (rawPoints.length >= 3 && rawPoints.every((point) =>
+        point.x !== undefined && point.y !== undefined && Number.isFinite(point.x) && Number.isFinite(point.y)
+        && point.x >= 0 && point.x <= 21600 && point.y >= 0 && point.y <= 21600)) {
+        polygon = rawPoints.map((point) => ({ x: point.x! / 21600, y: point.y! / 21600 }));
+      } else {
+        this.warn(`${wrapEl.name.replace("wp:", "")} no contiene un wrapPolygon válido; se usa exclusión rectangular`);
+      }
     }
     const d = (k: string): number => (num(attr(anchor, k)) ?? 0) / EMU;
     const simpleEnabled = /^(?:1|true|on)$/i.test(attr(anchor, "simplePos") ?? "");
@@ -634,7 +648,7 @@ class Reader {
     return {
       relH, alignH: al(ph), offH: emu(kid(ph, "wp:posOffset")),
       relV, alignV: al(pv), offV: emu(kid(pv, "wp:posOffset")),
-      simplePos, wrap, wrapSide, behind: /^(?:1|true|on)$/i.test(attr(anchor, "behindDoc") ?? ""), dist: { t: d("distT"), b: d("distB"), l: d("distL"), r: d("distR") },
+      simplePos, wrap, polygon, wrapSide, behind: /^(?:1|true|on)$/i.test(attr(anchor, "behindDoc") ?? ""), dist: { t: d("distT"), b: d("distB"), l: d("distL"), r: d("distR") },
     };
   }
 
@@ -1235,7 +1249,7 @@ function placeFloat(doc: PdfDocument, b: Extract<Block, { t: "float" }>, anchorY
   const mm = measureBlock(doc, b.inner, avail);
   if (!mm) return;
   const sp = b.spec;
-  doc.placeObject({ w: mm.w, h: mm.h, relH: sp.relH, alignH: sp.alignH, offH: sp.offH, relV: sp.relV, alignV: sp.alignV, offV: sp.offV, simplePos: sp.simplePos, wrap: sp.wrap, wrapSide: sp.wrapSide, behind: sp.behind, dist: sp.dist, draw: mm.draw }, anchorY);
+  doc.placeObject({ w: mm.w, h: mm.h, relH: sp.relH, alignH: sp.alignH, offH: sp.offH, relV: sp.relV, alignV: sp.alignV, offV: sp.offV, simplePos: sp.simplePos, wrap: sp.wrap, polygon: sp.polygon, wrapSide: sp.wrapSide, behind: sp.behind, dist: sp.dist, draw: mm.draw }, anchorY);
 }
 
 function prepBox(doc: PdfDocument, b: Extract<Block, { t: "box" }>, maxW: number): Item {
