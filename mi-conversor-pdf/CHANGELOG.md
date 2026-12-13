@@ -4,9 +4,9 @@ All notable changes in the audit branch are documented here.
 
 ## Unreleased — ongoing technical audit
 
-- PDF/DOCX: los hipervínculos externos `http:`, `https:` y `mailto:` se convierten en anotaciones `/Link` con acción `/URI`, con rectángulos calculados a partir de las posiciones tipográficas incluso cuando el texto se parte en varias líneas. Se rechazan esquemas activos, credenciales y URI con controles; los enlaces internos a marcadores siguen sin destino y PDF/X omite anotaciones URI. `RichSpan.href` permite crear enlaces desde la API.
+- PDF/DOCX: los hipervínculos externos `http:`, `https:` y `mailto:` se convierten en anotaciones `/Link` con acción `/URI`; los marcadores Word se exportan como destinos PDF con nombre y los enlaces internos (`w:hyperlink w:anchor`, campos `HYPERLINK \\l`) como anotaciones `/Dest`. Los destinos se resuelven después de paginar todo el documento, por lo que también funcionan los enlaces adelantados a marcadores posteriores. `RichSpan.anchor` y `RichSpan.href` permiten crear destinos y enlaces internos/externos desde la API. Se rechazan esquemas activos, credenciales, URI con controles y nombres de destino no válidos; PDF/X omite los enlaces.
 - DOCX: también se reconocen campos complejos `HYPERLINK` con URL externa segura (incluidas instrucciones divididas en runs); se conserva el texto de resultado y se enlaza. Se rechazan campos con esquemas activos o destinos no compatibles.
-- DOCX: los hipervínculos ahora conservan la apariencia habitual azul y subrayada, respetando el formato explícito de cada run; se emite una advertencia porque los destinos todavía no se convierten en anotaciones PDF clicables. Se añadió una prueba con relación externa.
+- DOCX: los hipervínculos conservan la apariencia habitual azul y subrayada, respetando el formato explícito de cada run; los destinos externos e internos seguros se convierten en enlaces PDF clicables.
 - Added CI on GitHub Actions for TypeScript compilation and conversion smoke tests.
 - Added dual ESM and CommonJS build outputs and conditional package exports.
 - Added automated tests for the public ESM and CommonJS entry points, including real two-page PDF generation with vector shapes through both APIs and rejection of PDF/X without a CMYK output profile.
