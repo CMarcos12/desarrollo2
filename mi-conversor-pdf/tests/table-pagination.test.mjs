@@ -216,3 +216,38 @@ test("permite tamaño de fuente independiente por celda y lo valida", () => {
   assert.throws(() => make(0), /TableCell válidos/);
   assert.throws(() => make(Number.POSITIVE_INFINITY), /TableCell válidos/);
 });
+
+test("la alineación vertical por celda prevalece sobre la alineación de columna", () => {
+  const font = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+  const firstTextY = (columnValign, cellValign) => {
+    const doc = new PdfDocument({ pageSize: [240, 180], margin: 10, fonts: { regular: font } });
+    doc.table({
+      rows: [[
+        cellValign === undefined ? "CELDA" : { text: "CELDA", valign: cellValign },
+        "texto largo ".repeat(18),
+      ]],
+      columnWidths: [1, 1],
+      width: 200,
+      fontSize: 10,
+      padding: 4,
+      valign: [columnValign, "top"],
+    });
+    const op = doc.pages[0].ops.find((item) => /Tm/.test(item));
+    assert.ok(op, "la celda debe generar una operación de texto");
+    const match = /1 0 [\\d.-]+ 1 [\\d.-]+ ([\\d.-]+) Tm/.exec(op);
+    assert.ok(match, "la operación debe incluir la coordenada vertical");
+    const y = Number(match[1]);
+    assert.ok(Number.isFinite(y), "la coordenada vertical debe ser finita");
+    return y;
+  };
+
+  const columnTop = firstTextY("top");
+  const columnBottom = firstTextY("bottom");
+  const cellTopOverridesBottom = firstTextY("bottom", "top");
+
+  assert.ok(Math.abs(columnBottom - columnTop) > 5, "la alineación bottom de columna debe desplazar el texto");
+  assert.ok(
+    Math.abs(cellTopOverridesBottom - columnTop) < 0.01,
+    "valign: top de la celda debe prevalecer sobre valign: bottom de la columna",
+  );
+});
