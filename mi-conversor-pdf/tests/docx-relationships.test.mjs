@@ -872,3 +872,27 @@ test("DOCX simplePos conserva coordenadas absolutas sin reanclarse al saltar de 
   assert.deepEqual(result, { x: 40, y: 350 });
   assert.deepEqual(drawn, { x: 40, y: 350 });
 });
+
+test("DOCX advierte las reglas de anclaje no implementadas y evita simular relativeFrom character", () => {
+  const xml = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+    xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+    xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
+    xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
+    xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
+    <w:body><w:p><w:r><w:drawing><wp:anchor allowOverlap="0" layoutInCell="false">
+      <wp:positionH relativeFrom="character"><wp:posOffset>127000</wp:posOffset></wp:positionH>
+      <wp:positionV relativeFrom="paragraph"><wp:posOffset>254000</wp:posOffset></wp:positionV>
+      <wp:extent cx="127000" cy="127000"/><wp:wrapNone/><wp:docPr id="4" name="Unsupported anchor rules"/>
+      <a:graphic><a:graphicData><pic:pic><pic:blipFill><a:blip r:embed="rImg"/></pic:blipFill>
+        <pic:spPr><a:xfrm><a:ext cx="127000" cy="127000"/></a:xfrm></pic:spPr>
+      </pic:pic></a:graphicData></a:graphic>
+    </wp:anchor></w:drawing></w:r></w:p><w:sectPr/></w:body></w:document>`;
+  const rels = '<Relationships><Relationship Id="rImg" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image.png"/></Relationships>';
+  const model = readDocx(makeZip({ "word/document.xml": xml, "word/_rels/document.xml.rels": rels, "media/image.png": png }));
+  const floating = model.blocks.find((block) => block.t === "float");
+  assert.ok(floating);
+  assert.equal(floating.spec.relH, "column");
+  assert.ok(model.warnings.some((message) => message.includes("character") && message.includes("no está implementado")));
+  assert.ok(model.warnings.some((message) => message.includes("allowOverlap=false")));
+  assert.ok(model.warnings.some((message) => message.includes("layoutInCell=false")));
+});
