@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { inflateSync } from "node:zlib";
 import { readDocx, convertDocx } from "../dist/docx.js";
 import { FontCatalog } from "../dist/fontcatalog.js";
 
@@ -178,7 +179,19 @@ test("DOCX continúa una tabla en la columna siguiente antes de crear otra pági
   const font = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
   const rendered = convertDocx(data, { fonts: { regular: font } }).doc;
   assert.equal(rendered.pageCount, 1, "las tres filas deben distribuirse entre las dos columnas de la misma página");
-  assert.ok(rendered.toBuffer().length > 0);
+  const pdf = rendered.toBuffer();
+  const source = pdf.toString("latin1");
+  const positions = [];
+  const streamPattern = /<<[^>]*\/Filter \/FlateDecode \/Length (\d+) >>\nstream\n/g;
+  for (const match of source.matchAll(streamPattern)) {
+    const start = match.index + match[0].length;
+    const compressed = pdf.subarray(start, start + Number(match[1]));
+    let decoded;
+    try { decoded = inflateSync(compressed).toString("latin1"); } catch { continue; }
+    for (const hit of decoded.matchAll(/1 0 0 1 ([\d.-]+) [\d.-]+ Tm/g)) positions.push(Number(hit[1]));
+  }
+  assert.ok(positions.length >= 3, "deben existir posiciones de texto para las tres filas");
+  assert.ok(positions[1] - positions[0] > 100, "la segunda fila debe comenzar en la columna derecha, no reutilizar el origen izquierdo");
 });
 
 test("DOCX dibuja encabezados y pies first/even al exportar el PDF", () => {
