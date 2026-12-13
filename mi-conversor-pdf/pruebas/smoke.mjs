@@ -201,7 +201,7 @@ try {
   const docxTablePath = join(temp, "docx-tabla-cabeceras.pdf");
   writeFileSync(docxTablePath, docxTable.toBuffer());
   const docxTableText = verifyPdfFile(docxTablePath, "cabeceras DOCX");
-  const docxTablePages = Number(execFileSync("pdfinfo", [docxTablePath], { encoding: "utf8" }).match(/^Pages:\\s+(\\d+)/m)?.[1] ?? 0);
+  const docxTablePages = Number(execFileSync("pdfinfo", [docxTablePath], { encoding: "utf8" }).match(/^Pages:\s+(\d+)/m)?.[1] ?? 0);
   assert.ok(docxTablePages >= 3, "La tabla DOCX debe cruzar varias páginas");
   assert.equal((docxTableText.match(/DOCX_HEADER_REPEAT_SENTINEL/g) ?? []).length, docxTablePages,
     "La primera fila de cabecera debe aparecer una vez en cada página");
