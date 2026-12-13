@@ -91,3 +91,33 @@ test("keepRows traslada completa una fila que cabe en página nueva", () => {
   assert.ok(!kept.pages[0].ops.some((op) => op.includes("TJ")), "keepRows no debe dejar parte de la fila al pie de página");
   assert.ok(kept.pages[1].ops.some((op) => op.includes("TJ")), "la fila debe aparecer en la página nueva");
 });
+
+
+test("permite formato visual independiente por celda en tablas nativas", () => {
+  const font = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+  const doc = new PdfDocument({ pageSize: [240, 180], margin: 10, fonts: { regular: font } });
+  doc.table({
+    rows: [[
+      { text: "DESTACADA", fill: "#ff0000", color: "#0000ff", bold: true, align: "center", valign: "center" },
+      { text: "NORMAL", fill: "#00ff00", align: "right", valign: "bottom" },
+    ]],
+    columnWidths: [1, 1],
+    width: 200,
+    fontSize: 10,
+    padding: 5,
+  });
+  const ops = doc.pages[0].ops.join("\\n");
+  assert.match(ops, /1 0 0 rg/, "debe dibujar el relleno rojo de la primera celda");
+  assert.match(ops, /0 1 0 rg/, "debe dibujar el relleno verde de la segunda celda");
+  assert.match(ops, /0 0 1 rg/, "debe aplicar el color azul del texto");
+  assert.doesNotThrow(() => doc.toBuffer());
+
+  assert.throws(
+    () => new PdfDocument({ fonts: { regular: font } }).table({ rows: [[{ text: "x", bold: "yes" }]] }),
+    /TableCell válidos/,
+  );
+  assert.throws(
+    () => new PdfDocument({ fonts: { regular: font } }).table({ rows: [[{ text: "x", valign: "middle" }]] }),
+    /TableCell válidos/,
+  );
+});
