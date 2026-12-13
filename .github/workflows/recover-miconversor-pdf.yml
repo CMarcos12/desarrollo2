@@ -34,7 +34,7 @@ jobs:
           test -s mi-conversor-pdf.zip
           unzip -t mi-conversor-pdf.zip
 
-      - name: Install system fonts for deterministic integration tests
+      - name: Install system fonts and PDF inspection tools
         shell: bash
         run: |
           set -euo pipefail
@@ -52,16 +52,32 @@ jobs:
           npm run build
           npm test
 
-      - name: Commit generated distribution changes, if any
+      - name: Commit generated distribution with concurrency-safe retry
         shell: bash
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add mi-conversor-pdf/dist
-          if ! git diff --cached --quiet; then
+
+          for attempt in 1 2 3 4 5; do
+            echo "Distribution sync attempt ${attempt}/5"
+            git fetch origin work/unpack-miconversor-pdf
+            git reset --hard origin/work/unpack-miconversor-pdf
+            npm --prefix mi-conversor-pdf ci
+            npm --prefix mi-conversor-pdf run build
+            git add mi-conversor-pdf/dist
+
+            if git diff --cached --quiet; then
+              echo "Compiled distribution is already up to date."
+              exit 0
+            fi
+
             git commit -m "build: refresh compiled MiConversorPDF distribution"
-            git push origin HEAD:work/unpack-miconversor-pdf
-          else
-            echo "Compiled distribution is already up to date."
-          fi
+            if git push origin HEAD:work/unpack-miconversor-pdf; then
+              exit 0
+            fi
+            echo "Remote branch moved during push; retrying from its newest commit."
+          done
+
+          echo "Could not publish compiled files after five concurrent updates."
+          exit 1
