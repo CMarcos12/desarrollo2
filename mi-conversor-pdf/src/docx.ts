@@ -791,6 +791,11 @@ class Reader {
       this.cellP = merge<PP>(baseP, cf?.p ?? {});
       this.cellR = merge<RP>(baseR, cf?.r ?? {});
       const cells: Cell[] = [];
+      const gridBefore = num(attr(kid(trp, "w:gridBefore"), "w:val")) ?? 0;
+      const gridAfter = num(attr(kid(trp, "w:gridAfter"), "w:val")) ?? 0;
+      if (gridBefore > 0 && Number.isSafeInteger(gridBefore) && gridBefore <= 256) {
+        cells.push({ span: gridBefore, vmerge: null, blocks: [] });
+      } else if (gridBefore !== 0) this.warn("Valor w:gridBefore inválido; se ignora");
       for (const tc of kids(tr, "w:tc")) {
         const tp = kid(tc, "w:tcPr");
         const span = num(attr(kid(tp, "w:gridSpan"), "w:val")) ?? 1;
@@ -806,6 +811,9 @@ class Reader {
         const cb = kid(tp, "w:tcBorders");
         cells.push({ span, vmerge, fill: own ?? cf?.fill ?? (rowIdx === 0 && firstRow ? undefined : styleFill), blocks, borders: cb ? parseBorders(cb) : undefined, valign: attr(kid(tp, "w:vAlign"), "w:val") });
       }
+      if (gridAfter > 0 && Number.isSafeInteger(gridAfter) && gridAfter <= 256) {
+        cells.push({ span: gridAfter, vmerge: null, blocks: [] });
+      } else if (gridAfter !== 0) this.warn("Valor w:gridAfter inválido; se ignora");
       tbl.rows.push({ header, minH, cells });
       rowIdx++;
     }
@@ -817,7 +825,11 @@ class Reader {
       row.cells.forEach((cell, ci) => { if (cell.vmerge === "cont" && !cell.fill) { const u = up.cells[su.indexOf(sc[ci])]; if (u) cell.fill = u.fill; } });
     });
     this.cellP = savedP; this.cellR = savedR;
-    if (!tbl.cols.length) tbl.cols = [100];
+    if (!tbl.cols.length) {
+      const inferred = Math.max(1, ...tbl.rows.map((row) => row.cells.reduce((sum, cell) => sum + cell.span, 0)));
+      tbl.cols = Array.from({ length: Math.min(inferred, 256) }, () => 100);
+      this.warn("La tabla DOCX no incluye w:tblGrid; se infirieron anchos uniformes para sus columnas");
+    }
     return tbl;
   }
 
