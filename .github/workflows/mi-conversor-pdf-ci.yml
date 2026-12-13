@@ -280,21 +280,29 @@ jobs:
           import xml.etree.ElementTree as ET
           from pathlib import Path
           ns = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
+          tag = lambda name: "{%s}%s" % (ns["w"], name)
           for path in sorted(Path("pruebas").glob("*.docx")):
               with zipfile.ZipFile(path) as archive:
                   root = ET.fromstring(archive.read("word/document.xml"))
               body = root.find("w:body", ns)
-              print(f"\n{path.name}:")
-              for index, section in enumerate(body.iter("{%s}sectPr" % ns["w"])):
+              if path.stem != "columnas":
+                  continue
+              print(f"\\n{path.name}:")
+              for index, section in enumerate(body.iter(tag("sectPr"))):
                   cols = section.find("w:cols", ns)
-                  if cols is None:
-                      print(f"  section {index}: one column (implicit)")
-                      continue
-                  attrs = {key.rsplit("}", 1)[-1]: value for key, value in cols.attrib.items()}
-                  definitions = []
-                  for col in cols.findall("w:col", ns):
-                      definitions.append({key.rsplit("}", 1)[-1]: value for key, value in col.attrib.items()})
-                  print(f"  section {index}: attributes={attrs}, explicit_columns={definitions}")
+                  pg = section.find("w:pgSz", ns)
+                  margins = section.find("w:pgMar", ns)
+                  attrs = {} if cols is None else {key.rsplit("}", 1)[-1]: value for key, value in cols.attrib.items()}
+                  print(f"  section {index}: type={section.find('w:type', ns).attrib if section.find('w:type', ns) is not None else {}} columns={attrs} page={pg.attrib if pg is not None else {}} margins={margins.attrib if margins is not None else {}}")
+              paragraphs = list(body.iter(tag("p")))
+              print(f"  paragraphs={len(paragraphs)}")
+              for index, paragraph in enumerate(paragraphs):
+                  text = "".join(node.text or "" for node in paragraph.iter(tag("t")))
+                  breaks = [node.attrib for node in paragraph.iter(tag("br"))]
+                  has_section = paragraph.find("w:pPr/w:sectPr", ns) is not None
+                  if breaks or has_section:
+                      print(f"  paragraph {index}: chars={len(text)} breaks={breaks} section_break={has_section} preview={text[:100]!r}")
+              print(f"  explicit_column_breaks={sum(1 for node in body.iter(tag('br')) if node.attrib.get(tag('type')) == 'column')}")
           PY
       - name: Test multi-page DOCX table row fragmentation
         run: |
