@@ -115,6 +115,28 @@ test("DOCX interpreta la sangría de tabla en twips y advierte unidades no compa
 });
 
 
+test("DOCX aplica la sangría de tabla a la posición horizontal real del contenido", () => {
+  const makeDocument = (tableProperties = "") => `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:tbl><w:tblPr>${tableProperties}</w:tblPr><w:tblGrid><w:gridCol w:w="2400"/></w:tblGrid><w:tr><w:tc>${para("texto tabla")}</w:tc></w:tr></w:tbl><w:sectPr/></w:body></w:document>`;
+  const font = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+  const firstTextX = (properties) => {
+    const pdf = convertDocx(makeZip({ "word/document.xml": makeDocument(properties) }), { fonts: { regular: font } }).doc.toBuffer();
+    const source = pdf.toString("latin1");
+    for (const match of source.matchAll(/<<[^>]*\/Filter \/FlateDecode \/Length (\d+) >>\nstream\n/g)) {
+      const start = match.index + match[0].length;
+      const compressed = pdf.subarray(start, start + Number(match[1]));
+      let decoded;
+      try { decoded = inflateSync(compressed).toString("latin1"); } catch { continue; }
+      const hit = /1 0 0 1 ([\d.-]+) [\d.-]+ Tm/.exec(decoded);
+      if (hit) return Number(hit[1]);
+    }
+    throw new Error("no se encontró el origen del texto en el stream PDF");
+  };
+  const baseX = firstTextX("");
+  const indentedX = firstTextX('<w:tblInd w:w="720" w:type="dxa"/>');
+  assert.ok(Math.abs(indentedX - baseX - 36) < 0.1, "720 twips deben desplazar el contenido 36 puntos");
+});
+
+
 test("DOCX interpreta márgenes individuales de celda y rechaza valores negativos", () => {
   const document = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:tbl><w:tblGrid><w:gridCol w:w="2400"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcMar><w:top w:w="300"/><w:end w:w="400"/><w:bottom w:w="500"/><w:start w:w="600"/></w:tcMar></w:tcPr>${para("márgenes")}</w:tc></w:tr><w:tr><w:tc><w:tcPr><w:tcMar><w:left w:w="-20"/></w:tcMar></w:tcPr>${para("margen inválido")}</w:tc></w:tr></w:tbl><w:sectPr/></w:body></w:document>`;
   const model = readDocx(makeZip({ "word/document.xml": document }));
