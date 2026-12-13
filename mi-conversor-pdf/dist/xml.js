@@ -1,4 +1,6 @@
 const ENT = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+const MAX_XML_DEPTH = 256;
+const MAX_XML_NODES = 500_000;
 const validXmlCodePoint = (cp) => cp === 0x9 || cp === 0xa || cp === 0xd ||
     (cp >= 0x20 && cp <= 0xd7ff) ||
     (cp >= 0xe000 && cp <= 0xfffd) ||
@@ -48,6 +50,7 @@ export function parseXml(src) {
     let i = 0;
     let rootSeen = false;
     let rootClosed = false;
+    let nodeCount = 0;
     const fail = (message) => { throw new Error(`XML inválido: ${message} (posición ${i})`); };
     const appendText = (value) => {
         if (value.includes("]]>"))
@@ -161,6 +164,11 @@ export function parseXml(src) {
             attrs[key] = decode(rawValue);
             p = close + 1;
         }
+        nodeCount++;
+        if (nodeCount > MAX_XML_NODES)
+            fail(`el documento supera el límite de ${MAX_XML_NODES} elementos`);
+        if (!selfClose && stack.length >= MAX_XML_DEPTH)
+            fail(`profundidad XML superior a ${MAX_XML_DEPTH}`);
         const node = { name, attrs, children: [] };
         stack[stack.length - 1].children.push(node);
         if (selfClose) {
