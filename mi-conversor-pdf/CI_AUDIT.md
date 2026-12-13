@@ -2,9 +2,9 @@
 
 ## Última validación — 13-12-2026
 
-GitHub Actions push run `49106284448` terminó con resultado **success**. La ejecución completó compilación TypeScript ESM/CommonJS, empaquetado npm, conversiones de humo TXT/CSV/JSON/DOCX, qpdf, veraPDF, extracción multilingüe, conversión de los siete DOCX, paginación de tablas y comparación con LibreOffice.
+GitHub Actions push run `49106805590` terminó con resultado **success**. La ejecución completó compilación TypeScript ESM/CommonJS, empaquetado npm, conversiones de humo TXT/CSV/JSON/DOCX, qpdf, veraPDF, extracción multilingüe, conversión de los siete DOCX, paginación de tablas y comparación con LibreOffice.
 
-En la etapa de publicación, el workflow sincronizó la rama actual y ejecutó `npm test`: **145 pruebas aprobadas, 0 fallidas**. El registro confirma la nueva regresión `DOCX aplaza una fila fragmentada cuando keepLines no cabe tras un título keepNext` (prueba 78). Las distribuciones `dist/` y `dist-cjs/` estaban actualizadas al terminar.
+En la etapa de publicación, el workflow sincronizó la rama actual y ejecutó `npm test`: **146 pruebas aprobadas, 0 fallidas**. El registro confirma la nueva regresión `DOCX aplaza una fila fragmentada cuando keepLines no cabe tras un título keepNext` (prueba 78). Las distribuciones `dist/` y `dist-cjs/` estaban actualizadas al terminar.
 
 La validación PDF/A cubre únicamente los documentos y perfiles generados por este workflow; no constituye certificación universal. PDF/X continúa pendiente de preflight externo con Acrobat Preflight o callas pdfToolbox.
 
