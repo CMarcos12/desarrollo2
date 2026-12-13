@@ -13,7 +13,7 @@ y el motor de color ICC.
 ```bash
 npm install      # solo herramientas de desarrollo (TypeScript y tipos de Node)
 npm run build    # compila a dist/
-npm test         # API, ZIP/CRC, 6 fixtures DOCX, PDF/A-2b, Unicode y CLI
+npm test         # API, ZIP/CRC/cabeceras, DOCX multipágina, PDF/A-2b, Unicode y CLI
 # CI comprobada en Node.js 18, 20, 22 y 24
 ```
 Requiere Node.js 18 o superior con ICU completo (el de nodejs.org lo incluye). Para generar texto debe haber fuentes TrueType/OpenType compatibles instaladas o indicarse explícitamente mediante las opciones de fuentes.
@@ -58,7 +58,7 @@ y **gráficos** de Word (columnas agrupadas y apiladas, líneas, áreas y circul
 `lineChart`, `pieChart`, `rect`, `ellipse`, `polygon`, `line`). Se admiten objetos flotantes/anclados y ajuste de texto en los casos implementados por el lector DOCX.
 
 **Tablas** — anchos de columna, celdas combinadas horizontal y verticalmente, **tablas anidadas**, bordes por tabla y por celda (grosor y color), sombreado,
-alineación vertical, altura de fila, **formato de primera fila y filas alternas de los estilos de tabla**, fila de encabezado repetida en cada página,
+alineación vertical, altura de fila, **formato de primera fila y filas alternas de los estilos de tabla**, bloque inicial contiguo de filas de encabezado repetido en cada página,
 tablas de derecha a izquierda, y las que crees por código (`table`) o leas de un CSV. Las filas de texto que superan el espacio disponible continúan en páginas siguientes y repiten el encabezado cuando está activado.
 
 ## «CMYK real»: qué significa aquí y cómo comprobarlo
