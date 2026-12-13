@@ -699,3 +699,25 @@ test("DOCX resuelve bordes lógicos de párrafo según bidi y conserva la priori
   assert.equal(model.blocks[2].st.border.left.color, "#00AA00",
     "un borde físico explícito prevalece sobre el lógico");
 });
+
+
+test("DOCX renderiza los bordes diagonales tl2br y tr2bl de las celdas", () => {
+  const xml = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+    <w:tbl><w:tblGrid><w:gridCol w:w="2400"/><w:gridCol w:w="2400"/></w:tblGrid><w:tr>
+      <w:tc><w:tcPr><w:tcBorders>
+        <w:tl2br w:val="single" w:sz="8" w:color="FF0000"/>
+        <w:tr2bl w:val="single" w:sz="8" w:color="0000FF"/>
+      </w:tcBorders></w:tcPr><w:p><w:r><w:t>Diagonal</w:t></w:r></w:p></w:tc>
+      <w:tc><w:tcPr><w:tcBorders><w:tl2br w:val="nil"/></w:tcBorders></w:tcPr>
+        <w:p><w:r><w:t>Sin diagonal</w:t></w:r></w:p></w:tc>
+    </w:tr></w:tbl><w:sectPr/></w:body></w:document>`;
+  const data = makeZip({ "word/document.xml": xml });
+  const model = readDocx(data);
+  const [diagonal, none] = model.blocks[0].tbl.rows[0].cells;
+  assert.equal(diagonal.borders.tl2br.color, "#FF0000");
+  assert.equal(diagonal.borders.tr2bl.color, "#0000FF");
+  assert.equal(none.borders.tl2br, null, "w:val=nil desactiva la diagonal");
+  const pdf = convertDocx(data, { fontCatalog: new FontCatalog(), compress: false }).doc.toBuffer().toString("latin1");
+  assert.match(pdf, /1 0 0 RG/, "se dibuja la diagonal roja");
+  assert.match(pdf, /0 0 1 RG/, "se dibuja la diagonal azul");
+});
