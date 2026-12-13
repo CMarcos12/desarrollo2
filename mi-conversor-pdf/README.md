@@ -95,9 +95,9 @@ y **gráficos** de Word (columnas agrupadas y apiladas, líneas, áreas y circul
 `lineChart`, `pieChart`, `rect`, `ellipse`, `polygon`, `line`).
 
 **Tablas** — anchos de columna, celdas combinadas horizontal y verticalmente, **tablas anidadas**, bordes por tabla y por celda (grosor y color), sombreado,
-alineación vertical, altura de fila, márgenes por celda, sangría de tabla, primera/última fila y columna, bandas horizontales y verticales, y estilos condicionales de esquina
-(incluidos bordes y alineación vertical);alineación vertical, altura de fila, márgenes por celda (también en estilos condicionales, con prioridad por lado para márgenes directos), sangría de tabla, primera/última fila y columna, bandas horizontales y verticales, y estilos condicionales de esquina
-(incluidos bordes, márgenes y alineación vertical); fila de encabezado repetida en cada página, tablas de derecha a izquierda, y las que crees por código (`table`) o leas de un CSV.
+alineación vertical, altura de fila, márgenes por celda (también en estilos condicionales, con prioridad por lado para márgenes directos), sangría de tabla,
+primera/última fila y columna, bandas horizontales y verticales, y estilos condicionales de esquina (incluidos bordes, márgenes y alineación vertical);
+fila de encabezado repetida en cada página, tablas de derecha a izquierda, y las que crees por código (`table`) o leas de un CSV.
 Las filas se conservan completas al cambiar de página: si una fila no cabe en el espacio restante pasa a la siguiente página, con repetición de encabezados.
 El motor todavía no divide el contenido de una fila en fragmentos; si una fila supera por sí sola toda el área imprimible, puede desbordarse.
 La repetición de encabezados puede desactivarse con `repeatHeader: false`).
