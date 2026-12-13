@@ -1126,18 +1126,51 @@ export class PdfDocument {
     }
     // ------------------------------------------------------------------ tablas
     table(o) {
+        if (!o || typeof o !== "object" || !Array.isArray(o.rows)) {
+            throw new TypeError("La tabla requiere una opción rows que sea un arreglo de filas.");
+        }
+        if (o.headers !== undefined && (!Array.isArray(o.headers) || o.headers.some((v) => typeof v !== "string"))) {
+            throw new TypeError("headers debe ser un arreglo de cadenas de texto.");
+        }
+        for (let r = 0; r < o.rows.length; r++) {
+            const row = o.rows[r];
+            if (!Array.isArray(row) || row.some((v) => typeof v !== "string" && (typeof v !== "number" || !Number.isFinite(v)))) {
+                throw new TypeError(`La fila ${r + 1} debe ser un arreglo de cadenas o números finitos.`);
+            }
+        }
         const size = o.fontSize ?? 10, pad = o.padding ?? 4;
+        if (!Number.isFinite(size) || size <= 0)
+            throw new RangeError("fontSize debe ser un número finito mayor que cero.");
+        if (!Number.isFinite(pad) || pad < 0)
+            throw new RangeError("padding debe ser un número finito no negativo.");
         const ncols = Math.max(o.headers?.length ?? 0, ...o.rows.map((r) => r.length));
         if (!ncols)
             return this;
         const totalW = o.width ?? this.contentWidth, x0 = o.x ?? this.m.left;
+        if (!Number.isFinite(totalW) || totalW <= 0)
+            throw new RangeError("width debe ser un número finito mayor que cero.");
+        if (!Number.isFinite(x0) || !Number.isFinite(x0 + totalW))
+            throw new RangeError("x y el extremo derecho de la tabla deben ser números finitos.");
         const weights = o.columnWidths ?? Array(ncols).fill(1);
+        if (!Array.isArray(weights) || weights.length !== ncols
+            || weights.some((wt) => !Number.isFinite(wt) || wt <= 0)) {
+            throw new RangeError("columnWidths debe contener un peso finito mayor que cero por cada columna.");
+        }
         const sum = weights.reduce((a, b) => a + b, 0);
+        if (!Number.isFinite(sum) || sum <= 0)
+            throw new RangeError("La suma de columnWidths debe ser finita y mayor que cero.");
         const widths = weights.map((wt) => (wt / sum) * totalW);
+        if (widths.some((w) => !Number.isFinite(w) || w <= 2 * pad)) {
+            throw new RangeError("El ancho de cada columna debe ser mayor que el doble del padding.");
+        }
+        if (o.align !== undefined && (!Array.isArray(o.align) || o.align.length > ncols
+            || o.align.some((a) => !["left", "center", "right", "start", "end", "justify"].includes(a)))) {
+            throw new TypeError("align debe contener alineaciones válidas y no superar el número de columnas.");
+        }
         const border = o.borderColor ?? "#999999";
         const draw = (cells, header, idx) => {
             const st = { font: header ? "bold" : "regular", size, lineHeight: 1.25, color: header ? o.headerColor ?? "#000000" : "#000000", rtl: o.rtl, lang: o.lang };
-            const remaining = Array.from({ length: ncols }, (_, i) => this.layout(String(cells[i] ?? ""), st, Math.max(widths[i] - 2 * pad, 4)));
+            const remaining = Array.from({ length: ncols }, (_, i) => this.layout(String(cells[i] ?? ""), st, widths[i] - 2 * pad));
             let first = true;
             // Una fila alta se divide en fragmentos: nunca se dibuja fuera del área imprimible.
             // Cada columna conserva su orden de líneas; el alto de cada fragmento lo determina la
