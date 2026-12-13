@@ -346,19 +346,18 @@ test("DOCX mueve las cadenas keepNext a la columna siguiente en secciones multic
   assert.ok(pdf.length > 0);
   const source = pdf.toString("latin1");
   const positions = [];
-  const streamPattern = /<<[^>]*\\/Filter \\/FlateDecode \\/Length (\\d+) >>\\nstream\\n/g;
+  const streamPattern = /<<[^>]*\/Filter \/FlateDecode \/Length (\d+) >>\nstream\n/g;
   for (const match of source.matchAll(streamPattern)) {
     const start = match.index + match[0].length;
     const compressed = pdf.subarray(start, start + Number(match[1]));
     let decoded;
     try { decoded = inflateSync(compressed).toString("latin1"); } catch { continue; }
-    for (const hit of decoded.matchAll(/1 0 0 1 ([\\d.-]+) [\\d.-]+ Tm/g)) positions.push(Number(hit[1]));
+    for (const hit of decoded.matchAll(/1 0 0 1 ([\d.-]+) [\d.-]+ Tm/g)) positions.push(Number(hit[1]));
   }
   assert.ok(positions.length > 0, "el PDF debe contener posiciones de texto");
   assert.ok(Math.max(...positions) - Math.min(...positions) > 100, "el texto debe ocupar ambos orígenes horizontales de columna");
 });
 
-testNeedle
   const row = (value) => `<w:tr><w:trPr><w:trHeight w:val="5000" w:hRule="exact"/></w:trPr><w:tc>${para(value)}</w:tc></w:tr>`;
   const document = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:tbl><w:tblGrid><w:gridCol w:w="2400"/></w:tblGrid>${row("fila uno")}${row("fila dos")}${row("fila tres")}</w:tbl><w:sectPr><w:cols w:num="2" w:space="360"/></w:sectPr></w:body></w:document>`;
   const data = makeZip({ "word/document.xml": document });
