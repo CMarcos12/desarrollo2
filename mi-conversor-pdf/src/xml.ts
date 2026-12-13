@@ -94,13 +94,13 @@ export function parseXml(src: string): XNode {
       const end = src.indexOf("?>", i + 2);
       if (end < 0) fail("instrucción de procesamiento sin cierre");
       const body = src.slice(i + 2, end);
-      const pi = /^([A-Za-z_:][A-Za-z0-9_.:-]*)(?:\\s+([\\s\\S]*))?$/.exec(body);
+      const pi = /^([A-Za-z_:][A-Za-z0-9_.:-]*)(?:\s+([\s\S]*))?$/.exec(body);
       if (!pi) throw new Error(`XML inválido: objetivo de instrucción de procesamiento no válido (posición ${i})`);
       const target = pi[1];
       if (target.toLowerCase() === "xml") {
         if (target !== "xml" || declarationSeen || markupSeen || i !== 0)
           fail("declaración XML fuera de posición o duplicada");
-        const declaration = /^xml\\s+version=(['"])1\\.0\\1(?:\\s+encoding=(['"])[A-Za-z][A-Za-z0-9._-]*\\2)?(?:\\s+standalone=(['"])(?:yes|no)\\3)?\\s*$/.test(body);
+        const declaration = /^xml\s+version=(['"])1\.0\1(?:\s+encoding=(['"])[A-Za-z][A-Za-z0-9._-]*\2)?(?:\s+standalone=(['"])(?:yes|no)\3)?\s*$/.test(body);
         if (!declaration) fail("declaración XML no válida");
         declarationSeen = true;
       } else {
@@ -116,7 +116,7 @@ export function parseXml(src: string): XNode {
     let inner = src.slice(i + 1, end);
     if (!inner.trim()) fail("etiqueta vacía");
     if (inner[0] === "/") {
-      if (/\\s/.test(inner[1] ?? "")) fail("espacio no permitido antes del nombre de cierre");
+      if (/\s/.test(inner[1] ?? "")) fail("espacio no permitido antes del nombre de cierre");
       const name = inner.slice(1).trim();
       if (!/^[A-Za-z_:][A-Za-z0-9_.:-]*$/.test(name)) fail("nombre de cierre no válido");
       if (stack.length === 1) fail("etiqueta de cierre inesperada");
@@ -154,9 +154,9 @@ export function parseXml(src: string): XNode {
       if (key in attrs) fail(`atributo duplicado: ${key}`);
       const rawValue = rest.slice(p + 1, close);
       if (rawValue.includes("<")) fail(`el atributo ${key} contiene '<' sin escapar`);
-      attrs[key] = decode(rawValue).replace(/[\\t\\n\\r]/g, " ");
+      attrs[key] = decode(rawValue).replace(/[\t\n\r]/g, " ");
       p = close + 1;
-      if (p < rest.length && !/\\s/.test(rest[p]))
+      if (p < rest.length && !/\s/.test(rest[p]))
         fail(`falta espacio antes del atributo siguiente a ${key}`);
     }
     nodeCount++;
