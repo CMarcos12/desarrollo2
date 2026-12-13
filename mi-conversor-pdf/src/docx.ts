@@ -794,7 +794,7 @@ export function readDocx(data: Buffer, zipOptions: ZipReaderOptions = {}): DocxM
 // ------------------------------------------------------------------ dibujo
 const sectOpts = (s: Sect): { pageSize: [number, number]; margin: { top: number; right: number; bottom: number; left: number } } => ({ pageSize: [s.w, s.h], margin: { top: s.top, right: s.right, bottom: s.bottom, left: s.left } });
 
-interface Item { h: number; draw: (x: number, y: number) => void }
+interface Item { h: number; draw: (x: number, y: number) => void; parts?: Item[] }
 
 function alignedX(align: Align, width: number, w: number): number { return align === "center" ? (width - w) / 2 : align === "right" ? width - w : 0; }
 
@@ -804,7 +804,16 @@ function prepBlocks(doc: PdfDocument, blocks: Block[], width: number): { h: numb
   for (const b of blocks) {
     if (b.t === "p") {
       const p = doc.prepareParagraph(b.spans, { ...b.st, spaceBefore: 0 }, width);
-      items.push({ h: p.height + (b.st.spaceAfter ?? 0), draw: p.draw });
+      const parts: Item[] = p.lines.map((line, index) => ({
+        h: line.height,
+        draw: (x, y) => p.drawRange(x, y, index, index + 1),
+      }));
+      const after = b.st.spaceAfter ?? 0;
+      if (after > 0) parts.push({ h: after, draw: () => undefined });
+      items.push({ h: p.height + after, parts, draw: (x, y) => {
+        let yy = y;
+        for (const part of parts) { part.draw(x, yy); yy += part.h; }
+      } });
     } else if (b.t === "img") {
       const w = Math.min(b.w || width, width), h = b.w ? (b.h * w) / b.w : 40;
       items.push({ h: h + 4, draw: (x, y, forceTop = false) => { doc.image(b.buf, { x: x + alignedX(b.align, width, w), y, width: w, height: h, crop: b.crop, rotate: b.rot }); } });
