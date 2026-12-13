@@ -207,7 +207,7 @@ test("permite tamaño de fuente independiente por celda y lo valida", () => {
   const rectHeight = (doc) => {
     const rect = doc.pages[0].ops.find((op) => / re/.test(op));
     assert.ok(rect, "la celda debe dibujar su fondo");
-    const match = /(-?\\d+(?:\\.\\d+)?)\\s+(-?\\d+(?:\\.\\d+)?)\\s+(-?\\d+(?:\\.\\d+)?)\\s+(-?\\d+(?:\\.\\d+)?)\\s+re/.exec(rect);
+    const match = /(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+re/.exec(rect);
     assert.ok(match, "el rectángulo debe contener una altura medible");
     return Number(match[1]);
   };
