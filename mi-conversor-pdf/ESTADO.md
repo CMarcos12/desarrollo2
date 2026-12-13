@@ -1,6 +1,7 @@
 # Estado actual (versión intermedia, NO final)
 
 ## Funciones implementadas (pruebas internas; no equivalen a conformidad normativa)
+- DOCX/objetos flotantes: el indicador `behindDoc` interpreta correctamente `1`, `true` y `on`; la prueba automatizada comprueba posición relativa a página/párrafo, offsets EMU, distancias y ajuste superior/inferior.
 - DOCX/tablas: las filas que exceden una página comienzan en página/columna limpia si ya se dibujaron filas de datos de la misma tabla. La primera fila extensa conserva el espacio restante cuando es necesario unirla a un título `keepNext`; cada continuación recupera la capacidad completa. La regresión de CI detectó y motivó esta separación de casos.
 - DOCX/tablas: la fragmentación de filas puede limitar solo el primer fragmento al espacio restante después del título y la cabecera repetida; las continuaciones usan de nuevo la altura completa, evitando saltos prematuros en filas muy largas.
 - DOCX/paginación: `w:keepNext` antes de una tabla reserva el espacio del título y de las cabeceras repetidas al calcular el primer fragmento de una fila más alta que una página; la prueba de integración verifica que el título, la cabecera y el inicio de la fila queden juntos.
