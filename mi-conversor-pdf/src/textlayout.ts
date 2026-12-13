@@ -27,7 +27,7 @@ export interface Style {
 export interface Span { text: string; style: Style }
 
 export interface ResolvedFont { ttf: TtfFont; fauxBold: boolean; fauxItalic: boolean }
-export interface FontProvider { pick(cp: number, key: FontKey, lang?: string, family?: string): ResolvedFont }
+export interface FontProvider { pick(cp: number, key: FontKey, lang?: string, family?: string, script?: ScriptKey): ResolvedFont }
 
 export interface Token {
   glyphs: OutGlyph[];
@@ -174,7 +174,7 @@ export function prepareLayout(spans: Span[], fp: FontProvider, o: LayoutOptions)
     const fontOf = (i: number): ResolvedFont => {
       const st = spans[sidx[i]].style, sc = scripts[i];
       const fam = sc === "han" || sc === "kana" || sc === "hangul" ? st.familyEa ?? st.family : sc === "arabic" || sc === "hebrew" || sc === "devanagari" || sc === "bengali" || sc === "tamil" || sc === "thai" ? st.familyCs ?? st.family : st.family;
-      return fp.pick(chars[i].codePointAt(0)!, st.font, st.lang, fam);
+      return fp.pick(chars[i].codePointAt(0)!, st.font, st.lang, fam, sc);
     };
     let curRf = fontOf(a);
     const sameFont = (x: ResolvedFont, y: ResolvedFont): boolean => x.ttf === y.ttf && x.fauxBold === y.fauxBold && x.fauxItalic === y.fauxItalic;
