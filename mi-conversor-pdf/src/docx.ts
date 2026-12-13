@@ -297,7 +297,7 @@ class Reader {
           try {
             const uri = new URL(target);
             valid = target.length <= 2048 && ["http:", "https:", "mailto:"].includes(uri.protocol)
-              && !uri.username && !uri.password && !/[\\u0000-\\u0020\\u007f]/.test(target);
+              && !uri.username && !uri.password && !/[\u0000-\u0020\u007f]/.test(target);
           } catch { valid = false; }
           if (valid) external.set(id, target);
           else this.warn(`Hipervínculo DOCX externo ignorado por tener un destino no seguro: ${id}`);
