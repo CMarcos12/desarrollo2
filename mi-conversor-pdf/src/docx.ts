@@ -136,7 +136,7 @@ type Block =
   | { t: "cb" }
   | { t: "section"; index: number };
 /** Anclaje de un objeto flotante (wp:anchor / w:tblpPr). */
-interface FloatSpec { relH: string; alignH?: string; offH: number; relV: string; alignV?: string; offV: number; wrap: "none" | "square" | "topbottom"; behind: boolean; dist: { t: number; b: number; l: number; r: number } }
+interface FloatSpec { relH: string; alignH?: string; offH: number; relV: string; alignV?: string; offV: number; simplePos?: { x: number; y: number }; wrap: "none" | "square" | "topbottom"; behind: boolean; dist: { t: number; b: number; l: number; r: number } }
 interface Cell { span: number; vmerge: "restart" | "cont" | null; fill?: string; blocks: Block[]; borders?: Borders; valign?: string; margins?: { top?: number; right?: number; bottom?: number; left?: number; start?: number; end?: number } }
 interface Tbl { float?: FloatSpec; indent?: number; cols: number[]; rows: { header: boolean; minH?: number; exactH?: number; cantSplit?: boolean; cells: Cell[] }[]; borders: Borders; jc?: string; cellMargins: { top: number; right: number; bottom: number; left: number }; bidiVisual?: boolean }
 interface Sect { cols?: { n: number; gap: number }; w: number; h: number; top: number; right: number; bottom: number; left: number; header: number; footer: number; headerRef?: string; footerRef?: string; headerFirstRef?: string; footerFirstRef?: string; headerEvenRef?: string; footerEvenRef?: string; titlePg?: boolean; headerBlocks?: Block[]; footerBlocks?: Block[]; headerFirstBlocks?: Block[]; footerFirstBlocks?: Block[]; headerEvenBlocks?: Block[]; footerEvenBlocks?: Block[]; pageNumStart?: number; pageNumFmt?: string; type?: string }
@@ -608,10 +608,19 @@ class Reader {
       wrap = "square";
     }
     const d = (k: string): number => (num(attr(anchor, k)) ?? 0) / EMU;
+    const simpleEnabled = /^(?:1|true|on)$/i.test(attr(anchor, "simplePos") ?? "");
+    const simpleNode = kid(anchor, "wp:simplePos");
+    let simplePos: { x: number; y: number } | undefined;
+    if (simpleEnabled) {
+      const sx = num(attr(simpleNode, "x")), sy = num(attr(simpleNode, "y"));
+      if (sx !== undefined && sy !== undefined && Number.isFinite(sx) && Number.isFinite(sy) && sx >= 0 && sy >= 0) {
+        simplePos = { x: sx / EMU, y: sy / EMU };
+      } else this.warn("wp:anchor usa simplePos pero sus coordenadas x/y no son válidas; se usa positionH/positionV");
+    }
     return {
       relH: attr(ph, "relativeFrom") ?? "column", alignH: al(ph), offH: emu(kid(ph, "wp:posOffset")),
       relV: attr(pv, "relativeFrom") ?? "paragraph", alignV: al(pv), offV: emu(kid(pv, "wp:posOffset")),
-      wrap, behind: /^(?:1|true|on)$/i.test(attr(anchor, "behindDoc") ?? ""), dist: { t: d("distT"), b: d("distB"), l: d("distL"), r: d("distR") },
+      simplePos, wrap, behind: /^(?:1|true|on)$/i.test(attr(anchor, "behindDoc") ?? ""), dist: { t: d("distT"), b: d("distB"), l: d("distL"), r: d("distR") },
     };
   }
 
@@ -1212,7 +1221,7 @@ function placeFloat(doc: PdfDocument, b: Extract<Block, { t: "float" }>, anchorY
   const mm = measureBlock(doc, b.inner, avail);
   if (!mm) return;
   const sp = b.spec;
-  doc.placeObject({ w: mm.w, h: mm.h, relH: sp.relH, alignH: sp.alignH, offH: sp.offH, relV: sp.relV, alignV: sp.alignV, offV: sp.offV, wrap: sp.wrap, behind: sp.behind, dist: sp.dist, draw: mm.draw }, anchorY);
+  doc.placeObject({ w: mm.w, h: mm.h, relH: sp.relH, alignH: sp.alignH, offH: sp.offH, relV: sp.relV, alignV: sp.alignV, offV: sp.offV, simplePos: sp.simplePos, wrap: sp.wrap, behind: sp.behind, dist: sp.dist, draw: mm.draw }, anchorY);
 }
 
 function prepBox(doc: PdfDocument, b: Extract<Block, { t: "box" }>, maxW: number): Item {
