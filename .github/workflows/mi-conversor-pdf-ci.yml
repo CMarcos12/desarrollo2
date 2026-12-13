@@ -139,6 +139,7 @@ jobs:
           doc.paragraph([{ text: "Open documentation", href: "https://example.com/docs", color: "#0563C1", underline: true }]);
           doc.paragraph([{ text: "Jump to section", href: "#internal-section" }]);
           doc.paragraph([{ text: "Internal section", anchor: "internal-section" }]);
+          doc.addOutlineItem("Internal section", 1, "internal-section");
           writeFileSync("/tmp/pdf-smoke/pdfa-links/links_pdfa-2b.pdf", doc.toBuffer());
           NODE
           test -s /tmp/pdf-smoke/pdfa1/texto_pdfa-1b.pdf
