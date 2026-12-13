@@ -277,7 +277,7 @@ test("DOCX distingue alturas exactas y mínimas de filas de tabla", () => {
   assert.equal(table.rows[0].minH, undefined);
   assert.equal(table.rows[1].minH, 30);
   assert.equal(table.rows[1].exactH, undefined);
-  assert.equal(table.rows[2].minH, undefined);
+  assert.equal(table.rows[2].minH, 40, "una regla desconocida se degrada a atLeast");
   assert.equal(table.rows[3].minH, undefined);
   assert.equal(table.rows[3].exactH, undefined);
   assert.ok(model.warnings.some((warning) => warning.includes("regla no compatible")));
