@@ -30,6 +30,8 @@
 - Saltos de sección DOCX `oddPage` y `evenPage`: se inserta una página en blanco cuando es necesaria para respetar la paridad solicitada.
 - Encabezados y pies DOCX: se cargan y dibujan tablas, gráficos y formas; las variantes `first`/`even` activan el callback incluso si no existe una variante `default`. Los campos PAGE/NUMPAGES se sustituyen también dentro de bloques anidados.
 
+- La verificación de `w:keepNext` antes de tablas extensas incluye una fila inicial que supera una página y exige que el título, la cabecera repetida y el primer fragmento permanezcan juntos; la prueba de CI debe confirmar el comportamiento antes de considerarlo validado.
+
 ## Fallos conocidos y pendientes
 - DOCX/objetos flotantes: `wrapTight` y `wrapThrough` todavía no calculan el contorno poligonal; se aproxima con exclusión rectangular y se devuelve una advertencia explícita. El ajuste `wrapSquare` y `wrapTopAndBottom` sí utiliza las exclusiones rectangulares del motor.
 1. La cobertura multilingüe requiere fuentes instaladas o suministradas. Con Noto Sans Devanagari y Noto Sans CJK disponibles, `pruebas/idiomas.json` pasó la conversión y la validación PDF/A-2b. Si falta un glifo, ahora la conversión informa su código Unicode en vez de producir `.notdef`.
