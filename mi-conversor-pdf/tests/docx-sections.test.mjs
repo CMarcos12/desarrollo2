@@ -392,6 +392,14 @@ test("DOCX distingue alturas exactas y mínimas de filas de tabla", () => {
   assert.ok(rendered.toBuffer().length > 0);
 });
 
+test("DOCX advierte cuando w:cantSplit solicita dividir filas que el motor conserva completas", () => {
+  const document = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:tbl><w:tblGrid><w:gridCol w:w="2400"/></w:tblGrid><w:tr><w:trPr><w:cantSplit/></w:trPr><w:tc>${para("no dividir")}</w:tc></w:tr><w:tr><w:trPr><w:cantSplit w:val="0"/></w:trPr><w:tc>${para("división permitida")}</w:tc></w:tr></w:tbl></w:body></w:document>`;
+  const model = readDocx(makeZip({ "word/document.xml": document }));
+  assert.equal(model.blocks[0].tbl.rows.length, 2);
+  assert.equal(model.warnings.filter((warning) => warning.includes("w:cantSplit está desactivado")).length, 1);
+});
+
+
 test("DOCX conserva columnas omitidas al inicio y al final de cada fila", () => {
   const data = makeZip({
     "word/document.xml": `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:tbl><w:tblGrid><w:gridCol w:w="1200"/><w:gridCol w:w="1200"/><w:gridCol w:w="1200"/><w:gridCol w:w="1200"/></w:tblGrid><w:tr><w:trPr><w:gridBefore w:val="1"/><w:gridAfter w:val="1"/></w:trPr><w:tc><w:p><w:r><w:t>centro</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>centro dos</w:t></w:r></w:p></w:tc></w:tr></w:tbl></w:body></w:document>`,
