@@ -22,6 +22,31 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  runtime-compatibility:
+    name: Node.js ${{ matrix.node-version }} — build y suite completa
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [18, 20, 22, 24]
+    defaults:
+      run:
+        working-directory: mi-conversor-pdf
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+      - name: Instalar fuentes de prueba
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fontconfig fonts-dejavu-core fonts-noto-core fonts-noto-cjk
+          fc-cache -f
+      - name: Instalar dependencias de desarrollo
+        run: npm install --no-audit --no-fund
+      - name: Compilar y ejecutar toda la suite
+        run: npm test
+
   build-and-smoke:
     runs-on: ubuntu-latest
     defaults:
