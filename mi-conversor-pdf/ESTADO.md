@@ -41,7 +41,7 @@
 - La verificación de `w:keepNext` antes de tablas extensas incluye una fila inicial que supera una página y exige que el título, la cabecera repetida y el primer fragmento permanezcan juntos; la prueba de CI debe confirmar el comportamiento antes de considerarlo validado.
 
 ## Fallos conocidos y pendientes
-- DOCX/objetos flotantes: `wrapTight` y `wrapThrough` todavía no calculan el contorno poligonal; se aproxima con exclusión rectangular y se devuelve una advertencia explícita. El ajuste `wrapSquare` y `wrapTopAndBottom` sí utiliza las exclusiones rectangulares del motor.
+- DOCX/objetos flotantes: `wrapTight` y `wrapThrough` conservan `wrapPolygon` y calculan una exclusión poligonal conservadora por banda de línea. La banda une los intervalos ocupados a lo largo de la altura completa de cada línea; `wrapThrough` todavía no permite que el texto atraviese huecos internos o zonas transparentes del contorno. No reproduce exactamente la composición de Word. Si el polígono falta o es inválido, se advierte y se usa exclusión rectangular.
 1. La cobertura multilingüe requiere fuentes instaladas o suministradas. Con Noto Sans Devanagari y Noto Sans CJK disponibles, `pruebas/idiomas.json` pasó la conversión y la validación PDF/A-2b. Si falta un glifo, ahora la conversión informa su código Unicode en vez de producir `.notdef`.
 2. Corregido el caso de glifos inexistentes: la selección busca fuentes de respaldo por escritura; si ninguna contiene el carácter, la conversión falla con un mensaje explícito. La puntuación danda se asigna a la escritura devanagari para encontrar el respaldo correcto.
 3. No se incluye un perfil ICC CMYK de imprenta. Para gestión de color CMYK/PDF/X hay que proporcionar uno con `iccCmyk`; PDF/X ahora lo exige.
