@@ -3,6 +3,7 @@
 ## Funciones implementadas (pruebas internas; no equivalen a conformidad normativa)
 - DOCX/tablas: `w:gridSpan` se valida como entero positivo de 1 a 256; valores inválidos se normalizan a una columna y se notifican mediante advertencia.
 - DOCX/tablas: `w:tblInd` en unidades `dxa` desplaza la tabla y reduce el ancho disponible; unidades o valores no admitidos generan advertencia.
+- DOCX/tablas: `w:tcMar` valida unidades `dxa` y admite `w:type="nil"` como margen cero; los valores o unidades incompatibles generan advertencias.
 - DOCX/tablas: se limita la repetición de encabezados a las filas iniciales contiguas marcadas con `w:tblHeader`; los marcadores fuera de lugar generan advertencia y `w:val="0"` desactiva el encabezado.
 - DOCX/tablas: `w:gridBefore` y `w:gridAfter` conservan la alineación de celdas en la cuadrícula; si falta `w:tblGrid`, se infiere la cantidad de columnas y se advierte que sus anchos son aproximados.
 - DOCX: reinicio y formato de numeración de página por sección mediante `w:pgNumType`; los campos PAGE respetan `w:start` (0–32767) y los formatos decimal, romano y alfabético admitidos.
