@@ -38,6 +38,7 @@ test("XML rechaza DTD, entidades desconocidas y referencias numéricas ilegales"
 
 test("XML rechaza caracteres de control literales y delimitadores prohibidos", () => {
   assert.throws(() => parseXml("<root>\u0001</root>"), /carácter literal no permitido/);
+  assert.throws(() => parseXml("<root><!--\u0001--></root>"), /carácter literal no permitido/);
   assert.throws(() => parseXml("<root value=\"a < b\"/>"), /contiene '<'/);
   assert.throws(() => parseXml("<root>texto ]]> inválido</root>"), /no está permitida fuera de CDATA/);
 });
