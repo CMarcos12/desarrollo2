@@ -1493,9 +1493,10 @@ function drawHeaderFooter(doc, model, s, pageIndex, total, firstPageOfSection) {
 function collectBlockAnchors(blocks, names) {
     for (const block of blocks) {
         if (block.t === "p") {
-            for (const span of block.spans)
+            for (const span of block.spans) {
                 if (span.anchor)
                     names.add(span.anchor);
+            }
         }
         else if (block.t === "tbl") {
             for (const row of block.tbl.rows)
