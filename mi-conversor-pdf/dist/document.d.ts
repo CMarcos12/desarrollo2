@@ -142,8 +142,9 @@ export interface RichSpan {
     underline?: boolean;
     strike?: boolean;
     shift?: number;
-    lang?: string; /** URI segura (http, https o mailto) que se abre al pulsar el texto. */
-    href?: string;
+    lang?: string; /** URI externa segura o referencia interna (#marcador). */
+    href?: string; /** Destino nombrado registrado en la posición del fragmento. */
+    anchor?: string;
 }
 /** Informe de verificación previa a imprenta («preflight»). */
 export interface PreflightReport {
@@ -214,6 +215,8 @@ export declare class PdfDocument {
     private readonly provider;
     private readonly images;
     private readonly pages;
+    private readonly destinations;
+    private readonly processedAnchors;
     private page;
     private cursor;
     private finished;

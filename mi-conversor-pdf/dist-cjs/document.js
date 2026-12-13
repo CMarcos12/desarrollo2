@@ -55,6 +55,8 @@ class PdfDocument {
     provider = { pick: (cp, key, lang, family) => this.pickFont(cp, key, lang, family) };
     images = new Map();
     pages = [];
+    destinations = new Map();
+    processedAnchors = new WeakSet();
     page;
     cursor = 0;
     finished = false;
@@ -448,7 +450,7 @@ class PdfDocument {
             return [{ text: content, style: base }];
         return content.map((r) => {
             const style = { ...base };
-            for (const k of ["font", "size", "color", "underline", "strike", "shift", "lang", "family", "familyEa", "familyCs", "bg", "href"])
+            for (const k of ["font", "size", "color", "underline", "strike", "shift", "lang", "family", "familyEa", "familyCs", "bg", "href", "anchor"])
                 if (r[k] !== undefined)
                     style[k] = r[k];
             return { text: r.text, style };
@@ -587,23 +589,41 @@ class PdfDocument {
             }
             if (tk.kind === "word")
                 this.drawToken(tk, pen, baseline);
-            if (tk.style.href && tk.kind !== "break" && w > 0) {
-                const uri = tk.style.href;
-                let safe = false;
-                try {
-                    const parsed = new URL(uri);
-                    safe = uri.length <= 2048 && ["http:", "https:", "mailto:"].includes(parsed.protocol)
-                        && !parsed.username && !parsed.password && !/[\u0000-\u0020\u007f]/.test(uri);
+            if (tk.style.anchor && tk.kind === "word" && !this.processedAnchors.has(tk.style)) {
+                this.processedAnchors.add(tk.style);
+                if (!/^[A-Za-z_][A-Za-z0-9_.:-]{0,255}$/.test(tk.style.anchor)) {
+                    this.linkWarnings.add(`Se ignoró un destino PDF con nombre no válido: ${tk.style.anchor.slice(0, 80)}.`);
                 }
-                catch {
-                    safe = false;
+                else if (this.spec.pdfx) {
+                    this.linkWarnings.add("Se omitieron destinos con nombre porque el perfil PDF/X seleccionado no admite navegación interactiva.");
+                }
+                else if (this.destinations.has(tk.style.anchor)) {
+                    this.linkWarnings.add(`Se ignoró un destino PDF duplicado: ${tk.style.anchor}.`);
+                }
+                else {
+                    this.destinations.set(tk.style.anchor, { page: this.pages.indexOf(this.page), x: pen, y: this.page.h - yTop });
+                }
+            }
+            if (tk.style.href && tk.kind !== "break" && w > 0) {
+                const href = tk.style.href;
+                const internal = href.startsWith("#") && /^[A-Za-z_][A-Za-z0-9_.:-]{0,255}$/.test(href.slice(1));
+                let safe = internal;
+                if (!internal) {
+                    try {
+                        const parsed = new URL(href);
+                        safe = href.length <= 2048 && ["http:", "https:", "mailto:"].includes(parsed.protocol)
+                            && !parsed.username && !parsed.password && !/[\u0000-\u0020\u007f]/.test(href);
+                    }
+                    catch {
+                        safe = false;
+                    }
                 }
                 if (safe && !this.spec.pdfx) {
                     const top = yTop, bottom = yTop + line.height;
-                    this.page.annotations.push({ rect: [pen, this.page.h - bottom, pen + w, this.page.h - top], uri });
+                    this.page.annotations.push({ rect: [pen, this.page.h - bottom, pen + w, this.page.h - top], ...(internal ? { dest: href.slice(1) } : { uri: href }) });
                 }
                 else if (safe && this.spec.pdfx) {
-                    this.linkWarnings.add("Se omitieron anotaciones URI porque el perfil PDF/X seleccionado no admite este tipo de enlace en la salida.");
+                    this.linkWarnings.add("Se omitieron anotaciones URI o destinos internos porque el perfil PDF/X seleccionado no admite estos enlaces en la salida.");
                 }
             }
             if (tk.kind === "tab" && tk.leader && w > 3)
@@ -1436,10 +1456,17 @@ class PdfDocument {
         for (const pg of this.pages) {
             const body = (b ? `1 0 0 1 ${(0, pdf_js_1.num)(b)} ${(0, pdf_js_1.num)(b)} cm\n` : "") + pg.ops.join("\n");
             const content = w.addStream("", Buffer.from(body, "latin1"), o.compress !== false);
-            const annots = pg.annotations.map((a) => {
+            const annots = pg.annotations.flatMap((a) => {
                 const rect = [a.rect[0] + b, a.rect[1] + b, a.rect[2] + b, a.rect[3] + b].map(pdf_js_1.num).join(" ");
-                const action = w.add(`<< /S /URI /URI ${(0, pdf_js_1.pdfText)(a.uri)} >>`);
-                return w.add(`<< /Type /Annot /Subtype /Link /Rect [${rect}] /Border [0 0 0] /F 4 /A ${action} 0 R >>`);
+                if (a.dest) {
+                    if (!this.destinations.has(a.dest)) {
+                        this.linkWarnings.add(`Se omitió un enlace interno porque no existe el marcador PDF "${a.dest}".`);
+                        return [];
+                    }
+                    return [w.add(`<< /Type /Annot /Subtype /Link /Rect [${rect}] /Border [0 0 0] /F 4 /Dest ${(0, pdf_js_1.pdfText)(a.dest)} >>`)];
+                }
+                const action = w.add(`<< /S /URI /URI ${(0, pdf_js_1.pdfText)(a.uri ?? "")} >>`);
+                return [w.add(`<< /Type /Annot /Subtype /Link /Rect [${rect}] /Border [0 0 0] /F 4 /A ${action} 0 R >>`)];
             });
             const fnt = [...pg.fonts].map((en) => `/${en.res} ${fontObjs.get(en)} 0 R`).join(" ");
             const xo = [...pg.images].map(([n, ob]) => `/${n} ${ob} 0 R`).join(" ");
@@ -1464,7 +1491,9 @@ class PdfDocument {
             outputIntent = `/OutputIntents [${oi} 0 R]`;
         }
         const xmpObj = sp.pdfa || sp.pdfx === "4" ? w.addStream("/Type /Metadata /Subtype /XML", Buffer.from(this.xmp(title), "utf8"), false) : 0;
-        w.set(this.catalogObj, `<< /Type /Catalog /Pages ${this.pagesObj} 0 R /Lang ${(0, pdf_js_1.pdfText)(o.lang ?? "en-US")} ${outputIntent} ${xmpObj ? `/Metadata ${xmpObj} 0 R` : ""} >>`);
+        const namedDests = [...this.destinations.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([name, d]) => `${(0, pdf_js_1.pdfText)(name)} [${pageObjs[d.page]} 0 R /XYZ ${(0, pdf_js_1.num)(d.x)} ${(0, pdf_js_1.num)(d.y)} null]`).join(" ");
+        const destTree = namedDests ? `/Names << /Dests << /Names [${namedDests}] >> >>` : "";
+        w.set(this.catalogObj, `<< /Type /Catalog /Pages ${this.pagesObj} 0 R /Lang ${(0, pdf_js_1.pdfText)(o.lang ?? "en-US")} ${destTree} ${outputIntent} ${xmpObj ? `/Metadata ${xmpObj} 0 R` : ""} >>`);
         const gts = sp.pdfx === "1a" ? "/GTS_PDFXVersion (PDF/X-1a:2003) /GTS_PDFXConformance (PDF/X-1a:2003)"
             : sp.pdfx === "3" ? "/GTS_PDFXVersion (PDF/X-3:2003)"
                 : sp.pdfx === "4" ? "/GTS_PDFXVersion (PDF/X-4)" : "";
