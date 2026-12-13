@@ -547,6 +547,7 @@ test("DOCX ignora gridBefore/gridAfter fuera de rango antes de calcular estilos 
       <w:tblGrid><w:gridCol w:w="1000"/><w:gridCol w:w="1000"/></w:tblGrid>
       <w:tr><w:trPr><w:gridBefore w:val="999"/><w:gridAfter w:val="-2"/></w:trPr>${cell("A")}</w:tr>
       <w:tr>${cell("B")}${cell("C")}</w:tr>
+      <w:tr><w:trPr><w:gridBefore w:val="malformed"/></w:trPr>${cell("D")}</w:tr>
     </w:tbl><w:sectPr/></w:body></w:document>`;
   const model = readDocx(makeZip({ "word/document.xml": xml, "word/styles.xml": styles }));
   const table = model.blocks.find((block) => block.t === "tbl");
@@ -555,6 +556,7 @@ test("DOCX ignora gridBefore/gridAfter fuera de rango antes de calcular estilos 
   assert.equal(table.tbl.rows[0].cells[0].fill, undefined,
     "un gridBefore inválido no debe desplazar artificialmente la celda a lastColumn");
   assert.equal(table.tbl.rows[1].cells[1].fill, "#CC6600");
+  assert.equal(table.tbl.rows[2].cells[0].fill, undefined);
   assert.ok(model.warnings.some((message) => message.includes("w:gridBefore inválido")));
   assert.ok(model.warnings.some((message) => message.includes("w:gridAfter inválido")));
 });
