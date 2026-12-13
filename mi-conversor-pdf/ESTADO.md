@@ -156,3 +156,11 @@
 - `prepBlocks()` ya no divide en líneas los párrafos de celda marcados `w:keepLines`; los representa como un único bloque medido. La fragmentación de la fila puede trasladar el párrafo completo al fragmento siguiente, y falla explícitamente si el propio párrafo indivisible supera la altura imprimible.
 - GitHub Actions añade una prueba DOCX→PDF con una fila que ocupa varias páginas y un párrafo `keep_together` cercano al límite de página; verifica que sus marcadores inicial y final estén en la misma página.
 - Pendiente: ejecutar y revisar la validación completa del último commit.
+
+
+## Fragmentación segura de filas con párrafos keepLines (13-12-2026)
+
+- Se corrigió un caso límite en la fragmentación de filas DOCX: cuando una celda contiene un párrafo `w:keepLines` que cabe en una página completa pero no en el espacio restante de la página actual, el motor ahora aplaza el primer fragmento a una página nueva en vez de abortar la conversión.
+- La premedición de títulos `w:keepNext` seguidos de tablas utiliza la capacidad completa disponible en una página nueva para medir el primer fragmento, sin confundirla con el espacio restante tras el título. Si el conjunto no cabe en una página, el título no se fuerza a permanecer con una fila indivisible más alta que el espacio disponible.
+- Se añadió una regresión DOCX→PDF con dos celdas de alturas distintas, un párrafo `keepLines`, un título `keepNext` y una fila que continúa en varias páginas.
+- Cambios en `src/docx.ts` y `tests/docx-sections.test.mjs`. La ejecución de `npm test` y GitHub Actions para estos cambios todavía debe confirmarse; no se considera validado hasta que el workflow termine correctamente.
