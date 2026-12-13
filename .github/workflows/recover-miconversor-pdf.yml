@@ -6,6 +6,7 @@ on:
       - work/unpack-miconversor-pdf
     paths:
       - mi-conversor-pdf.zip
+      - mi-conversor-pdf/**
       - .github/workflows/recover-miconversor-pdf.yml
   workflow_dispatch:
 
@@ -26,56 +27,34 @@ jobs:
           ref: work/unpack-miconversor-pdf
           fetch-depth: 0
 
-      - name: Verify and extract original package
+      - name: Verify original archive
         shell: bash
         run: |
           set -euo pipefail
           test -s mi-conversor-pdf.zip
           unzip -t mi-conversor-pdf.zip
-          mkdir -p /tmp/miconversor-extract
-          unzip -q mi-conversor-pdf.zip -d /tmp/miconversor-extract
-          test -f /tmp/miconversor-extract/mi-conversor-pdf/package.json
-          if [ ! -d mi-conversor-pdf ]; then
-            cp -a /tmp/miconversor-extract/mi-conversor-pdf ./mi-conversor-pdf
-          fi
 
-      - name: Install dependencies and run available checks
+      - name: Install dependencies and run build and integration tests
         working-directory: mi-conversor-pdf
         shell: bash
         run: |
           set -euo pipefail
           node --version
           npm --version
-          if [ -f package-lock.json ]; then
-            npm ci
-          elif [ -f npm-shrinkwrap.json ]; then
-            npm ci
-          else
-            npm install --ignore-scripts
-          fi
-          node -e "const p=require('./package.json'); console.log(JSON.stringify(p.scripts || {}, null, 2))"
-          node - <<'NODE'
-          const p = require('./package.json');
-          const scripts = p.scripts || {};
-          const { spawnSync } = require('node:child_process');
-          for (const name of ['build', 'typecheck', 'test']) {
-            if (!scripts[name]) continue;
-            console.log('\\n>>> npm run ' + name);
-            const r = spawnSync('npm', ['run', name], { stdio: 'inherit', shell: process.platform === 'win32' });
-            if (r.status !== 0) process.exit(r.status || 1);
-          }
-          NODE
+          npm ci
+          npm run build
+          npm test
 
-      - name: Commit recovered source tree
+      - name: Commit generated distribution changes, if any
         shell: bash
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add mi-conversor-pdf
+          git add mi-conversor-pdf/dist
           if ! git diff --cached --quiet; then
-            git commit -m "chore: recover MiConversorPDF source tree from archive"
+            git commit -m "build: refresh compiled MiConversorPDF distribution"
             git push origin HEAD:work/unpack-miconversor-pdf
           else
-            echo "Source tree already committed; no extraction commit needed."
+            echo "Compiled distribution is already up to date."
           fi
