@@ -1082,7 +1082,7 @@ function prepBlocks(doc, blocks, width) {
         }
         else if (b.t === "img") {
             const w = Math.min(b.w || width, width), h = b.w ? (b.h * w) / b.w : 40;
-            items.push({ h: h + 4, draw: (x, y) => { doc.image(b.buf, { x: x + alignedX(b.align, width, w), y, width: w, height: h, crop: b.crop, rotate: b.rot }); } });
+            items.push({ h: h + 4, draw: (x, y, forceTop = false) => { doc.image(b.buf, { x: x + alignedX(b.align, width, w), y, width: w, height: h, crop: b.crop, rotate: b.rot }); } });
         }
         else if (b.t === "tbl") {
             const T = buildTable(doc, b.tbl, width);
@@ -1221,13 +1221,13 @@ function buildTable(doc, t, avail) {
         return {
             header: row.header,
             h,
-            draw: (x, y) => {
+            draw: (x, y, forceTop = false) => {
                 for (const i of infos) {
                     const cx = x + i.rel;
                     if (i.c.fill)
                         doc.rect(cx, y, i.w, h, { fill: i.c.fill });
                     const b = t.borders, cb = i.c.borders ?? {};
-                    const top = i.c.vmerge === "cont" ? null : edge(cb.top, ri === 0 ? b.top : b.insideH);
+                    const top = i.c.vmerge === "cont" ? (forceTop ? edge(cb.top, b.top) : null) : edge(cb.top, ri === 0 ? b.top : b.insideH);
                     const bottom = nextCont(ri, i.c0) ? null : edge(cb.bottom, ri === nrows - 1 ? b.bottom : b.insideH);
                     const left = edge(cb.left, i.c0 === 0 ? b.left : b.insideV), right = edge(cb.right, i.c1 === ncols - 1 ? b.right : b.insideV);
                     const ln = (e, x1, y1, x2, y2) => { if (e)
@@ -1261,13 +1261,18 @@ function renderTable(doc, t) {
             break;
         headers.push(row);
     }
-    const drawAt = (r) => { r.draw(m.left + T.off, doc.y); doc.y += r.h; };
+    const drawAt = (r, forceTop = false) => { r.draw(m.left + T.off, doc.y, forceTop); doc.y += r.h; };
     for (const r of T.rows) {
         if (doc.y + r.h > doc.bottomLimit && doc.y > m.top + 0.5) {
             doc.pageBreak();
             if (!r.header)
                 for (const hr of headers)
                     drawAt(hr);
+            // Si una combinación vertical continúa tras el salto, la celda de esta
+            // página necesita un borde superior visible aunque OOXML lo suprima
+            // dentro de la combinación en el flujo continuo.
+            drawAt(r, true);
+            continue;
         }
         drawAt(r);
     }
