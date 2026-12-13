@@ -12,7 +12,7 @@ import { PdfDocument, DocumentOptions, RichSpan, TextStyle, Align, FontKey } fro
 interface RP { fAscii?: string; fHAnsi?: string; fEa?: string; fCs?: string; tAscii?: string; tEa?: string; tCs?: string; bg?: string; b?: boolean; i?: boolean; u?: boolean; strike?: boolean; color?: string; sz?: number; caps?: boolean; vert?: string; lang?: string; eastAsia?: string; vanish?: boolean }
 interface PP { pBdr?: Borders; shd?: string; tabsDef?: { pos: number; val: string; leader?: string }[]; widow?: boolean; keepNext?: boolean; keepLines?: boolean; ctx?: boolean; jc?: string; before?: number; after?: number; line?: number; lineRule?: string; left?: number; right?: number; firstLine?: number; hanging?: number; bidi?: boolean; pageBreakBefore?: boolean; numId?: number; ilvl?: number; outlineLevel?: number }
 type Edge = { w: number; color: string; space?: number } | null;
-interface Borders { top?: Edge; left?: Edge; bottom?: Edge; right?: Edge; insideH?: Edge; insideV?: Edge }
+interface Borders { top?: Edge; left?: Edge; bottom?: Edge; right?: Edge; start?: Edge; end?: Edge; insideH?: Edge; insideV?: Edge }
 interface CondFmt { r: RP; p: PP; fill?: string; borders?: Borders; valign?: string; margins?: { top?: number; right?: number; bottom?: number; left?: number; start?: number; end?: number } }
 interface StyleDef { id: string; type: string; basedOn?: string; p: PP; r: RP; borders: Borders; cond: Record<string, CondFmt>; fill?: string }
 interface Lvl { fmt: string; text: string; start: number; p: PP; r: RP }
@@ -108,7 +108,7 @@ function parsePPr(n: XNode | undefined): PP {
 function parseBorders(n: XNode | undefined): Borders {
   const b: Borders = {};
   if (!n) return b;
-  const map: Record<string, keyof Borders> = { "w:top": "top", "w:left": "left", "w:start": "left", "w:bottom": "bottom", "w:right": "right", "w:end": "right", "w:insideH": "insideH", "w:insideV": "insideV" };
+  const map: Record<string, keyof Borders> = { "w:top": "top", "w:left": "left", "w:start": "start", "w:bottom": "bottom", "w:right": "right", "w:end": "end", "w:insideH": "insideH", "w:insideV": "insideV" };
   for (const c of elems(n)) {
     const k = map[c.name];
     if (!k) continue;
@@ -1219,6 +1219,13 @@ function drawChart(doc: PdfDocument, s: ChartSpec, x: number, y: number, w: numb
 
 interface TRow { header: boolean; h: number; draw: (x: number, y: number) => void }
 
+/** Resuelve los bordes lógicos OOXML al lado físico según la dirección visual de la tabla. */
+function resolveTableBorders(borders: Borders, rtl: boolean): Borders {
+  const left = borders.left !== undefined ? borders.left : rtl ? borders.end : borders.start;
+  const right = borders.right !== undefined ? borders.right : rtl ? borders.start : borders.end;
+  return { ...borders, left, right };
+}
+
 function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; width: number; rows: TRow[] } {
   const indent = Math.min(t.indent ?? 0, Math.max(0, avail - 4));
   const usable = Math.max(avail - indent, 4);
@@ -1261,7 +1268,8 @@ function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; wid
         for (const i of infos) {
           const cx = x + i.rel;
           if (i.c.fill) doc.rect(cx, y, i.w, h, { fill: i.c.fill });
-          const b = t.borders, cb = i.c.borders ?? {};
+          const b = resolveTableBorders(t.borders, !!t.bidiVisual);
+          const cb = resolveTableBorders(i.c.borders ?? {}, !!t.bidiVisual);
           const top = i.c.vmerge === "cont" ? null : edge(cb.top, ri === 0 ? b.top : b.insideH);
           const bottom = nextCont(ri, i.c0) ? null : edge(cb.bottom, ri === nrows - 1 ? b.bottom : b.insideH);
           const left = edge(cb.left, i.c0 === 0 ? b.left : b.insideV), right = edge(cb.right, i.c1 === ncols - 1 ? b.right : b.insideV);
