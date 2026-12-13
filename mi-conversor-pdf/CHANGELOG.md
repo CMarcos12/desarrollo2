@@ -3,6 +3,9 @@
 All notable changes in the audit branch are documented here.
 
 ## Unreleased — ongoing technical audit
+- DOCX/tablas: las filas cuyo texto supera la altura imprimible se dividen por líneas y continúan en páginas siguientes; se repiten las filas de encabezado y se respeta `w:cantSplit`.
+- DOCX/tablas: las filas marcadas `w:cantSplit` que no caben en una página generan un error explícito en vez de dividirse; imágenes, tablas anidadas y bloques indivisibles que exceden la página también se rechazan.
+- DOCX/tablas: se conserva la alineación vertical superior, centrada e inferior de las celdas cuando la fila se dibuja completa, incluida la compatibilidad con el nuevo motor de fragmentación.
 - DOCX/tablas: se interpretan y dibujan los bordes diagonales de celda `w:tl2br` y `w:tr2bl`, incluidos los valores `nil`/`none` para desactivarlos.
 - DOCX/tablas: los bordes lógicos `w:start`/`w:end` se conservan y se resuelven a izquierda/derecha según `w:bidiVisual`; los bordes físicos explícitos prevalecen. Los bordes lógicos de párrafo también se resuelven según `w:bidi`.
 - DOCX/tablas: los márgenes lógicos `w:start` y `w:end` se conservan y se resuelven a izquierda/derecha según `w:bidiVisual`; los márgenes físicos explícitos prevalecen y se mantienen separados hasta conocer la dirección visual de la tabla.
