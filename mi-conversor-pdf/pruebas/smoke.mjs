@@ -74,6 +74,23 @@ try {
   writeFileSync(docxOut, docxPdf);
   verifyPdfFile(docxOut, "convertDocx");
 
+  // Una fila más alta que la página debe continuar en páginas siguientes y repetir encabezado.
+  const longTable = new PdfDocument({ fontCatalog: catalog });
+  const longCell = Array.from({ length: 1800 }, (_, i) =>
+    i === 0 ? "INICIO_FILA" : i === 1799 ? "FIN_FILA" : "contenido" + i,
+  ).join(" ");
+  longTable.table({
+    headers: ["N.º", "Descripción"],
+    rows: [["1", longCell]],
+    columnWidths: [1, 8],
+    repeatHeader: true,
+  });
+  assert.ok(longTable.pageCount >= 3, "La fila extensa debe dividirse en varias páginas");
+  const longTablePath = join(temp, "tabla-fila-dividida.pdf");
+  writeFileSync(longTablePath, longTable.toBuffer());
+  const longTableText = verifyPdfFile(longTablePath, "tabla con fila dividida", ["INICIO_FILA", "FIN_FILA"]);
+  assert.ok((longTableText.match(/Descripción/g) ?? []).length >= 2, "El encabezado debe repetirse después de los saltos de página");
+
   const noto = "/usr/share/fonts/truetype/noto";
   const cjk = "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc";
   const fallback = [
