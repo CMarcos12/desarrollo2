@@ -1500,6 +1500,27 @@ export function renderDocx(doc: PdfDocument, model: DocxModel, opts: { continueD
   registerOutlines(model.blocks);
   for (let bi = 0; bi < model.blocks.length; bi++) {
     const b = model.blocks[bi];
+    // Word's keepNext applies to the following paragraph. Measure the complete
+    // consecutive paragraph chain before drawing its first member so a heading
+    // cannot be stranded at the foot of a page by itself.
+    if (b.t === "p" && b.st.keepNext && !b.pageBreakBefore) {
+      let end = bi;
+      while (end < model.blocks.length - 1) {
+        const current = model.blocks[end];
+        const next = model.blocks[end + 1];
+        if (current.t !== "p" || !current.st.keepNext || next.t !== "p") break;
+        end++;
+      }
+      if (end > bi) {
+        const availableWidth = doc.pageWidth - doc.margins.left - doc.margins.right;
+        const group = prepBlocks(doc, model.blocks.slice(bi, end + 1), availableWidth);
+        const groupHeight = group.items.reduce((sum, item) => sum + item.h, 0);
+        const pageCapacity = doc.bottomLimit - doc.margins.top;
+        if (groupHeight <= pageCapacity && doc.y > doc.margins.top + 0.5 && doc.y + groupHeight > doc.bottomLimit + 0.5) {
+          doc.pageBreak();
+        }
+      }
+    }
     const firstPage = doc.pageCount;
     switch (b.t) {
       case "p": {
