@@ -1623,7 +1623,9 @@ export function renderDocx(doc: PdfDocument, model: DocxModel, opts: { continueD
         }
         const pageCapacity = doc.bottomLimit - doc.margins.top;
         if (groupHeight <= pageCapacity && doc.y > doc.margins.top + 0.5 && doc.y + groupHeight > doc.bottomLimit + 0.5) {
-          doc.pageBreak();
+          // A keepNext chain only needs to move to the next flow column when one
+          // is available; a page break here leaves the remaining column unused.
+          doc.columnBreak();
         }
       }
     }
