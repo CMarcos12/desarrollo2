@@ -259,7 +259,7 @@ test("DOCX solo repite encabezados de tabla contiguos al inicio y respeta w:val=
 
 test("DOCX distingue alturas exactas y mínimas de filas de tabla", () => {
   const data = makeZip({
-    "word/document.xml": `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:tbl><w:tblGrid><w:gridCol w:w="2400"/></w:tblGrid><w:tr><w:trPr><w:trHeight w:val="400" w:hRule="exact"/></w:trPr><w:tc>${para("exacta")}</w:tc></w:tr><w:tr><w:trPr><w:trHeight w:val="600" w:hRule="atLeast"/></w:trPr><w:tc>${para("minima")}</w:tc></w:tr><w:tr><w:trPr><w:trHeight w:val="800" w:hRule="invalid"/></w:trPr><w:tc>${para("regla invalida")}</w:tc></w:tr></w:tbl></w:body></w:document>`,
+    "word/document.xml": `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:tbl><w:tblGrid><w:gridCol w:w="2400"/></w:tblGrid><w:tr><w:trPr><w:trHeight w:val="400" w:hRule="exact"/></w:trPr><w:tc>${para("exacta")}</w:tc></w:tr><w:tr><w:trPr><w:trHeight w:val="600" w:hRule="atLeast"/></w:trPr><w:tc>${para("minima")}</w:tc></w:tr><w:tr><w:trPr><w:trHeight w:val="800" w:hRule="invalid"/></w:trPr><w:tc>${para("regla invalida")}</w:tc></w:tr><w:tr><w:trPr><w:trHeight w:val="900" w:hRule="auto"/></w:trPr><w:tc>${para("automatica")}</w:tc></w:tr></w:tbl></w:body></w:document>`,
   });
   const model = readDocx(data);
   const table = model.blocks.find((block) => block.t === "tbl").tbl;
@@ -268,6 +268,8 @@ test("DOCX distingue alturas exactas y mínimas de filas de tabla", () => {
   assert.equal(table.rows[1].minH, 30);
   assert.equal(table.rows[1].exactH, undefined);
   assert.equal(table.rows[2].minH, undefined);
+  assert.equal(table.rows[3].minH, undefined);
+  assert.equal(table.rows[3].exactH, undefined);
   assert.ok(model.warnings.some((warning) => warning.includes("regla no compatible")));
   const font = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
   const rendered = convertDocx(data, { fonts: { regular: font } }).doc;
