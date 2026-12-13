@@ -76,7 +76,7 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/verapdf"
           node mi-conversor-pdf/pruebas/verapdf-fixture.mjs "$RUNNER_TEMP/verapdf/fixture.pdf"
-          docker run --rm -v "$RUNNER_TEMP/verapdf:/data" ghcr.io/verapdf/cli:v1.30.4 -f 2b /data/fixture.pdf
+          docker run --rm -v "$RUNNER_TEMP/verapdf:/data" verapdf/cli:v1.30.2 -f 2b /data/fixture.pdf
 
       - name: Commit generated distribution with concurrency-safe retry
         shell: bash
