@@ -77,3 +77,4 @@ This audit does not claim universal or official PDF/A or PDF/X conformance. The 
 - DOCX/tablas: se interpreta la sangría horizontal `w:tblInd` en twips (`dxa`), se descuenta del ancho disponible y se aplica al origen de dibujo; unidades y valores no compatibles se ignoran con advertencia. También se respeta el desplazamiento al medir tablas flotantes.
 
 - DOCX/tablas: cuando `w:cantSplit` está desactivado, se emite una advertencia porque el motor todavía conserva las filas completas y no implementa división interna entre páginas.
+- DOCX/tablas: `w:tblCellMar` aplica márgenes predeterminados independientes por lado (top/right/bottom/left y start/end); `w:tcMar` conserva prioridad como sobrescritura individual de celda. Se validan unidades `dxa` y `nil`, con advertencia y fallback por lado ante valores incompatibles.
