@@ -248,7 +248,7 @@ try {
     let data = sourceZip.read(name);
     if (name === "word/document.xml") {
       let xml = data.toString("utf8");
-      const firstCellText = /(<w:tr(?=[\\s>])[^>]*>[\\s\\S]*?<w:t(?:\\s[^>]*)?>)[\\s\\S]*?(<\\/w:t>)/;
+      const firstCellText = /(<w:tr(?=[\s>])[^>]*>[\s\S]*?<w:t(?:\s[^>]*)?>)[\s\S]*?(<\/w:t>)/;
       assert.ok(firstCellText.test(xml), "El fixture de tablas debe contener texto dentro de una fila");
       xml = xml.replace(firstCellText, (_match, open, close) => open + splitSentinels + close);
       data = Buffer.from(xml);
