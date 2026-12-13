@@ -73,8 +73,10 @@ export class ZipReader {
       throw new Error("ZIP dañado: directorio central fuera de los límites");
 
     this.centralOffset = centralOffset;
+    const centralEnd = centralOffset + centralSize;
     let p = centralOffset;
     let totalSize = 0;
+    const localOffsets = new Set<number>();
     for (let i = 0; i < count; i++) {
       if (p + 46 > centralOffset + centralSize || buf.readUInt32LE(p) !== CENTRAL_SIG)
         throw new Error("ZIP dañado: entrada del directorio central inválida");
@@ -96,6 +98,11 @@ export class ZipReader {
       if (startDisk !== 0) throw new Error("ZIP multidisco no soportado");
       if (offset === 0xffffffff || csize === 0xffffffff || usize === 0xffffffff)
         throw new Error("ZIP64 no está soportado");
+      if (offset >= centralOffset)
+        throw new Error("ZIP dañado: la cabecera local apunta dentro del directorio central");
+      if (localOffsets.has(offset))
+        throw new Error("ZIP ambiguo: varias entradas apuntan a la misma cabecera local");
+      localOffsets.add(offset);
       if (flags & 0x0001) throw new Error("ZIP cifrado no soportado");
       if (method !== 0 && method !== 8)
         throw new Error(`Método de compresión ZIP no soportado: ${method}`);
@@ -110,6 +117,8 @@ export class ZipReader {
       this.entries.set(name, { method, flags, csize, usize, crc, offset });
       p = end;
     }
+    if (p !== centralEnd)
+      throw new Error("ZIP dañado: el tamaño del directorio central no coincide con sus entradas");
   }
 
   has(name: string): boolean { return this.entries.has(name); }
