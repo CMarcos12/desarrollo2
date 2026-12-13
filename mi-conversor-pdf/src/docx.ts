@@ -13,7 +13,7 @@ interface RP { fAscii?: string; fHAnsi?: string; fEa?: string; fCs?: string; tAs
 interface PP { pBdr?: Borders; shd?: string; tabsDef?: { pos: number; val: string; leader?: string }[]; widow?: boolean; keepNext?: boolean; keepLines?: boolean; ctx?: boolean; jc?: string; before?: number; after?: number; line?: number; lineRule?: string; left?: number; right?: number; firstLine?: number; hanging?: number; bidi?: boolean; pageBreakBefore?: boolean; numId?: number; ilvl?: number; outlineLevel?: number }
 type Edge = { w: number; color: string; space?: number } | null;
 interface Borders { top?: Edge; left?: Edge; bottom?: Edge; right?: Edge; insideH?: Edge; insideV?: Edge }
-interface CondFmt { r: RP; p: PP; fill?: string }
+interface CondFmt { r: RP; p: PP; fill?: string; borders?: Borders; valign?: string }
 interface StyleDef { id: string; type: string; basedOn?: string; p: PP; r: RP; borders: Borders; cond: Record<string, CondFmt>; fill?: string }
 interface Lvl { fmt: string; text: string; start: number; p: PP; r: RP }
 
@@ -224,8 +224,14 @@ class Reader {
       if (!id) continue;
       const cond: Record<string, CondFmt> = {};
       for (const c of kids(s, "w:tblStylePr")) {
-        const sh = attr(kid(kid(c, "w:tcPr"), "w:shd"), "w:fill");
-        cond[attr(c, "w:type") ?? ""] = { r: parseRPr(kid(c, "w:rPr")), p: parsePPr(kid(c, "w:pPr")), fill: sh && sh !== "auto" ? "#" + sh : undefined };
+        const tcPr = kid(c, "w:tcPr");
+        const sh = attr(kid(tcPr, "w:shd"), "w:fill");
+        cond[attr(c, "w:type") ?? ""] = {
+          r: parseRPr(kid(c, "w:rPr")), p: parsePPr(kid(c, "w:pPr")),
+          fill: sh && sh !== "auto" ? "#" + sh : undefined,
+          borders: parseBorders(kid(tcPr, "w:tcBorders")),
+          valign: attr(kid(tcPr, "w:vAlign"), "w:val"),
+        };
       }
       const sfill = attr(kid(kid(s, "w:tblPr"), "w:shd"), "w:fill") ?? attr(kid(kid(s, "w:tcPr"), "w:shd"), "w:fill");
       this.styles.set(id, { id, type: attr(s, "w:type") ?? "paragraph", basedOn: attr(kid(s, "w:basedOn"), "w:val"), p: parsePPr(kid(s, "w:pPr")), r: parseRPr(kid(s, "w:rPr")), borders: parseBorders(kid(kid(s, "w:tblPr"), "w:tblBorders")), cond, fill: sfill && sfill !== "auto" ? "#" + sfill : undefined });
@@ -810,7 +816,12 @@ class Reader {
     const bandedColumns = !lookFlag("noVBand", 0x400);
     // Las condiciones de cada estilo se fusionan por tipo
     const condMerged: Record<string, CondFmt> = {};
-    for (const s of chain) for (const [k, v] of Object.entries(s.cond)) condMerged[k] = { r: merge<RP>(condMerged[k]?.r ?? {}, v.r), p: merge<PP>(condMerged[k]?.p ?? {}, v.p), fill: v.fill ?? condMerged[k]?.fill };
+    for (const s of chain) for (const [k, v] of Object.entries(s.cond)) condMerged[k] = {
+      r: merge<RP>(condMerged[k]?.r ?? {}, v.r), p: merge<PP>(condMerged[k]?.p ?? {}, v.p),
+      fill: v.fill ?? condMerged[k]?.fill,
+      borders: merge<Borders>(condMerged[k]?.borders ?? {}, v.borders ?? {}),
+      valign: v.valign ?? condMerged[k]?.valign,
+    };
     const styleFill = [...chain].reverse().find((s) => s.fill)?.fill;
     const savedP = this.cellP, savedR = this.cellR;
     const baseP = merge<PP>(...chain.map((x) => x.p)), baseR = merge<RP>(...chain.map((x) => x.r));
@@ -900,7 +911,10 @@ class Reader {
           return raw / 20;
         };
         const margins = cm ? { top: cellMargin("top"), right: cellMargin("right", "end"), bottom: cellMargin("bottom"), left: cellMargin("left", "start") } : undefined;
-        cells.push({ span, vmerge, fill: own ?? cornerCf?.fill ?? colCf?.fill ?? cf?.fill ?? (rowIdx === 0 && firstRow ? undefined : styleFill), blocks, borders: cb ? parseBorders(cb) : undefined, valign: attr(kid(tp, "w:vAlign"), "w:val"), margins });
+        const conditionalBorders = merge<Borders>(cf?.borders ?? {}, colCf?.borders ?? {}, cornerCf?.borders ?? {});
+        const directBorders = cb ? parseBorders(cb) : undefined;
+        const borders = directBorders ? merge<Borders>(conditionalBorders, directBorders) : Object.keys(conditionalBorders).length ? conditionalBorders : undefined;
+        cells.push({ span, vmerge, fill: own ?? cornerCf?.fill ?? colCf?.fill ?? cf?.fill ?? (rowIdx === 0 && firstRow ? undefined : styleFill), blocks, borders, valign: attr(kid(tp, "w:vAlign"), "w:val") ?? cornerCf?.valign ?? colCf?.valign ?? cf?.valign, margins });
         this.cellP = savedCellP; this.cellR = savedCellR;
         columnIndex += span;
       }
