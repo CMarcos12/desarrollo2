@@ -111,7 +111,7 @@ export class ZipReader {
     const dataStart = nameStart + localNameLength + localExtraLength;
     const dataEnd = dataStart + entry.csize;
 
-    if ((localFlags & 0x0001) !== 0 || localMethod !== entry.method) {
+    if (localFlags !== entry.flags || localMethod !== entry.method) {
       throw new Error(`Cabecera local ZIP incompatible: ${name}`);
     }
     if (dataStart > b.length || dataEnd > b.length || dataEnd < dataStart) {
