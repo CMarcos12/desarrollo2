@@ -695,7 +695,22 @@ class PdfDocument {
                 const x0 = f.x - f.dl, x1 = f.x + f.w + f.dr;
                 segs = segs.flatMap(([p, q]) => (x1 <= p || x0 >= q ? [[p, q]] : [[p, Math.min(q, x0)], [Math.max(p, x1), q]].filter(([s, e]) => e - s > 1)));
             }
-            const best = segs.sort((s1, s2) => s2[1] - s2[0] - (s1[1] - s1[0]))[0];
+            // wrapText=left/right restringe el flujo al lado indicado del objeto.
+            // bothSides y largest eligen el tramo horizontal más ancho disponible.
+            const square = ex.filter((f) => f.mode === "square");
+            const side = square.find((f) => f.side === "left" || f.side === "right")?.side;
+            const edgeLeft = square.length ? Math.min(...square.map((f) => f.x - f.dl)) : L;
+            const edgeRight = square.length ? Math.max(...square.map((f) => f.x + f.w + f.dr)) : R;
+            const eligible = side === "left" ? segs.filter(([, b]) => b <= edgeLeft + 0.01)
+                : side === "right" ? segs.filter(([a]) => a >= edgeRight - 0.01) : segs;
+            if ((side === "left" || side === "right") && !eligible.length) {
+                // No cabe texto en el lado solicitado: continuar debajo del objeto,
+                // nunca colocar texto en el lado opuesto contradiciendo wrapText.
+                this.cursor = Math.max(...square.map((f) => f.y + f.h + f.db));
+                this.ensureSpace(h);
+                continue;
+            }
+            const best = eligible.sort((s1, s2) => s2[1] - s2[0] - (s1[1] - s1[0]))[0];
             if (best && best[1] - best[0] >= Math.min(40, R - L))
                 return { l: best[0], r: best[1] };
             this.cursor = Math.max(...ex.map((f) => f.y + f.h + f.db));
@@ -704,8 +719,8 @@ class PdfDocument {
         return { l: L, r: R };
     }
     /** Registra un objeto flotante: el texto de los párrafos siguientes lo rodeará. */
-    addExclusion(r, mode, dist = { t: 0, b: 0, l: 0, r: 0 }) {
-        this.page.floats.push({ ...r, mode, dt: dist.t, db: dist.b, dl: dist.l, dr: dist.r });
+    addExclusion(r, mode, dist = { t: 0, b: 0, l: 0, r: 0 }, side = "both") {
+        this.page.floats.push({ ...r, mode, side, dt: dist.t, db: dist.b, dl: dist.l, dr: dist.r });
     }
     /** Dibuja `fn` detrás del texto de la página actual. */
     behind(fn) {
@@ -787,7 +802,7 @@ class PdfDocument {
             o.draw(x, y);
         // behindDoc places the object underneath text; it must not reserve text-flow space.
         if (!o.behind && (o.wrap === "square" || o.wrap === "topbottom"))
-            this.addExclusion({ x, y, w: o.w, h: o.h }, o.wrap, o.dist);
+            this.addExclusion({ x, y, w: o.w, h: o.h }, o.wrap, o.dist, o.wrapSide ?? "both");
         return { x, y };
     }
     onPage(pg, fn) {

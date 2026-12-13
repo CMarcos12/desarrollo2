@@ -360,7 +360,7 @@ export declare class PdfDocument {
         b: number;
         l: number;
         r: number;
-    }): void;
+    }, side?: "both" | "left" | "right" | "largest"): void;
     /** Dibuja `fn` detrás del texto de la página actual. */
     behind(fn: () => void): void;
     /**
@@ -382,6 +382,7 @@ export declare class PdfDocument {
             y: number;
         };
         wrap?: "none" | "square" | "topbottom";
+        wrapSide?: "both" | "left" | "right" | "largest";
         behind?: boolean;
         dist?: {
             t: number;

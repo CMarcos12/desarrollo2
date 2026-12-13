@@ -757,6 +757,10 @@ class Reader {
         const ph = (0, xml_js_1.kid)(anchor, "wp:positionH"), pv = (0, xml_js_1.kid)(anchor, "wp:positionV");
         const al = (n) => { const a = (0, xml_js_1.kid)(n, "wp:align"); return a ? (0, xml_js_1.textOf)(a).trim() : undefined; };
         const wrapEl = (0, xml_js_1.elems)(anchor).find((e) => e.name.startsWith("wp:wrap"));
+        const rawWrapSide = (0, xml_js_1.attr)(wrapEl, "wrapText") ?? "bothSides";
+        const wrapSide = rawWrapSide === "left" ? "left" : rawWrapSide === "right" ? "right" : rawWrapSide === "largest" ? "largest" : "both";
+        if (!["bothSides", "left", "right", "largest"].includes(rawWrapSide))
+            this.warn(`wp:wrapText "${rawWrapSide}" no reconocido; se usa bothSides`);
         let wrap;
         if (!wrapEl || wrapEl.name === "wp:wrapNone")
             wrap = "none";
@@ -809,7 +813,7 @@ class Reader {
         return {
             relH, alignH: al(ph), offH: emu((0, xml_js_1.kid)(ph, "wp:posOffset")),
             relV, alignV: al(pv), offV: emu((0, xml_js_1.kid)(pv, "wp:posOffset")),
-            simplePos, wrap, behind: /^(?:1|true|on)$/i.test((0, xml_js_1.attr)(anchor, "behindDoc") ?? ""), dist: { t: d("distT"), b: d("distB"), l: d("distL"), r: d("distR") },
+            simplePos, wrap, wrapSide, behind: /^(?:1|true|on)$/i.test((0, xml_js_1.attr)(anchor, "behindDoc") ?? ""), dist: { t: d("distT"), b: d("distB"), l: d("distL"), r: d("distR") },
         };
     }
     drawing(n, out, pp) {
@@ -1146,7 +1150,7 @@ class Reader {
             alignH: (0, xml_js_1.attr)(fp, "w:tblpXSpec"), offH: tw((0, xml_js_1.attr)(fp, "w:tblpX")) ?? 0,
             relV: { text: "paragraph", margin: "margin", page: "page" }[(0, xml_js_1.attr)(fp, "w:vertAnchor") ?? "text"] ?? "paragraph",
             alignV: (0, xml_js_1.attr)(fp, "w:tblpYSpec") === "inline" ? undefined : (0, xml_js_1.attr)(fp, "w:tblpYSpec"), offV: tw((0, xml_js_1.attr)(fp, "w:tblpY")) ?? 0,
-            wrap: "square", behind: false,
+            wrap: "square", wrapSide: "both", behind: false,
             dist: { t: tw((0, xml_js_1.attr)(fp, "w:topFromText")) ?? 0, b: tw((0, xml_js_1.attr)(fp, "w:bottomFromText")) ?? 0, l: tw((0, xml_js_1.attr)(fp, "w:leftFromText")) ?? 0, r: tw((0, xml_js_1.attr)(fp, "w:rightFromText")) ?? 0 },
         } : undefined;
         const tbl = { float: fspec, indent, cols, rows: [], borders, jc: (0, xml_js_1.attr)((0, xml_js_1.kid)(pr, "w:jc"), "w:val"), cellMargins, bidiVisual };
@@ -1594,7 +1598,7 @@ function placeFloat(doc, b, anchorY) {
     if (!mm)
         return;
     const sp = b.spec;
-    doc.placeObject({ w: mm.w, h: mm.h, relH: sp.relH, alignH: sp.alignH, offH: sp.offH, relV: sp.relV, alignV: sp.alignV, offV: sp.offV, simplePos: sp.simplePos, wrap: sp.wrap, behind: sp.behind, dist: sp.dist, draw: mm.draw }, anchorY);
+    doc.placeObject({ w: mm.w, h: mm.h, relH: sp.relH, alignH: sp.alignH, offH: sp.offH, relV: sp.relV, alignV: sp.alignV, offV: sp.offV, simplePos: sp.simplePos, wrap: sp.wrap, wrapSide: sp.wrapSide, behind: sp.behind, dist: sp.dist, draw: mm.draw }, anchorY);
 }
 function prepBox(doc, b, maxW) {
     const w = Math.min(b.w, maxW);

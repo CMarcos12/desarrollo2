@@ -111,6 +111,7 @@ interface FloatSpec {
         y: number;
     };
     wrap: "none" | "square" | "topbottom";
+    wrapSide: "both" | "left" | "right" | "largest";
     behind: boolean;
     dist: {
         t: number;
