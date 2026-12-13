@@ -95,7 +95,7 @@ export function parseXml(src: string): XNode {
       if (end < 0) fail("instrucción de procesamiento sin cierre");
       const body = src.slice(i + 2, end);
       const pi = /^([A-Za-z_:][A-Za-z0-9_.:-]*)(?:\\s+([\\s\\S]*))?$/.exec(body);
-      if (!pi) fail("objetivo de instrucción de procesamiento no válido");
+      if (!pi) throw new Error(`XML inválido: objetivo de instrucción de procesamiento no válido (posición ${i})`);
       const target = pi[1];
       if (target.toLowerCase() === "xml") {
         if (target !== "xml" || declarationSeen || markupSeen || i !== 0)
