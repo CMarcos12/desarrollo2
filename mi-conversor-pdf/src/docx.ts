@@ -669,12 +669,36 @@ class Reader {
       tbl.rows.push({ header, minH, cells });
       rowIdx++;
     }
-    // las celdas combinadas verticalmente heredan el fondo de la celda de origen
-    const starts = (cells: Cell[]): number[] => { let c = 0; return cells.map((x) => { const k = c; c += x.span; return k; }); };
+    // Las continuaciones de combinación vertical deben corresponder a la
+    // misma columna inicial y abarcar exactamente las mismas columnas que
+    // la celda superior. Si el DOCX está mal formado, no ocultamos bordes ni
+    // propagamos formato desde una celda que no es su origen.
+    const starts = (cells: Cell[]): number[] => {
+      let c = 0;
+      return cells.map((x) => { const k = c; c += x.span; return k; });
+    };
     tbl.rows.forEach((row, ri) => {
-      if (ri === 0) return;
+      if (ri === 0) {
+        for (const cell of row.cells) {
+          if (cell.vmerge === "cont") {
+            this.warn("Tabla DOCX: combinación vertical continuada sin una fila anterior de origen; se tratará como celda independiente.");
+            cell.vmerge = null;
+          }
+        }
+        return;
+      }
       const sc = starts(row.cells), up = tbl.rows[ri - 1], su = starts(up.cells);
-      row.cells.forEach((cell, ci) => { if (cell.vmerge === "cont" && !cell.fill) { const u = up.cells[su.indexOf(sc[ci])]; if (u) cell.fill = u.fill; } });
+      row.cells.forEach((cell, ci) => {
+        if (cell.vmerge !== "cont") return;
+        const upperIndex = su.indexOf(sc[ci]);
+        const upper = upperIndex >= 0 ? up.cells[upperIndex] : undefined;
+        if (!upper || upper.span !== cell.span || (upper.vmerge !== "restart" && upper.vmerge !== "cont")) {
+          this.warn("Tabla DOCX: continuación de combinación vertical sin celda de origen compatible; se tratará como celda independiente.");
+          cell.vmerge = null;
+          return;
+        }
+        if (!cell.fill) cell.fill = upper.fill;
+      });
     });
     this.cellP = savedP; this.cellR = savedR;
     if (!tbl.cols.length) tbl.cols = [100];
