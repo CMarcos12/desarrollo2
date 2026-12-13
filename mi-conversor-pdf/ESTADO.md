@@ -1,6 +1,7 @@
 # Estado actual (versión intermedia, NO final)
 
 ## Funciones implementadas (pruebas internas; no equivalen a conformidad normativa)
+- DOCX: reinicio y formato de numeración de página por sección mediante `w:pgNumType`; los campos PAGE respetan `w:start` y los formatos decimal, romano y alfabético admitidos.
 - Conversión DOCX → PDF y generación PDF/A, CMYK y PDF/X mediante los perfiles disponibles en la API.
 - Texto, imágenes, cuadros de texto, gráficos, tablas, encabezados, pies, fuentes por fragmento, sustitución de fuentes, anclajes y columnas.
 - Compilación TypeScript y generación de módulos ESM/CommonJS verificadas en Node.js 22.
