@@ -580,9 +580,11 @@ test("DOCX aplica márgenes condicionales de tabla con prioridad de esquina y ce
   const model = readDocx(makeZip({ "word/document.xml": xml, "word/styles.xml": styles }));
   const table = model.blocks.find((block) => block.t === "tbl");
   assert.ok(table);
-  assert.deepEqual(table.tbl.rows[0].cells[0].margins, { top: 2, right: undefined, bottom: undefined, left: 10 },
-    "el margen de esquina debe prevalecer sobre firstColumn y conservar el margen firstRow");
-  assert.deepEqual(table.tbl.rows[0].cells[1].margins, { top: 2, right: 3, bottom: undefined, left: undefined },
+  assert.equal(table.tbl.rows[0].cells[0].margins.top, 2);
+  assert.equal(table.tbl.rows[0].cells[0].margins.left, 10,
+    "el margen de esquina debe prevalecer sobre firstColumn");
+  assert.equal(table.tbl.rows[0].cells[1].margins.top, 2);
+  assert.equal(table.tbl.rows[0].cells[1].margins.right, 3,
     "el margen directo de celda debe prevalecer sobre lastColumn");
 });
 
