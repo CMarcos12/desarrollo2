@@ -41,3 +41,4 @@ This audit does not claim universal or official PDF/A or PDF/X conformance. The 
 
 - ZIP: el lector calcula los límites de cada registro local y rechaza regiones comprimidas o descriptores que invaden la siguiente entrada o el directorio central; se añadió una regresión con dos registros solapados.
 - DOCX/OPC: los identificadores duplicados en un archivo de relaciones ya no sustituyen silenciosamente el destino anterior; el ID ambiguo se invalida y genera una advertencia. Se añadió una regresión para relaciones de imágenes duplicadas.
+- XML/OOXML: el analizador ahora valida cierres y anidamiento, exige un único elemento raíz, respeta comillas al localizar el final de etiquetas, detecta atributos duplicados y referencias a entidades/carácteres inválidos, y rechaza DTD/declaraciones externas. Se añadieron pruebas para documentos truncados y estructuras malformadas.
