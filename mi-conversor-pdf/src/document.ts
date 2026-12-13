@@ -630,7 +630,15 @@ export class PdfDocument {
       }
       if (tk.kind === "word") this.drawToken(tk, pen, baseline);
       if (tk.style.anchor && tk.kind === "word" && !this.destinations.has(tk.style.anchor)) {
-        this.destinations.set(tk.style.anchor, { page: this.pages.indexOf(this.page), x: pen, y: this.page.h - yTop });
+        if (!/^[A-Za-z_][A-Za-z0-9_.:-]{0,255}$/.test(tk.style.anchor)) {
+          this.linkWarnings.add(`Se ignoró un destino PDF con nombre no válido: ${tk.style.anchor.slice(0, 80)}.`);
+        } else if (this.spec.pdfx) {
+          this.linkWarnings.add("Se omitieron destinos con nombre porque el perfil PDF/X seleccionado no admite navegación interactiva.");
+        } else {
+          this.destinations.set(tk.style.anchor, { page: this.pages.indexOf(this.page), x: pen, y: this.page.h - yTop });
+        }
+      } else if (tk.style.anchor && tk.kind === "word" && this.destinations.has(tk.style.anchor)) {
+        this.linkWarnings.add(`Se ignoró un destino PDF duplicado: ${tk.style.anchor}.`);
       }
       if (tk.style.href && tk.kind !== "break" && w > 0) {
         const href = tk.style.href;
