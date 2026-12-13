@@ -11,7 +11,7 @@ import { decodeJpeg, isJpeg, jpegInfo } from "./jpeg.js";
 import { buildSrgbProfile } from "./icc.js";
 import { IccProfile, ColorTransform, Intent } from "./icc-profile.js";
 import { FontCatalog } from "./fontcatalog.js";
-import { scriptOf } from "./shape.js";
+import { scriptOf, type ScriptKey } from "./shape.js";
 import { PRODUCER } from "./config.js";
 
 export type ProfileName = "pdf" | "cmyk" | "pdfa-1b" | "pdfa-2b" | "pdfa-3b" | "pdfx-1a" | "pdfx-3" | "pdfx-4";
@@ -208,7 +208,7 @@ export class PdfDocument {
   private readonly families: { fonts: Map<FontKey, TtfFont>; lang?: string }[] = [];
   private readonly entries = new Map<TtfFont, FontEntry>();
   private readonly pickCache = new Map<string, ResolvedFont>();
-  private readonly provider: FontProvider = { pick: (cp, key, lang, family) => this.pickFont(cp, key, lang, family) };
+  private readonly provider: FontProvider = { pick: (cp, key, lang, family, script) => this.pickFont(cp, key, lang, family, script) };
   private readonly images = new Map<string, ImgRes>();
   private readonly pages: PageData[] = [];
   private page!: PageData;
@@ -451,8 +451,8 @@ export class PdfDocument {
     return { ttf: reg, fauxBold: key === "bold", fauxItalic: key === "italic" };
   }
 
-  private pickFont(cp: number, key: FontKey, lang?: string, family?: string): ResolvedFont {
-    const ck = cp + ":" + key + ":" + (lang ?? "") + ":" + (family ?? "");
+  private pickFont(cp: number, key: FontKey, lang?: string, family?: string, script?: ScriptKey): ResolvedFont {
+    const ck = cp + ":" + key + ":" + (lang ?? "") + ":" + (family ?? "") + ":" + (script ?? "");
     const hit = this.pickCache.get(ck);
     if (hit) return hit;
     const cat = this.options.fontCatalog;
@@ -480,7 +480,7 @@ export class PdfDocument {
     }
     // 3) fuentes del sistema adecuadas a la escritura del carácter
     if (!found && cat) {
-      const sc = scriptOf(String.fromCodePoint(cp));
+      const sc = script ?? scriptOf(String.fromCodePoint(cp));
       for (const f of cat.fallbackFor(sc === "common" ? "latin" : sc, lang, key)) {
         const r = { ttf: f.ttf, fauxBold: f.fauxBold, fauxItalic: f.fauxItalic };
         candidate ??= r;
