@@ -157,8 +157,11 @@ export class FontCatalog {
         const cachePath = join(tmp, "mi-conversor-fuentes-v1.json");
         let cache = {};
         try {
-            if (existsSync(cachePath))
-                cache = JSON.parse(readFileSync(cachePath, "utf8"));
+            if (existsSync(cachePath)) {
+                const parsed = JSON.parse(readFileSync(cachePath, "utf8"));
+                if (parsed && typeof parsed === "object" && !Array.isArray(parsed))
+                    cache = parsed;
+            }
         }
         catch {
             cache = {};
@@ -166,7 +169,21 @@ export class FontCatalog {
         const next = {};
         for (const f of files) {
             const hit = cache[f.path];
-            const entries = hit && hit.size === f.size && hit.mtime === f.mtime ? hit.entries : readMeta(f.path);
+            // El caché vive en una carpeta temporal compartida: nunca confiar en rutas ni
+            // metadatos serializados. El archivo debe ser exactamente el descubierto en disco.
+            const validEntries = (value) => Array.isArray(value) && value.length <= 64 && value.every((entry) => !!entry && typeof entry === "object" &&
+                entry.file === f.path &&
+                Number.isSafeInteger(entry.index) &&
+                entry.index >= 0 && entry.index < 32 &&
+                typeof entry.family === "string" &&
+                entry.family.length > 0 && entry.family.length <= 256 &&
+                typeof entry.style === "string" &&
+                entry.style.length <= 256 &&
+                typeof entry.bold === "boolean" &&
+                typeof entry.italic === "boolean");
+            const validHit = !!hit && typeof hit === "object" &&
+                hit.size === f.size && hit.mtime === f.mtime && validEntries(hit.entries);
+            const entries = validHit ? hit.entries : readMeta(f.path);
             next[f.path] = { size: f.size, mtime: f.mtime, entries };
             for (const e of entries) {
                 const k = norm(e.family);
