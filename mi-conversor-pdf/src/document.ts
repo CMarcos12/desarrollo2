@@ -216,6 +216,8 @@ export class PdfDocument {
   private readonly destinations = new Map<string, { page: number; x: number; y: number }>();
   private readonly processedAnchors = new WeakSet<Style>();
   private readonly outlineEntries: OutlineEntry[] = [];
+  private generatedDestinationSequence = 0;
+  private readonly generatedDestinationNames = new Set<string>();
   private page!: PageData;
   private cursor = 0;
   private finished = false;
@@ -883,6 +885,18 @@ export class PdfDocument {
     endBox();
     this.pendingAfter = st.spaceAfter ?? (st.size ?? 11) * 0.6;
     return this;
+  }
+
+  /** Reserva un nombre único para destinos creados por conversiones que se añaden al mismo PDF. */
+  uniqueDestinationName(prefix = "destination", reservedNames: Iterable<string> = []): string {
+    if (this.finished) throw new Error("El documento ya fue generado");
+    const safePrefix = prefix.replace(/[^A-Za-z0-9_.:-]/g, "_").replace(/^[^A-Za-z_]+/, "").slice(0, 48) || "destination";
+    const reserved = new Set(reservedNames);
+    let name: string;
+    do { name = `__${safePrefix}_${++this.generatedDestinationSequence}`; }
+    while (reserved.has(name) || this.destinations.has(name) || this.generatedDestinationNames.has(name));
+    this.generatedDestinationNames.add(name);
+    return name;
   }
 
   /** Añade una entrada al panel de marcadores PDF. El destino debe existir como RichSpan.anchor. */
