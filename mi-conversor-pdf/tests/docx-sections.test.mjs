@@ -100,6 +100,21 @@ test("DOCX rechaza extensiones gridSpan no enteras, nulas o fuera de rango", () 
 });
 
 
+test("DOCX interpreta la sangría de tabla en twips y advierte unidades no compatibles", () => {
+  const makeDocument = (indent) => `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:tbl><w:tblPr>${indent}</w:tblPr><w:tblGrid><w:gridCol w:w="2400"/></w:tblGrid><w:tr><w:tc>${para("sangría")}</w:tc></w:tr></w:tbl><w:sectPr/></w:body></w:document>`;
+  const valid = readDocx(makeZip({ "word/document.xml": makeDocument('<w:tblInd w:w="720" w:type="dxa"/>') }));
+  assert.equal(valid.blocks[0].tbl.indent, 36);
+  assert.equal(valid.warnings.some((warning) => warning.includes("w:tblInd")), false);
+
+  const unsupported = readDocx(makeZip({ "word/document.xml": makeDocument('<w:tblInd w:w="500" w:type="pct"/>') }));
+  assert.equal(unsupported.blocks[0].tbl.indent, undefined);
+  assert.ok(unsupported.warnings.some((warning) => warning.includes("w:tblInd contiene una unidad")));
+  const invalid = readDocx(makeZip({ "word/document.xml": makeDocument('<w:tblInd w:w="-20" w:type="dxa"/>') }));
+  assert.equal(invalid.blocks[0].tbl.indent, undefined);
+  assert.ok(invalid.warnings.some((warning) => warning.includes("w:tblInd contiene una unidad")));
+});
+
+
 test("DOCX interpreta márgenes individuales de celda y rechaza valores negativos", () => {
   const document = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:tbl><w:tblGrid><w:gridCol w:w="2400"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcMar><w:top w:w="300"/><w:end w:w="400"/><w:bottom w:w="500"/><w:start w:w="600"/></w:tcMar></w:tcPr>${para("márgenes")}</w:tc></w:tr><w:tr><w:tc><w:tcPr><w:tcMar><w:left w:w="-20"/></w:tcMar></w:tcPr>${para("margen inválido")}</w:tc></w:tr></w:tbl><w:sectPr/></w:body></w:document>`;
   const model = readDocx(makeZip({ "word/document.xml": document }));
