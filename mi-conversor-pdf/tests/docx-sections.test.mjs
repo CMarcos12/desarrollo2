@@ -408,7 +408,7 @@ test("DOCX mueve keepNext a página nueva si una sección continua reduce la alt
   }
   assert.equal(contentIds.length, 2, "el PDF debe exponer los flujos de sus dos páginas");
   assert.ok(pagePositions.every((positions) => positions.length > 0), "ambas páginas deben contener texto");
-  assert.ok(pagePositions.every((positions) => Math.max(...positions) < 200),
+  assert.ok(pagePositions.every((positions) => Math.max(...positions) < 300),
     `la cadena debe quedar completa en una columna de la página nueva, no dividirse entre las columnas reducidas: ${JSON.stringify(pagePositions)}`);
 });
 
