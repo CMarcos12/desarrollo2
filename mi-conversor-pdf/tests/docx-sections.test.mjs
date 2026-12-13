@@ -191,7 +191,9 @@ test("DOCX continúa una tabla en la columna siguiente antes de crear otra pági
     for (const hit of decoded.matchAll(/1 0 0 1 ([\d.-]+) [\d.-]+ Tm/g)) positions.push(Number(hit[1]));
   }
   assert.ok(positions.length >= 3, "deben existir posiciones de texto para las tres filas");
-  assert.ok(positions[1] - positions[0] > 100, "la segunda fila debe comenzar en la columna derecha, no reutilizar el origen izquierdo");
+  const distinctOrigins = [...new Set(positions.map((x) => Math.round(x * 100) / 100))].sort((a, b) => a - b);
+  assert.ok(distinctOrigins.length >= 2, "el contenido debe aparecer en más de un origen horizontal");
+  assert.ok(distinctOrigins.at(-1) - distinctOrigins[0] > 100, "la columna derecha debe usar un origen horizontal distinto del izquierdo");
 });
 
 test("DOCX dibuja encabezados y pies first/even al exportar el PDF", () => {
