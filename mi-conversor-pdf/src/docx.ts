@@ -139,7 +139,7 @@ type Block =
 interface FloatSpec { relH: string; alignH?: string; offH: number; relV: string; alignV?: string; offV: number; simplePos?: { x: number; y: number }; wrap: "none" | "square" | "topbottom"; polygon?: { x: number; y: number }[]; wrapSide: "both" | "left" | "right" | "largest"; behind: boolean; dist: { t: number; b: number; l: number; r: number } }
 interface Cell { span: number; vmerge: "restart" | "cont" | null; fill?: string; blocks: Block[]; borders?: Borders; valign?: string; margins?: { top?: number; right?: number; bottom?: number; left?: number; start?: number; end?: number } }
 interface Tbl { float?: FloatSpec; indent?: number; cols: number[]; rows: { header: boolean; minH?: number; exactH?: number; cantSplit?: boolean; cells: Cell[] }[]; borders: Borders; jc?: string; cellMargins: { top: number; right: number; bottom: number; left: number }; bidiVisual?: boolean }
-interface Sect { cols?: { n: number; gap: number }; w: number; h: number; top: number; right: number; bottom: number; left: number; header: number; footer: number; headerRef?: string; footerRef?: string; headerFirstRef?: string; footerFirstRef?: string; headerEvenRef?: string; footerEvenRef?: string; titlePg?: boolean; headerBlocks?: Block[]; footerBlocks?: Block[]; headerFirstBlocks?: Block[]; footerFirstBlocks?: Block[]; headerEvenBlocks?: Block[]; footerEvenBlocks?: Block[]; pageNumStart?: number; pageNumFmt?: string; type?: string }
+interface Sect { cols?: { n: number; gap: number; widths?: number[]; gaps?: number[] }; w: number; h: number; top: number; right: number; bottom: number; left: number; header: number; footer: number; headerRef?: string; footerRef?: string; headerFirstRef?: string; footerFirstRef?: string; headerEvenRef?: string; footerEvenRef?: string; titlePg?: boolean; headerBlocks?: Block[]; footerBlocks?: Block[]; headerFirstBlocks?: Block[]; footerFirstBlocks?: Block[]; headerEvenBlocks?: Block[]; footerEvenBlocks?: Block[]; pageNumStart?: number; pageNumFmt?: string; type?: string }
 
 export interface DocxModel {
   blocks: Block[]; sections: Sect[]; title?: string; author?: string;
@@ -388,7 +388,26 @@ class Reader {
       w: tw(attr(sz, "w:w")) ?? 595.3, h: tw(attr(sz, "w:h")) ?? 841.9,
       top: Math.abs(tw(attr(mg, "w:top")) ?? 72), right: tw(attr(mg, "w:right")) ?? 72, bottom: Math.abs(tw(attr(mg, "w:bottom")) ?? 72), left: tw(attr(mg, "w:left")) ?? 72,
       header: tw(attr(mg, "w:header")) ?? 36, footer: tw(attr(mg, "w:footer")) ?? 36,
-      cols: (num(attr(kid(n, "w:cols"), "w:num")) ?? 1) > 1 ? { n: num(attr(kid(n, "w:cols"), "w:num")) ?? 1, gap: (num(attr(kid(n, "w:cols"), "w:space")) ?? 720) / 20 } : undefined,
+      cols: (() => {
+        const node = kid(n, "w:cols");
+        const count = num(attr(node, "w:num")) ?? 1;
+        if (count <= 1) return undefined;
+        const defaultGap = (num(attr(node, "w:space")) ?? 720) / 20;
+        const children = node ? elems(node).filter((child) => child.name === "w:col") : [];
+        if (attr(node, "w:equalWidth") === "0" && children.length === count) {
+          const widths = children.map((child) => tw(attr(child, "w:w")) ?? Number.NaN);
+          const gaps = children.slice(0, -1).map((child) => tw(attr(child, "w:space")) ?? defaultGap);
+          const usable = (tw(attr(sz, "w:w")) ?? 595.3) - (tw(attr(mg, "w:left")) ?? 72) - (tw(attr(mg, "w:right")) ?? 72);
+          const used = widths.reduce((sum, width) => sum + width, 0) + gaps.reduce((sum, gap) => sum + gap, 0);
+          if (widths.every((width) => Number.isFinite(width) && width > 0) && gaps.every((gap) => Number.isFinite(gap) && gap >= 0) && used <= usable + 0.01) {
+            return { n: count, gap: defaultGap, widths, gaps };
+          }
+          this.warn("Los anchos explícitos de w:cols son inválidos o exceden el ancho imprimible; se usarán columnas uniformes.");
+        } else if (attr(node, "w:equalWidth") === "0") {
+          this.warn("w:cols declara anchos desiguales, pero no contiene una definición w:col completa; se usarán columnas uniformes.");
+        }
+        return { n: count, gap: defaultGap };
+      })(),
       headerRef: pick("w:headerReference", "default"), footerRef: pick("w:footerReference", "default"),
       headerFirstRef: pick("w:headerReference", "first"), footerFirstRef: pick("w:footerReference", "first"),
       headerEvenRef: pick("w:headerReference", "even"), footerEvenRef: pick("w:footerReference", "even"),
@@ -1545,7 +1564,10 @@ export function renderDocx(doc: PdfDocument, model: DocxModel, opts: { continueD
     remapBlockAnchors(model.blocks, remapped);
     doc.section({ ...sectOpts(s0), columns: s0.cols });
   }
-  else if (s0.cols) doc.setColumns(s0.cols.n, s0.cols.gap);
+  else if (s0.cols) {
+    if (s0.cols.widths) doc.setColumnWidths(s0.cols.widths, s0.cols.gaps);
+    else doc.setColumns(s0.cols.n, s0.cols.gap);
+  }
   let curSect = 0;
   const pageSections = new Map<number, number>([[0, 0]]);
   const sectionFirstPages = new Map<number, number>([[0, 0]]);
@@ -1658,7 +1680,12 @@ export function renderDocx(doc: PdfDocument, model: DocxModel, opts: { continueD
       case "section": {
         const next = model.sections[b.index];
         if (next && next.type !== "continuous") { curSect = b.index; doc.section({ ...sectOpts(next), columns: next.cols, startOn: next.type === "oddPage" ? "odd" : next.type === "evenPage" ? "even" : undefined }); sectionFirstPages.set(curSect, doc.pageCount - 1); }
-        else if (next) { curSect = b.index; doc.setColumns(next.cols?.n ?? 1, next.cols?.gap); sectionFirstPages.set(curSect, doc.pageCount - 1); } // sección continua: solo cambian las columnas
+        else if (next) {
+          curSect = b.index;
+          if (next.cols?.widths) doc.setColumnWidths(next.cols.widths, next.cols.gaps);
+          else doc.setColumns(next.cols?.n ?? 1, next.cols?.gap);
+          sectionFirstPages.set(curSect, doc.pageCount - 1);
+        } // sección continua: solo cambian las columnas
         break;
       }
     }
