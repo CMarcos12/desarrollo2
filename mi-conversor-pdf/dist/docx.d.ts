@@ -9,6 +9,8 @@ interface Borders {
     left?: Edge;
     bottom?: Edge;
     right?: Edge;
+    start?: Edge;
+    end?: Edge;
     insideH?: Edge;
     insideV?: Edge;
 }

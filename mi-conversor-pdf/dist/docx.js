@@ -149,7 +149,7 @@ function parseBorders(n) {
     const b = {};
     if (!n)
         return b;
-    const map = { "w:top": "top", "w:left": "left", "w:start": "left", "w:bottom": "bottom", "w:right": "right", "w:end": "right", "w:insideH": "insideH", "w:insideV": "insideV" };
+    const map = { "w:top": "top", "w:left": "left", "w:start": "start", "w:bottom": "bottom", "w:right": "right", "w:end": "end", "w:insideH": "insideH", "w:insideV": "insideV" };
     for (const c of elems(n)) {
         const k = map[c.name];
         if (!k)
@@ -579,8 +579,8 @@ class Reader {
             if (tabs.length)
                 st.tabs = tabs;
             if (pp.pBdr) {
-                const bd = pp.pBdr;
-                st.border = { top: bd.top, left: bd.left, bottom: bd.bottom, right: bd.right };
+                const bd = pp.pBdr, visual = resolveTableBorders(bd, !!pp.bidi);
+                st.border = { top: bd.top, left: visual.left, bottom: bd.bottom, right: visual.right };
             }
             if (pp.shd)
                 st.shade = pp.shd;
@@ -1567,6 +1567,12 @@ function drawChart(doc, s, x, y, w, h) {
     else
         doc.pieChart({ x, y, width: w, height: h, title: s.title, data: s.labels.map((l, i) => ({ label: l, value: s.series[0]?.values[i] ?? 0 })) });
 }
+/** Resuelve los bordes lógicos OOXML al lado físico según la dirección visual de la tabla. */
+function resolveTableBorders(borders, rtl) {
+    const left = borders.left !== undefined ? borders.left : rtl ? borders.end : borders.start;
+    const right = borders.right !== undefined ? borders.right : rtl ? borders.start : borders.end;
+    return { ...borders, left, right };
+}
 function buildTable(doc, t, avail) {
     const indent = Math.min(t.indent ?? 0, Math.max(0, avail - 4));
     const usable = Math.max(avail - indent, 4);
@@ -1615,7 +1621,8 @@ function buildTable(doc, t, avail) {
                     const cx = x + i.rel;
                     if (i.c.fill)
                         doc.rect(cx, y, i.w, h, { fill: i.c.fill });
-                    const b = t.borders, cb = i.c.borders ?? {};
+                    const b = resolveTableBorders(t.borders, !!t.bidiVisual);
+                    const cb = resolveTableBorders(i.c.borders ?? {}, !!t.bidiVisual);
                     const top = i.c.vmerge === "cont" ? null : edge(cb.top, ri === 0 ? b.top : b.insideH);
                     const bottom = nextCont(ri, i.c0) ? null : edge(cb.bottom, ri === nrows - 1 ? b.bottom : b.insideH);
                     const left = edge(cb.left, i.c0 === 0 ? b.left : b.insideV), right = edge(cb.right, i.c1 === ncols - 1 ? b.right : b.insideV);
