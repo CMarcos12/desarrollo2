@@ -10,6 +10,7 @@
   },
   "scripts": {
     "build": "tsc",
+    "test": "node pruebas/smoke.mjs",
     "ejemplo": "node dist/cli.js pruebas/prueba.docx -f pdfa-2b --font RUTA/A/TU_FUENTE.ttf -o salida"
   },
   "engines": {
