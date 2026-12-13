@@ -340,7 +340,7 @@ test("DOCX conserva los anchos y separaciones de columnas OOXML desiguales", () 
   const data = makeZip({ "word/document.xml": document });
   const model = readDocx(data);
   assert.deepEqual(model.sections[0].cols, { n: 2, gap: 36, widths: [180, 240], gaps: [24] });
-  const rendered = convertDocx(data).doc;
+  const rendered = convertDocx(data, { fontCatalog: new FontCatalog() }).doc;
   assert.equal(rendered.contentWidth, 240, "la segunda columna debe conservar el ancho OOXML de 240 puntos");
   assert.equal(rendered.margins.left, 276, "la segunda columna debe comenzar después del primer ancho y su separación");
   assert.ok(rendered.toBuffer().length > 0);
