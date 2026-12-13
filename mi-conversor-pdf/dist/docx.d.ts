@@ -118,6 +118,12 @@ interface Cell {
     blocks: Block[];
     borders?: Borders;
     valign?: string;
+    margins?: {
+        top?: number;
+        right?: number;
+        bottom?: number;
+        left?: number;
+    };
 }
 interface Tbl {
     float?: FloatSpec;

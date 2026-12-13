@@ -1105,7 +1105,20 @@ class Reader {
                     }
                 }
                 const cb = (0, xml_js_1.kid)(tp, "w:tcBorders");
-                cells.push({ span, vmerge, fill: own ?? cf?.fill ?? (rowIdx === 0 && firstRow ? undefined : styleFill), blocks, borders: cb ? parseBorders(cb) : undefined, valign: (0, xml_js_1.attr)((0, xml_js_1.kid)(tp, "w:vAlign"), "w:val") });
+                const cm = (0, xml_js_1.kid)(tp, "w:tcMar");
+                const cellMargin = (side, logical) => {
+                    const node = (0, xml_js_1.kid)(cm, `w:${side}`) ?? (logical ? (0, xml_js_1.kid)(cm, `w:${logical}`) : undefined);
+                    if (!node)
+                        return undefined;
+                    const value = tw((0, xml_js_1.attr)(node, "w:w"));
+                    if (value === undefined || !Number.isFinite(value) || value < 0) {
+                        this.warn("w:tcMar contiene un margen no válido; se usa el margen de tabla para ese lado");
+                        return undefined;
+                    }
+                    return value;
+                };
+                const margins = cm ? { top: cellMargin("top"), right: cellMargin("right", "end"), bottom: cellMargin("bottom"), left: cellMargin("left", "start") } : undefined;
+                cells.push({ span, vmerge, fill: own ?? cf?.fill ?? (rowIdx === 0 && firstRow ? undefined : styleFill), blocks, borders: cb ? parseBorders(cb) : undefined, valign: (0, xml_js_1.attr)((0, xml_js_1.kid)(tp, "w:vAlign"), "w:val"), margins });
             }
             if (gridAfter > 0 && Number.isSafeInteger(gridAfter) && gridAfter <= 256) {
                 cells.push({ span: gridAfter, vmerge: null, blocks: [] });
@@ -1443,12 +1456,14 @@ function buildTable(doc, t, avail) {
         const infos = row.cells.map((c) => {
             const w = cols.slice(col, col + c.span).reduce((a, b) => a + b, 0);
             const rel = cols.slice(0, col).reduce((a, b) => a + b, 0);
-            const info = { c, w, rel, c0: col, c1: col + c.span - 1, p: prepBlocks(doc, c.blocks, Math.max(w - 2 * t.padX, 4)) };
+            const ml = c.margins?.left ?? t.padX, mr = c.margins?.right ?? t.padX;
+            const mt = c.margins?.top ?? t.padY, mb = c.margins?.bottom ?? t.padY;
+            const info = { c, w, rel, c0: col, c1: col + c.span - 1, ml, mr, mt, mb, p: prepBlocks(doc, c.blocks, Math.max(w - ml - mr, 4)) };
             col += c.span;
             return info;
         });
         // como Word: contenido + márgenes de celda (0 por defecto) + grosor del borde horizontal
-        const contentHeight = Math.max(...infos.map((i) => i.p.h), 10) + 2 * t.padY + (t.borders.insideH?.w ?? t.borders.top?.w ?? 0);
+        const contentHeight = Math.max(...infos.map((i) => i.p.h + i.mt + i.mb), 10) + (t.borders.insideH?.w ?? t.borders.top?.w ?? 0);
         // exact fija la geometría de la fila aunque el contenido no quepa; atLeast es una altura mínima.
         const h = row.exactH ?? Math.max(contentHeight, row.minH ?? 0);
         const edge = (own, tbl) => (own !== undefined ? own : tbl);
@@ -1470,10 +1485,10 @@ function buildTable(doc, t, avail) {
                     ln(bottom, cx, y + h, cx + i.w, y + h);
                     ln(left, cx, y, cx, y + h);
                     ln(right, cx + i.w, y, cx + i.w, y + h);
-                    const inner = h - 2 * t.padY, free = inner - i.p.h;
-                    let yy = y + t.padY + (i.c.valign === "center" ? free / 2 : i.c.valign === "bottom" ? free : 0);
+                    const inner = h - i.mt - i.mb, free = inner - i.p.h;
+                    let yy = y + i.mt + (i.c.valign === "center" ? free / 2 : i.c.valign === "bottom" ? free : 0);
                     for (const it of i.p.items) {
-                        it.draw(cx + t.padX, yy);
+                        it.draw(cx + i.ml, yy);
                         yy += it.h;
                     }
                 }
