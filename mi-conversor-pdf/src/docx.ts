@@ -4,7 +4,7 @@
  * texto, listas, tablas (anidadas, combinadas, con bordes y estilos), imágenes,
  * cuadros de texto, formas, gráficos, secciones, encabezados y pies.
  */
-import { ZipReader } from "./zip.js";
+import { ZipReader, ZipReaderOptions } from "./zip.js";
 import { XNode, attr, elems, kid, kids, parseXml, textOf } from "./xml.js";
 import { PdfDocument, DocumentOptions, RichSpan, TextStyle, Align, FontKey } from "./document.js";
 
