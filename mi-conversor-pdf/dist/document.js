@@ -65,7 +65,7 @@ export class PdfDocument {
     /** Espacio posterior del último párrafo: se funde (máximo) con el espacio previo del siguiente, como en Word. */
     pendingAfter = 0;
     /** Columnas de texto: n columnas con separación `gap`; márgenes de página en `baseM`. */
-    cols = { n: 1, gap: 0, idx: 0, top: 0 };
+    cols = { n: 1, gap: 0, idx: 0, top: 0, bottoms: [] };
     baseM = null;
     m;
     defaultSize;
@@ -228,6 +228,7 @@ export class PdfDocument {
         if (this.cols.n > 1) {
             this.cols.idx = 0;
             this.cols.top = this.m.top;
+            this.cols.bottoms = Array(this.cols.n).fill(this.cols.top);
             this.applyColumn();
         }
         return this;
@@ -245,6 +246,8 @@ export class PdfDocument {
     }
     /** Salto automático: pasa a la columna siguiente o, si no hay, a una página nueva. */
     breakPage() {
+        if (this.cols.n > 1)
+            this.cols.bottoms[this.cols.idx] = Math.max(this.cols.bottoms[this.cols.idx] ?? this.cols.top, this.cursor);
         if (this.cols.n > 1 && this.cols.idx < this.cols.n - 1) {
             this.cols.idx++;
             this.applyColumn();
@@ -257,6 +260,8 @@ export class PdfDocument {
     }
     /** Salto de columna explícito. */
     columnBreak() {
+        if (this.cols.n > 1)
+            this.cols.bottoms[this.cols.idx] = Math.max(this.cols.bottoms[this.cols.idx] ?? this.cols.top, this.cursor);
         if (this.cols.n > 1 && this.cols.idx < this.cols.n - 1) {
             this.cols.idx++;
             this.applyColumn();
@@ -279,7 +284,12 @@ export class PdfDocument {
         if (!this.baseM)
             this.baseM = { ...this.m };
         this.flushSpace();
-        this.cols = { n, gap, idx: 0, top: this.cursor };
+        // Una sección continua no puede volver al margen superior de otra columna:
+        // comienza después del contenido más bajo de la sección multicolumna anterior.
+        // Así se evita superponer texto al pasar de varias columnas a una o a otra retícula.
+        if (this.cols.n > 1)
+            this.cursor = Math.max(this.cursor, ...this.cols.bottoms);
+        this.cols = { n, gap, idx: 0, top: this.cursor, bottoms: Array(n).fill(this.cursor) };
         if (n <= 1) {
             this.m = { ...this.baseM };
             this.baseM = null;
@@ -299,7 +309,7 @@ export class PdfDocument {
         if (o.landscape !== undefined)
             this.defaultLandscape = o.landscape;
         this.baseM = null;
-        this.cols = { n: 1, gap: 0, idx: 0, top: 0 };
+        this.cols = { n: 1, gap: 0, idx: 0, top: 0, bottoms: [] };
         if (o.margin !== undefined)
             this.m = typeof o.margin === "number" ? { top: o.margin, right: o.margin, bottom: o.margin, left: o.margin } : o.margin;
         // si la página inicial sigue vacía se reutiliza
