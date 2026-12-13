@@ -809,7 +809,12 @@ class Reader {
       } else if (gridBefore !== 0) this.warn("Valor w:gridBefore inválido; se ignora");
       for (const tc of kids(tr, "w:tc")) {
         const tp = kid(tc, "w:tcPr");
-        const span = num(attr(kid(tp, "w:gridSpan"), "w:val")) ?? 1;
+        const spanNode = kid(tp, "w:gridSpan");
+        const rawSpan = spanNode ? num(attr(spanNode, "w:val")) : 1;
+        const span = rawSpan !== undefined && Number.isSafeInteger(rawSpan) && rawSpan >= 1 && rawSpan <= 256
+          ? rawSpan
+          : 1;
+        if (spanNode && span !== rawSpan) this.warn("w:gridSpan contiene una extensión no válida; se usa una columna");
         const vm = kid(tp, "w:vMerge");
         const vmerge = vm ? (attr(vm, "w:val") === "restart" ? "restart" : "cont") : null;
         const fill = attr(kid(tp, "w:shd"), "w:fill");
