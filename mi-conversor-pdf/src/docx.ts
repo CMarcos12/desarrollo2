@@ -893,7 +893,7 @@ function drawChart(doc: PdfDocument, s: ChartSpec, x: number, y: number, w: numb
   else doc.pieChart({ x, y, width: w, height: h, title: s.title, data: s.labels.map((l, i) => ({ label: l, value: s.series[0]?.values[i] ?? 0 })) });
 }
 
-interface TRow { header: boolean; h: number; draw: (x: number, y: number, forceTop?: boolean) => void }
+interface TRow { header: boolean; h: number; draw: (x: number, y: number, forceTop?: boolean) => void; split?: (maxHeight: number) => TRow[] | null }
 
 function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; width: number; rows: TRow[] } {
   const total = t.cols.reduce((a, b) => a + b, 0);
@@ -921,7 +921,7 @@ function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; wid
     // como Word: contenido + márgenes de celda (0 por defecto) + grosor del borde horizontal
     const h = Math.max(...infos.map((i) => i.p.h), 10, row.minH ?? 0) + 2 * t.padY + (t.borders.insideH?.w ?? t.borders.top?.w ?? 0);
     const edge = (own: Edge | undefined, tbl: Edge | undefined): Edge | undefined => (own !== undefined ? own : tbl);
-    return {
+    const result: TRow = {
       header: row.header,
       h,
       draw: (x, y, forceTop = false) => {
@@ -940,6 +940,70 @@ function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; wid
         }
       },
     };
+    result.split = (maxHeight): TRow[] | null => {
+      const borderH = t.borders.insideH?.w ?? t.borders.top?.w ?? 0;
+      const maxContent = maxHeight - 2 * t.padY - borderH;
+      const contentH = Math.max(...infos.map((i) => i.p.h), 10);
+      // Solo se fragmentan filas compuestas por párrafos de texto preparados línea a línea.
+      // Imágenes, gráficos, cuadros y tablas anidadas permanecen atómicos.
+      if (maxContent < 8 || (row.minH ?? 0) > contentH + 0.5) return null;
+      const streams = infos.map((info) => {
+        const parts: { start: number; end: number; item: Item }[] = [];
+        let offset = 0;
+        for (const item of info.p.items) {
+          if (!item.parts) return null;
+          for (const part of item.parts) {
+            parts.push({ start: offset, end: offset + part.h, item: part });
+            offset += part.h;
+          }
+        }
+        return parts;
+      });
+      if (!streams.length) return null;
+      const cuts = new Set<number>([contentH]);
+      for (const stream of streams) for (const part of stream) cuts.add(part.end);
+      const ordered = [...cuts].filter((v) => v > 0.1).sort((a, b) => a - b);
+      const ranges: { start: number; end: number }[] = [];
+      let start = 0;
+      while (start < contentH - 0.1) {
+        const end = ordered.filter((v) => v > start + 0.1 && v <= start + maxContent + 0.1).at(-1);
+        if (end === undefined) return null;
+        ranges.push({ start, end });
+        start = end;
+      }
+      if (ranges.length < 2) return null;
+      return ranges.map(({ start: from, end: to }, fragmentIndex) => {
+        const first = fragmentIndex === 0, last = fragmentIndex === ranges.length - 1;
+        const fragmentHeight = to - from + 2 * t.padY + borderH;
+        return {
+          header: false,
+          h: fragmentHeight,
+          draw: (x, y, forceTop = false) => {
+            for (let cellIndex = 0; cellIndex < infos.length; cellIndex++) {
+              const info = infos[cellIndex], cx = x + info.rel, cb = info.c.borders ?? {}, b = t.borders;
+              if (info.c.fill) doc.rect(cx, y, info.w, fragmentHeight, { fill: info.c.fill });
+              const top = first
+                ? (info.c.vmerge === "cont" ? (forceTop ? edge(cb.top, b.top) : null) : edge(cb.top, ri === 0 ? b.top : b.insideH))
+                : edge(cb.top, b.insideH);
+              const bottom = last
+                ? (nextCont(ri, info.c0) ? null : edge(cb.bottom, ri === nrows - 1 ? b.bottom : b.insideH))
+                : edge(cb.bottom, b.insideH);
+              const left = edge(cb.left, info.c0 === 0 ? b.left : b.insideV);
+              const right = edge(cb.right, info.c1 === ncols - 1 ? b.right : b.insideV);
+              const ln = (e: Edge | undefined, x1: number, y1: number, x2: number, y2: number): void => { if (e) doc.line(x1, y1, x2, y2, { stroke: e.color, lineWidth: e.w }); };
+              ln(top, cx, y, cx + info.w, y); ln(bottom, cx, y + fragmentHeight, cx + info.w, y + fragmentHeight);
+              ln(left, cx, y, cx, y + fragmentHeight); ln(right, cx + info.w, y, cx + info.w, y + fragmentHeight);
+              for (const part of streams[cellIndex]) {
+                if (part.start >= from - 0.1 && part.end <= to + 0.1) {
+                  part.item.draw(cx + t.padX, y + t.padY + part.start - from);
+                }
+              }
+            }
+          },
+        };
+      });
+    };
+    return result;
   });
   return { off, width, rows };
 }
