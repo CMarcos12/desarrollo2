@@ -4,6 +4,8 @@ All notable changes in the audit branch are documented here.
 
 ## Unreleased — ongoing technical audit
 
+- DOCX/tablas: se conservan las columnas omitidas al inicio (`w:gridBefore`) y al final (`w:gridAfter`) de cada fila como celdas de cuadrícula vacías, evitando desplazar horizontalmente las celdas reales. Si falta `w:tblGrid`, se infiere el número de columnas a partir de las filas y se usan anchos uniformes con advertencia explícita.
+
 - DOCX: se interpreta `w:pgNumType` por sección para reiniciar el campo `PAGE` desde `w:start` y aplicar formatos decimal, decimal con cero inicial, romano y alfabético. Los valores no soportados o fuera de rango se ignoran con advertencias; el inicio admite 0–32767; `NUMPAGES` sigue representando el total del documento.
 
 - DOCX/PDF: los estilos `Heading 1`–`Heading 9` y `w:outlineLvl` se convierten en marcadores PDF jerárquicos con destinos vinculados a la posición maquetada; se incluyen títulos anidados en tablas, cuadros de texto y grupos. La API `PdfDocument.addOutlineItem(title, level, destination)` permite crear índices desde código, valida niveles/títulos y omite destinos inexistentes. PDF/X omite la navegación interactiva.
