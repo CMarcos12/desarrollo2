@@ -367,8 +367,8 @@ class Reader {
         const raw = attr(kid(n, "w:pgNumType"), "w:start");
         if (raw === undefined) return undefined;
         const value = Number(raw);
-        if (!/^\d+$/.test(raw) || !Number.isSafeInteger(value) || value < 1 || value > 32767) {
-          this.warn("Numeración de página DOCX ignorada: w:start debe estar entre 1 y 32767.");
+        if (!/^\d+$/.test(raw) || !Number.isSafeInteger(value) || value < 0 || value > 32767) {
+          this.warn("Numeración de página DOCX ignorada: w:start debe estar entre 0 y 32767.");
           return undefined;
         }
         return value;
