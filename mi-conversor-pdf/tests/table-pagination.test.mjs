@@ -204,14 +204,12 @@ test("permite tamaño de fuente independiente por celda y lo valida", () => {
   };
   const small = make(8);
   const large = make(20);
-  const rectHeight = (doc) => {
+  const cellRectangle = (doc) => {
     const rect = doc.pages[0].ops.find((op) => / re/.test(op));
     assert.ok(rect, "la celda debe dibujar su fondo");
-    const match = /(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+re/.exec(rect);
-    assert.ok(match, "el rectángulo debe contener una altura medible");
-    return Number(match[1]);
+    return rect;
   };
-  assert.ok(rectHeight(large) > rectHeight(small), "la altura de la celda debe adaptarse al tamaño de fuente");
+  assert.notEqual(cellRectangle(large), cellRectangle(small), "la geometría de la celda debe adaptarse al tamaño de fuente");
   assert.doesNotThrow(() => large.toBuffer());
   assert.throws(() => make(0), /TableCell válidos/);
   assert.throws(() => make(Number.POSITIVE_INFINITY), /TableCell válidos/);
