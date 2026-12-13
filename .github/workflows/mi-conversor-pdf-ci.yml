@@ -96,7 +96,7 @@ jobs:
           test -s /tmp/pdf-smoke/salidas/prueba_pdf.pdf
       - name: Diagnose missing glyphs in DOCX test fixture
         run: |
-          python -m pip install --quiet fonttools
+          python -m pip install --quiet fonttools python-docx
           python - <<'PY'
           import unicodedata
           import xml.etree.ElementTree as ET
@@ -248,6 +248,56 @@ jobs:
             test -s "/tmp/pdf-smoke/docx/${base}_pdf.pdf"
             qpdf --check "/tmp/pdf-smoke/docx/${base}_pdf.pdf"
           done
+      - name: Test multi-page DOCX table row fragmentation
+        run: |
+          set -eu
+          FONT=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+          mkdir -p /tmp/pdf-smoke/docx-long-row
+          python - <<'PY'
+          from docx import Document
+          from docx.enum.section import WD_SECTION
+          from docx.shared import Inches
+          from docx.oxml import OxmlElement
+          from docx.oxml.ns import qn
+          doc = Document()
+          section = doc.sections[0]
+          section.top_margin = Inches(0.55)
+          section.bottom_margin = Inches(0.55)
+          section.left_margin = Inches(0.55)
+          section.right_margin = Inches(0.55)
+          table = doc.add_table(rows=2, cols=2)
+          table.autofit = False
+          table.columns[0].width = Inches(2.1)
+          table.columns[1].width = Inches(4.6)
+          header = table.rows[0]
+          tr_pr = header._tr.get_or_add_trPr()
+          repeat = OxmlElement("w:tblHeader")
+          repeat.set(qn("w:val"), "true")
+          tr_pr.append(repeat)
+          header.cells[0].text = "REPEATED-TABLE-HEADER"
+          header.cells[1].text = "DESCRIPTION-HEADER"
+          row = table.rows[1]
+          row.cells[0].text = "LONG-ROW-START " + ("short-cell " * 650) + " LONG-ROW-END"
+          row.cells[1].text = "SECOND-COLUMN-START " + ("long-cell-content " * 1500) + " SECOND-COLUMN-END"
+          doc.save("/tmp/pdf-smoke/long-docx-table-row.docx")
+          PY
+          node dist/cli.js /tmp/pdf-smoke/long-docx-table-row.docx -f pdf --font "$FONT" -o /tmp/pdf-smoke/docx-long-row
+          PDF=/tmp/pdf-smoke/docx-long-row/long-docx-table-row_pdf.pdf
+          test -s "$PDF"
+          qpdf --check "$PDF"
+          pdfinfo "$PDF" | grep '^Pages:'
+          pdftotext -layout "$PDF" /tmp/pdf-smoke/long-docx-table-row.txt
+          python - <<'PY'
+          from pathlib import Path
+          text = Path("/tmp/pdf-smoke/long-docx-table-row.txt").read_text()
+          pages = [page for page in text.split("\f") if page.strip()]
+          assert len(pages) >= 3, f"Expected at least 3 pages for the long table row, got {len(pages)}"
+          assert "LONG-ROW-START" in text and "LONG-ROW-END" in text
+          assert "SECOND-COLUMN-START" in text and "SECOND-COLUMN-END" in text
+          for index, page in enumerate(pages, 1):
+              assert "REPEATED-TABLE-HEADER" in page, f"Repeated header missing from page {index}"
+          print(f"Long DOCX row split across {len(pages)} pages; repeated header present on every page.")
+          PY
       - name: Test PDF layout comparison utility
         run: python3 -m unittest discover -s tests -p 'test_*.py' -v
       - name: Compare DOCX output against LibreOffice reference PDFs
