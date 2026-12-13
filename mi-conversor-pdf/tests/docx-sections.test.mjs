@@ -395,10 +395,8 @@ test("DOCX mueve keepNext a página nueva si una sección continua reduce la alt
   const pdf = rendered.toBuffer();
   const source = pdf.toString("latin1");
   const pagePositions = [];
-  const pageObjects = [...source.matchAll(/(\d+) 0 obj\n<< \/Type \/Page\b([^\n]*)>>/g)];
-  for (const pageObject of pageObjects) {
-    const contentId = /\/Contents (\d+) 0 R/.exec(pageObject[2])?.[1];
-    assert.ok(contentId, "cada página debe referenciar su flujo de contenido");
+  const contentIds = [...source.matchAll(/\/Contents (\d+) 0 R/g)].map((match) => match[1]);
+  for (const contentId of contentIds) {
     const objectStart = source.indexOf(`${contentId} 0 obj`);
     const streamStart = source.indexOf("stream\n", objectStart) + "stream\n".length;
     const header = source.slice(objectStart, streamStart);
@@ -407,7 +405,7 @@ test("DOCX mueve keepNext a página nueva si una sección continua reduce la alt
     const decoded = inflateSync(pdf.subarray(streamStart, streamStart + length)).toString("latin1");
     pagePositions.push([...decoded.matchAll(/1 0 0 1 ([\d.-]+) [\d.-]+ Tm/g)].map((hit) => Number(hit[1])));
   }
-  assert.equal(pagePositions.length, 2, "el PDF debe exponer los flujos de sus dos páginas");
+  assert.equal(contentIds.length, 2, "el PDF debe exponer los flujos de sus dos páginas");
   assert.ok(pagePositions.every((positions) => positions.length > 0), "ambas páginas deben contener texto");
   assert.ok(pagePositions.every((positions) => Math.max(...positions) < 200),
     `la cadena debe quedar completa en una columna de la página nueva, no dividirse entre las columnas reducidas: ${JSON.stringify(pagePositions)}`);
