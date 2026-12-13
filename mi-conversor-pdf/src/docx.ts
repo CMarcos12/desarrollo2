@@ -10,7 +10,7 @@ import { PdfDocument, DocumentOptions, RichSpan, TextStyle, Align, FontKey } fro
 
 // ------------------------------------------------------------------ propiedades
 interface RP { fAscii?: string; fHAnsi?: string; fEa?: string; fCs?: string; tAscii?: string; tEa?: string; tCs?: string; bg?: string; b?: boolean; i?: boolean; u?: boolean; strike?: boolean; color?: string; sz?: number; caps?: boolean; vert?: string; lang?: string; eastAsia?: string; vanish?: boolean }
-interface PP { pBdr?: Borders; shd?: string; tabsDef?: { pos: number; val: string; leader?: string }[]; widow?: boolean; keepNext?: boolean; keepLines?: boolean; ctx?: boolean; jc?: string; before?: number; after?: number; line?: number; lineRule?: string; left?: number; right?: number; firstLine?: number; hanging?: number; bidi?: boolean; pageBreakBefore?: boolean; numId?: number; ilvl?: number }
+interface PP { pBdr?: Borders; shd?: string; tabsDef?: { pos: number; val: string; leader?: string }[]; widow?: boolean; keepNext?: boolean; keepLines?: boolean; ctx?: boolean; jc?: string; before?: number; after?: number; line?: number; lineRule?: string; left?: number; right?: number; firstLine?: number; hanging?: number; bidi?: boolean; pageBreakBefore?: boolean; numId?: number; ilvl?: number; outlineLevel?: number }
 type Edge = { w: number; color: string; space?: number } | null;
 interface Borders { top?: Edge; left?: Edge; bottom?: Edge; right?: Edge; insideH?: Edge; insideV?: Edge }
 interface CondFmt { r: RP; p: PP; fill?: string }
@@ -78,6 +78,7 @@ function parsePPr(n: XNode | undefined): PP {
   const p: PP = {};
   if (!n) return p;
   const jc = attr(kid(n, "w:jc"), "w:val"); if (jc) p.jc = jc;
+  const ol = num(attr(kid(n, "w:outlineLvl"), "w:val")); if (ol !== undefined && Number.isInteger(ol) && ol >= 0 && ol <= 9) p.outlineLevel = ol === 9 ? -1 : ol;
   const sp = kid(n, "w:spacing");
   if (sp) {
     p.before = tw(attr(sp, "w:before")); p.after = tw(attr(sp, "w:after"));
@@ -124,7 +125,7 @@ const merge = <T extends object>(...xs: T[]): T => Object.assign({}, ...xs.map((
 // ------------------------------------------------------------------ modelo
 export interface ChartSpec { kind: "bar" | "line" | "pie"; title?: string; labels: string[]; series: { name: string; values: number[]; color?: string }[]; stacked?: boolean }
 type Block =
-  | { t: "p"; spans: RichSpan[]; st: TextStyle; pageBreakBefore: boolean; styleKey?: string; ctx?: boolean }
+  | { t: "p"; spans: RichSpan[]; st: TextStyle; pageBreakBefore: boolean; styleKey?: string; ctx?: boolean; outline?: { title: string; level: number; destination: string } }
   | { t: "img"; buf: Buffer; w: number; h: number; align: Align; crop?: { l: number; t: number; r: number; b: number }; rot?: number }
   | { t: "tbl"; tbl: Tbl }
   | { t: "box"; w: number; h: number; kind: string; fill?: string; stroke?: string; strokeW: number; pad: [number, number, number, number]; blocks: Block[]; align: Align; anchor?: string; fillImg?: Buffer }
@@ -163,6 +164,8 @@ class Reader {
   cellP: PP = {};
   cellR: RP = {};
   defaultTab = 0;
+  headingSeq = 0;
+  reservedBookmarkNames = new Set<string>();
   constructor(public zip: ZipReader) {}
 
   /** Familia de un nombre de tema de Word ("minorHAnsi", "majorEastAsia", "minorBidi"…). */
@@ -509,7 +512,22 @@ class Reader {
     if (spans.length || !inline.length) {
       const st = pStyle();
       if (!spans.length) spans.push({ text: "", size: baseR.sz ?? 11 });
-      out.push({ t: "p", spans, st, pageBreakBefore: !!pp.pageBreakBefore, styleKey: styleId ?? "", ctx: !!pp.ctx });
+      const styleHeading = /^(?:heading)([1-9])$/i.exec(styleId ?? "");
+      const outlineLevel = pp.outlineLevel !== undefined ? pp.outlineLevel : styleHeading ? Number(styleHeading[1]) - 1 : -1;
+      const headingTitle = spans.map((span) => span.text).join("").replace(/[\uE000\uE001]/g, "").replace(/\s+/g, " ").trim();
+      let outline: { title: string; level: number; destination: string } | undefined;
+      if (outlineLevel >= 0 && outlineLevel <= 8 && headingTitle) {
+        const existing = spans.find((span) => !!span.anchor)?.anchor;
+        let destination = existing;
+        if (!destination) {
+          do { destination = `__docx_heading_${++this.headingSeq}`; } while (this.reservedBookmarkNames.has(destination));
+          this.reservedBookmarkNames.add(destination);
+          const target = spans.find((span) => span.text.length > 0) ?? spans[0];
+          target.anchor = destination;
+        }
+        outline = { title: headingTitle.slice(0, 512), level: outlineLevel + 1, destination };
+      }
+      out.push({ t: "p", spans, st, pageBreakBefore: !!pp.pageBreakBefore, styleKey: styleId ?? "", ctx: !!pp.ctx, outline });
     }
     out.push(...inline);
     out.unshift(...floats); // los objetos anclados se colocan al empezar el párrafo de anclaje
@@ -848,6 +866,14 @@ export function readDocx(data: Buffer): DocxModel {
   const evenAndOddHeaders = settings ? !!kid(parseXml(settings), "w:evenAndOddHeaders") : false;
   if (settings) { const dt = num(attr(kid(parseXml(settings), "w:defaultTabStop"), "w:val")); if (dt) rd.defaultTab = dt / 20; }
   const root = parseXml(xml);
+  const reserveBookmarkNames = (node: XNode): void => {
+    if (node.name === "w:bookmarkStart") {
+      const name = attr(node, "w:name");
+      if (name && /^[A-Za-z_][A-Za-z0-9_.:-]{0,255}$/.test(name)) rd.reservedBookmarkNames.add(name);
+    }
+    for (const child of elems(node)) reserveBookmarkNames(child);
+  };
+  reserveBookmarkNames(root);
   const bodyNode = kid(root, "w:body");
   if (!bodyNode) throw new Error("Documento sin cuerpo");
   const blocks = rd.body(bodyNode);
@@ -1127,6 +1153,7 @@ export function renderDocx(doc: PdfDocument, model: DocxModel, opts: { continueD
       case "p": {
         if (b.pageBreakBefore && doc.y > doc.margins.top + 0.5) doc.pageBreak();
         doc.paragraph(b.spans, b.st);
+        if (b.outline) doc.addOutlineItem(b.outline.title, b.outline.level, b.outline.destination);
         break;
       }
       case "img": {
