@@ -169,3 +169,5 @@
 - Las distribuciones ESM/CommonJS fueron regeneradas y confirmadas en `2a94b15faef0d89d4d566e5c69ecd6870998ab1b`.
 
 La validación PDF/A corresponde únicamente a los doce archivos probados. La comparación LibreOffice no demuestra equivalencia visual con Microsoft Word; PDF/X continúa pendiente de preflight externo.
+
+- Fuentes: se alineó el comentario principal de `src/ttf.ts` con la implementación real (TrueType glyf, OpenType CFF y TTC). Se agregó una prueba que comprueba que el subset CFF conserva los charstrings usados y vacía los no usados; pendiente de resultado CI para confirmar si el entorno encuentra una fuente CFF compatible.
