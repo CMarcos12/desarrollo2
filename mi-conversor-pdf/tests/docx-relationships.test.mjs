@@ -227,7 +227,7 @@ test("API PDF permite crear marcadores jerárquicos y advierte destinos inexiste
   doc.addOutlineItem("Nested section", 2, "nested-section");
   doc.addOutlineItem("Missing destination", 1, "not-present");
   assert.throws(() => doc.addOutlineItem("Invalid level", 10, "root-chapter"), /nivel/);
-  assert.throws(() => doc.addOutlineItem("Bad\\nTitle", 1, "root-chapter"), /imprimibles/);
+  assert.throws(() => doc.addOutlineItem("Bad\nTitle", 1, "root-chapter"), /imprimibles/);
   const pdf = doc.toBuffer().toString("latin1");
   assert.match(pdf, /\/Type \/Outlines/);
   assert.match(pdf, /\/Title \(Root chapter\)/);
