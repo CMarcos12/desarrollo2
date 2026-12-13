@@ -38,3 +38,5 @@ All notable changes in the audit branch are documented here.
 - Updated CI audit records with the latest successful 53-test run and the PDF/A results observed from veraPDF.
 
 This audit does not claim universal or official PDF/A or PDF/X conformance. The current veraPDF results apply only to the tested fixtures.
+
+- ZIP: el lector calcula los límites de cada registro local y rechaza regiones comprimidas o descriptores que invaden la siguiente entrada o el directorio central; se añadió una regresión con dos registros solapados.
