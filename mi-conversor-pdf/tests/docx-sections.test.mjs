@@ -524,7 +524,7 @@ test("DOCX aplaza una fila fragmentada cuando keepLines no cabe tras un título 
       `<w:t xml:space="preserve">Línea ${index + 1} </w:t>${index + 1 < count ? "<w:br/>" : ""}`).join("");
     return `<w:p><w:pPr>${properties}</w:pPr><w:r>${runs}</w:r></w:p>`;
   };
-  const title = `<w:p><w:pPr><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="500"/></w:rPr><w:t>TÍTULO KEEP-NEXT</w:t></w:r></w:p>`;
+  const title = `<w:p><w:pPr><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="32"/></w:rPr><w:t>TÍTULO KEEP-NEXT</w:t></w:r></w:p>`;
   const document = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
     ${lineParagraph(24)}
     ${title}
