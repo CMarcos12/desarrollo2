@@ -381,8 +381,8 @@ test("DOCX mueve keepNext a página nueva si una sección continua reduce la alt
   const section = (columns = "") => `<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720"/>${columns}</w:sectPr>`;
   const firstSection = section();
   const continuousColumns = `<w:type w:val="continuous"/><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720"/><w:cols w:num="2" w:space="360"/>`;
-  const before = `<w:p><w:pPr><w:spacing w:after="9000"/>${firstSection}</w:pPr><w:r><w:t>Contenido previo a la sección</w:t></w:r></w:p>`;
-  const longText = "KEEP-NEXT CONTENT WITH ENOUGH WORDS TO WRAP ACROSS SEVERAL LINES. ".repeat(3);
+  const before = `<w:p><w:pPr><w:spacing w:after="12000"/>${firstSection}</w:pPr><w:r><w:t>Contenido previo a la sección</w:t></w:r></w:p>`;
+  const longText = "KEEP-NEXT CONTENT WITH ENOUGH WORDS TO WRAP ACROSS SEVERAL LINES. ".repeat(2);
   const keepParagraph = `<w:p><w:pPr><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="32"/></w:rPr><w:t>${longText}</w:t></w:r></w:p>`;
   const document = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${before}${keepParagraph.repeat(3)}<w:sectPr>${continuousColumns}</w:sectPr></w:body></w:document>`;
   const data = makeZip({ "word/document.xml": document });
