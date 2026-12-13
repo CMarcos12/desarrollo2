@@ -126,3 +126,45 @@ test("rechaza entradas cuyo contenido no coincide con el CRC32 del directorio ce
   const damaged = new ZipReader(buffer);
   assert.throws(() => damaged.read("integridad.txt"), /CRC32 incorrecto/i);
 });
+
+
+test("rechaza entradas cuya cabecera local apunta al directorio central", () => {
+  const { buffer, centralOffset } = makeZip("a.txt", "contenido");
+  buffer.writeUInt32LE(centralOffset, centralOffset + 42);
+  assert.throws(() => new ZipReader(buffer), /apunta dentro del directorio central/i);
+});
+
+test("rechaza tamaños del directorio central con bytes sobrantes", () => {
+  const { buffer, centralOffset } = makeZip("a.txt", "contenido");
+  const eocd = buffer.length - 22;
+  const centralSize = buffer.readUInt32LE(eocd + 12);
+  const damaged = Buffer.concat([
+    buffer.subarray(0, eocd),
+    Buffer.from([0]),
+    buffer.subarray(eocd),
+  ]);
+  damaged.writeUInt32LE(centralSize + 1, eocd + 13);
+  assert.throws(() => new ZipReader(damaged), /tamaño del directorio central no coincide/i);
+});
+
+test("rechaza dos entradas que reutilizan el mismo offset de cabecera local", () => {
+  const first = makeZip("first.txt", "uno");
+  const second = makeZip("second.txt", "dos");
+  const firstLocalEnd = first.centralOffset;
+  const secondLocalEnd = second.centralOffset;
+  const local = Buffer.concat([
+    first.buffer.subarray(0, firstLocalEnd),
+    second.buffer.subarray(0, secondLocalEnd),
+  ]);
+  const firstCentral = first.buffer.subarray(firstLocalEnd, first.buffer.length - 22);
+  const secondCentral = Buffer.from(second.buffer.subarray(secondLocalEnd, second.buffer.length - 22));
+  secondCentral.writeUInt32LE(0, 42);
+  const central = Buffer.concat([firstCentral, secondCentral]);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(2, 8);
+  end.writeUInt16LE(2, 10);
+  end.writeUInt32LE(central.length, 12);
+  end.writeUInt32LE(local.length, 16);
+  assert.throws(() => new ZipReader(Buffer.concat([local, central, end])), /misma cabecera local/i);
+});
