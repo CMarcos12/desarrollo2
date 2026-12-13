@@ -1,0 +1,74 @@
+name: MiConversorPDF - validacion del paquete
+
+on:
+  push:
+    paths:
+      - "mi-conversor-pdf.zip"
+      - ".github/workflows/mi-conversor-pdf-ci.yml"
+  pull_request:
+    paths:
+      - "mi-conversor-pdf.zip"
+      - ".github/workflows/mi-conversor-pdf-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mi-conversor-pdf-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validar:
+    name: Integridad, compilacion y API publica
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Obtener repositorio
+        uses: actions/checkout@v4
+
+      - name: Comprobar integridad del ZIP
+        shell: bash
+        run: |
+          test -s mi-conversor-pdf.zip
+          unzip -t mi-conversor-pdf.zip
+          unzip -q mi-conversor-pdf.zip -d paquete
+          test -f paquete/mi-conversor-pdf/package.json
+          test -f paquete/mi-conversor-pdf/tsconfig.json
+          test -f paquete/mi-conversor-pdf/src/index.ts
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: paquete/mi-conversor-pdf/package.json
+
+      - name: Instalar herramientas de desarrollo
+        working-directory: paquete/mi-conversor-pdf
+        run: npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Compilar TypeScript y declaraciones
+        working-directory: paquete/mi-conversor-pdf
+        run: npm run build
+
+      - name: Verificar artefactos de compilacion
+        working-directory: paquete/mi-conversor-pdf
+        shell: bash
+        run: |
+          test -s dist/index.js
+          test -s dist/index.d.ts
+          test -s dist/document.js
+          test -s dist/docx.js
+
+      - name: Smoke test de la API ESM
+        working-directory: paquete/mi-conversor-pdf
+        run: |
+          node --input-type=module -e '
+            import * as api from "./dist/index.js";
+            for (const name of ["PdfDocument", "convertDocx", "appendDocx", "readDocx", "renderDocx", "FontCatalog"]) {
+              if (!(name in api)) throw new Error("Falta exportacion publica: " + name);
+            }
+            if (typeof api.PdfDocument !== "function") throw new Error("PdfDocument no es constructible");
+            console.log("API ESM verificada:", Object.keys(api).sort().join(", "));
+          '
