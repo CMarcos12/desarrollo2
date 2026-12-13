@@ -1204,32 +1204,38 @@ class PdfDocument {
         if (!o || typeof o !== "object" || !Array.isArray(o.rows)) {
             throw new TypeError("La tabla requiere una opción rows que sea un arreglo de filas.");
         }
-        if (o.headers !== undefined && (!Array.isArray(o.headers) || o.headers.some((v) => typeof v !== "string"))) {
-            throw new TypeError("headers debe ser un arreglo de cadenas de texto.");
+        if (o.headers !== undefined && !Array.isArray(o.headers)) {
+            throw new TypeError("headers debe ser un arreglo de valores de celda.");
         }
         const validAlign = (v) => typeof v === "string" && ["left", "center", "right", "start", "end", "justify"].includes(v);
         const validVAlign = (v) => v === "top" || v === "center" || v === "bottom";
         const validColor = (v) => typeof v === "string"
             || (Array.isArray(v) && v.length === 3 && v.every((n) => typeof n === "number" && Number.isFinite(n)))
             || (!!v && typeof v === "object" && ["c", "m", "y", "k"].every((key) => typeof v[key] === "number" && Number.isFinite(v[key])));
-        const cellText = (v) => typeof v === "object" ? v.text : v;
+        const spanOf = (v) => typeof v === "object" ? v.colSpan ?? 1 : 1;
+        const logicalColumns = (row) => row.reduce((n, v) => n + spanOf(v), 0);
+        const validCell = (v) => {
+            if (typeof v === "string")
+                return true;
+            if (typeof v === "number")
+                return Number.isFinite(v);
+            if (!v || typeof v !== "object" || Array.isArray(v))
+                return false;
+            const cell = v;
+            return (typeof cell.text === "string" || (typeof cell.text === "number" && Number.isFinite(cell.text)))
+                && (cell.bold === undefined || typeof cell.bold === "boolean")
+                && (cell.align === undefined || validAlign(cell.align))
+                && (cell.valign === undefined || validVAlign(cell.valign))
+                && (cell.colSpan === undefined || (Number.isInteger(cell.colSpan) && cell.colSpan >= 1))
+                && (cell.fill === undefined || validColor(cell.fill))
+                && (cell.color === undefined || validColor(cell.color));
+        };
+        if (o.headers?.some((v) => typeof v !== "string" && !(!!v && typeof v === "object" && !Array.isArray(v) && validCell(v)))) {
+            throw new TypeError("headers debe contener cadenas u objetos TableCell válidos con text.");
+        }
         for (let r = 0; r < o.rows.length; r++) {
             const row = o.rows[r];
-            if (!Array.isArray(row) || row.some((v) => {
-                if (typeof v === "string")
-                    return false;
-                if (typeof v === "number")
-                    return !Number.isFinite(v);
-                if (!v || typeof v !== "object" || Array.isArray(v))
-                    return true;
-                const cell = v;
-                return (typeof cell.text !== "string" && (typeof cell.text !== "number" || !Number.isFinite(cell.text)))
-                    || (cell.bold !== undefined && typeof cell.bold !== "boolean")
-                    || (cell.align !== undefined && !validAlign(cell.align))
-                    || (cell.valign !== undefined && !validVAlign(cell.valign))
-                    || (cell.fill !== undefined && !validColor(cell.fill))
-                    || (cell.color !== undefined && !validColor(cell.color));
-            })) {
+            if (!Array.isArray(row) || row.some((v) => !validCell(v))) {
                 throw new TypeError(`La fila ${r + 1} debe ser un arreglo de cadenas o números finitos, u objetos TableCell válidos con text.`);
             }
         }
@@ -1238,7 +1244,7 @@ class PdfDocument {
             throw new RangeError("fontSize debe ser un número finito mayor que cero.");
         if (!Number.isFinite(pad) || pad < 0)
             throw new RangeError("padding debe ser un número finito no negativo.");
-        const ncols = Math.max(o.headers?.length ?? 0, ...o.rows.map((r) => r.length));
+        const ncols = Math.max(o.headers ? logicalColumns(o.headers) : 0, ...o.rows.map(logicalColumns));
         if (!ncols)
             return this;
         const totalW = o.width ?? this.contentWidth, x0 = o.x ?? this.m.left;
@@ -1269,19 +1275,33 @@ class PdfDocument {
         const border = o.borderColor ?? "#999999";
         let repeatedHeaderHeight = 0;
         const draw = (cells, header, idx) => {
-            const cellOptions = Array.from({ length: ncols }, (_, i) => {
-                const value = cells[i] ?? "";
-                return typeof value === "object" ? value : { text: value };
-            });
+            const cellOptions = Array.from({ length: ncols }, () => ({ text: "" }));
+            const spans = Array(ncols).fill(1);
+            const covered = Array(ncols).fill(false);
+            let logicalColumn = 0;
+            for (const value of cells) {
+                const cell = typeof value === "object" ? value : { text: value };
+                const span = cell.colSpan ?? 1;
+                if (logicalColumn + span > ncols)
+                    throw new RangeError("colSpan supera el número de columnas de la tabla.");
+                cellOptions[logicalColumn] = cell;
+                spans[logicalColumn] = span;
+                for (let offset = 1; offset < span; offset++)
+                    covered[logicalColumn + offset] = true;
+                logicalColumn += span;
+            }
+            const spanWidth = (index) => widths.slice(index, index + spans[index]).reduce((a, b) => a + b, 0);
             const remaining = Array.from({ length: ncols }, (_, i) => {
+                if (covered[i])
+                    return [];
                 const cell = cellOptions[i];
                 const st = {
                     font: header || cell.bold ? "bold" : "regular",
                     size, lineHeight: 1.25,
-                    color: header ? o.headerColor ?? "#000000" : cell.color ?? "#000000",
+                    color: cell.color ?? (header ? o.headerColor ?? "#000000" : "#000000"),
                     rtl: o.rtl, lang: o.lang,
                 };
-                return this.layout(String(cell.text), st, widths[i] - 2 * pad);
+                return this.layout(String(cell.text), st, spanWidth(i) - 2 * pad);
             });
             if (header)
                 repeatedHeaderHeight = Math.max(0, ...remaining.map((lines) => lines.reduce((height, line) => height + line.height, 0))) + 2 * pad;
@@ -1329,19 +1349,22 @@ class PdfDocument {
                 // en tablas RTL las columnas se disponen de derecha a izquierda
                 let cx = o.rtl ? x0 + totalW : x0;
                 for (let i = 0; i < ncols; i++) {
+                    if (covered[i])
+                        continue;
                     const cell = cellOptions[i];
+                    const cellWidth = spanWidth(i);
                     const fill = cell.fill ?? (header ? o.headerFill ?? "#E6E6E6" : o.zebra && idx % 2 === 1 ? o.zebra : undefined);
-                    const colX = o.rtl ? cx - widths[i] : cx;
-                    this.rect(colX, this.cursor, widths[i], h, { fill, stroke: border, lineWidth: 0.5 });
+                    const colX = o.rtl ? cx - cellWidth : cx;
+                    this.rect(colX, this.cursor, cellWidth, h, { fill, stroke: border, lineWidth: 0.5 });
                     const cellHeight = chunks[i].reduce((height, line) => height + line.height, 0);
                     const freeHeight = Math.max(0, h - 2 * pad - cellHeight);
                     const valign = cell.valign ?? o.valign?.[i] ?? "top";
                     let yy = this.cursor + pad + (valign === "center" ? freeHeight / 2 : valign === "bottom" ? freeHeight : 0);
                     for (const l of chunks[i]) {
-                        this.drawLayoutLine(l, colX + pad, yy, widths[i] - 2 * pad, cell.align ?? o.align?.[i] ?? "start");
+                        this.drawLayoutLine(l, colX + pad, yy, cellWidth - 2 * pad, cell.align ?? o.align?.[i] ?? "start");
                         yy += l.height;
                     }
-                    cx += o.rtl ? -widths[i] : widths[i];
+                    cx += o.rtl ? -cellWidth : cellWidth;
                 }
                 this.cursor += h;
                 first = false;

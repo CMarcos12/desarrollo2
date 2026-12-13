@@ -192,10 +192,12 @@ export interface TableCell {
     bold?: boolean;
     align?: Align;
     valign?: "top" | "center" | "bottom";
+    /** Número de columnas lógicas que ocupa esta celda (incluida la actual). */
+    colSpan?: number;
 }
 export type TableCellValue = string | number | TableCell;
 export interface TableOptions {
-    headers?: string[];
+    headers?: (string | TableCell)[];
     rows: TableCellValue[][];
     /** Pesos relativos de cada columna. */
     columnWidths?: number[];
