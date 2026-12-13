@@ -222,3 +222,21 @@ test("DOCX ignora valores de numeración de página inválidos con advertencias"
   assert.ok(model.warnings.some((warning) => warning.includes("w:start")));
   assert.ok(model.warnings.some((warning) => warning.includes("Formato de numeración")));
 });
+
+
+test("DOCX aplica el reinicio y formato de página al campo PAGE del encabezado renderizado", () => {
+  const pageField = `<w:p xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:r><w:t>Página </w:t></w:r><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>`;
+  const makeDocument = (start) => makeZip({
+    "word/document.xml": `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>${para("Contenido estable")}<w:sectPr><w:headerReference w:type="default" r:id="h"/><w:pgNumType w:start="${start}" w:fmt="upperRoman"/></w:sectPr></w:body></w:document>`,
+    "word/_rels/document.xml.rels": `<Relationships><Relationship Id="h" Target="header1.xml"/></Relationships>`,
+    "word/header1.xml": `<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">${pageField}</w:hdr>`,
+  });
+  const font = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+  const first = convertDocx(makeDocument(1), { fonts: { regular: font } }).doc;
+  const restarted = convertDocx(makeDocument(7), { fonts: { regular: font } }).doc;
+  first.toBuffer();
+  restarted.toBuffer();
+  assert.equal(first.pageCount, 1);
+  assert.equal(restarted.pageCount, 1);
+  assert.notEqual(first.pages[0].ops.join("\\n"), restarted.pages[0].ops.join("\\n"), "el encabezado debe reflejar I frente a VII");
+});
