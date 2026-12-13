@@ -110,3 +110,13 @@ This audit does not claim universal or official PDF/A or PDF/X conformance. The 
 
 - DOCX/tablas: cuando `w:cantSplit` está desactivado, se emite una advertencia porque el motor todavía conserva las filas completas y no implementa división interna entre páginas.
 - DOCX/tablas: `w:tblCellMar` aplica márgenes predeterminados independientes por lado (top/right/bottom/left y start/end); `w:tcMar` conserva prioridad como sobrescritura individual de celda. Se validan unidades `dxa` y `nil`, con advertencia y fallback por lado ante valores incompatibles.
+
+
+## Seguridad del caché de fuentes (13-12-2026)
+
+- El catálogo ya no acepta entradas de caché que redirijan una familia a un archivo distinto del descubierto durante el escaneo de fuentes.
+- Se validan índice de colección, familia, estilo e indicadores de negrita/cursiva antes de reutilizar metadatos serializados.
+- Una caché JSON con raíz inválida (por ejemplo, `null`) se ignora y se reconstruye en lugar de interrumpir la inicialización.
+- Se añaden dos regresiones específicas para caché manipulada y raíz JSON nula.
+- GitHub Actions ejecutó la batería completa: 146 pruebas Node.js aprobadas, compilación ESM/CommonJS y conversión de fixtures completadas.
+- Las salidas JavaScript y declaraciones se regeneraron en el commit `2a94b15faef0d89d4d566e5c69ecd6870998ab1b`.
