@@ -443,7 +443,28 @@ class Reader {
             headerRef: pick("w:headerReference", "default"), footerRef: pick("w:footerReference", "default"),
             headerFirstRef: pick("w:headerReference", "first"), footerFirstRef: pick("w:footerReference", "first"),
             headerEvenRef: pick("w:headerReference", "even"), footerEvenRef: pick("w:footerReference", "even"),
-            titlePg: !!kid(n, "w:titlePg"), type: attr(kid(n, "w:type"), "w:val"),
+            titlePg: !!kid(n, "w:titlePg"),
+            pageNumStart: (() => {
+                const raw = attr(kid(n, "w:pgNumType"), "w:start");
+                if (raw === undefined)
+                    return undefined;
+                const value = Number(raw);
+                if (!/^\d+$/.test(raw) || !Number.isSafeInteger(value) || value < 1 || value > 32767) {
+                    this.warn("Numeración de página DOCX ignorada: w:start debe estar entre 1 y 32767.");
+                    return undefined;
+                }
+                return value;
+            })(),
+            pageNumFmt: (() => {
+                const raw = attr(kid(n, "w:pgNumType"), "w:fmt");
+                if (raw === undefined)
+                    return undefined;
+                if (["decimal", "decimalZero", "upperRoman", "lowerRoman", "upperLetter", "lowerLetter"].includes(raw))
+                    return raw;
+                this.warn("Formato de numeración de página DOCX no soportado; se usará decimal.");
+                return undefined;
+            })(),
+            type: attr(kid(n, "w:type"), "w:val"),
         };
     }
     // ---------- párrafos
@@ -1423,8 +1444,8 @@ function renderTable(doc, t) {
         drawAt(r);
     }
 }
-function drawHeaderFooter(doc, model, s, pageIndex, total, firstPageOfSection) {
-    const sub = (spans) => spans.map((r) => ({ ...r, text: r.text.replace(/\uE000/g, String(pageIndex + 1)).replace(/\uE001/g, String(total)) }));
+function drawHeaderFooter(doc, model, s, pageIndex, total, firstPageOfSection, pageNumber) {
+    const sub = (spans) => spans.map((r) => ({ ...r, text: r.text.replace(/\uE000/g, pageNumber).replace(/\uE001/g, String(total)) }));
     const pm = doc.pageMargins;
     const w = doc.pageWidth - pm.left - pm.right;
     const L = pm.left;
@@ -1553,7 +1574,7 @@ export function renderDocx(doc, model, opts = {}) {
         section.headerFirstBlocks?.length || section.footerFirstBlocks?.length ||
         section.headerEvenBlocks?.length || section.footerEvenBlocks?.length);
     doc.setHeaderFooter(model.header.length || model.footer.length || hasSectionHeadersOrFooters
-        ? (d, pi, total) => { const si = pageSections.get(pi) ?? 0; drawHeaderFooter(d, model, model.sections[si] ?? s0, pi, total, pi === (sectionFirstPages.get(si) ?? 0)); }
+        ? (d, pi, total) => { const si = pageSections.get(pi) ?? 0; const section = model.sections[si] ?? s0; const first = sectionFirstPages.get(si) ?? 0; const value = (section.pageNumStart ?? first + 1) + pi - first; drawHeaderFooter(d, model, section, pi, total, pi === first, fmtNum(value, section.pageNumFmt ?? "decimal")); }
         : null);
     const flowItem = (b) => {
         const m = doc.margins, avail = doc.pageWidth - m.left - m.right;

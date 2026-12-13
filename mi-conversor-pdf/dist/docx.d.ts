@@ -158,6 +158,8 @@ interface Sect {
     footerFirstBlocks?: Block[];
     headerEvenBlocks?: Block[];
     footerEvenBlocks?: Block[];
+    pageNumStart?: number;
+    pageNumFmt?: string;
     type?: string;
 }
 export interface DocxModel {
