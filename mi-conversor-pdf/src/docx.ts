@@ -461,7 +461,7 @@ class Reader {
                 const t = f.instr.trim().toUpperCase();
                 f.token = t.startsWith("NUMPAGES") ? "\uE001" : t.startsWith("PAGE") ? "\uE000" : null;
                 if (!f.token && t.startsWith("HYPERLINK")) {
-                  const local = /\\\\l\\s+"([^"]+)"/i.exec(f.instr)?.[1];
+                  const local = /\\l\s+"([^"]+)"/i.exec(f.instr)?.[1];
                   f.href = local && /^[A-Za-z_][A-Za-z0-9_.:-]{0,255}$/.test(local) ? `#${local}` : hyperlinkFieldTarget(f.instr);
                   if (!f.href) this.warn("Campo HYPERLINK DOCX ignorado por tener un destino externo o interno no seguro o no compatible.");
                 }
