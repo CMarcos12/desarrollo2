@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readDocx } from "../dist/docx.js";
+import { readDocx, convertDocx } from "../dist/docx.js";
+import { FontCatalog } from "../dist/fontcatalog.js";
 
 function crc32(data) {
   let c = 0xffffffff;
@@ -146,5 +147,11 @@ test("DOCX conserva la apariencia de los hipervínculos y advierte que el destin
   assert.ok(link);
   assert.equal(link.color, "#0563C1");
   assert.equal(link.underline, true);
-  assert.ok(model.warnings.some((message) => message.includes("destino no es interactivo")));
+  assert.equal(link.href, "https://example.invalid/");
+  assert.equal(model.warnings.some((message) => message.includes("sin destino PDF")), false);
+  const { doc } = convertDocx(makeZip({ "word/document.xml": xml, "word/_rels/document.xml.rels": rels }), { fontCatalog: new FontCatalog() });
+  const pdf = doc.toBuffer().toString("latin1");
+  assert.match(pdf, /\/Subtype \/Link/);
+  assert.match(pdf, /\/S \/URI/);
+  assert.match(pdf, /https:\/\/example\.invalid\//);
 });
