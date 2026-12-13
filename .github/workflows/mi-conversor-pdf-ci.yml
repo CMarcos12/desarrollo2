@@ -316,23 +316,6 @@ jobs:
                   for line in lines[:8]:
                       print("  " + line[:180])
           PY
-          node --input-type=module <<'JS'
-          import { readFileSync } from "node:fs";
-          import { readDocx, renderDocx } from "./dist/docx.js";
-          import { PdfDocument } from "./dist/document.js";
-          const bytes = readFileSync("pruebas/columnas.docx");
-          const model = readDocx(bytes);
-          console.log("\\nReader section model:", JSON.stringify(model.sections.map((s, index) => ({ index, type: s.type ?? "nextPage", columns: s.cols ?? { n: 1 }, margins: [s.left, s.right] }))));
-          console.log("Section markers:", JSON.stringify(model.blocks.map((b, index) => b.t === "section" ? { block: index, section: b.index } : null).filter(Boolean)));
-          const s0 = model.sections[0];
-          const doc = new PdfDocument({ pageSize: [s0.w, s0.h], margin: { top: s0.top, right: s0.right, bottom: s0.bottom, left: s0.left }, fonts: { regular: readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf") } });
-          const setColumns = doc.setColumns.bind(doc);
-          doc.setColumns = (...args) => { console.log("setColumns BEFORE", JSON.stringify({ args, y: doc.y, margins: doc.margins, cols: doc.cols })); const result = setColumns(...args); console.log("setColumns AFTER", JSON.stringify({ y: doc.y, margins: doc.margins, width: doc.contentWidth, cols: doc.cols })); return result; };
-          const breakPage = doc.breakPage.bind(doc);
-          doc.breakPage = () => { console.log("breakPage BEFORE", JSON.stringify({ y: doc.y, margins: doc.margins, cols: doc.cols })); const result = breakPage(); console.log("breakPage AFTER", JSON.stringify({ y: doc.y, margins: doc.margins, cols: doc.cols, pageCount: doc.pageCount })); return result; };
-          renderDocx(doc, model);
-          console.log("Rendered document state:", JSON.stringify({ pageCount: doc.pageCount, margins: doc.margins, contentWidth: doc.contentWidth, cursor: doc.y, columns: doc.cols }));
-          JS
       - name: Test multi-page DOCX table row fragmentation
         run: |
           set -eu
