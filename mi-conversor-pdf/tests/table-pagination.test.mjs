@@ -55,7 +55,7 @@ test("alinea verticalmente el contenido de cada columna y valida opciones invál
     assert.ok(op, "la celda debe generar una operación de texto");
     const match = /1 0 [\d.-]+ 1 [\d.-]+ ([\d.-]+) Tm/.exec(op);
     assert.ok(match, "la operación debe incluir la coordenada vertical del texto");
-    return Number(match[1]);
+    return Number(match[4]);
   };
   const top = firstTextY("top");
   const center = firstTextY("center");
