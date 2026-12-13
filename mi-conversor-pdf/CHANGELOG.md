@@ -75,3 +75,5 @@ This audit does not claim universal or official PDF/A or PDF/X conformance. The 
 - DOCX/tablas: los márgenes `w:tcMar` aceptan unidades `dxa`; `w:type="nil"` equivale a cero. Unidades desconocidas, valores fraccionarios, negativos o excesivos se ignoran con advertencia.
 - DOCX/tablas: `w:gridSpan` se valida como entero positivo de 1 a 256; valores fraccionarios, nulos, negativos, no numéricos o excesivos se sustituyen por una columna y generan advertencia.
 - DOCX/tablas: se interpreta la sangría horizontal `w:tblInd` en twips (`dxa`), se descuenta del ancho disponible y se aplica al origen de dibujo; unidades y valores no compatibles se ignoran con advertencia. También se respeta el desplazamiento al medir tablas flotantes.
+
+- DOCX/tablas: cuando `w:cantSplit` está desactivado, se emite una advertencia porque el motor todavía conserva las filas completas y no implementa división interna entre páginas.
