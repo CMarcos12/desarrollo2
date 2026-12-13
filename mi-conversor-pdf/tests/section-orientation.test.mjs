@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { PdfDocument } from "../dist/index.js";
 
 test("una sección conserva la orientación anterior si no declara landscape", () => {
@@ -44,4 +45,26 @@ test("rechaza configuraciones de columnas inválidas sin alterar el diseño", ()
 
   doc.setColumns(2, 12);
   assert.equal(doc.contentWidth, (300 - 40 - 12) / 2);
+});
+
+
+test("una sección continua empieza después del contenido de todas las columnas anteriores", () => {
+  const font = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+  const doc = new PdfDocument({ pageSize: [360, 500], margin: 24, fonts: { regular: font } });
+
+  doc.setColumns(2, 12);
+  doc.paragraph("Contenido extenso de la primera columna. ".repeat(100), { size: 11 });
+  const firstColumnBottom = doc.y;
+  doc.columnBreak();
+  doc.paragraph("Contenido breve de la segunda columna.", { size: 11 });
+  assert.ok(doc.y < firstColumnBottom, "la segunda columna debe terminar antes que la primera");
+
+  doc.setColumns(1);
+  assert.ok(
+    doc.y >= firstColumnBottom,
+    "la sección continua de una columna no debe comenzar a la altura de la columna más corta",
+  );
+  assert.equal(doc.contentWidth, 360 - 48, "la sección de una columna debe recuperar el ancho completo de página");
+  assert.equal(doc.pageCount, 1, "el cambio continuo de columnas no debe forzar otra página si queda espacio");
+  assert.ok(doc.toBuffer().length > 0);
 });
