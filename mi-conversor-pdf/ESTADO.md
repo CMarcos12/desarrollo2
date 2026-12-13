@@ -3,7 +3,7 @@
 ## Estado comprobado en esta rama
 
 - Código fuente TypeScript recuperado del ZIP original y publicado en `mi-conversor-pdf/`.
-- `npm ci` y `npm run build` completan correctamente en GitHub Actions con Node.js 24.
+- `npm ci`, `npm run build` y `npm test` completan correctamente en GitHub Actions con Node.js 18, 20, 22 y 24.
 - `npm test` completa correctamente: API pública, generación PDF/A-2b, conversión DOCX por API, 30 idiomas con fuentes Noto explícitas, 12 entradas CLI y filas de tabla extensas divididas entre varias páginas con encabezado repetido.
 - La suite comprueba cabecera PDF, cierre `%%EOF`, referencia `startxref`, metadatos PDF/A, estructura con `qpdf --check`, páginas con `pdfinfo` y extracción de texto Unicode con `pdftotext`. No equivale a validar integralmente la conformidad PDF/A.
 - La selección de fuentes ahora recibe la escritura contextual del texto; así, signos comunes compartidos entre escrituras pueden usar la fuente de respaldo correcta.
