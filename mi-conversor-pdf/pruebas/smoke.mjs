@@ -386,7 +386,7 @@ try {
     verifyPdfFile(pdfPath, "CLI " + input);
   }
 
-  console.log("OK: API, PDF/A-2b, validación ZIP/CRC/cabeceras, qpdf, Poppler, extracción Unicode, diagnóstico .notdef, 6 fixtures DOCX por API, repetición de cabeceras DOCX, 30 idiomas y 12 entradas CLI.");
+  console.log("OK: API, PDF/A-2b, ZIP/CRC/cabeceras, qpdf, Poppler, Unicode/.notdef, 6 fixtures DOCX, paginación de filas DOCX de texto, repetición de cabeceras, 30 idiomas y 12 entradas CLI.");
 } finally {
   rmSync(temp, { recursive: true, force: true });
 }
