@@ -5,6 +5,7 @@ All notable changes in the audit branch are documented here.
 ## Unreleased — ongoing technical audit
 
 - DOCX/PDF: los estilos `Heading 1`–`Heading 9` y `w:outlineLvl` se convierten en marcadores PDF jerárquicos con destinos vinculados a la posición maquetada; se incluyen títulos anidados en tablas, cuadros de texto y grupos. La API `PdfDocument.addOutlineItem(title, level, destination)` permite crear índices desde código, valida niveles/títulos y omite destinos inexistentes. PDF/X omite la navegación interactiva.
+- DOCX: `appendDocx` reserva nombres de destino únicos por documento y reescribe los marcadores y enlaces internos del archivo añadido, evitando que dos documentos con marcadores homónimos apunten accidentalmente al primero.
 
 
 - PDF/DOCX: los hipervínculos externos `http:`, `https:` y `mailto:` se convierten en anotaciones `/Link` con acción `/URI`; los marcadores Word se exportan como destinos PDF con nombre y los enlaces internos (`w:hyperlink w:anchor`, campos `HYPERLINK \\l`) como anotaciones `/Dest`. Los destinos se resuelven después de paginar todo el documento, por lo que también funcionan los enlaces adelantados a marcadores posteriores. `RichSpan.anchor` y `RichSpan.href` permiten crear destinos y enlaces internos/externos desde la API. Se rechazan esquemas activos, credenciales, URI con controles y nombres de destino no válidos; PDF/X omite los enlaces.
