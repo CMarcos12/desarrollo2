@@ -283,6 +283,8 @@ export declare class PdfDocument {
     columnBreak(): this;
     /** Reparte el texto en `n` columnas a partir de la posición actual (n = 1 vuelve a una sola columna). */
     setColumns(n: number, gap?: number): this;
+    /** Configura columnas DOCX de anchos explícitos (puntos) y separaciones entre columnas. */
+    setColumnWidths(widths: number[], gaps?: number[]): this;
     /** Márgenes de la página completa (sin tener en cuenta las columnas). */
     get pageMargins(): {
         top: number;
@@ -303,6 +305,8 @@ export declare class PdfDocument {
         columns?: {
             n: number;
             gap?: number;
+            widths?: number[];
+            gaps?: number[];
         };
         startOn?: "odd" | "even";
     }): this;

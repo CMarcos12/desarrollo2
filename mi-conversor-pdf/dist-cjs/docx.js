@@ -478,7 +478,29 @@ class Reader {
             w: tw((0, xml_js_1.attr)(sz, "w:w")) ?? 595.3, h: tw((0, xml_js_1.attr)(sz, "w:h")) ?? 841.9,
             top: Math.abs(tw((0, xml_js_1.attr)(mg, "w:top")) ?? 72), right: tw((0, xml_js_1.attr)(mg, "w:right")) ?? 72, bottom: Math.abs(tw((0, xml_js_1.attr)(mg, "w:bottom")) ?? 72), left: tw((0, xml_js_1.attr)(mg, "w:left")) ?? 72,
             header: tw((0, xml_js_1.attr)(mg, "w:header")) ?? 36, footer: tw((0, xml_js_1.attr)(mg, "w:footer")) ?? 36,
-            cols: (num((0, xml_js_1.attr)((0, xml_js_1.kid)(n, "w:cols"), "w:num")) ?? 1) > 1 ? { n: num((0, xml_js_1.attr)((0, xml_js_1.kid)(n, "w:cols"), "w:num")) ?? 1, gap: (num((0, xml_js_1.attr)((0, xml_js_1.kid)(n, "w:cols"), "w:space")) ?? 720) / 20 } : undefined,
+            cols: (() => {
+                const node = (0, xml_js_1.kid)(n, "w:cols");
+                const count = num((0, xml_js_1.attr)(node, "w:num")) ?? 1;
+                if (count <= 1)
+                    return undefined;
+                const defaultGap = (num((0, xml_js_1.attr)(node, "w:space")) ?? 720) / 20;
+                const children = node ? (0, xml_js_1.elems)(node).filter((child) => child.name === "w:col") : [];
+                const unequal = ["0", "false", "off", "no"].includes(((0, xml_js_1.attr)(node, "w:equalWidth") ?? "").toLowerCase());
+                if (unequal && children.length === count) {
+                    const widths = children.map((child) => tw((0, xml_js_1.attr)(child, "w:w")) ?? Number.NaN);
+                    const gaps = children.slice(0, -1).map((child) => tw((0, xml_js_1.attr)(child, "w:space")) ?? defaultGap);
+                    const usable = (tw((0, xml_js_1.attr)(sz, "w:w")) ?? 595.3) - (tw((0, xml_js_1.attr)(mg, "w:left")) ?? 72) - (tw((0, xml_js_1.attr)(mg, "w:right")) ?? 72);
+                    const used = widths.reduce((sum, width) => sum + width, 0) + gaps.reduce((sum, gap) => sum + gap, 0);
+                    if (widths.every((width) => Number.isFinite(width) && width > 0) && gaps.every((gap) => Number.isFinite(gap) && gap >= 0) && used <= usable + 0.01) {
+                        return { n: count, gap: defaultGap, widths, gaps };
+                    }
+                    this.warn("Los anchos explícitos de w:cols son inválidos o exceden el ancho imprimible; se usarán columnas uniformes.");
+                }
+                else if (unequal) {
+                    this.warn("w:cols declara anchos desiguales, pero no contiene una definición w:col completa; se usarán columnas uniformes.");
+                }
+                return { n: count, gap: defaultGap };
+            })(),
             headerRef: pick("w:headerReference", "default"), footerRef: pick("w:footerReference", "default"),
             headerFirstRef: pick("w:headerReference", "first"), footerFirstRef: pick("w:footerReference", "first"),
             headerEvenRef: pick("w:headerReference", "even"), footerEvenRef: pick("w:footerReference", "even"),
@@ -1972,8 +1994,12 @@ function renderDocx(doc, model, opts = {}) {
         remapBlockAnchors(model.blocks, remapped);
         doc.section({ ...sectOpts(s0), columns: s0.cols });
     }
-    else if (s0.cols)
-        doc.setColumns(s0.cols.n, s0.cols.gap);
+    else if (s0.cols) {
+        if (s0.cols.widths)
+            doc.setColumnWidths(s0.cols.widths, s0.cols.gaps);
+        else
+            doc.setColumns(s0.cols.n, s0.cols.gap);
+    }
     let curSect = 0;
     const pageSections = new Map([[0, 0]]);
     const sectionFirstPages = new Map([[0, 0]]);
@@ -2123,7 +2149,10 @@ function renderDocx(doc, model, opts = {}) {
                 }
                 else if (next) {
                     curSect = b.index;
-                    doc.setColumns(next.cols?.n ?? 1, next.cols?.gap);
+                    if (next.cols?.widths)
+                        doc.setColumnWidths(next.cols.widths, next.cols.gaps);
+                    else
+                        doc.setColumns(next.cols?.n ?? 1, next.cols?.gap);
                     sectionFirstPages.set(curSect, doc.pageCount - 1);
                 } // sección continua: solo cambian las columnas
                 break;

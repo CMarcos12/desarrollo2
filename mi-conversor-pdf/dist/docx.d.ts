@@ -165,6 +165,8 @@ interface Sect {
     cols?: {
         n: number;
         gap: number;
+        widths?: number[];
+        gaps?: number[];
     };
     w: number;
     h: number;
