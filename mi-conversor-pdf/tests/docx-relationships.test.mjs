@@ -785,3 +785,21 @@ test("DOCX conserva posición, distancias y booleano OOXML de objetos flotantes"
   assert.equal(floating.spec.offV, 30);
   assert.deepEqual(floating.spec.dist, { t: 1, b: 2, l: 3, r: 4 });
 });
+
+test("PdfDocument no reserva espacio de texto para objetos detrás del documento", () => {
+  const behind = new PdfDocument({ colorManagement: false });
+  behind.placeObject({
+    w: 24, h: 18, relH: "page", offH: 20, relV: "paragraph", offV: 10,
+    wrap: "square", behind: true, draw: () => {},
+  }, 100);
+  assert.equal(behind.page.floats.length, 0,
+    "un objeto behindDoc se dibuja debajo del texto y no debe crear exclusión");
+
+  const foreground = new PdfDocument({ colorManagement: false });
+  foreground.placeObject({
+    w: 24, h: 18, relH: "page", offH: 20, relV: "paragraph", offV: 10,
+    wrap: "square", behind: false, draw: () => {},
+  }, 100);
+  assert.equal(foreground.page.floats.length, 1,
+    "un objeto delante del texto sí debe reservar su área de ajuste");
+});
