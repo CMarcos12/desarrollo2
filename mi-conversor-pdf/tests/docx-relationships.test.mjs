@@ -856,3 +856,19 @@ test("DOCX simplePos inválido genera advertencia y conserva posicionamiento rel
   assert.equal(floating.spec.simplePos, undefined);
   assert.ok(model.warnings.some((message) => message.includes("simplePos") && message.includes("no son válidas")));
 });
+
+test("DOCX simplePos conserva coordenadas absolutas sin reanclarse al saltar de página", () => {
+  const doc = new PdfDocument({ colorManagement: false, pageSize: [300, 400], margin: 20 });
+  doc.spacer(100);
+  let drawn;
+  const result = doc.placeObject({
+    w: 20, h: 20, relH: "page", relV: "paragraph", offV: 0,
+    simplePos: { x: 40, y: 350 }, wrap: "topbottom", behind: false,
+    dist: { t: 0, b: 20, l: 0, r: 0 },
+    draw: (x, y) => { drawn = { x, y }; },
+  }, 120);
+  assert.equal(doc.pageCount, 1,
+    "una coordenada simplePos absoluta no debe provocar un salto y reanclaje automático");
+  assert.deepEqual(result, { x: 40, y: 350 });
+  assert.deepEqual(drawn, { x: 40, y: 350 });
+});
