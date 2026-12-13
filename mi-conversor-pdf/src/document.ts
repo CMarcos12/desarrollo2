@@ -800,7 +800,8 @@ export class PdfDocument {
     if (x < 0) x = 0;
     if (y < 0) y = 0;
     if (o.behind) this.behind(() => o.draw(x, y)); else o.draw(x, y);
-    if (o.wrap === "square" || o.wrap === "topbottom") this.addExclusion({ x, y, w: o.w, h: o.h }, o.wrap, o.dist);
+    // behindDoc places the object underneath text; it must not reserve text-flow space.
+    if (!o.behind && (o.wrap === "square" || o.wrap === "topbottom")) this.addExclusion({ x, y, w: o.w, h: o.h }, o.wrap, o.dist);
     return { x, y };
   }
 
