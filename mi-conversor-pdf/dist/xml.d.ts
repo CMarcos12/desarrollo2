@@ -1,4 +1,4 @@
-/** Analizador XML mínimo (suficiente para OOXML): elementos, atributos, texto, CDATA y entidades. */
+/** Analizador XML mínimo y estricto para OOXML: elementos, atributos, texto, CDATA y entidades. */
 export interface XNode {
     name: string;
     attrs: Record<string, string>;
