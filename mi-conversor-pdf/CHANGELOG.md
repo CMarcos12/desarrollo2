@@ -3,6 +3,7 @@
 All notable changes in the audit branch are documented here.
 
 ## Unreleased — ongoing technical audit
+- DOCX/tablas: se restaura el inicio en página limpia para filas que superan una página cuando ya hay filas de datos anteriores en la misma tabla. La primera fila extensa de una tabla, sin datos previos, puede usar el espacio restante para mantener unido un título `keepNext`; los fragmentos de continuación usan capacidad completa.
 - DOCX/tablas: las filas fragmentadas admiten una capacidad específica para el primer fragmento; si hay espacio suficiente, comienza junto al título `keepNext` y las cabeceras, y los fragmentos siguientes recuperan la altura completa de página.
 - DOCX/objetos flotantes: los ajustes `wrapTight` y `wrapThrough` aún no tienen contorno poligonal; se informa mediante advertencia cuando se aproxima su exclusión con un rectángulo, en vez de presentarlos silenciosamente como compatibles.
 - DOCX/paginación: la premedición de `keepNext` reserva primero el espacio del título y de las cabeceras repetidas antes de calcular el primer fragmento de una fila desmesurada; evita que ese fragmento consuma todo el espacio y se separe del título.
