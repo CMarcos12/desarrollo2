@@ -3,6 +3,7 @@
 All notable changes in the audit branch are documented here.
 
 ## Unreleased — ongoing technical audit
+- DOCX/tablas: si `w:tblGrid` declara menos columnas que las utilizadas por las filas, la cuadrícula se amplía con anchos uniformes para evitar celdas sin ancho y aplicar `lastColumn` solo a la columna final real.
 - DOCX/tablas: se admiten márgenes `w:tcMar` en estilos condicionales (`firstRow`, columnas y esquinas); los márgenes directos de `w:tcPr` prevalecen lado por lado y los lados ausentes heredan el nivel inferior.
 - DOCX/tablas: `w:gridBefore` y `w:gridAfter` se validan antes de posicionar celdas; valores negativos, no enteros, no numéricos o fuera de rango se ignoran con advertencia y no desplazan falsamente la cuadrícula.
 - DOCX/tablas: las pruebas cubren también la cuadrícula inferida cuando falta `w:tblGrid`, incluida la aplicación correcta de `lastColumn` en filas de distinta longitud.
