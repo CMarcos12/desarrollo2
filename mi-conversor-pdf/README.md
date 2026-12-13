@@ -103,7 +103,7 @@ En las tablas importadas desde DOCX, las filas de texto que superan la altura im
 
 Los párrafos DOCX con `w:keepNext` se agrupan con el siguiente párrafo consecutivo antes de paginar: si el conjunto cabe en una página pero no en el espacio restante, se traslada completo a la página siguiente para evitar títulos aislados al pie de página.
 
-**Objetos flotantes DOCX** — se interpretan las posiciones horizontal y vertical relativas a página, márgenes, columna y párrafo, los desplazamientos EMU, las distancias de ajuste y `behindDoc`. Cuando `wp:anchor/@simplePos` está activo, sus coordenadas absolutas de página prevalecen sobre `positionH`/`positionV`. Los ajustes `wrapSquare` y `wrapTopAndBottom` reservan una exclusión rectangular; `wrapTight` y `wrapThrough` todavía se aproximan con un rectángulo y generan una advertencia porque no se calcula el contorno poligonal. Las coordenadas `simplePos` inválidas también generan advertencia y recurren a las posiciones relativas.
+**Objetos flotantes DOCX** — se interpretan las posiciones horizontal y vertical relativas a página, márgenes, columna y párrafo, los desplazamientos EMU, las distancias de ajuste y `behindDoc`. Cuando `wp:anchor/@simplePos` está activo, sus coordenadas absolutas de página prevalecen sobre `positionH`/`positionV`. No se reubican automáticamente por los saltos de página del párrafo de anclaje. Los ajustes `wrapSquare` y `wrapTopAndBottom` reservan una exclusión rectangular; `wrapTight` y `wrapThrough` todavía se aproximan con un rectángulo y generan una advertencia porque no se calcula el contorno poligonal. Las coordenadas `simplePos` inválidas también generan advertencia y recurren a las posiciones relativas.
 
 ## «CMYK real»: qué significa aquí y cómo comprobarlo
 
