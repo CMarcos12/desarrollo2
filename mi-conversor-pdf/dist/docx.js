@@ -1063,8 +1063,17 @@ class Reader {
         const tbl = { float: fspec, indent, cols, rows: [], borders, jc: attr(kid(pr, "w:jc"), "w:val"), cellMargins };
         const look = kid(pr, "w:tblLook");
         const lv = num(attr(look, "w:val") ?? "") ?? 0x04a0;
-        const firstRow = attr(look, "w:firstRow") ? attr(look, "w:firstRow") === "1" : (lv & 0x20) !== 0;
-        const banded = attr(look, "w:noHBand") ? attr(look, "w:noHBand") !== "1" : (lv & 0x200) === 0;
+        const lookFlag = (name, bit) => {
+            const value = attr(look, "w:" + name);
+            if (value !== undefined)
+                return value !== "0" && value !== "false" && value !== "off";
+            return (lv & bit) !== 0;
+        };
+        const firstRow = lookFlag("firstRow", 0x20);
+        const banded = !lookFlag("noHBand", 0x200);
+        const firstColumn = lookFlag("firstColumn", 0x80);
+        const lastColumn = lookFlag("lastColumn", 0x100);
+        const bandedColumns = !lookFlag("noVBand", 0x400);
         const cond = merge(...chain.map((s) => s.cond));
         // las condiciones de cada estilo se fusionan por tipo
         const condMerged = {};
@@ -1106,12 +1115,18 @@ class Reader {
             const cells = [];
             const gridBefore = num(attr(kid(trp, "w:gridBefore"), "w:val")) ?? 0;
             const gridAfter = num(attr(kid(trp, "w:gridAfter"), "w:val")) ?? 0;
+            const rowCells = kids(tr, "w:tc");
+            const rowGridCount = Math.max(0, gridBefore) + rowCells.reduce((sum, tc) => {
+                const raw = num(attr(kid(kid(tc, "w:tcPr"), "w:gridSpan"), "w:val")) ?? 1;
+                return sum + (Number.isSafeInteger(raw) && raw >= 1 && raw <= 256 ? raw : 1);
+            }, 0) + Math.max(0, gridAfter);
             if (gridBefore > 0 && Number.isSafeInteger(gridBefore) && gridBefore <= 256) {
                 cells.push({ span: gridBefore, vmerge: null, blocks: [] });
             }
             else if (gridBefore !== 0)
                 this.warn("Valor w:gridBefore inválido; se ignora");
-            for (const tc of kids(tr, "w:tc")) {
+            let columnIndex = Math.max(0, gridBefore);
+            for (const tc of rowCells) {
                 const tp = kid(tc, "w:tcPr");
                 const spanNode = kid(tp, "w:gridSpan");
                 const rawSpan = spanNode ? num(attr(spanNode, "w:val")) : 1;
@@ -1124,6 +1139,14 @@ class Reader {
                 const vmerge = vm ? (attr(vm, "w:val") === "restart" ? "restart" : "cont") : null;
                 const fill = attr(kid(tp, "w:shd"), "w:fill");
                 const own = fill && fill !== "auto" ? "#" + fill : undefined;
+                const colCondName = firstColumn && columnIndex === 0 ? "firstColumn"
+                    : lastColumn && columnIndex + span >= rowGridCount ? "lastColumn"
+                        : bandedColumns && columnIndex % 2 === 0 ? "band1Vert"
+                            : bandedColumns ? "band2Vert" : "";
+                const colCf = condMerged[colCondName];
+                const savedCellP = this.cellP, savedCellR = this.cellR;
+                this.cellP = merge(baseP, cf?.p ?? {}, colCf?.p ?? {});
+                this.cellR = merge(baseR, cf?.r ?? {}, colCf?.r ?? {});
                 const blocks = [];
                 for (const c of elems(tc)) {
                     if (c.name === "w:p")
@@ -1152,7 +1175,10 @@ class Reader {
                     return raw / 20;
                 };
                 const margins = cm ? { top: cellMargin("top"), right: cellMargin("right", "end"), bottom: cellMargin("bottom"), left: cellMargin("left", "start") } : undefined;
-                cells.push({ span, vmerge, fill: own ?? cf?.fill ?? (rowIdx === 0 && firstRow ? undefined : styleFill), blocks, borders: cb ? parseBorders(cb) : undefined, valign: attr(kid(tp, "w:vAlign"), "w:val"), margins });
+                cells.push({ span, vmerge, fill: own ?? colCf?.fill ?? cf?.fill ?? (rowIdx === 0 && firstRow ? undefined : styleFill), blocks, borders: cb ? parseBorders(cb) : undefined, valign: attr(kid(tp, "w:vAlign"), "w:val"), margins });
+                this.cellP = savedCellP;
+                this.cellR = savedCellR;
+                columnIndex += span;
             }
             if (gridAfter > 0 && Number.isSafeInteger(gridAfter) && gridAfter <= 256) {
                 cells.push({ span: gridAfter, vmerge: null, blocks: [] });
