@@ -96,7 +96,7 @@ export function parseXml(src: string): XNode {
     const selfClose = /\/$/.test(inner.trimEnd());
     if (selfClose) inner = inner.trimEnd().slice(0, -1);
     const nameMatch = /^([A-Za-z_:][A-Za-z0-9_.:-]*)(?=\s|$)/.exec(inner);
-    if (!nameMatch) fail("nombre de elemento no válido");
+    if (!nameMatch) throw new Error(`XML inválido: nombre de elemento no válido (posición ${i})`);
     const name = nameMatch[1];
     if (stack.length === 1) {
       if (rootSeen) fail("más de un elemento raíz");
@@ -110,7 +110,7 @@ export function parseXml(src: string): XNode {
       while (/\s/.test(rest[p] ?? "")) p++;
       if (p >= rest.length) break;
       const m = /^([A-Za-z_:][A-Za-z0-9_.:-]*)\s*=\s*/.exec(rest.slice(p));
-      if (!m) fail("atributo mal formado");
+      if (!m) throw new Error(`XML inválido: atributo mal formado (posición ${i})`);
       const key = m[1];
       p += m[0].length;
       const q = rest[p];
