@@ -1030,7 +1030,27 @@ function renderTable(doc: PdfDocument, t: Tbl): void {
     const r = T.rows[rowIndex];
     const required = r.h + (!r.header && headers.length ? headerHeight : 0);
     if (required > pageCapacity + 0.5) {
-      throw new Error(`La fila ${rowIndex + 1} de la tabla (${r.h.toFixed(1)} pt${!r.header && headers.length ? ` más ${headerHeight.toFixed(1)} pt de encabezado` : ""}) supera el alto útil de página (${pageCapacity.toFixed(1)} pt). Esta fila todavía no se puede dividir entre páginas; se cancela la conversión para evitar recortar contenido.`);
+      const fragments = !r.header ? r.split?.(pageCapacity - headerHeight) : null;
+      if (!fragments?.length) {
+        throw new Error(`La fila ${rowIndex + 1} de la tabla (${r.h.toFixed(1)} pt${!r.header && headers.length ? ` más ${headerHeight.toFixed(1)} pt de encabezado` : ""}) supera el alto útil de página (${pageCapacity.toFixed(1)} pt). Solo se pueden dividir filas compuestas por párrafos de texto; imágenes, tablas anidadas, cuadros y alturas mínimas explícitas siguen siendo indivisibles. Se cancela la conversión para evitar recortar contenido.`);
+      }
+      for (let fragmentIndex = 0; fragmentIndex < fragments.length; fragmentIndex++) {
+        const fragment = fragments[fragmentIndex];
+        let forceTop = false;
+        if (doc.y + fragment.h > doc.bottomLimit && doc.y > m.top + 0.5) {
+          doc.pageBreak();
+          for (const hr of headers) drawAt(hr);
+          forceTop = true;
+        } else if (fragmentIndex > 0) {
+          // Una continuación no debe quedarse en el espacio residual de la página.
+          doc.pageBreak();
+          for (const hr of headers) drawAt(hr);
+          forceTop = true;
+        }
+        fragment.draw(m.left + T.off, doc.y, forceTop);
+        doc.y += fragment.h;
+      }
+      continue;
     }
     if (doc.y + r.h > doc.bottomLimit && doc.y > m.top + 0.5) {
       doc.pageBreak();
