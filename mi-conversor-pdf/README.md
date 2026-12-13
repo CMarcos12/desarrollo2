@@ -107,7 +107,7 @@ Lo que se verificó, comparando con HarfBuzz (el motor de referencia usado por n
 
 Decodificadores de imagen: JPEG (baseline y progresivo), PNG, GIF y BMP coinciden con Pillow (diferencia máxima 0 en PNG/GIF/BMP; ≤ 3 sobre 255 en JPEG).
 
-El texto de los PDF se puede copiar y buscar en los 30 idiomas (se comprobó con `pdftotext`). La suite de integración de CI cubre actualmente la API, PDF/A-2b, DOCX y las entradas de ejemplo; la prueba multilingüe completa usa fuentes del sistema instaladas por el entorno de CI.
+El texto de los PDF se puede copiar y buscar en los 30 idiomas (se comprueba mediante `pdftotext`). La suite de integración de CI cubre la API, PDF/A-2b, DOCX, 30 idiomas y las entradas de ejemplo; además, valida estructura con `qpdf --check`, número de páginas con `pdfinfo` y extracción Unicode con `pdftotext`. La prueba multilingüe usa fuentes Noto instaladas por el entorno de CI y configuradas como respaldos explícitos.
 
 ## Antes de comercializar
 
