@@ -4,6 +4,8 @@ All notable changes in the audit branch are documented here.
 
 ## Unreleased — ongoing technical audit
 
+- DOCX/tablas: las filas marcadas `w:tblHeader` solo se consideran encabezado repetible si forman un bloque contiguo desde la primera fila; se respeta `w:val="0"` y se advierte si el marcador aparece después de comenzar el cuerpo de la tabla.
+
 - DOCX/tablas: se conservan las columnas omitidas al inicio (`w:gridBefore`) y al final (`w:gridAfter`) de cada fila como celdas de cuadrícula vacías, evitando desplazar horizontalmente las celdas reales. Si falta `w:tblGrid`, se infiere el número de columnas a partir de las filas y se usan anchos uniformes con advertencia explícita.
 
 - DOCX: se interpreta `w:pgNumType` por sección para reiniciar el campo `PAGE` desde `w:start` y aplicar formatos decimal, decimal con cero inicial, romano y alfabético. Los valores no soportados o fuera de rango se ignoran con advertencias; el inicio admite 0–32767; `NUMPAGES` sigue representando el total del documento.
