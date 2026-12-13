@@ -680,3 +680,20 @@ test("DOCX resuelve bordes lógicos start/end según bidiVisual sin alterar los 
   assert.deepEqual(streams(rtlLogical), streams(rtlPhysical),
     "en tablas RTL start/end deben intercambiar los lados físicos");
 });
+
+
+test("DOCX resuelve bordes lógicos de párrafo según bidi y conserva la prioridad física", () => {
+  const edge = (side, color) => `<w:${side} w:val="single" w:sz="8" w:color="${color}"/>`;
+  const paragraph = (bidi, physicalLeft = "") => `<w:p><w:pPr>${bidi}<w:pBdr>${edge("start", "FF0000")}${edge("end", "0000FF")}${physicalLeft}</w:pBdr></w:pPr><w:r><w:t>Texto</w:t></w:r></w:p>`;
+  const xml = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+    ${paragraph("")}${paragraph("<w:bidi/>")}${paragraph("<w:bidi/>", edge("left", "00AA00"))}<w:sectPr/></w:body></w:document>`;
+  const model = readDocx(makeZip({ "word/document.xml": xml }));
+  assert.equal(model.blocks[0].st.border.left.color, "#FF0000");
+  assert.equal(model.blocks[0].st.border.right.color, "#0000FF");
+  assert.equal(model.blocks[1].st.border.left.color, "#0000FF",
+    "en párrafos RTL end se resuelve al lado físico izquierdo");
+  assert.equal(model.blocks[1].st.border.right.color, "#FF0000",
+    "en párrafos RTL start se resuelve al lado físico derecho");
+  assert.equal(model.blocks[2].st.border.left.color, "#00AA00",
+    "un borde físico explícito prevalece sobre el lógico");
+});
