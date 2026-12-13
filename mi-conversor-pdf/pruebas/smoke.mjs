@@ -41,12 +41,20 @@ try {
   checkPdf(directPdf, "API directa");
   assert.ok(directPdf.includes(Buffer.from("pdfaid:part")), "PDF/A debe incluir metadatos de identificación");
 
+  // Un glifo ausente debe producir un diagnóstico preciso, nunca emitirse silenciosamente como .notdef.
+  const primaryFont = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+  const unsupported = new PdfDocument({ fonts: { regular: primaryFont } });
+  assert.throws(
+    () => unsupported.paragraph(String.fromCodePoint(0x10ffff)),
+    /U\+10FFFF/,
+    "Los caracteres sin glifo deben rechazarse con su punto de código Unicode",
+  );
+
   const docxPath = join(root, "pruebas", "prueba.docx");
   const converted = convertDocx(readFileSync(docxPath), { fontCatalog: catalog, profile: "pdf" });
   assert.ok(Array.isArray(converted.warnings));
   checkPdf(converted.doc.toBuffer(), "convertDocx");
 
-  // Cobertura multilingüe explícita: el motor debe escoger la fuente de respaldo correcta por escritura.
   const noto = "/usr/share/fonts/truetype/noto";
   const cjk = "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc";
   const fallback = [
@@ -100,7 +108,7 @@ try {
     checkPdf(readFileSync(join(out, pdfs[0])), "CLI " + input);
   }
 
-  console.log("OK: API pública, PDF/A-2b, DOCX, 30 idiomas con fallback explícito y 12 entradas de CLI.");
+  console.log("OK: API pública, PDF/A-2b, diagnóstico .notdef, DOCX, 30 idiomas y 12 entradas de CLI.");
 } finally {
   rmSync(temp, { recursive: true, force: true });
 }
