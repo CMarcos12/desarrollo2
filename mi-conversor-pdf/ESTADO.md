@@ -54,8 +54,8 @@
 9. La comparación automática con LibreOffice ya cubre los siete DOCX incluidos. Sigue pendiente la comparación visual sistemática contra Microsoft Word y más documentos reales aportados por usuarios.
 
 ## Validación de la tanda DOCX (13-12-2026)
-- GitHub Actions push run `49106284448` finalizó correctamente. La compilación ESM/CommonJS, el empaquetado npm, las conversiones de humo, las pruebas de seguridad ZIP/ICC, los fixtures DOCX, qpdf, veraPDF y la comparación de maquetación con LibreOffice terminaron correctamente.
-- Durante la etapa de publicación, el workflow volvió a obtener la rama actual y ejecutó `npm test`: **145 pruebas pasaron, 0 fallaron**. El registro incluye la regresión `DOCX aplaza una fila fragmentada cuando keepLines no cabe tras un título keepNext` como prueba 78 aprobada.
+- GitHub Actions push run `49106805590` finalizó correctamente. La compilación ESM/CommonJS, el empaquetado npm, las conversiones de humo, las pruebas de seguridad ZIP/ICC, los fixtures DOCX, qpdf, veraPDF y la comparación de maquetación con LibreOffice terminaron correctamente.
+- Durante la etapa de publicación, el workflow volvió a obtener la rama actual y ejecutó `npm test`: **146 pruebas pasaron, 0 fallaron**. El registro incluye la regresión `DOCX aplaza una fila fragmentada cuando keepLines no cabe tras un título keepNext` y la nueva prueba de alineación vertical DOCX (prueba 79), ambas aprobadas.
 - Los archivos `dist/` y `dist-cjs/` ya estaban actualizados al finalizar esa ejecución. Esto valida la compilación y las pruebas automatizadas de la rama; no certifica conformidad universal PDF/A ni PDF/X.
 
 ## Auditoría técnica inicial (12-12-2026)
