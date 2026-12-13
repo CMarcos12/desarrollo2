@@ -83,3 +83,5 @@
 ### Paginación de tablas
 - Las filas completas se trasladan a la siguiente columna disponible o página cuando no caben en el espacio restante; el origen horizontal se recalcula para la columna activa y se repiten los encabezados iniciales. La fragmentación interna de filas demasiado altas sigue pendiente.
 - La opción `repeatHeader: false` permite desactivar la repetición de cabecera.
+
+- DOCX/tablas: `w:cantSplit w:val="0"` se detecta y genera advertencia; la división de filas en fragmentos aún no está implementada.
