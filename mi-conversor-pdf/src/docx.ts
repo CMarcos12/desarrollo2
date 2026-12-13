@@ -803,6 +803,7 @@ class Reader {
       return (lv & bit) !== 0;
     };
     const firstRow = lookFlag("firstRow", 0x20);
+    const lastRow = lookFlag("lastRow", 0x40);
     const banded = !lookFlag("noHBand", 0x200);
     const firstColumn = lookFlag("firstColumn", 0x80);
     const lastColumn = lookFlag("lastColumn", 0x100);
@@ -813,9 +814,10 @@ class Reader {
     const styleFill = [...chain].reverse().find((s) => s.fill)?.fill;
     const savedP = this.cellP, savedR = this.cellR;
     const baseP = merge<PP>(...chain.map((x) => x.p)), baseR = merge<RP>(...chain.map((x) => x.r));
+    const tableRows = kids(t, "w:tr");
     let rowIdx = 0;
     let headerSequenceEnded = false;
-    for (const tr of kids(t, "w:tr")) {
+    for (const tr of tableRows) {
       const trp = kid(tr, "w:trPr");
       const cantSplitNode = kid(trp, "w:cantSplit");
       if (cantSplitNode && !tog(cantSplitNode)) this.warn("w:cantSplit está desactivado, pero el motor conserva las filas completas y no divide su contenido entre páginas");
@@ -833,7 +835,10 @@ class Reader {
       const minH = validHeight && heightRule !== "exact" && heightRule !== "auto" ? rawHeight : undefined;
       const exactH = validHeight && heightRule === "exact" ? rawHeight : undefined;
       const dataIdx = rowIdx - (firstRow ? 1 : 0);
-      const cf: CondFmt | undefined = firstRow && rowIdx === 0 ? condMerged["firstRow"] : banded && dataIdx >= 0 ? condMerged[dataIdx % 2 === 0 ? "band1Horz" : "band2Horz"] : undefined;
+      const isLastRow = rowIdx === tableRows.length - 1;
+      const cf: CondFmt | undefined = firstRow && rowIdx === 0 ? condMerged["firstRow"]
+        : lastRow && isLastRow ? condMerged["lastRow"]
+        : banded && dataIdx >= 0 ? condMerged[dataIdx % 2 === 0 ? "band1Horz" : "band2Horz"] : undefined;
       this.cellP = merge<PP>(baseP, cf?.p ?? {});
       this.cellR = merge<RP>(baseR, cf?.r ?? {});
       const cells: Cell[] = [];
@@ -865,9 +870,16 @@ class Reader {
           : bandedColumns && columnIndex % 2 === 0 ? "band1Vert"
           : bandedColumns ? "band2Vert" : "";
         const colCf = condMerged[colCondName];
+        const isFirstCol = firstColumn && columnIndex === 0;
+        const isLastCol = lastColumn && columnIndex + span >= rowGridCount;
+        const cornerName = rowIdx === 0 && firstRow && isFirstCol ? "nwCell"
+          : isLastRow && lastRow && isFirstCol ? "swCell"
+          : rowIdx === 0 && firstRow && isLastCol ? "neCell"
+          : isLastRow && lastRow && isLastCol ? "seCell" : "";
+        const cornerCf = condMerged[cornerName];
         const savedCellP = this.cellP, savedCellR = this.cellR;
-        this.cellP = merge<PP>(baseP, cf?.p ?? {}, colCf?.p ?? {});
-        this.cellR = merge<RP>(baseR, cf?.r ?? {}, colCf?.r ?? {});
+        this.cellP = merge<PP>(baseP, cf?.p ?? {}, colCf?.p ?? {}, cornerCf?.p ?? {});
+        this.cellR = merge<RP>(baseR, cf?.r ?? {}, colCf?.r ?? {}, cornerCf?.r ?? {});
         const blocks: Block[] = [];
         for (const c of elems(tc)) {
           if (c.name === "w:p") blocks.push(...this.paragraph(c).filter((b) => b.t !== "section" && b.t !== "pb"));
@@ -888,7 +900,7 @@ class Reader {
           return raw / 20;
         };
         const margins = cm ? { top: cellMargin("top"), right: cellMargin("right", "end"), bottom: cellMargin("bottom"), left: cellMargin("left", "start") } : undefined;
-        cells.push({ span, vmerge, fill: own ?? colCf?.fill ?? cf?.fill ?? (rowIdx === 0 && firstRow ? undefined : styleFill), blocks, borders: cb ? parseBorders(cb) : undefined, valign: attr(kid(tp, "w:vAlign"), "w:val"), margins });
+        cells.push({ span, vmerge, fill: own ?? cornerCf?.fill ?? colCf?.fill ?? cf?.fill ?? (rowIdx === 0 && firstRow ? undefined : styleFill), blocks, borders: cb ? parseBorders(cb) : undefined, valign: attr(kid(tp, "w:vAlign"), "w:val"), margins });
         this.cellP = savedCellP; this.cellR = savedCellR;
         columnIndex += span;
       }
