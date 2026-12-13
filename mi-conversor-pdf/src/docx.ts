@@ -857,7 +857,7 @@ class Reader {
       alignH: attr(fp, "w:tblpXSpec"), offH: tw(attr(fp, "w:tblpX")) ?? 0,
       relV: ({ text: "paragraph", margin: "margin", page: "page" } as Record<string, string>)[attr(fp, "w:vertAnchor") ?? "text"] ?? "paragraph",
       alignV: attr(fp, "w:tblpYSpec") === "inline" ? undefined : attr(fp, "w:tblpYSpec"), offV: tw(attr(fp, "w:tblpY")) ?? 0,
-      wrap: "square", behind: false,
+      wrap: "square", wrapSide: "both", behind: false,
       dist: { t: tw(attr(fp, "w:topFromText")) ?? 0, b: tw(attr(fp, "w:bottomFromText")) ?? 0, l: tw(attr(fp, "w:leftFromText")) ?? 0, r: tw(attr(fp, "w:rightFromText")) ?? 0 },
     } : undefined;
     const tbl: Tbl = { float: fspec, indent, cols, rows: [], borders, jc: attr(kid(pr, "w:jc"), "w:val"), cellMargins, bidiVisual };
