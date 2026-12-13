@@ -896,3 +896,38 @@ test("DOCX advierte las reglas de anclaje no implementadas y evita simular relat
   assert.ok(model.warnings.some((message) => message.includes("allowOverlap=false")));
   assert.ok(model.warnings.some((message) => message.includes("layoutInCell=false")));
 });
+
+test("DOCX conserva wrapText left/right/bothSides/largest en exclusiones flotantes", () => {
+  const cases = [["left", "left"], ["right", "right"], ["bothSides", "both"], ["largest", "largest"]];
+  for (const [xmlValue, expected] of cases) {
+    const doc = new PdfDocument({ colorManagement: false });
+    doc.placeObject({
+      w: 24, h: 18, relH: "page", offH: 40, relV: "page", offV: 60,
+      wrap: "square", wrapSide: expected, draw: () => {},
+    }, 100);
+    assert.equal(doc.page.floats[0].side, expected, `wrapText ${xmlValue}`);
+  }
+});
+
+test("DOCX advierte valores desconocidos de wp:wrapText", () => {
+  const xml = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+    xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+    xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
+    xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
+    xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
+    <w:body><w:p><w:r><w:drawing><wp:anchor>
+      <wp:positionH relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionH>
+      <wp:positionV relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionV>
+      <wp:extent cx="127000" cy="127000"/><wp:wrapSquare wrapText="unexpected"/>
+      <wp:docPr id="5" name="Invalid wrapText"/>
+      <a:graphic><a:graphicData><pic:pic><pic:blipFill><a:blip r:embed="rImg"/></pic:blipFill>
+        <pic:spPr><a:xfrm><a:ext cx="127000" cy="127000"/></a:xfrm></pic:spPr>
+      </pic:pic></a:graphicData></a:graphic>
+    </wp:anchor></w:drawing></w:r></w:p><w:sectPr/></w:body></w:document>`;
+  const rels = '<Relationships><Relationship Id="rImg" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image.png"/></Relationships>';
+  const model = readDocx(makeZip({ "word/document.xml": xml, "word/_rels/document.xml.rels": rels, "media/image.png": png }));
+  const floating = model.blocks.find((block) => block.t === "float");
+  assert.ok(floating);
+  assert.equal(floating.spec.wrapSide, "both");
+  assert.ok(model.warnings.some((message) => message.includes("wrapText") && message.includes("no reconocido")));
+});
