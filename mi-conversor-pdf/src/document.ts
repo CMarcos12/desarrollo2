@@ -662,12 +662,12 @@ export class PdfDocument {
     const w = width - il - ir;
     const lines = this.layout(content, st, w);
     const height = lines.reduce((a, l) => a + l.height, 0);
-    const lineOffsets: number[] = [0];
-    for (const line of lines) lineOffsets.push(lineOffsets[lineOffsets.length - 1] + line.height);
     const drawRange = (x: number, y: number, startLine = 0, endLine = lines.length): void => {
       const start = Math.max(0, Math.min(startLine, lines.length));
       const end = Math.max(start, Math.min(endLine, lines.length));
-      let yy = y + lineOffsets[start];
+      // El rango seleccionado comienza en y, sin conservar el desplazamiento
+      // de las líneas anteriores: permite reubicar líneas en fragmentos de página.
+      let yy = y;
       for (let i = start; i < end; i++) {
         const line = lines[i];
         const first = i === 0 ? st.firstLine ?? 0 : 0;
