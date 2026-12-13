@@ -69,3 +69,26 @@ test("alinea verticalmente el contenido de cada columna y valida opciones invál
   assert.throws(() => doc.table({ rows: [["a", "b"]], valign: ["top", "bottom", "center"] }), /no superar el número de columnas/);
 });
 \n
+
+test("keepRows traslada completa una fila que cabe en página nueva", () => {
+  const font = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+  const make = (keepRows) => {
+    const doc = new PdfDocument({ pageSize: [180, 160], margin: 10, fonts: { regular: font } });
+    doc.spacer(115);
+    doc.table({
+      rows: [["FILA_CONSERVADA ".repeat(8)]],
+      columnWidths: [1],
+      fontSize: 10,
+      padding: 4,
+      keepRows,
+    });
+    return doc;
+  };
+  const split = make(false);
+  const kept = make(true);
+  assert.ok(split.pages[0].ops.some((op) => op.includes("TJ")), "sin keepRows se permite usar el espacio restante");
+  assert.equal(kept.pages.length, 2, "la fila completa cabe en la página siguiente");
+  assert.ok(!kept.pages[0].ops.some((op) => op.includes("TJ")), "keepRows no debe dejar parte de la fila al pie de página");
+  assert.ok(kept.pages[1].ops.some((op) => op.includes("TJ")), "la fila debe aparecer en la página nueva");
+});
+\n
