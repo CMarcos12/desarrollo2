@@ -962,7 +962,11 @@ function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; wid
       if (!streams.length) return null;
       const cuts = new Set<number>([contentH]);
       for (const stream of streams) for (const part of stream) cuts.add(part.end);
-      const ordered = [...cuts].filter((v) => v > 0.1).sort((a, b) => a - b);
+      // Una frontera de fragmento debe coincidir con un límite de línea en todas
+      // las celdas: nunca se deja una línea a medias ni se pierde al cambiar de página.
+      const ordered = [...cuts]
+        .filter((v) => v > 0.1 && streams.every((stream) => stream.every((part) => !(part.start < v - 0.1 && part.end > v + 0.1))))
+        .sort((a, b) => a - b);
       const ranges: { start: number; end: number }[] = [];
       let start = 0;
       while (start < contentH - 0.1) {
