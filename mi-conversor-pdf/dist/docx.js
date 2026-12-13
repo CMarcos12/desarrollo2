@@ -149,7 +149,7 @@ function parseBorders(n) {
     const b = {};
     if (!n)
         return b;
-    const map = { "w:top": "top", "w:left": "left", "w:start": "start", "w:bottom": "bottom", "w:right": "right", "w:end": "end", "w:insideH": "insideH", "w:insideV": "insideV" };
+    const map = { "w:top": "top", "w:left": "left", "w:start": "start", "w:bottom": "bottom", "w:right": "right", "w:end": "end", "w:insideH": "insideH", "w:insideV": "insideV", "w:tl2br": "tl2br", "w:tr2bl": "tr2bl" };
     for (const c of elems(n)) {
         const k = map[c.name];
         if (!k)
@@ -1632,6 +1632,8 @@ function buildTable(doc, t, avail) {
                     ln(bottom, cx, y + h, cx + i.w, y + h);
                     ln(left, cx, y, cx, y + h);
                     ln(right, cx + i.w, y, cx + i.w, y + h);
+                    ln(cb.tl2br, cx, y, cx + i.w, y + h);
+                    ln(cb.tr2bl, cx + i.w, y, cx, y + h);
                     const inner = h - i.mt - i.mb, free = inner - i.p.h;
                     let yy = y + i.mt + (i.c.valign === "center" ? free / 2 : i.c.valign === "bottom" ? free : 0);
                     for (const it of i.p.items) {

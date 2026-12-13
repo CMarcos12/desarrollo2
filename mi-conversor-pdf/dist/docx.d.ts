@@ -13,6 +13,8 @@ interface Borders {
     end?: Edge;
     insideH?: Edge;
     insideV?: Edge;
+    tl2br?: Edge;
+    tr2bl?: Edge;
 }
 export interface ChartSpec {
     kind: "bar" | "line" | "pie";
