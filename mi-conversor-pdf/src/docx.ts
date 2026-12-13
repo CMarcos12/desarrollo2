@@ -1355,6 +1355,10 @@ function renderTable(doc: PdfDocument, t: Tbl): void {
   const T = buildTable(doc, t, avail);
   const headers = T.rows.filter((r) => r.header);
   const drawAt = (r: TRow): void => { r.draw(doc.margins.left + T.off, doc.y); doc.y += r.h; };
+  // A previous data row means this table has already occupied the current page.
+  // Oversized rows must then start cleanly; a heading before the table is different:
+  // its first fragment should use the remaining room to honor keepNext.
+  let hasDrawnDataRow = false;
   for (const r of T.rows) {
     const pageCapacity = doc.bottomLimit - doc.margins.top;
     if (r.h > pageCapacity + 0.01 && r.split) {
@@ -1362,16 +1366,12 @@ function renderTable(doc: PdfDocument, t: Tbl): void {
       // Así cada fragmento dispone de una altura predecible y las cabeceras repetidas
       // no pueden empujar el texto fuera del área imprimible.
       const repeatHeight = r.header ? 0 : headers.reduce((sum, header) => sum + header.h, 0);
-      // Si solo se han dibujado las cabeceras de esta tabla en la página actual,
-      // conserva ese espacio y coloca el primer fragmento debajo de ellas. Solo
-      // salta si ya hay filas de datos previas ocupando la página.
+      // If earlier data rows from this table already occupy the page, preserve
+      // the established behavior and start this oversized row on a clean page.
+      // Otherwise (for example, a keepNext heading immediately before the table),
+      // use the remaining room for its first fragment so the heading stays attached.
       const fullFragmentCapacity = pageCapacity - repeatHeight;
-      const currentRoom = doc.bottomLimit - doc.y;
-      // Use the remaining space for the first fragment when it is large enough;
-      // subsequent fragments regain the full page capacity. This preserves a
-      // keepNext heading with the beginning of an oversized row without making
-      // every continuation fragment unnecessarily short.
-      const needsInitialBreak = doc.y > doc.margins.top + repeatHeight + 0.5 && currentRoom < 36;
+      const needsInitialBreak = hasDrawnDataRow;
       if (needsInitialBreak) {
         doc.columnBreak();
         if (!r.header) for (const header of headers) drawAt(header);
@@ -1393,6 +1393,7 @@ function renderTable(doc: PdfDocument, t: Tbl): void {
         }
         drawAt(fragment);
       }
+      if (!r.header) hasDrawnDataRow = true;
       continue;
     }
     if (doc.y + r.h > doc.bottomLimit && doc.y > doc.margins.top + 0.5) {
@@ -1403,6 +1404,7 @@ function renderTable(doc: PdfDocument, t: Tbl): void {
       throw new Error("Una fila DOCX supera la altura imprimible y contiene bloques que no se pueden dividir automáticamente.");
     }
     drawAt(r);
+    if (!r.header) hasDrawnDataRow = true;
   }
 }
 
