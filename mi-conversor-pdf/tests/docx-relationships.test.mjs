@@ -752,3 +752,36 @@ test("DOCX hereda bordes diagonales condicionales y permite desactivarlos por ce
   assert.match(pdf, /1 0 0 RG/);
   assert.match(pdf, /0 0 1 RG/);
 });
+
+test("DOCX conserva posición, distancias y booleano OOXML de objetos flotantes", () => {
+  const xml = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+    xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+    xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
+    xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
+    xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
+    <w:body><w:p><w:r><w:drawing><wp:anchor behindDoc="true" distT="12700" distB="25400" distL="38100" distR="50800">
+      <wp:simplePos x="0" y="0" />
+      <wp:positionH relativeFrom="page"><wp:posOffset>254000</wp:posOffset></wp:positionH>
+      <wp:positionV relativeFrom="paragraph"><wp:posOffset>381000</wp:posOffset></wp:positionV>
+      <wp:extent cx="127000" cy="127000"/><wp:wrapTopAndBottom/>
+      <wp:docPr id="1" name="Anchored image"/><wp:cNvGraphicFramePr/>
+      <a:graphic><a:graphicData><pic:pic><pic:blipFill><a:blip r:embed="rImg"/></pic:blipFill>
+        <pic:spPr><a:xfrm><a:ext cx="127000" cy="127000"/></a:xfrm></pic:spPr>
+      </pic:pic></a:graphicData></a:graphic>
+    </wp:anchor></w:drawing></w:r><w:r><w:t>Texto después de imagen.</w:t></w:r></w:p><w:sectPr/></w:body></w:document>`;
+  const rels = '<Relationships><Relationship Id="rImg" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image.png"/></Relationships>';
+  const model = readDocx(makeZip({
+    "word/document.xml": xml,
+    "word/_rels/document.xml.rels": rels,
+    "media/image.png": png,
+  }));
+  const floating = model.blocks.find((block) => block.t === "float");
+  assert.ok(floating, "la imagen wp:anchor debe conservarse como objeto flotante");
+  assert.equal(floating.spec.behind, true, 'behindDoc="true" debe interpretarse como booleano verdadero');
+  assert.equal(floating.spec.wrap, "topbottom");
+  assert.equal(floating.spec.relH, "page");
+  assert.equal(floating.spec.offH, 20);
+  assert.equal(floating.spec.relV, "paragraph");
+  assert.equal(floating.spec.offV, 30);
+  assert.deepEqual(floating.spec.dist, { t: 1, b: 2, l: 3, r: 4 });
+});
