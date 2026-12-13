@@ -257,6 +257,24 @@ test("DOCX solo repite encabezados de tabla contiguos al inicio y respeta w:val=
   assert.ok(rendered.toBuffer().length > 0);
 });
 
+test("DOCX distingue alturas exactas y mínimas de filas de tabla", () => {
+  const data = makeZip({
+    "word/document.xml": `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:tbl><w:tblGrid><w:gridCol w:w="2400"/></w:tblGrid><w:tr><w:trPr><w:trHeight w:val="400" w:hRule="exact"/></w:trPr><w:tc>${para("exacta")}</w:tc></w:tr><w:tr><w:trPr><w:trHeight w:val="600" w:hRule="atLeast"/></w:trPr><w:tc>${para("minima")}</w:tc></w:tr><w:tr><w:trPr><w:trHeight w:val="800" w:hRule="invalid"/></w:trPr><w:tc>${para("regla invalida")}</w:tc></w:tr></w:tbl></w:body></w:document>`,
+  });
+  const model = readDocx(data);
+  const table = model.blocks.find((block) => block.t === "tbl").tbl;
+  assert.equal(table.rows[0].exactH, 20);
+  assert.equal(table.rows[0].minH, undefined);
+  assert.equal(table.rows[1].minH, 30);
+  assert.equal(table.rows[1].exactH, undefined);
+  assert.equal(table.rows[2].minH, undefined);
+  assert.ok(model.warnings.some((warning) => warning.includes("regla no compatible")));
+  const font = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+  const rendered = convertDocx(data, { fonts: { regular: font } }).doc;
+  assert.equal(rendered.pageCount, 1);
+  assert.ok(rendered.toBuffer().length > 0);
+});
+
 test("DOCX conserva columnas omitidas al inicio y al final de cada fila", () => {
   const data = makeZip({
     "word/document.xml": `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:tbl><w:tblGrid><w:gridCol w:w="1200"/><w:gridCol w:w="1200"/><w:gridCol w:w="1200"/><w:gridCol w:w="1200"/></w:tblGrid><w:tr><w:trPr><w:gridBefore w:val="1"/><w:gridAfter w:val="1"/></w:trPr><w:tc><w:p><w:r><w:t>centro</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>centro dos</w:t></w:r></w:p></w:tc></w:tr></w:tbl></w:body></w:document>`,
