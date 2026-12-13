@@ -796,7 +796,7 @@ class Reader {
     const rawLook = attr(look, "w:val");
     const lv = rawLook === undefined ? 0x04a0
       : /^[0-9a-f]{1,4}$/i.test(rawLook) ? Number.parseInt(rawLook, 16)
-      : (this.warn("w:tblLook contiene una máscara hexadecimal no válida; se ignora la máscara y solo se usan los indicadores explícitos disponibles"), 0);
+      : (this.warn("w:tblLook contiene una máscara hexadecimal no válida; se ignora la máscara y solo se usan los indicadores explícitos disponibles"), 0x0600);
     const lookFlag = (name: string, bit: number): boolean => {
       const value = attr(look, "w:" + name);
       if (value !== undefined) return value !== "0" && value !== "false" && value !== "off";
