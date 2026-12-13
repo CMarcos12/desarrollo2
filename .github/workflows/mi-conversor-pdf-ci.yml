@@ -16,6 +16,11 @@ on:
 permissions:
   contents: write
 
+# Serializa compilación y publicación para evitar que varios runs sobrescriban dist simultáneamente.
+concurrency:
+  group: mi-conversor-pdf-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build-and-smoke:
     runs-on: ubuntu-latest
