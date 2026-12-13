@@ -23,8 +23,10 @@ export interface Style {
   family?: string; familyEa?: string; familyCs?: string;
   /** Color de fondo del texto (resaltado). */
   bg?: Color;
-  /** Destino URI de un enlace asociado al fragmento. */
+  /** Destino URI o referencia interna de un enlace asociado al fragmento. */
   href?: string;
+  /** Nombre de destino PDF registrado en el primer token del fragmento. */
+  anchor?: string;
 }
 export interface Span { text: string; style: Style }
 
