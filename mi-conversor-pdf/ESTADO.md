@@ -2,7 +2,7 @@
 
 ## Tablas creadas mediante la API nativa
 - `TableOptions.valign` admite alineación vertical por columna (`top`, `center`, `bottom`), validada en ejecución y aplicada dentro de cada fragmento de fila.
-- `TableOptions.keepRows: true` traslada a una página nueva una fila que cabe en el área imprimible completa pero no en el espacio restante. Las filas que superan la altura útil de página siguen dividiéndose por líneas. Se añadió una prueba comparativa con `keepRows` activado y desactivado.
+- `TableOptions.keepRows: true` traslada a una página nueva una fila que cabe en el espacio imprimible disponible bajo la cabecera, pero no en el espacio restante de la página actual. Las filas que superan la altura útil de página siguen dividiéndose por líneas. Se añadió una prueba comparativa con `keepRows` activado y desactivado.
 - La validación completa de CI para estos cambios está pendiente; no se consideran aprobados hasta que finalice.
 
 
