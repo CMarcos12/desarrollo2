@@ -165,6 +165,8 @@ export interface TableOptions {
   /** Pesos relativos de cada columna. */
   columnWidths?: number[];
   align?: Align[];
+  /** Alineación vertical por columna; se aplica en cada fragmento de fila paginada. */
+  valign?: ("top" | "center" | "bottom")[];
   fontSize?: number;
   headerFill?: Color;
   headerColor?: Color;
@@ -1173,6 +1175,10 @@ export class PdfDocument {
       || o.align.some((a) => !["left", "center", "right", "start", "end", "justify"].includes(a)))) {
       throw new TypeError("align debe contener alineaciones válidas y no superar el número de columnas.");
     }
+    if (o.valign !== undefined && (!Array.isArray(o.valign) || o.valign.length > ncols
+      || o.valign.some((a) => !["top", "center", "bottom"].includes(a)))) {
+      throw new TypeError("valign debe contener valores top, center o bottom y no superar el número de columnas.");
+    }
     const border = o.borderColor ?? "#999999";
     const draw = (cells: (string | number)[], header: boolean, idx: number): void => {
       const st: TextStyle = { font: header ? "bold" : "regular", size, lineHeight: 1.25, color: header ? o.headerColor ?? "#000000" : "#000000", rtl: o.rtl, lang: o.lang };
@@ -1211,7 +1217,10 @@ export class PdfDocument {
           const fill = header ? o.headerFill ?? "#E6E6E6" : o.zebra && idx % 2 === 1 ? o.zebra : undefined;
           const colX = o.rtl ? cx - widths[i] : cx;
           this.rect(colX, this.cursor, widths[i], h, { fill, stroke: border, lineWidth: 0.5 });
-          let yy = this.cursor + pad;
+          const cellHeight = chunks[i].reduce((height, line) => height + line.height, 0);
+          const freeHeight = Math.max(0, h - 2 * pad - cellHeight);
+          const valign = o.valign?.[i] ?? "top";
+          let yy = this.cursor + pad + (valign === "center" ? freeHeight / 2 : valign === "bottom" ? freeHeight : 0);
           for (const l of chunks[i]) {
             this.drawLayoutLine(l, colX + pad, yy, widths[i] - 2 * pad, o.align?.[i] ?? "start");
             yy += l.height;
