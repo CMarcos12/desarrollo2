@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - work/extract-pdf-library
+      - work/pdf-library-next
     paths:
       - "mi-conversor-pdf/**"
       - ".github/workflows/mi-conversor-pdf-ci.yml"
