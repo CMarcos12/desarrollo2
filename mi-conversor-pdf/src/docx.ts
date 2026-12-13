@@ -806,7 +806,7 @@ function prepBlocks(doc: PdfDocument, blocks: Block[], width: number): { h: numb
       items.push({ h: p.height + (b.st.spaceAfter ?? 0), draw: p.draw });
     } else if (b.t === "img") {
       const w = Math.min(b.w || width, width), h = b.w ? (b.h * w) / b.w : 40;
-      items.push({ h: h + 4, draw: (x, y) => { doc.image(b.buf, { x: x + alignedX(b.align, width, w), y, width: w, height: h, crop: b.crop, rotate: b.rot }); } });
+      items.push({ h: h + 4, draw: (x, y, forceTop = false) => { doc.image(b.buf, { x: x + alignedX(b.align, width, w), y, width: w, height: h, crop: b.crop, rotate: b.rot }); } });
     } else if (b.t === "tbl") {
       const T = buildTable(doc, b.tbl, width);
       const h = T.rows.reduce((a, r) => a + r.h, 0);
@@ -883,7 +883,7 @@ function drawChart(doc: PdfDocument, s: ChartSpec, x: number, y: number, w: numb
   else doc.pieChart({ x, y, width: w, height: h, title: s.title, data: s.labels.map((l, i) => ({ label: l, value: s.series[0]?.values[i] ?? 0 })) });
 }
 
-interface TRow { header: boolean; h: number; draw: (x: number, y: number) => void }
+interface TRow { header: boolean; h: number; draw: (x: number, y: number, forceTop?: boolean) => void }
 
 function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; width: number; rows: TRow[] } {
   const total = t.cols.reduce((a, b) => a + b, 0);
@@ -919,7 +919,7 @@ function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; wid
           const cx = x + i.rel;
           if (i.c.fill) doc.rect(cx, y, i.w, h, { fill: i.c.fill });
           const b = t.borders, cb = i.c.borders ?? {};
-          const top = i.c.vmerge === "cont" ? null : edge(cb.top, ri === 0 ? b.top : b.insideH);
+          const top = i.c.vmerge === "cont" && !forceTop ? null : edge(cb.top, ri === 0 || forceTop ? b.top : b.insideH);
           const bottom = nextCont(ri, i.c0) ? null : edge(cb.bottom, ri === nrows - 1 ? b.bottom : b.insideH);
           const left = edge(cb.left, i.c0 === 0 ? b.left : b.insideV), right = edge(cb.right, i.c1 === ncols - 1 ? b.right : b.insideV);
           const ln = (e: Edge | undefined, x1: number, y1: number, x2: number, y2: number): void => { if (e) doc.line(x1, y1, x2, y2, { stroke: e.color, lineWidth: e.w }); };
@@ -946,11 +946,16 @@ function renderTable(doc: PdfDocument, t: Tbl): void {
     if (!row.header) break;
     headers.push(row);
   }
-  const drawAt = (r: TRow): void => { r.draw(m.left + T.off, doc.y); doc.y += r.h; };
+  const drawAt = (r: TRow, forceTop = false): void => { r.draw(m.left + T.off, doc.y, forceTop); doc.y += r.h; };
   for (const r of T.rows) {
     if (doc.y + r.h > doc.bottomLimit && doc.y > m.top + 0.5) {
       doc.pageBreak();
       if (!r.header) for (const hr of headers) drawAt(hr);
+      // Si una combinación vertical continúa tras el salto, la celda de esta
+      // página necesita un borde superior visible aunque OOXML lo suprima
+      // dentro de la combinación en el flujo continuo.
+      drawAt(r, true);
+      continue;
     }
     drawAt(r);
   }
