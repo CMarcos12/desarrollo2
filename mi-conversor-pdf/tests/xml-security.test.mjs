@@ -42,3 +42,11 @@ test("XML rechaza caracteres de control literales y delimitadores prohibidos", (
   assert.throws(() => parseXml("<root value=\"a < b\"/>"), /contiene '<'/);
   assert.throws(() => parseXml("<root>texto ]]> inválido</root>"), /no está permitida fuera de CDATA/);
 });
+
+
+test("XML limita profundidad y cantidad de elementos para evitar agotamiento de recursos", () => {
+  const deep = "<a>".repeat(257) + "</a>".repeat(257);
+  assert.throws(() => parseXml(deep), /profundidad XML superior/);
+  const many = "<root>" + "<a/>".repeat(500_000) + "</root>";
+  assert.throws(() => parseXml(many), /supera el límite de 500000 elementos/);
+});
