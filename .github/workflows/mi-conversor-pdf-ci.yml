@@ -305,6 +305,17 @@ jobs:
                   print(f"  paragraph {index}: chars={len(text)} flags={flags} breaks={breaks} section_break={has_section} preview={text[:140]!r}")
               print(f"  explicit_column_breaks={sum(1 for node in body.iter(tag('br')) if node.attrib.get(tag('type')) == 'column')}")
           PY
+          pdftotext -layout /tmp/pdf-smoke/docx/columnas_pdf.pdf /tmp/pdf-smoke/columnas-layout.txt
+          python - <<'PY'
+          from pathlib import Path
+          pages = Path("/tmp/pdf-smoke/columnas-layout.txt").read_text().split("\\f")
+          for index, page in enumerate(pages):
+              lines = [line.rstrip() for line in page.splitlines() if line.strip()]
+              if lines:
+                  print(f"\\nRendered PDF page {index + 1}: {len(lines)} non-empty lines")
+                  for line in lines[:8]:
+                      print("  " + line[:180])
+          PY
       - name: Test multi-page DOCX table row fragmentation
         run: |
           set -eu
