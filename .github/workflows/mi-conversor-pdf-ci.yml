@@ -501,6 +501,54 @@ jobs:
           assert heading_pages[0] == first_row_pages[0], f"Heading and first table row separated: {heading_pages}, {first_row_pages}"
           print("DOCX keepNext heading remains with the first row of its following table.")
           PY
+          # A keepNext heading must stay with the first fragment of an oversized first data row.
+          mkdir -p /tmp/pdf-smoke/docx-keep-next-oversized-table
+          python - <<'PY'
+          from docx import Document
+          from docx.shared import Inches, Pt
+          from docx.oxml import OxmlElement
+          from docx.oxml.ns import qn
+          doc = Document()
+          section = doc.sections[0]
+          section.top_margin = Inches(0.6)
+          section.bottom_margin = Inches(0.6)
+          section.left_margin = Inches(0.8)
+          section.right_margin = Inches(0.8)
+          for index in range(55):
+              p = doc.add_paragraph(f"OVERSIZED-TABLE-PRE-{index:02d} " + ("ordinary text " * 5))
+              p.paragraph_format.space_after = Pt(0)
+              p.paragraph_format.line_spacing = 1.0
+          heading = doc.add_paragraph("OVERSIZED-TABLE-HEADING")
+          heading.paragraph_format.keep_with_next = True
+          heading.paragraph_format.space_before = Pt(0)
+          heading.paragraph_format.space_after = Pt(0)
+          heading.runs[0].font.size = Pt(16)
+          table = doc.add_table(rows=2, cols=1)
+          header = table.rows[0]
+          tr_pr = header._tr.get_or_add_trPr()
+          repeat = OxmlElement("w:tblHeader")
+          repeat.set(qn("w:val"), "true")
+          tr_pr.append(repeat)
+          header.cells[0].text = "OVERSIZED-TABLE-HEADER"
+          table.rows[1].cells[0].text = "OVERSIZED-TABLE-FIRST-ROW-START " + ("long table cell text " * 1600) + " OVERSIZED-TABLE-FIRST-ROW-END"
+          doc.save("/tmp/pdf-smoke/docx-keep-next-oversized-table.docx")
+          PY
+          node dist/cli.js /tmp/pdf-smoke/docx-keep-next-oversized-table.docx -f pdf --font "$FONT" -o /tmp/pdf-smoke/docx-keep-next-oversized-table
+          PDF=/tmp/pdf-smoke/docx-keep-next-oversized-table/docx-keep-next-oversized-table_pdf.pdf
+          test -s "$PDF"
+          qpdf --check "$PDF"
+          pdftotext -layout "$PDF" /tmp/pdf-smoke/docx-keep-next-oversized-table.txt
+          python - <<'PY'
+          from pathlib import Path
+          pages = [page for page in Path("/tmp/pdf-smoke/docx-keep-next-oversized-table.txt").read_text().split("\f") if page.strip()]
+          heading_pages = [i for i, page in enumerate(pages) if "OVERSIZED-TABLE-HEADING" in page]
+          header_pages = [i for i, page in enumerate(pages) if "OVERSIZED-TABLE-HEADER" in page]
+          row_start_pages = [i for i, page in enumerate(pages) if "OVERSIZED-TABLE-FIRST-ROW-START" in page]
+          assert heading_pages and header_pages and row_start_pages, "Heading, table header and first row must be present"
+          assert heading_pages[0] == header_pages[0] == row_start_pages[0], f"Heading/header/first row fragment separated: {heading_pages}, {header_pages}, {row_start_pages}"
+          assert len(pages) >= 2, f"Expected oversized row continuation, got {len(pages)} pages"
+          assert "OVERSIZED-TABLE-FIRST-ROW-END" in "".join(pages), "Oversized row content was lost"
+          print("DOCX keepNext heading remains with the first fragment of an oversized table row.")
           PY
       - name: Test PDF layout comparison utility
         run: python3 -m unittest discover -s tests -p 'test_*.py' -v
