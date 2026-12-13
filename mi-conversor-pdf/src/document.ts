@@ -657,7 +657,7 @@ export class PdfDocument {
   }
 
   /** Prepara un párrafo sin dibujarlo: devuelve su altura y una función para dibujarlo en (x, y). */
-  prepareParagraph(content: string | RichSpan[], st: TextStyle, width: number): { height: number; lines: Line[]; draw: (x: number, y: number) => void } {
+  prepareParagraph(content: string | RichSpan[], st: TextStyle, width: number): { height: number; lines: Line[]; drawRange: (x: number, y: number, startLine?: number, endLine?: number) => void; draw: (x: number, y: number) => void } {
     const il = st.indentLeft ?? 0, ir = st.indentRight ?? 0;
     const w = width - il - ir;
     const lines = this.layout(content, st, w);
