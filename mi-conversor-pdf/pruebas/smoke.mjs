@@ -79,18 +79,33 @@ try {
 
   // Alterar el CRC central debe detectarse antes de entregar XML al parser OOXML.
   const badCrc = Buffer.from(docxBytes);
-  let central = -1;
-  for (let p = 0; p <= badCrc.length - 46; p++) {
-    if (badCrc.readUInt32LE(p) !== 0x02014b50) continue;
-    const nameLength = badCrc.readUInt16LE(p + 28);
-    const extraLength = badCrc.readUInt16LE(p + 30);
-    const commentLength = badCrc.readUInt16LE(p + 32);
-    const name = badCrc.toString("utf8", p + 46, p + 46 + nameLength);
-    if (name === "word/document.xml") { central = p; break; }
-    p += 45 + nameLength + extraLength + commentLength;
+  const eocd = badCrc.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+  assert.ok(eocd >= 0, "Debe localizarse el final del directorio ZIP");
+  let central = badCrc.readUInt32LE(eocd + 16);
+  const centralEnd = central + badCrc.readUInt32LE(eocd + 12);
+  let documentEntry = -1;
+  while (central < centralEnd) {
+    assert.equal(badCrc.readUInt32LE(central), 0x02014b50, "La entrada central debe tener firma válida");
+    const nameLength = badCrc.readUInt16LE(central + 28);
+    const extraLength = badCrc.readUInt16LE(central + 30);
+    const commentLength = badCrc.readUInt16LE(central + 32);
+    const name = badCrc.toString("utf8", central + 46, central + 46 + nameLength);
+    if (name === "word/document.xml") { documentEntry = central; break; }
+    central += 46 + nameLength + extraLength + commentLength;
   }
-  assert.ok(central >= 0, "Debe localizarse la entrada principal en el directorio ZIP");
-  badCrc.writeUInt32LE((badCrc.readUInt32LE(central + 16) ^ 1) >>> 0, central + 16);
+  assert.ok(documentEntry >= 0, "Debe localizarse la entrada principal en el directorio ZIP");
+  const localOffset = badCrc.readUInt32LE(documentEntry + 42);
+
+  const badLocalHeader = Buffer.from(docxBytes);
+  badLocalHeader.writeUInt16LE(badLocalHeader.readUInt16LE(localOffset + 6) ^ 1, localOffset + 6);
+  const localZip = new ZipReader(badLocalHeader);
+  assert.throws(
+    () => localZip.read("word/document.xml"),
+    /Cabecera local ZIP incompatible/,
+    "El lector debe rechazar banderas locales distintas de las centrales",
+  );
+
+  badCrc.writeUInt32LE((badCrc.readUInt32LE(documentEntry + 16) ^ 1) >>> 0, documentEntry + 16);
   const corruptZip = new ZipReader(badCrc);
   assert.throws(
     () => corruptZip.read("word/document.xml"),
@@ -207,7 +222,7 @@ try {
     verifyPdfFile(pdfPath, "CLI " + input);
   }
 
-  console.log("OK: API, PDF/A-2b, validación ZIP/CRC, qpdf, Poppler, extracción Unicode, diagnóstico .notdef, 6 fixtures DOCX por API, 30 idiomas y 12 entradas CLI.");
+  console.log("OK: API, PDF/A-2b, validación ZIP/CRC/cabeceras, qpdf, Poppler, extracción Unicode, diagnóstico .notdef, 6 fixtures DOCX por API, 30 idiomas y 12 entradas CLI.");
 } finally {
   rmSync(temp, { recursive: true, force: true });
 }
