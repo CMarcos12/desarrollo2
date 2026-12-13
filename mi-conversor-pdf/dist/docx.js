@@ -1317,7 +1317,7 @@ function buildTable(doc, t, avail) {
                                 doc.rect(cx, y, info.w, fragmentHeight, { fill: info.c.fill });
                             const top = first
                                 ? (info.c.vmerge === "cont" ? (forceTop ? edge(cb.top, b.top) : null) : edge(cb.top, ri === 0 ? b.top : b.insideH))
-                                : edge(cb.top, b.insideH);
+                                : (forceTop ? edge(cb.top, b.top) : edge(cb.top, b.insideH));
                             const bottom = last
                                 ? (nextCont(ri, info.c0) ? null : edge(cb.bottom, ri === nrows - 1 ? b.bottom : b.insideH))
                                 : edge(cb.bottom, b.insideH);
