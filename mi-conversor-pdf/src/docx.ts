@@ -138,7 +138,7 @@ type Block =
 /** Anclaje de un objeto flotante (wp:anchor / w:tblpPr). */
 interface FloatSpec { relH: string; alignH?: string; offH: number; relV: string; alignV?: string; offV: number; wrap: "none" | "square" | "topbottom"; behind: boolean; dist: { t: number; b: number; l: number; r: number } }
 interface Cell { span: number; vmerge: "restart" | "cont" | null; fill?: string; blocks: Block[]; borders?: Borders; valign?: string; margins?: { top?: number; right?: number; bottom?: number; left?: number; start?: number; end?: number } }
-interface Tbl { float?: FloatSpec; indent?: number; cols: number[]; rows: { header: boolean; minH?: number; exactH?: number; cells: Cell[] }[]; borders: Borders; jc?: string; cellMargins: { top: number; right: number; bottom: number; left: number }; bidiVisual?: boolean }
+interface Tbl { float?: FloatSpec; indent?: number; cols: number[]; rows: { header: boolean; minH?: number; exactH?: number; cantSplit?: boolean; cells: Cell[] }[]; borders: Borders; jc?: string; cellMargins: { top: number; right: number; bottom: number; left: number }; bidiVisual?: boolean }
 interface Sect { cols?: { n: number; gap: number }; w: number; h: number; top: number; right: number; bottom: number; left: number; header: number; footer: number; headerRef?: string; footerRef?: string; headerFirstRef?: string; footerFirstRef?: string; headerEvenRef?: string; footerEvenRef?: string; titlePg?: boolean; headerBlocks?: Block[]; footerBlocks?: Block[]; headerFirstBlocks?: Block[]; footerFirstBlocks?: Block[]; headerEvenBlocks?: Block[]; footerEvenBlocks?: Block[]; pageNumStart?: number; pageNumFmt?: string; type?: string }
 
 export interface DocxModel {
@@ -877,7 +877,7 @@ class Reader {
     for (const tr of tableRows) {
       const trp = kid(tr, "w:trPr");
       const cantSplitNode = kid(trp, "w:cantSplit");
-      if (cantSplitNode && !tog(cantSplitNode)) this.warn("w:cantSplit está desactivado, pero el motor conserva las filas completas y no divide su contenido entre páginas");
+      const cantSplit = !!cantSplitNode && tog(cantSplitNode);
       const headerNode = kid(trp, "w:tblHeader");
       const declaresHeader = tog(headerNode) === true;
       if (!declaresHeader) headerSequenceEnded = true;
@@ -970,7 +970,7 @@ class Reader {
       if (gridAfter > 0 && Number.isSafeInteger(gridAfter) && gridAfter <= 256) {
         cells.push({ span: gridAfter, vmerge: null, blocks: [] });
       }
-      tbl.rows.push({ header, minH, exactH, cells });
+      tbl.rows.push({ header, minH, exactH, cantSplit, cells });
       rowIdx++;
     }
     // Una combinación vertical solo continúa en filas adyacentes y debe conservar
@@ -1319,7 +1319,7 @@ function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; wid
         draw: (x, y) => drawCells(x, y, fragment.h, fragment.parts, index === 0, index === fragments.length - 1),
       }));
     };
-    return { header: row.header, h, draw, split };
+    return { header: row.header, h, draw, split: row.cantSplit ? undefined : split };
   });
   return { off, width, rows };
 }
