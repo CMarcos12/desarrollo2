@@ -1054,9 +1054,16 @@ class Reader {
         const savedP = this.cellP, savedR = this.cellR;
         const baseP = merge(...chain.map((x) => x.p)), baseR = merge(...chain.map((x) => x.r));
         let rowIdx = 0;
+        let headerSequenceEnded = false;
         for (const tr of (0, xml_js_1.kids)(t, "w:tr")) {
             const trp = (0, xml_js_1.kid)(tr, "w:trPr");
-            const header = !!(0, xml_js_1.kid)(trp, "w:tblHeader");
+            const headerNode = (0, xml_js_1.kid)(trp, "w:tblHeader");
+            const declaresHeader = tog(headerNode) === true;
+            if (!declaresHeader)
+                headerSequenceEnded = true;
+            else if (headerSequenceEnded)
+                this.warn("w:tblHeader aparece después de una fila no encabezado; Word solo repite el bloque contiguo de encabezados al inicio de la tabla");
+            const header = declaresHeader && !headerSequenceEnded;
             const rh = (0, xml_js_1.kid)(trp, "w:trHeight");
             const minH = rh ? tw((0, xml_js_1.attr)(rh, "w:val")) : undefined;
             const dataIdx = rowIdx - (firstRow ? 1 : 0);
