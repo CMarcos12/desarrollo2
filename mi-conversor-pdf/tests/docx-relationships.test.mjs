@@ -237,12 +237,12 @@ test("API PDF permite crear marcadores jerárquicos y advierte destinos inexiste
 
 test("DOCX genera marcadores PDF jerárquicos desde estilos de título y outlineLvl", () => {
   const styles = '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:style w:type="paragraph" w:styleId="Heading1"><w:pPr><w:outlineLvl w:val="0"/></w:pPr></w:style><w:style w:type="paragraph" w:styleId="Heading2" w:basedOn="Heading1"><w:pPr><w:outlineLvl w:val="1"/></w:pPr></w:style><w:style w:type="paragraph" w:styleId="Normal"/></w:styles>';
-  const xml = '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Chapter One</w:t></w:r></w:p><w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr><w:r><w:t>Details</w:t></w:r></w:p><w:p><w:r><w:t>Texto normal</w:t></w:r></w:p><w:p><w:pPr><w:pStyle w:val="Heading1"/><w:outlineLvl w:val="9"/></w:pPr><w:r><w:t>No es un título</w:t></w:r></w:p><w:p><w:pPr><w:outlineLvl w:val="2"/></w:pPr><w:r><w:t>Appendix</w:t></w:r></w:p><w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:bookmarkStart w:id="4" w:name="__docx_heading_1"/><w:r><w:t>Chapter Two</w:t></w:r><w:bookmarkEnd w:id="4"/></w:p><w:sectPr/></w:body></w:document>';
+  const xml = '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Chapter One</w:t></w:r></w:p><w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr><w:r><w:t>Details</w:t></w:r></w:p><w:p><w:r><w:t>Texto normal</w:t></w:r></w:p><w:p><w:pPr><w:pStyle w:val="Heading1"/><w:outlineLvl w:val="9"/></w:pPr><w:r><w:t>No es un título</w:t></w:r></w:p><w:p><w:pPr><w:outlineLvl w:val="2"/></w:pPr><w:r><w:t>Appendix</w:t></w:r></w:p><w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:bookmarkStart w:id="4" w:name="__docx_heading_1"/><w:r><w:t>Chapter Two</w:t></w:r><w:bookmarkEnd w:id="4"/></w:p><w:tbl><w:tblPr/><w:tblGrid><w:gridCol w:w="2400"/></w:tblGrid><w:tr><w:tc><w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr><w:r><w:t>Table Subheading</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:sectPr/></w:body></w:document>';
   const data = makeZip({ "word/document.xml": xml, "word/styles.xml": styles });
   const model = readDocx(data);
   const headings = model.blocks.filter((block) => block.t === "p" && block.outline);
   assert.deepEqual(headings.map((block) => [block.outline.title, block.outline.level]), [
-    ["Chapter One", 1], ["Details", 2], ["Appendix", 3], ["Chapter Two", 1],
+    ["Chapter One", 1], ["Details", 2], ["Appendix", 3], ["Chapter Two", 1], ["Table Subheading", 2],
   ]);
   assert.equal(headings[0].outline.destination, "__docx_heading_2");
   assert.equal(headings[1].outline.destination, "__docx_heading_3");
@@ -257,6 +257,7 @@ test("DOCX genera marcadores PDF jerárquicos desde estilos de título y outline
   assert.match(pdf, /\/Title \(Details\)/);
   assert.match(pdf, /\/Title \(Appendix\)/);
   assert.match(pdf, /\/Title \(Chapter Two\)/);
+  assert.match(pdf, /\/Title \(Table Subheading\)/);
   assert.match(pdf, /\/First \d+ 0 R \/Last \d+ 0 R \/Count 1/);
 });
 
