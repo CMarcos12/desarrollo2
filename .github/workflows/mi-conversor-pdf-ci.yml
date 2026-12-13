@@ -340,7 +340,7 @@ jobs:
           table.columns[1].width = Inches(4.5)
           left, right = table.rows[0].cells
           left.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
-          left.text = "CENTERED-CELL-MARKER"
+          left.text = "CENTEREDCELLMARKER"
           right.text = "TALLSTARTMARKER"
           for index in range(8):
               right.add_paragraph(f"TALL-CELL-LINE-{index}")
@@ -366,14 +366,14 @@ jobs:
                       self.current_y = float(normalized["ymin"]) if "ymin" in normalized else None
               def handle_data(self, data):
                   word = data.strip()
-                  if word in {"CENTERED-CELL-MARKER", "TALLSTARTMARKER", "TALLENDMARKER"}:
+                  if word in {"CENTEREDCELLMARKER", "TALLSTARTMARKER", "TALLENDMARKER"}:
                       self.positions[word] = self.current_y
           parser = WordPositions()
           parser.feed(Path("/tmp/pdf-smoke/docx-cell-valign.html").read_text())
           p = parser.positions
-          assert set(p) == {"CENTERED-CELL-MARKER", "TALLSTARTMARKER", "TALLENDMARKER"}, p
-          assert p["CENTERED-CELL-MARKER"] > p["TALLSTARTMARKER"] + 8, p
-          assert p["CENTERED-CELL-MARKER"] < p["TALLENDMARKER"] - 8, p
+          assert set(p) == {"CENTEREDCELLMARKER", "TALLSTARTMARKER", "TALLENDMARKER"}, p
+          assert p["CENTEREDCELLMARKER"] > p["TALLSTARTMARKER"] + 8, p
+          assert p["CENTEREDCELLMARKER"] < p["TALLENDMARKER"] - 8, p
           print("DOCX center vertical alignment remains centered in a taller table row.")
           PY
       - name: Test PDF layout comparison utility
