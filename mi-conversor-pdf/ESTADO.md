@@ -99,3 +99,13 @@
 - DOCX/tablas: `w:cantSplit` se respeta; cuando permite división, el texto de filas más altas que la página se fragmenta por líneas y se repiten las cabeceras en las páginas de continuación.
 
 - DOCX/tablas: los márgenes predeterminados `w:tblCellMar` se aplican de forma independiente a los cuatro lados y aceptan `start`/`end`; los márgenes explícitos `w:tcMar` prevalecen por lado. Valores inválidos usan el margen predeterminado correspondiente y generan advertencia.
+
+## Validación de paginación DOCX (13-12-2026)
+
+- GitHub Actions run `49096648625`, commit probado `88d1183fe5fde88d1d9f5faf054a1aaf635d7802`: compilación TypeScript, empaquetado npm y publicación ESM/CommonJS completados correctamente.
+- Suite Node.js: **132 pruebas aprobadas, 0 fallidas**. Las pruebas de utilidad Python y comparación de maquetación también finalizaron correctamente.
+- Una fila DOCX de dos columnas, precedida por una fila normal, se dividió en **10 páginas**. La prueba confirma que la fila larga comienza en la página siguiente, que conserva todo el texto y que el encabezado se repite en cada página.
+- Una fila marcada con `w:cantSplit` y demasiado alta produce el error esperado y no deja un PDF de salida incompleto.
+- La alineación vertical centrada de una celda corta se comprobó mediante las coordenadas de texto extraídas del PDF frente a una celda vecina más alta.
+- La matriz PDF/A de la ejecución volvió a pasar veraPDF. Los siete DOCX de prueba se convirtieron y compararon con las referencias PDF de LibreOffice.
+- Las distribuciones ESM y CommonJS recompiladas se publicaron en el commit `6eb91ee573a1d4c7bbf3fddd7250736b1d5f9818`. La rama de trabajo sigue separada de `main`.
