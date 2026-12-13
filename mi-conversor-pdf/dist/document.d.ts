@@ -292,6 +292,8 @@ export declare class PdfDocument {
         bottom: number;
         left: number;
     };
+    /** Coordenada vertical donde comienza el flujo de la columna activa. */
+    get columnTop(): number;
     /** Inicia una sección nueva (en página nueva) con tamaño y márgenes propios. */
     section(o?: {
         pageSize?: PageSize;

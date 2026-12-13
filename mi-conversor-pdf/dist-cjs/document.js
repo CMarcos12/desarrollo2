@@ -332,6 +332,8 @@ class PdfDocument {
     }
     /** Márgenes de la página completa (sin tener en cuenta las columnas). */
     get pageMargins() { return this.baseM ?? this.m; }
+    /** Coordenada vertical donde comienza el flujo de la columna activa. */
+    get columnTop() { return this.cols.n > 1 ? this.cols.top : this.m.top; }
     /** Inicia una sección nueva (en página nueva) con tamaño y márgenes propios. */
     section(o = {}) {
         const previousSize = [this.page.w, this.page.h];

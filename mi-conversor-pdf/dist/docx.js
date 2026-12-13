@@ -1811,8 +1811,18 @@ function renderTable(doc, t) {
     // its first fragment should use the remaining room to honor keepNext.
     let hasDrawnDataRow = false;
     for (const r of T.rows) {
-        const pageCapacity = doc.bottomLimit - doc.margins.top;
-        if (r.h > pageCapacity + 0.01 && r.split) {
+        const pageCapacity = doc.bottomLimit - doc.pageMargins.top;
+        let columnCapacity = doc.bottomLimit - doc.columnTop;
+        // Una sección continua puede iniciar sus columnas por debajo del margen superior.
+        // Si una fila cabe en una página completa pero no en esa retícula reducida,
+        // comienza en una página nueva en lugar de fragmentarla innecesariamente.
+        if (r.h > columnCapacity + 0.01 && r.h <= pageCapacity + 0.01 &&
+            doc.columnTop > doc.pageMargins.top + 0.5) {
+            doc.pageBreak();
+            hasDrawnDataRow = false;
+            columnCapacity = doc.bottomLimit - doc.columnTop;
+        }
+        if (r.h > columnCapacity + 0.01 && r.split) {
             // Una fila que supera la página completa debe comenzar en una página limpia.
             // Así cada fragmento dispone de una altura predecible y las cabeceras repetidas
             // no pueden empujar el texto fuera del área imprimible.
@@ -1821,7 +1831,7 @@ function renderTable(doc, t) {
             // the established behavior and start this oversized row on a clean page.
             // Otherwise (for example, a keepNext heading immediately before the table),
             // use the remaining room for its first fragment so the heading stays attached.
-            const fullFragmentCapacity = pageCapacity - repeatHeight;
+            const fullFragmentCapacity = columnCapacity - repeatHeight;
             const needsInitialBreak = hasDrawnDataRow;
             if (needsInitialBreak) {
                 doc.columnBreak();
@@ -2085,11 +2095,20 @@ export function renderDocx(doc, model, opts = {}) {
                         groupHeight += table.rows[0].h;
                     }
                 }
-                const pageCapacity = doc.bottomLimit - doc.margins.top;
-                if (groupHeight <= pageCapacity && doc.y > doc.margins.top + 0.5 && doc.y + groupHeight > doc.bottomLimit + 0.5) {
-                    // A keepNext chain only needs to move to the next flow column when one
-                    // is available; a page break here leaves the remaining column unused.
+                const pageCapacity = doc.bottomLimit - doc.pageMargins.top;
+                const columnCapacity = doc.bottomLimit - doc.columnTop;
+                if (groupHeight <= columnCapacity &&
+                    doc.y > doc.columnTop + 0.5 && doc.y + groupHeight > doc.bottomLimit + 0.5) {
+                    // A keepNext chain only needs to move to the next flow column when the
+                    // complete chain fits that column's actual height.
                     doc.columnBreak();
+                }
+                else if (groupHeight > columnCapacity && groupHeight <= pageCapacity &&
+                    doc.columnTop > doc.pageMargins.top + 0.5) {
+                    // A continuous section may begin low on the page. If the chain fits a
+                    // fresh page but cannot fit any column in this shortened grid, start
+                    // a new page instead of sending it to another equally short column.
+                    doc.pageBreak();
                 }
             }
         }
