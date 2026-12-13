@@ -3,6 +3,7 @@
 All notable changes in the audit branch are documented here.
 
 ## Unreleased — ongoing technical audit
+- DOCX/tablas: las pruebas cubren también la cuadrícula inferida cuando falta `w:tblGrid`, incluida la aplicación correcta de `lastColumn` en filas de distinta longitud.
 - DOCX/tablas: los rellenos de estilos condicionales ahora se superponen a las propiedades de la tabla sin borrar el sombreado base cuando una condición (por ejemplo `firstRow`) solo define bordes o alineación.
 - DOCX/tablas: el estilo condicional `lastColumn` se calcula respecto a la cuadrícula completa (`w:tblGrid` o su inferencia), no respecto al número de celdas de una fila irregular.
 - DOCX/tablas: los estilos condicionales de fila, columna y esquina también pueden aportar bordes de celda y alineación vertical; los valores definidos directamente en `w:tcPr` prevalecen sobre el estilo de tabla.
