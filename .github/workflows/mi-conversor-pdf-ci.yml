@@ -41,8 +41,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: paquete/mi-conversor-pdf/package.json
 
       - name: Instalar herramientas de desarrollo
         working-directory: paquete/mi-conversor-pdf
