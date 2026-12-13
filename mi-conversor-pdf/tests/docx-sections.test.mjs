@@ -90,6 +90,16 @@ test("DOCX valida continuidad y extensión de las celdas combinadas verticalment
 });
 
 
+test("DOCX rechaza extensiones gridSpan no enteras, nulas o fuera de rango", () => {
+  const spans = ["0", "-2", "1.5", "257", "no-numero"];
+  const cells = spans.map((value) => `<w:tc><w:tcPr><w:gridSpan w:val="${value}"/></w:tcPr>${para("celda")}</w:tc>`).join("");
+  const document = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:tbl><w:tblGrid><w:gridCol w:w="1200"/><w:gridCol w:w="1200"/></w:tblGrid><w:tr>${cells}</w:tr></w:tbl><w:sectPr/></w:body></w:document>`;
+  const model = readDocx(makeZip({ "word/document.xml": document }));
+  assert.deepEqual(model.blocks[0].tbl.rows[0].cells.map((cell) => cell.span), [1, 1, 1, 1, 1]);
+  assert.ok(model.warnings.some((warning) => warning.includes("w:gridSpan contiene una extensión no válida")));
+});
+
+
 test("DOCX interpreta márgenes individuales de celda y rechaza valores negativos", () => {
   const document = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:tbl><w:tblGrid><w:gridCol w:w="2400"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcMar><w:top w:w="300"/><w:end w:w="400"/><w:bottom w:w="500"/><w:start w:w="600"/></w:tcMar></w:tcPr>${para("márgenes")}</w:tc></w:tr><w:tr><w:tc><w:tcPr><w:tcMar><w:left w:w="-20"/></w:tcMar></w:tcPr>${para("margen inválido")}</w:tc></w:tr></w:tbl><w:sectPr/></w:body></w:document>`;
   const model = readDocx(makeZip({ "word/document.xml": document }));
