@@ -256,3 +256,28 @@ test("admite descriptor ZIP válido sin firma opcional", () => {
   ]);
   assert.equal(new ZipReader(buffer).text("a.txt"), "contenido");
 });
+
+
+test("rechaza registros locales cuyo contenido invade la siguiente entrada", () => {
+  const first = makeZip("one.txt", "1");
+  const second = makeZip("two.txt", "2");
+  const firstLocal = first.buffer.subarray(0, first.centralOffset);
+  const secondLocal = second.buffer.subarray(0, second.centralOffset);
+  const firstCentral = Buffer.from(first.buffer.subarray(first.centralOffset, first.buffer.length - 22));
+  const secondCentral = Buffer.from(second.buffer.subarray(second.centralOffset, second.buffer.length - 22));
+  // El primer registro declara datos que se extienden sobre la segunda cabecera local.
+  firstCentral.writeUInt32LE(firstLocal.length + 1, 20);
+  secondCentral.writeUInt32LE(firstLocal.length, 42);
+  const localData = Buffer.concat([firstLocal, secondLocal]);
+  const central = Buffer.concat([firstCentral, secondCentral]);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(2, 8);
+  end.writeUInt16LE(2, 10);
+  end.writeUInt32LE(central.length, 12);
+  end.writeUInt32LE(localData.length, 16);
+  assert.throws(
+    () => new ZipReader(Buffer.concat([localData, central, end])),
+    /registros locales se solapan/i,
+  );
+});
