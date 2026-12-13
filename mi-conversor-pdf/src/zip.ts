@@ -38,6 +38,19 @@ function crc32(data: Buffer): number {
   return (c ^ 0xffffffff) >>> 0;
 }
 
+function dataDescriptorLength(buf: Buffer, offset: number, limit: number, entry: ZipEntry, name: string): number {
+  const available = limit - offset;
+  const matches = (p: number): boolean =>
+    p + 12 <= limit &&
+    buf.readUInt32LE(p) === entry.crc &&
+    buf.readUInt32LE(p + 4) === entry.csize &&
+    buf.readUInt32LE(p + 8) === entry.usize;
+  if (available >= 16 && buf.readUInt32LE(offset) === 0x08074b50 && matches(offset + 4))
+    return 16;
+  if (matches(offset)) return 12;
+  throw new Error(`ZIP dañado: descriptor de datos no coincide para '${name}'`);
+}
+
 export class ZipReader {
   private entries = new Map<string, ZipEntry>();
   private centralOffset = 0;
@@ -144,9 +157,7 @@ export class ZipReader {
       if (entry.flags & 0x0008) {
         if (recordEnd + 12 > centralOffset)
           throw new Error("ZIP dañado: descriptor de datos truncado");
-        recordEnd += buf.readUInt32LE(recordEnd) === 0x08074b50 ? 16 : 12;
-        if (recordEnd > centralOffset)
-          throw new Error("ZIP dañado: descriptor de datos fuera de los límites");
+        recordEnd += dataDescriptorLength(buf, recordEnd, centralOffset, entry, "<entrada>");
       }
       const nextOffset = ordered[i + 1]?.offset ?? centralOffset;
       if (recordEnd > nextOffset)
@@ -188,16 +199,7 @@ export class ZipReader {
       throw new Error(`ZIP dañado: datos truncados para '${name}'`);
     if (e.flags & 0x0008) {
       // El descriptor posterior a los datos puede llevar la firma opcional 0x08074b50.
-      let descriptor = end;
-      if (descriptor + 12 > this.centralOffset)
-        throw new Error(`ZIP dañado: descriptor de datos truncado para '${name}'`);
-      if (b.readUInt32LE(descriptor) === 0x08074b50) descriptor += 4;
-      if (descriptor + 12 > this.centralOffset)
-        throw new Error(`ZIP dañado: descriptor de datos truncado para '${name}'`);
-      if (b.readUInt32LE(descriptor) !== e.crc ||
-          b.readUInt32LE(descriptor + 4) !== e.csize ||
-          b.readUInt32LE(descriptor + 8) !== e.usize)
-        throw new Error(`ZIP dañado: descriptor de datos no coincide para '${name}'`);
+      dataDescriptorLength(b, end, this.centralOffset, e, name);
     }
     const localName = b.toString("utf8", p + 30, p + 30 + nlen);
     if (localName !== name)
