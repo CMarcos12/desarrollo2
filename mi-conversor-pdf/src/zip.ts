@@ -158,6 +158,19 @@ export class ZipReader {
     }
     if (start > b.length || end > this.centralOffset || end < start)
       throw new Error(`ZIP dañado: datos truncados para '${name}'`);
+    if (e.flags & 0x0008) {
+      // El descriptor posterior a los datos puede llevar la firma opcional 0x08074b50.
+      let descriptor = end;
+      if (descriptor + 12 > this.centralOffset)
+        throw new Error(`ZIP dañado: descriptor de datos truncado para '${name}'`);
+      if (b.readUInt32LE(descriptor) === 0x08074b50) descriptor += 4;
+      if (descriptor + 12 > this.centralOffset)
+        throw new Error(`ZIP dañado: descriptor de datos truncado para '${name}'`);
+      if (b.readUInt32LE(descriptor) !== e.crc ||
+          b.readUInt32LE(descriptor + 4) !== e.csize ||
+          b.readUInt32LE(descriptor + 8) !== e.usize)
+        throw new Error(`ZIP dañado: descriptor de datos no coincide para '${name}'`);
+    }
     const localName = b.toString("utf8", p + 30, p + 30 + nlen);
     if (localName !== name)
       throw new Error(`ZIP dañado: nombre local no coincide para '${name}'`);
