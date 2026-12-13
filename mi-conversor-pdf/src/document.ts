@@ -174,7 +174,7 @@ export interface TableCell {
 export type TableCellValue = string | number | TableCell;
 
 export interface TableOptions {
-  headers?: TableCellValue[];
+  headers?: (string | TableCell)[];
   rows: TableCellValue[][];
   /** Pesos relativos de cada columna. */
   columnWidths?: number[];
