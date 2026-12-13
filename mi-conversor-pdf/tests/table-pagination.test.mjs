@@ -144,3 +144,25 @@ test("admite celdas combinadas horizontalmente en tablas nativas", () => {
     /TableCell válidos/,
   );
 });
+
+
+test("admite encabezados combinados y descriptores TableCell", () => {
+  const font = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+  const doc = new PdfDocument({ pageSize: [260, 180], margin: 10, fonts: { regular: font } });
+  doc.table({
+    headers: [{ text: "GRUPO A", colSpan: 2, fill: "#dddddd", color: "#0000ff", align: "center" }, "GRUPO B"],
+    rows: [["A1", "A2", "B1"]],
+    columnWidths: [1, 1, 1],
+    width: 225,
+    padding: 4,
+  });
+  const rects = doc.pages[0].ops.filter((op) => op.includes(" re"));
+  assert.equal(rects.length, 4, "una cabecera combinada, otra cabecera y dos celdas de datos agrupadas por la fila");
+  const ops = doc.pages[0].ops.join("\\n");
+  assert.match(ops, /0 0 1 rg/, "el color específico de texto de la cabecera debe prevalecer");
+  assert.doesNotThrow(() => doc.toBuffer());
+  assert.throws(
+    () => new PdfDocument({ fonts: { regular: font } }).table({ headers: [{ text: "x", colSpan: 0 }], rows: [["y"]] }),
+    /headers debe contener/,
+  );
+});
