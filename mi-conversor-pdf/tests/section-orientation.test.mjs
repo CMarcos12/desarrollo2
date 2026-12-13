@@ -79,6 +79,19 @@ test("rechaza anchos y separaciones explícitos inválidos sin alterar la column
   assert.equal(doc.contentWidth, before.width);
 });
 
+test("columnTop distingue el inicio de una retícula continua del margen superior de página", () => {
+  const doc = new PdfDocument({ pageSize: [360, 500], margin: 24 });
+  assert.equal(doc.columnTop, 24);
+  doc.setColumns(2, 12);
+  doc.spacer(120);
+  doc.setColumns(2, 12);
+  assert.equal(doc.columnTop, 144, "la nueva retícula continua debe comenzar en la posición actual del flujo");
+  assert.equal(doc.pageMargins.top, 24, "el margen de página no debe confundirse con el inicio de la retícula");
+  doc.pageBreak();
+  assert.equal(doc.columnTop, 24, "una página nueva reinicia el inicio de las columnas al margen superior");
+  assert.ok(doc.toBuffer().length > 0);
+});
+
 test("una sección continua empieza después del contenido de todas las columnas anteriores", () => {
   const font = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
   const doc = new PdfDocument({ pageSize: [360, 500], margin: 24, fonts: { regular: font } });
