@@ -322,6 +322,56 @@ jobs:
           test "$STATUS" -ne 0
           grep -F "Una fila DOCX supera la altura imprimible" /tmp/pdf-smoke/cant-split.log
           test ! -e /tmp/pdf-smoke/docx-cant-split/cant-split-long-row_pdf.pdf
+      - name: Test DOCX table cell vertical alignment
+        run: |
+          set -eu
+          FONT=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+          mkdir -p /tmp/pdf-smoke/docx-valign
+          python - <<'PY'
+          from docx import Document
+          from docx.enum.table import WD_CELL_VERTICAL_ALIGNMENT
+          from docx.shared import Inches
+          doc = Document()
+          table = doc.add_table(rows=1, cols=2)
+          table.columns[0].width = Inches(2.0)
+          table.columns[1].width = Inches(4.5)
+          left, right = table.rows[0].cells
+          left.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
+          left.text = "CENTERED-CELL-MARKER"
+          right.text = "TALLSTARTMARKER"
+          for index in range(8):
+              right.add_paragraph(f"TALL-CELL-LINE-{index}")
+          right.add_paragraph("TALLENDMARKER")
+          doc.save("/tmp/pdf-smoke/docx-cell-valign.docx")
+          PY
+          node dist/cli.js /tmp/pdf-smoke/docx-cell-valign.docx -f pdf --font "$FONT" -o /tmp/pdf-smoke/docx-valign
+          PDF=/tmp/pdf-smoke/docx-valign/docx-cell-valign_pdf.pdf
+          test -s "$PDF"
+          qpdf --check "$PDF"
+          pdftotext -bbox "$PDF" /tmp/pdf-smoke/docx-cell-valign.html
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class WordPositions(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.current_y = None
+                  self.positions = {}
+              def handle_starttag(self, tag, attrs):
+                  if tag == "word":
+                      self.current_y = float(dict(attrs)["yMin"])
+              def handle_data(self, data):
+                  word = data.strip()
+                  if word in {"CENTERED-CELL-MARKER", "TALLSTARTMARKER", "TALLENDMARKER"}:
+                      self.positions[word] = self.current_y
+          parser = WordPositions()
+          parser.feed(Path("/tmp/pdf-smoke/docx-cell-valign.html").read_text())
+          p = parser.positions
+          assert set(p) == {"CENTERED-CELL-MARKER", "TALLSTARTMARKER", "TALLENDMARKER"}, p
+          assert p["CENTERED-CELL-MARKER"] > p["TALLSTARTMARKER"] + 8, p
+          assert p["CENTERED-CELL-MARKER"] < p["TALLENDMARKER"] - 8, p
+          print("DOCX center vertical alignment remains centered in a taller table row.")
+          PY
       - name: Test PDF layout comparison utility
         run: python3 -m unittest discover -s tests -p 'test_*.py' -v
       - name: Compare DOCX output against LibreOffice reference PDFs
