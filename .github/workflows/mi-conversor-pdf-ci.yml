@@ -420,6 +420,47 @@ jobs:
           assert "KEEPWITHNEXT-BODY" in pages[1], "The following paragraph must remain with its heading"
           print("DOCX keepNext heading and following paragraph remain together across pages.")
           PY
+          # An explicit pageBreakBefore on the following paragraph terminates the keepNext chain.
+          mkdir -p /tmp/pdf-smoke/docx-keep-next-explicit-break
+          python - <<'PY'
+          from docx import Document
+          from docx.shared import Inches, Pt
+          doc = Document()
+          section = doc.sections[0]
+          section.top_margin = Inches(0.6)
+          section.bottom_margin = Inches(0.6)
+          section.left_margin = Inches(0.8)
+          section.right_margin = Inches(0.8)
+          for index in range(45):
+              p = doc.add_paragraph(f"EXPLICIT-BREAK-PRE-{index:02d} " + ("ordinary text " * 5))
+              p.paragraph_format.space_after = Pt(0)
+              p.paragraph_format.line_spacing = 1.0
+          heading = doc.add_paragraph("EXPLICIT-BREAK-HEADING")
+          heading.paragraph_format.keep_with_next = True
+          heading.paragraph_format.space_before = Pt(0)
+          heading.paragraph_format.space_after = Pt(0)
+          heading.runs[0].font.size = Pt(16)
+          body = doc.add_paragraph("EXPLICIT-BREAK-BODY")
+          body.paragraph_format.page_break_before = True
+          body.paragraph_format.space_before = Pt(0)
+          body.paragraph_format.space_after = Pt(0)
+          doc.save("/tmp/pdf-smoke/docx-keep-next-explicit-break.docx")
+          PY
+          node dist/cli.js /tmp/pdf-smoke/docx-keep-next-explicit-break.docx -f pdf --font "$FONT" -o /tmp/pdf-smoke/docx-keep-next-explicit-break
+          PDF=/tmp/pdf-smoke/docx-keep-next-explicit-break/docx-keep-next-explicit-break_pdf.pdf
+          test -s "$PDF"
+          qpdf --check "$PDF"
+          pdftotext -layout "$PDF" /tmp/pdf-smoke/docx-keep-next-explicit-break.txt
+          python - <<'PY'
+          from pathlib import Path
+          pages = [page for page in Path("/tmp/pdf-smoke/docx-keep-next-explicit-break.txt").read_text().split("\f") if page.strip()]
+          assert len(pages) >= 2, f"Expected explicit page break, got {len(pages)} pages"
+          assert "EXPLICIT-BREAK-HEADING" in pages[0], "keepNext must not pull the heading across the next paragraph's explicit page break"
+          assert "EXPLICIT-BREAK-BODY" not in pages[0], "pageBreakBefore paragraph must start on the next page"
+          assert "EXPLICIT-BREAK-BODY" in pages[1], "explicit page break must be honored"
+          print("DOCX explicit pageBreakBefore correctly terminates a keepNext chain.")
+          PY
+          PY
       - name: Test PDF layout comparison utility
         run: python3 -m unittest discover -s tests -p 'test_*.py' -v
       - name: Compare DOCX output against LibreOffice reference PDFs
