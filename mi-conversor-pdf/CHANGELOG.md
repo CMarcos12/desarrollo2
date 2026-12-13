@@ -3,6 +3,8 @@
 All notable changes in the audit branch are documented here.
 
 ## Unreleased — ongoing technical audit
+- DOCX/tablas: se aplican las condiciones de estilo `firstColumn`, `lastColumn`, `band1Vert` y `band2Vert` según `w:tblLook`, incluidos sus indicadores explícitos y la máscara hexadecimal. El formato condicional de columna se aplica al texto y al relleno de cada celda; el formato directo de la celda conserva prioridad.
+
 
 - DOCX/tablas: las filas marcadas `w:tblHeader` solo se consideran encabezado repetible si forman un bloque contiguo desde la primera fila; se respeta `w:val="0"` y se advierte si el marcador aparece después de comenzar el cuerpo de la tabla.
 
