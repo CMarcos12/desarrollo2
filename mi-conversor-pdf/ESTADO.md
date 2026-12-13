@@ -32,7 +32,7 @@
 1. La cobertura multilingüe requiere fuentes instaladas o suministradas. Con Noto Sans Devanagari y Noto Sans CJK disponibles, `pruebas/idiomas.json` pasó la conversión y la validación PDF/A-2b. Si falta un glifo, ahora la conversión informa su código Unicode en vez de producir `.notdef`.
 2. Corregido el caso de glifos inexistentes: la selección busca fuentes de respaldo por escritura; si ninguna contiene el carácter, la conversión falla con un mensaje explícito. La puntuación danda se asigna a la escritura devanagari para encontrar el respaldo correcto.
 3. No se incluye un perfil ICC CMYK de imprenta. Para gestión de color CMYK/PDF/X hay que proporcionar uno con `iccCmyk`; PDF/X ahora lo exige.
-4. La API directa `PdfDocument.table()` ya divide las filas altas por líneas y repite la cabecera en cada página de continuación. En cambio, las tablas importadas desde DOCX aún no fragmentan filas: `w:cantSplit` se detecta y advierte, pero la paginación avanzada de filas DOCX sigue pendiente.
+4. La API directa `PdfDocument.table()` y las tablas DOCX fragmentan las filas de texto largas por líneas y repiten sus encabezados al continuar en otra página. DOCX respeta `w:cantSplit`; los objetos indivisibles (imágenes, tablas anidadas y bloques similares) que excedan una página se rechazan con un error explícito.
 5. Las columnas no se equilibran en secciones continuas. Se corrigió la herencia de orientación y se validan el número de columnas, la separación y el ancho útil antes de cambiar el diseño.
 6. Los encabezados y pies de página se resuelven por sección; si una sección omite la referencia, hereda la de la sección anterior. Se añadieron variantes `first` y `even`, activación por `w:titlePg` y `w:evenAndOddHeaders`, y herencia independiente de las referencias. Las pruebas verifican carga y selección de metadatos; la fidelidad visual aún requiere comparación con Word.
 7. Las relaciones internas DOCX resuelven rutas relativas `..` y nombres URI codificados; se rechazan rutas que intenten salir de la raíz del paquete.
@@ -93,9 +93,9 @@
 - El lector ZIP verifica el CRC32 de cada entrada después de descomprimirla y compara CRC32 y tamaños de la cabecera local con el directorio central cuando no se usa descriptor de datos.
 
 ### Paginación de tablas
-- En `PdfDocument.table()`, las filas largas se fragmentan por líneas y continúan en páginas nuevas; la cabecera se repite cuando está habilitada. La división interna de filas para tablas DOCX sigue pendiente.
+- En `PdfDocument.table()` y en tablas DOCX, las filas de texto largas se fragmentan por líneas y continúan en páginas nuevas; se repiten los encabezados. DOCX respeta `w:cantSplit` y falla explícitamente si un bloque indivisible supera el área imprimible.
 - La opción `repeatHeader: false` permite desactivar la repetición de cabecera.
 
-- DOCX/tablas: `w:cantSplit w:val="0"` se detecta y genera advertencia; la división de filas en fragmentos aún no está implementada.
+- DOCX/tablas: `w:cantSplit` se respeta; cuando permite división, el texto de filas más altas que la página se fragmenta por líneas y se repiten las cabeceras en las páginas de continuación.
 
 - DOCX/tablas: los márgenes predeterminados `w:tblCellMar` se aplican de forma independiente a los cuatro lados y aceptan `start`/`end`; los márgenes explícitos `w:tcMar` prevalecen por lado. Valores inválidos usan el margen predeterminado correspondiente y generan advertencia.
