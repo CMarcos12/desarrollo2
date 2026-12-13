@@ -124,6 +124,34 @@ export class ZipReader {
     }
     if (p !== centralEnd)
       throw new Error("ZIP dañado: el tamaño del directorio central no coincide con sus entradas");
+
+    // Comprueba que los registros locales ocupen regiones independientes.
+    // Un directorio central puede apuntar a offsets distintos y aun así declarar
+    // bloques comprimidos que se pisan entre sí o invaden la siguiente cabecera.
+    const ordered = [...this.entries.values()].sort((a, b) => a.offset - b.offset);
+    for (let i = 0; i < ordered.length; i++) {
+      const entry = ordered[i];
+      const local = entry.offset;
+      if (local + 30 > centralOffset)
+        throw new Error("ZIP dañado: cabecera local truncada");
+      const nameLength = buf.readUInt16LE(local + 26);
+      const extraLength = buf.readUInt16LE(local + 28);
+      const dataStart = local + 30 + nameLength + extraLength;
+      const dataEnd = dataStart + entry.csize;
+      if (dataStart > centralOffset || dataEnd < dataStart || dataEnd > centralOffset)
+        throw new Error("ZIP dañado: región de datos local fuera de los límites");
+      let recordEnd = dataEnd;
+      if (entry.flags & 0x0008) {
+        if (recordEnd + 12 > centralOffset)
+          throw new Error("ZIP dañado: descriptor de datos truncado");
+        recordEnd += buf.readUInt32LE(recordEnd) === 0x08074b50 ? 16 : 12;
+        if (recordEnd > centralOffset)
+          throw new Error("ZIP dañado: descriptor de datos fuera de los límites");
+      }
+      const nextOffset = ordered[i + 1]?.offset ?? centralOffset;
+      if (recordEnd > nextOffset)
+        throw new Error("ZIP ambiguo: los registros locales se solapan");
+    }
   }
 
   has(name: string): boolean { return this.entries.has(name); }
