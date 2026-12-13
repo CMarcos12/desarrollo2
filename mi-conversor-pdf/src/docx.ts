@@ -12,7 +12,7 @@ import { PdfDocument, DocumentOptions, RichSpan, TextStyle, Align, FontKey } fro
 interface RP { fAscii?: string; fHAnsi?: string; fEa?: string; fCs?: string; tAscii?: string; tEa?: string; tCs?: string; bg?: string; b?: boolean; i?: boolean; u?: boolean; strike?: boolean; color?: string; sz?: number; caps?: boolean; vert?: string; lang?: string; eastAsia?: string; vanish?: boolean }
 interface PP { pBdr?: Borders; shd?: string; tabsDef?: { pos: number; val: string; leader?: string }[]; widow?: boolean; keepNext?: boolean; keepLines?: boolean; ctx?: boolean; jc?: string; before?: number; after?: number; line?: number; lineRule?: string; left?: number; right?: number; firstLine?: number; hanging?: number; bidi?: boolean; pageBreakBefore?: boolean; numId?: number; ilvl?: number; outlineLevel?: number }
 type Edge = { w: number; color: string; space?: number } | null;
-interface Borders { top?: Edge; left?: Edge; bottom?: Edge; right?: Edge; start?: Edge; end?: Edge; insideH?: Edge; insideV?: Edge }
+interface Borders { top?: Edge; left?: Edge; bottom?: Edge; right?: Edge; start?: Edge; end?: Edge; insideH?: Edge; insideV?: Edge; tl2br?: Edge; tr2bl?: Edge }
 interface CondFmt { r: RP; p: PP; fill?: string; borders?: Borders; valign?: string; margins?: { top?: number; right?: number; bottom?: number; left?: number; start?: number; end?: number } }
 interface StyleDef { id: string; type: string; basedOn?: string; p: PP; r: RP; borders: Borders; cond: Record<string, CondFmt>; fill?: string }
 interface Lvl { fmt: string; text: string; start: number; p: PP; r: RP }
@@ -108,7 +108,7 @@ function parsePPr(n: XNode | undefined): PP {
 function parseBorders(n: XNode | undefined): Borders {
   const b: Borders = {};
   if (!n) return b;
-  const map: Record<string, keyof Borders> = { "w:top": "top", "w:left": "left", "w:start": "start", "w:bottom": "bottom", "w:right": "right", "w:end": "end", "w:insideH": "insideH", "w:insideV": "insideV" };
+  const map: Record<string, keyof Borders> = { "w:top": "top", "w:left": "left", "w:start": "start", "w:bottom": "bottom", "w:right": "right", "w:end": "end", "w:insideH": "insideH", "w:insideV": "insideV", "w:tl2br": "tl2br", "w:tr2bl": "tr2bl" };
   for (const c of elems(n)) {
     const k = map[c.name];
     if (!k) continue;
@@ -1278,6 +1278,7 @@ function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; wid
           const left = edge(cb.left, i.c0 === 0 ? b.left : b.insideV), right = edge(cb.right, i.c1 === ncols - 1 ? b.right : b.insideV);
           const ln = (e: Edge | undefined, x1: number, y1: number, x2: number, y2: number): void => { if (e) doc.line(x1, y1, x2, y2, { stroke: e.color, lineWidth: e.w }); };
           ln(top, cx, y, cx + i.w, y); ln(bottom, cx, y + h, cx + i.w, y + h); ln(left, cx, y, cx, y + h); ln(right, cx + i.w, y, cx + i.w, y + h);
+          ln(cb.tl2br, cx, y, cx + i.w, y + h); ln(cb.tr2bl, cx + i.w, y, cx, y + h);
           const inner = h - i.mt - i.mb, free = inner - i.p.h;
           let yy = y + i.mt + (i.c.valign === "center" ? free / 2 : i.c.valign === "bottom" ? free : 0);
           for (const it of i.p.items) { it.draw(cx + i.ml, yy); yy += it.h; }
