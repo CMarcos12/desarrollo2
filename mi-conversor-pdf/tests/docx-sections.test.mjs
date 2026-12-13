@@ -335,6 +335,24 @@ test("DOCX interpreta secciones multicolumna y saltos de columna", () => {
   assert.ok(rendered.toBuffer().length > 0);
 });
 
+test("DOCX conserva los anchos y separaciones de columnas OOXML desiguales", () => {
+  const document = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${para("Columna uno")}<w:p><w:r><w:br w:type="column"/></w:r></w:p>${para("Columna dos")}<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/><w:cols w:num="2" w:equalWidth="0"><w:col w:w="3600" w:space="480"/><w:col w:w="4800"/></w:cols></w:sectPr></w:body></w:document>`;
+  const data = makeZip({ "word/document.xml": document });
+  const model = readDocx(data);
+  assert.deepEqual(model.sections[0].cols, { n: 2, gap: 36, widths: [180, 240], gaps: [24] });
+  const rendered = convertDocx(data).doc;
+  assert.equal(rendered.contentWidth, 240, "la segunda columna debe conservar el ancho OOXML de 240 puntos");
+  assert.equal(rendered.margins.left, 276, "la segunda columna debe comenzar después del primer ancho y su separación");
+  assert.ok(rendered.toBuffer().length > 0);
+});
+
+test("DOCX rechaza anchos de columna OOXML imposibles y vuelve a columnas uniformes", () => {
+  const document = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${para("Texto")}<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/><w:cols w:num="2" w:equalWidth="0"><w:col w:w="12000" w:space="480"/><w:col w:w="12000"/></w:cols></w:sectPr></w:body></w:document>`;
+  const model = readDocx(makeZip({ "word/document.xml": document }));
+  assert.deepEqual(model.sections[0].cols, { n: 2, gap: 36 });
+  assert.ok(model.warnings.some((warning) => warning.includes("anchos explícitos de w:cols")));
+});
+
 test("DOCX mueve las cadenas keepNext a la columna siguiente en secciones multicolumna", () => {
   const data = readFileSync(new URL("../pruebas/columnas.docx", import.meta.url));
   const model = readDocx(data);
