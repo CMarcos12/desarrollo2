@@ -186,7 +186,7 @@ try {
   ];
   for (let i = 0; i < 100; i++) {
     rows.push(tableRow(
-      i === 45 ? "DOCX_NONLEADING_HEADER_SENTINEL" : "fila_" + i,
+      i === 45 ? "LATE_HEADER_ONLY" : "fila_" + i,
       "contenido_" + i,
       i === 45,
     ));
@@ -203,14 +203,13 @@ try {
   writeFileSync(docxTablePath, docxTable.toBuffer());
   const docxTableText = verifyPdfFile(docxTablePath, "cabeceras DOCX");
   const docxTablePages = Number(execFileSync("pdfinfo", [docxTablePath], { encoding: "utf8" }).match(/^Pages:\s+(\d+)/m)?.[1] ?? 0);
-  console.log("DOCX table pagination debug:", JSON.stringify({ pages: docxTablePages, text: docxTableText.slice(0, 1600) }));
   assert.ok(docxTableText.includes("DOCX_DIRECT_SENTINEL"), "El documento de regresión debe extraer texto de párrafo directo");
   assert.ok(docxTablePages >= 3, "La tabla DOCX debe cruzar varias páginas");
   assert.equal((docxTableText.match(/DOCX_HEADER_REPEAT_SENTINEL/g) ?? []).length, docxTablePages,
     "La primera fila de cabecera debe aparecer una vez en cada página");
   assert.equal((docxTableText.match(/DOCX_HEADER_SECOND_SENTINEL/g) ?? []).length, docxTablePages,
     "La segunda fila contigua de cabecera también debe repetirse");
-  assert.equal((docxTableText.match(/DOCX_NONLEADING_HEADER_SENTINEL/g) ?? []).length, 1,
+  assert.equal((docxTableText.match(/LATE_HEADER_ONLY/g) ?? []).length, 1,
     "Una fila marcada como cabecera fuera del bloque inicial no debe repetirse");
   const noto = "/usr/share/fonts/truetype/noto";
   const cjk = "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc";
