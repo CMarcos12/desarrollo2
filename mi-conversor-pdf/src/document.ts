@@ -662,10 +662,13 @@ export class PdfDocument {
     const w = width - il - ir;
     const lines = this.layout(content, st, w);
     const height = lines.reduce((a, l) => a + l.height, 0);
+    const lineOffsets: number[] = [0];
+    for (const line of lines) lineOffsets.push(lineOffsets[lineOffsets.length - 1] + line.height);
     const drawRange = (x: number, y: number, startLine = 0, endLine = lines.length): void => {
-      let yy = y;
-      for (let i = 0; i < Math.min(startLine, lines.length); i++) yy += lines[i].height;
-      for (let i = Math.max(0, startLine); i < Math.min(endLine, lines.length); i++) {
+      const start = Math.max(0, Math.min(startLine, lines.length));
+      const end = Math.max(start, Math.min(endLine, lines.length));
+      let yy = y + lineOffsets[start];
+      for (let i = start; i < end; i++) {
         const line = lines[i];
         const first = i === 0 ? st.firstLine ?? 0 : 0;
         this.drawLayoutLine(line, x + il + (line.rtl ? 0 : first), yy, w - first, this.lineAlign(st));
