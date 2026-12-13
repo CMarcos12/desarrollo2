@@ -1350,7 +1350,7 @@ function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; wid
     };
     const draw = (x: number, y: number): void => drawCells(x, y, h, infos.map((i) => i.p.items), true, true);
     const split = (maxHeight: number, firstMaxHeight = maxHeight): TRow[] => {
-      if (!Number.isFinite(maxHeight) || maxHeight <= 0 || !Number.isFinite(firstMaxHeight) || firstMaxHeight <= 0) throw new RangeError("La altura disponible para fragmentar una fila DOCX no es válida.");
+      if (!Number.isFinite(maxHeight) || maxHeight <= 0 || !Number.isFinite(firstMaxHeight)) throw new RangeError("La altura disponible para fragmentar una fila DOCX no es válida.");
       const remaining = infos.map((i) => i.p.items.slice());
       const fragments: { parts: Item[][]; h: number }[] = [];
       while (remaining.some((items) => items.length > 0)) {
