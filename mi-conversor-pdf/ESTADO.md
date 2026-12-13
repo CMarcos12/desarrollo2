@@ -17,7 +17,7 @@
 1. La cobertura multilingüe requiere fuentes instaladas o suministradas. Con Noto Sans Devanagari y Noto Sans CJK disponibles, `pruebas/idiomas.json` pasó la conversión y la validación PDF/A-2b. Si falta un glifo, ahora la conversión informa su código Unicode en vez de producir `.notdef`.
 2. Corregido el caso de glifos inexistentes: la selección busca fuentes de respaldo por escritura; si ninguna contiene el carácter, la conversión falla con un mensaje explícito. La puntuación danda se asigna a la escritura devanagari para encontrar el respaldo correcto.
 3. No se incluye un perfil ICC CMYK de imprenta. Para gestión de color CMYK/PDF/X hay que proporcionar uno con `iccCmyk`; PDF/X ahora lo exige.
-4. Las filas se mantienen completas y pasan a la página siguiente cuando no caben en el espacio restante. La división de una fila más alta que una página completa aún no está implementada y puede desbordar el área imprimible.
+4. Las filas se mantienen completas y pasan a la siguiente columna disponible o página cuando no caben en el espacio restante. La división de una fila más alta que una página completa aún no está implementada y puede desbordar el área imprimible.
 5. Las columnas no se equilibran en secciones continuas. Se corrigió la herencia de orientación y se validan el número de columnas, la separación y el ancho útil antes de cambiar el diseño.
 6. Los encabezados y pies de página se resuelven por sección; si una sección omite la referencia, hereda la de la sección anterior. Se añadieron variantes `first` y `even`, activación por `w:titlePg` y `w:evenAndOddHeaders`, y herencia independiente de las referencias. Las pruebas verifican carga y selección de metadatos; la fidelidad visual aún requiere comparación con Word.
 7. Las relaciones internas DOCX resuelven rutas relativas `..` y nombres URI codificados; se rechazan rutas que intenten salir de la raíz del paquete.
@@ -78,5 +78,5 @@
 - El lector ZIP verifica el CRC32 de cada entrada después de descomprimirla y compara CRC32 y tamaños de la cabecera local con el directorio central cuando no se usa descriptor de datos.
 
 ### Paginación de tablas
-- Las filas completas se trasladan a la página/columna siguiente cuando no caben en el espacio restante; se repiten los encabezados iniciales. La fragmentación interna de filas demasiado altas sigue pendiente.
+- Las filas completas se trasladan a la siguiente columna disponible o página cuando no caben en el espacio restante; se repiten los encabezados iniciales. La fragmentación interna de filas demasiado altas sigue pendiente.
 - La opción `repeatHeader: false` permite desactivar la repetición de cabecera.
