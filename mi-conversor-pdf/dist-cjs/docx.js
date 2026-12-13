@@ -325,13 +325,26 @@ class Reader {
     }
     loadRels(part = "word/document.xml") {
         const m = new Map();
+        const seen = new Set();
+        const ambiguous = new Set();
         const slash = part.lastIndexOf("/");
         const xml = this.zip.text(`${part.slice(0, slash)}/_rels/${part.slice(slash + 1)}.rels`);
         if (!xml)
             return m;
         for (const r of (0, xml_js_1.kids)((0, xml_js_1.parseXml)(xml), "Relationship")) {
             const id = (0, xml_js_1.attr)(r, "Id"), target = (0, xml_js_1.attr)(r, "Target");
-            if (!id || !target || (0, xml_js_1.attr)(r, "TargetMode") === "External")
+            if (!id)
+                continue;
+            // Relationship IDs must be unique in an OPC relationships part. Never let
+            // a later duplicate silently replace an earlier target in the lookup map.
+            if (seen.has(id)) {
+                m.delete(id);
+                ambiguous.add(id);
+                this.warn(`Relación DOCX ignorada por tener un identificador duplicado: ${id}`);
+                continue;
+            }
+            seen.add(id);
+            if (ambiguous.has(id) || !target || (0, xml_js_1.attr)(r, "TargetMode") === "External")
                 continue;
             // OPC relationship targets are URI references relative to the owning part.
             // Resolve dot segments and decode each URI path segment before ZIP lookup.
