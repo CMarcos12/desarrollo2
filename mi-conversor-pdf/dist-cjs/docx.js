@@ -2080,18 +2080,17 @@ function renderDocx(doc, model, opts = {}) {
                 let groupHeight = group.items.reduce((sum, item) => sum + item.h, 0);
                 if (tableAfter) {
                     const table = buildTable(doc, tableAfter.tbl, availableWidth);
-                    const pageCapacity = doc.bottomLimit - doc.margins.top;
+                    const columnCapacity = doc.bottomLimit - doc.columnTop;
                     const headerRows = table.rows.filter((row) => row.header);
                     const headerHeight = headerRows.reduce((sum, row) => sum + row.h, 0);
                     const firstDataIndex = table.rows.findIndex((row) => !row.header);
                     if (firstDataIndex >= 0) {
                         const firstDataRow = table.rows[firstDataIndex];
                         const leadingRowsHeight = table.rows.slice(0, firstDataIndex).reduce((sum, row) => sum + row.h, 0);
-                        // Reserve space for the heading and repeated header before choosing
-                        // the first row fragment. Using the full page capacity here can make
-                        // the fragment consume the space needed by the keepNext paragraph.
-                        const firstFragmentCapacity = pageCapacity - groupHeight - leadingRowsHeight - headerHeight;
-                        const fullFragmentCapacity = pageCapacity - headerHeight;
+                        // Reserve the active column's actual height, not the full page height:
+                        // continuous sections may begin below the page's top margin.
+                        const firstFragmentCapacity = columnCapacity - groupHeight - leadingRowsHeight - headerHeight;
+                        const fullFragmentCapacity = columnCapacity - headerHeight;
                         const firstDataHeight = firstDataRow.h > firstFragmentCapacity && firstDataRow.split
                             ? firstDataRow.split(fullFragmentCapacity, firstFragmentCapacity)[0]?.h ?? firstDataRow.h
                             : firstDataRow.h;
