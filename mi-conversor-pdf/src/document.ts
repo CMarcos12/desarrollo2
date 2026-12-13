@@ -633,7 +633,7 @@ export class PdfDocument {
         try {
           const parsed = new URL(uri);
           safe = uri.length <= 2048 && ["http:", "https:", "mailto:"].includes(parsed.protocol)
-            && !parsed.username && !parsed.password && !/[\\u0000-\\u0020\\u007f]/.test(uri);
+            && !parsed.username && !parsed.password && !/[\u0000-\u0020\u007f]/.test(uri);
         } catch { safe = false; }
         if (safe && !this.spec.pdfx) {
           const top = yTop, bottom = yTop + line.height;
