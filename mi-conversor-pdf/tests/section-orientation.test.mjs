@@ -48,6 +48,34 @@ test("rechaza configuraciones de columnas inválidas sin alterar el diseño", ()
 });
 
 
+test("las columnas de ancho explícito conservan sus medidas y separaciones", () => {
+  const doc = new PdfDocument({ pageSize: [612, 792], margin: 72 });
+  doc.setColumnWidths([180, 240], [24]);
+  assert.equal(doc.contentWidth, 180);
+  assert.equal(doc.margins.left, 72);
+  doc.columnBreak();
+  assert.equal(doc.contentWidth, 240);
+  assert.equal(doc.margins.left, 276);
+  assert.equal(doc.margins.right, 96);
+  doc.setColumns(2, 18);
+  assert.equal(doc.contentWidth, 225);
+  assert.equal(doc.margins.left, 72);
+  assert.ok(doc.toBuffer().length > 0);
+});
+
+test("rechaza anchos y separaciones explícitos inválidos sin alterar la columna activa", () => {
+  const doc = new PdfDocument({ pageSize: [300, 400], margin: 20 });
+  doc.setColumns(2, 12);
+  const before = { margins: { ...doc.margins }, width: doc.contentWidth };
+  for (const widths of [[], [0, 10], [10, Number.NaN], [1000, 1000]]) {
+    assert.throws(() => doc.setColumnWidths(widths, [10]), RangeError);
+  }
+  assert.throws(() => doc.setColumnWidths([100, 100], []), RangeError);
+  assert.throws(() => doc.setColumnWidths([100, 100], [-1]), RangeError);
+  assert.deepEqual(doc.margins, before.margins);
+  assert.equal(doc.contentWidth, before.width);
+});
+
 test("una sección continua empieza después del contenido de todas las columnas anteriores", () => {
   const font = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
   const doc = new PdfDocument({ pageSize: [360, 500], margin: 24, fonts: { regular: font } });
