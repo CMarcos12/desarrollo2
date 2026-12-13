@@ -243,6 +243,38 @@ test("DOCX aplica el reinicio y formato de página al campo PAGE del encabezado 
 });
 
 
+test("DOCX conserva columnas omitidas al inicio y al final de cada fila", () => {
+  const data = makeZip({
+    "word/document.xml": `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:tbl><w:tblGrid><w:gridCol w:w="1200"/><w:gridCol w:w="1200"/><w:gridCol w:w="1200"/><w:gridCol w:w="1200"/></w:tblGrid><w:tr><w:trPr><w:gridBefore w:val="1"/><w:gridAfter w:val="1"/></w:trPr><w:tc><w:p><w:r><w:t>centro</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>centro dos</w:t></w:r></w:p></w:tc></w:tr></w:tbl></w:body></w:document>`,
+  });
+  const model = readDocx(data);
+  const table = model.blocks.find((block) => block.t === "tbl").tbl;
+  assert.deepEqual(table.rows[0].cells.map((cell) => cell.span), [1, 1, 1, 1]);
+  assert.equal(table.rows[0].cells[0].blocks.length, 0);
+  assert.equal(table.rows[0].cells[1].blocks[0].spans[0].text, "centro");
+  assert.equal(table.rows[0].cells[2].blocks[0].spans[0].text, "centro dos");
+  assert.equal(table.rows[0].cells[3].blocks.length, 0);
+  const font = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+  const rendered = convertDocx(data, { fonts: { regular: font } }).doc;
+  assert.equal(rendered.pageCount, 1);
+  assert.ok(rendered.toBuffer().length > 0);
+});
+
+test("DOCX infiere columnas uniformes cuando falta w:tblGrid", () => {
+  const data = makeZip({
+    "word/document.xml": `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:tbl><w:tr><w:tc><w:p><w:r><w:t>uno</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>dos</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>tres</w:t></w:r></w:p></w:tc></w:tr></w:tbl></w:body></w:document>`,
+  });
+  const model = readDocx(data);
+  const table = model.blocks.find((block) => block.t === "tbl").tbl;
+  assert.equal(table.cols.length, 3);
+  assert.deepEqual(table.cols, [100, 100, 100]);
+  assert.ok(model.warnings.some((warning) => warning.includes("w:tblGrid")));
+  const font = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+  const rendered = convertDocx(data, { fonts: { regular: font } }).doc;
+  assert.equal(rendered.pageCount, 1);
+  assert.ok(rendered.toBuffer().length > 0);
+});
+
 test("DOCX admite cero como valor inicial de numeración de página", () => {
   const data = makeZip({
     "word/document.xml": `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${para("inicio")}<w:sectPr><w:pgNumType w:start="0" w:fmt="decimal"/></w:sectPr></w:body></w:document>`,
