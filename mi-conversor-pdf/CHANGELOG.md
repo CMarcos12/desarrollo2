@@ -3,6 +3,9 @@
 All notable changes in the audit branch are documented here.
 
 ## Unreleased — ongoing technical audit
+- DOCX/secciones continuas: se expone `PdfDocument.columnTop` para medir la altura real de la columna activa sin confundirla con el margen superior de página. Las cadenas `w:keepNext` y las filas de tabla se preevalúan con esa capacidad; si caben en una página completa pero no en la retícula continua reducida, pasan a una página nueva.
+- Regresiones de paginación: cadena keepNext completa en página nueva, fila alta de tabla en sección continua, y reinicio de `columnTop` al crear página. GitHub Actions run `49120859960` (head `1dd3bf52`) aprobó cinco jobs: 163/163 pruebas en Node 18/20/22/24 e integración extendida.
+- La integración extendida mantuvo las siete comparaciones DOCX; `columnas.docx` siguió en 2/2 páginas (line F1 89,6 %, page-word F1 89,1 %, document-word F1 100 %). Las doce muestras PDF/A pasaron veraPDF; qpdf y los checks de conversión/keepNext también aprobaron.
 - DOCX/columnas OOXML: se admiten columnas desiguales con `w:equalWidth="false"`, anchos `w:col/@w:w` y espacios `w:col/@w:space`. Se validan contra el ancho imprimible; configuraciones incompletas o imposibles generan advertencia y fallback uniforme.
 - API de composición: `PdfDocument.setColumnWidths(widths, gaps)` configura anchos explícitos y separaciones por pares, conserva el estado al cambiar de página y valida sin alterar el diseño si la configuración no cabe.
 - Regresiones nuevas: geometría asimétrica, avance de columna, reinicio a columnas uniformes, valores OOXML booleanos y fallback de medidas fuera de rango. GitHub Actions run `49119023527` (head `d6e261c5`) aprobó cinco jobs: 160/160 pruebas en Node 18/20/22/24 e integración extendida. La nueva prueba también verifica que los anchos desiguales sobreviven a un salto de página.
