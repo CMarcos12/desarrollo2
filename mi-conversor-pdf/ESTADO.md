@@ -116,3 +116,8 @@
 - La alineación vertical centrada de una celda corta se comprobó mediante las coordenadas de texto extraídas del PDF frente a una celda vecina más alta.
 - La matriz PDF/A de la ejecución volvió a pasar veraPDF. Los siete DOCX de prueba se convirtieron y compararon con las referencias PDF de LibreOffice.
 - Las distribuciones ESM y CommonJS recompiladas se publicaron en el commit `6eb91ee573a1d4c7bbf3fddd7250736b1d5f9818`. La rama de trabajo sigue separada de `main`.
+
+## Ajuste de `keepNext` y saltos explícitos (13-12-2026)
+
+- Se corrigió la premedición de cadenas `w:keepNext`: ya no agrupa a través de un párrafo siguiente marcado con `w:pageBreakBefore`. El salto explícito de Word prevalece y el título anterior permanece en el flujo previo.
+- Se añadió a GitHub Actions una conversión DOCX→PDF independiente que comprueba que el título queda en la primera página y el párrafo con salto explícito comienza en la segunda. La validación completa de esta revisión queda pendiente del resultado del workflow.
