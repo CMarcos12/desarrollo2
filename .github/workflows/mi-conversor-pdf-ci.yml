@@ -299,9 +299,10 @@ jobs:
               for index, paragraph in enumerate(paragraphs):
                   text = "".join(node.text or "" for node in paragraph.iter(tag("t")))
                   breaks = [node.attrib for node in paragraph.iter(tag("br"))]
+                  props = paragraph.find("w:pPr", ns)
+                  flags = [] if props is None else [name for name in ("keepNext", "keepLines", "pageBreakBefore", "widowControl") if props.find("w:" + name, ns) is not None]
                   has_section = paragraph.find("w:pPr/w:sectPr", ns) is not None
-                  if breaks or has_section:
-                      print(f"  paragraph {index}: chars={len(text)} breaks={breaks} section_break={has_section} preview={text[:100]!r}")
+                  print(f"  paragraph {index}: chars={len(text)} flags={flags} breaks={breaks} section_break={has_section} preview={text[:140]!r}")
               print(f"  explicit_column_breaks={sum(1 for node in body.iter(tag('br')) if node.attrib.get(tag('type')) == 'column')}")
           PY
       - name: Test multi-page DOCX table row fragmentation
