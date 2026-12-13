@@ -608,3 +608,26 @@ test("DOCX amplía una tblGrid incompleta según las columnas reales de las fila
   assert.deepEqual(table.tbl.rows[0].cells.map((cell) => cell.fill), [undefined, undefined, "#336699"]);
   assert.ok(model.warnings.some((message) => message.includes("w:tblGrid tiene menos columnas")));
 });
+
+
+test("DOCX conserva márgenes lógicos start/end y los resuelve según bidiVisual", () => {
+  const cell = (text, margin = "") => `<w:tc><w:tcPr>${margin}</w:tcPr><w:p><w:r><w:t>${text}</w:t></w:r></w:p></w:tc>`;
+  const logicalCellMargins = '<w:tcMar><w:start w:w="80" w:type="dxa"/><w:end w:w="160" w:type="dxa"/></w:tcMar>';
+  const table = (id, bidi = "") => `<w:tbl><w:tblPr><w:tblStyle w:val="${id}"/>${bidi}
+    <w:tblCellMar><w:start w:w="120" w:type="dxa"/><w:end w:w="240" w:type="dxa"/></w:tblCellMar>
+    </w:tblPr><w:tblGrid><w:gridCol w:w="2000"/></w:tblGrid>
+    <w:tr>${cell("Texto", logicalCellMargins)}</w:tr></w:tbl>`;
+  const xml = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+    ${table("LogicalLTR")}${table("LogicalRTL", "<w:bidiVisual/>")}<w:sectPr/></w:body></w:document>`;
+  const model = readDocx(makeZip({ "word/document.xml": xml }));
+  const tables = model.blocks.filter((block) => block.t === "tbl");
+  assert.equal(tables.length, 2);
+  assert.equal(tables[0].tbl.bidiVisual, false);
+  assert.equal(tables[0].tbl.cellMargins.left, 6, "start es el lado izquierdo en tablas LTR");
+  assert.equal(tables[0].tbl.cellMargins.right, 12, "end es el lado derecho en tablas LTR");
+  assert.equal(tables[1].tbl.bidiVisual, true);
+  assert.equal(tables[1].tbl.cellMargins.left, 12, "end pasa al lado izquierdo en tablas RTL");
+  assert.equal(tables[1].tbl.cellMargins.right, 6, "start pasa al lado derecho en tablas RTL");
+  assert.equal(tables[1].tbl.rows[0].cells[0].margins.start, 4);
+  assert.equal(tables[1].tbl.rows[0].cells[0].margins.end, 8);
+});
