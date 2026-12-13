@@ -86,3 +86,10 @@ test("XML acepta BOM UTF-8 inicial y valida estrictamente los cierres", () => {
   assert.throws(() => parseXml("<root></ root>"), /espacio no permitido antes del nombre de cierre/);
   assert.doesNotThrow(() => parseXml("<root></root   >"));
 });
+
+
+test("XML normaliza finales de línea sin alterar tabulaciones referenciadas", () => {
+  const root = parseXml("<root value='a\r\nb&#x9;c'>x\r\ny\rz</root>");
+  assert.equal(attr(root, "value"), "a b\tc");
+  assert.equal(textOf(root), "x\ny\nz");
+});
