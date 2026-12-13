@@ -234,7 +234,7 @@ test("la alineación vertical por celda prevalece sobre la alineación de column
     });
     const op = doc.pages[0].ops.find((item) => /Tm/.test(item));
     assert.ok(op, "la celda debe generar una operación de texto");
-    const match = /1 0 [\\d.-]+ 1 [\\d.-]+ ([\\d.-]+) Tm/.exec(op);
+    const match = /1 0 [\d.-]+ 1 [\d.-]+ ([\d.-]+) Tm/.exec(op);
     assert.ok(match, "la operación debe incluir la coordenada vertical");
     const y = Number(match[1]);
     assert.ok(Number.isFinite(y), "la coordenada vertical debe ser finita");
