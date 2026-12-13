@@ -273,6 +273,29 @@ jobs:
             test -s "/tmp/pdf-smoke/docx/${base}_pdf.pdf"
             qpdf --check "/tmp/pdf-smoke/docx/${base}_pdf.pdf"
           done
+      - name: Diagnose OOXML column sections in bundled DOCX fixtures
+        run: |
+          python - <<'PY'
+          import zipfile
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          ns = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
+          for path in sorted(Path("pruebas").glob("*.docx")):
+              with zipfile.ZipFile(path) as archive:
+                  root = ET.fromstring(archive.read("word/document.xml"))
+              body = root.find("w:body", ns)
+              print(f"\n{path.name}:")
+              for index, section in enumerate(body.iter("{%s}sectPr" % ns["w"])):
+                  cols = section.find("w:cols", ns)
+                  if cols is None:
+                      print(f"  section {index}: one column (implicit)")
+                      continue
+                  attrs = {key.rsplit("}", 1)[-1]: value for key, value in cols.attrib.items()}
+                  definitions = []
+                  for col in cols.findall("w:col", ns):
+                      definitions.append({key.rsplit("}", 1)[-1]: value for key, value in col.attrib.items()})
+                  print(f"  section {index}: attributes={attrs}, explicit_columns={definitions}")
+          PY
       - name: Test multi-page DOCX table row fragmentation
         run: |
           set -eu
