@@ -138,7 +138,7 @@ type Block =
 /** Anclaje de un objeto flotante (wp:anchor / w:tblpPr). */
 interface FloatSpec { relH: string; alignH?: string; offH: number; relV: string; alignV?: string; offV: number; wrap: "none" | "square" | "topbottom"; behind: boolean; dist: { t: number; b: number; l: number; r: number } }
 interface Cell { span: number; vmerge: "restart" | "cont" | null; fill?: string; blocks: Block[]; borders?: Borders; valign?: string }
-interface Tbl { float?: FloatSpec; cols: number[]; rows: { header: boolean; minH?: number; cells: Cell[] }[]; borders: Borders; jc?: string; padX: number; padY: number }
+interface Tbl { float?: FloatSpec; cols: number[]; rows: { header: boolean; minH?: number; exactH?: number; cells: Cell[] }[]; borders: Borders; jc?: string; padX: number; padY: number }
 interface Sect { cols?: { n: number; gap: number }; w: number; h: number; top: number; right: number; bottom: number; left: number; header: number; footer: number; headerRef?: string; footerRef?: string; headerFirstRef?: string; footerFirstRef?: string; headerEvenRef?: string; footerEvenRef?: string; titlePg?: boolean; headerBlocks?: Block[]; footerBlocks?: Block[]; headerFirstBlocks?: Block[]; footerFirstBlocks?: Block[]; headerEvenBlocks?: Block[]; footerEvenBlocks?: Block[]; pageNumStart?: number; pageNumFmt?: string; type?: string }
 
 export interface DocxModel {
@@ -790,7 +790,13 @@ class Reader {
       else if (headerSequenceEnded) this.warn("w:tblHeader aparece después de una fila no encabezado; Word solo repite el bloque contiguo de encabezados al inicio de la tabla");
       const header = declaresHeader && !headerSequenceEnded;
       const rh = kid(trp, "w:trHeight");
-      const minH = rh ? tw(attr(rh, "w:val")) : undefined;
+      const rawHeight = rh ? tw(attr(rh, "w:val")) : undefined;
+      const heightRule = attr(rh, "w:hRule") ?? "atLeast";
+      const validHeight = rawHeight !== undefined && Number.isFinite(rawHeight) && rawHeight >= 0;
+      if (rh && !validHeight) this.warn("w:trHeight contiene una altura no válida; se ignora");
+      if (rh && heightRule !== "atLeast" && heightRule !== "exact" && heightRule !== "auto") this.warn("w:trHeight usa una regla no compatible (" + heightRule + "); se interpreta como atLeast");
+      const minH = validHeight && heightRule !== "exact" ? rawHeight : undefined;
+      const exactH = validHeight && heightRule === "exact" ? rawHeight : undefined;
       const dataIdx = rowIdx - (firstRow ? 1 : 0);
       const cf: CondFmt | undefined = firstRow && rowIdx === 0 ? condMerged["firstRow"] : banded && dataIdx >= 0 ? condMerged[dataIdx % 2 === 0 ? "band1Horz" : "band2Horz"] : undefined;
       this.cellP = merge<PP>(baseP, cf?.p ?? {});
@@ -819,7 +825,7 @@ class Reader {
       if (gridAfter > 0 && Number.isSafeInteger(gridAfter) && gridAfter <= 256) {
         cells.push({ span: gridAfter, vmerge: null, blocks: [] });
       } else if (gridAfter !== 0) this.warn("Valor w:gridAfter inválido; se ignora");
-      tbl.rows.push({ header, minH, cells });
+      tbl.rows.push({ header, minH, exactH, cells });
       rowIdx++;
     }
     // las celdas combinadas verticalmente heredan el fondo de la celda de origen
@@ -1073,7 +1079,9 @@ function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; wid
       return info;
     });
     // como Word: contenido + márgenes de celda (0 por defecto) + grosor del borde horizontal
-    const h = Math.max(...infos.map((i) => i.p.h), 10, row.minH ?? 0) + 2 * t.padY + (t.borders.insideH?.w ?? t.borders.top?.w ?? 0);
+    const contentHeight = Math.max(...infos.map((i) => i.p.h), 10) + 2 * t.padY + (t.borders.insideH?.w ?? t.borders.top?.w ?? 0);
+    // exact fija la geometría de la fila aunque el contenido no quepa; atLeast es una altura mínima.
+    const h = row.exactH ?? Math.max(contentHeight, row.minH ?? 0);
     const edge = (own: Edge | undefined, tbl: Edge | undefined): Edge | undefined => (own !== undefined ? own : tbl);
     return {
       header: row.header,
