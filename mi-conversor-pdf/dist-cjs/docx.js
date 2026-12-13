@@ -1734,7 +1734,7 @@ function buildTable(doc, t, avail) {
         };
         const draw = (x, y) => drawCells(x, y, h, infos.map((i) => i.p.items), true, true);
         const split = (maxHeight, firstMaxHeight = maxHeight) => {
-            if (!Number.isFinite(maxHeight) || maxHeight <= 0 || !Number.isFinite(firstMaxHeight) || firstMaxHeight <= 0)
+            if (!Number.isFinite(maxHeight) || maxHeight <= 0 || !Number.isFinite(firstMaxHeight))
                 throw new RangeError("La altura disponible para fragmentar una fila DOCX no es válida.");
             const remaining = infos.map((i) => i.p.items.slice());
             const fragments = [];
