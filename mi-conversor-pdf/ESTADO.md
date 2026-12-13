@@ -103,8 +103,9 @@
 ## Paginación de párrafos vinculados (13-12-2026)
 
 - Se implementó la premedición de cadenas consecutivas de párrafos DOCX enlazados con `w:keepNext`. Cuando el grupo cabe en una página completa pero no en el espacio restante, el motor inicia el grupo en la página siguiente.
-- Se agregó una prueba de integración que genera un DOCX real con contenido previo, un título y su párrafo siguiente; verifica en el PDF que el título no quede aislado y que ambos aparezcan juntos en la página siguiente.
-- Esta nueva prueba está pendiente de una ejecución CI no cancelada; no se marca todavía como validada.
+- La prueba de integración genera un DOCX real con contenido previo, un título y su párrafo siguiente; comprueba en el PDF que el título no quede aislado y que ambos aparezcan juntos en la página siguiente.
+- GitHub Actions run `49097255824` terminó correctamente: la prueba `Test DOCX keep-with-next pagination` pasó, al igual que la fragmentación de filas, la alineación vertical, la comparación con LibreOffice y veraPDF.
+- La compilación y publicación de ESM/CommonJS también finalizaron correctamente. Las salidas reconstruidas quedaron publicadas en el commit `8573ca060f61d17b477f6fd5cd8f2842c58e4141`.
 
 ## Validación de paginación DOCX (13-12-2026)
 
