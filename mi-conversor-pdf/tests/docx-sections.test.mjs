@@ -377,6 +377,36 @@ test("DOCX mueve las cadenas keepNext a la columna siguiente en secciones multic
 });
 
 
+test("DOCX mueve keepNext a página nueva si una sección continua reduce la altura de todas sus columnas", () => {
+  const section = (columns = "") => `<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720"/>${columns}</w:sectPr>`;
+  const firstSection = section();
+  const continuousColumns = `<w:type w:val="continuous"/><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720"/><w:cols w:num="2" w:space="360"/>`;
+  const before = `<w:p><w:pPr><w:spacing w:after="9000"/>${firstSection}</w:pPr><w:r><w:t>Contenido previo a la sección</w:t></w:r></w:p>`;
+  const longText = "KEEP-NEXT CONTENT WITH ENOUGH WORDS TO WRAP ACROSS SEVERAL LINES. ".repeat(12);
+  const keepParagraph = `<w:p><w:pPr><w:keepNext/></w:pPr><w:r><w:rPr><w:sz w:val="32"/></w:rPr><w:t>${longText}</w:t></w:r></w:p>`;
+  const document = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${before}${keepParagraph.repeat(3)}<w:sectPr>${continuousColumns}</w:sectPr></w:body></w:document>`;
+  const data = makeZip({ "word/document.xml": document });
+  const font = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+  const model = readDocx(data);
+  assert.equal(model.sections[1].type, "continuous");
+  assert.equal(model.sections[1].cols.n, 2);
+  const rendered = convertDocx(data, { fonts: { regular: font } }).doc;
+  assert.equal(rendered.pageCount, 2, "la cadena keepNext debe caber junta en una página nueva");
+  const pdf = rendered.toBuffer();
+  const source = pdf.toString("latin1");
+  const positions = [];
+  const streamPattern = /<<[^>]*\/Filter \/FlateDecode \/Length (\\d+) >>\\nstream\\n/g;
+  for (const match of source.matchAll(streamPattern)) {
+    const start = match.index + match[0].length;
+    const compressed = pdf.subarray(start, start + Number(match[1]));
+    let decoded;
+    try { decoded = inflateSync(compressed).toString("latin1"); } catch { continue; }
+    for (const hit of decoded.matchAll(/1 0 0 1 ([\\d.-]+) [\\d.-]+ Tm/g)) positions.push(Number(hit[1]));
+  }
+  assert.ok(positions.length > 0, "el PDF debe contener posiciones de texto");
+  assert.ok(Math.max(...positions) < 200, "ningún párrafo de la cadena debe quedar en la segunda columna reducida de la página inicial");
+});
+
 test("DOCX continúa una tabla en la columna siguiente antes de crear otra página", () => {
   const row = (value) => `<w:tr><w:trPr><w:trHeight w:val="5000" w:hRule="exact"/></w:trPr><w:tc>${para(value)}</w:tc></w:tr>`;
   const document = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:tbl><w:tblGrid><w:gridCol w:w="2400"/></w:tblGrid>${row("fila uno")}${row("fila dos")}${row("fila tres")}</w:tbl><w:sectPr><w:cols w:num="2" w:space="360"/></w:sectPr></w:body></w:document>`;
