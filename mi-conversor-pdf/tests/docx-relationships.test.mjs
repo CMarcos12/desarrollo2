@@ -803,3 +803,56 @@ test("PdfDocument no reserva espacio de texto para objetos detrás del documento
   assert.equal(foreground.page.floats.length, 1,
     "un objeto delante del texto sí debe reservar su área de ajuste");
 });
+
+test("DOCX respeta wp:anchor simplePos absoluto por encima de positionH/positionV", () => {
+  const xml = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+    xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+    xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
+    xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
+    xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
+    <w:body><w:p><w:r><w:drawing><wp:anchor simplePos="1" behindDoc="0">
+      <wp:simplePos x="508000" y="762000"/>
+      <wp:positionH relativeFrom="page"><wp:posOffset>2540000</wp:posOffset></wp:positionH>
+      <wp:positionV relativeFrom="page"><wp:posOffset>3810000</wp:posOffset></wp:positionV>
+      <wp:extent cx="127000" cy="127000"/><wp:wrapNone/>
+      <wp:docPr id="2" name="Simple position"/><wp:cNvGraphicFramePr/>
+      <a:graphic><a:graphicData><pic:pic><pic:blipFill><a:blip r:embed="rImg"/></pic:blipFill>
+        <pic:spPr><a:xfrm><a:ext cx="127000" cy="127000"/></a:xfrm></pic:spPr>
+      </pic:pic></a:graphicData></a:graphic>
+    </wp:anchor></w:drawing></w:r><w:r><w:t>Texto de anclaje.</w:t></w:r></w:p><w:sectPr/></w:body></w:document>`;
+  const rels = '<Relationships><Relationship Id="rImg" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image.png"/></Relationships>';
+  const model = readDocx(makeZip({ "word/document.xml": xml, "word/_rels/document.xml.rels": rels, "media/image.png": png }));
+  const floating = model.blocks.find((block) => block.t === "float");
+  assert.ok(floating);
+  assert.deepEqual(floating.spec.simplePos, { x: 40, y: 60 });
+  const doc = new PdfDocument({ colorManagement: false, pageSize: [300, 400], margin: 20 });
+  let drawn;
+  const result = doc.placeObject({
+    w: 10, h: 10, relH: "page", offH: 200, relV: "page", offV: 250,
+    simplePos: floating.spec.simplePos, wrap: "none", draw: (x, y) => { drawn = { x, y }; },
+  }, 100);
+  assert.deepEqual(result, { x: 40, y: 60 });
+  assert.deepEqual(drawn, { x: 40, y: 60 });
+});
+
+test("DOCX simplePos inválido genera advertencia y conserva posicionamiento relativo", () => {
+  const xml = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+    xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+    xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
+    xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
+    xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
+    <w:body><w:p><w:r><w:drawing><wp:anchor simplePos="true">
+      <wp:simplePos x="-1" y="bad"/><wp:positionH relativeFrom="page"><wp:posOffset>127000</wp:posOffset></wp:positionH>
+      <wp:positionV relativeFrom="page"><wp:posOffset>254000</wp:posOffset></wp:positionV>
+      <wp:extent cx="127000" cy="127000"/><wp:wrapNone/><wp:docPr id="3" name="Invalid simple position"/>
+      <a:graphic><a:graphicData><pic:pic><pic:blipFill><a:blip r:embed="rImg"/></pic:blipFill>
+        <pic:spPr><a:xfrm><a:ext cx="127000" cy="127000"/></a:xfrm></pic:spPr>
+      </pic:pic></a:graphicData></a:graphic>
+    </wp:anchor></w:drawing></w:r></w:p><w:sectPr/></w:body></w:document>`;
+  const rels = '<Relationships><Relationship Id="rImg" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image.png"/></Relationships>';
+  const model = readDocx(makeZip({ "word/document.xml": xml, "word/_rels/document.xml.rels": rels, "media/image.png": png }));
+  const floating = model.blocks.find((block) => block.t === "float");
+  assert.ok(floating);
+  assert.equal(floating.spec.simplePos, undefined);
+  assert.ok(model.warnings.some((message) => message.includes("simplePos") && message.includes("no son válidas")));
+});
