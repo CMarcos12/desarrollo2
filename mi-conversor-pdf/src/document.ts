@@ -181,7 +181,7 @@ export interface TableOptions {
   /** Pesos relativos de cada columna. */
   columnWidths?: number[];
   align?: Align[];
-  /** Alineación vertical por columna; se aplica en cada fragmento de fila paginada. */
+  /** Alineación vertical por columna; centra o alinea al fondo usando el espacio libre de cada celda en cada fragmento paginado. */
   valign?: ("top" | "center" | "bottom")[];
   fontSize?: number;
   headerFill?: Color;
