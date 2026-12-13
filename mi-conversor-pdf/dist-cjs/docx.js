@@ -1029,6 +1029,24 @@ class Reader {
         const borders = merge(styleBorders, direct);
         const cols = (0, xml_js_1.kids)((0, xml_js_1.kid)(t, "w:tblGrid"), "w:gridCol").map((c) => tw((0, xml_js_1.attr)(c, "w:w")) ?? 50);
         const mar = (0, xml_js_1.kid)(pr, "w:tblCellMar");
+        const tableMargin = (side, logical) => {
+            const node = (0, xml_js_1.kid)(mar, "w:" + side) ?? (logical ? (0, xml_js_1.kid)(mar, "w:" + logical) : undefined);
+            if (!node)
+                return side === "left" || side === "right" ? 5.4 : 0;
+            const type = (0, xml_js_1.attr)(node, "w:type") ?? "dxa";
+            if (type === "nil")
+                return 0;
+            const raw = num((0, xml_js_1.attr)(node, "w:w"));
+            if (type !== "dxa" || raw === undefined || !Number.isSafeInteger(raw) || raw < 0 || raw > 31680) {
+                this.warn("w:tblCellMar contiene un margen o una unidad no válida; se usa el margen predeterminado para ese lado");
+                return side === "left" || side === "right" ? 5.4 : 0;
+            }
+            return raw / 20;
+        };
+        const cellMargins = {
+            top: tableMargin("top"), right: tableMargin("right", "end"),
+            bottom: tableMargin("bottom"), left: tableMargin("left", "start"),
+        };
         const indNode = (0, xml_js_1.kid)(pr, "w:tblInd");
         const indValue = num((0, xml_js_1.attr)(indNode, "w:w"));
         const indType = (0, xml_js_1.attr)(indNode, "w:type") ?? "dxa";
@@ -1048,7 +1066,7 @@ class Reader {
             wrap: "square", behind: false,
             dist: { t: tw((0, xml_js_1.attr)(fp, "w:topFromText")) ?? 0, b: tw((0, xml_js_1.attr)(fp, "w:bottomFromText")) ?? 0, l: tw((0, xml_js_1.attr)(fp, "w:leftFromText")) ?? 0, r: tw((0, xml_js_1.attr)(fp, "w:rightFromText")) ?? 0 },
         } : undefined;
-        const tbl = { float: fspec, indent, cols, rows: [], borders, jc: (0, xml_js_1.attr)((0, xml_js_1.kid)(pr, "w:jc"), "w:val"), padX: tw((0, xml_js_1.attr)((0, xml_js_1.kid)(mar, "w:left"), "w:w")) ?? 5.4, padY: tw((0, xml_js_1.attr)((0, xml_js_1.kid)(mar, "w:top"), "w:w")) ?? 0 };
+        const tbl = { float: fspec, indent, cols, rows: [], borders, jc: (0, xml_js_1.attr)((0, xml_js_1.kid)(pr, "w:jc"), "w:val"), cellMargins };
         const look = (0, xml_js_1.kid)(pr, "w:tblLook");
         const lv = num((0, xml_js_1.attr)(look, "w:val") ?? "") ?? 0x04a0;
         const firstRow = (0, xml_js_1.attr)(look, "w:firstRow") ? (0, xml_js_1.attr)(look, "w:firstRow") === "1" : (lv & 0x20) !== 0;
@@ -1480,8 +1498,8 @@ function buildTable(doc, t, avail) {
         const infos = row.cells.map((c) => {
             const w = cols.slice(col, col + c.span).reduce((a, b) => a + b, 0);
             const rel = cols.slice(0, col).reduce((a, b) => a + b, 0);
-            const ml = c.margins?.left ?? t.padX, mr = c.margins?.right ?? t.padX;
-            const mt = c.margins?.top ?? t.padY, mb = c.margins?.bottom ?? t.padY;
+            const ml = c.margins?.left ?? t.cellMargins.left, mr = c.margins?.right ?? t.cellMargins.right;
+            const mt = c.margins?.top ?? t.cellMargins.top, mb = c.margins?.bottom ?? t.cellMargins.bottom;
             const info = { c, w, rel, c0: col, c1: col + c.span - 1, ml, mr, mt, mb, p: prepBlocks(doc, c.blocks, Math.max(w - ml - mr, 4)) };
             col += c.span;
             return info;

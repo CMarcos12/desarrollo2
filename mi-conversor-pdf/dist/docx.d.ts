@@ -137,8 +137,12 @@ interface Tbl {
     }[];
     borders: Borders;
     jc?: string;
-    padX: number;
-    padY: number;
+    cellMargins: {
+        top: number;
+        right: number;
+        bottom: number;
+        left: number;
+    };
 }
 interface Sect {
     cols?: {
