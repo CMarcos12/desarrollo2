@@ -237,7 +237,7 @@ try {
   });
   assert.throws(
     () => convertDocx(makeZip(oversizedEntries), { fontCatalog: catalog }),
-    /La fila \d+ de la tabla .* supera el alto útil de página.*todavía no se puede dividir/,
+    /La fila \d+ de la tabla .* supera el alto útil de página.*alturas mínimas explícitas siguen siendo indivisibles/,
     "Una fila DOCX imposible de alojar en una página debe producir un error explícito, no contenido recortado",
   );
 
