@@ -39,7 +39,7 @@
 - DOCX: reinicio y formato de numeración de página por sección mediante `w:pgNumType`; los campos PAGE respetan `w:start` (0–32767) y los formatos decimal, romano y alfabético admitidos.
 - Conversión DOCX → PDF y generación PDF/A, CMYK y PDF/X mediante los perfiles disponibles en la API.
 - Texto, imágenes, cuadros de texto, gráficos, tablas, encabezados, pies, fuentes por fragmento, sustitución de fuentes, anclajes y columnas.
-- Compilación TypeScript y generación de módulos ESM/CommonJS verificadas en Node.js 22.
+- Compilación TypeScript, módulos ESM/CommonJS y suite automatizada verificadas en Node.js 18, 20, 22 y 24 mediante matriz de CI.
 - Conversión de fixtures TXT, CSV, JSON y DOCX comprobada en integración continua.
 - Auditoría automatizada de maquetación DOCX: siete fixtures se comparan con PDF exportados por LibreOffice mediante métricas de páginas, líneas, palabras y posición; los PDF y reportes se conservan como artefactos.
 - Los objetos DOCX con ajuste «arriba y abajo» anclados a párrafo pasan a la siguiente columna/página si no caben antes del margen inferior, junto con su párrafo de anclaje.
@@ -48,7 +48,7 @@
 
 - La verificación de `w:keepNext` antes de tablas extensas incluye una fila inicial multipágina. La regresión de `keepLines` que no cabe tras el título pero sí en una página nueva pasó en CI; se documenta la limitación inevitable cuando el grupo completo supera una página.
 
-## Fallos conocidos y pendientes
+## Validación de tabla nativa y runtimes (13-12-2026)\n- La suite completa ejecutó **154 pruebas y aprobó las 154, con 0 fallidas**, en Node.js 18, 20, 22 y 24 (GitHub Actions run `49111824922`, head `bd8c162a`).\n- Se añadió una regresión que mide la coordenada de texto en el PDF y verifica que `TableCell.valign` prevalece sobre `TableOptions.valign` por columna.\n- El workflow mantiene una integración extendida Node.js 22 con qpdf, veraPDF, conversión de los DOCX de prueba y comparación con referencias PDF de LibreOffice; su resultado para el head más reciente debe revisarse por separado.\n- La matriz PDF/A anterior aprobó las muestras concretas PDF/A-1b, PDF/A-2b, PDF/A-3b, siete DOCX, un caso multilingüe y enlaces URI con veraPDF. PDF/X sigue pendiente de validación externa con Acrobat Preflight o callas pdfToolbox.\n\n## Fallos conocidos y pendientes
 - DOCX/objetos flotantes: `wrapTight` y `wrapThrough` conservan `wrapPolygon` y calculan una exclusión poligonal conservadora por banda de línea. La banda une los intervalos ocupados a lo largo de la altura completa de cada línea; `wrapThrough` no garantiza todavía el flujo por huecos internos o zonas transparentes; el motor conserva una sola franja horizontal por línea. No reproduce exactamente la composición de Word. Si el polígono falta o es inválido, se advierte y se usa exclusión rectangular.
 1. La cobertura multilingüe requiere fuentes instaladas o suministradas. Con Noto Sans Devanagari y Noto Sans CJK disponibles, `pruebas/idiomas.json` pasó la conversión y la validación PDF/A-2b. Si falta un glifo, ahora la conversión informa su código Unicode en vez de producir `.notdef`.
 2. Corregido el caso de glifos inexistentes: la selección busca fuentes de respaldo por escritura; si ninguna contiene el carácter, la conversión falla con un mensaje explícito. La puntuación danda se asigna a la escritura devanagari para encontrar el respaldo correcto.
