@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readDocx, convertDocx } from "../dist/docx.js";
 import { FontCatalog } from "../dist/fontcatalog.js";
+import { PdfDocument } from "../dist/document.js";
 
 function crc32(data) {
   let c = 0xffffffff;
@@ -230,4 +231,16 @@ test("DOCX convierte campos HYPERLINK con modificador local \\l en enlaces a mar
   const { doc } = convertDocx(data, { fontCatalog: new FontCatalog() });
   const pdf = doc.toBuffer().toString("latin1");
   assert.match(pdf, /\/Dest \(ChapterTwo\)/);
+});
+
+
+test("API RichSpan crea destinos PDF y enlaces internos con referencias adelantadas", () => {
+  const doc = new PdfDocument({ fontCatalog: new FontCatalog() });
+  doc.paragraph([{ text: "Saltar a la sección", href: "#api-section" }]);
+  doc.paragraph([{ text: "Sección API", anchor: "api-section" }]);
+  const pdf = doc.toBuffer().toString("latin1");
+  assert.match(pdf, /\/Names << \/Dests/);
+  assert.match(pdf, /api-section/);
+  assert.match(pdf, /\/Subtype \/Link/);
+  assert.match(pdf, /\/Dest \(api-section\)/);
 });
