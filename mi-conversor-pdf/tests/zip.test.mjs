@@ -234,8 +234,7 @@ test("rechaza descriptores ZIP truncados o inconsistentes", () => {
   const localNameLength = corrupt.readUInt16LE(26);
   const dataEnd = 30 + localNameLength + Buffer.byteLength("contenido");
   corrupt.writeUInt32LE(0, dataEnd + 4);
-  const zip = new ZipReader(corrupt);
-  assert.throws(() => zip.read("a.txt"), /descriptor de datos no coincide/i);
+  assert.throws(() => new ZipReader(corrupt), /descriptor de datos no coincide/i);
 });
 
 
