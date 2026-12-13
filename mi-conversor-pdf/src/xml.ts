@@ -9,9 +9,9 @@ const validXmlCodePoint = (cp: number): boolean =>
   (cp >= 0x10000 && cp <= 0x10ffff);
 
 function decode(s: string): string {
-  if (/&(?!#x[0-9a-fA-F]+;|#\\d+;|[A-Za-z][A-Za-z0-9]*;)/.test(s))
+  if (/&(?!#x[0-9a-fA-F]+;|#\d+;|[A-Za-z][A-Za-z0-9]*;)/.test(s))
     throw new Error("XML inválido: referencia a entidad incompleta");
-  return s.replace(/&(#x[0-9a-fA-F]+|#\\d+|[A-Za-z][A-Za-z0-9]*);/g, (m, e: string) => {
+  return s.replace(/&(#x[0-9a-fA-F]+|#\d+|[A-Za-z][A-Za-z0-9]*);/g, (m, e: string) => {
     if (e[0] !== "#") {
       if (!(e in ENT)) throw new Error(`XML inválido: entidad desconocida &${e};`);
       return ENT[e];
@@ -93,9 +93,9 @@ export function parseXml(src: string): XNode {
       continue;
     }
 
-    const selfClose = /\\/$/.test(inner.trimEnd());
+    const selfClose = /\/$/.test(inner.trimEnd());
     if (selfClose) inner = inner.trimEnd().slice(0, -1);
-    const nameMatch = /^([A-Za-z_:][A-Za-z0-9_.:-]*)(?=\\s|$)/.exec(inner);
+    const nameMatch = /^([A-Za-z_:][A-Za-z0-9_.:-]*)(?=\s|$)/.exec(inner);
     if (!nameMatch) fail("nombre de elemento no válido");
     const name = nameMatch[1];
     if (stack.length === 1) {
@@ -107,9 +107,9 @@ export function parseXml(src: string): XNode {
     const rest = inner.slice(name.length);
     let p = 0;
     while (p < rest.length) {
-      while (/\\s/.test(rest[p] ?? "")) p++;
+      while (/\s/.test(rest[p] ?? "")) p++;
       if (p >= rest.length) break;
-      const m = /^([A-Za-z_:][A-Za-z0-9_.:-]*)\\s*=\\s*/.exec(rest.slice(p));
+      const m = /^([A-Za-z_:][A-Za-z0-9_.:-]*)\s*=\s*/.exec(rest.slice(p));
       if (!m) fail("atributo mal formado");
       const key = m[1];
       p += m[0].length;
