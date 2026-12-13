@@ -294,6 +294,9 @@ jobs:
           text = Path("/tmp/pdf-smoke/long-docx-table-row.txt").read_text()
           pages = [page for page in text.split("\f") if page.strip()]
           assert len(pages) >= 3, f"Expected at least 3 pages for the long table row, got {len(pages)}"
+          assert "PRECEDING-DATA-ROW" in pages[0]
+          assert "LONG-ROW-START" not in pages[0], "Oversized row should move to a fresh page after preceding table content"
+          assert "LONG-ROW-START" in pages[1]
           assert "LONG-ROW-START" in text and "LONG-ROW-END" in text
           assert "SECOND-COLUMN-START" in text and "SECOND-COLUMN-END" in text
           for index, page in enumerate(pages, 1):
