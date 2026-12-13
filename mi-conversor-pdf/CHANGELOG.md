@@ -3,6 +3,7 @@
 All notable changes in the audit branch are documented here.
 
 ## Unreleased — ongoing technical audit
+- DOCX/paginación: los párrafos consecutivos enlazados mediante `w:keepNext` se miden como grupo y se trasladan juntos a la página siguiente cuando el espacio restante no alcanza, evitando títulos huérfanos al pie de página.
 - DOCX/tablas: las filas cuyo texto supera la altura imprimible se dividen por líneas y continúan en páginas siguientes; se repiten las filas de encabezado y se respeta `w:cantSplit`.
 - DOCX/tablas: las filas marcadas `w:cantSplit` que no caben en una página generan un error explícito en vez de dividirse; imágenes, tablas anidadas y bloques indivisibles que exceden la página también se rechazan.
 - DOCX/tablas: se conserva la alineación vertical superior, centrada e inferior de las celdas cuando la fila se dibuja completa, incluida la compatibilidad con el nuevo motor de fragmentación.
