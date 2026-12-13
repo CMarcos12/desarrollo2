@@ -222,8 +222,8 @@ try {
   assert.ok(malformedMerge.warnings.some((warning) => warning.includes("combinación vertical continuada sin una fila anterior")),
     "Una combinación vertical huérfana debe generar una advertencia");
 
-  // Una fila DOCX que supera incluso una página completa no debe dibujarse fuera del área imprimible.
-  // Hasta implementar fragmentación interna de sus celdas, la conversión debe fallar explícitamente.
+  // Una altura mínima explícita (w:trHeight exact) mayor que una página no puede
+  // reducirse al fragmentar el texto: la conversión debe rechazarla sin recortar contenido.
   const oversizedEntries = sourceZip.names().map((name) => {
     let data = sourceZip.read(name);
     if (name === "word/document.xml") {
