@@ -46,6 +46,33 @@ try {
   assert.ok(Array.isArray(converted.warnings));
   checkPdf(converted.doc.toBuffer(), "convertDocx");
 
+  // Cobertura multilingüe explícita: el motor debe escoger la fuente de respaldo correcta por escritura.
+  const noto = "/usr/share/fonts/truetype/noto";
+  const cjk = "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc";
+  const fallback = [
+    `${noto}/NotoSansArabic-Regular.ttf`,
+    `${noto}/NotoSansHebrew-Regular.ttf`,
+    `${noto}/NotoSansDevanagari-Regular.ttf`,
+    `${noto}/NotoSansBengali-Regular.ttf`,
+    `${noto}/NotoSansTamil-Regular.ttf`,
+    `${noto}/NotoSansThai-Regular.ttf`,
+    `${cjk}#2@zh`,
+    `${cjk}#0@ja`,
+    `${cjk}#1@ko`,
+  ].join(",");
+  const multiOut = join(temp, "idiomas");
+  execFileSync(process.execPath, [
+    join(root, "dist", "cli.js"),
+    join(root, "pruebas", "idiomas.json"),
+    "--formato", "pdf",
+    "--salida", multiOut,
+    "--font", `${noto}/NotoSans-Regular.ttf`,
+    "--fallback", fallback,
+  ], { cwd: root, stdio: "pipe" });
+  const multiPdf = readdirSync(multiOut).find((f) => f.endsWith(".pdf"));
+  assert.ok(multiPdf, "La prueba de 30 idiomas debe generar un PDF");
+  checkPdf(readFileSync(join(multiOut, multiPdf)), "30 idiomas");
+
   const inputs = [
     "pruebas/prueba.docx",
     "pruebas/cuadros_tablas.docx",
@@ -53,7 +80,6 @@ try {
     "pruebas/realista.docx",
     "pruebas/anclados.docx",
     "pruebas/columnas.docx",
-    "pruebas/idiomas.json",
     "ejemplos/informe.json",
     "ejemplos/datos.csv",
     "ejemplos/foto.jpg",
@@ -74,7 +100,7 @@ try {
     checkPdf(readFileSync(join(out, pdfs[0])), "CLI " + input);
   }
 
-  console.log("OK: API pública, PDF/A-2b, DOCX, 30 idiomas y 13 entradas de CLI.");
+  console.log("OK: API pública, PDF/A-2b, DOCX, 30 idiomas con fallback explícito y 12 entradas de CLI.");
 } finally {
   rmSync(temp, { recursive: true, force: true });
 }
