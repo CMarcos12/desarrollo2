@@ -1114,7 +1114,7 @@ function renderTable(doc: PdfDocument, t: Tbl): void {
   const drawAt = (r: TRow): void => { r.draw(m.left + T.off, doc.y); doc.y += r.h; };
   for (const r of T.rows) {
     if (doc.y + r.h > doc.bottomLimit && doc.y > m.top + 0.5) {
-      doc.pageBreak();
+      doc.columnBreak();
       if (!r.header) for (const hr of headers) drawAt(hr);
     }
     drawAt(r);
