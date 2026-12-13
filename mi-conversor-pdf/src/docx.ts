@@ -1111,7 +1111,7 @@ function renderTable(doc: PdfDocument, t: Tbl): void {
   const avail = doc.pageWidth - m.left - m.right;
   const T = buildTable(doc, t, avail);
   const headers = T.rows.filter((r) => r.header);
-  const drawAt = (r: TRow): void => { r.draw(m.left + T.off, doc.y); doc.y += r.h; };
+  const drawAt = (r: TRow): void => { r.draw(doc.margins.left + T.off, doc.y); doc.y += r.h; };
   for (const r of T.rows) {
     if (doc.y + r.h > doc.bottomLimit && doc.y > m.top + 0.5) {
       doc.columnBreak();
