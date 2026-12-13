@@ -347,6 +347,10 @@ export declare class PdfDocument {
         draw: (x: number, y: number) => void;
         drawLines: (start: number, end: number, x: number, y: number) => void;
     };
+    /** Intersecciones horizontales de un contorno OOXML normalizado (regla par-impar). */
+    private polygonIntervals;
+    /** Devuelve las franjas horizontales que el polígono ocupa durante toda la altura de una línea. */
+    private polygonBandIntervals;
     /** Zonas ocupadas por objetos flotantes: devuelve el hueco horizontal libre para una línea en (y, h). */
     private freeSpan;
     /** Registra un objeto flotante: el texto de los párrafos siguientes lo rodeará. */
@@ -360,7 +364,10 @@ export declare class PdfDocument {
         b: number;
         l: number;
         r: number;
-    }, side?: "both" | "left" | "right" | "largest"): void;
+    }, side?: "both" | "left" | "right" | "largest", polygon?: {
+        x: number;
+        y: number;
+    }[]): void;
     /** Dibuja `fn` detrás del texto de la página actual. */
     behind(fn: () => void): void;
     /**
@@ -382,6 +389,10 @@ export declare class PdfDocument {
             y: number;
         };
         wrap?: "none" | "square" | "topbottom";
+        polygon?: {
+            x: number;
+            y: number;
+        }[];
         wrapSide?: "both" | "left" | "right" | "largest";
         behind?: boolean;
         dist?: {

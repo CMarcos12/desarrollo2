@@ -675,6 +675,52 @@ export class PdfDocument {
             height, lines, draw: (x, y) => drawLines(0, lines.length, x, y), drawLines,
         };
     }
+    /** Intersecciones horizontales de un contorno OOXML normalizado (regla par-impar). */
+    polygonIntervals(points, y) {
+        const xs = [];
+        for (let i = 0; i < points.length; i++) {
+            const a = points[i], b = points[(i + 1) % points.length];
+            if ((a.y <= y && b.y > y) || (b.y <= y && a.y > y)) {
+                xs.push(a.x + ((y - a.y) * (b.x - a.x)) / (b.y - a.y));
+            }
+        }
+        xs.sort((a, b) => a - b);
+        const intervals = [];
+        for (let i = 0; i + 1 < xs.length; i += 2)
+            if (xs[i + 1] - xs[i] > 0.0001)
+                intervals.push([xs[i], xs[i + 1]]);
+        return intervals;
+    }
+    /** Devuelve las franjas horizontales que el polígono ocupa durante toda la altura de una línea. */
+    polygonBandIntervals(f, y0, y1) {
+        if (!f.polygon?.length || f.h <= 0)
+            return [[f.x - f.dl, f.x + f.w + f.dr]];
+        const top = Math.max(0, Math.min(1, (y0 - f.y) / f.h));
+        const bottom = Math.max(0, Math.min(1, (y1 - f.y) / f.h));
+        const samples = new Set([top, bottom, (top + bottom) / 2]);
+        for (const p of f.polygon)
+            if (p.y >= top && p.y <= bottom)
+                samples.add(p.y);
+        const ys = [...samples].sort((a, b) => a - b);
+        for (let i = 0; i + 1 < ys.length; i++)
+            samples.add((ys[i] + ys[i + 1]) / 2);
+        const intervals = [...samples].flatMap((v) => this.polygonIntervals(f.polygon, v)
+            .map(([a, b]) => [f.x + a * f.w - f.dl, f.x + b * f.w + f.dr]));
+        if (!intervals.length)
+            return [];
+        // Fusionar intervalos solapados: cada banda de texto debe evitar la unión de
+        // todas las secciones del contorno que atraviesa su altura.
+        intervals.sort((a, b) => a[0] - b[0]);
+        const merged = [];
+        for (const interval of intervals) {
+            const last = merged[merged.length - 1];
+            if (last && interval[0] <= last[1] + 0.01)
+                last[1] = Math.max(last[1], interval[1]);
+            else
+                merged.push([...interval]);
+        }
+        return merged;
+    }
     /** Zonas ocupadas por objetos flotantes: devuelve el hueco horizontal libre para una línea en (y, h). */
     freeSpan(y, h, L, R) {
         for (let guard = 0; guard < 30; guard++) {
@@ -689,8 +735,12 @@ export class PdfDocument {
             }
             let segs = [[L, R]];
             for (const f of ex) {
-                const x0 = f.x - f.dl, x1 = f.x + f.w + f.dr;
-                segs = segs.flatMap(([p, q]) => (x1 <= p || x0 >= q ? [[p, q]] : [[p, Math.min(q, x0)], [Math.max(p, x1), q]].filter(([s, e]) => e - s > 1)));
+                const intervals = f.polygon
+                    ? this.polygonBandIntervals(f, this.cursor, this.cursor + h)
+                    : [[f.x - f.dl, f.x + f.w + f.dr]];
+                for (const [x0, x1] of intervals) {
+                    segs = segs.flatMap(([p, q]) => (x1 <= p || x0 >= q ? [[p, q]] : [[p, Math.min(q, x0)], [Math.max(p, x1), q]].filter(([s, e]) => e - s > 1)));
+                }
             }
             // wrapText=left/right restringe el flujo al lado indicado del objeto.
             // bothSides y largest eligen el tramo horizontal más ancho disponible.
@@ -716,8 +766,8 @@ export class PdfDocument {
         return { l: L, r: R };
     }
     /** Registra un objeto flotante: el texto de los párrafos siguientes lo rodeará. */
-    addExclusion(r, mode, dist = { t: 0, b: 0, l: 0, r: 0 }, side = "both") {
-        this.page.floats.push({ ...r, mode, side, dt: dist.t, db: dist.b, dl: dist.l, dr: dist.r });
+    addExclusion(r, mode, dist = { t: 0, b: 0, l: 0, r: 0 }, side = "both", polygon) {
+        this.page.floats.push({ ...r, mode, side, polygon, dt: dist.t, db: dist.b, dl: dist.l, dr: dist.r });
     }
     /** Dibuja `fn` detrás del texto de la página actual. */
     behind(fn) {
@@ -799,7 +849,7 @@ export class PdfDocument {
             o.draw(x, y);
         // behindDoc places the object underneath text; it must not reserve text-flow space.
         if (!o.behind && (o.wrap === "square" || o.wrap === "topbottom"))
-            this.addExclusion({ x, y, w: o.w, h: o.h }, o.wrap, o.dist, o.wrapSide ?? "both");
+            this.addExclusion({ x, y, w: o.w, h: o.h }, o.wrap, o.dist, o.wrapSide ?? "both", o.polygon);
         return { x, y };
     }
     onPage(pg, fn) {

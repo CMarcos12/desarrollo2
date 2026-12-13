@@ -111,6 +111,10 @@ interface FloatSpec {
         y: number;
     };
     wrap: "none" | "square" | "topbottom";
+    polygon?: {
+        x: number;
+        y: number;
+    }[];
     wrapSide: "both" | "left" | "right" | "largest";
     behind: boolean;
     dist: {

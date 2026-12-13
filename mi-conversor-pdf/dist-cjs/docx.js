@@ -768,12 +768,27 @@ class Reader {
             wrap = "topbottom";
         else if (wrapEl.name === "wp:wrapSquare")
             wrap = "square";
+        else if (wrapEl.name === "wp:wrapTight" || wrapEl.name === "wp:wrapThrough")
+            wrap = "square";
         else {
-            // wrapTight/wrapThrough require polygon-aware text exclusion, which the
-            // current layout engine does not implement. Keep a conservative rectangular
-            // exclusion, but never silently imply that the original contour was honored.
             this.warn(`El ajuste de imagen ${wrapEl.name.replace("wp:", "")} no está implementado; se aproxima mediante ajuste rectangular`);
             wrap = "square";
+        }
+        let polygon;
+        if (wrapEl && (wrapEl.name === "wp:wrapTight" || wrapEl.name === "wp:wrapThrough")) {
+            const poly = (0, xml_js_1.kid)(wrapEl, "wp:wrapPolygon");
+            const start = (0, xml_js_1.kid)(poly, "wp:start");
+            const rawPoints = [
+                ...(start ? [start] : []),
+                ...(0, xml_js_1.kids)(poly, "wp:lineTo"),
+            ].map((point) => ({ x: num((0, xml_js_1.attr)(point, "x")), y: num((0, xml_js_1.attr)(point, "y")) }));
+            if (rawPoints.length >= 3 && rawPoints.every((point) => point.x !== undefined && point.y !== undefined && Number.isFinite(point.x) && Number.isFinite(point.y)
+                && point.x >= 0 && point.x <= 21600 && point.y >= 0 && point.y <= 21600)) {
+                polygon = rawPoints.map((point) => ({ x: point.x / 21600, y: point.y / 21600 }));
+            }
+            else if (wrapEl) {
+                this.warn(`${wrapEl.name.replace("wp:", "")} no contiene un wrapPolygon válido; se usa exclusión rectangular`);
+            }
         }
         const d = (k) => (num((0, xml_js_1.attr)(anchor, k)) ?? 0) / EMU;
         const simpleEnabled = /^(?:1|true|on)$/i.test((0, xml_js_1.attr)(anchor, "simplePos") ?? "");
@@ -813,7 +828,7 @@ class Reader {
         return {
             relH, alignH: al(ph), offH: emu((0, xml_js_1.kid)(ph, "wp:posOffset")),
             relV, alignV: al(pv), offV: emu((0, xml_js_1.kid)(pv, "wp:posOffset")),
-            simplePos, wrap, wrapSide, behind: /^(?:1|true|on)$/i.test((0, xml_js_1.attr)(anchor, "behindDoc") ?? ""), dist: { t: d("distT"), b: d("distB"), l: d("distL"), r: d("distR") },
+            simplePos, wrap, polygon, wrapSide, behind: /^(?:1|true|on)$/i.test((0, xml_js_1.attr)(anchor, "behindDoc") ?? ""), dist: { t: d("distT"), b: d("distB"), l: d("distL"), r: d("distR") },
         };
     }
     drawing(n, out, pp) {
@@ -1598,7 +1613,7 @@ function placeFloat(doc, b, anchorY) {
     if (!mm)
         return;
     const sp = b.spec;
-    doc.placeObject({ w: mm.w, h: mm.h, relH: sp.relH, alignH: sp.alignH, offH: sp.offH, relV: sp.relV, alignV: sp.alignV, offV: sp.offV, simplePos: sp.simplePos, wrap: sp.wrap, wrapSide: sp.wrapSide, behind: sp.behind, dist: sp.dist, draw: mm.draw }, anchorY);
+    doc.placeObject({ w: mm.w, h: mm.h, relH: sp.relH, alignH: sp.alignH, offH: sp.offH, relV: sp.relV, alignV: sp.alignV, offV: sp.offV, simplePos: sp.simplePos, wrap: sp.wrap, polygon: sp.polygon, wrapSide: sp.wrapSide, behind: sp.behind, dist: sp.dist, draw: mm.draw }, anchorY);
 }
 function prepBox(doc, b, maxW) {
     const w = Math.min(b.w, maxW);
