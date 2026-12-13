@@ -74,6 +74,33 @@ try {
   writeFileSync(docxOut, docxPdf);
   verifyPdfFile(docxOut, "convertDocx");
 
+  // Regresión de conversión DOCX por API sobre fixtures con estructuras distintas.
+  // Se registran las advertencias explícitas para que las limitaciones no queden ocultas.
+  const docxFixtures = [
+    "prueba.docx",
+    "cuadros_tablas.docx",
+    "tabulaciones.docx",
+    "realista.docx",
+    "anclados.docx",
+    "columnas.docx",
+  ];
+  const docxWarningReport = [];
+  for (const fixture of docxFixtures) {
+    const input = join(root, "pruebas", fixture);
+    const result = convertDocx(readFileSync(input), { fontCatalog: catalog, profile: "pdf" });
+    assert.ok(Array.isArray(result.warnings), fixture + ": warnings debe ser un array");
+    assert.ok(result.warnings.every((warning) => typeof warning === "string" && warning.length > 0),
+      fixture + ": cada advertencia debe ser texto no vacío");
+    const output = join(temp, "api-" + fixture.replace(".docx", ".pdf"));
+    const buffer = result.doc.toBuffer();
+    checkPdf(buffer, "API " + fixture);
+    writeFileSync(output, buffer);
+    const extracted = verifyPdfFile(output, "API " + fixture);
+    assert.ok(extracted.trim().length > 0, fixture + ": el PDF no contiene texto extraíble");
+    docxWarningReport.push({ fixture, pages: result.doc.pageCount, warnings: result.warnings.length });
+  }
+  console.log("DOCX API regression:", JSON.stringify(docxWarningReport));
+
   // Una fila más alta que la página debe continuar en páginas siguientes y repetir encabezado.
   const longTable = new PdfDocument({ fontCatalog: catalog });
   const longCell = Array.from({ length: 1800 }, (_, i) =>
@@ -148,7 +175,7 @@ try {
     verifyPdfFile(pdfPath, "CLI " + input);
   }
 
-  console.log("OK: API, PDF/A-2b, qpdf, Poppler, extracción Unicode, diagnóstico .notdef, DOCX, 30 idiomas y 12 entradas CLI.");
+  console.log("OK: API, PDF/A-2b, qpdf, Poppler, extracción Unicode, diagnóstico .notdef, 6 fixtures DOCX por API, 30 idiomas y 12 entradas CLI.");
 } finally {
   rmSync(temp, { recursive: true, force: true });
 }
