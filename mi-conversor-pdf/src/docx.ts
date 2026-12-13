@@ -794,16 +794,16 @@ class Reader {
     const tbl: Tbl = { float: fspec, indent, cols, rows: [], borders, jc: attr(kid(pr, "w:jc"), "w:val"), cellMargins };
     const look = kid(pr, "w:tblLook");
     const lv = num(attr(look, "w:val") ?? "") ?? 0x04a0;
-    const lookFlag = (name: string, bit: number, defaultValue: boolean): boolean => {
+    const lookFlag = (name: string, bit: number): boolean => {
       const value = attr(look, "w:" + name);
       if (value !== undefined) return value !== "0" && value !== "false" && value !== "off";
       return (lv & bit) !== 0;
     };
-    const firstRow = lookFlag("firstRow", 0x20, true);
-    const banded = !lookFlag("noHBand", 0x200, false);
-    const firstColumn = lookFlag("firstColumn", 0x80, false);
-    const lastColumn = lookFlag("lastColumn", 0x100, false);
-    const bandedColumns = !lookFlag("noVBand", 0x400, true);
+    const firstRow = lookFlag("firstRow", 0x20);
+    const banded = !lookFlag("noHBand", 0x200);
+    const firstColumn = lookFlag("firstColumn", 0x80);
+    const lastColumn = lookFlag("lastColumn", 0x100);
+    const bandedColumns = !lookFlag("noVBand", 0x400);
     const cond: Record<string, CondFmt> = merge(...chain.map((s) => s.cond as unknown as object)) as Record<string, CondFmt>;
     // las condiciones de cada estilo se fusionan por tipo
     const condMerged: Record<string, CondFmt> = {};
