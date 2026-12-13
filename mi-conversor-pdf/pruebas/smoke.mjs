@@ -1,23 +1,24 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { FontCatalog, PdfDocument, convertDocx } from "../dist/index.js";
 
-const root = resolve(import.meta.dirname, "..");
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const temp = mkdtempSync(join(tmpdir(), "mi-conversor-pdf-"));
 
 function checkPdf(buffer, label) {
   assert.ok(buffer.length > 500, label + ": PDF demasiado pequeño");
   assert.equal(buffer.subarray(0, 5).toString("ascii"), "%PDF-", label + ": cabecera PDF inválida");
-  assert.ok(buffer.subarray(-1024).toString("latin1").includes("%%EOF"), label + ": falta EOF");
-  assert.ok(/startxref\\s+\\d+\\s+%%EOF/.test(buffer.subarray(-1024).toString("latin1")), label + ": xref final inválido");
+  const tail = buffer.subarray(-1024).toString("latin1");
+  assert.ok(tail.includes("%%EOF"), label + ": falta EOF");
+  assert.ok(/startxref\\s+\\d+\\s+%%EOF/.test(tail), label + ": xref final inválido");
 }
 
 try {
-  // Prueba directa de la API pública: texto, tabla, gráfico, paginación y PDF/A.
+  // API pública: texto, tabla, gráfico, paginación y PDF/A.
   const catalog = new FontCatalog();
   assert.ok(catalog.files > 0, "El entorno de prueba debe disponer de al menos una fuente del sistema");
   const doc = new PdfDocument({
@@ -41,13 +42,13 @@ try {
   checkPdf(directPdf, "API directa");
   assert.ok(directPdf.includes(Buffer.from("pdfaid:part")), "PDF/A debe incluir metadatos de identificación");
 
-  // Conversión DOCX mediante la API, manteniendo el modelo y las advertencias públicas.
+  // Conversión DOCX mediante la API.
   const docxPath = join(root, "pruebas", "prueba.docx");
   const converted = convertDocx(readFileSync(docxPath), { fontCatalog: catalog, profile: "pdf" });
   assert.ok(Array.isArray(converted.warnings));
   checkPdf(converted.doc.toBuffer(), "convertDocx");
 
-  // Integración CLI para cada formato de entrada presente en las fixtures.
+  // Integración CLI para formatos de entrada incluidos en el repositorio.
   const inputs = [
     "pruebas/prueba.docx",
     "pruebas/cuadros_tablas.docx",
