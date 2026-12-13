@@ -203,8 +203,8 @@ test("admite las opciones normales de DEFLATE y el descriptor de datos", () => {
 });
 
 
-function makeZipWithDataDescriptor() {
-  const { buffer, centralOffset } = makeZip("a.txt", "contenido");
+function makeZipWithDataDescriptor(value = "contenido") {
+  const { buffer, centralOffset } = makeZip("a.txt", value);
   const descriptor = Buffer.alloc(16);
   descriptor.writeUInt32LE(0x08074b50, 0);
   descriptor.writeUInt32LE(buffer.readUInt32LE(centralOffset + 16), 4);
@@ -280,4 +280,21 @@ test("rechaza registros locales cuyo contenido invade la siguiente entrada", () 
     () => new ZipReader(Buffer.concat([localData, central, end])),
     /registros locales se solapan/i,
   );
+});
+
+
+test("no confunde un CRC igual a la firma opcional con un descriptor firmado", () => {
+  // Estos cuatro bytes producen CRC32 0x08074b50, igual a la firma opcional ZIP.
+  const payload = Buffer.from([0xac, 0x0a, 0x7a, 0xd5]);
+  const signed = makeZipWithDataDescriptor(payload);
+  const localEnd = 30 + signed.readUInt16LE(26) + payload.length;
+  const centralOffset = signed.readUInt32LE(signed.length - 6);
+  const centralSize = signed.readUInt32LE(signed.length - 10);
+  const descriptorWithoutSignature = signed.subarray(localEnd + 4, localEnd + 16);
+  assert.equal(descriptorWithoutSignature.readUInt32LE(0), 0x08074b50);
+  const central = signed.subarray(centralOffset, centralOffset + centralSize);
+  const end = Buffer.from(signed.subarray(signed.length - 22));
+  end.writeUInt32LE(centralOffset - 4, 16);
+  const buffer = Buffer.concat([signed.subarray(0, localEnd), descriptorWithoutSignature, central, end]);
+  assert.deepEqual(new ZipReader(buffer).read("a.txt"), payload);
 });
