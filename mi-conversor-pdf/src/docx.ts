@@ -1331,9 +1331,38 @@ function renderTable(doc: PdfDocument, t: Tbl): void {
   const headers = T.rows.filter((r) => r.header);
   const drawAt = (r: TRow): void => { r.draw(doc.margins.left + T.off, doc.y); doc.y += r.h; };
   for (const r of T.rows) {
-    if (doc.y + r.h > doc.bottomLimit && doc.y > m.top + 0.5) {
+    const pageCapacity = doc.bottomLimit - doc.margins.top;
+    if (r.h > pageCapacity + 0.01 && r.split) {
+      // Una fila que supera la página completa debe comenzar en una página limpia.
+      // Así cada fragmento dispone de una altura predecible y las cabeceras repetidas
+      // no pueden empujar el texto fuera del área imprimible.
+      if (doc.y > doc.margins.top + 0.5) doc.columnBreak();
+      const repeatHeight = r.header ? 0 : headers.reduce((sum, header) => sum + header.h, 0);
+      const fragmentCapacity = pageCapacity - repeatHeight;
+      const fragments = r.split(fragmentCapacity);
+      if (!fragments.length) {
+        if (r.h > pageCapacity + 0.01) throw new Error("La fila DOCX no contiene fragmentos de texto paginables y supera la altura imprimible.");
+        drawAt(r);
+        continue;
+      }
+      for (const fragment of fragments) {
+        if (doc.y + fragment.h > doc.bottomLimit + 0.01) {
+          doc.columnBreak();
+          if (!r.header) for (const header of headers) drawAt(header);
+        }
+        if (doc.y + fragment.h > doc.bottomLimit + 0.01) {
+          throw new Error("La cabecera repetida de una tabla DOCX no deja espacio suficiente para continuar una fila fragmentada.");
+        }
+        drawAt(fragment);
+      }
+      continue;
+    }
+    if (doc.y + r.h > doc.bottomLimit && doc.y > doc.margins.top + 0.5) {
       doc.columnBreak();
       if (!r.header) for (const hr of headers) drawAt(hr);
+    }
+    if (doc.y + r.h > doc.bottomLimit + 0.01) {
+      throw new Error("Una fila DOCX supera la altura imprimible y contiene bloques que no se pueden dividir automáticamente.");
     }
     drawAt(r);
   }
