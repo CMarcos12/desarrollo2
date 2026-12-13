@@ -50,3 +50,32 @@ test("XML limita profundidad y cantidad de elementos para evitar agotamiento de 
   const many = "<root>" + "<a/>".repeat(500_000) + "</root>";
   assert.throws(() => parseXml(many), /supera el límite de 500000 elementos/);
 });
+
+
+test("XML valida la declaración, las instrucciones de procesamiento y su posición", () => {
+  assert.doesNotThrow(() => parseXml('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><root/>'));
+  assert.doesNotThrow(() => parseXml('<?xml version="1.0"?><!--ok--><root><?custom data?></root>'));
+  assert.throws(() => parseXml('<?xml version="1.1"?><root/>'), /declaración XML no válida/);
+  assert.throws(() => parseXml('<?xml encoding="UTF-8"?><root/>'), /declaración XML no válida/);
+  assert.throws(() => parseXml('<!--antes--><?xml version="1.0"?><root/>'), /fuera de posición/);
+  assert.throws(() => parseXml('<root/><?xml version="1.0"?>'), /fuera de posición/);
+  assert.throws(() => parseXml('<?xml version="1.0"?><?xml version="1.0"?><root/>'), /duplicada/);
+  assert.throws(() => parseXml('<?XML version="1.0"?><root/>'), /fuera de posición o duplicada/);
+  assert.throws(() => parseXml('<?1invalid?><root/>'), /objetivo.*no válido/);
+});
+
+test("XML exige separadores entre atributos y sintaxis correcta de etiquetas vacías", () => {
+  assert.throws(() => parseXml('<root a="1"b="2"/>'), /falta espacio antes del atributo/);
+  assert.throws(() => parseXml("<root a='1'/>"), /espacio no permitido entre '\/' y '>'/);
+  assert.doesNotThrow(() => parseXml('<root a="1" b="2" />'));
+});
+
+test("XML normaliza espacios literales en valores de atributos", () => {
+  const root = parseXml('<root value="uno\tdos\ntres\rcuatro"/>');
+  assert.equal(attr(root, "value"), "uno dos tres cuatro");
+});
+
+test("XML rechaza comentarios con secuencias de guiones inválidas", () => {
+  assert.throws(() => parseXml("<root><!--a--b--></root>"), /comentario contiene/);
+  assert.throws(() => parseXml("<root><!--a---></root>"), /comentario contiene/);
+});
