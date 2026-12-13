@@ -187,3 +187,32 @@ test("mantiene colSpan de encabezados al repetirlos en una tabla multipágina RT
   }
   assert.doesNotThrow(() => doc.toBuffer());
 });
+
+
+test("permite tamaño de fuente independiente por celda y lo valida", () => {
+  const font = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+  const make = (fontSize) => {
+    const doc = new PdfDocument({ pageSize: [240, 180], margin: 10, fonts: { regular: font, bold: font } });
+    doc.table({
+      rows: [[{ text: "TEXTO", fontSize, fill: "#eeeeee" }, "normal"]],
+      columnWidths: [1, 1],
+      width: 200,
+      fontSize: 10,
+      padding: 4,
+    });
+    return doc;
+  };
+  const small = make(8);
+  const large = make(20);
+  const rectHeight = (doc) => {
+    const rect = doc.pages[0].ops.find((op) => / re/.test(op));
+    assert.ok(rect, "la celda debe dibujar su fondo");
+    const match = /[-\\d.]+ [-\\d.]+ [-\\d.]+ ([-\\d.]+) re/.exec(rect);
+    assert.ok(match, "el rectángulo debe contener una altura medible");
+    return Number(match[1]);
+  };
+  assert.ok(rectHeight(large) > rectHeight(small), "la altura de la celda debe adaptarse al tamaño de fuente");
+  assert.doesNotThrow(() => large.toBuffer());
+  assert.throws(() => make(0), /TableCell válidos/);
+  assert.throws(() => make(Number.POSITIVE_INFINITY), /TableCell válidos/);
+});
