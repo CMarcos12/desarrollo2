@@ -170,7 +170,7 @@ try {
   const paragraphBlock = (text) => ({
     t: "p",
     spans: [{ text }],
-    st: { fontSize: 10 },
+    st: { size: 10 },
     pageBreakBefore: false,
   });
   const tableRow = (left, right, header = false) => ({
@@ -191,6 +191,7 @@ try {
       i === 45,
     ));
   }
+  docxTable.paragraph("DOCX_DIRECT_SENTINEL");
   renderDocx(docxTable, {
     blocks: [{ t: "tbl", tbl: { cols: [200, 200], rows, borders: {}, padX: 5, padY: 2 } }],
     sections: [{ w: 612, h: 792, top: 72, right: 72, bottom: 72, left: 72, header: 30, footer: 30 }],
@@ -202,6 +203,8 @@ try {
   writeFileSync(docxTablePath, docxTable.toBuffer());
   const docxTableText = verifyPdfFile(docxTablePath, "cabeceras DOCX");
   const docxTablePages = Number(execFileSync("pdfinfo", [docxTablePath], { encoding: "utf8" }).match(/^Pages:\s+(\d+)/m)?.[1] ?? 0);
+  console.log("DOCX table pagination debug:", JSON.stringify({ pages: docxTablePages, text: docxTableText.slice(0, 1600) }));
+  assert.ok(docxTableText.includes("DOCX_DIRECT_SENTINEL"), "El documento de regresión debe extraer texto de párrafo directo");
   assert.ok(docxTablePages >= 3, "La tabla DOCX debe cruzar varias páginas");
   assert.equal((docxTableText.match(/DOCX_HEADER_REPEAT_SENTINEL/g) ?? []).length, docxTablePages,
     "La primera fila de cabecera debe aparecer una vez en cada página");
