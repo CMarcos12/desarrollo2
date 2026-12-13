@@ -1150,15 +1150,23 @@ class Reader {
             this.cellP = merge(baseP, cf?.p ?? {});
             this.cellR = merge(baseR, cf?.r ?? {});
             const cells = [];
-            const gridBefore = num((0, xml_js_1.attr)((0, xml_js_1.kid)(trp, "w:gridBefore"), "w:val")) ?? 0;
-            const gridAfter = num((0, xml_js_1.attr)((0, xml_js_1.kid)(trp, "w:gridAfter"), "w:val")) ?? 0;
+            const gridBeforeNode = (0, xml_js_1.kid)(trp, "w:gridBefore");
+            const gridAfterNode = (0, xml_js_1.kid)(trp, "w:gridAfter");
+            const rawGridBefore = num((0, xml_js_1.attr)(gridBeforeNode, "w:val"));
+            const rawGridAfter = num((0, xml_js_1.attr)(gridAfterNode, "w:val"));
+            const validGridBefore = rawGridBefore !== undefined && Number.isSafeInteger(rawGridBefore) && rawGridBefore >= 0 && rawGridBefore <= 256;
+            const validGridAfter = rawGridAfter !== undefined && Number.isSafeInteger(rawGridAfter) && rawGridAfter >= 0 && rawGridAfter <= 256;
+            const gridBefore = validGridBefore ? rawGridBefore : 0;
+            const gridAfter = validGridAfter ? rawGridAfter : 0;
+            if (gridBeforeNode && !validGridBefore)
+                this.warn("Valor w:gridBefore inválido; se ignora");
+            if (gridAfterNode && !validGridAfter)
+                this.warn("Valor w:gridAfter inválido; se ignora");
             const rowCells = (0, xml_js_1.kids)(tr, "w:tc");
             if (gridBefore > 0 && Number.isSafeInteger(gridBefore) && gridBefore <= 256) {
                 cells.push({ span: gridBefore, vmerge: null, blocks: [] });
             }
-            else if (gridBefore !== 0)
-                this.warn("Valor w:gridBefore inválido; se ignora");
-            let columnIndex = Math.max(0, gridBefore);
+            let columnIndex = gridBefore;
             for (const tc of rowCells) {
                 const tp = (0, xml_js_1.kid)(tc, "w:tcPr");
                 const spanNode = (0, xml_js_1.kid)(tp, "w:gridSpan");
@@ -1226,8 +1234,6 @@ class Reader {
             if (gridAfter > 0 && Number.isSafeInteger(gridAfter) && gridAfter <= 256) {
                 cells.push({ span: gridAfter, vmerge: null, blocks: [] });
             }
-            else if (gridAfter !== 0)
-                this.warn("Valor w:gridAfter inválido; se ignora");
             tbl.rows.push({ header, minH, exactH, cells });
             rowIdx++;
         }
