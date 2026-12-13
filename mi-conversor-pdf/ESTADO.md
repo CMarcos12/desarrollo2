@@ -1,6 +1,8 @@
 # Estado actual (versión intermedia, NO final)
 
 ## Funciones implementadas (pruebas internas; no equivalen a conformidad normativa)
+- DOCX/tablas: los estilos condicionales de tabla pueden definir márgenes por lado; la prioridad es fila, columna, esquina y finalmente `w:tcMar` directo, que prevalece en cada lado definido.
+- DOCX/tablas: `w:gridBefore` y `w:gridAfter` normalizan valores malformados o fuera de rango a cero antes de ubicar celdas, con advertencias.
 - DOCX/tablas: la evaluación de `lastColumn` funciona tanto con `w:tblGrid` explícito como con la cuadrícula inferida cuando falta.
 - DOCX/tablas: las propiedades condicionales parciales de fila/columna/esquina conservan las propiedades base de la tabla que no sobrescriben, incluido el sombreado.
 - DOCX/tablas: los estilos de última columna se evalúan contra la cuadrícula completa; las filas con menos celdas ya no reciben incorrectamente el formato `lastColumn`.
