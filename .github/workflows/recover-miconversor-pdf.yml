@@ -6,7 +6,13 @@ on:
       - work/unpack-miconversor-pdf
     paths:
       - mi-conversor-pdf.zip
-      - mi-conversor-pdf/**
+      - mi-conversor-pdf/src/**
+      - mi-conversor-pdf/dist/**
+      - mi-conversor-pdf/pruebas/**
+      - mi-conversor-pdf/ejemplos/**
+      - mi-conversor-pdf/package.json
+      - mi-conversor-pdf/package-lock.json
+      - mi-conversor-pdf/tsconfig.json
       - .github/workflows/recover-miconversor-pdf.yml
   workflow_dispatch:
 
