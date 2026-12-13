@@ -37,3 +37,35 @@ test("divide una fila de tabla muy alta entre páginas y repite la cabecera", ()
   blank.table({ rows: [[""]], padding: 4 });
   assert.equal(blank.pages.length, 2, "una fila vacía también debe pasar a la página siguiente si no cabe");
 });
+
+
+test("alinea verticalmente el contenido de cada columna y valida opciones inválidas", () => {
+  const font = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+  const firstTextY = (valign) => {
+    const doc = new PdfDocument({ pageSize: [240, 180], margin: 10, fonts: { regular: font } });
+    doc.table({
+      rows: [["CELDA", "texto largo ".repeat(18)]],
+      columnWidths: [1, 1],
+      width: 200,
+      fontSize: 10,
+      padding: 4,
+      valign: [valign, "top"],
+    });
+    const op = doc.pages[0].ops.find((item) => /Tm/.test(item));
+    assert.ok(op, "la celda debe generar una operación de texto");
+    const match = /1 0 [\d.-]+ 1 [\d.-]+ ([\d.-]+) Tm/.exec(op);
+    assert.ok(match, "la operación debe incluir la coordenada vertical del texto");
+    return Number(match[1]);
+  };
+  const top = firstTextY("top");
+  const center = firstTextY("center");
+  const bottom = firstTextY("bottom");
+  assert.ok(Math.abs(center - top) > 5, "center debe desplazar el texto respecto de top");
+  assert.ok(Math.abs(bottom - center) > 5, "bottom debe desplazar el texto respecto de center");
+  assert.ok(Math.abs(bottom - top) > 10, "bottom debe usar el espacio libre inferior de la celda");
+
+  const doc = new PdfDocument({ pageSize: [240, 180], margin: 10, fonts: { regular: font } });
+  assert.throws(() => doc.table({ rows: [["a", "b"]], valign: ["middle"] }), /valign debe contener valores top, center o bottom/);
+  assert.throws(() => doc.table({ rows: [["a", "b"]], valign: ["top", "bottom", "center"] }), /no superar el número de columnas/);
+});
+\n
