@@ -1336,8 +1336,11 @@ function renderTable(doc: PdfDocument, t: Tbl): void {
       // Una fila que supera la página completa debe comenzar en una página limpia.
       // Así cada fragmento dispone de una altura predecible y las cabeceras repetidas
       // no pueden empujar el texto fuera del área imprimible.
-      if (doc.y > doc.margins.top + 0.5) doc.columnBreak();
       const repeatHeight = r.header ? 0 : headers.reduce((sum, header) => sum + header.h, 0);
+      // Si solo se han dibujado las cabeceras de esta tabla en la página actual,
+      // conserva ese espacio y coloca el primer fragmento debajo de ellas. Solo
+      // salta si ya hay filas de datos previas ocupando la página.
+      if (doc.y > doc.margins.top + repeatHeight + 0.5) doc.columnBreak();
       const fragmentCapacity = pageCapacity - repeatHeight;
       const fragments = r.split(fragmentCapacity);
       if (!fragments.length) {
