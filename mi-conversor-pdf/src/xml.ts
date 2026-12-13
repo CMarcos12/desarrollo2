@@ -9,6 +9,10 @@ const validXmlCodePoint = (cp: number): boolean =>
   (cp >= 0x10000 && cp <= 0x10ffff);
 
 function decode(s: string): string {
+  for (const ch of s) {
+    const cp = ch.codePointAt(0)!;
+    if (!validXmlCodePoint(cp)) throw new Error("XML inválido: carácter literal no permitido");
+  }
   if (/&(?!#x[0-9a-fA-F]+;|#\d+;|[A-Za-z][A-Za-z0-9]*;)/.test(s))
     throw new Error("XML inválido: referencia a entidad incompleta");
   return s.replace(/&(#x[0-9a-fA-F]+|#\d+|[A-Za-z][A-Za-z0-9]*);/g, (m, e: string) => {
