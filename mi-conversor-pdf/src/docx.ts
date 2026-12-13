@@ -30,13 +30,13 @@ function safeExternalUri(target: string): string | undefined {
   try {
     const uri = new URL(target);
     if (!["http:", "https:", "mailto:"].includes(uri.protocol) || uri.username || uri.password
-      || /[\\u0000-\\u0020\\u007f]/.test(target)) return undefined;
+      || /[\u0000-\u0020\u007f]/.test(target)) return undefined;
     return uri.href;
   } catch { return undefined; }
 }
 
 function hyperlinkFieldTarget(instruction: string): string | undefined {
-  const match = /^HYPERLINK\\s+(?:"((?:[^"]|"")*)"|(\\S+))/i.exec(instruction.trim());
+  const match = /^HYPERLINK\s+(?:"((?:[^"]|"")*)"|(\S+))/i.exec(instruction.trim());
   const raw = match?.[1]?.replace(/""/g, '"') ?? match?.[2];
   return raw ? safeExternalUri(raw) : undefined;
 }
