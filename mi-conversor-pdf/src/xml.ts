@@ -41,6 +41,8 @@ function tagEnd(src: string, start: number): number {
 }
 
 export function parseXml(src: string): XNode {
+  // UTF-8 XML may start with a BOM; it is not part of the document's character data.
+  if (src.charCodeAt(0) === 0xfeff) src = src.slice(1);
   for (const ch of src) {
     if (!validXmlCodePoint(ch.codePointAt(0)!))
       throw new Error("XML inválido: carácter literal no permitido");
@@ -114,6 +116,7 @@ export function parseXml(src: string): XNode {
     let inner = src.slice(i + 1, end);
     if (!inner.trim()) fail("etiqueta vacía");
     if (inner[0] === "/") {
+      if (/\\s/.test(inner[1] ?? "")) fail("espacio no permitido antes del nombre de cierre");
       const name = inner.slice(1).trim();
       if (!/^[A-Za-z_:][A-Za-z0-9_.:-]*$/.test(name)) fail("nombre de cierre no válido");
       if (stack.length === 1) fail("etiqueta de cierre inesperada");
