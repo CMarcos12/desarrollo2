@@ -3,7 +3,7 @@
 All notable changes in the audit branch are documented here.
 
 ## Unreleased — ongoing technical audit
-- DOCX/objetos flotantes: se conserva `wp:wrapSquare/@wrapText` (`left`, `right`, `bothSides`, `largest`) en las exclusiones de texto; el motor limita el tramo de línea al lado indicado o escoge el más ancho. Los valores desconocidos generan advertencia y usan `bothSides`. Pruebas de regresión añadidas.
+- DOCX/objetos flotantes: se conserva `wp:wrapSquare/@wrapText` (`left`, `right`, `bothSides`, `largest`) en las exclusiones de texto; el motor limita el tramo de línea al lado indicado o escoge el más ancho. Los valores desconocidos generan advertencia y usan `bothSides`. Si no existe espacio suficiente en el lado solicitado, el texto continúa debajo del objeto en vez de invadir el lado contrario. Pruebas de parseo OOXML y regresión añadidas.
 - DOCX/objetos flotantes: se validan los valores de `relativeFrom`; los valores desconocidos y `character` generan advertencia y usan un origen seguro. También se advierte que `allowOverlap=false`, `layoutInCell=false` y márgenes interiores/exteriores con páginas espejo no están implementados; se añade prueba de regresión.
 - DOCX/objetos flotantes: `simplePos` conserva su coordenada absoluta incluso cuando `wrapTopAndBottom` rebasa el área imprimible; no se fuerza un salto de página que cambie su posición ni lo reancla al párrafo. Prueba de regresión añadida.
 - DOCX/objetos flotantes: se implementa `wp:anchor/@simplePos="1"` con coordenadas absolutas de página desde `wp:simplePos`; estas prevalecen sobre `positionH`/`positionV`. Coordenadas ausentes o inválidas generan advertencia y se usa el posicionamiento relativo como alternativa. Se añaden pruebas de parseo y colocación.
