@@ -234,6 +234,7 @@ export class PdfDocument {
   private cmOpts: { intent: Intent; blackPointCompensation: boolean } = { intent: "relative", blackPointCompensation: true };
   private tcache = new Map<string, ColorTransform>();
   private pageOverprint = new Set<PageData>();
+  private readonly linkWarnings = new Set<string>();
   private cmx: ColorTransform | null = null;     // RGB → CMYK con perfil
   private cmxBack: ColorTransform | null = null; // CMYK → RGB con perfil
 
