@@ -793,7 +793,10 @@ class Reader {
     } : undefined;
     const tbl: Tbl = { float: fspec, indent, cols, rows: [], borders, jc: attr(kid(pr, "w:jc"), "w:val"), cellMargins };
     const look = kid(pr, "w:tblLook");
-    const lv = num(attr(look, "w:val") ?? "") ?? 0x04a0;
+    const rawLook = attr(look, "w:val");
+    const lv = rawLook === undefined ? 0x04a0
+      : /^[0-9a-f]{1,4}$/i.test(rawLook) ? Number.parseInt(rawLook, 16)
+      : (this.warn("w:tblLook contiene una máscara hexadecimal no válida; se usan los indicadores explícitos disponibles"), 0x04a0);
     const lookFlag = (name: string, bit: number): boolean => {
       const value = attr(look, "w:" + name);
       if (value !== undefined) return value !== "0" && value !== "false" && value !== "off";
@@ -804,11 +807,9 @@ class Reader {
     const firstColumn = lookFlag("firstColumn", 0x80);
     const lastColumn = lookFlag("lastColumn", 0x100);
     const bandedColumns = !lookFlag("noVBand", 0x400);
-    const cond: Record<string, CondFmt> = merge(...chain.map((s) => s.cond as unknown as object)) as Record<string, CondFmt>;
-    // las condiciones de cada estilo se fusionan por tipo
+    // Las condiciones de cada estilo se fusionan por tipo
     const condMerged: Record<string, CondFmt> = {};
     for (const s of chain) for (const [k, v] of Object.entries(s.cond)) condMerged[k] = { r: merge<RP>(condMerged[k]?.r ?? {}, v.r), p: merge<PP>(condMerged[k]?.p ?? {}, v.p), fill: v.fill ?? condMerged[k]?.fill };
-    void cond;
     const styleFill = [...chain].reverse().find((s) => s.fill)?.fill;
     const savedP = this.cellP, savedR = this.cellR;
     const baseP = merge<PP>(...chain.map((x) => x.p)), baseR = merge<RP>(...chain.map((x) => x.r));
