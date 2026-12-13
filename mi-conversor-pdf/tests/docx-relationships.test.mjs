@@ -675,7 +675,9 @@ test("DOCX resuelve bordes lógicos start/end según bidiVisual sin alterar los 
     }
     return result;
   };
-  assert.deepEqual(streams(ltrLogical), streams(ltrPhysical),
+  const ltrLogicalStreams = streams(ltrLogical);
+  assert.ok(ltrLogicalStreams.length > 0, "la prueba debe inspeccionar flujos PDF reales");
+  assert.deepEqual(ltrLogicalStreams, streams(ltrPhysical),
     "en tablas LTR start/end deben equivaler a los lados físicos izquierdo/derecho");
   assert.deepEqual(streams(rtlLogical), streams(rtlPhysical),
     "en tablas RTL start/end deben intercambiar los lados físicos");
