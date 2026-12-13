@@ -3,7 +3,7 @@
 All notable changes in the audit branch are documented here.
 
 ## Unreleased — ongoing technical audit
-- Tablas nativas: `headers` también acepta `TableCellValue`; admite encabezados con `colSpan` y formato por celda, con validación equivalente a las filas. Se añade prueba de geometría y prioridad de color de texto.
+- Tablas nativas: `headers` también acepta cadenas u objetos `TableCell`; admite encabezados con `colSpan` y formato por celda, manteniendo la validación de encabezados numéricos inválidos. Se añade prueba de geometría y prioridad de color de texto.
 - API de tablas nativas: `valign` permite alinear verticalmente cada columna (`top`, `center`, `bottom`) y se valida en tiempo de ejecución; la posición se recalcula por fragmento de fila.
 - API de tablas nativas: `keepRows: true` evita dividir filas que caben en una página completa cuando el espacio restante es insuficiente; las filas mayores que el área imprimible conservan la fragmentación. Se añadió una regresión que contrasta ambos comportamientos. GitHub Actions run `49107768569` ejecutó la suite completa: 148 pruebas aprobadas, 0 fallidas. La corrección posterior para reservar la altura de cabecera repetida está en el head siguiente y requiere su propia ejecución.
 - DOCX/tablas: valida `w:vAlign` directo y condicional; admite `top`, `center` y `bottom`, y advierte valores desconocidos antes de aplicar el valor predeterminado superior. Nueva prueba de integración inspecciona las coordenadas del texto en el PDF, no solo el modelo XML.
