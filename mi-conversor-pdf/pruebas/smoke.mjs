@@ -228,7 +228,7 @@ try {
     let data = sourceZip.read(name);
     if (name === "word/document.xml") {
       let xml = data.toString("utf8");
-      const rowTag = xml.match(/<w:tr(?=[\\s>])[^>]*>/);
+      const rowTag = xml.match(/<w:tr(?=[\s>])[^>]*>/);
       assert.ok(rowTag, "El fixture debe contener al menos una fila de tabla");
       xml = xml.replace(rowTag[0], rowTag[0] + '<w:trPr><w:trHeight w:val="30000" w:hRule="exact"/></w:trPr>');
       data = Buffer.from(xml);
@@ -237,7 +237,7 @@ try {
   });
   assert.throws(
     () => convertDocx(makeZip(oversizedEntries), { fontCatalog: catalog }),
-    /La fila \\d+ de la tabla .* supera el alto útil de página.*todavía no se puede dividir/,
+    /La fila \d+ de la tabla .* supera el alto útil de página.*todavía no se puede dividir/,
     "Una fila DOCX imposible de alojar en una página debe producir un error explícito, no contenido recortado",
   );
 
