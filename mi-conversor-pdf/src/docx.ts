@@ -179,10 +179,10 @@ class Reader {
   warn(msg: string): void { if (!this.warned.has(msg)) { this.warned.add(msg); this.warnings.push(msg); } }
 
   /** Márgenes OOXML de celda; los lados ausentes heredan el nivel inferior. */
-  parseCellMargins(node: XNode | undefined): { top?: number; right?: number; bottom?: number; left?: number } | undefined {
+  parseCellMargins(node: XNode | undefined): { top?: number; right?: number; bottom?: number; left?: number; start?: number; end?: number } | undefined {
     if (!node) return undefined;
-    const read = (side: "top" | "right" | "bottom" | "left", logical?: "start" | "end"): number | undefined => {
-      const edge = kid(node, "w:" + side) ?? (logical ? kid(node, "w:" + logical) : undefined);
+    const read = (side: "top" | "right" | "bottom" | "left" | "start" | "end"): number | undefined => {
+      const edge = kid(node, "w:" + side);
       if (!edge) return undefined;
       const type = attr(edge, "w:type") ?? "dxa";
       if (type === "nil") return 0;
@@ -1236,7 +1236,10 @@ function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; wid
     const infos = row.cells.map((c) => {
       const w = cols.slice(col, col + c.span).reduce((a, b) => a + b, 0);
       const rel = cols.slice(0, col).reduce((a, b) => a + b, 0);
-      const ml = c.margins?.left ?? t.cellMargins.left, mr = c.margins?.right ?? t.cellMargins.right;
+      const logicalLeft = t.bidiVisual ? c.margins?.end : c.margins?.start;
+      const logicalRight = t.bidiVisual ? c.margins?.start : c.margins?.end;
+      const ml = c.margins?.left ?? logicalLeft ?? t.cellMargins.left;
+      const mr = c.margins?.right ?? logicalRight ?? t.cellMargins.right;
       const mt = c.margins?.top ?? t.cellMargins.top, mb = c.margins?.bottom ?? t.cellMargins.bottom;
       const info = { c, w, rel, c0: col, c1: col + c.span - 1, ml, mr, mt, mb, p: prepBlocks(doc, c.blocks, Math.max(w - ml - mr, 4)) };
       col += c.span;
