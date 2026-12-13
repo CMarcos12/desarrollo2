@@ -139,7 +139,7 @@ El texto de los PDF se puede copiar y buscar en los 30 idiomas (se comprueba med
 
 ## Limitaciones conocidas
 
-- **Paginación de tablas DOCX.** La API directa de tablas divide filas de texto entre páginas. En la conversión Word, una fila individual que excede el alto útil de una página todavía no se fragmenta: ahora se rechaza con un error descriptivo para evitar que el PDF recorte contenido silenciosamente. Las tablas anidadas largas y la fragmentación de párrafos/imágenes dentro de una celda siguen pendientes.
+- **Paginación de tablas DOCX.** Las filas extensas compuestas por párrafos de texto se fragmentan entre páginas en límites de línea, conservando el diseño tipográfico de cada línea y el texto de todas las celdas. La fragmentación se rechaza explícitamente si la fila contiene objetos atómicos (imágenes, gráficos, cuadros o tablas anidadas), si una línea individual no cabe o si una altura mínima explícita impide dividirla. La paginación de tablas anidadas largas y la fragmentación de objetos dentro de celdas siguen pendientes.
 - **Fuentes probadas.** Las pruebas se hicieron con DejaVu Sans, FreeSans, FreeSerif, Loma y Noto Sans CJK. Las fuentes Noto de árabe, devanágari, bengalí, tamil y
   tailandés **no estaban disponibles** en el entorno original: su cobertura debe probarse con archivos de fuente concretos. Las escrituras índicas requieren fuentes con etiquetas OpenType modernas
   (`dev2`, `bng2`, `tml2`); las fuentes antiguas (solo `deva`, `beng`, `taml`) no se soportan. Urdu en estilo **Nastaliq** y el posicionamiento cursivo árabe (GPOS tipo 3) no están implementados.
