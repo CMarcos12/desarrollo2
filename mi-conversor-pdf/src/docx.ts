@@ -13,7 +13,7 @@ interface RP { fAscii?: string; fHAnsi?: string; fEa?: string; fCs?: string; tAs
 interface PP { pBdr?: Borders; shd?: string; tabsDef?: { pos: number; val: string; leader?: string }[]; widow?: boolean; keepNext?: boolean; keepLines?: boolean; ctx?: boolean; jc?: string; before?: number; after?: number; line?: number; lineRule?: string; left?: number; right?: number; firstLine?: number; hanging?: number; bidi?: boolean; pageBreakBefore?: boolean; numId?: number; ilvl?: number; outlineLevel?: number }
 type Edge = { w: number; color: string; space?: number } | null;
 interface Borders { top?: Edge; left?: Edge; bottom?: Edge; right?: Edge; insideH?: Edge; insideV?: Edge }
-interface CondFmt { r: RP; p: PP; fill?: string; borders?: Borders; valign?: string; margins?: { top?: number; right?: number; bottom?: number; left?: number } }
+interface CondFmt { r: RP; p: PP; fill?: string; borders?: Borders; valign?: string; margins?: { top?: number; right?: number; bottom?: number; left?: number; start?: number; end?: number } }
 interface StyleDef { id: string; type: string; basedOn?: string; p: PP; r: RP; borders: Borders; cond: Record<string, CondFmt>; fill?: string }
 interface Lvl { fmt: string; text: string; start: number; p: PP; r: RP }
 
@@ -137,8 +137,8 @@ type Block =
   | { t: "section"; index: number };
 /** Anclaje de un objeto flotante (wp:anchor / w:tblpPr). */
 interface FloatSpec { relH: string; alignH?: string; offH: number; relV: string; alignV?: string; offV: number; wrap: "none" | "square" | "topbottom"; behind: boolean; dist: { t: number; b: number; l: number; r: number } }
-interface Cell { span: number; vmerge: "restart" | "cont" | null; fill?: string; blocks: Block[]; borders?: Borders; valign?: string; margins?: { top?: number; right?: number; bottom?: number; left?: number } }
-interface Tbl { float?: FloatSpec; indent?: number; cols: number[]; rows: { header: boolean; minH?: number; exactH?: number; cells: Cell[] }[]; borders: Borders; jc?: string; cellMargins: { top: number; right: number; bottom: number; left: number } }
+interface Cell { span: number; vmerge: "restart" | "cont" | null; fill?: string; blocks: Block[]; borders?: Borders; valign?: string; margins?: { top?: number; right?: number; bottom?: number; left?: number; start?: number; end?: number } }
+interface Tbl { float?: FloatSpec; indent?: number; cols: number[]; rows: { header: boolean; minH?: number; exactH?: number; cells: Cell[] }[]; borders: Borders; jc?: string; cellMargins: { top: number; right: number; bottom: number; left: number }; bidiVisual?: boolean }
 interface Sect { cols?: { n: number; gap: number }; w: number; h: number; top: number; right: number; bottom: number; left: number; header: number; footer: number; headerRef?: string; footerRef?: string; headerFirstRef?: string; footerFirstRef?: string; headerEvenRef?: string; footerEvenRef?: string; titlePg?: boolean; headerBlocks?: Block[]; footerBlocks?: Block[]; headerFirstBlocks?: Block[]; footerFirstBlocks?: Block[]; headerEvenBlocks?: Block[]; footerEvenBlocks?: Block[]; pageNumStart?: number; pageNumFmt?: string; type?: string }
 
 export interface DocxModel {
@@ -194,8 +194,8 @@ class Reader {
       return raw / 20;
     };
     return {
-      top: read("top"), right: read("right", "end"),
-      bottom: read("bottom"), left: read("left", "start"),
+      top: read("top"), right: read("right"), bottom: read("bottom"), left: read("left"),
+      start: read("start"), end: read("end"),
     };
   }
 
@@ -786,7 +786,10 @@ class Reader {
     const borders = merge<Borders>(styleBorders, direct);
     const cols = kids(kid(t, "w:tblGrid"), "w:gridCol").map((c) => tw(attr(c, "w:w")) ?? 50);
     const mar = kid(pr, "w:tblCellMar");
-    const tableMargin = (side: "top" | "right" | "bottom" | "left", logical?: "start" | "end"): number => {
+    const bidiVisual = !!tog(kid(pr, "w:bidiVisual"));
+    const tableMargin = (side: "top" | "right" | "bottom" | "left"): number => {
+      const logical = side === "left" ? (bidiVisual ? "end" : "start")
+        : side === "right" ? (bidiVisual ? "start" : "end") : undefined;
       const node = kid(mar, "w:" + side) ?? (logical ? kid(mar, "w:" + logical) : undefined);
       if (!node) return side === "left" || side === "right" ? 5.4 : 0;
       const type = attr(node, "w:type") ?? "dxa";
@@ -799,8 +802,8 @@ class Reader {
       return raw / 20;
     };
     const cellMargins = {
-      top: tableMargin("top"), right: tableMargin("right", "end"),
-      bottom: tableMargin("bottom"), left: tableMargin("left", "start"),
+      top: tableMargin("top"), right: tableMargin("right"),
+      bottom: tableMargin("bottom"), left: tableMargin("left"),
     };
     const indNode = kid(pr, "w:tblInd");
     const indValue = num(attr(indNode, "w:w"));
@@ -819,7 +822,7 @@ class Reader {
       wrap: "square", behind: false,
       dist: { t: tw(attr(fp, "w:topFromText")) ?? 0, b: tw(attr(fp, "w:bottomFromText")) ?? 0, l: tw(attr(fp, "w:leftFromText")) ?? 0, r: tw(attr(fp, "w:rightFromText")) ?? 0 },
     } : undefined;
-    const tbl: Tbl = { float: fspec, indent, cols, rows: [], borders, jc: attr(kid(pr, "w:jc"), "w:val"), cellMargins };
+    const tbl: Tbl = { float: fspec, indent, cols, rows: [], borders, jc: attr(kid(pr, "w:jc"), "w:val"), cellMargins, bidiVisual };
     const look = kid(pr, "w:tblLook");
     const rawLook = attr(look, "w:val");
     const lv = rawLook === undefined ? 0x04a0
@@ -947,8 +950,8 @@ class Reader {
         const mergedMargins = merge(conditionalMargins, directMargins ?? {});
         const hasMarginSpec = !!cm || !!cf?.margins || !!colCf?.margins || !!cornerCf?.margins;
         const margins = hasMarginSpec ? {
-          top: mergedMargins.top, right: mergedMargins.right,
-          bottom: mergedMargins.bottom, left: mergedMargins.left,
+          top: mergedMargins.top, right: mergedMargins.right, bottom: mergedMargins.bottom,
+          left: mergedMargins.left, start: mergedMargins.start, end: mergedMargins.end,
         } : undefined;
         const conditionalBorders = merge<Borders>(cf?.borders ?? {}, colCf?.borders ?? {}, cornerCf?.borders ?? {});
         const directBorders = cb ? parseBorders(cb) : undefined;
