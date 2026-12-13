@@ -7,6 +7,7 @@
 - `npm test` completa correctamente: API pública, generación PDF/A-2b, conversión DOCX por API, 30 idiomas con fuentes Noto explícitas, 12 entradas CLI y filas de tabla extensas divididas entre varias páginas con encabezado repetido.
 - La suite comprueba cabecera PDF, cierre `%%EOF`, referencia `startxref`, metadatos PDF/A, estructura con `qpdf --check`, páginas con `pdfinfo` y extracción de texto Unicode con `pdftotext`. No equivale a validar integralmente la conformidad PDF/A.
 - La selección de fuentes ahora recibe la escritura contextual del texto; así, signos comunes compartidos entre escrituras pueden usar la fuente de respaldo correcta.
+- GitHub Actions incorpora una validación real de PDF/A-2b con veraPDF (perfil `2b`) sobre un documento de prueba generado por la biblioteca. La ejecución con la imagen oficial estable está pendiente; no se declara conformidad hasta obtener un resultado satisfactorio.
 - Si ninguna fuente contiene un carácter, la conversión falla con el carácter y su código Unicode en vez de emitir silenciosamente el glifo `.notdef`.
 
 ## Funcionalidades implementadas en el código original
@@ -22,7 +23,7 @@
 2. Se corrigió la salida silenciosa de glifos `.notdef`: si falta un carácter, ahora se informa con su código Unicode. Aún falta revisar los tres documentos PDF/A que habían presentado este caso y validar su resultado con veraPDF.
 3. No se incluye un perfil ICC CMYK de imprenta: para CMYK/PDF/X hay que indicar uno con `--icc-cmyk` o una condición de salida admitida.
 4. Las filas de texto de las tablas ahora se dividen entre páginas y repiten el encabezado. Falta ampliar la validación con tablas DOCX complejas; las columnas aún no se equilibran en secciones continuas.
-5. PDF/A y PDF/X NO están certificados. La suite actual no ejecuta veraPDF ni Acrobat Preflight/callas pdfToolbox.
+5. PDF/A y PDF/X NO están certificados. Se añadió validación automatizada con veraPDF para PDF/A-2b, pero falta confirmar su ejecución satisfactoria; PDF/X sigue pendiente de Acrobat Preflight/callas pdfToolbox.
 6. Los documentos de prueba existentes no demuestran todavía compatibilidad completa con archivos variados generados por Microsoft Word real.
 7. Urdu Nastaliq, posicionamiento cursivo árabe GPOS tipo 3, guionización, texto vertical y emojis en color no están implementados.
 8. El motor de color informa la tinta total, pero no la limita; no hay trapping.
