@@ -168,3 +168,36 @@ test("rechaza dos entradas que reutilizan el mismo offset de cabecera local", ()
   end.writeUInt32LE(local.length, 16);
   assert.throws(() => new ZipReader(Buffer.concat([local, central, end])), /misma cabecera local/i);
 });
+
+
+test("rechaza indicadores ZIP de cifrado fuerte, datos parcheados y bits reservados", () => {
+  for (const [method, flags] of [
+    [0, 0x0040], // cifrado fuerte
+    [0, 0x0020], // datos parcheados
+    [0, 0x0002], // opciones DEFLATE en una entrada almacenada
+    [8, 0x0040], // cifrado fuerte
+    [8, 0x0020], // datos parcheados
+    [8, 0x0010], // compresión mejorada no implementada
+    [8, 0x2000], // cabecera local enmascarada
+  ]) {
+    const { buffer, centralOffset } = makeZip("a.txt", "contenido", method);
+    const flagsOnDisk = 0x0800 | flags;
+    buffer.writeUInt16LE(flagsOnDisk, 6);
+    buffer.writeUInt16LE(flagsOnDisk, centralOffset + 8);
+    assert.throws(
+      () => new ZipReader(buffer),
+      /indicadores generales no soportados/i,
+      `method=${method}, flags=0x${flags.toString(16)}`,
+    );
+  }
+});
+
+test("admite las opciones normales de DEFLATE y el descriptor de datos", () => {
+  const { buffer, centralOffset } = makeZip("a.txt", "contenido", 8);
+  const flags = 0x0800 | 0x0002 | 0x0008;
+  buffer.writeUInt16LE(flags, 6);
+  buffer.writeUInt16LE(flags, centralOffset + 8);
+  // En este fixture el descriptor no está presente, por lo que se prueba
+  // la admisión de flags en el constructor sin intentar leer el contenido.
+  assert.doesNotThrow(() => new ZipReader(buffer));
+});
