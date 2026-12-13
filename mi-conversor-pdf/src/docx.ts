@@ -270,7 +270,7 @@ class Reader {
     const ambiguous = new Set<string>();
     const slash = part.lastIndexOf("/");
     const xml = this.zip.text(`${part.slice(0, slash)}/_rels/${part.slice(slash + 1)}.rels`);
-    if (!xml) return m;
+    if (!xml) { this.externalRels = external; return m; }
     for (const r of kids(parseXml(xml), "Relationship")) {
       const id = attr(r, "Id"), target = attr(r, "Target");
       if (!id) continue;
@@ -829,13 +829,14 @@ export function readDocx(data: Buffer): DocxModel {
     const x = path ? zip.text(path) : null;
     if (!x || !path) return [];
     const out: Block[] = [];
-    const saved = rd.rels;
+    const saved = rd.rels, savedExternal = rd.externalRels;
     rd.rels = rd.loadRels(path); // las imágenes de encabezados y pies están en sus propias relaciones
     for (const c of elems(parseXml(x))) {
       if (c.name === "w:p") out.push(...rd.paragraph(c).filter((b) => ["p", "float", "img", "box", "chart", "group"].includes(b.t)));
       else if (c.name === "w:tbl") out.push({ t: "tbl", tbl: rd.table(c) });
     }
     rd.rels = saved;
+    rd.externalRels = savedExternal;
     return out;
   };
   // In OOXML, sections without an explicit reference inherit the previous section's header/footer.
