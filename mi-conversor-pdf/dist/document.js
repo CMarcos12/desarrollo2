@@ -49,7 +49,7 @@ export class PdfDocument {
     families = [];
     entries = new Map();
     pickCache = new Map();
-    provider = { pick: (cp, key, lang, family) => this.pickFont(cp, key, lang, family) };
+    provider = { pick: (cp, key, lang, family, script) => this.pickFont(cp, key, lang, family, script) };
     images = new Map();
     pages = [];
     page;
@@ -360,19 +360,19 @@ export class PdfDocument {
         }
         return { ttf: reg, fauxBold: key === "bold", fauxItalic: key === "italic" };
     }
-    pickFont(cp, key, lang, family) {
-        const ck = cp + ":" + key + ":" + (lang ?? "") + ":" + (family ?? "");
+    pickFont(cp, key, lang, family, script) {
+        const ck = cp + ":" + key + ":" + (lang ?? "") + ":" + (family ?? "") + ":" + (script ?? "");
         const hit = this.pickCache.get(ck);
         if (hit)
             return hit;
         const cat = this.options.fontCatalog;
-        let found = null, fallback = null;
+        let found = null, candidate = null;
         // 1) la familia que pide el texto (con sustitutas de medidas equivalentes)
         if (cat && family) {
             const f = cat.font(family, key);
             if (f) {
                 const r = { ttf: f.ttf, fauxBold: f.fauxBold, fauxItalic: f.fauxItalic };
-                fallback = r;
+                candidate = r;
                 if (f.ttf.hasGlyph(cp))
                     found = r;
             }
@@ -387,7 +387,7 @@ export class PdfDocument {
                 if (!r)
                     continue;
                 if (pass === 1)
-                    fallback ??= r;
+                    candidate ??= r;
                 if (r.ttf.hasGlyph(cp)) {
                     found = r;
                     break;
@@ -398,18 +398,26 @@ export class PdfDocument {
         }
         // 3) fuentes del sistema adecuadas a la escritura del carácter
         if (!found && cat) {
-            const sc = scriptOf(String.fromCodePoint(cp));
-            for (const f of cat.fallbackFor(sc === "common" ? "latin" : sc, lang, key))
+            const sc = script ?? scriptOf(String.fromCodePoint(cp));
+            for (const f of cat.fallbackFor(sc === "common" ? "latin" : sc, lang, key)) {
+                const r = { ttf: f.ttf, fauxBold: f.fauxBold, fauxItalic: f.fauxItalic };
+                candidate ??= r;
                 if (f.ttf.hasGlyph(cp)) {
-                    found = { ttf: f.ttf, fauxBold: f.fauxBold, fauxItalic: f.fauxItalic };
+                    found = r;
                     break;
                 }
+            }
         }
-        const res = found ?? fallback;
-        if (!res)
+        if (!found) {
+            if (candidate) {
+                const ch = JSON.stringify(String.fromCodePoint(cp));
+                const code = "U+" + cp.toString(16).toUpperCase().padStart(4, "0");
+                throw new Error(`Ninguna fuente disponible contiene el carácter ${ch} (${code})${lang ? ` del idioma ${lang}` : ""}. Añade una fuente compatible mediante fonts, fallbackFonts o FontCatalog.`);
+            }
             throw new Error("No hay fuente disponible: indica options.fonts.regular, options.fontCatalog o instala fuentes en el sistema");
-        this.pickCache.set(ck, res);
-        return res;
+        }
+        this.pickCache.set(ck, found);
+        return found;
     }
     entryOf(t) {
         let e = this.entries.get(t);

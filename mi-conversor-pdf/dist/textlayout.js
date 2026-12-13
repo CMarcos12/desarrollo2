@@ -114,7 +114,7 @@ export function prepareLayout(spans, fp, o) {
         const fontOf = (i) => {
             const st = spans[sidx[i]].style, sc = scripts[i];
             const fam = sc === "han" || sc === "kana" || sc === "hangul" ? st.familyEa ?? st.family : sc === "arabic" || sc === "hebrew" || sc === "devanagari" || sc === "bengali" || sc === "tamil" || sc === "thai" ? st.familyCs ?? st.family : st.family;
-            return fp.pick(chars[i].codePointAt(0), st.font, st.lang, fam);
+            return fp.pick(chars[i].codePointAt(0), st.font, st.lang, fam, sc);
         };
         let curRf = fontOf(a);
         const sameFont = (x, y) => x.ttf === y.ttf && x.fauxBold === y.fauxBold && x.fauxItalic === y.fauxItalic;

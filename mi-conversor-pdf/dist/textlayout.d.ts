@@ -33,7 +33,7 @@ export interface ResolvedFont {
     fauxItalic: boolean;
 }
 export interface FontProvider {
-    pick(cp: number, key: FontKey, lang?: string, family?: string): ResolvedFont;
+    pick(cp: number, key: FontKey, lang?: string, family?: string, script?: ScriptKey): ResolvedFont;
 }
 export interface Token {
     glyphs: OutGlyph[];
