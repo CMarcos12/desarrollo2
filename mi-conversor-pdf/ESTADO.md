@@ -5,8 +5,9 @@
 - Código fuente TypeScript recuperado del ZIP original y publicado en `mi-conversor-pdf/`.
 - `npm ci` y `npm run build` completan correctamente en GitHub Actions con Node.js 24.
 - `npm test` completa correctamente: API pública, generación PDF/A-2b, conversión DOCX por API, 30 idiomas con fuentes Noto explícitas y 12 entradas de CLI (DOCX, JSON, CSV, JPG, PNG, GIF y BMP).
-- El test comprueba la cabecera PDF, el cierre `%%EOF` y la referencia `startxref`; también comprueba metadatos PDF/A. No equivale a validar integralmente la conformidad PDF/A.
-- Las fuentes de prueba se instalan en CI. Para documentos multilingües, la suite proporciona fuentes de respaldo explícitas por escritura.
+- La suite comprueba cabecera PDF, cierre `%%EOF`, referencia `startxref` y metadatos PDF/A. No equivale a validar integralmente la conformidad PDF/A.
+- La selección de fuentes ahora recibe la escritura contextual del texto; así, signos comunes compartidos entre escrituras pueden usar la fuente de respaldo correcta.
+- Si ninguna fuente contiene un carácter, la conversión falla con el carácter y su código Unicode en vez de emitir silenciosamente el glifo `.notdef`.
 
 ## Funcionalidades implementadas en el código original
 
@@ -17,8 +18,8 @@
 
 ## Limitaciones y defectos pendientes
 
-1. La conversión de `pruebas/idiomas.json` sin fuentes adecuadas puede fallar con «No hay fuente disponible». La suite actual confirma que funciona al proporcionar `--font` y `--fallback` con archivos de fuente apropiados.
-2. Tres documentos PDF/A fallaban en pruebas previas la regla «codes select the .notdef glyph» cuando un carácter no tiene glifo en la fuente elegida. Pendiente de reproducir y corregir.
+1. Los documentos multilingües requieren fuentes adecuadas. La suite confirma los 30 idiomas cuando se proporcionan `--font` y `--fallback` con fuentes Noto apropiadas; no se garantiza que cualquier sistema tenga cobertura completa automáticamente.
+2. Se corrigió la salida silenciosa de glifos `.notdef`: si falta un carácter, ahora se informa con su código Unicode. Aún falta revisar los tres documentos PDF/A que habían presentado este caso y validar su resultado con veraPDF.
 3. No se incluye un perfil ICC CMYK de imprenta: para CMYK/PDF/X hay que indicar uno con `--icc-cmyk` o una condición de salida admitida.
 4. Las filas de tabla no se parten entre páginas; las columnas no se equilibran en secciones continuas.
 5. PDF/A y PDF/X NO están certificados. La suite actual no ejecuta veraPDF ni Acrobat Preflight/callas pdfToolbox.
@@ -29,7 +30,6 @@
 ## Siguiente trabajo recomendado
 
 1. Ampliar pruebas con documentos DOCX generados por Microsoft Word y comparaciones visuales de paginación.
-2. Reproducir y corregir los casos PDF/A con glifos `.notdef`; validar con veraPDF.
-3. Implementar división de filas largas de tablas y equilibrado de columnas en secciones continuas.
-4. Mejorar el diagnóstico de fuentes ausentes: informar carácter, escritura, idioma y fuente intentada.
-5. Validar perfiles PDF/X con Preflight y documentar claramente qué perfiles ICC externos se requieren.
+2. Reproducir los casos PDF/A previamente problemáticos y validarlos con veraPDF.
+3. Implementar división de filas largas de tablas entre páginas y equilibrado de columnas en secciones continuas.
+4. Validar perfiles PDF/X con Preflight y documentar claramente qué perfiles ICC externos se requieren.
