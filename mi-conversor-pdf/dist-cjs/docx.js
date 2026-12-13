@@ -277,8 +277,14 @@ class Reader {
                 continue;
             const cond = {};
             for (const c of (0, xml_js_1.kids)(s, "w:tblStylePr")) {
-                const sh = (0, xml_js_1.attr)((0, xml_js_1.kid)((0, xml_js_1.kid)(c, "w:tcPr"), "w:shd"), "w:fill");
-                cond[(0, xml_js_1.attr)(c, "w:type") ?? ""] = { r: parseRPr((0, xml_js_1.kid)(c, "w:rPr")), p: parsePPr((0, xml_js_1.kid)(c, "w:pPr")), fill: sh && sh !== "auto" ? "#" + sh : undefined };
+                const tcPr = (0, xml_js_1.kid)(c, "w:tcPr");
+                const sh = (0, xml_js_1.attr)((0, xml_js_1.kid)(tcPr, "w:shd"), "w:fill");
+                cond[(0, xml_js_1.attr)(c, "w:type") ?? ""] = {
+                    r: parseRPr((0, xml_js_1.kid)(c, "w:rPr")), p: parsePPr((0, xml_js_1.kid)(c, "w:pPr")),
+                    fill: sh && sh !== "auto" ? "#" + sh : undefined,
+                    borders: parseBorders((0, xml_js_1.kid)(tcPr, "w:tcBorders")),
+                    valign: (0, xml_js_1.attr)((0, xml_js_1.kid)(tcPr, "w:vAlign"), "w:val"),
+                };
             }
             const sfill = (0, xml_js_1.attr)((0, xml_js_1.kid)((0, xml_js_1.kid)(s, "w:tblPr"), "w:shd"), "w:fill") ?? (0, xml_js_1.attr)((0, xml_js_1.kid)((0, xml_js_1.kid)(s, "w:tcPr"), "w:shd"), "w:fill");
             this.styles.set(id, { id, type: (0, xml_js_1.attr)(s, "w:type") ?? "paragraph", basedOn: (0, xml_js_1.attr)((0, xml_js_1.kid)(s, "w:basedOn"), "w:val"), p: parsePPr((0, xml_js_1.kid)(s, "w:pPr")), r: parseRPr((0, xml_js_1.kid)(s, "w:rPr")), borders: parseBorders((0, xml_js_1.kid)((0, xml_js_1.kid)(s, "w:tblPr"), "w:tblBorders")), cond, fill: sfill && sfill !== "auto" ? "#" + sfill : undefined });
@@ -1068,7 +1074,10 @@ class Reader {
         } : undefined;
         const tbl = { float: fspec, indent, cols, rows: [], borders, jc: (0, xml_js_1.attr)((0, xml_js_1.kid)(pr, "w:jc"), "w:val"), cellMargins };
         const look = (0, xml_js_1.kid)(pr, "w:tblLook");
-        const lv = num((0, xml_js_1.attr)(look, "w:val") ?? "") ?? 0x04a0;
+        const rawLook = (0, xml_js_1.attr)(look, "w:val");
+        const lv = rawLook === undefined ? 0x04a0
+            : /^[0-9a-f]{1,4}$/i.test(rawLook) ? Number.parseInt(rawLook, 16)
+                : (this.warn("w:tblLook contiene una máscara hexadecimal no válida; se ignora la máscara y solo se usan los indicadores explícitos disponibles"), 0x0600);
         const lookFlag = (name, bit) => {
             const value = (0, xml_js_1.attr)(look, "w:" + name);
             if (value !== undefined)
@@ -1076,23 +1085,28 @@ class Reader {
             return (lv & bit) !== 0;
         };
         const firstRow = lookFlag("firstRow", 0x20);
+        const lastRow = lookFlag("lastRow", 0x40);
         const banded = !lookFlag("noHBand", 0x200);
         const firstColumn = lookFlag("firstColumn", 0x80);
         const lastColumn = lookFlag("lastColumn", 0x100);
         const bandedColumns = !lookFlag("noVBand", 0x400);
-        const cond = merge(...chain.map((s) => s.cond));
-        // las condiciones de cada estilo se fusionan por tipo
+        // Las condiciones de cada estilo se fusionan por tipo
         const condMerged = {};
         for (const s of chain)
             for (const [k, v] of Object.entries(s.cond))
-                condMerged[k] = { r: merge(condMerged[k]?.r ?? {}, v.r), p: merge(condMerged[k]?.p ?? {}, v.p), fill: v.fill ?? condMerged[k]?.fill };
-        void cond;
+                condMerged[k] = {
+                    r: merge(condMerged[k]?.r ?? {}, v.r), p: merge(condMerged[k]?.p ?? {}, v.p),
+                    fill: v.fill ?? condMerged[k]?.fill,
+                    borders: merge(condMerged[k]?.borders ?? {}, v.borders ?? {}),
+                    valign: v.valign ?? condMerged[k]?.valign,
+                };
         const styleFill = [...chain].reverse().find((s) => s.fill)?.fill;
         const savedP = this.cellP, savedR = this.cellR;
         const baseP = merge(...chain.map((x) => x.p)), baseR = merge(...chain.map((x) => x.r));
+        const tableRows = (0, xml_js_1.kids)(t, "w:tr");
         let rowIdx = 0;
         let headerSequenceEnded = false;
-        for (const tr of (0, xml_js_1.kids)(t, "w:tr")) {
+        for (const tr of tableRows) {
             const trp = (0, xml_js_1.kid)(tr, "w:trPr");
             const cantSplitNode = (0, xml_js_1.kid)(trp, "w:cantSplit");
             if (cantSplitNode && !tog(cantSplitNode))
@@ -1115,7 +1129,10 @@ class Reader {
             const minH = validHeight && heightRule !== "exact" && heightRule !== "auto" ? rawHeight : undefined;
             const exactH = validHeight && heightRule === "exact" ? rawHeight : undefined;
             const dataIdx = rowIdx - (firstRow ? 1 : 0);
-            const cf = firstRow && rowIdx === 0 ? condMerged["firstRow"] : banded && dataIdx >= 0 ? condMerged[dataIdx % 2 === 0 ? "band1Horz" : "band2Horz"] : undefined;
+            const isLastRow = rowIdx === tableRows.length - 1;
+            const cf = firstRow && rowIdx === 0 ? condMerged["firstRow"]
+                : lastRow && isLastRow ? condMerged["lastRow"]
+                    : banded && dataIdx >= 0 ? condMerged[dataIdx % 2 === 0 ? "band1Horz" : "band2Horz"] : undefined;
             this.cellP = merge(baseP, cf?.p ?? {});
             this.cellR = merge(baseR, cf?.r ?? {});
             const cells = [];
@@ -1150,9 +1167,16 @@ class Reader {
                         : bandedColumns && columnIndex % 2 === 0 ? "band1Vert"
                             : bandedColumns ? "band2Vert" : "";
                 const colCf = condMerged[colCondName];
+                const isFirstCol = firstColumn && columnIndex === 0;
+                const isLastCol = lastColumn && columnIndex + span >= rowGridCount;
+                const cornerName = rowIdx === 0 && firstRow && isFirstCol ? "nwCell"
+                    : isLastRow && lastRow && isFirstCol ? "swCell"
+                        : rowIdx === 0 && firstRow && isLastCol ? "neCell"
+                            : isLastRow && lastRow && isLastCol ? "seCell" : "";
+                const cornerCf = condMerged[cornerName];
                 const savedCellP = this.cellP, savedCellR = this.cellR;
-                this.cellP = merge(baseP, cf?.p ?? {}, colCf?.p ?? {});
-                this.cellR = merge(baseR, cf?.r ?? {}, colCf?.r ?? {});
+                this.cellP = merge(baseP, cf?.p ?? {}, colCf?.p ?? {}, cornerCf?.p ?? {});
+                this.cellR = merge(baseR, cf?.r ?? {}, colCf?.r ?? {}, cornerCf?.r ?? {});
                 const blocks = [];
                 for (const c of (0, xml_js_1.elems)(tc)) {
                     if (c.name === "w:p")
@@ -1181,7 +1205,10 @@ class Reader {
                     return raw / 20;
                 };
                 const margins = cm ? { top: cellMargin("top"), right: cellMargin("right", "end"), bottom: cellMargin("bottom"), left: cellMargin("left", "start") } : undefined;
-                cells.push({ span, vmerge, fill: own ?? colCf?.fill ?? cf?.fill ?? (rowIdx === 0 && firstRow ? undefined : styleFill), blocks, borders: cb ? parseBorders(cb) : undefined, valign: (0, xml_js_1.attr)((0, xml_js_1.kid)(tp, "w:vAlign"), "w:val"), margins });
+                const conditionalBorders = merge(cf?.borders ?? {}, colCf?.borders ?? {}, cornerCf?.borders ?? {});
+                const directBorders = cb ? parseBorders(cb) : undefined;
+                const borders = directBorders ? merge(conditionalBorders, directBorders) : Object.keys(conditionalBorders).length ? conditionalBorders : undefined;
+                cells.push({ span, vmerge, fill: own ?? cornerCf?.fill ?? colCf?.fill ?? cf?.fill ?? (rowIdx === 0 && firstRow ? undefined : styleFill), blocks, borders, valign: (0, xml_js_1.attr)((0, xml_js_1.kid)(tp, "w:vAlign"), "w:val") ?? cornerCf?.valign ?? colCf?.valign ?? cf?.valign, margins });
                 this.cellP = savedCellP;
                 this.cellR = savedCellR;
                 columnIndex += span;
