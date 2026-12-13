@@ -460,6 +460,48 @@ jobs:
           assert "EXPLICIT-BREAK-BODY" in pages[1], "explicit page break must be honored"
           print("DOCX explicit pageBreakBefore correctly terminates a keepNext chain.")
           PY
+          # A heading with keepNext stays with the first row of a following table.
+          mkdir -p /tmp/pdf-smoke/docx-keep-next-table
+          python - <<'PY'
+          from docx import Document
+          from docx.shared import Inches, Pt
+          doc = Document()
+          section = doc.sections[0]
+          section.top_margin = Inches(0.6)
+          section.bottom_margin = Inches(0.6)
+          section.left_margin = Inches(0.8)
+          section.right_margin = Inches(0.8)
+          for index in range(56):
+              p = doc.add_paragraph(f"TABLE-KEEP-PRE-{index:02d} " + ("ordinary text " * 5))
+              p.paragraph_format.space_after = Pt(0)
+              p.paragraph_format.line_spacing = 1.0
+          heading = doc.add_paragraph("TABLE-KEEP-HEADING")
+          heading.paragraph_format.keep_with_next = True
+          heading.paragraph_format.space_before = Pt(0)
+          heading.paragraph_format.space_after = Pt(0)
+          heading.runs[0].font.size = Pt(16)
+          table = doc.add_table(rows=2, cols=2)
+          table.cell(0, 0).text = "TABLE-KEEP-FIRST-ROW"
+          table.cell(0, 1).text = "FIRST-ROW-CONTENT"
+          table.cell(1, 0).text = "TABLE-KEEP-SECOND-ROW"
+          table.cell(1, 1).text = "SECOND-ROW-CONTENT"
+          doc.save("/tmp/pdf-smoke/docx-keep-next-table.docx")
+          PY
+          node dist/cli.js /tmp/pdf-smoke/docx-keep-next-table.docx -f pdf --font "$FONT" -o /tmp/pdf-smoke/docx-keep-next-table
+          PDF=/tmp/pdf-smoke/docx-keep-next-table/docx-keep-next-table_pdf.pdf
+          test -s "$PDF"
+          qpdf --check "$PDF"
+          pdftotext -layout "$PDF" /tmp/pdf-smoke/docx-keep-next-table.txt
+          python - <<'PY'
+          from pathlib import Path
+          pages = [page for page in Path("/tmp/pdf-smoke/docx-keep-next-table.txt").read_text().split("\f") if page.strip()]
+          heading_pages = [i for i, page in enumerate(pages) if "TABLE-KEEP-HEADING" in page]
+          first_row_pages = [i for i, page in enumerate(pages) if "TABLE-KEEP-FIRST-ROW" in page]
+          assert heading_pages and first_row_pages, "Heading and first table row must both appear"
+          assert heading_pages[0] == first_row_pages[0], f"Heading and first table row separated: {heading_pages}, {first_row_pages}"
+          print("DOCX keepNext heading remains with the first row of its following table.")
+          PY
+          PY
           PY
       - name: Test PDF layout comparison utility
         run: python3 -m unittest discover -s tests -p 'test_*.py' -v
