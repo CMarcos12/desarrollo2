@@ -345,3 +345,23 @@ test("DOCX aplica estilos condicionales firstColumn y lastColumn según tblLook"
   assert.equal(table.tbl.rows[0].cells[0].fill, "#FF0000", "la primera columna debe recibir su estilo condicional");
   assert.equal(table.tbl.rows[0].cells[1].fill, "#0000FF", "la última columna debe recibir su estilo condicional");
 });
+
+
+test("DOCX interpreta w:tblLook w:val como máscara hexadecimal", () => {
+  const styles = `<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+    <w:style w:type="table" w:styleId="HexLook">
+      <w:tblStylePr w:type="firstColumn"><w:tcPr><w:shd w:fill="FF0000"/></w:tcPr></w:tblStylePr>
+      <w:tblStylePr w:type="band1Vert"><w:tcPr><w:shd w:fill="00FF00"/></w:tcPr></w:tblStylePr>
+    </w:style>
+  </w:styles>`;
+  const xml = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+    <w:tbl><w:tblPr><w:tblStyle w:val="HexLook"/><w:tblLook w:val="0080"/></w:tblPr>
+      <w:tblGrid><w:gridCol w:w="1200"/><w:gridCol w:w="1200"/></w:tblGrid>
+      <w:tr><w:tc><w:p><w:r><w:t>Primera</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Segunda</w:t></w:r></w:p></w:tc></w:tr>
+    </w:tbl><w:sectPr/></w:body></w:document>`;
+  const model = readDocx(makeZip({ "word/document.xml": xml, "word/styles.xml": styles }));
+  const table = model.blocks.find((block) => block.t === "tbl");
+  assert.ok(table);
+  assert.equal(table.tbl.rows[0].cells[0].fill, "#FF0000", "el bit hexadecimal 0x0080 activa firstColumn");
+  assert.equal(table.tbl.rows[0].cells[1].fill, "#00FF00", "al no activar noVBand, la segunda columna recibe band1Vert");
+});
