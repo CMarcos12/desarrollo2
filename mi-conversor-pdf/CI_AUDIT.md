@@ -64,12 +64,12 @@ Estos resultados validan únicamente las entradas, perfiles y entornos ejecutado
 
 ## Marcadores jerárquicos PDF y navegación DOCX (13-12-2026)
 
-GitHub Actions [run 49082207253](https://github.com/CMarcos12/desarrollo2/actions/runs/49082207253), sobre el commit exacto `2215ff6204c7ebca5f05490505d89dd19fdb1106`, finalizó correctamente. El checkout del workflow está fijado a `${{ github.sha }}`, por lo que esta ejecución valida exactamente el commit que la disparó.
+GitHub Actions [run 49082602011](https://github.com/CMarcos12/desarrollo2/actions/runs/49082602011), sobre el commit exacto `54fdfb3e710a9edf70d2a39d2ff98d3182965a02`, finalizó correctamente. El checkout del workflow está fijado a `${{ github.sha }}`, por lo que esta ejecución valida exactamente el commit que la disparó.
 
 - **94 pruebas Node.js aprobadas, 0 fallidas**; **7 pruebas Python aprobadas**.
 - Compilación TypeScript y declaraciones, empaquetado npm, ESM/CommonJS, ZIP/ICC, smoke tests de TXT/CSV/JSON/DOCX y comprobaciones estructurales aprobadas.
 - Los estilos Word `Heading 1`–`Heading 9` y `w:outlineLvl` generan marcadores PDF jerárquicos. Se respeta `w:outlineLvl=9` como nivel sin entrada de esquema.
-- Los destinos de los títulos se resuelven tras la paginación. Se incluyen encabezados dentro de tablas, cuadros de texto, objetos flotantes y grupos. El panel de navegación PDF se abre mediante `/PageMode /UseOutlines`.
+- Los destinos de los títulos se resuelven tras la paginación. Se incluyen encabezados dentro de tablas, cuadros de texto, objetos flotantes y grupos. El panel de navegación PDF se abre mediante `/PageMode /UseOutlines`. Una regresión fuerza un salto antes de un título y comprueba que su destino apunta a la segunda página.
 - La API `PdfDocument.addOutlineItem(title, level, destination)` permite construir marcadores desde TypeScript/JavaScript; valida nivel, título y nombre de destino, y avisa si el destino no existe.
 - `appendDocx` renombra destinos y referencias internas de cada DOCX añadido para evitar colisiones de marcadores entre archivos concatenados.
 - La muestra PDF/A-2b que contiene enlaces URI, enlaces internos y marcadores jerárquicos pasó veraPDF. **Los 12 archivos PDF/A** de la batería devolvieron `isCompliant="true"`.
