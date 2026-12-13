@@ -13,7 +13,7 @@ interface RP { fAscii?: string; fHAnsi?: string; fEa?: string; fCs?: string; tAs
 interface PP { pBdr?: Borders; shd?: string; tabsDef?: { pos: number; val: string; leader?: string }[]; widow?: boolean; keepNext?: boolean; keepLines?: boolean; ctx?: boolean; jc?: string; before?: number; after?: number; line?: number; lineRule?: string; left?: number; right?: number; firstLine?: number; hanging?: number; bidi?: boolean; pageBreakBefore?: boolean; numId?: number; ilvl?: number; outlineLevel?: number }
 type Edge = { w: number; color: string; space?: number } | null;
 interface Borders { top?: Edge; left?: Edge; bottom?: Edge; right?: Edge; insideH?: Edge; insideV?: Edge }
-interface CondFmt { r: RP; p: PP; fill?: string; borders?: Borders; valign?: string }
+interface CondFmt { r: RP; p: PP; fill?: string; borders?: Borders; valign?: string; margins?: { top?: number; right?: number; bottom?: number; left?: number } }
 interface StyleDef { id: string; type: string; basedOn?: string; p: PP; r: RP; borders: Borders; cond: Record<string, CondFmt>; fill?: string }
 interface Lvl { fmt: string; text: string; start: number; p: PP; r: RP }
 
@@ -178,6 +178,27 @@ class Reader {
 
   warn(msg: string): void { if (!this.warned.has(msg)) { this.warned.add(msg); this.warnings.push(msg); } }
 
+  /** Márgenes OOXML de celda; los lados ausentes heredan el nivel inferior. */
+  parseCellMargins(node: XNode | undefined): { top?: number; right?: number; bottom?: number; left?: number } | undefined {
+    if (!node) return undefined;
+    const read = (side: "top" | "right" | "bottom" | "left", logical?: "start" | "end"): number | undefined => {
+      const edge = kid(node, "w:" + side) ?? (logical ? kid(node, "w:" + logical) : undefined);
+      if (!edge) return undefined;
+      const type = attr(edge, "w:type") ?? "dxa";
+      if (type === "nil") return 0;
+      const raw = num(attr(edge, "w:w"));
+      if (type !== "dxa" || raw === undefined || !Number.isSafeInteger(raw) || raw < 0 || raw > 31680) {
+        this.warn("w:tcMar contiene un margen o una unidad no válida; se usa el margen heredado para ese lado");
+        return undefined;
+      }
+      return raw / 20;
+    };
+    return {
+      top: read("top"), right: read("right", "end"),
+      bottom: read("bottom"), left: read("left", "start"),
+    };
+  }
+
   // ---------- tema y colores
   loadTheme(): void {
     const xml = this.zip.text("word/theme/theme1.xml");
@@ -231,6 +252,7 @@ class Reader {
           fill: sh && sh !== "auto" ? "#" + sh : undefined,
           borders: parseBorders(kid(tcPr, "w:tcBorders")),
           valign: attr(kid(tcPr, "w:vAlign"), "w:val"),
+          margins: this.parseCellMargins(kid(tcPr, "w:tcMar")),
         };
       }
       const sfill = attr(kid(kid(s, "w:tblPr"), "w:shd"), "w:fill") ?? attr(kid(kid(s, "w:tcPr"), "w:shd"), "w:fill");
@@ -821,6 +843,7 @@ class Reader {
       fill: v.fill ?? condMerged[k]?.fill,
       borders: merge<Borders>(condMerged[k]?.borders ?? {}, v.borders ?? {}),
       valign: v.valign ?? condMerged[k]?.valign,
+      margins: merge(condMerged[k]?.margins ?? {}, v.margins ?? {}),
     };
     const styleFill = [...chain].reverse().find((s) => s.fill)?.fill;
     const savedP = this.cellP, savedR = this.cellR;
@@ -916,19 +939,12 @@ class Reader {
         }
         const cb = kid(tp, "w:tcBorders");
         const cm = kid(tp, "w:tcMar");
-        const cellMargin = (side: "top" | "right" | "bottom" | "left", logical?: "start" | "end"): number | undefined => {
-          const node = kid(cm, `w:${side}`) ?? (logical ? kid(cm, `w:${logical}`) : undefined);
-          if (!node) return undefined;
-          const type = attr(node, "w:type") ?? "dxa";
-          if (type === "nil") return 0;
-          const raw = num(attr(node, "w:w"));
-          if (type !== "dxa" || raw === undefined || !Number.isSafeInteger(raw) || raw < 0 || raw > 31680) {
-            this.warn("w:tcMar contiene un margen o una unidad no válida; se usa el margen de tabla para ese lado");
-            return undefined;
-          }
-          return raw / 20;
-        };
-        const margins = cm ? { top: cellMargin("top"), right: cellMargin("right", "end"), bottom: cellMargin("bottom"), left: cellMargin("left", "start") } : undefined;
+        const conditionalMargins = merge(
+          cf?.margins ?? {}, colCf?.margins ?? {}, cornerCf?.margins ?? {},
+        );
+        const directMargins = this.parseCellMargins(cm);
+        const mergedMargins = merge(conditionalMargins, directMargins ?? {});
+        const margins = Object.keys(mergedMargins).length ? mergedMargins : undefined;
         const conditionalBorders = merge<Borders>(cf?.borders ?? {}, colCf?.borders ?? {}, cornerCf?.borders ?? {});
         const directBorders = cb ? parseBorders(cb) : undefined;
         const borders = directBorders ? merge<Borders>(conditionalBorders, directBorders) : Object.keys(conditionalBorders).length ? conditionalBorders : undefined;
