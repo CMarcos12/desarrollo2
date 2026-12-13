@@ -914,7 +914,7 @@ function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; wid
     return {
       header: row.header,
       h,
-      draw: (x, y) => {
+      draw: (x, y, forceTop = false) => {
         for (const i of infos) {
           const cx = x + i.rel;
           if (i.c.fill) doc.rect(cx, y, i.w, h, { fill: i.c.fill });
