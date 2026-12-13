@@ -55,6 +55,15 @@ doc.paragraph([
 ]);
 ```
 
+**Marcadores jerárquicos PDF:** `convertDocx` convierte estilos Word `Heading 1`…`Heading 9` y niveles `w:outlineLvl` en el panel de navegación del lector PDF. Los niveles anidados se conservan; los destinos se asocian a la posición real del título después de la paginación. También puedes crear el índice desde código con `addOutlineItem(titulo, nivel, destino)`; el fragmento de destino debe llevar el `anchor` correspondiente. Se omiten entradas cuyo destino no existe. PDF/X no emite marcadores interactivos.
+
+```js
+doc.paragraph([{ text: "Capítulo 1", anchor: "capitulo-1" }]);
+doc.addOutlineItem("Capítulo 1", 1, "capitulo-1");
+doc.paragraph([{ text: "Sección 1.1", anchor: "seccion-1-1" }]);
+doc.addOutlineItem("Sección 1.1", 2, "seccion-1-1");
+```
+
 **Módulos:** el paquete publica ESM (`import`) y CommonJS (`require`). Ejemplo CommonJS:
 
 ```js
