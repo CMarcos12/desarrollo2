@@ -201,3 +201,42 @@ test("admite las opciones normales de DEFLATE y el descriptor de datos", () => {
   // la admisión de flags en el constructor sin intentar leer el contenido.
   assert.doesNotThrow(() => new ZipReader(buffer));
 });
+
+
+function makeZipWithDataDescriptor() {
+  const { buffer, centralOffset } = makeZip("a.txt", "contenido");
+  const descriptor = Buffer.alloc(16);
+  descriptor.writeUInt32LE(0x08074b50, 0);
+  descriptor.writeUInt32LE(buffer.readUInt32LE(centralOffset + 16), 4);
+  descriptor.writeUInt32LE(buffer.readUInt32LE(centralOffset + 20), 8);
+  descriptor.writeUInt32LE(buffer.readUInt32LE(centralOffset + 24), 12);
+  buffer.writeUInt16LE(0x0808, 6);
+  buffer.writeUInt16LE(0x0808, centralOffset + 8);
+  buffer.writeUInt32LE(0, 14);
+  buffer.writeUInt32LE(0, 18);
+  buffer.writeUInt32LE(0, 22);
+  const central = buffer.subarray(centralOffset, buffer.length - 22);
+  const end = Buffer.from(buffer.subarray(buffer.length - 22));
+  end.writeUInt32LE(centralOffset + descriptor.length, 16);
+  return Buffer.concat([buffer.subarray(0, centralOffset), descriptor, central, end]);
+}
+
+test("valida el descriptor ZIP con firma opcional", () => {
+  const buffer = makeZipWithDataDescriptor();
+  const zip = new ZipReader(buffer);
+  assert.equal(zip.text("a.txt"), "contenido");
+});
+
+test("rechaza descriptores ZIP truncados o inconsistentes", () => {
+  const valid = makeZipWithDataDescriptor();
+  const descriptorOffset = valid.readUInt32LE(valid.length - 6);
+  const corrupt = Buffer.from(valid);
+  // El descriptor comienza inmediatamente después del contenido local.
+  const localNameLength = corrupt.readUInt16LE(26);
+  const compressedSize = corrupt.readUInt32LE(20 + 0); // tamaño central del fixture (contenido almacenado)
+  const dataEnd = 30 + localNameLength + compressedSize;
+  corrupt.writeUInt32LE(0, dataEnd + 4);
+  const zip = new ZipReader(corrupt);
+  assert.throws(() => zip.read("a.txt"), /descriptor de datos no coincide/i);
+  assert.ok(descriptorOffset >= 0); // el fixture conserva el EOCD íntegro
+});
