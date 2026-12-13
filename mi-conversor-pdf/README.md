@@ -99,7 +99,7 @@ alineación vertical, altura de fila, márgenes por celda (también en estilos c
 primera/última fila y columna, bandas horizontales y verticales, y estilos condicionales de esquina (incluidos bordes, márgenes y alineación vertical);
 fila de encabezado repetida en cada página, tablas de derecha a izquierda (incluidos los bordes lógicos `w:start`/`w:end` en tablas y celdas), y las que crees por código (`table`) o leas de un CSV.
 En las tablas creadas mediante `PdfDocument.table()`, las filas altas se dividen por líneas entre páginas y la cabecera se repite en cada continuación (salvo que se indique `repeatHeader: false`). La API valida en tiempo de ejecución los pesos y anchos de columna, el tamaño de fuente, el padding, las filas y las alineaciones.
-En las tablas importadas desde DOCX, las filas todavía se conservan completas al cambiar de página; si una fila supera por sí sola toda el área imprimible, su fragmentación sigue pendiente.
+En las tablas importadas desde DOCX, las filas de texto que superan la altura imprimible se fragmentan por líneas y continúan en páginas nuevas; las filas de encabezado se repiten en cada continuación. Se respeta `w:cantSplit`: cuando Word prohíbe dividir una fila, se conserva como unidad. Las imágenes, tablas anidadas y otros bloques indivisibles que por sí solos superen una página producen un error explícito en lugar de desbordarse silenciosamente.
 
 ## «CMYK real»: qué significa aquí y cómo comprobarlo
 
