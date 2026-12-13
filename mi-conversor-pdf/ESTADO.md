@@ -121,3 +121,8 @@
 
 - Se corrigió la premedición de cadenas `w:keepNext`: ya no agrupa a través de un párrafo siguiente marcado con `w:pageBreakBefore`. El salto explícito de Word prevalece y el título anterior permanece en el flujo previo.
 - Se añadió a GitHub Actions una conversión DOCX→PDF independiente que comprueba que el título queda en la primera página y el párrafo con salto explícito comienza en la segunda. La validación completa de esta revisión queda pendiente del resultado del workflow.
+
+## Títulos vinculados a tablas DOCX (13-12-2026)
+
+- Se amplió `w:keepNext` para incluir la primera fila de una tabla inmediatamente posterior al título. La premedición usa solo esa primera fila: no impide que el resto de la tabla continúe en páginas siguientes.
+- GitHub Actions incorpora una conversión DOCX→PDF que verifica que el título y el primer marcador de fila quedan en la misma página. La validación está pendiente del workflow de esta revisión.
