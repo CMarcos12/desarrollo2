@@ -298,6 +298,28 @@ jobs:
               assert "REPEATED-TABLE-HEADER" in page, f"Repeated header missing from page {index}"
           print(f"Long DOCX row split across {len(pages)} pages; repeated header present on every page.")
           PY
+          # Word's explicit w:cantSplit must override automatic pagination.
+          python - <<'PY'
+          from docx import Document
+          from docx.shared import Inches
+          from docx.oxml import OxmlElement
+          doc = Document()
+          section = doc.sections[0]
+          section.top_margin = Inches(0.55)
+          section.bottom_margin = Inches(0.55)
+          table = doc.add_table(rows=1, cols=1)
+          row = table.rows[0]
+          row._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))
+          row.cells[0].text = "CANTSPLIT-START " + ("unbreakable-row " * 2400) + " CANTSPLIT-END"
+          doc.save("/tmp/pdf-smoke/cant-split-long-row.docx")
+          PY
+          set +e
+          node dist/cli.js /tmp/pdf-smoke/cant-split-long-row.docx -f pdf --font "$FONT" -o /tmp/pdf-smoke/docx-cant-split > /tmp/pdf-smoke/cant-split.log 2>&1
+          STATUS=$?
+          set -e
+          test "$STATUS" -ne 0
+          grep -F "Una fila DOCX supera la altura imprimible" /tmp/pdf-smoke/cant-split.log
+          test ! -e /tmp/pdf-smoke/docx-cant-split/cant-split-long-row_pdf.pdf
       - name: Test PDF layout comparison utility
         run: python3 -m unittest discover -s tests -p 'test_*.py' -v
       - name: Compare DOCX output against LibreOffice reference PDFs
