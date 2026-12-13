@@ -5,6 +5,7 @@ All notable changes in the audit branch are documented here.
 ## Unreleased — ongoing technical audit
 
 - PDF/DOCX: los hipervínculos externos `http:`, `https:` y `mailto:` se convierten en anotaciones `/Link` con acción `/URI`, con rectángulos calculados a partir de las posiciones tipográficas incluso cuando el texto se parte en varias líneas. Se rechazan esquemas activos, credenciales y URI con controles; los enlaces internos a marcadores siguen sin destino y PDF/X omite anotaciones URI. `RichSpan.href` permite crear enlaces desde la API.
+- DOCX: también se reconocen campos complejos `HYPERLINK` con URL externa segura (incluidas instrucciones divididas en runs); se conserva el texto de resultado y se enlaza. Se rechazan campos con esquemas activos o destinos no compatibles.
 - DOCX: los hipervínculos ahora conservan la apariencia habitual azul y subrayada, respetando el formato explícito de cada run; se emite una advertencia porque los destinos todavía no se convierten en anotaciones PDF clicables. Se añadió una prueba con relación externa.
 - Added CI on GitHub Actions for TypeScript compilation and conversion smoke tests.
 - Added dual ESM and CommonJS build outputs and conditional package exports.
