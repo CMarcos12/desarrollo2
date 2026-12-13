@@ -995,3 +995,26 @@ test("DOCX usa el contorno poligonal al calcular el espacio libre de texto", () 
   assert.ok(upper[0][1] - upper[0][0] > lower[0][1] - lower[0][0],
     "el ancho excluido debe estrecharse hacia el vértice del triángulo");
 });
+
+test("DOCX wrapTight sin polígono válido advierte y conserva fallback rectangular", () => {
+  const xml = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+    xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+    xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
+    xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
+    xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
+    <w:body><w:p><w:r><w:drawing><wp:anchor>
+      <wp:positionH relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionH>
+      <wp:positionV relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionV>
+      <wp:extent cx="127000" cy="127000"/><wp:wrapTight><wp:wrapPolygon><wp:start x="0" y="0"/><wp:lineTo x="21600" y="21600"/></wp:wrapPolygon></wp:wrapTight>
+      <wp:docPr id="8" name="Invalid polygon"/>
+      <a:graphic><a:graphicData><pic:pic><pic:blipFill><a:blip r:embed="rImg"/></pic:blipFill>
+        <pic:spPr><a:xfrm><a:ext cx="127000" cy="127000"/></a:xfrm></pic:spPr>
+      </pic:pic></a:graphicData></a:graphic>
+    </wp:anchor></w:drawing></w:r></w:p><w:sectPr/></w:body></w:document>`;
+  const rels = '<Relationships><Relationship Id="rImg" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image.png"/></Relationships>';
+  const model = readDocx(makeZip({ "word/document.xml": xml, "word/_rels/document.xml.rels": rels, "media/image.png": png }));
+  const floating = model.blocks.find((block) => block.t === "float");
+  assert.ok(floating);
+  assert.equal(floating.spec.polygon, undefined);
+  assert.ok(model.warnings.some((message) => message.includes("wrapPolygon válido")));
+});
