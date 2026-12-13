@@ -358,6 +358,8 @@ test("DOCX mueve las cadenas keepNext a la columna siguiente en secciones multic
   assert.ok(Math.max(...positions) - Math.min(...positions) > 100, "el texto debe ocupar ambos orígenes horizontales de columna");
 });
 
+
+test("DOCX continúa una tabla en la columna siguiente antes de crear otra página", () => {
   const row = (value) => `<w:tr><w:trPr><w:trHeight w:val="5000" w:hRule="exact"/></w:trPr><w:tc>${para(value)}</w:tc></w:tr>`;
   const document = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:tbl><w:tblGrid><w:gridCol w:w="2400"/></w:tblGrid>${row("fila uno")}${row("fila dos")}${row("fila tres")}</w:tbl><w:sectPr><w:cols w:num="2" w:space="360"/></w:sectPr></w:body></w:document>`;
   const data = makeZip({ "word/document.xml": document });
