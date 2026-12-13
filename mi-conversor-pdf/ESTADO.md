@@ -171,3 +171,8 @@
 La validación PDF/A corresponde únicamente a los doce archivos probados. La comparación LibreOffice no demuestra equivalencia visual con Microsoft Word; PDF/X continúa pendiente de preflight externo.
 
 - Fuentes: se alineó el comentario principal de `src/ttf.ts` con la implementación real (TrueType glyf, OpenType CFF y TTC). Se agregó una prueba que comprueba que el subset CFF conserva los charstrings usados y vacía los no usados; pendiente de resultado CI para confirmar si el entorno encuentra una fuente CFF compatible.
+
+
+### Verificación CFF completada (13-12-2026)
+
+La prueba del subset OpenType CFF se ejecutó contra una fuente CJK instalada en CI y pasó: el programa del glifo usado permanece idéntico y los charstrings no usados se vacían con `endchar`. La ejecución [49106073376](https://github.com/CMarcos12/desarrollo2/actions/runs/49106073376) terminó correctamente con **147 pruebas aprobadas, 0 fallidas y 0 omitidas**. La compilación ESM/CommonJS, el empaquetado, los siete DOCX y las doce validaciones PDF/A también pasaron.
