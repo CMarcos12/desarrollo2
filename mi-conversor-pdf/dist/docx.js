@@ -1735,7 +1735,15 @@ function buildTable(doc, t, avail) {
             while (remaining.some((items) => items.length > 0)) {
                 const parts = [];
                 let fragmentHeight = 10;
-                const fragmentLimit = fragments.length === 0 ? Math.min(maxHeight, firstMaxHeight) : maxHeight;
+                let fragmentLimit = fragments.length === 0 ? Math.min(maxHeight, Math.max(0, firstMaxHeight)) : maxHeight;
+                if (fragments.length === 0 && fragmentLimit < maxHeight) {
+                    // An indivisible keepLines paragraph may fit on a fresh page but not in
+                    // the small remainder after the preceding content. In that case start
+                    // the row fragment on the next page instead of failing the conversion.
+                    const firstItemsFit = (limit) => infos.every((info, ci) => !remaining[ci].length || remaining[ci][0].h + info.mt + info.mb <= limit + 0.01);
+                    if (!firstItemsFit(fragmentLimit) && firstItemsFit(maxHeight))
+                        fragmentLimit = maxHeight;
+                }
                 for (let ci = 0; ci < infos.length; ci++) {
                     const info = infos[ci], capacity = fragmentLimit - info.mt - info.mb;
                     const selected = [];
@@ -2036,8 +2044,9 @@ export function renderDocx(doc, model, opts = {}) {
                         // the first row fragment. Using the full page capacity here can make
                         // the fragment consume the space needed by the keepNext paragraph.
                         const firstFragmentCapacity = pageCapacity - groupHeight - leadingRowsHeight - headerHeight;
-                        const firstDataHeight = firstDataRow.h > firstFragmentCapacity && firstDataRow.split && firstFragmentCapacity > 0
-                            ? firstDataRow.split(firstFragmentCapacity)[0]?.h ?? firstDataRow.h
+                        const fullFragmentCapacity = pageCapacity - headerHeight;
+                        const firstDataHeight = firstDataRow.h > firstFragmentCapacity && firstDataRow.split
+                            ? firstDataRow.split(fullFragmentCapacity, firstFragmentCapacity)[0]?.h ?? firstDataRow.h
                             : firstDataRow.h;
                         groupHeight += leadingRowsHeight + firstDataHeight;
                     }
