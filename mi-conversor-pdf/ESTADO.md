@@ -100,6 +100,12 @@
 
 - DOCX/tablas: los márgenes predeterminados `w:tblCellMar` se aplican de forma independiente a los cuatro lados y aceptan `start`/`end`; los márgenes explícitos `w:tcMar` prevalecen por lado. Valores inválidos usan el margen predeterminado correspondiente y generan advertencia.
 
+## Paginación de párrafos vinculados (13-12-2026)
+
+- Se implementó la premedición de cadenas consecutivas de párrafos DOCX enlazados con `w:keepNext`. Cuando el grupo cabe en una página completa pero no en el espacio restante, el motor inicia el grupo en la página siguiente.
+- Se agregó una prueba de integración que genera un DOCX real con contenido previo, un título y su párrafo siguiente; verifica en el PDF que el título no quede aislado y que ambos aparezcan juntos en la página siguiente.
+- Esta nueva prueba está pendiente de una ejecución CI no cancelada; no se marca todavía como validada.
+
 ## Validación de paginación DOCX (13-12-2026)
 
 - GitHub Actions run `49096648625`, commit probado `88d1183fe5fde88d1d9f5faf054a1aaf635d7802`: compilación TypeScript, empaquetado npm y publicación ESM/CommonJS completados correctamente.
