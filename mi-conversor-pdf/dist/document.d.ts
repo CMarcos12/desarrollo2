@@ -217,6 +217,9 @@ export declare class PdfDocument {
     private readonly pages;
     private readonly destinations;
     private readonly processedAnchors;
+    private readonly outlineEntries;
+    private generatedDestinationSequence;
+    private readonly generatedDestinationNames;
     private page;
     private cursor;
     private finished;
@@ -390,6 +393,10 @@ export declare class PdfDocument {
     private paintParBox;
     /** Párrafo con salto de línea y de página automáticos; rodea los objetos flotantes y evita viudas y huérfanas. */
     paragraph(content: string | RichSpan[], st?: TextStyle): this;
+    /** Reserva un nombre único para destinos creados por conversiones que se añaden al mismo PDF. */
+    uniqueDestinationName(prefix?: string, reservedNames?: Iterable<string>): string;
+    /** Añade una entrada al panel de marcadores PDF. El destino debe existir como RichSpan.anchor. */
+    addOutlineItem(title: string, level: number, destination: string): this;
     heading(str: string | RichSpan[], level?: number, st?: TextStyle): this;
     /** Ancho (en puntos) de un texto de una línea. */
     measure(s: string, size?: number, font?: FontKey): number;

@@ -54,6 +54,9 @@ export class PdfDocument {
     pages = [];
     destinations = new Map();
     processedAnchors = new WeakSet();
+    outlineEntries = [];
+    generatedDestinationSequence = 0;
+    generatedDestinationNames = new Set();
     page;
     cursor = 0;
     finished = false;
@@ -898,6 +901,37 @@ export class PdfDocument {
         this.pendingAfter = st.spaceAfter ?? (st.size ?? 11) * 0.6;
         return this;
     }
+    /** Reserva un nombre único para destinos creados por conversiones que se añaden al mismo PDF. */
+    uniqueDestinationName(prefix = "destination", reservedNames = []) {
+        if (this.finished)
+            throw new Error("El documento ya fue generado");
+        const safePrefix = prefix.replace(/[^A-Za-z0-9_.:-]/g, "_").replace(/^[^A-Za-z_]+/, "").slice(0, 48) || "destination";
+        const reserved = new Set(reservedNames);
+        let name;
+        do {
+            name = `__${safePrefix}_${++this.generatedDestinationSequence}`;
+        } while (reserved.has(name) || this.destinations.has(name) || this.generatedDestinationNames.has(name));
+        this.generatedDestinationNames.add(name);
+        return name;
+    }
+    /** Añade una entrada al panel de marcadores PDF. El destino debe existir como RichSpan.anchor. */
+    addOutlineItem(title, level, destination) {
+        if (this.finished)
+            throw new Error("El documento ya fue generado");
+        const cleanTitle = title.trim();
+        if (!cleanTitle || cleanTitle.length > 512 || /[\u0000-\u001f\u007f]/.test(cleanTitle))
+            throw new Error("El título del marcador PDF debe tener entre 1 y 512 caracteres imprimibles.");
+        if (!Number.isInteger(level) || level < 1 || level > 9)
+            throw new Error("El nivel del marcador PDF debe estar entre 1 y 9.");
+        if (!/^[A-Za-z_][A-Za-z0-9_.:-]{0,255}$/.test(destination))
+            throw new Error("El destino del marcador PDF no tiene un nombre válido.");
+        if (this.spec.pdfx) {
+            this.linkWarnings.add("Se omitieron los marcadores de navegación porque el perfil PDF/X seleccionado no admite navegación interactiva.");
+            return this;
+        }
+        this.outlineEntries.push({ title: cleanTitle, level, destination });
+        return this;
+    }
     heading(str, level = 1, st = {}) {
         const size = st.size ?? [24, 18, 14, 12][Math.min(Math.max(level, 1), 4) - 1];
         if (this.cursor > this.top() + 0.5)
@@ -1490,7 +1524,48 @@ export class PdfDocument {
         const xmpObj = sp.pdfa || sp.pdfx === "4" ? w.addStream("/Type /Metadata /Subtype /XML", Buffer.from(this.xmp(title), "utf8"), false) : 0;
         const namedDests = [...this.destinations.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([name, d]) => `${pdfText(name)} [${pageObjs[d.page]} 0 R /XYZ ${num(d.x)} ${num(d.y)} null]`).join(" ");
         const destTree = namedDests ? `/Names << /Dests << /Names [${namedDests}] >> >>` : "";
-        w.set(this.catalogObj, `<< /Type /Catalog /Pages ${this.pagesObj} 0 R /Lang ${pdfText(o.lang ?? "en-US")} ${destTree} ${outputIntent} ${xmpObj ? `/Metadata ${xmpObj} 0 R` : ""} >>`);
+        const outlineRoots = [];
+        const outlineStack = [];
+        for (const entry of this.outlineEntries) {
+            if (!this.destinations.has(entry.destination)) {
+                this.linkWarnings.add(`Se omitió el marcador PDF "${entry.title}" porque no existe su destino "${entry.destination}".`);
+                continue;
+            }
+            const node = { ...entry, children: [] };
+            while (outlineStack.length && outlineStack[outlineStack.length - 1].level >= node.level)
+                outlineStack.pop();
+            if (outlineStack.length)
+                outlineStack[outlineStack.length - 1].children.push(node);
+            else
+                outlineRoots.push(node);
+            outlineStack.push(node);
+        }
+        const countDescendants = (node) => node.children.reduce((n, child) => n + 1 + countDescendants(child), 0);
+        const outlineRootObj = outlineRoots.length ? w.alloc() : 0;
+        const allocateOutline = (nodes) => { for (const node of nodes) {
+            node.obj = w.alloc();
+            allocateOutline(node.children);
+        } };
+        allocateOutline(outlineRoots);
+        const writeOutlineSiblings = (nodes, parentObj) => {
+            nodes.forEach((node, index) => {
+                const childCount = countDescendants(node);
+                const prev = index > 0 ? ` /Prev ${nodes[index - 1].obj} 0 R` : "";
+                const next = index + 1 < nodes.length ? ` /Next ${nodes[index + 1].obj} 0 R` : "";
+                const first = node.children[0]?.obj, last = node.children[node.children.length - 1]?.obj;
+                w.set(node.obj, `<< /Title ${pdfText(node.title)} /Parent ${parentObj} 0 R${prev}${next} /Dest ${pdfText(node.destination)}${first ? ` /First ${first} 0 R /Last ${last} 0 R /Count ${childCount}` : ""} >>`);
+                writeOutlineSiblings(node.children, node.obj);
+            });
+        };
+        let outlineTree = "";
+        if (outlineRootObj) {
+            writeOutlineSiblings(outlineRoots, outlineRootObj);
+            const first = outlineRoots[0].obj, last = outlineRoots[outlineRoots.length - 1].obj;
+            const total = outlineRoots.reduce((n, node) => n + 1 + countDescendants(node), 0);
+            w.set(outlineRootObj, `<< /Type /Outlines /First ${first} 0 R /Last ${last} 0 R /Count ${total} >>`);
+            outlineTree = `/Outlines ${outlineRootObj} 0 R /PageMode /UseOutlines`;
+        }
+        w.set(this.catalogObj, `<< /Type /Catalog /Pages ${this.pagesObj} 0 R /Lang ${pdfText(o.lang ?? "en-US")} ${destTree} ${outlineTree} ${outputIntent} ${xmpObj ? `/Metadata ${xmpObj} 0 R` : ""} >>`);
         const gts = sp.pdfx === "1a" ? "/GTS_PDFXVersion (PDF/X-1a:2003) /GTS_PDFXConformance (PDF/X-1a:2003)"
             : sp.pdfx === "3" ? "/GTS_PDFXVersion (PDF/X-3:2003)"
                 : sp.pdfx === "4" ? "/GTS_PDFXVersion (PDF/X-4)" : "";

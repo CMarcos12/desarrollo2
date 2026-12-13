@@ -103,6 +103,9 @@ function parsePPr(n) {
     const jc = (0, xml_js_1.attr)((0, xml_js_1.kid)(n, "w:jc"), "w:val");
     if (jc)
         p.jc = jc;
+    const ol = num((0, xml_js_1.attr)((0, xml_js_1.kid)(n, "w:outlineLvl"), "w:val"));
+    if (ol !== undefined && Number.isInteger(ol) && ol >= 0 && ol <= 9)
+        p.outlineLevel = ol === 9 ? -1 : ol;
     const sp = (0, xml_js_1.kid)(n, "w:spacing");
     if (sp) {
         p.before = tw((0, xml_js_1.attr)(sp, "w:before"));
@@ -188,6 +191,8 @@ class Reader {
     cellP = {};
     cellR = {};
     defaultTab = 0;
+    headingSeq = 0;
+    reservedBookmarkNames = new Set();
     constructor(zip) {
         this.zip = zip;
     }
@@ -664,7 +669,24 @@ class Reader {
             const st = pStyle();
             if (!spans.length)
                 spans.push({ text: "", size: baseR.sz ?? 11 });
-            out.push({ t: "p", spans, st, pageBreakBefore: !!pp.pageBreakBefore, styleKey: styleId ?? "", ctx: !!pp.ctx });
+            const styleHeading = /^(?:heading)([1-9])$/i.exec(styleId ?? "");
+            const outlineLevel = pp.outlineLevel !== undefined ? pp.outlineLevel : styleHeading ? Number(styleHeading[1]) - 1 : -1;
+            const headingTitle = spans.map((span) => span.text).join("").replace(/[\uE000\uE001]/g, "").replace(/\s+/g, " ").trim();
+            let outline;
+            if (outlineLevel >= 0 && outlineLevel <= 8 && headingTitle) {
+                const existing = spans.find((span) => !!span.anchor)?.anchor;
+                let destination = existing;
+                if (!destination) {
+                    do {
+                        destination = `__docx_heading_${++this.headingSeq}`;
+                    } while (this.reservedBookmarkNames.has(destination));
+                    this.reservedBookmarkNames.add(destination);
+                    const target = spans.find((span) => span.text.length > 0) ?? spans[0];
+                    target.anchor = destination;
+                }
+                outline = { title: headingTitle.slice(0, 512), level: outlineLevel + 1, destination };
+            }
+            out.push({ t: "p", spans, st, pageBreakBefore: !!pp.pageBreakBefore, styleKey: styleId ?? "", ctx: !!pp.ctx, outline });
         }
         out.push(...inline);
         out.unshift(...floats); // los objetos anclados se colocan al empezar el párrafo de anclaje
@@ -1150,6 +1172,16 @@ function readDocx(data) {
             rd.defaultTab = dt / 20;
     }
     const root = (0, xml_js_1.parseXml)(xml);
+    const reserveBookmarkNames = (node) => {
+        if (node.name === "w:bookmarkStart") {
+            const name = (0, xml_js_1.attr)(node, "w:name");
+            if (name && /^[A-Za-z_][A-Za-z0-9_.:-]{0,255}$/.test(name))
+                rd.reservedBookmarkNames.add(name);
+        }
+        for (const child of (0, xml_js_1.elems)(node))
+            reserveBookmarkNames(child);
+    };
+    reserveBookmarkNames(root);
     const bodyNode = (0, xml_js_1.kid)(root, "w:body");
     if (!bodyNode)
         throw new Error("Documento sin cuerpo");
@@ -1458,10 +1490,65 @@ function drawHeaderFooter(doc, model, s, pageIndex, total, firstPageOfSection) {
         fy += item.h;
     }
 }
+function collectBlockAnchors(blocks, names) {
+    for (const block of blocks) {
+        if (block.t === "p") {
+            for (const span of block.spans)
+                if (span.anchor)
+                    names.add(span.anchor);
+        }
+        else if (block.t === "tbl") {
+            for (const row of block.tbl.rows)
+                for (const cell of row.cells)
+                    collectBlockAnchors(cell.blocks, names);
+        }
+        else if (block.t === "box")
+            collectBlockAnchors(block.blocks, names);
+        else if (block.t === "float")
+            collectBlockAnchors([block.inner], names);
+        else if (block.t === "group")
+            for (const child of block.children)
+                collectBlockAnchors([child.b], names);
+    }
+}
+function remapBlockAnchors(blocks, names) {
+    for (const block of blocks) {
+        if (block.t === "p") {
+            for (const span of block.spans) {
+                if (span.anchor && names.has(span.anchor))
+                    span.anchor = names.get(span.anchor);
+                if (span.href?.startsWith("#") && names.has(span.href.slice(1)))
+                    span.href = `#${names.get(span.href.slice(1))}`;
+            }
+            if (block.outline && names.has(block.outline.destination))
+                block.outline.destination = names.get(block.outline.destination);
+        }
+        else if (block.t === "tbl")
+            for (const row of block.tbl.rows)
+                for (const cell of row.cells)
+                    remapBlockAnchors(cell.blocks, names);
+        else if (block.t === "box")
+            remapBlockAnchors(block.blocks, names);
+        else if (block.t === "float")
+            remapBlockAnchors([block.inner], names);
+        else if (block.t === "group")
+            for (const child of block.children)
+                remapBlockAnchors([child.b], names);
+    }
+}
 function renderDocx(doc, model, opts = {}) {
     const s0 = model.sections[0];
-    if (opts.continueDoc)
+    if (opts.continueDoc) {
+        // Cada DOCX añadido conserva sus enlaces internos sin colisionar con los nombres
+        // de marcador de documentos anteriores que ya forman parte del mismo PDF.
+        const existingNames = new Set();
+        collectBlockAnchors(model.blocks, existingNames);
+        const remapped = new Map();
+        for (const name of existingNames)
+            remapped.set(name, doc.uniqueDestinationName("docx_dest", existingNames));
+        remapBlockAnchors(model.blocks, remapped);
         doc.section({ ...sectOpts(s0), columns: s0.cols });
+    }
     else if (s0.cols)
         doc.setColumns(s0.cols.n, s0.cols.gap);
     let curSect = 0;
@@ -1484,6 +1571,26 @@ function renderDocx(doc, model, opts = {}) {
         }
         doc.y = y;
     };
+    // Register outline entries before layout so headings nested in tables, text boxes,
+    // floating objects and grouped drawings participate in the document navigation tree.
+    const registerOutlines = (blocks) => {
+        for (const block of blocks) {
+            if (block.t === "p" && block.outline)
+                doc.addOutlineItem(block.outline.title, block.outline.level, block.outline.destination);
+            else if (block.t === "tbl")
+                for (const row of block.tbl.rows)
+                    for (const cell of row.cells)
+                        registerOutlines(cell.blocks);
+            else if (block.t === "box")
+                registerOutlines(block.blocks);
+            else if (block.t === "float")
+                registerOutlines([block.inner]);
+            else if (block.t === "group")
+                for (const child of block.children)
+                    registerOutlines([child.b]);
+        }
+    };
+    registerOutlines(model.blocks);
     for (let bi = 0; bi < model.blocks.length; bi++) {
         const b = model.blocks[bi];
         const firstPage = doc.pageCount;

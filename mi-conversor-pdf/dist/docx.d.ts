@@ -30,6 +30,11 @@ type Block = {
     pageBreakBefore: boolean;
     styleKey?: string;
     ctx?: boolean;
+    outline?: {
+        title: string;
+        level: number;
+        destination: string;
+    };
 } | {
     t: "img";
     buf: Buffer;
