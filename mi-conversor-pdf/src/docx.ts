@@ -795,7 +795,7 @@ class Reader {
       const validHeight = rawHeight !== undefined && Number.isFinite(rawHeight) && rawHeight >= 0;
       if (rh && !validHeight) this.warn("w:trHeight contiene una altura no válida; se ignora");
       if (rh && heightRule !== "atLeast" && heightRule !== "exact" && heightRule !== "auto") this.warn("w:trHeight usa una regla no compatible (" + heightRule + "); se interpreta como atLeast");
-      const minH = validHeight && heightRule !== "exact" ? rawHeight : undefined;
+      const minH = validHeight && heightRule !== "exact" && heightRule !== "auto" ? rawHeight : undefined;
       const exactH = validHeight && heightRule === "exact" ? rawHeight : undefined;
       const dataIdx = rowIdx - (firstRow ? 1 : 0);
       const cf: CondFmt | undefined = firstRow && rowIdx === 0 ? condMerged["firstRow"] : banded && dataIdx >= 0 ? condMerged[dataIdx % 2 === 0 ? "band1Horz" : "band2Horz"] : undefined;
