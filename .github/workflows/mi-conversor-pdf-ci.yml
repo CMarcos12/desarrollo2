@@ -362,7 +362,8 @@ jobs:
                   self.positions = {}
               def handle_starttag(self, tag, attrs):
                   if tag == "word":
-                      self.current_y = float(dict(attrs)["yMin"])
+                      normalized = {key.lower(): value for key, value in attrs}
+                      self.current_y = float(normalized["ymin"]) if "ymin" in normalized else None
               def handle_data(self, data):
                   word = data.strip()
                   if word in {"CENTERED-CELL-MARKER", "TALLSTARTMARKER", "TALLENDMARKER"}:
