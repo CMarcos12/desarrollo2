@@ -105,3 +105,15 @@ GitHub Actions [run 49105295645](https://github.com/CMarcos12/desarrollo2/action
 - Las distribuciones se regeneraron y publicaron en el commit [2a94b15](https://github.com/CMarcos12/desarrollo2/commit/2a94b15faef0d89d4d566e5c69ecd6870998ab1b).
 
 La conformidad PDF/A observada se limita a los doce archivos validados. qpdf comprueba estructura, no conformidad PDF/X; PDF/X requiere preflight especializado. Las métricas LibreOffice no certifican fidelidad visual frente a Microsoft Word.
+
+
+## Regresión de subset OpenType CFF (13-12-2026)
+
+GitHub Actions [run 49106073376](https://github.com/CMarcos12/desarrollo2/actions/runs/49106073376) terminó correctamente:
+
+- **147 pruebas Node.js aprobadas, 0 fallidas y 0 omitidas**.
+- La nueva prueba localiza una fuente CFF CJK instalada, verifica el glifo Han de prueba, comprueba que el charstring usado se conserva byte por byte y que un charstring no usado se sustituye por `endchar`.
+- Compilación TypeScript/ESM/CommonJS, empaquetado npm, fixtures DOCX, comprobaciones qpdf, extracción multilingüe y comparación con LibreOffice aprobados.
+- veraPDF devolvió `isCompliant="true"` en los 12 PDF/A generados para esta ejecución.
+
+El resultado valida el subset de la fuente CFF y el glifo usados en esta prueba concreta; no garantiza compatibilidad con todas las variantes CFF/CFF2 ni con todas las colecciones OpenType.
