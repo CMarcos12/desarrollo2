@@ -22,6 +22,25 @@ const tog = (n) => {
     return !(v === "0" || v === "false" || v === "off" || v === "none");
 };
 const EMU = 12700;
+function safeExternalUri(target) {
+    if (target.length > 2048 || /%(?:0[0-9a-f]|1[0-9a-f]|7f)/i.test(target))
+        return undefined;
+    try {
+        const uri = new URL(target);
+        if (!["http:", "https:", "mailto:"].includes(uri.protocol) || uri.username || uri.password
+            || /[\u0000-\u0020\u007f]/.test(target))
+            return undefined;
+        return uri.href;
+    }
+    catch {
+        return undefined;
+    }
+}
+function hyperlinkFieldTarget(instruction) {
+    const match = /^HYPERLINK\s+(?:"((?:[^"]|"")*)"|(\S+))/i.exec(instruction.trim());
+    const raw = match?.[1]?.replace(/""/g, '"') ?? match?.[2];
+    return raw ? safeExternalUri(raw) : undefined;
+}
 function isSupportedImage(b) {
     return (b.length > 8 && b.readUInt32BE(0) === 0x89504e47) || (b[0] === 0xff && b[1] === 0xd8) || b.toString("latin1", 0, 3) === "GIF" || (b[0] === 0x42 && b[1] === 0x4d);
 }
@@ -359,14 +378,7 @@ class Reader {
             if (targetMode === "External") {
                 const type = (0, xml_js_1.attr)(r, "Type") ?? "";
                 if (type.endsWith("/hyperlink")) {
-                    let normalized;
-                    try {
-                        const uri = new URL(target);
-                        if (target.length <= 2048 && ["http:", "https:", "mailto:"].includes(uri.protocol)
-                            && !uri.username && !uri.password && !/[\u0000-\u0020\u007f]/.test(target))
-                            normalized = uri.href;
-                    }
-                    catch { /* URI no válida */ }
+                    const normalized = safeExternalUri(target);
                     if (normalized)
                         external.set(id, normalized);
                     else
@@ -541,7 +553,7 @@ class Reader {
                     return;
                 }
                 if (!rp.vanish)
-                    spans.push(makeSpan(text, rp, href));
+                    spans.push(makeSpan(text, rp, href ?? f?.href));
                 text = "";
             };
             for (const c of (0, xml_js_1.elems)(r)) {
@@ -577,6 +589,11 @@ class Reader {
                                 f.phase = "result";
                                 const t = f.instr.trim().toUpperCase();
                                 f.token = t.startsWith("NUMPAGES") ? "\uE001" : t.startsWith("PAGE") ? "\uE000" : null;
+                                if (!f.token && t.startsWith("HYPERLINK")) {
+                                    f.href = hyperlinkFieldTarget(f.instr);
+                                    if (!f.href)
+                                        this.warn("Campo HYPERLINK DOCX ignorado por tener un destino externo no seguro o no compatible.");
+                                }
                                 if (f.token)
                                     spans.push(makeSpan(f.token, rp));
                             }

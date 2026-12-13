@@ -1439,7 +1439,7 @@ class PdfDocument {
             const annots = pg.annotations.map((a) => {
                 const rect = [a.rect[0] + b, a.rect[1] + b, a.rect[2] + b, a.rect[3] + b].map(pdf_js_1.num).join(" ");
                 const action = w.add(`<< /S /URI /URI ${(0, pdf_js_1.pdfText)(a.uri)} >>`);
-                return w.add(`<< /Type /Annot /Subtype /Link /Rect [${rect}] /Border [0 0 0] /A ${action} 0 R >>`);
+                return w.add(`<< /Type /Annot /Subtype /Link /Rect [${rect}] /Border [0 0 0] /F 4 /A ${action} 0 R >>`);
             });
             const fnt = [...pg.fonts].map((en) => `/${en.res} ${fontObjs.get(en)} 0 R`).join(" ");
             const xo = [...pg.images].map(([n, ob]) => `/${n} ${ob} 0 R`).join(" ");
