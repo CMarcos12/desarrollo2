@@ -38,7 +38,7 @@
 - Saltos de sección DOCX `oddPage` y `evenPage`: se inserta una página en blanco cuando es necesaria para respetar la paridad solicitada.
 - Encabezados y pies DOCX: se cargan y dibujan tablas, gráficos y formas; las variantes `first`/`even` activan el callback incluso si no existe una variante `default`. Los campos PAGE/NUMPAGES se sustituyen también dentro de bloques anidados.
 
-- La verificación de `w:keepNext` antes de tablas extensas incluye una fila inicial que supera una página y exige que el título, la cabecera repetida y el primer fragmento permanezcan juntos; la prueba de CI debe confirmar el comportamiento antes de considerarlo validado.
+- La verificación de `w:keepNext` antes de tablas extensas incluye una fila inicial multipágina. La regresión de `keepLines` que no cabe tras el título pero sí en una página nueva pasó en CI; se documenta la limitación inevitable cuando el grupo completo supera una página.
 
 ## Fallos conocidos y pendientes
 - DOCX/objetos flotantes: `wrapTight` y `wrapThrough` conservan `wrapPolygon` y calculan una exclusión poligonal conservadora por banda de línea. La banda une los intervalos ocupados a lo largo de la altura completa de cada línea; `wrapThrough` no garantiza todavía el flujo por huecos internos o zonas transparentes; el motor conserva una sola franja horizontal por línea. No reproduce exactamente la composición de Word. Si el polígono falta o es inválido, se advierte y se usa exclusión rectangular.
@@ -51,6 +51,11 @@
 7. Las relaciones internas DOCX resuelven rutas relativas `..` y nombres URI codificados; se rechazan rutas que intenten salir de la raíz del paquete.
 8. PDF/A: los once casos de la matriz actual pasaron veraPDF: texto en PDF/A-1b/2b/3b, los siete DOCX incluidos convertidos a PDF/A-2b y JSON multilingüe a PDF/A-2b. Esto no certifica todas las entradas posibles. PDF/X todavía no ha sido validado con Acrobat Preflight o callas pdfToolbox.
 9. La comparación automática con LibreOffice ya cubre los siete DOCX incluidos. Sigue pendiente la comparación visual sistemática contra Microsoft Word y más documentos reales aportados por usuarios.
+
+## Validación de la tanda DOCX (13-12-2026)
+- GitHub Actions push run `49106284448` finalizó correctamente. La compilación ESM/CommonJS, el empaquetado npm, las conversiones de humo, las pruebas de seguridad ZIP/ICC, los fixtures DOCX, qpdf, veraPDF y la comparación de maquetación con LibreOffice terminaron correctamente.
+- Durante la etapa de publicación, el workflow volvió a obtener la rama actual y ejecutó `npm test`: **145 pruebas pasaron, 0 fallaron**. El registro incluye la regresión `DOCX aplaza una fila fragmentada cuando keepLines no cabe tras un título keepNext` como prueba 78 aprobada.
+- Los archivos `dist/` y `dist-cjs/` ya estaban actualizados al finalizar esa ejecución. Esto valida la compilación y las pruebas automatizadas de la rama; no certifica conformidad universal PDF/A ni PDF/X.
 
 ## Auditoría técnica inicial (12-12-2026)
 
