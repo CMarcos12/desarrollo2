@@ -214,7 +214,7 @@ test("DOCX conserva el reinicio y formato de numeración de página por sección
 
 test("DOCX ignora valores de numeración de página inválidos con advertencias", () => {
   const data = makeZip({
-    "word/document.xml": `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${para("inicio")}<w:sectPr><w:pgNumType w:start="0" w:fmt="ordinal"/></w:sectPr></w:body></w:document>`,
+    "word/document.xml": `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${para("inicio")}<w:sectPr><w:pgNumType w:start="-1" w:fmt="ordinal"/></w:sectPr></w:body></w:document>`,
   });
   const model = readDocx(data);
   assert.equal(model.sections[0].pageNumStart, undefined);
@@ -240,4 +240,12 @@ test("DOCX aplica el reinicio y formato de página al campo PAGE del encabezado 
   assert.equal(restarted.pageCount, 2);
   assert.notEqual(first.pages[0].ops.join("\\n"), restarted.pages[0].ops.join("\\n"), "el encabezado debe reflejar I frente a VII");
   assert.notEqual(first.pages[1].ops.join("\\n"), restarted.pages[1].ops.join("\\n"), "la segunda página debe reflejar II frente a VIII");
+});
+
+
+test("DOCX admite cero como valor inicial de numeración de página", () => {
+  const data = makeZip({
+    "word/document.xml": `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${para("inicio")}<w:sectPr><w:pgNumType w:start="0" w:fmt="decimal"/></w:sectPr></w:body></w:document>`,
+  });
+  assert.equal(readDocx(data).sections[0].pageNumStart, 0);
 });
