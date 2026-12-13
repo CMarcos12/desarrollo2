@@ -202,6 +202,32 @@ class Reader {
         this.warned.add(msg);
         this.warnings.push(msg);
     } }
+    /** Márgenes OOXML de celda; los lados ausentes heredan el nivel inferior. */
+    parseCellMargins(node) {
+        if (!node)
+            return undefined;
+        const read = (side) => {
+            const edge = kid(node, "w:" + side);
+            if (!edge)
+                return undefined;
+            const type = attr(edge, "w:type") ?? "dxa";
+            if (type === "nil")
+                return 0;
+            const raw = num(attr(edge, "w:w"));
+            if (type !== "dxa" || raw === undefined || !Number.isSafeInteger(raw) || raw < 0 || raw > 31680) {
+                this.warn("w:tcMar contiene un margen o una unidad no válida; se usa el margen heredado para ese lado");
+                return undefined;
+            }
+            return raw / 20;
+        };
+        const result = {};
+        for (const side of ["top", "right", "bottom", "left", "start", "end"]) {
+            const value = read(side);
+            if (value !== undefined)
+                result[side] = value;
+        }
+        return result;
+    }
     // ---------- tema y colores
     loadTheme() {
         const xml = this.zip.text("word/theme/theme1.xml");
@@ -278,6 +304,7 @@ class Reader {
                     fill: sh && sh !== "auto" ? "#" + sh : undefined,
                     borders: parseBorders(kid(tcPr, "w:tcBorders")),
                     valign: attr(kid(tcPr, "w:vAlign"), "w:val"),
+                    margins: this.parseCellMargins(kid(tcPr, "w:tcMar")),
                 };
             }
             const sfill = attr(kid(kid(s, "w:tblPr"), "w:shd"), "w:fill") ?? attr(kid(kid(s, "w:tcPr"), "w:shd"), "w:fill");
@@ -1029,7 +1056,10 @@ class Reader {
         const borders = merge(styleBorders, direct);
         const cols = kids(kid(t, "w:tblGrid"), "w:gridCol").map((c) => tw(attr(c, "w:w")) ?? 50);
         const mar = kid(pr, "w:tblCellMar");
-        const tableMargin = (side, logical) => {
+        const bidiVisual = !!tog(kid(pr, "w:bidiVisual"));
+        const tableMargin = (side) => {
+            const logical = side === "left" ? (bidiVisual ? "end" : "start")
+                : side === "right" ? (bidiVisual ? "start" : "end") : undefined;
             const node = kid(mar, "w:" + side) ?? (logical ? kid(mar, "w:" + logical) : undefined);
             if (!node)
                 return side === "left" || side === "right" ? 5.4 : 0;
@@ -1044,8 +1074,8 @@ class Reader {
             return raw / 20;
         };
         const cellMargins = {
-            top: tableMargin("top"), right: tableMargin("right", "end"),
-            bottom: tableMargin("bottom"), left: tableMargin("left", "start"),
+            top: tableMargin("top"), right: tableMargin("right"),
+            bottom: tableMargin("bottom"), left: tableMargin("left"),
         };
         const indNode = kid(pr, "w:tblInd");
         const indValue = num(attr(indNode, "w:w"));
@@ -1066,7 +1096,7 @@ class Reader {
             wrap: "square", behind: false,
             dist: { t: tw(attr(fp, "w:topFromText")) ?? 0, b: tw(attr(fp, "w:bottomFromText")) ?? 0, l: tw(attr(fp, "w:leftFromText")) ?? 0, r: tw(attr(fp, "w:rightFromText")) ?? 0 },
         } : undefined;
-        const tbl = { float: fspec, indent, cols, rows: [], borders, jc: attr(kid(pr, "w:jc"), "w:val"), cellMargins };
+        const tbl = { float: fspec, indent, cols, rows: [], borders, jc: attr(kid(pr, "w:jc"), "w:val"), cellMargins, bidiVisual };
         const look = kid(pr, "w:tblLook");
         const rawLook = attr(look, "w:val");
         const lv = rawLook === undefined ? 0x04a0
@@ -1093,6 +1123,7 @@ class Reader {
                     fill: v.fill ?? condMerged[k]?.fill,
                     borders: merge(condMerged[k]?.borders ?? {}, v.borders ?? {}),
                     valign: v.valign ?? condMerged[k]?.valign,
+                    margins: merge(condMerged[k]?.margins ?? {}, v.margins ?? {}),
                 };
         const styleFill = [...chain].reverse().find((s) => s.fill)?.fill;
         const savedP = this.cellP, savedR = this.cellR;
@@ -1100,7 +1131,7 @@ class Reader {
         const tableRows = kids(t, "w:tr");
         // Los estilos de última columna se determinan contra la cuadrícula completa,
         // no contra la cantidad de celdas de cada fila (que puede ser irregular).
-        const gridColumnCount = cols.length || Math.max(1, ...tableRows.map((tr) => {
+        const inferredGridColumns = Math.max(1, ...tableRows.map((tr) => {
             const trp = kid(tr, "w:trPr");
             const rawBefore = num(attr(kid(trp, "w:gridBefore"), "w:val"));
             const rawAfter = num(attr(kid(trp, "w:gridAfter"), "w:val"));
@@ -1112,6 +1143,7 @@ class Reader {
             }, 0);
             return Math.min(256, before + count + after);
         }));
+        const gridColumnCount = Math.max(cols.length, inferredGridColumns);
         let rowIdx = 0;
         let headerSequenceEnded = false;
         for (const tr of tableRows) {
@@ -1202,21 +1234,16 @@ class Reader {
                 }
                 const cb = kid(tp, "w:tcBorders");
                 const cm = kid(tp, "w:tcMar");
-                const cellMargin = (side, logical) => {
-                    const node = kid(cm, `w:${side}`) ?? (logical ? kid(cm, `w:${logical}`) : undefined);
-                    if (!node)
-                        return undefined;
-                    const type = attr(node, "w:type") ?? "dxa";
-                    if (type === "nil")
-                        return 0;
-                    const raw = num(attr(node, "w:w"));
-                    if (type !== "dxa" || raw === undefined || !Number.isSafeInteger(raw) || raw < 0 || raw > 31680) {
-                        this.warn("w:tcMar contiene un margen o una unidad no válida; se usa el margen de tabla para ese lado");
-                        return undefined;
-                    }
-                    return raw / 20;
-                };
-                const margins = cm ? { top: cellMargin("top"), right: cellMargin("right", "end"), bottom: cellMargin("bottom"), left: cellMargin("left", "start") } : undefined;
+                const conditionalMargins = merge(cf?.margins ?? {}, colCf?.margins ?? {}, cornerCf?.margins ?? {});
+                const directMargins = this.parseCellMargins(cm);
+                const mergedMargins = merge(conditionalMargins, directMargins ?? {});
+                const hasMarginSpec = !!cm || !!cf?.margins || !!colCf?.margins || !!cornerCf?.margins;
+                const margins = hasMarginSpec ? {
+                    top: mergedMargins.top, right: mergedMargins.right,
+                    bottom: mergedMargins.bottom, left: mergedMargins.left,
+                    ...(mergedMargins.start !== undefined ? { start: mergedMargins.start } : {}),
+                    ...(mergedMargins.end !== undefined ? { end: mergedMargins.end } : {}),
+                } : undefined;
                 const conditionalBorders = merge(cf?.borders ?? {}, colCf?.borders ?? {}, cornerCf?.borders ?? {});
                 const directBorders = cb ? parseBorders(cb) : undefined;
                 const borders = directBorders ? merge(conditionalBorders, directBorders) : Object.keys(conditionalBorders).length ? conditionalBorders : undefined;
@@ -1265,6 +1292,11 @@ class Reader {
             const inferred = Math.max(1, ...tbl.rows.map((row) => row.cells.reduce((sum, cell) => sum + cell.span, 0)));
             tbl.cols = Array.from({ length: Math.min(inferred, 256) }, () => 100);
             this.warn("La tabla DOCX no incluye w:tblGrid; se infirieron anchos uniformes para sus columnas");
+        }
+        else if (tbl.cols.length < gridColumnCount) {
+            const missing = gridColumnCount - tbl.cols.length;
+            tbl.cols.push(...Array.from({ length: missing }, () => 100));
+            this.warn("w:tblGrid tiene menos columnas que las filas; se añadieron anchos uniformes para las columnas faltantes");
         }
         return tbl;
     }
@@ -1561,7 +1593,10 @@ function buildTable(doc, t, avail) {
         const infos = row.cells.map((c) => {
             const w = cols.slice(col, col + c.span).reduce((a, b) => a + b, 0);
             const rel = cols.slice(0, col).reduce((a, b) => a + b, 0);
-            const ml = c.margins?.left ?? t.cellMargins.left, mr = c.margins?.right ?? t.cellMargins.right;
+            const logicalLeft = t.bidiVisual ? c.margins?.end : c.margins?.start;
+            const logicalRight = t.bidiVisual ? c.margins?.start : c.margins?.end;
+            const ml = c.margins?.left ?? logicalLeft ?? t.cellMargins.left;
+            const mr = c.margins?.right ?? logicalRight ?? t.cellMargins.right;
             const mt = c.margins?.top ?? t.cellMargins.top, mb = c.margins?.bottom ?? t.cellMargins.bottom;
             const info = { c, w, rel, c0: col, c1: col + c.span - 1, ml, mr, mt, mb, p: prepBlocks(doc, c.blocks, Math.max(w - ml - mr, 4)) };
             col += c.span;

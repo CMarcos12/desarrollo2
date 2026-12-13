@@ -123,6 +123,8 @@ interface Cell {
         right?: number;
         bottom?: number;
         left?: number;
+        start?: number;
+        end?: number;
     };
 }
 interface Tbl {
@@ -143,6 +145,7 @@ interface Tbl {
         bottom: number;
         left: number;
     };
+    bidiVisual?: boolean;
 }
 interface Sect {
     cols?: {
