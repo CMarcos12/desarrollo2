@@ -126,7 +126,7 @@ Las imágenes, formas y tablas flotantes conservan su anclaje y posición; se ap
 La fidelidad de composición compleja debe comprobarse frente al documento original, ya que no se replica todo el motor de maquetación de Microsoft Word.
 
 **No convierte (se avisa por consola cuando es posible):** SmartArt y objetos OLE incrustados, efectos avanzados de forma (sombras y degradados), imágenes EMF/WMF/SVG/TIFF/WebP,
-notas al pie, enlaces internos a marcadores y control de cambios (se representa el texto vigente). Los hipervínculos externos DOCX con destinos `http:`, `https:` o `mailto:` se exportan como anotaciones PDF clicables en perfiles PDF/PDF-A; se rechazan esquemas activos, credenciales y destinos no seguros. En perfiles PDF/X se omiten las anotaciones URI. Solo se sustituyen los campos PAGE y NUMPAGES; otros campos no se calculan.
+notas al pie, enlaces internos a marcadores y control de cambios (se representa el texto vigente). Los hipervínculos externos DOCX (elementos `w:hyperlink` y campos `HYPERLINK`) con destinos `http:`, `https:` o `mailto:` se exportan como anotaciones PDF clicables en perfiles PDF/PDF-A; se rechazan esquemas activos, credenciales y destinos no seguros. En perfiles PDF/X se omiten las anotaciones URI. Solo se sustituyen los campos PAGE y NUMPAGES; otros campos no se calculan.
 Los gráficos de barras horizontales se dibujan como columnas verticales; no se dibujan títulos de ejes ni etiquetas de datos.
 
 ## Idiomas (30)
