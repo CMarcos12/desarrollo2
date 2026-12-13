@@ -90,3 +90,18 @@ GitHub Actions [run 49080614042](https://github.com/CMarcos12/desarrollo2/action
 - Los siete DOCX conservaron las cantidades de páginas de las referencias LibreOffice. F1 de palabras por documento: 100 % en anclados, columnas y realista; 96,2 % en cuadros_tablas; 96,0 % en imagenes_omitidas; 95,8 % en prueba; 95,6 % en tabulaciones.
 
 La validación cubre los perfiles, fixtures y entornos realmente ejecutados; no representa garantía de equivalencia visual total con Microsoft Word ni de conformidad PDF/X para cualquier documento.
+
+
+## Caché de fuentes y regresión integral (13-12-2026)
+
+GitHub Actions [run 49105295645](https://github.com/CMarcos12/desarrollo2/actions/runs/49105295645), ejecutado sobre la rama `work/pdf-library-next`, terminó con éxito.
+
+- **146 pruebas Node.js aprobadas, 0 fallidas, 0 omitidas**. Se incluyen dos pruebas nuevas para metadatos de caché de fuentes manipulados y JSON con raíz `null`.
+- Compilación TypeScript y declaraciones, ESM/CommonJS, empaquetado npm y pruebas ZIP/ICC completados.
+- Conversión de entradas TXT, CSV, JSON y los siete DOCX completada; qpdf verificó la estructura de los PDF generados.
+- Poppler extrajo correctamente las cadenas multilingües de los once sistemas de escritura de los fixtures.
+- veraPDF devolvió `isCompliant="true"` en **12 archivos PDF/A**: PDF/A-1b, PDF/A-2b, PDF/A-3b, siete conversiones DOCX PDF/A-2b, JSON multilingüe PDF/A-2b y un documento PDF/A-2b con enlaces.
+- Pasaron las pruebas de filas DOCX fragmentadas, alineación vertical, `keepNext`, `keepLines` y la comparación de maquetación de siete DOCX con referencias LibreOffice.
+- Las distribuciones se regeneraron y publicaron en el commit [2a94b15](https://github.com/CMarcos12/desarrollo2/commit/2a94b15faef0d89d4d566e5c69ecd6870998ab1b).
+
+La conformidad PDF/A observada se limita a los doce archivos validados. qpdf comprueba estructura, no conformidad PDF/X; PDF/X requiere preflight especializado. Las métricas LibreOffice no certifican fidelidad visual frente a Microsoft Word.
