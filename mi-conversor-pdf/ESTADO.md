@@ -1,6 +1,7 @@
 # Estado actual (versión intermedia, NO final)
 
 ## Funciones implementadas (pruebas internas; no equivalen a conformidad normativa)
+- DOCX/tablas: los estilos condicionales (`firstColumn`, `lastRow` y esquinas, entre otros) aplican bordes y alineación vertical; los bordes y alineación directos de celda conservan prioridad.
 - DOCX/tablas: se admiten los estilos condicionales de última fila y las cuatro esquinas; la máscara hexadecimal de `w:tblLook` se interpreta en base 16; una máscara inválida desactiva formatos implícitos y los indicadores explícitos mantienen prioridad.
 - DOCX/tablas: `w:tblLook` activa estilos condicionales de primera/última columna y bandas verticales; se respetan los indicadores explícitos y la máscara de bits, y se conserva la prioridad del formato directo de celda.
 - DOCX/tablas: `w:gridSpan` se valida como entero positivo de 1 a 256; valores inválidos se normalizan a una columna y se notifican mediante advertencia.
