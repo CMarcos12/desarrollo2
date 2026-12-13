@@ -23,11 +23,27 @@ function crc32(data: Buffer): number {
   return (crc ^ 0xffffffff) >>> 0;
 }
 
+/** Límites defensivos de lectura para paquetes OOXML/DOCX. */
+export interface ZipReaderOptions {
+  /** Máximo de bytes descomprimidos por entrada (predeterminado: 256 MiB). */
+  maxEntrySize?: number;
+  /** Máximo acumulado declarado para todas las entradas (predeterminado: 512 MiB). */
+  maxTotalUncompressedSize?: number;
+  /** Máximo de entradas del directorio central (predeterminado: 100.000). */
+  maxEntries?: number;
+}
+
 /** Lector ZIP acotado y validado para paquetes OOXML/DOCX (almacenado y deflate). */
 export class ZipReader {
   private entries = new Map<string, ZipEntry>();
 
-  constructor(private readonly buf: Buffer) {
+  constructor(private readonly buf: Buffer, options: ZipReaderOptions = {}) {
+    const maxEntrySize = options.maxEntrySize ?? 256 * 1024 * 1024;
+    const maxTotalUncompressedSize = options.maxTotalUncompressedSize ?? 512 * 1024 * 1024;
+    const maxEntries = options.maxEntries ?? 100_000;
+    for (const [label, value] of [["maxEntrySize", maxEntrySize], ["maxTotalUncompressedSize", maxTotalUncompressedSize], ["maxEntries", maxEntries]] as const) {
+      if (!Number.isSafeInteger(value) || value < 0) throw new Error(`Límite ZIP inválido: ${label}`);
+    }
     if (!Buffer.isBuffer(buf) || buf.length < 22) throw new Error("No es un archivo ZIP/DOCX válido");
 
     // El EOCD solo puede estar dentro de los últimos 65.535 bytes de comentario + 22 bytes fijos.
@@ -58,6 +74,8 @@ export class ZipReader {
       throw new Error("Directorio central ZIP fuera de los límites del archivo");
     }
 
+    if (totalEntries > maxEntries) throw new Error(`El ZIP supera el máximo de entradas permitido (${maxEntries})`);
+    let totalUncompressed = 0;
     let p = centralOffset;
     for (let i = 0; i < totalEntries; i++) {
       if (p + 46 > centralEnd || buf.readUInt32LE(p) !== 0x02014b50) {
@@ -82,6 +100,11 @@ export class ZipReader {
       }
       if ((flags & 0x0001) !== 0) throw new Error("Entradas ZIP cifradas no soportadas");
       if (method !== 0 && method !== 8) throw new Error(`Método de compresión ZIP no soportado: ${method}`);
+      if (usize > maxEntrySize) throw new Error(`La entrada ZIP ${buf.toString("utf8", p + 46, p + 46 + nameLength)} supera el tamaño descomprimido máximo (${maxEntrySize} bytes)`);
+      totalUncompressed += usize;
+      if (!Number.isSafeInteger(totalUncompressed) || totalUncompressed > maxTotalUncompressedSize) {
+        throw new Error(`El ZIP supera el tamaño descomprimido acumulado máximo (${maxTotalUncompressedSize} bytes)`);
+      }
 
       const name = buf.toString("utf8", p + 46, p + 46 + nameLength);
       if (this.entries.has(name)) throw new Error(`Entrada ZIP duplicada: ${name}`);
