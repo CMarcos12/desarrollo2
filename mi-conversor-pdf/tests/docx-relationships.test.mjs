@@ -639,3 +639,30 @@ test("DOCX conserva márgenes lógicos start/end y los resuelve según bidiVisua
   assert.equal(tables[1].tbl.rows[0].cells[1].margins.end, 2,
     "los estilos condicionales también conservan el margen lógico end");
 });
+
+
+test("DOCX resuelve bordes lógicos start/end según bidiVisual sin alterar los bordes físicos", () => {
+  const xmlFor = (bidi, tableEdges, cellEdges) => `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+    <w:tbl><w:tblPr>${bidi}<w:tblBorders>${tableEdges}</w:tblBorders></w:tblPr>
+    <w:tblGrid><w:gridCol w:w="2400"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcBorders>${cellEdges}</w:tcBorders></w:tcPr>
+    <w:p><w:r><w:t>Bordes</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:sectPr/></w:body></w:document>`;
+  const edge = (side, color) => `<w:${side} w:val="single" w:sz="8" w:color="${color}"/>`;
+  const logicalTable = edge("start", "FF0000") + edge("end", "0000FF");
+  const logicalCell = edge("start", "00AA00") + edge("end", "AA00AA");
+  const physical = (left, right) => edge("left", left) + edge("right", right);
+  const ltrLogical = makeZip({ "word/document.xml": xmlFor("", logicalTable, logicalCell) });
+  const ltrPhysical = makeZip({ "word/document.xml": xmlFor("", physical("FF0000", "0000FF"), physical("00AA00", "AA00AA")) });
+  const rtlLogical = makeZip({ "word/document.xml": xmlFor("<w:bidiVisual/>", logicalTable, logicalCell) });
+  const rtlPhysical = makeZip({ "word/document.xml": xmlFor("", physical("0000FF", "FF0000"), physical("AA00AA", "00AA00")) });
+  const logicalModel = readDocx(rtlLogical);
+  const logicalBorders = logicalModel.blocks[0].tbl;
+  assert.equal(logicalBorders.borders.start.color, "#FF0000");
+  assert.equal(logicalBorders.borders.end.color, "#0000FF");
+  assert.equal(logicalBorders.rows[0].cells[0].borders.start.color, "#00AA00");
+  assert.equal(logicalBorders.rows[0].cells[0].borders.end.color, "#AA00AA");
+  const pdf = (data) => convertDocx(data, { fontCatalog: new FontCatalog() }).doc.toBuffer();
+  assert.deepEqual(pdf(ltrLogical), pdf(ltrPhysical),
+    "en tablas LTR start/end deben equivaler a los lados físicos izquierdo/derecho");
+  assert.deepEqual(pdf(rtlLogical), pdf(rtlPhysical),
+    "en tablas RTL start/end deben intercambiar los lados físicos");
+});
