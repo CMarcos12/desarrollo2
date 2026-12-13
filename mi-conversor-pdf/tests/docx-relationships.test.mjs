@@ -488,3 +488,26 @@ test("DOCX determina lastColumn contra la cuadrícula completa en filas irregula
     "una fila que termina antes de la última columna de la cuadrícula no debe recibir lastColumn");
   assert.deepEqual(table.tbl.rows[1].cells.map((cell) => cell.fill), [undefined, undefined, "#FF8800"]);
 });
+
+
+test("DOCX conserva el sombreado base de tabla cuando firstRow solo define otras propiedades", () => {
+  const styles = `<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+    <w:style w:type="table" w:styleId="BaseFill">
+      <w:tblPr><w:shd w:fill="EEEEEE"/></w:tblPr>
+      <w:tblStylePr w:type="firstRow"><w:tcPr><w:vAlign w:val="center"/></w:tcPr></w:tblStylePr>
+    </w:style>
+  </w:styles>`;
+  const xml = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+    <w:tbl><w:tblPr><w:tblStyle w:val="BaseFill"/><w:tblLook w:val="0020"/></w:tblPr>
+      <w:tblGrid><w:gridCol w:w="1200"/></w:tblGrid>
+      <w:tr><w:tc><w:p><w:r><w:t>Encabezado</w:t></w:r></w:p></w:tc></w:tr>
+      <w:tr><w:tc><w:p><w:r><w:t>Dato</w:t></w:r></w:p></w:tc></w:tr>
+    </w:tbl><w:sectPr/></w:body></w:document>`;
+  const model = readDocx(makeZip({ "word/document.xml": xml, "word/styles.xml": styles }));
+  const table = model.blocks.find((block) => block.t === "tbl");
+  assert.ok(table);
+  assert.equal(table.tbl.rows[0].cells[0].fill, "#EEEEEE",
+    "firstRow no debe borrar el sombreado de tabla si su formato condicional no define relleno");
+  assert.equal(table.tbl.rows[0].cells[0].valign, "center");
+  assert.equal(table.tbl.rows[1].cells[0].fill, "#EEEEEE");
+});
