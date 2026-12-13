@@ -1505,16 +1505,26 @@ export function renderDocx(doc: PdfDocument, model: DocxModel, opts: { continueD
     // cannot be stranded at the foot of a page by itself.
     if (b.t === "p" && b.st.keepNext && !b.pageBreakBefore) {
       let end = bi;
+      let tableAfter: Extract<Block, { t: "tbl" }> | undefined;
       while (end < model.blocks.length - 1) {
         const current = model.blocks[end];
         const next = model.blocks[end + 1];
-        if (current.t !== "p" || !current.st.keepNext || next.t !== "p" || next.pageBreakBefore) break;
-        end++;
+        if (current.t !== "p" || !current.st.keepNext || next.pageBreakBefore) break;
+        if (next.t === "p") { end++; continue; }
+        // Word commonly uses keepNext on a heading immediately before a table.
+        // Keep the heading with the table's first row, not the entire table,
+        // because the remaining rows may legitimately continue on later pages.
+        if (next.t === "tbl") tableAfter = next;
+        break;
       }
-      if (end > bi) {
+      if (end > bi || tableAfter) {
         const availableWidth = doc.pageWidth - doc.margins.left - doc.margins.right;
         const group = prepBlocks(doc, model.blocks.slice(bi, end + 1), availableWidth);
-        const groupHeight = group.items.reduce((sum, item) => sum + item.h, 0);
+        let groupHeight = group.items.reduce((sum, item) => sum + item.h, 0);
+        if (tableAfter) {
+          const table = buildTable(doc, tableAfter.tbl, availableWidth);
+          if (table.rows[0]) groupHeight += table.rows[0].h;
+        }
         const pageCapacity = doc.bottomLimit - doc.margins.top;
         if (groupHeight <= pageCapacity && doc.y > doc.margins.top + 0.5 && doc.y + groupHeight > doc.bottomLimit + 0.5) {
           doc.pageBreak();
