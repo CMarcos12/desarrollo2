@@ -758,8 +758,8 @@ function fmtNum(n: number, fmt: string): string {
 }
 
 // ------------------------------------------------------------------ lectura
-export function readDocx(data: Buffer): DocxModel {
-  const zip = new ZipReader(data);
+export function readDocx(data: Buffer, zipOptions: ZipReaderOptions = {}): DocxModel {
+  const zip = new ZipReader(data, zipOptions);
   const xml = zip.text("word/document.xml");
   if (!xml) throw new Error("El archivo no contiene word/document.xml (¿es un .docx válido?)");
   const rd = new Reader(zip);
@@ -1039,8 +1039,8 @@ export function renderDocx(doc: PdfDocument, model: DocxModel, opts: { continueD
 export interface DocxResult { doc: PdfDocument; warnings: string[] }
 
 /** Convierte un .docx a un PdfDocument (usa tamaño de página y márgenes del documento). */
-export function convertDocx(data: Buffer, options: DocumentOptions = {}): DocxResult {
-  const model = readDocx(data);
+export function convertDocx(data: Buffer, options: DocumentOptions = {}, zipOptions: ZipReaderOptions = {}): DocxResult {
+  const model = readDocx(data, zipOptions);
   const s0 = model.sections[0];
   const doc = new PdfDocument({ ...options, ...sectOpts(s0), title: options.title ?? model.title, author: options.author ?? model.author, landscape: false });
   renderDocx(doc, model);
@@ -1048,8 +1048,8 @@ export function convertDocx(data: Buffer, options: DocumentOptions = {}): DocxRe
 }
 
 /** Añade un .docx a un documento existente (para unir varios archivos). */
-export function appendDocx(doc: PdfDocument, data: Buffer): string[] {
-  const model = readDocx(data);
+export function appendDocx(doc: PdfDocument, data: Buffer, zipOptions: ZipReaderOptions = {}): string[] {
+  const model = readDocx(data, zipOptions);
   renderDocx(doc, model, { continueDoc: true });
   return model.warnings;
 }
