@@ -395,7 +395,7 @@ test("DOCX mueve keepNext a página nueva si una sección continua reduce la alt
   const pdf = rendered.toBuffer();
   const source = pdf.toString("latin1");
   const pagePositions = [];
-  const pageObjects = [...source.matchAll(/(\d+) 0 obj\n<< \/Type \/Page\\b([^\\n]*)>>/g)];
+  const pageObjects = [...source.matchAll(/(\d+) 0 obj\n<< \/Type \/Page\b([^\n]*)>>/g)];
   for (const pageObject of pageObjects) {
     const contentId = /\/Contents (\d+) 0 R/.exec(pageObject[2])?.[1];
     assert.ok(contentId, "cada página debe referenciar su flujo de contenido");
