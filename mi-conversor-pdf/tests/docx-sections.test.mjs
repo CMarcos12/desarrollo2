@@ -395,13 +395,13 @@ test("DOCX mueve keepNext a página nueva si una sección continua reduce la alt
   const pdf = rendered.toBuffer();
   const source = pdf.toString("latin1");
   const positions = [];
-  const streamPattern = /<<[^>]*\/Filter \/FlateDecode \/Length (\\d+) >>\\nstream\\n/g;
+  const streamPattern = /<<[^>]*\/Filter \/FlateDecode \/Length (\d+) >>\nstream\n/g;
   for (const match of source.matchAll(streamPattern)) {
     const start = match.index + match[0].length;
     const compressed = pdf.subarray(start, start + Number(match[1]));
     let decoded;
     try { decoded = inflateSync(compressed).toString("latin1"); } catch { continue; }
-    for (const hit of decoded.matchAll(/1 0 0 1 ([\\d.-]+) [\\d.-]+ Tm/g)) positions.push(Number(hit[1]));
+    for (const hit of decoded.matchAll(/1 0 0 1 ([\d.-]+) [\d.-]+ Tm/g)) positions.push(Number(hit[1]));
   }
   assert.ok(positions.length > 0, "el PDF debe contener posiciones de texto");
   assert.ok(Math.max(...positions) < 200, "ningún párrafo de la cadena debe quedar en la segunda columna reducida de la página inicial");
