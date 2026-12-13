@@ -964,10 +964,13 @@ function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; wid
       if (!streams.length) return null;
       const cuts = new Set<number>([contentH]);
       for (const stream of streams) for (const part of stream) cuts.add(part.end);
-      // Una frontera de fragmento debe coincidir con un límite de línea en todas
-      // las celdas: nunca se deja una línea a medias ni se pierde al cambiar de página.
+      // Una frontera debe ser el final de una línea en cada celda que aún tenga
+      // contenido. Los conjuntos evitan comparar cada corte con todas las líneas.
+      const streamEnds = streams.map((stream) => new Set(stream.map((part) => Math.round(part.end * 100))));
+      const streamHeights = streams.map((stream) => stream.at(-1)?.end ?? 0);
       const ordered = [...cuts]
-        .filter((v) => v > 0.1 && streams.every((stream) => stream.every((part) => !(part.start < v - 0.1 && part.end > v + 0.1))))
+        .filter((v) => v > 0.1 && streamEnds.every((ends, index) =>
+          v >= streamHeights[index] - 0.01 || ends.has(Math.round(v * 100))))
         .sort((a, b) => a - b);
       const ranges: { start: number; end: number }[] = [];
       let start = 0, boundaryIndex = 0;
