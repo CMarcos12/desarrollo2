@@ -1,12 +1,9 @@
 import { writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import { FontCatalog, PdfDocument } from "../dist/index.js";
 
 const output = process.argv[2];
 if (!output) throw new Error("Indica la ruta de salida del PDF/A de validación.");
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const fonts = new FontCatalog();
 if (!fonts.files) throw new Error("No se encontraron fuentes para generar el PDF/A de validación.");
 
