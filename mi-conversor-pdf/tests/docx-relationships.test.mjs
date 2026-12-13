@@ -155,3 +155,16 @@ test("DOCX conserva la apariencia de los hipervínculos y advierte que el destin
   assert.match(pdf, /\/S \/URI/);
   assert.match(pdf, /https:\/\/example\.invalid\//);
 });
+
+test("DOCX rechaza destinos de hipervínculo con esquemas activos o credenciales", () => {
+  const xml = '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body><w:p><w:hyperlink r:id="rLink"><w:r><w:t>No seguro</w:t></w:r></w:hyperlink></w:p><w:sectPr/></w:body></w:document>';
+  for (const target of ["javascript:alert(1)", "data:text/html,hello", "https://user:secret@example.invalid/"]) {
+    const rels = `<Relationships><Relationship Id="rLink" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="${target.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}" TargetMode="External"/></Relationships>`;
+    const model = readDocx(makeZip({ "word/document.xml": xml, "word/_rels/document.xml.rels": rels }));
+    const paragraph = model.blocks.find((block) => block.t === "p");
+    const link = paragraph.spans.find((span) => span.text === "No seguro");
+    assert.ok(link);
+    assert.equal(link.href, undefined);
+    assert.ok(model.warnings.some((message) => message.includes("destino no seguro")));
+  }
+});
