@@ -137,3 +137,9 @@
 - Se amplió la premedición `w:keepNext` para tablas con cabecera repetible y primera fila de datos más alta que una página. La medición ahora usa las filas de cabecera iniciales y el primer fragmento real de la fila larga, siguiendo la misma capacidad de fragmentación que usa el renderizador.
 - Se añadió una prueba de integración DOCX→PDF con una fila extensa, cabecera `w:tblHeader` y texto distribuido en varias páginas; comprueba que título, cabecera y comienzo de la primera fila aparezcan juntos y que el texto final no se pierda.
 - La ejecución completa queda pendiente de GitHub Actions para esta revisión.
+
+## `w:keepLines` en celdas de tablas DOCX (13-12-2026)
+
+- `prepBlocks()` ya no divide en líneas los párrafos de celda marcados `w:keepLines`; los representa como un único bloque medido. La fragmentación de la fila puede trasladar el párrafo completo al fragmento siguiente, y falla explícitamente si el propio párrafo indivisible supera la altura imprimible.
+- GitHub Actions añade una prueba DOCX→PDF con una fila que ocupa varias páginas y un párrafo `keep_together` cercano al límite de página; verifica que sus marcadores inicial y final estén en la misma página.
+- Pendiente: ejecutar y revisar la validación completa del último commit.
