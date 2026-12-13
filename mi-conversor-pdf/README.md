@@ -49,7 +49,7 @@ Como librería: mira `ejemplos/usar-como-libreria.mjs` (`PdfDocument`, `convertD
 La lectura DOCX permite ajustar los límites defensivos del paquete ZIP sin cambiar las opciones de diseño PDF:
 
 ```ts
-import { readDocx, convertDocx } from "miconversorpdf";
+import { readDocx, convertDocx, appendDocx } from "miconversorpdf";
 
 // readDocx(data, zipOptions)
 const model = readDocx(bytes, {
@@ -60,6 +60,9 @@ const model = readDocx(bytes, {
 
 // convertDocx(data, documentOptions, zipOptions)
 const result = convertDocx(bytes, {}, { maxEntries: 20_000 });
+
+// appendDocx(document, data, zipOptions)
+appendDocx(existingPdfDocument, bytes, { maxEntries: 20_000 });
 ```
 
 Los valores predeterminados son 256 MiB por entrada, 512 MiB acumulados y 100.000 entradas. Los límites deben ser enteros no negativos; ajústalos al tamaño y la confianza de los DOCX que procesa tu aplicación.
