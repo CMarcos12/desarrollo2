@@ -45,3 +45,19 @@ Métricas posteriores a instalar sustitutas compatibles con Calibri/Cambria y co
 | tabulaciones.docx | 1/1 | 77,8 % | 95,6 % |
 
 La puntuación de líneas depende de los saltos de línea exactos; la puntuación de palabras del documento completo no penaliza texto que simplemente pasa a otra página. Estas métricas no evalúan la equivalencia visual de fuentes, imágenes, colores ni trazos, y LibreOffice no es Microsoft Word.
+
+
+## Auditoría de seguridad XML/OPC e integración completa (13-12-2026)
+
+GitHub Actions [run 49078038389](https://github.com/CMarcos12/desarrollo2/actions/runs/49078038389), sobre el commit `eeab3f67251afc96794b4fe509275e1b1ca53c25`, finalizó correctamente. Resultado: **82 pruebas Node.js aprobadas, 0 fallidas; 7 pruebas Python aprobadas**. Se recompilaron las distribuciones ESM/CommonJS y se publicó la actualización automática de `dist/` y `dist-cjs/` en el commit `59e5fac8242a0800cc752f155c72f75a182befe0`.
+
+Cobertura añadida en esta tanda:
+- XML: declaración e instrucciones de procesamiento, posición de la declaración, BOM UTF-8, comentarios, etiquetas vacías y de cierre, separadores de atributos, referencias a caracteres, normalización XML 1.0 de finales de línea y espacios de atributos, límites de profundidad y cantidad de elementos.
+- DOCX/OPC: rechazo de `TargetMode` inválido, destinos internos con esquema o autoridad URI, separadores y controles codificados, IDs de relación duplicados y resolución de rutas internas absolutas y relativas.
+- ZIP: se mantienen las regresiones de descriptores con/sin firma, colisiones CRC/firma y solapamiento de registros.
+
+La integración generó y verificó documentos de texto, CSV, JSON y los siete DOCX incluidos. veraPDF devolvió `isCompliant="true"` en los once archivos PDF/A comprobados: perfiles PDF/A-1b, PDF/A-2b y PDF/A-3b, siete conversiones DOCX a PDF/A-2b y el caso JSON multilingüe a PDF/A-2b. También pasaron las comprobaciones estructurales y de extracción multilingüe con Poppler.
+
+La comparación con referencias PDF de LibreOffice mantuvo las mismas cantidades de páginas en los siete DOCX. F1 de palabras por documento: 100 % en anclados, columnas y realista; 96,2 % en cuadros_tablas; 96,0 % en imagenes_omitidas; 95,8 % en prueba; 95,6 % en tabulaciones. F1 de líneas y de palabras por página varían por los saltos de línea y página; las métricas completas están en los artefactos de la ejecución.
+
+Estos resultados validan únicamente las entradas, perfiles y entornos ejecutados. No constituyen garantía universal para cualquier DOCX ni equivalencia visual con Microsoft Word. PDF/X sigue necesitando preflight externo.
