@@ -185,6 +185,14 @@ test("DOCX aplica márgenes de tabla independientes por lado y permite sobrescri
   assert.ok(Math.abs(overridden - baseline - 4.6) < 0.1, "w:tcMar debe prevalecer sobre el margen predeterminado de tabla");
 });
 
+test("DOCX valida unidades de márgenes predeterminados de tabla", () => {
+  const document = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:tbl><w:tblPr><w:tblCellMar><w:top w:type="nil"/><w:bottom w:w="120" w:type="dxa"/><w:right w:w="40" w:type="pct"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="2400"/></w:tblGrid><w:tr><w:tc>${para("márgenes de tabla")}</w:tc></w:tr></w:tbl></w:body></w:document>`;
+  const model = readDocx(makeZip({ "word/document.xml": document }));
+  assert.ok(model.warnings.some((warning) => warning.includes("w:tblCellMar contiene un margen o una unidad no válida")));
+  assert.equal(model.blocks[0].tbl.rows.length, 1);
+  assert.equal(model.blocks[0].tbl.rows[0].cells[0].blocks[0].spans[0].text, "márgenes de tabla");
+});
+
 test("DOCX interpreta márgenes individuales de celda y rechaza valores negativos", () => {
   const document = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:tbl><w:tblGrid><w:gridCol w:w="2400"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcMar><w:top w:w="300"/><w:end w:w="400"/><w:bottom w:w="500"/><w:start w:w="600"/></w:tcMar></w:tcPr>${para("márgenes")}</w:tc></w:tr><w:tr><w:tc><w:tcPr><w:tcMar><w:left w:w="-20"/></w:tcMar></w:tcPr>${para("margen inválido")}</w:tc></w:tr><w:tr><w:tc><w:tcPr><w:tcMar><w:top w:type="nil"/></w:tcMar></w:tcPr>${para("margen nil")}</w:tc></w:tr><w:tr><w:tc><w:tcPr><w:tcMar><w:right w:w="200" w:type="pct"/></w:tcMar></w:tcPr>${para("unidad inválida")}</w:tc></w:tr></w:tbl><w:sectPr/></w:body></w:document>`;
   const model = readDocx(makeZip({ "word/document.xml": document }));
