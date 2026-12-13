@@ -139,6 +139,7 @@ interface Tbl {
         header: boolean;
         minH?: number;
         exactH?: number;
+        cantSplit?: boolean;
         cells: Cell[];
     }[];
     borders: Borders;

@@ -1149,8 +1149,7 @@ class Reader {
         for (const tr of tableRows) {
             const trp = kid(tr, "w:trPr");
             const cantSplitNode = kid(trp, "w:cantSplit");
-            if (cantSplitNode && !tog(cantSplitNode))
-                this.warn("w:cantSplit está desactivado, pero el motor conserva las filas completas y no divide su contenido entre páginas");
+            const cantSplit = !!cantSplitNode && tog(cantSplitNode);
             const headerNode = kid(trp, "w:tblHeader");
             const declaresHeader = tog(headerNode) === true;
             if (!declaresHeader)
@@ -1255,7 +1254,7 @@ class Reader {
             if (gridAfter > 0 && Number.isSafeInteger(gridAfter) && gridAfter <= 256) {
                 cells.push({ span: gridAfter, vmerge: null, blocks: [] });
             }
-            tbl.rows.push({ header, minH, exactH, cells });
+            tbl.rows.push({ header, minH, exactH, cantSplit, cells });
             rowIdx++;
         }
         // Una combinación vertical solo continúa en filas adyacentes y debe conservar
@@ -1680,7 +1679,7 @@ function buildTable(doc, t, avail) {
                 draw: (x, y) => drawCells(x, y, fragment.h, fragment.parts, index === 0, index === fragments.length - 1),
             }));
         };
-        return { header: row.header, h, draw, split };
+        return { header: row.header, h, draw, split: row.cantSplit ? undefined : split };
     });
     return { off, width, rows };
 }
@@ -1696,9 +1695,12 @@ function renderTable(doc, t) {
             // Una fila que supera la página completa debe comenzar en una página limpia.
             // Así cada fragmento dispone de una altura predecible y las cabeceras repetidas
             // no pueden empujar el texto fuera del área imprimible.
-            if (doc.y > doc.margins.top + 0.5)
-                doc.columnBreak();
             const repeatHeight = r.header ? 0 : headers.reduce((sum, header) => sum + header.h, 0);
+            // Si solo se han dibujado las cabeceras de esta tabla en la página actual,
+            // conserva ese espacio y coloca el primer fragmento debajo de ellas. Solo
+            // salta si ya hay filas de datos previas ocupando la página.
+            if (doc.y > doc.margins.top + repeatHeight + 0.5)
+                doc.columnBreak();
             const fragmentCapacity = pageCapacity - repeatHeight;
             const fragments = r.split(fragmentCapacity);
             if (!fragments.length) {
