@@ -867,13 +867,17 @@ class Reader {
       this.cellP = merge<PP>(baseP, cf?.p ?? {});
       this.cellR = merge<RP>(baseR, cf?.r ?? {});
       const cells: Cell[] = [];
-      const gridBefore = num(attr(kid(trp, "w:gridBefore"), "w:val")) ?? 0;
-      const gridAfter = num(attr(kid(trp, "w:gridAfter"), "w:val")) ?? 0;
+      const rawGridBefore = num(attr(kid(trp, "w:gridBefore"), "w:val"));
+      const rawGridAfter = num(attr(kid(trp, "w:gridAfter"), "w:val"));
+      const gridBefore = rawGridBefore !== undefined && Number.isSafeInteger(rawGridBefore) && rawGridBefore >= 0 && rawGridBefore <= 256 ? rawGridBefore : 0;
+      const gridAfter = rawGridAfter !== undefined && Number.isSafeInteger(rawGridAfter) && rawGridAfter >= 0 && rawGridAfter <= 256 ? rawGridAfter : 0;
+      if (rawGridBefore !== undefined && rawGridBefore !== gridBefore) this.warn("Valor w:gridBefore inválido; se ignora");
+      if (rawGridAfter !== undefined && rawGridAfter !== gridAfter) this.warn("Valor w:gridAfter inválido; se ignora");
       const rowCells = kids(tr, "w:tc");
       if (gridBefore > 0 && Number.isSafeInteger(gridBefore) && gridBefore <= 256) {
         cells.push({ span: gridBefore, vmerge: null, blocks: [] });
-      } else if (gridBefore !== 0) this.warn("Valor w:gridBefore inválido; se ignora");
-      let columnIndex = Math.max(0, gridBefore);
+      }
+      let columnIndex = gridBefore;
       for (const tc of rowCells) {
         const tp = kid(tc, "w:tcPr");
         const spanNode = kid(tp, "w:gridSpan");
@@ -930,7 +934,7 @@ class Reader {
       }
       if (gridAfter > 0 && Number.isSafeInteger(gridAfter) && gridAfter <= 256) {
         cells.push({ span: gridAfter, vmerge: null, blocks: [] });
-      } else if (gridAfter !== 0) this.warn("Valor w:gridAfter inválido; se ignora");
+      }
       tbl.rows.push({ header, minH, exactH, cells });
       rowIdx++;
     }
