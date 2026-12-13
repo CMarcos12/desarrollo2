@@ -365,3 +365,28 @@ test("DOCX interpreta w:tblLook w:val como máscara hexadecimal", () => {
   assert.equal(table.tbl.rows[0].cells[0].fill, "#FF0000", "el bit hexadecimal 0x0080 activa firstColumn");
   assert.equal(table.tbl.rows[0].cells[1].fill, "#00FF00", "al no activar noVBand, la segunda columna recibe band1Vert");
 });
+
+
+test("DOCX aplica estilos lastRow y las cuatro condiciones de esquina", () => {
+  const styles = `<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+    <w:style w:type="table" w:styleId="EdgeTable">
+      <w:tblStylePr w:type="lastRow"><w:tcPr><w:shd w:fill="FFFF00"/></w:tcPr></w:tblStylePr>
+      <w:tblStylePr w:type="nwCell"><w:tcPr><w:shd w:fill="000000"/></w:tcPr></w:tblStylePr>
+      <w:tblStylePr w:type="neCell"><w:tcPr><w:shd w:fill="00FFFF"/></w:tcPr></w:tblStylePr>
+      <w:tblStylePr w:type="swCell"><w:tcPr><w:shd w:fill="FF00FF"/></w:tcPr></w:tblStylePr>
+      <w:tblStylePr w:type="seCell"><w:tcPr><w:shd w:fill="FFFFFF"/></w:tcPr></w:tblStylePr>
+    </w:style>
+  </w:styles>`;
+  const cells = (prefix) => [1, 2, 3].map((n) => `<w:tc><w:p><w:r><w:t>${prefix}${n}</w:t></w:r></w:p></w:tc>`).join("");
+  const xml = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+    <w:tbl><w:tblPr><w:tblStyle w:val="EdgeTable"/><w:tblLook w:val="01E0" w:firstRow="1" w:lastRow="1" w:firstColumn="1" w:lastColumn="1" w:noHBand="1" w:noVBand="1"/></w:tblPr>
+      <w:tblGrid><w:gridCol w:w="1200"/><w:gridCol w:w="1200"/><w:gridCol w:w="1200"/></w:tblGrid>
+      <w:tr>${cells("A")}</w:tr><w:tr>${cells("B")}</w:tr>
+    </w:tbl><w:sectPr/></w:body></w:document>`;
+  const model = readDocx(makeZip({ "word/document.xml": xml, "word/styles.xml": styles }));
+  const table = model.blocks.find((block) => block.t === "tbl");
+  assert.ok(table);
+  const top = table.tbl.rows[0].cells, bottom = table.tbl.rows[1].cells;
+  assert.deepEqual(top.map((cell) => cell.fill), ["#000000", undefined, "#00FFFF"]);
+  assert.deepEqual(bottom.map((cell) => cell.fill), ["#FF00FF", "#FFFF00", "#FFFFFF"]);
+});
