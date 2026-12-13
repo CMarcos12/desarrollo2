@@ -192,3 +192,30 @@ test("DOCX rechaza campos HYPERLINK complejos con esquemas activos", () => {
   assert.equal(text.href, undefined);
   assert.ok(model.warnings.some((message) => message.includes("Campo HYPERLINK DOCX ignorado")));
 });
+
+
+test("DOCX convierte marcadores y enlaces internos aunque el destino aparezca después", () => {
+  const xml = '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:hyperlink w:anchor="TargetSection"><w:r><w:t>Ir a destino</w:t></w:r></w:hyperlink></w:p><w:p><w:bookmarkStart w:id="0" w:name="TargetSection"/><w:r><w:t>Sección de destino</w:t></w:r><w:bookmarkEnd w:id="0"/></w:p><w:sectPr/></w:body></w:document>';
+  const data = makeZip({ "word/document.xml": xml });
+  const model = readDocx(data);
+  const source = model.blocks.find((block) => block.t === "p" && block.spans.some((span) => span.text === "Ir a destino"));
+  const target = model.blocks.find((block) => block.t === "p" && block.spans.some((span) => span.text === "Sección de destino"));
+  assert.ok(source);
+  assert.ok(target);
+  assert.equal(source.spans.find((span) => span.text === "Ir a destino").href, "#TargetSection");
+  assert.equal(target.spans.find((span) => span.text === "Sección de destino").anchor, "TargetSection");
+  const { doc } = convertDocx(data, { fontCatalog: new FontCatalog() });
+  const pdf = doc.toBuffer().toString("latin1");
+  assert.match(pdf, /\/Names << \/Dests/);
+  assert.match(pdf, /TargetSection/);
+  assert.match(pdf, /\/Subtype \/Link/);
+  assert.match(pdf, /\/Dest \(TargetSection\)/);
+});
+
+test("DOCX ignora nombres de marcador no válidos para destinos PDF", () => {
+  const xml = '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:bookmarkStart w:id="0" w:name="bad name"/><w:r><w:t>Texto conservado</w:t></w:r><w:bookmarkEnd w:id="0"/></w:p><w:sectPr/></w:body></w:document>';
+  const model = readDocx(makeZip({ "word/document.xml": xml }));
+  const paragraph = model.blocks.find((block) => block.t === "p");
+  assert.equal(paragraph.spans.find((span) => span.text === "Texto conservado").anchor, undefined);
+  assert.ok(model.warnings.some((message) => message.includes("nombre no válido")));
+});
