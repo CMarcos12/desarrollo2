@@ -13,7 +13,7 @@ y el motor de color ICC.
 ```bash
 npm install      # solo herramientas de desarrollo (TypeScript y tipos de Node)
 npm run build    # compila a dist/
-npm test         # pruebas de integración de API, DOCX, PDF/A y CLI
+npm test         # API, 6 fixtures DOCX, PDF/A-2b, Unicode y CLI
 # CI comprobada en Node.js 18, 20, 22 y 24
 ```
 Requiere Node.js 18 o superior con ICU completo (el de nodejs.org lo incluye). Para generar texto debe haber fuentes TrueType/OpenType compatibles instaladas o indicarse explícitamente mediante las opciones de fuentes.
