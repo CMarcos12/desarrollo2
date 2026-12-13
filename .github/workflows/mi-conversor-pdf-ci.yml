@@ -323,7 +323,7 @@ jobs:
           const model = readDocx(bytes);
           console.log("\\nReader section model:", JSON.stringify(model.sections.map((s, index) => ({ index, type: s.type ?? "nextPage", columns: s.cols ?? { n: 1 }, margins: [s.left, s.right] }))));
           console.log("Section markers:", JSON.stringify(model.blocks.map((b, index) => b.t === "section" ? { block: index, section: b.index } : null).filter(Boolean)));
-          const { doc } = convertDocx(bytes);
+          const { doc } = convertDocx(bytes, { fonts: { regular: readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf") } });
           console.log("Rendered document state:", JSON.stringify({ pageCount: doc.pageCount, margins: doc.margins, contentWidth: doc.contentWidth, cursor: doc.y, columns: doc.cols }));
           console.log("Page operation samples:", JSON.stringify(doc.pages.map((page, index) => ({ page: index + 1, opCount: page.ops.length, firstOps: page.ops.slice(0, 4).map(op => Object.keys(op)) }))));
           JS
