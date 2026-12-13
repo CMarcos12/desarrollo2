@@ -3,6 +3,7 @@
 All notable changes in the audit branch are documented here.
 
 ## Unreleased — ongoing technical audit
+- DOCX/objetos flotantes: `simplePos` conserva su coordenada absoluta incluso cuando `wrapTopAndBottom` rebasa el área imprimible; no se fuerza un salto de página que cambie su posición ni lo reancla al párrafo. Prueba de regresión añadida.
 - DOCX/objetos flotantes: se implementa `wp:anchor/@simplePos="1"` con coordenadas absolutas de página desde `wp:simplePos`; estas prevalecen sobre `positionH`/`positionV`. Coordenadas ausentes o inválidas generan advertencia y se usa el posicionamiento relativo como alternativa. Se añaden pruebas de parseo y colocación.
 - DOCX/objetos flotantes: los objetos `behindDoc` se dibujan detrás del texto y ya no crean exclusiones de ajuste; los objetos delante del texto siguen reservando su área cuando usan `wrapSquare` o `wrapTopAndBottom`. Se añadió una prueba de regresión sobre el motor de layout.
 - DOCX/objetos flotantes: `wp:anchor/@behindDoc` acepta las representaciones booleanas OOXML `1`, `true` y `on` sin perder el posicionamiento ni el ajuste del objeto. Se añadió una prueba que verifica offsets horizontal/vertical, distancias y `wrapTopAndBottom`.
