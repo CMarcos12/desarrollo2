@@ -5,7 +5,7 @@
 - Código fuente TypeScript recuperado del ZIP original y publicado en `mi-conversor-pdf/`.
 - `npm ci` y `npm run build` completan correctamente en GitHub Actions con Node.js 24.
 - `npm test` completa correctamente: API pública, generación PDF/A-2b, conversión DOCX por API, 30 idiomas con fuentes Noto explícitas y 12 entradas de CLI (DOCX, JSON, CSV, JPG, PNG, GIF y BMP).
-- La suite comprueba cabecera PDF, cierre `%%EOF`, referencia `startxref` y metadatos PDF/A. No equivale a validar integralmente la conformidad PDF/A.
+- La suite comprueba cabecera PDF, cierre `%%EOF`, referencia `startxref`, metadatos PDF/A, estructura con `qpdf --check`, páginas con `pdfinfo` y extracción de texto Unicode con `pdftotext`. No equivale a validar integralmente la conformidad PDF/A.
 - La selección de fuentes ahora recibe la escritura contextual del texto; así, signos comunes compartidos entre escrituras pueden usar la fuente de respaldo correcta.
 - Si ninguna fuente contiene un carácter, la conversión falla con el carácter y su código Unicode en vez de emitir silenciosamente el glifo `.notdef`.
 
