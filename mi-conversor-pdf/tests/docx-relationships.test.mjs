@@ -560,3 +560,28 @@ test("DOCX ignora gridBefore/gridAfter fuera de rango antes de calcular estilos 
   assert.ok(model.warnings.some((message) => message.includes("w:gridBefore inválido")));
   assert.ok(model.warnings.some((message) => message.includes("w:gridAfter inválido")));
 });
+
+
+test("DOCX aplica márgenes condicionales de tabla con prioridad de esquina y celda directa", () => {
+  const styles = `<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+    <w:style w:type="table" w:styleId="ConditionalMargins">
+      <w:tblStylePr w:type="firstRow"><w:tcPr><w:tcMar><w:top w:w="40" w:type="dxa"/></w:tcMar></w:tcPr></w:tblStylePr>
+      <w:tblStylePr w:type="firstColumn"><w:tcPr><w:tcMar><w:left w:w="100" w:type="dxa"/></w:tcMar></w:tcPr></w:tblStylePr>
+      <w:tblStylePr w:type="lastColumn"><w:tcPr><w:tcMar><w:right w:w="300" w:type="dxa"/></w:tcMar></w:tcPr></w:tblStylePr>
+      <w:tblStylePr w:type="nwCell"><w:tcPr><w:tcMar><w:left w:w="200" w:type="dxa"/></w:tcMar></w:tcPr></w:tblStylePr>
+    </w:style>
+  </w:styles>`;
+  const cell = (text, properties = "") => `<w:tc><w:tcPr>${properties}</w:tcPr><w:p><w:r><w:t>${text}</w:t></w:r></w:p></w:tc>`;
+  const xml = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+    <w:tbl><w:tblPr><w:tblStyle w:val="ConditionalMargins"/><w:tblLook w:val="01A0"/></w:tblPr>
+      <w:tblGrid><w:gridCol w:w="1000"/><w:gridCol w:w="1000"/></w:tblGrid>
+      <w:tr>${cell("A")}${cell("B", '<w:tcMar><w:right w:w="60" w:type="dxa"/></w:tcMar>')}</w:tr>
+    </w:tbl><w:sectPr/></w:body></w:document>`;
+  const model = readDocx(makeZip({ "word/document.xml": xml, "word/styles.xml": styles }));
+  const table = model.blocks.find((block) => block.t === "tbl");
+  assert.ok(table);
+  assert.deepEqual(table.tbl.rows[0].cells[0].margins, { top: 2, right: undefined, bottom: undefined, left: 10 },
+    "el margen de esquina debe prevalecer sobre firstColumn y conservar el margen firstRow");
+  assert.deepEqual(table.tbl.rows[0].cells[1].margins, { top: 2, right: 3, bottom: undefined, left: undefined },
+    "el margen directo de celda debe prevalecer sobre lastColumn");
+});
