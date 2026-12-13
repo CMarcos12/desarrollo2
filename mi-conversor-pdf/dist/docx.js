@@ -495,10 +495,12 @@ class Reader {
             st.keepLines = pp.keepLines;
             return st;
         };
-        const addRun = (r) => {
+        const addRun = (r, inHyperlink = false) => {
             const rpr = kid(r, "w:rPr");
             const rs = attr(kid(rpr, "w:rStyle"), "w:val");
-            const rp = merge(baseR, ...this.chain(rs).map((s) => s.r), parseRPr(rpr));
+            // Word aplica el estilo Hyperlink (azul y subrayado) por defecto; el formato
+            // explícito del run sigue teniendo prioridad sobre este estilo implícito.
+            const rp = merge(baseR, ...this.chain(rs).map((s) => s.r), inHyperlink ? { color: "0563C1", u: true } : {}, parseRPr(rpr));
             let text = "";
             const flush = () => {
                 if (!text)
@@ -569,10 +571,16 @@ class Reader {
             }
             flush();
         };
-        const walk = (n) => {
+        const walk = (n, inHyperlink = false) => {
             for (const c of elems(n)) {
                 if (c.name === "w:r")
-                    addRun(c);
+                    addRun(c, inHyperlink);
+                else if (c.name === "w:hyperlink") {
+                    // El texto y su apariencia se conservan; el motor PDF aún no emite
+                    // anotaciones /Link, por lo que advertimos que el destino no será clicable.
+                    this.warn("Hipervínculo DOCX conservado como texto azul subrayado; el destino no es interactivo en el PDF");
+                    walk(c, true);
+                }
                 else if (c.name === "w:fldSimple") {
                     const t = (attr(c, "w:instr") ?? "").trim().toUpperCase();
                     const tok = t.startsWith("NUMPAGES") ? "\uE001" : t.startsWith("PAGE") ? "\uE000" : null;
@@ -581,8 +589,8 @@ class Reader {
                     else
                         walk(c);
                 }
-                else if (["w:hyperlink", "w:ins", "w:smartTag", "w:sdt", "w:sdtContent", "w:customXml"].includes(c.name))
-                    walk(c);
+                else if (["w:ins", "w:smartTag", "w:sdt", "w:sdtContent", "w:customXml"].includes(c.name))
+                    walk(c, inHyperlink);
             }
         };
         walk(p);
