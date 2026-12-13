@@ -1043,26 +1043,61 @@ export class PdfDocument {
         const draw = (cells, header, idx) => {
             const st = { font: header ? "bold" : "regular", size, lineHeight: 1.25, color: header ? o.headerColor ?? "#000000" : "#000000", rtl: o.rtl, lang: o.lang };
             const lines = Array.from({ length: ncols }, (_, i) => this.layout(String(cells[i] ?? ""), st, Math.max(widths[i] - 2 * pad, 4)));
-            const h = Math.max(...lines.map((ls) => ls.reduce((a, l) => a + l.height, 0))) + 2 * pad;
-            if (this.cursor + h > this.bottom() && this.cursor > this.top() + 0.5) {
+            const lineCount = Math.max(1, ...lines.map((ls) => ls.length));
+            const lineHeights = Array.from({ length: lineCount }, (_, li) => Math.max(...lines.map((ls) => ls[li]?.height ?? 0)));
+            const contentH = lineHeights.reduce((a, h) => a + h, 0);
+            const fullH = contentH + 2 * pad;
+            const pageCapacity = this.bottom() - this.top();
+            // Si la fila cabe completa en una página pero no en el espacio restante,
+            // se mueve entera. Solo se fragmentan las filas que superan la altura útil.
+            if (fullH <= pageCapacity && this.cursor + fullH > this.bottom() && this.cursor > this.top() + 0.5) {
                 this.addPage();
                 if ((o.repeatHeader ?? true) && o.headers && !header)
                     draw(o.headers, true, -1);
             }
-            // en tablas RTL las columnas se disponen de derecha a izquierda
-            let cx = o.rtl ? x0 + totalW : x0;
-            for (let i = 0; i < ncols; i++) {
-                const fill = header ? o.headerFill ?? "#E6E6E6" : o.zebra && idx % 2 === 1 ? o.zebra : undefined;
-                const colX = o.rtl ? cx - widths[i] : cx;
-                this.rect(colX, this.cursor, widths[i], h, { fill, stroke: border, lineWidth: 0.5 });
-                let yy = this.cursor + pad;
-                for (const l of lines[i]) {
-                    this.drawLayoutLine(l, colX + pad, yy, widths[i] - 2 * pad, o.align?.[i] ?? "start");
-                    yy += l.height;
+            let lineStart = 0;
+            while (lineStart < lineCount) {
+                let available = this.bottom() - this.cursor - 2 * pad;
+                if (available < lineHeights[lineStart] && this.cursor > this.top() + 0.5) {
+                    this.addPage();
+                    if ((o.repeatHeader ?? true) && o.headers && !header)
+                        draw(o.headers, true, -1);
+                    available = this.bottom() - this.cursor - 2 * pad;
                 }
-                cx += o.rtl ? -widths[i] : widths[i];
+                let lineEnd = lineStart, segmentTextH = 0;
+                while (lineEnd < lineCount && segmentTextH + lineHeights[lineEnd] <= available) {
+                    segmentTextH += lineHeights[lineEnd];
+                    lineEnd++;
+                }
+                // Evita un bucle infinito si una línea excepcionalmente alta supera
+                // toda el área útil de la página: se coloca y el diagnóstico queda visible.
+                if (lineEnd === lineStart) {
+                    segmentTextH = lineHeights[lineStart];
+                    lineEnd++;
+                }
+                const segmentH = segmentTextH + 2 * pad;
+                let cx = o.rtl ? x0 + totalW : x0;
+                for (let i = 0; i < ncols; i++) {
+                    const fill = header ? o.headerFill ?? "#E6E6E6" : o.zebra && idx % 2 === 1 ? o.zebra : undefined;
+                    const colX = o.rtl ? cx - widths[i] : cx;
+                    this.rect(colX, this.cursor, widths[i], segmentH, { fill, stroke: border, lineWidth: 0.5 });
+                    let yy = this.cursor + pad;
+                    for (let li = lineStart; li < lineEnd; li++) {
+                        const line = lines[i][li];
+                        if (line)
+                            this.drawLayoutLine(line, colX + pad, yy, widths[i] - 2 * pad, o.align?.[i] ?? "start");
+                        yy += lineHeights[li];
+                    }
+                    cx += o.rtl ? -widths[i] : widths[i];
+                }
+                this.cursor += segmentH;
+                lineStart = lineEnd;
+                if (lineStart < lineCount) {
+                    this.addPage();
+                    if ((o.repeatHeader ?? true) && o.headers && !header)
+                        draw(o.headers, true, -1);
+                }
             }
-            this.cursor += h;
         };
         if (o.headers)
             draw(o.headers, true, -1);
