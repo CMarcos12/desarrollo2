@@ -1,5 +1,11 @@
 # Estado actual (versión intermedia, NO final)
 
+## Tablas creadas mediante la API nativa
+- `TableOptions.valign` admite alineación vertical por columna (`top`, `center`, `bottom`), validada en ejecución y aplicada dentro de cada fragmento de fila.
+- `TableOptions.keepRows: true` traslada a una página nueva una fila que cabe en el área imprimible completa pero no en el espacio restante. Las filas que superan la altura útil de página siguen dividiéndose por líneas. Se añadió una prueba comparativa con `keepRows` activado y desactivado.
+- La validación completa de CI para estos cambios está pendiente; no se consideran aprobados hasta que finalice.
+
+
 ## Funciones implementadas (pruebas internas; no equivalen a conformidad normativa)
 - DOCX: `wp:wrapTight` y `wp:wrapThrough` ya leen `wp:wrapPolygon` (coordenadas normalizadas 0–21600), conservan el contorno en el objeto flotante y calculan las franjas horizontales que debe evitar cada línea de texto. Si el polígono falta o es inválido, se emite advertencia y se usa la exclusión rectangular. La banda por línea es conservadora (unión de intervalos del contorno a lo largo de su altura); no equivale a la composición completa de Word para transparencias ni a un motor de tipografía poligonal exacto.
 - DOCX/objetos flotantes: se conserva `wp:wrapSquare/@wrapText` (`left`, `right`, `bothSides`, `largest`) en las exclusiones de texto; el motor limita el tramo de línea al lado indicado o escoge el más ancho. Los valores desconocidos generan advertencia y usan `bothSides`. Si no existe espacio suficiente en el lado solicitado, el texto continúa debajo del objeto en vez de invadir el lado contrario. El motor conserva un único tramo continuo por línea; `bothSides`/`largest` seleccionan el tramo más ancho y no componen texto simultáneamente a ambos lados. Pruebas de parseo OOXML y regresión añadidas.
