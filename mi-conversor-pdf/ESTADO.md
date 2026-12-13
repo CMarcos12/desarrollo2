@@ -1,6 +1,7 @@
 # Estado actual (versión intermedia, NO final)
 
 ## Funciones implementadas (pruebas internas; no equivalen a conformidad normativa)
+- DOCX/tablas: `w:gridBefore` y `w:gridAfter` conservan la alineación de celdas en la cuadrícula; si falta `w:tblGrid`, se infiere la cantidad de columnas y se advierte que sus anchos son aproximados.
 - DOCX: reinicio y formato de numeración de página por sección mediante `w:pgNumType`; los campos PAGE respetan `w:start` (0–32767) y los formatos decimal, romano y alfabético admitidos.
 - Conversión DOCX → PDF y generación PDF/A, CMYK y PDF/X mediante los perfiles disponibles en la API.
 - Texto, imágenes, cuadros de texto, gráficos, tablas, encabezados, pies, fuentes por fragmento, sustitución de fuentes, anclajes y columnas.
