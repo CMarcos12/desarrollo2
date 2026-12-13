@@ -952,8 +952,10 @@ class Reader {
         const mergedMargins = merge(conditionalMargins, directMargins ?? {});
         const hasMarginSpec = !!cm || !!cf?.margins || !!colCf?.margins || !!cornerCf?.margins;
         const margins = hasMarginSpec ? {
-          top: mergedMargins.top, right: mergedMargins.right, bottom: mergedMargins.bottom,
-          left: mergedMargins.left, start: mergedMargins.start, end: mergedMargins.end,
+          top: mergedMargins.top, right: mergedMargins.right,
+          bottom: mergedMargins.bottom, left: mergedMargins.left,
+          ...(mergedMargins.start !== undefined ? { start: mergedMargins.start } : {}),
+          ...(mergedMargins.end !== undefined ? { end: mergedMargins.end } : {}),
         } : undefined;
         const conditionalBorders = merge<Borders>(cf?.borders ?? {}, colCf?.borders ?? {}, cornerCf?.borders ?? {});
         const directBorders = cb ? parseBorders(cb) : undefined;
