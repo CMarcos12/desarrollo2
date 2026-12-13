@@ -1226,7 +1226,7 @@ function drawChart(doc: PdfDocument, s: ChartSpec, x: number, y: number, w: numb
   else doc.pieChart({ x, y, width: w, height: h, title: s.title, data: s.labels.map((l, i) => ({ label: l, value: s.series[0]?.values[i] ?? 0 })) });
 }
 
-interface TRow { header: boolean; h: number; draw: (x: number, y: number) => void }
+interface TRow { header: boolean; h: number; draw: (x: number, y: number) => void; split?: (maxHeight: number) => TRow[] }
 
 /** Resuelve los bordes lógicos OOXML al lado físico según la dirección visual de la tabla. */
 function resolveTableBorders(borders: Borders, rtl: boolean): Borders {
@@ -1270,27 +1270,56 @@ function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; wid
     // exact fija la geometría de la fila aunque el contenido no quepa; atLeast es una altura mínima.
     const h = row.exactH ?? Math.max(contentHeight, row.minH ?? 0);
     const edge = (own: Edge | undefined, tbl: Edge | undefined): Edge | undefined => (own !== undefined ? own : tbl);
-    return {
-      header: row.header,
-      h,
-      draw: (x, y) => {
-        for (const i of infos) {
-          const cx = x + i.rel;
-          if (i.c.fill) doc.rect(cx, y, i.w, h, { fill: i.c.fill });
-          const b = resolveTableBorders(t.borders, !!t.bidiVisual);
-          const cb = resolveTableBorders(i.c.borders ?? {}, !!t.bidiVisual);
-          const top = i.c.vmerge === "cont" ? null : edge(cb.top, ri === 0 ? b.top : b.insideH);
-          const bottom = nextCont(ri, i.c0) ? null : edge(cb.bottom, ri === nrows - 1 ? b.bottom : b.insideH);
-          const left = edge(cb.left, i.c0 === 0 ? b.left : b.insideV), right = edge(cb.right, i.c1 === ncols - 1 ? b.right : b.insideV);
-          const ln = (e: Edge | undefined, x1: number, y1: number, x2: number, y2: number): void => { if (e) doc.line(x1, y1, x2, y2, { stroke: e.color, lineWidth: e.w }); };
-          ln(top, cx, y, cx + i.w, y); ln(bottom, cx, y + h, cx + i.w, y + h); ln(left, cx, y, cx, y + h); ln(right, cx + i.w, y, cx + i.w, y + h);
-          ln(cb.tl2br, cx, y, cx + i.w, y + h); ln(cb.tr2bl, cx + i.w, y, cx, y + h);
-          const inner = h - i.mt - i.mb, free = inner - i.p.h;
-          let yy = y + i.mt + (i.c.valign === "center" ? free / 2 : i.c.valign === "bottom" ? free : 0);
-          for (const it of i.p.items) { it.draw(cx + i.ml, yy); yy += it.h; }
-        }
-      },
+    const drawCells = (x: number, y: number, rowHeight: number, parts: Item[][], first: boolean, last: boolean): void => {
+      for (let ci = 0; ci < infos.length; ci++) {
+        const i = infos[ci], cx = x + i.rel;
+        if (i.c.fill) doc.rect(cx, y, i.w, rowHeight, { fill: i.c.fill });
+        const b = resolveTableBorders(t.borders, !!t.bidiVisual);
+        const cb = resolveTableBorders(i.c.borders ?? {}, !!t.bidiVisual);
+        const top = i.c.vmerge === "cont" ? null : edge(first ? cb.top : undefined, first ? (ri === 0 ? b.top : b.insideH) : b.insideH);
+        const bottom = nextCont(ri, i.c0) ? null : edge(last ? cb.bottom : undefined, last && ri === nrows - 1 ? b.bottom : b.insideH);
+        const left = edge(cb.left, i.c0 === 0 ? b.left : b.insideV), right = edge(cb.right, i.c1 === ncols - 1 ? b.right : b.insideV);
+        const ln = (e: Edge | undefined, x1: number, y1: number, x2: number, y2: number): void => { if (e) doc.line(x1, y1, x2, y2, { stroke: e.color, lineWidth: e.w }); };
+        ln(top, cx, y, cx + i.w, y); ln(bottom, cx, y + rowHeight, cx + i.w, y + rowHeight);
+        ln(left, cx, y, cx, y + rowHeight); ln(right, cx + i.w, y, cx + i.w, y + rowHeight);
+        if (first && last) { ln(cb.tl2br, cx, y, cx + i.w, y + rowHeight); ln(cb.tr2bl, cx + i.w, y, cx, y + rowHeight); }
+        let yy = y + i.mt;
+        for (const item of parts[ci]) { item.draw(cx + i.ml, yy); yy += item.h; }
+      }
     };
+    const draw = (x: number, y: number): void => drawCells(x, y, h, infos.map((i) => i.p.items), true, true);
+    const split = (maxHeight: number): TRow[] => {
+      if (!Number.isFinite(maxHeight) || maxHeight <= 0) throw new RangeError("La altura disponible para fragmentar una fila DOCX no es válida.");
+      const remaining = infos.map((i) => i.p.items.slice());
+      const fragments: { parts: Item[][]; h: number }[] = [];
+      while (remaining.some((items) => items.length > 0)) {
+        const parts: Item[][] = [];
+        let fragmentHeight = 10;
+        for (let ci = 0; ci < infos.length; ci++) {
+          const info = infos[ci], capacity = maxHeight - info.mt - info.mb;
+          const selected: Item[] = [];
+          let used = 0;
+          while (remaining[ci].length && used + remaining[ci][0].h <= capacity + 0.01) {
+            const item = remaining[ci].shift()!;
+            selected.push(item);
+            used += item.h;
+          }
+          if (!selected.length && remaining[ci].length) {
+            throw new Error("Una imagen, tabla anidada u otro bloque indivisible de una celda DOCX supera la altura imprimible; no se puede fragmentar automáticamente.");
+          }
+          parts.push(selected);
+          fragmentHeight = Math.max(fragmentHeight, used + info.mt + info.mb);
+        }
+        if (parts.every((part) => part.length === 0)) throw new Error("No fue posible avanzar al fragmentar una fila de tabla DOCX.");
+        fragments.push({ parts, h: fragmentHeight });
+      }
+      return fragments.map((fragment, index) => ({
+        header: row.header,
+        h: fragment.h,
+        draw: (x, y) => drawCells(x, y, fragment.h, fragment.parts, index === 0, index === fragments.length - 1),
+      }));
+    };
+    return { header: row.header, h, draw, split };
   });
   return { off, width, rows };
 }
