@@ -121,3 +121,26 @@ test("permite formato visual independiente por celda en tablas nativas", () => {
     /TableCell válidos/,
   );
 });
+
+
+test("admite celdas combinadas horizontalmente en tablas nativas", () => {
+  const font = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+  const doc = new PdfDocument({ pageSize: [260, 180], margin: 10, fonts: { regular: font } });
+  doc.table({
+    rows: [[
+      { text: "ENCABEZADO COMBINADO", colSpan: 2, fill: "#eeeeee", bold: true, align: "center" },
+      "TERCERA",
+    ], ["A", "B", "C"]],
+    columnWidths: [1, 1, 1],
+    width: 225,
+    padding: 4,
+  });
+  const rects = doc.pages[0].ops.filter((op) => op.includes(" re"));
+  assert.equal(rects.length, 5, "dos celdas en la primera fila y tres en la segunda");
+  assert.doesNotThrow(() => doc.toBuffer());
+
+  assert.throws(
+    () => new PdfDocument({ fonts: { regular: font } }).table({ rows: [[{ text: "x", colSpan: 0 }]] }),
+    /TableCell válidos/,
+  );
+});
