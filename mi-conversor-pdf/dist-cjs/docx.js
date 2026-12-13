@@ -1029,6 +1029,16 @@ class Reader {
         const borders = merge(styleBorders, direct);
         const cols = (0, xml_js_1.kids)((0, xml_js_1.kid)(t, "w:tblGrid"), "w:gridCol").map((c) => tw((0, xml_js_1.attr)(c, "w:w")) ?? 50);
         const mar = (0, xml_js_1.kid)(pr, "w:tblCellMar");
+        const indNode = (0, xml_js_1.kid)(pr, "w:tblInd");
+        const indValue = num((0, xml_js_1.attr)(indNode, "w:w"));
+        const indType = (0, xml_js_1.attr)(indNode, "w:type") ?? "dxa";
+        let indent;
+        if (indNode) {
+            if (indType === "dxa" && indValue !== undefined && Number.isSafeInteger(indValue) && indValue >= 0 && indValue <= 31680)
+                indent = indValue / 20;
+            else
+                this.warn("w:tblInd contiene una unidad o un valor no compatible; se ignora la sangría de tabla");
+        }
         const fp = (0, xml_js_1.kid)(pr, "w:tblpPr");
         const fspec = fp ? {
             relH: { text: "column", margin: "margin", page: "page" }[(0, xml_js_1.attr)(fp, "w:horzAnchor") ?? "text"] ?? "column",
@@ -1038,7 +1048,7 @@ class Reader {
             wrap: "square", behind: false,
             dist: { t: tw((0, xml_js_1.attr)(fp, "w:topFromText")) ?? 0, b: tw((0, xml_js_1.attr)(fp, "w:bottomFromText")) ?? 0, l: tw((0, xml_js_1.attr)(fp, "w:leftFromText")) ?? 0, r: tw((0, xml_js_1.attr)(fp, "w:rightFromText")) ?? 0 },
         } : undefined;
-        const tbl = { float: fspec, cols, rows: [], borders, jc: (0, xml_js_1.attr)((0, xml_js_1.kid)(pr, "w:jc"), "w:val"), padX: tw((0, xml_js_1.attr)((0, xml_js_1.kid)(mar, "w:left"), "w:w")) ?? 5.4, padY: tw((0, xml_js_1.attr)((0, xml_js_1.kid)(mar, "w:top"), "w:w")) ?? 0 };
+        const tbl = { float: fspec, indent, cols, rows: [], borders, jc: (0, xml_js_1.attr)((0, xml_js_1.kid)(pr, "w:jc"), "w:val"), padX: tw((0, xml_js_1.attr)((0, xml_js_1.kid)(mar, "w:left"), "w:w")) ?? 5.4, padY: tw((0, xml_js_1.attr)((0, xml_js_1.kid)(mar, "w:top"), "w:w")) ?? 0 };
         const look = (0, xml_js_1.kid)(pr, "w:tblLook");
         const lv = num((0, xml_js_1.attr)(look, "w:val") ?? "") ?? 0x04a0;
         const firstRow = (0, xml_js_1.attr)(look, "w:firstRow") ? (0, xml_js_1.attr)(look, "w:firstRow") === "1" : (lv & 0x20) !== 0;
@@ -1116,12 +1126,15 @@ class Reader {
                     const node = (0, xml_js_1.kid)(cm, `w:${side}`) ?? (logical ? (0, xml_js_1.kid)(cm, `w:${logical}`) : undefined);
                     if (!node)
                         return undefined;
-                    const value = tw((0, xml_js_1.attr)(node, "w:w"));
-                    if (value === undefined || !Number.isFinite(value) || value < 0) {
-                        this.warn("w:tcMar contiene un margen no válido; se usa el margen de tabla para ese lado");
+                    const type = (0, xml_js_1.attr)(node, "w:type") ?? "dxa";
+                    if (type === "nil")
+                        return 0;
+                    const raw = num((0, xml_js_1.attr)(node, "w:w"));
+                    if (type !== "dxa" || raw === undefined || !Number.isSafeInteger(raw) || raw < 0 || raw > 31680) {
+                        this.warn("w:tcMar contiene un margen o una unidad no válida; se usa el margen de tabla para ese lado");
                         return undefined;
                     }
-                    return value;
+                    return raw / 20;
                 };
                 const margins = cm ? { top: cellMargin("top"), right: cellMargin("right", "end"), bottom: cellMargin("bottom"), left: cellMargin("left", "start") } : undefined;
                 cells.push({ span, vmerge, fill: own ?? cf?.fill ?? (rowIdx === 0 && firstRow ? undefined : styleFill), blocks, borders: cb ? parseBorders(cb) : undefined, valign: (0, xml_js_1.attr)((0, xml_js_1.kid)(tp, "w:vAlign"), "w:val"), margins });
@@ -1376,7 +1389,7 @@ function measureBlock(doc, b, availW) {
             const T = buildTable(doc, b.tbl, availW);
             const h = T.rows.reduce((a, r) => a + r.h, 0);
             return { w: T.width, h, draw: (x, y) => { let yy = y; for (const r of T.rows) {
-                    r.draw(x, yy);
+                    r.draw(x + T.off, yy);
                     yy += r.h;
                 } } };
         }
@@ -1439,11 +1452,13 @@ function drawChart(doc, s, x, y, w, h) {
         doc.pieChart({ x, y, width: w, height: h, title: s.title, data: s.labels.map((l, i) => ({ label: l, value: s.series[0]?.values[i] ?? 0 })) });
 }
 function buildTable(doc, t, avail) {
+    const indent = Math.min(t.indent ?? 0, Math.max(0, avail - 4));
+    const usable = Math.max(avail - indent, 4);
     const total = t.cols.reduce((a, b) => a + b, 0);
-    const k = total > avail ? avail / total : 1;
+    const k = total > usable ? usable / total : 1;
     const cols = t.cols.map((c) => c * k);
     const width = cols.reduce((a, b) => a + b, 0);
-    const off = t.jc === "center" ? (avail - width) / 2 : t.jc === "right" ? avail - width : 0;
+    const off = indent + (t.jc === "center" ? (usable - width) / 2 : t.jc === "right" ? usable - width : 0);
     const nrows = t.rows.length, ncols = cols.length;
     const nextCont = (ri, startCol) => {
         const nr = t.rows[ri + 1];

@@ -127,6 +127,7 @@ interface Cell {
 }
 interface Tbl {
     float?: FloatSpec;
+    indent?: number;
     cols: number[];
     rows: {
         header: boolean;
