@@ -615,11 +615,15 @@ test("DOCX conserva márgenes lógicos start/end y los resuelve según bidiVisua
   const logicalCellMargins = '<w:tcMar><w:start w:w="80" w:type="dxa"/><w:end w:w="160" w:type="dxa"/></w:tcMar>';
   const table = (id, bidi = "") => `<w:tbl><w:tblPr><w:tblStyle w:val="${id}"/>${bidi}
     <w:tblCellMar><w:start w:w="120" w:type="dxa"/><w:end w:w="240" w:type="dxa"/></w:tblCellMar>
-    </w:tblPr><w:tblGrid><w:gridCol w:w="2000"/></w:tblGrid>
-    <w:tr>${cell("Texto", logicalCellMargins)}</w:tr></w:tbl>`;
+    </w:tblPr><w:tblGrid><w:gridCol w:w="1000"/><w:gridCol w:w="1000"/></w:tblGrid>
+    <w:tr>${cell("Texto", logicalCellMargins)}${cell("Estilo")}</w:tr></w:tbl>`;
+  const styles = `<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+    <w:style w:type="table" w:styleId="LogicalLTR"><w:tblStylePr w:type="firstRow"><w:tcPr><w:tcMar><w:start w:w="20" w:type="dxa"/><w:end w:w="40" w:type="dxa"/></w:tcMar></w:tcPr></w:tblStylePr></w:style>
+    <w:style w:type="table" w:styleId="LogicalRTL"><w:tblStylePr w:type="firstRow"><w:tcPr><w:tcMar><w:start w:w="20" w:type="dxa"/><w:end w:w="40" w:type="dxa"/></w:tcMar></w:tcPr></w:tblStylePr></w:style>
+  </w:styles>`;
   const xml = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
     ${table("LogicalLTR")}${table("LogicalRTL", "<w:bidiVisual/>")}<w:sectPr/></w:body></w:document>`;
-  const model = readDocx(makeZip({ "word/document.xml": xml }));
+  const model = readDocx(makeZip({ "word/document.xml": xml, "word/styles.xml": styles }));
   const tables = model.blocks.filter((block) => block.t === "tbl");
   assert.equal(tables.length, 2);
   assert.equal(tables[0].tbl.bidiVisual, false);
@@ -630,4 +634,8 @@ test("DOCX conserva márgenes lógicos start/end y los resuelve según bidiVisua
   assert.equal(tables[1].tbl.cellMargins.right, 6, "start pasa al lado derecho en tablas RTL");
   assert.equal(tables[1].tbl.rows[0].cells[0].margins.start, 4);
   assert.equal(tables[1].tbl.rows[0].cells[0].margins.end, 8);
+  assert.equal(tables[1].tbl.rows[0].cells[1].margins.start, 1,
+    "los estilos condicionales también conservan el margen lógico start");
+  assert.equal(tables[1].tbl.rows[0].cells[1].margins.end, 2,
+    "los estilos condicionales también conservan el margen lógico end");
 });
