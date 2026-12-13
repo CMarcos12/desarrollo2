@@ -1539,8 +1539,12 @@ export function renderDocx(doc: PdfDocument, model: DocxModel, opts: { continueD
           if (firstDataIndex >= 0) {
             const firstDataRow = table.rows[firstDataIndex];
             const leadingRowsHeight = table.rows.slice(0, firstDataIndex).reduce((sum, row) => sum + row.h, 0);
-            const firstDataHeight = firstDataRow.h > pageCapacity - headerHeight && firstDataRow.split
-              ? firstDataRow.split(Math.max(1, pageCapacity - headerHeight))[0]?.h ?? firstDataRow.h
+            // Reserve space for the heading and repeated header before choosing
+            // the first row fragment. Using the full page capacity here can make
+            // the fragment consume the space needed by the keepNext paragraph.
+            const firstFragmentCapacity = pageCapacity - groupHeight - leadingRowsHeight - headerHeight;
+            const firstDataHeight = firstDataRow.h > firstFragmentCapacity && firstDataRow.split && firstFragmentCapacity > 0
+              ? firstDataRow.split(firstFragmentCapacity)[0]?.h ?? firstDataRow.h
               : firstDataRow.h;
             groupHeight += leadingRowsHeight + firstDataHeight;
           } else if (table.rows[0]) {
