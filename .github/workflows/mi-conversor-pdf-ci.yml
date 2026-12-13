@@ -308,7 +308,7 @@ jobs:
           pdftotext -layout /tmp/pdf-smoke/docx/columnas_pdf.pdf /tmp/pdf-smoke/columnas-layout.txt
           python - <<'PY'
           from pathlib import Path
-          pages = Path("/tmp/pdf-smoke/columnas-layout.txt").read_text().split("\\f")
+          pages = Path("/tmp/pdf-smoke/columnas-layout.txt").read_text().split(chr(12))
           for index, page in enumerate(pages):
               lines = [line.rstrip() for line in page.splitlines() if line.strip()]
               if lines:
