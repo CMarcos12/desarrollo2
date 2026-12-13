@@ -721,3 +721,34 @@ test("DOCX renderiza los bordes diagonales tl2br y tr2bl de las celdas", () => {
   assert.match(pdf, /1 0 0 RG/, "se dibuja la diagonal roja");
   assert.match(pdf, /0 0 1 RG/, "se dibuja la diagonal azul");
 });
+
+
+test("DOCX hereda bordes diagonales condicionales y permite desactivarlos por celda", () => {
+  const styles = `<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+    <w:style w:type="table" w:styleId="DiagonalConditional">
+      <w:tblStylePr w:type="firstRow"><w:tcPr><w:tcBorders>
+        <w:tl2br w:val="single" w:sz="8" w:color="FF0000"/>
+        <w:tr2bl w:val="single" w:sz="8" w:color="0000FF"/>
+      </w:tcBorders></w:tcPr></w:tblStylePr>
+    </w:style>
+  </w:styles>`;
+  const xml = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+    <w:tbl><w:tblPr><w:tblStyle w:val="DiagonalConditional"/></w:tblPr>
+    <w:tblGrid><w:gridCol w:w="2400"/><w:gridCol w:w="2400"/></w:tblGrid><w:tr>
+      <w:tc><w:tcPr><w:tcBorders><w:tl2br w:val="nil"/></w:tcBorders></w:tcPr>
+        <w:p><w:r><w:t>Desactivado</w:t></w:r></w:p></w:tc>
+      <w:tc><w:p><w:r><w:t>Heredado</w:t></w:r></w:p></w:tc>
+    </w:tr></w:tbl><w:sectPr/></w:body></w:document>`;
+  const data = makeZip({ "word/document.xml": xml, "word/styles.xml": styles });
+  const model = readDocx(data);
+  const [override, inherited] = model.blocks[0].tbl.rows[0].cells;
+  assert.equal(override.borders.tl2br, null,
+    "nil directo prevalece sobre el borde diagonal condicional");
+  assert.equal(override.borders.tr2bl.color, "#0000FF",
+    "un lado directo no elimina el borde diagonal condicional del otro");
+  assert.equal(inherited.borders.tl2br.color, "#FF0000");
+  assert.equal(inherited.borders.tr2bl.color, "#0000FF");
+  const pdf = convertDocx(data, { fontCatalog: new FontCatalog(), compress: false }).doc.toBuffer().toString("latin1");
+  assert.match(pdf, /1 0 0 RG/);
+  assert.match(pdf, /0 0 1 RG/);
+});
