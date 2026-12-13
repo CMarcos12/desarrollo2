@@ -106,6 +106,10 @@ interface FloatSpec {
     relV: string;
     alignV?: string;
     offV: number;
+    simplePos?: {
+        x: number;
+        y: number;
+    };
     wrap: "none" | "square" | "topbottom";
     behind: boolean;
     dist: {

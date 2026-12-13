@@ -376,6 +376,11 @@ export declare class PdfDocument {
         relV?: string;
         alignV?: string;
         offV?: number;
+        /** Coordenadas absolutas desde la esquina superior izquierda de página (wp:simplePos). */
+        simplePos?: {
+            x: number;
+            y: number;
+        };
         wrap?: "none" | "square" | "topbottom";
         behind?: boolean;
         dist?: {

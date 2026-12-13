@@ -766,10 +766,21 @@ class Reader {
             wrap = "square";
         }
         const d = (k) => (num(attr(anchor, k)) ?? 0) / EMU;
+        const simpleEnabled = /^(?:1|true|on)$/i.test(attr(anchor, "simplePos") ?? "");
+        const simpleNode = kid(anchor, "wp:simplePos");
+        let simplePos;
+        if (simpleEnabled) {
+            const sx = num(attr(simpleNode, "x")), sy = num(attr(simpleNode, "y"));
+            if (sx !== undefined && sy !== undefined && Number.isFinite(sx) && Number.isFinite(sy) && sx >= 0 && sy >= 0) {
+                simplePos = { x: sx / EMU, y: sy / EMU };
+            }
+            else
+                this.warn("wp:anchor usa simplePos pero sus coordenadas x/y no son válidas; se usa positionH/positionV");
+        }
         return {
             relH: attr(ph, "relativeFrom") ?? "column", alignH: al(ph), offH: emu(kid(ph, "wp:posOffset")),
             relV: attr(pv, "relativeFrom") ?? "paragraph", alignV: al(pv), offV: emu(kid(pv, "wp:posOffset")),
-            wrap, behind: /^(?:1|true|on)$/i.test(attr(anchor, "behindDoc") ?? ""), dist: { t: d("distT"), b: d("distB"), l: d("distL"), r: d("distR") },
+            simplePos, wrap, behind: /^(?:1|true|on)$/i.test(attr(anchor, "behindDoc") ?? ""), dist: { t: d("distT"), b: d("distB"), l: d("distL"), r: d("distR") },
         };
     }
     drawing(n, out, pp) {
@@ -1554,7 +1565,7 @@ function placeFloat(doc, b, anchorY) {
     if (!mm)
         return;
     const sp = b.spec;
-    doc.placeObject({ w: mm.w, h: mm.h, relH: sp.relH, alignH: sp.alignH, offH: sp.offH, relV: sp.relV, alignV: sp.alignV, offV: sp.offV, wrap: sp.wrap, behind: sp.behind, dist: sp.dist, draw: mm.draw }, anchorY);
+    doc.placeObject({ w: mm.w, h: mm.h, relH: sp.relH, alignH: sp.alignH, offH: sp.offH, relV: sp.relV, alignV: sp.alignV, offV: sp.offV, simplePos: sp.simplePos, wrap: sp.wrap, behind: sp.behind, dist: sp.dist, draw: mm.draw }, anchorY);
 }
 function prepBox(doc, b, maxW) {
     const w = Math.min(b.w, maxW);
