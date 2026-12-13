@@ -1704,8 +1704,13 @@ function renderTable(doc, t) {
             // Si solo se han dibujado las cabeceras de esta tabla en la página actual,
             // conserva ese espacio y coloca el primer fragmento debajo de ellas. Solo
             // salta si ya hay filas de datos previas ocupando la página.
-            if (doc.y > doc.margins.top + repeatHeight + 0.5)
+            const needsInitialBreak = doc.y > doc.margins.top + repeatHeight + 0.5;
+            if (needsInitialBreak) {
                 doc.columnBreak();
+                if (!r.header)
+                    for (const header of headers)
+                        drawAt(header);
+            }
             const fragmentCapacity = pageCapacity - repeatHeight;
             const fragments = r.split(fragmentCapacity);
             if (!fragments.length) {
