@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,6 +15,18 @@ function checkPdf(buffer, label) {
   const tail = buffer.subarray(-1024).toString("latin1");
   assert.ok(tail.includes("%%EOF"), label + ": falta EOF");
   assert.ok(/startxref\s+\d+\s+%%EOF/.test(tail), label + ": xref final inválido");
+}
+
+function verifyPdfFile(path, label, expectedText = []) {
+  execFileSync("qpdf", ["--check", path], { stdio: "pipe" });
+  const info = execFileSync("pdfinfo", [path], { encoding: "utf8" });
+  const pages = Number(info.match(/^Pages:\s+(\d+)/m)?.[1] ?? 0);
+  assert.ok(pages > 0, label + ": pdfinfo no detectó páginas");
+  const extracted = execFileSync("pdftotext", [path, "-"], { encoding: "utf8" });
+  for (const sample of expectedText) {
+    assert.ok(extracted.includes(sample), label + ": no se pudo extraer el texto " + JSON.stringify(sample));
+  }
+  return extracted;
 }
 
 try {
@@ -40,6 +52,9 @@ try {
   const directPdf = doc.toBuffer();
   checkPdf(directPdf, "API directa");
   assert.ok(directPdf.includes(Buffer.from("pdfaid:part")), "PDF/A debe incluir metadatos de identificación");
+  const directPath = join(temp, "api-pdfa-2b.pdf");
+  writeFileSync(directPath, directPdf);
+  verifyPdfFile(directPath, "API directa", ["Prueba de generación", "Segunda página"]);
 
   // Un glifo ausente debe producir un diagnóstico preciso, nunca emitirse silenciosamente como .notdef.
   const primaryFont = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
@@ -53,7 +68,11 @@ try {
   const docxPath = join(root, "pruebas", "prueba.docx");
   const converted = convertDocx(readFileSync(docxPath), { fontCatalog: catalog, profile: "pdf" });
   assert.ok(Array.isArray(converted.warnings));
-  checkPdf(converted.doc.toBuffer(), "convertDocx");
+  const docxPdf = converted.doc.toBuffer();
+  checkPdf(docxPdf, "convertDocx");
+  const docxOut = join(temp, "api-docx.pdf");
+  writeFileSync(docxOut, docxPdf);
+  verifyPdfFile(docxOut, "convertDocx");
 
   const noto = "/usr/share/fonts/truetype/noto";
   const cjk = "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc";
@@ -79,7 +98,9 @@ try {
   ], { cwd: root, stdio: "pipe" });
   const multiPdf = readdirSync(multiOut).find((f) => f.endsWith(".pdf"));
   assert.ok(multiPdf, "La prueba de 30 idiomas debe generar un PDF");
-  checkPdf(readFileSync(join(multiOut, multiPdf)), "30 idiomas");
+  const multiPath = join(multiOut, multiPdf);
+  checkPdf(readFileSync(multiPath), "30 idiomas");
+  verifyPdfFile(multiPath, "30 idiomas", ["你好", "こんにちは", "नमस्ते", "বাংলাদেশ", "தமிழ்"]);
 
   const inputs = [
     "pruebas/prueba.docx",
@@ -105,10 +126,12 @@ try {
     ], { cwd: root, stdio: "pipe" });
     const pdfs = readdirSync(out).filter((f) => f.endsWith(".pdf"));
     assert.equal(pdfs.length, 1, input + ": la CLI debe generar exactamente un PDF");
-    checkPdf(readFileSync(join(out, pdfs[0])), "CLI " + input);
+    const pdfPath = join(out, pdfs[0]);
+    checkPdf(readFileSync(pdfPath), "CLI " + input);
+    verifyPdfFile(pdfPath, "CLI " + input);
   }
 
-  console.log("OK: API pública, PDF/A-2b, diagnóstico .notdef, DOCX, 30 idiomas y 12 entradas de CLI.");
+  console.log("OK: API, PDF/A-2b, qpdf, Poppler, extracción Unicode, diagnóstico .notdef, DOCX, 30 idiomas y 12 entradas CLI.");
 } finally {
   rmSync(temp, { recursive: true, force: true });
 }
