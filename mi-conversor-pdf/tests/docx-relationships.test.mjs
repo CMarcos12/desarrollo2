@@ -134,3 +134,17 @@ test("DOCX resuelve destinos internos absolutos desde la raíz del paquete", () 
   assert.ok(img);
   assert.deepEqual(img.buf, png);
 });
+
+
+test("DOCX conserva la apariencia de los hipervínculos y advierte que el destino aún no es interactivo", () => {
+  const xml = '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body><w:p><w:r><w:t>Visita </w:t></w:r><w:hyperlink r:id="rLink"><w:r><w:t>OpenAI</w:t></w:r></w:hyperlink><w:r><w:t> hoy.</w:t></w:r></w:p><w:sectPr/></w:body></w:document>';
+  const rels = '<Relationships><Relationship Id="rLink" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="https://example.invalid/" TargetMode="External"/></Relationships>';
+  const model = readDocx(makeZip({ "word/document.xml": xml, "word/_rels/document.xml.rels": rels }));
+  const paragraph = model.blocks.find((block) => block.t === "p");
+  assert.ok(paragraph);
+  const link = paragraph.spans.find((span) => span.text === "OpenAI");
+  assert.ok(link);
+  assert.equal(link.color, "#0563C1");
+  assert.equal(link.underline, true);
+  assert.ok(model.warnings.some((message) => message.includes("destino no es interactivo")));
+});
