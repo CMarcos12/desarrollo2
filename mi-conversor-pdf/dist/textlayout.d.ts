@@ -22,6 +22,8 @@ export interface Style {
     familyCs?: string;
     /** Color de fondo del texto (resaltado). */
     bg?: Color;
+    /** Destino URI de un enlace asociado al fragmento. */
+    href?: string;
 }
 export interface Span {
     text: string;

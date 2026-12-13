@@ -75,6 +75,7 @@ export class PdfDocument {
     cmOpts = { intent: "relative", blackPointCompensation: true };
     tcache = new Map();
     pageOverprint = new Set();
+    linkWarnings = new Set();
     cmx = null; // RGB → CMYK con perfil
     cmxBack = null; // CMYK → RGB con perfil
     constructor(options = {}) {
@@ -214,7 +215,7 @@ export class PdfDocument {
             throw new Error(`Tamaño de página desconocido: ${String(s)}`);
         if (landscape ?? this.defaultLandscape)
             [pw, ph] = [Math.max(pw, ph), Math.min(pw, ph)];
-        this.page = { floats: [], ops: [], fonts: new Set(), images: new Map(), w: pw, h: ph };
+        this.page = { floats: [], ops: [], fonts: new Set(), images: new Map(), annotations: [], w: pw, h: ph };
         this.pages.push(this.page);
         this.cursor = this.m.top;
         this.naturalTop = false;
@@ -444,7 +445,7 @@ export class PdfDocument {
             return [{ text: content, style: base }];
         return content.map((r) => {
             const style = { ...base };
-            for (const k of ["font", "size", "color", "underline", "strike", "shift", "lang", "family", "familyEa", "familyCs", "bg"])
+            for (const k of ["font", "size", "color", "underline", "strike", "shift", "lang", "family", "familyEa", "familyCs", "bg", "href"])
                 if (r[k] !== undefined)
                     style[k] = r[k];
             return { text: r.text, style };
@@ -583,6 +584,25 @@ export class PdfDocument {
             }
             if (tk.kind === "word")
                 this.drawToken(tk, pen, baseline);
+            if (tk.style.href && tk.kind !== "break" && w > 0) {
+                const uri = tk.style.href;
+                let safe = false;
+                try {
+                    const parsed = new URL(uri);
+                    safe = uri.length <= 2048 && ["http:", "https:", "mailto:"].includes(parsed.protocol)
+                        && !parsed.username && !parsed.password && !/[\u0000-\u0020\u007f]/.test(uri);
+                }
+                catch {
+                    safe = false;
+                }
+                if (safe && !this.spec.pdfx) {
+                    const top = yTop, bottom = yTop + line.height;
+                    this.page.annotations.push({ rect: [pen, this.page.h - bottom, pen + w, this.page.h - top], uri });
+                }
+                else if (safe && this.spec.pdfx) {
+                    this.linkWarnings.add("Se omitieron anotaciones URI porque el perfil PDF/X seleccionado no admite este tipo de enlace en la salida.");
+                }
+            }
             if (tk.kind === "tab" && tk.leader && w > 3)
                 this.drawLeader(tk, pen, w, baseline);
             if (!tk.hang && tk.kind !== "break" && (tk.style.underline || tk.style.strike)) {
@@ -1413,13 +1433,18 @@ export class PdfDocument {
         for (const pg of this.pages) {
             const body = (b ? `1 0 0 1 ${num(b)} ${num(b)} cm\n` : "") + pg.ops.join("\n");
             const content = w.addStream("", Buffer.from(body, "latin1"), o.compress !== false);
+            const annots = pg.annotations.map((a) => {
+                const rect = [a.rect[0] + b, a.rect[1] + b, a.rect[2] + b, a.rect[3] + b].map(num).join(" ");
+                const action = w.add(`<< /S /URI /URI ${pdfText(a.uri)} >>`);
+                return w.add(`<< /Type /Annot /Subtype /Link /Rect [${rect}] /Border [0 0 0] /A ${action} 0 R >>`);
+            });
             const fnt = [...pg.fonts].map((en) => `/${en.res} ${fontObjs.get(en)} 0 R`).join(" ");
             const xo = [...pg.images].map(([n, ob]) => `/${n} ${ob} 0 R`).join(" ");
             const gsRes = this.pageOverprint.has(pg) ? `/ExtGState << /GSov ${gsOv} 0 R >>` : "";
             const res = `<< /ProcSet [/PDF /Text /ImageB /ImageC] ${fnt ? `/Font << ${fnt} >>` : ""} ${xo ? `/XObject << ${xo} >>` : ""} ${gsRes} >>`;
             const mw = pg.w + 2 * b, mh = pg.h + 2 * b;
             const boxes = sp.pdfx || b ? ` /TrimBox [${num(b)} ${num(b)} ${num(b + pg.w)} ${num(b + pg.h)}] /BleedBox [0 0 ${num(mw)} ${num(mh)}]` : "";
-            pageObjs.push(w.add(`<< /Type /Page /Parent ${this.pagesObj} 0 R /MediaBox [0 0 ${num(mw)} ${num(mh)}]${boxes} /Resources ${res} /Contents ${content} 0 R >>`));
+            pageObjs.push(w.add(`<< /Type /Page /Parent ${this.pagesObj} 0 R /MediaBox [0 0 ${num(mw)} ${num(mh)}]${boxes} /Resources ${res} /Contents ${content} 0 R${annots.length ? ` /Annots [${annots.map((n) => `${n} 0 R`).join(" ")}]` : ""} >>`));
         }
         w.set(this.pagesObj, `<< /Type /Pages /Kids [${pageObjs.map((n) => `${n} 0 R`).join(" ")}] /Count ${pageObjs.length} >>`);
         let outputIntent = "";
@@ -1450,7 +1475,7 @@ export class PdfDocument {
      * advertencias de esta revisión; NO certifica conformidad PDF/A ni PDF/X.
      */
     report() {
-        const sp = this.spec, warnings = [];
+        const sp = this.spec, warnings = [...this.linkWarnings];
         let rgb = 0, cmyk = 0, gray = 0;
         for (const pg of this.pages)
             for (const op of pg.ops) {

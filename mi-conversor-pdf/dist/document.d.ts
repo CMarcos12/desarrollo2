@@ -142,7 +142,8 @@ export interface RichSpan {
     underline?: boolean;
     strike?: boolean;
     shift?: number;
-    lang?: string;
+    lang?: string; /** URI segura (http, https o mailto) que se abre al pulsar el texto. */
+    href?: string;
 }
 /** Informe de verificación previa a imprenta («preflight»). */
 export interface PreflightReport {
@@ -236,6 +237,7 @@ export declare class PdfDocument {
     private cmOpts;
     private tcache;
     private pageOverprint;
+    private readonly linkWarnings;
     private cmx;
     private cmxBack;
     constructor(options?: DocumentOptions);

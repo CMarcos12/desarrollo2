@@ -159,6 +159,7 @@ class Reader {
     nums = new Map();
     counters = new Map();
     rels = new Map();
+    externalRels = new Map();
     theme = new Map();
     themeFonts = {};
     warnings = [];
@@ -325,12 +326,15 @@ class Reader {
     }
     loadRels(part = "word/document.xml") {
         const m = new Map();
+        const external = new Map();
         const seen = new Set();
         const ambiguous = new Set();
         const slash = part.lastIndexOf("/");
         const xml = this.zip.text(`${part.slice(0, slash)}/_rels/${part.slice(slash + 1)}.rels`);
-        if (!xml)
+        if (!xml) {
+            this.externalRels = external;
             return m;
+        }
         for (const r of (0, xml_js_1.kids)((0, xml_js_1.parseXml)(xml), "Relationship")) {
             const id = (0, xml_js_1.attr)(r, "Id"), target = (0, xml_js_1.attr)(r, "Target");
             if (!id)
@@ -339,6 +343,7 @@ class Reader {
             // a later duplicate silently replace an earlier target in the lookup map.
             if (seen.has(id)) {
                 m.delete(id);
+                external.delete(id);
                 ambiguous.add(id);
                 this.warn(`Relación DOCX ignorada por tener un identificador duplicado: ${id}`);
                 continue;
@@ -349,8 +354,26 @@ class Reader {
                 this.warn(`Relación DOCX ignorada por tener TargetMode no válido: ${id}`);
                 continue;
             }
-            if (ambiguous.has(id) || !target || targetMode === "External")
+            if (ambiguous.has(id) || !target)
                 continue;
+            if (targetMode === "External") {
+                const type = (0, xml_js_1.attr)(r, "Type") ?? "";
+                if (type.endsWith("/hyperlink")) {
+                    let normalized;
+                    try {
+                        const uri = new URL(target);
+                        if (target.length <= 2048 && ["http:", "https:", "mailto:"].includes(uri.protocol)
+                            && !uri.username && !uri.password && !/[\u0000-\u0020\u007f]/.test(target))
+                            normalized = uri.href;
+                    }
+                    catch { /* URI no válida */ }
+                    if (normalized)
+                        external.set(id, normalized);
+                    else
+                        this.warn(`Hipervínculo DOCX externo ignorado por tener un destino no seguro: ${id}`);
+                }
+                continue;
+            }
             // OPC relationship targets are URI references relative to the owning part.
             // Resolve dot segments and decode each URI path segment before ZIP lookup.
             if (target.includes("\\") || target.includes("?") || target.includes("#") || target.startsWith("//") || /^[A-Za-z][A-Za-z0-9+.-]*:/.test(target)) {
@@ -392,6 +415,7 @@ class Reader {
             }
             m.set(id, segments.join("/"));
         }
+        this.externalRels = external;
         return m;
     }
     parseSect(n) {
@@ -439,7 +463,7 @@ class Reader {
         }
         const tabs = [...tabMap.values()].filter((t) => ["left", "center", "right", "decimal"].includes(t.val)).map((t) => ({ pos: t.pos, align: t.val, leader: t.leader === "dot" || t.leader === "hyphen" || t.leader === "underscore" || t.leader === "middleDot" ? t.leader : undefined }));
         const fields = [];
-        const makeSpan = (text, rp) => {
+        const makeSpan = (text, rp, href) => {
             const bold = !!rp.b, ital = !!rp.i;
             const font = bold && ital ? "bolditalic" : bold ? "bold" : ital ? "italic" : "regular";
             const base = rp.sz ?? 11;
@@ -447,7 +471,7 @@ class Reader {
             const hasCjk = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(text);
             const lang = hasCjk && rp.eastAsia ? rp.eastAsia : rp.lang;
             const col = rp.color && rp.color !== "auto" ? "#" + rp.color : "#000000";
-            return { family: this.themeFont(rp.tAscii) ?? rp.fAscii ?? rp.fHAnsi, familyEa: this.themeFont(rp.tEa) ?? rp.fEa, familyCs: this.themeFont(rp.tCs) ?? rp.fCs, bg: rp.bg, text: rp.caps ? text.toUpperCase() : text, font, size: sup || sub ? base * 0.65 : base, color: col, underline: rp.u, strike: rp.strike, shift: sup ? base * 0.35 : sub ? -base * 0.15 : undefined, lang };
+            return { family: this.themeFont(rp.tAscii) ?? rp.fAscii ?? rp.fHAnsi, familyEa: this.themeFont(rp.tEa) ?? rp.fEa, familyCs: this.themeFont(rp.tCs) ?? rp.fCs, bg: rp.bg, text: rp.caps ? text.toUpperCase() : text, font, size: sup || sub ? base * 0.65 : base, color: col, underline: rp.u, strike: rp.strike, shift: sup ? base * 0.35 : sub ? -base * 0.15 : undefined, lang, href };
         };
         const pStyle = () => {
             const rtl = pp.bidi ? true : undefined;
@@ -501,7 +525,7 @@ class Reader {
             st.keepLines = pp.keepLines;
             return st;
         };
-        const addRun = (r, inHyperlink = false) => {
+        const addRun = (r, inHyperlink = false, href) => {
             const rpr = (0, xml_js_1.kid)(r, "w:rPr");
             const rs = (0, xml_js_1.attr)((0, xml_js_1.kid)(rpr, "w:rStyle"), "w:val");
             // Word aplica el estilo Hyperlink (azul y subrayado) por defecto; el formato
@@ -517,7 +541,7 @@ class Reader {
                     return;
                 }
                 if (!rp.vanish)
-                    spans.push(makeSpan(text, rp));
+                    spans.push(makeSpan(text, rp, href));
                 text = "";
             };
             for (const c of (0, xml_js_1.elems)(r)) {
@@ -577,15 +601,16 @@ class Reader {
             }
             flush();
         };
-        const walk = (n, inHyperlink = false) => {
+        const walk = (n, inHyperlink = false, href) => {
             for (const c of (0, xml_js_1.elems)(n)) {
                 if (c.name === "w:r")
-                    addRun(c, inHyperlink);
+                    addRun(c, inHyperlink, href);
                 else if (c.name === "w:hyperlink") {
-                    // El texto y su apariencia se conservan; el motor PDF aún no emite
-                    // anotaciones /Link, por lo que advertimos que el destino no será clicable.
-                    this.warn("Hipervínculo DOCX conservado como texto azul subrayado; el destino no es interactivo en el PDF");
-                    walk(c, true);
+                    const rid = (0, xml_js_1.attr)(c, "r:id");
+                    const target = rid ? this.externalRels.get(rid) : undefined;
+                    if (!target)
+                        this.warn("Hipervínculo DOCX interno o sin relación externa segura conservado como texto azul subrayado, sin destino PDF.");
+                    walk(c, true, target);
                 }
                 else if (c.name === "w:fldSimple") {
                     const t = ((0, xml_js_1.attr)(c, "w:instr") ?? "").trim().toUpperCase();
@@ -596,7 +621,7 @@ class Reader {
                         walk(c);
                 }
                 else if (["w:ins", "w:smartTag", "w:sdt", "w:sdtContent", "w:customXml"].includes(c.name))
-                    walk(c, inHyperlink);
+                    walk(c, inHyperlink, href);
             }
         };
         walk(p);
@@ -1113,7 +1138,7 @@ function readDocx(data) {
         if (!x || !path)
             return [];
         const out = [];
-        const saved = rd.rels;
+        const saved = rd.rels, savedExternal = rd.externalRels;
         rd.rels = rd.loadRels(path); // las imágenes de encabezados y pies están en sus propias relaciones
         for (const c of (0, xml_js_1.elems)((0, xml_js_1.parseXml)(x))) {
             if (c.name === "w:p")
@@ -1122,6 +1147,7 @@ function readDocx(data) {
                 out.push({ t: "tbl", tbl: rd.table(c) });
         }
         rd.rels = saved;
+        rd.externalRels = savedExternal;
         return out;
     };
     // In OOXML, sections without an explicit reference inherit the previous section's header/footer.
