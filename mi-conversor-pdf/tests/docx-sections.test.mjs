@@ -58,6 +58,37 @@ function makeZip(entries) {
 const para = (text) => `<w:p><w:r><w:t>${text}</w:t></w:r></w:p>`;
 const header = (text, tag) => `<w:${tag} xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">${para(text)}</w:${tag}>`;
 
+
+test("DOCX valida continuidad y extensión de las celdas combinadas verticalmente", () => {
+  const makeTable = (rows) => `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:tbl><w:tblGrid><w:gridCol w:w="1200"/><w:gridCol w:w="1200"/></w:tblGrid>${rows}</w:tbl><w:sectPr/></w:body></w:document>`;
+  const cell = (merge, fill = "", span = 1) => `<w:tc><w:tcPr>${span > 1 ? `<w:gridSpan w:val="${span}"/>` : ""}${merge ? `<w:vMerge${merge === "restart" ? ' w:val="restart"' : ""}/>` : ""}${fill ? `<w:shd w:fill="${fill}"/>` : ""}</w:tcPr>${para("celda")}</w:tc>`;
+  const row = (a, b = cell("")) => `<w:tr>${a}${b}</w:tr>`;
+  const valid = readDocx(makeZip({ "word/document.xml": makeTable(
+    row(cell("restart", "FF0000")) +
+    row(cell("cont")) +
+    row(cell("cont"))
+  ) }));
+  const validCells = valid.blocks[0].tbl.rows.map((r) => r.cells[0]);
+  assert.deepEqual(validCells.map((c) => c.vmerge), ["restart", "cont", "cont"]);
+  assert.deepEqual(validCells.map((c) => c.fill), ["#FF0000", "#FF0000", "#FF0000"]);
+  assert.equal(valid.warnings.some((w) => w.includes("w:vMerge de continuación")), false);
+
+  const broken = readDocx(makeZip({ "word/document.xml": makeTable(
+    row(cell("restart", "00FF00")) +
+    row(cell("")) +
+    row(cell("cont"))
+  ) }));
+  assert.equal(broken.blocks[0].tbl.rows[2].cells[0].vmerge, null, "una fila normal termina la combinación vertical");
+  assert.ok(broken.warnings.some((w) => w.includes("w:vMerge de continuación")), "la continuación huérfana debe advertirse");
+
+  const mismatched = readDocx(makeZip({ "word/document.xml": makeTable(
+    row(cell("restart", "0000FF", 2)) +
+    row(cell("cont", "", 1), cell(""))
+  ) }));
+  assert.equal(mismatched.blocks[0].tbl.rows[1].cells[0].vmerge, null, "un gridSpan distinto no continúa la combinación");
+  assert.ok(mismatched.warnings.some((w) => w.includes("w:vMerge de continuación")));
+});
+
 test("DOCX carga encabezados y pies por sección y hereda referencias omitidas", () => {
   const sect = (headerId, footerId) => `<w:sectPr>${headerId ? `<w:headerReference w:type="default" r:id="${headerId}"/>` : ""}${footerId ? `<w:footerReference w:type="default" r:id="${footerId}"/>` : ""}</w:sectPr>`;
   const document = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>${para("uno").replace("</w:p>", `<w:pPr>${sect("h1", "f1")}</w:pPr></w:p>`)}${para("dos").replace("</w:p>", `<w:pPr>${sect("h2", "f2")}</w:pPr></w:p>`)}${para("tres")}${sect(undefined, undefined)}</w:body></w:document>`;
