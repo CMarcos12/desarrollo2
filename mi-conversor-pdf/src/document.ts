@@ -889,7 +889,7 @@ export class PdfDocument {
   addOutlineItem(title: string, level: number, destination: string): this {
     if (this.finished) throw new Error("El documento ya fue generado");
     const cleanTitle = title.trim();
-    if (!cleanTitle || cleanTitle.length > 512 || /[\\u0000-\\u001f\\u007f]/.test(cleanTitle)) throw new Error("El título del marcador PDF debe tener entre 1 y 512 caracteres imprimibles.");
+    if (!cleanTitle || cleanTitle.length > 512 || /[\u0000-\u001f\u007f]/.test(cleanTitle)) throw new Error("El título del marcador PDF debe tener entre 1 y 512 caracteres imprimibles.");
     if (!Number.isInteger(level) || level < 1 || level > 9) throw new Error("El nivel del marcador PDF debe estar entre 1 y 9.");
     if (!/^[A-Za-z_][A-Za-z0-9_.:-]{0,255}$/.test(destination)) throw new Error("El destino del marcador PDF no tiene un nombre válido.");
     if (this.spec.pdfx) {
