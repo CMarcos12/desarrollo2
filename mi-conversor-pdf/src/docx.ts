@@ -1508,7 +1508,7 @@ export function renderDocx(doc: PdfDocument, model: DocxModel, opts: { continueD
       while (end < model.blocks.length - 1) {
         const current = model.blocks[end];
         const next = model.blocks[end + 1];
-        if (current.t !== "p" || !current.st.keepNext || next.t !== "p") break;
+        if (current.t !== "p" || !current.st.keepNext || next.t !== "p" || next.pageBreakBefore) break;
         end++;
       }
       if (end > bi) {
