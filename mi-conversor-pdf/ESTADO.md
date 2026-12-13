@@ -1,6 +1,7 @@
 # Estado actual (versión intermedia, NO final)
 
 ## Funciones implementadas (pruebas internas; no equivalen a conformidad normativa)
+- DOCX/objetos flotantes: las reglas de anclaje no implementadas se hacen explícitas: `relativeFrom=character` se aproxima a columna, `insideMargin`/`outsideMargin` no resuelven márgenes espejo, y `allowOverlap=false`/`layoutInCell=false` generan advertencias en vez de aparentar que se cumplen. Prueba de regresión añadida.
 - DOCX/objetos flotantes: los objetos `simplePos` mantienen su coordenada absoluta sin reanclaje automático al párrafo si el ajuste `topbottom` rebasa el área imprimible; el flujo de texto no altera su posición de página. Prueba de regresión añadida.
 - DOCX/objetos flotantes: `wp:anchor/@simplePos` admite coordenadas absolutas de página y prevalece sobre `positionH`/`positionV`; si las coordenadas no son válidas se emite advertencia y se conserva el posicionamiento relativo. Incluye pruebas de conversión de EMU a puntos y coordenadas finales.
 - Layout/objetos flotantes: `behindDoc` no genera exclusiones de texto, por lo que el contenido puede superponerse al objeto situado detrás. Los objetos delante del texto conservan el ajuste rectangular/top-bottom. Hay prueba directa de ambos comportamientos.
