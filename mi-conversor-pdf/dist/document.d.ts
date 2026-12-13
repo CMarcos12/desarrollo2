@@ -184,9 +184,19 @@ export interface ShapeStyle {
     lineWidth?: number;
     dash?: number[];
 }
+/** Valor de una celda de tabla nativa. Las opciones visuales sobrescriben las de columna. */
+export interface TableCell {
+    text: string | number;
+    fill?: Color;
+    color?: Color;
+    bold?: boolean;
+    align?: Align;
+    valign?: "top" | "center" | "bottom";
+}
+export type TableCellValue = string | number | TableCell;
 export interface TableOptions {
     headers?: string[];
-    rows: (string | number)[][];
+    rows: TableCellValue[][];
     /** Pesos relativos de cada columna. */
     columnWidths?: number[];
     align?: Align[];

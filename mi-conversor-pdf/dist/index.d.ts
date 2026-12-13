@@ -1,5 +1,5 @@
 export { PdfDocument } from "./document.js";
-export type { DocumentOptions, ProfileName, PageSize, TextStyle, ShapeStyle, TableOptions, FontKey, Align, RichSpan, PBorder, FontSource, FontFamilySources, PreflightReport } from "./document.js";
+export type { DocumentOptions, ProfileName, PageSize, TextStyle, ShapeStyle, TableOptions, TableCell, TableCellValue, FontKey, Align, RichSpan, PBorder, FontSource, FontFamilySources, PreflightReport } from "./document.js";
 export type { Color } from "./color.js";
 export { buildSrgbProfile } from "./icc.js";
 export { IccProfile, ColorTransform } from "./icc-profile.js";
