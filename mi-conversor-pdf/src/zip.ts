@@ -101,7 +101,7 @@ export class ZipReader {
       if (offset >= centralOffset)
         throw new Error("ZIP dañado: la cabecera local apunta dentro del directorio central");
       if (localOffsets.has(offset))
-        throw new Error("ZIP ambiguo: varias entradas apuntan a la misma cabecera local");
+        throw new Error("ZIP ambiguo: referencia duplicada a la misma cabecera local");
       localOffsets.add(offset);
       if (flags & 0x0001) throw new Error("ZIP cifrado no soportado");
       if (method !== 0 && method !== 8)
