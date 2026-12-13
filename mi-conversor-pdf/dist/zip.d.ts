@@ -1,4 +1,4 @@
-/** Lector mínimo de archivos ZIP (almacenado y deflate), suficiente para .docx. */
+/** Lector ZIP acotado y validado para paquetes OOXML/DOCX (almacenado y deflate). */
 export declare class ZipReader {
     private readonly buf;
     private entries;
