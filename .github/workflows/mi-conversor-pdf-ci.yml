@@ -376,6 +376,50 @@ jobs:
           assert p["CENTEREDCELLMARKER"] < p["TALLENDMARKER"] - 8, p
           print("DOCX center vertical alignment remains centered in a taller table row.")
           PY
+      - name: Test DOCX keep-with-next pagination
+        run: |
+          set -eu
+          FONT=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+          mkdir -p /tmp/pdf-smoke/docx-keep-next
+          python - <<'PY'
+          from docx import Document
+          from docx.shared import Inches, Pt
+          doc = Document()
+          section = doc.sections[0]
+          section.top_margin = Inches(0.6)
+          section.bottom_margin = Inches(0.6)
+          section.left_margin = Inches(0.8)
+          section.right_margin = Inches(0.8)
+          for index in range(49):
+              p = doc.add_paragraph(f"PRECEDING-FLOW-LINE-{index:02d} " + ("ordinary text " * 5))
+              p.paragraph_format.space_after = Pt(0)
+              p.paragraph_format.line_spacing = 1.0
+          heading = doc.add_paragraph("KEEPWITHNEXT-HEADING")
+          heading.paragraph_format.keep_with_next = True
+          heading.paragraph_format.space_before = Pt(0)
+          heading.paragraph_format.space_after = Pt(0)
+          heading.runs[0].font.size = Pt(16)
+          body = doc.add_paragraph("KEEPWITHNEXT-BODY " + ("following paragraph content " * 45))
+          body.paragraph_format.space_before = Pt(0)
+          body.paragraph_format.space_after = Pt(0)
+          body.paragraph_format.line_spacing = 1.0
+          doc.save("/tmp/pdf-smoke/docx-keep-next.docx")
+          PY
+          node dist/cli.js /tmp/pdf-smoke/docx-keep-next.docx -f pdf --font "$FONT" -o /tmp/pdf-smoke/docx-keep-next
+          PDF=/tmp/pdf-smoke/docx-keep-next/docx-keep-next_pdf.pdf
+          test -s "$PDF"
+          qpdf --check "$PDF"
+          pdftotext -layout "$PDF" /tmp/pdf-smoke/docx-keep-next.txt
+          python - <<'PY'
+          from pathlib import Path
+          pages = [page for page in Path("/tmp/pdf-smoke/docx-keep-next.txt").read_text().split("\f") if page.strip()]
+          assert len(pages) >= 2, f"Expected a page break for keepNext fixture, got {len(pages)} pages"
+          assert "PRECEDING-FLOW-LINE-48" in pages[0], "Preceding content should occupy the first page"
+          assert "KEEPWITHNEXT-HEADING" not in pages[0], "Heading must not be stranded at the bottom of page one"
+          assert "KEEPWITHNEXT-HEADING" in pages[1], "Heading should move to the next page"
+          assert "KEEPWITHNEXT-BODY" in pages[1], "The following paragraph must remain with its heading"
+          print("DOCX keepNext heading and following paragraph remain together across pages.")
+          PY
       - name: Test PDF layout comparison utility
         run: python3 -m unittest discover -s tests -p 'test_*.py' -v
       - name: Compare DOCX output against LibreOffice reference PDFs
