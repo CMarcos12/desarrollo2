@@ -159,9 +159,21 @@ export interface PreflightReport {
 
 export interface ShapeStyle { fill?: Color; stroke?: Color; lineWidth?: number; dash?: number[] }
 
+/** Valor de una celda de tabla nativa. Las opciones visuales sobrescriben las de columna. */
+export interface TableCell {
+  text: string | number;
+  fill?: Color;
+  color?: Color;
+  bold?: boolean;
+  align?: Align;
+  valign?: "top" | "center" | "bottom";
+}
+
+export type TableCellValue = string | number | TableCell;
+
 export interface TableOptions {
   headers?: string[];
-  rows: (string | number)[][];
+  rows: TableCellValue[][];
   /** Pesos relativos de cada columna. */
   columnWidths?: number[];
   align?: Align[];
@@ -1148,10 +1160,24 @@ export class PdfDocument {
     if (o.headers !== undefined && (!Array.isArray(o.headers) || o.headers.some((v) => typeof v !== "string"))) {
       throw new TypeError("headers debe ser un arreglo de cadenas de texto.");
     }
+    const validAlign = (v: unknown): v is Align => typeof v === "string" && ["left", "center", "right", "start", "end", "justify"].includes(v);
+    const validVAlign = (v: unknown): v is "top" | "center" | "bottom" => v === "top" || v === "center" || v === "bottom";
+    const cellText = (v: TableCellValue): string | number => typeof v === "object" ? v.text : v;
     for (let r = 0; r < o.rows.length; r++) {
       const row = o.rows[r];
-      if (!Array.isArray(row) || row.some((v) => typeof v !== "string" && (typeof v !== "number" || !Number.isFinite(v)))) {
-        throw new TypeError(`La fila ${r + 1} debe ser un arreglo de cadenas o números finitos.`);
+      if (!Array.isArray(row) || row.some((v) => {
+        if (typeof v === "string") return false;
+        if (typeof v === "number") return !Number.isFinite(v);
+        if (!v || typeof v !== "object" || Array.isArray(v)) return true;
+        const cell = v as TableCell;
+        return (typeof cell.text !== "string" && (typeof cell.text !== "number" || !Number.isFinite(cell.text)))
+          || (cell.bold !== undefined && typeof cell.bold !== "boolean")
+          || (cell.align !== undefined && !validAlign(cell.align))
+          || (cell.valign !== undefined && !validVAlign(cell.valign))
+          || (cell.fill !== undefined && typeof cell.fill !== "string" && !Array.isArray(cell.fill))
+          || (cell.color !== undefined && typeof cell.color !== "string" && !Array.isArray(cell.color));
+      })) {
+        throw new TypeError(`La fila ${r + 1} debe contener cadenas, números finitos u objetos TableCell válidos con text.`);
       }
     }
     const size = o.fontSize ?? 10, pad = o.padding ?? 4;
@@ -1184,8 +1210,20 @@ export class PdfDocument {
     const border = o.borderColor ?? "#999999";
     let repeatedHeaderHeight = 0;
     const draw = (cells: (string | number)[], header: boolean, idx: number): void => {
-      const st: TextStyle = { font: header ? "bold" : "regular", size, lineHeight: 1.25, color: header ? o.headerColor ?? "#000000" : "#000000", rtl: o.rtl, lang: o.lang };
-      const remaining = Array.from({ length: ncols }, (_, i) => this.layout(String(cells[i] ?? ""), st, widths[i] - 2 * pad));
+      const cellOptions = Array.from({ length: ncols }, (_, i) => {
+        const value = cells[i] ?? "";
+        return typeof value === "object" ? value as TableCell : { text: value };
+      });
+      const remaining = Array.from({ length: ncols }, (_, i) => {
+        const cell = cellOptions[i];
+        const st: TextStyle = {
+          font: header || cell.bold ? "bold" : "regular",
+          size, lineHeight: 1.25,
+          color: header ? o.headerColor ?? "#000000" : cell.color ?? "#000000",
+          rtl: o.rtl, lang: o.lang,
+        };
+        return this.layout(String(cell.text), st, widths[i] - 2 * pad);
+      });
       if (header) repeatedHeaderHeight = Math.max(0, ...remaining.map((lines) => lines.reduce((height, line) => height + line.height, 0))) + 2 * pad;
       // Mantiene juntas las filas que caben en una página completa después de reservar
       // el espacio de la cabecera repetida. Las filas más altas siguen fragmentándose.
@@ -1229,15 +1267,16 @@ export class PdfDocument {
         // en tablas RTL las columnas se disponen de derecha a izquierda
         let cx = o.rtl ? x0 + totalW : x0;
         for (let i = 0; i < ncols; i++) {
-          const fill = header ? o.headerFill ?? "#E6E6E6" : o.zebra && idx % 2 === 1 ? o.zebra : undefined;
+          const cell = cellOptions[i];
+          const fill = cell.fill ?? (header ? o.headerFill ?? "#E6E6E6" : o.zebra && idx % 2 === 1 ? o.zebra : undefined);
           const colX = o.rtl ? cx - widths[i] : cx;
           this.rect(colX, this.cursor, widths[i], h, { fill, stroke: border, lineWidth: 0.5 });
           const cellHeight = chunks[i].reduce((height, line) => height + line.height, 0);
           const freeHeight = Math.max(0, h - 2 * pad - cellHeight);
-          const valign = o.valign?.[i] ?? "top";
+          const valign = cell.valign ?? o.valign?.[i] ?? "top";
           let yy = this.cursor + pad + (valign === "center" ? freeHeight / 2 : valign === "bottom" ? freeHeight : 0);
           for (const l of chunks[i]) {
-            this.drawLayoutLine(l, colX + pad, yy, widths[i] - 2 * pad, o.align?.[i] ?? "start");
+            this.drawLayoutLine(l, colX + pad, yy, widths[i] - 2 * pad, cell.align ?? o.align?.[i] ?? "start");
             yy += l.height;
           }
           cx += o.rtl ? -widths[i] : widths[i];
