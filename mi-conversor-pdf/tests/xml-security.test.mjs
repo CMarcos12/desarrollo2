@@ -66,7 +66,7 @@ test("XML valida la declaración, las instrucciones de procesamiento y su posici
 
 test("XML exige separadores entre atributos y sintaxis correcta de etiquetas vacías", () => {
   assert.throws(() => parseXml('<root a="1"b="2"/>'), /falta espacio antes del atributo/);
-  assert.throws(() => parseXml("<root a='1'/>"), /espacio no permitido entre '\/' y '>'/);
+  assert.throws(() => parseXml("<root a='1'/ >"), /espacio no permitido entre '\/' y '>'/);
   assert.doesNotThrow(() => parseXml('<root a="1" b="2" />'));
 });
 
