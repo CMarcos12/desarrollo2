@@ -3,6 +3,7 @@
 All notable changes in the audit branch are documented here.
 
 ## Unreleased — ongoing technical audit
+- DOCX/paginación: una cadena `w:keepNext` termina antes de un párrafo siguiente con `w:pageBreakBefore`; se evita trasladar el título a través de un salto explícito. Se añadió una prueba de conversión DOCX→PDF que verifica ambas páginas.
 - DOCX/paginación: los párrafos consecutivos enlazados mediante `w:keepNext` se miden como grupo y se trasladan juntos a la página siguiente cuando el espacio restante no alcanza, evitando títulos huérfanos al pie de página.
 - DOCX/tablas: las filas cuyo texto supera la altura imprimible se dividen por líneas y continúan en páginas siguientes; se repiten las filas de encabezado y se respeta `w:cantSplit`.
 - DOCX/tablas: las filas marcadas `w:cantSplit` que no caben en una página generan un error explícito en vez de dividirse; imágenes, tablas anidadas y bloques indivisibles que exceden la página también se rechazan.
