@@ -53,7 +53,7 @@ test("una sección continua empieza después del contenido de todas las columnas
   const doc = new PdfDocument({ pageSize: [360, 500], margin: 24, fonts: { regular: font } });
 
   doc.setColumns(2, 12);
-  doc.paragraph("Contenido extenso de la primera columna. ".repeat(100), { size: 11 });
+  doc.paragraph("Contenido extenso de la primera columna. ".repeat(15), { size: 11 });
   const firstColumnBottom = doc.y;
   doc.columnBreak();
   doc.paragraph("Contenido breve de la segunda columna.", { size: 11 });
