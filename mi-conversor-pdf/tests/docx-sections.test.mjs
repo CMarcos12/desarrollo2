@@ -543,3 +543,32 @@ test("DOCX aplaza una fila fragmentada cuando keepLines no cabe tras un título 
   assert.ok(rendered.pageCount >= 3, "la fila debe continuar en páginas nuevas sin perder el párrafo indivisible");
   assert.ok(rendered.toBuffer().length > 0);
 });
+
+test("DOCX aplica alineación vertical superior, centrada e inferior y advierte valores inválidos", () => {
+  const makeDocument = (vAlign) => `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:tbl><w:tblGrid><w:gridCol w:w="2400"/></w:tblGrid><w:tr><w:trPr><w:trHeight w:val="2400" w:hRule="exact"/></w:trPr><w:tc><w:tcPr>${vAlign ? `<w:vAlign w:val="${vAlign}"/>` : ""}</w:tcPr>${para("alineación vertical")}</w:tc></w:tr></w:tbl><w:sectPr/></w:body></w:document>`;
+  const font = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+  const firstTextY = (vAlign) => {
+    const pdf = convertDocx(makeZip({ "word/document.xml": makeDocument(vAlign) }), { fonts: { regular: font } }).doc.toBuffer();
+    const source = pdf.toString("latin1");
+    for (const match of source.matchAll(/<<[^>]*\/Filter \/FlateDecode \/Length (\d+) >>\nstream\n/g)) {
+      const start = match.index + match[0].length;
+      const compressed = pdf.subarray(start, start + Number(match[1]));
+      let decoded;
+      try { decoded = inflateSync(compressed).toString("latin1"); } catch { continue; }
+      const hit = /1 0 0 1 [\d.-]+ ([\d.-]+) Tm/.exec(decoded);
+      if (hit) return Number(hit[1]);
+    }
+    throw new Error("no se encontró la coordenada vertical del texto en el stream PDF");
+  };
+  const top = firstTextY("top");
+  const center = firstTextY("center");
+  const bottom = firstTextY("bottom");
+  assert.ok(Math.abs(center - top) > 25, "center debe desplazar el texto respecto de top");
+  assert.ok(Math.abs(bottom - center) > 25, "bottom debe desplazar el texto respecto de center");
+  assert.ok(Math.abs(bottom - top) > 50, "bottom debe utilizar el espacio libre inferior de la fila");
+  const invalid = readDocx(makeZip({ "word/document.xml": makeDocument("middle") }));
+  assert.equal(invalid.blocks[0].tbl.rows[0].cells[0].valign, undefined);
+  assert.ok(invalid.warnings.some((warning) => warning.includes('w:vAlign "middle"')));
+  assert.ok(Math.abs(firstTextY("middle") - top) < 0.1, "un valor inválido debe usar alineación superior de forma determinista");
+});
+
