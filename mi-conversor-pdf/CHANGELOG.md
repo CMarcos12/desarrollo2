@@ -3,8 +3,9 @@
 All notable changes in the audit branch are documented here.
 
 ## Unreleased — ongoing technical audit
-- DOCX/multicolumna: se registra la altura final de cada columna y los cambios de retícula en secciones continuas comienzan después de la columna más alta, evitando que el flujo de ancho completo se superponga al contenido de columnas anteriores. La regresión de dos columnas con alturas distintas pasó en Node.js 18/20/22/24 y en la integración extendida (run `49112896488`).
-- Auditoría de maquetación DOCX: se documenta un gap cuantificado en `columnas.docx`: 4 páginas generadas frente a 2 de LibreOffice; line F1 49,6 %, page-word F1 51,3 % y document-word F1 100 %. La herramienta compara, pero todavía no impone umbrales de aceptación; el flujo de columnas queda como prioridad de fidelidad.
+- DOCX/multicolumna: las cadenas `w:keepNext` avanzan a la siguiente columna disponible en lugar de provocar un salto de página que deje la columna vacía. Se añadió una regresión con el fixture real `columnas.docx` y sus ocho titulares `Heading 2`.
+- Fidelidad DOCX: `columnas.docx` pasó de 4 páginas a 2, igualando las 2 páginas de LibreOffice; line F1 89,6 %, page-word F1 89,1 % y document-word F1 100 %. La comparación sigue siendo diagnóstica y no impone umbrales generales.
+- CI del head `652f19d4` (run `49117304172`): cinco jobs success; 156/156 pruebas en Node.js 18/20/22/24; integración extendida con qpdf, conversión DOCX y comparación LibreOffice aprobada. Las doce muestras PDF/A también pasaron veraPDF.
 - Validación PDF/A: doce muestras concretas (PDF/A-1b/2b/3b, siete DOCX PDF/A-2b, un caso multilingüe y uno con enlaces URI) pasaron veraPDF en CI; esto no equivale a certificación universal. PDF/X sigue pendiente de preflight externo.
 - CI: la matriz Node.js 18/20/22/24 ejecutó **155 pruebas, 155 aprobadas y 0 fallidas en cada runtime** (run `49112896488`); el job extendido Node.js 22 también aprobó la conversión DOCX, qpdf, comparación con LibreOffice y veraPDF.
 - Tablas nativas: prueba de regresión que mide la posición de texto para verificar que `TableCell.valign` prevalece sobre la alineación vertical de columna. Se corrigió el patrón de captura de coordenada antes de aceptar el resultado.
