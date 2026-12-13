@@ -293,13 +293,13 @@ class Reader {
       if (targetMode === "External") {
         const type = attr(r, "Type") ?? "";
         if (type.endsWith("/hyperlink")) {
-          let valid = false;
+          let normalized: string | undefined;
           try {
             const uri = new URL(target);
-            valid = target.length <= 2048 && ["http:", "https:", "mailto:"].includes(uri.protocol)
-              && !uri.username && !uri.password && !/[\u0000-\u0020\u007f]/.test(target);
-          } catch { valid = false; }
-          if (valid) external.set(id, uri.href);
+            if (target.length <= 2048 && ["http:", "https:", "mailto:"].includes(uri.protocol)
+              && !uri.username && !uri.password && !/[\u0000-\u0020\u007f]/.test(target)) normalized = uri.href;
+          } catch { /* URI no válida */ }
+          if (normalized) external.set(id, normalized);
           else this.warn(`Hipervínculo DOCX externo ignorado por tener un destino no seguro: ${id}`);
         }
         continue;
