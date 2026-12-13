@@ -141,7 +141,7 @@ export interface TextStyle {
 export interface PBorder { w: number; color: Color; space?: number }
 
 /** Fragmento de texto con formato propio dentro de un párrafo. */
-export interface RichSpan { family?: string; familyEa?: string; familyCs?: string; bg?: Color; text: string; font?: FontKey; size?: number; color?: Color; underline?: boolean; strike?: boolean; shift?: number; lang?: string }
+export interface RichSpan { family?: string; familyEa?: string; familyCs?: string; bg?: Color; text: string; font?: FontKey; size?: number; color?: Color; underline?: boolean; strike?: boolean; shift?: number; lang?: string; /** URI segura (http, https o mailto) que se abre al pulsar el texto. */ href?: string }
 
 /** Informe de verificación previa a imprenta («preflight»). */
 export interface PreflightReport {
@@ -181,7 +181,7 @@ export interface TableOptions {
 
 interface FontEntry { ttf: TtfFont; used: Set<number>; texts: Map<number, string>; res: string; alloc: Map<string, number>; dups: Map<number, number>; nextDup: number }
 interface Excl { x: number; y: number; w: number; h: number; mode: "square" | "topbottom"; dt: number; db: number; dl: number; dr: number }
-interface PageData { floats: Excl[]; ops: string[]; fonts: Set<FontEntry>; images: Map<string, number>; w: number; h: number }
+interface PageData { floats: Excl[]; ops: string[]; fonts: Set<FontEntry>; images: Map<string, number>; annotations: { rect: [number, number, number, number]; uri: string }[]; w: number; h: number }
 interface ImgRes { name: string; obj: number; w: number; h: number; cs: string; dpi: number | null; hasAlpha: boolean; converted: boolean; profile: string; tac: number | null; placements: { w: number; h: number }[] }
 
 function niceNum(x: number, round: boolean): number {
@@ -343,7 +343,7 @@ export class PdfDocument {
     let [pw, ph] = typeof s === "string" ? SIZES[s] : s;
     if (!pw) throw new Error(`Tamaño de página desconocido: ${String(s)}`);
     if (landscape ?? this.defaultLandscape) [pw, ph] = [Math.max(pw, ph), Math.min(pw, ph)];
-    this.page = { floats: [], ops: [], fonts: new Set(), images: new Map(), w: pw, h: ph };
+    this.page = { floats: [], ops: [], fonts: new Set(), images: new Map(), annotations: [], w: pw, h: ph };
     this.pages.push(this.page);
     this.cursor = this.m.top;
     this.naturalTop = false;
@@ -516,7 +516,7 @@ export class PdfDocument {
     if (typeof content === "string") return [{ text: content, style: base }];
     return content.map((r) => {
       const style: Style = { ...base };
-      for (const k of ["font", "size", "color", "underline", "strike", "shift", "lang", "family", "familyEa", "familyCs", "bg"] as const) if (r[k] !== undefined) (style as unknown as Record<string, unknown>)[k] = r[k];
+      for (const k of ["font", "size", "color", "underline", "strike", "shift", "lang", "family", "familyEa", "familyCs", "bg", "href"] as const) if (r[k] !== undefined) (style as unknown as Record<string, unknown>)[k] = r[k];
       return { text: r.text, style };
     });
   }
@@ -627,6 +627,21 @@ export class PdfDocument {
         this.rect(pen, baseline - (tt.lineAscent / tt.unitsPerEm) * sz, w, ((tt.lineAscent + tt.lineDescent) / tt.unitsPerEm) * sz, { fill: tk.style.bg });
       }
       if (tk.kind === "word") this.drawToken(tk, pen, baseline);
+      if (tk.style.href && tk.kind !== "break" && w > 0) {
+        const uri = tk.style.href;
+        let safe = false;
+        try {
+          const parsed = new URL(uri);
+          safe = uri.length <= 2048 && ["http:", "https:", "mailto:"].includes(parsed.protocol)
+            && !parsed.username && !parsed.password && !/[\\u0000-\\u0020\\u007f]/.test(uri);
+        } catch { safe = false; }
+        if (safe && !this.spec.pdfx) {
+          const top = yTop, bottom = yTop + line.height;
+          this.page.annotations.push({ rect: [pen, this.page.h - bottom, pen + w, this.page.h - top], uri });
+        } else if (safe && this.spec.pdfx) {
+          this.linkWarnings.add("Se omitieron anotaciones URI porque el perfil PDF/X seleccionado no admite este tipo de enlace en la salida.");
+        }
+      }
       if (tk.kind === "tab" && tk.leader && w > 3) this.drawLeader(tk, pen, w, baseline);
       if (!tk.hang && tk.kind !== "break" && (tk.style.underline || tk.style.strike)) {
         const sz = tk.style.size, by = this.page.h - (baseline - (tk.style.shift ?? 0));
@@ -1316,13 +1331,18 @@ export class PdfDocument {
     for (const pg of this.pages) {
       const body = (b ? `1 0 0 1 ${num(b)} ${num(b)} cm\n` : "") + pg.ops.join("\n");
       const content = w.addStream("", Buffer.from(body, "latin1"), o.compress !== false);
+      const annots = pg.annotations.map((a) => {
+        const rect = [a.rect[0] + b, a.rect[1] + b, a.rect[2] + b, a.rect[3] + b].map(num).join(" ");
+        const action = w.add(`<< /S /URI /URI ${pdfText(a.uri)} >>`);
+        return w.add(`<< /Type /Annot /Subtype /Link /Rect [${rect}] /Border [0 0 0] /A ${action} 0 R >>`);
+      });
       const fnt = [...pg.fonts].map((en) => `/${en.res} ${fontObjs.get(en)} 0 R`).join(" ");
       const xo = [...pg.images].map(([n, ob]) => `/${n} ${ob} 0 R`).join(" ");
       const gsRes = this.pageOverprint.has(pg) ? `/ExtGState << /GSov ${gsOv} 0 R >>` : "";
       const res = `<< /ProcSet [/PDF /Text /ImageB /ImageC] ${fnt ? `/Font << ${fnt} >>` : ""} ${xo ? `/XObject << ${xo} >>` : ""} ${gsRes} >>`;
       const mw = pg.w + 2 * b, mh = pg.h + 2 * b;
       const boxes = sp.pdfx || b ? ` /TrimBox [${num(b)} ${num(b)} ${num(b + pg.w)} ${num(b + pg.h)}] /BleedBox [0 0 ${num(mw)} ${num(mh)}]` : "";
-      pageObjs.push(w.add(`<< /Type /Page /Parent ${this.pagesObj} 0 R /MediaBox [0 0 ${num(mw)} ${num(mh)}]${boxes} /Resources ${res} /Contents ${content} 0 R >>`));
+      pageObjs.push(w.add(`<< /Type /Page /Parent ${this.pagesObj} 0 R /MediaBox [0 0 ${num(mw)} ${num(mh)}]${boxes} /Resources ${res} /Contents ${content} 0 R${annots.length ? ` /Annots [${annots.map((n) => `${n} 0 R`).join(" ")}]` : ""} >>`));
     }
     w.set(this.pagesObj, `<< /Type /Pages /Kids [${pageObjs.map((n) => `${n} 0 R`).join(" ")}] /Count ${pageObjs.length} >>`);
 
@@ -1356,7 +1376,7 @@ export class PdfDocument {
    * advertencias de esta revisión; NO certifica conformidad PDF/A ni PDF/X.
    */
   report(): PreflightReport {
-    const sp = this.spec, warnings: string[] = [];
+    const sp = this.spec, warnings: string[] = [...this.linkWarnings];
     let rgb = 0, cmyk = 0, gray = 0;
     for (const pg of this.pages) for (const op of pg.ops) {
       rgb += (op.match(/ (?:rg|RG)$/gm) ?? []).length;
