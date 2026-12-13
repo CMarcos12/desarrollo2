@@ -68,7 +68,7 @@ test("alinea verticalmente el contenido de cada columna y valida opciones invál
   assert.throws(() => doc.table({ rows: [["a", "b"]], valign: ["middle"] }), /valign debe contener valores top, center o bottom/);
   assert.throws(() => doc.table({ rows: [["a", "b"]], valign: ["top", "bottom", "center"] }), /no superar el número de columnas/);
 });
-\n
+
 
 test("keepRows traslada completa una fila que cabe en página nueva", () => {
   const font = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
@@ -91,4 +91,3 @@ test("keepRows traslada completa una fila que cabe en página nueva", () => {
   assert.ok(!kept.pages[0].ops.some((op) => op.includes("TJ")), "keepRows no debe dejar parte de la fila al pie de página");
   assert.ok(kept.pages[1].ops.some((op) => op.includes("TJ")), "la fila debe aparecer en la página nueva");
 });
-\n
