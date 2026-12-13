@@ -121,3 +121,16 @@ test("DOCX detecta IDs duplicados incluso si la relación posterior tiene Target
   assert.equal(model.blocks.some((block) => block.t === "img"), false);
   assert.ok(model.warnings.some((message) => message.includes("identificador duplicado")));
 });
+
+
+test("DOCX resuelve destinos internos absolutos desde la raíz del paquete", () => {
+  const rels = '<Relationships><Relationship Id="rImg" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="/media/my%20picture.png" TargetMode="Internal"/></Relationships>';
+  const model = readDocx(makeZip({
+    "word/document.xml": document,
+    "word/_rels/document.xml.rels": rels,
+    "media/my picture.png": png,
+  }));
+  const img = model.blocks.find((block) => block.t === "img");
+  assert.ok(img);
+  assert.deepEqual(img.buf, png);
+});
