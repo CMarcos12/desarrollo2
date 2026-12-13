@@ -42,6 +42,7 @@ export function parseXml(src: string): XNode {
   let rootClosed = false;
   const fail = (message: string): never => { throw new Error(`XML inválido: ${message} (posición ${i})`); };
   const appendText = (value: string): void => {
+    if (value.includes("]]>")) fail("la secuencia ']]>' no está permitida fuera de CDATA");
     const decoded = decode(value);
     if (stack.length === 1) {
       if (decoded.trim()) fail("texto fuera del elemento raíz");
@@ -118,7 +119,9 @@ export function parseXml(src: string): XNode {
       const close = rest.indexOf(q, p + 1);
       if (close < 0) fail(`atributo ${key} sin cierre`);
       if (key in attrs) fail(`atributo duplicado: ${key}`);
-      attrs[key] = decode(rest.slice(p + 1, close));
+      const rawValue = rest.slice(p + 1, close);
+      if (rawValue.includes("<")) fail(`el atributo ${key} contiene '<' sin escapar`);
+      attrs[key] = decode(rawValue);
       p = close + 1;
     }
     const node: XNode = { name, attrs, children: [] };
