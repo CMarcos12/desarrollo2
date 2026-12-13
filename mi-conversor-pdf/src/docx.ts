@@ -596,7 +596,17 @@ class Reader {
     const ph = kid(anchor, "wp:positionH"), pv = kid(anchor, "wp:positionV");
     const al = (n: XNode | undefined): string | undefined => { const a = kid(n, "wp:align"); return a ? textOf(a).trim() : undefined; };
     const wrapEl = elems(anchor).find((e) => e.name.startsWith("wp:wrap"));
-    const wrap: FloatSpec["wrap"] = !wrapEl || wrapEl.name === "wp:wrapNone" ? "none" : wrapEl.name === "wp:wrapTopAndBottom" ? "topbottom" : "square";
+    let wrap: FloatSpec["wrap"];
+    if (!wrapEl || wrapEl.name === "wp:wrapNone") wrap = "none";
+    else if (wrapEl.name === "wp:wrapTopAndBottom") wrap = "topbottom";
+    else if (wrapEl.name === "wp:wrapSquare") wrap = "square";
+    else {
+      // wrapTight/wrapThrough require polygon-aware text exclusion, which the
+      // current layout engine does not implement. Keep a conservative rectangular
+      // exclusion, but never silently imply that the original contour was honored.
+      this.warn(`El ajuste de imagen ${wrapEl.name.replace("wp:", "")} no está implementado; se aproxima mediante ajuste rectangular`);
+      wrap = "square";
+    }
     const d = (k: string): number => (num(attr(anchor, k)) ?? 0) / EMU;
     return {
       relH: attr(ph, "relativeFrom") ?? "column", alignH: al(ph), offH: emu(kid(ph, "wp:posOffset")),
