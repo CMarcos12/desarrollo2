@@ -46,6 +46,24 @@ Opciones de fuentes: `--font`, `--font-bold`, `--font-italic`, `--fuentes`, `--f
 
 Como librería: mira `ejemplos/usar-como-libreria.mjs` (`PdfDocument`, `convertDocx`).
 
+La lectura DOCX permite ajustar los límites defensivos del paquete ZIP sin cambiar las opciones de diseño PDF:
+
+```ts
+import { readDocx, convertDocx } from "miconversorpdf";
+
+// readDocx(data, zipOptions)
+const model = readDocx(bytes, {
+  maxEntrySize: 128 * 1024 * 1024,          // 128 MiB por entrada
+  maxTotalUncompressedSize: 256 * 1024 * 1024, // 256 MiB acumulados
+  maxEntries: 20_000,
+});
+
+// convertDocx(data, documentOptions, zipOptions)
+const result = convertDocx(bytes, {}, { maxEntries: 20_000 });
+```
+
+Los valores predeterminados son 256 MiB por entrada, 512 MiB acumulados y 100.000 entradas. Los límites deben ser enteros no negativos; ajústalos al tamaño y la confianza de los DOCX que procesa tu aplicación.
+
 ## Imágenes, cuadros y tablas
 
 **Imágenes** — JPG (baseline y progresivo, RGB / gris / CMYK), PNG (normal, entrelazado, con transparencia y paleta), GIF y BMP.
