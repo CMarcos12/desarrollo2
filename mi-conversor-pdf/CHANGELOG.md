@@ -3,6 +3,7 @@
 All notable changes in the audit branch are documented here.
 
 ## Unreleased — ongoing technical audit
+- DOCX/paginación: la premedición de `keepNext` reserva primero el espacio del título y de las cabeceras repetidas antes de calcular el primer fragmento de una fila desmesurada; evita que ese fragmento consuma todo el espacio y se separe del título.
 - DOCX/tablas: los párrafos de celda con `w:keepLines` se tratan como unidades indivisibles durante la fragmentación de filas; si no caben en el fragmento actual, pasan completos al siguiente.
 - DOCX/paginación: si la primera fila de datos de una tabla vinculada a un título supera una página, la premedición usa la altura de su primer fragmento y las cabeceras repetidas; evita dejar el título separado de la primera continuación.
 - DOCX/paginación: un párrafo `w:keepNext` inmediatamente anterior a una tabla mantiene el título junto a la primera fila, sin forzar que toda la tabla permanezca en la misma página. Se añadió una prueba DOCX→PDF de esta relación.
