@@ -39,6 +39,10 @@ function tagEnd(src: string, start: number): number {
 }
 
 export function parseXml(src: string): XNode {
+  for (const ch of src) {
+    if (!validXmlCodePoint(ch.codePointAt(0)!))
+      throw new Error("XML inválido: carácter literal no permitido");
+  }
   const root: XNode = { name: "#root", attrs: {}, children: [] };
   const stack: XNode[] = [root];
   let i = 0;
