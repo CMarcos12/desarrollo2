@@ -3,6 +3,7 @@
 All notable changes in the audit branch are documented here.
 
 ## Unreleased — ongoing technical audit
+- DOCX/tablas: los estilos condicionales de fila, columna y esquina también pueden aportar bordes de celda y alineación vertical; los valores definidos directamente en `w:tcPr` prevalecen sobre el estilo de tabla.
 - DOCX/tablas: `w:tblLook` interpreta correctamente la máscara hexadecimal `w:val` (con desactivación segura de bandas si es inválida) y admite condiciones de estilo `lastRow`, `nwCell`, `neCell`, `swCell` y `seCell`, además de primera/última columna y bandas verticales.
 - DOCX/tablas: se aplican las condiciones de estilo `firstColumn`, `lastColumn`, `band1Vert` y `band2Vert` según `w:tblLook`, incluidos sus indicadores explícitos y la máscara hexadecimal. El formato condicional de columna se aplica al texto y al relleno de cada celda; el formato directo de la celda conserva prioridad.
 
