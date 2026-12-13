@@ -212,7 +212,7 @@ test("DOCX convierte marcadores y enlaces internos aunque el destino aparezca de
   assert.match(pdf, /\/Subtype \/Link/);
   assert.match(pdf, /\/Dest \(TargetSection\)/);
   const pageObjects = [...pdf.matchAll(/(\d+) 0 obj\n<< \/Type \/Page /g)].map((match) => match[1]);
-  const destinationPage = pdf.match(/TargetSection \[(\d+) 0 R \/XYZ/)?.[1];
+  const destinationPage = pdf.match(/\(TargetSection\) \[(\d+) 0 R \/XYZ/)?.[1];
   assert.equal(pageObjects.length, 2);
   assert.equal(destinationPage, pageObjects[1]);
 });
