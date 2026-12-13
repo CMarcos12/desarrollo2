@@ -126,3 +126,8 @@
 
 - Se amplió `w:keepNext` para incluir la primera fila de una tabla inmediatamente posterior al título. La premedición usa solo esa primera fila: no impide que el resto de la tabla continúe en páginas siguientes.
 - GitHub Actions incorpora una conversión DOCX→PDF que verifica que el título y el primer marcador de fila quedan en la misma página. La validación está pendiente del workflow de esta revisión.
+
+## Corrección del workflow de regresión DOCX (13-12-2026)
+
+- En la ejecución `49098317552`, las tres pruebas DOCX nuevas (cadena `keepNext`, salto explícito y título seguido de tabla) generaron PDFs válidos y pasaron sus aserciones. El job terminó con error únicamente por un terminador `PY` duplicado en el script YAML, después de las pruebas.
+- Se eliminó el terminador duplicado en el workflow. La revisión corregida está en la rama y requiere una nueva ejecución completa antes de considerarse validada.
