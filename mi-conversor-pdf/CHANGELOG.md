@@ -3,6 +3,7 @@
 All notable changes in the audit branch are documented here.
 
 ## Unreleased — ongoing technical audit
+- DOCX/tablas: valida `w:vAlign` directo y condicional; admite `top`, `center` y `bottom`, y advierte valores desconocidos antes de aplicar el valor predeterminado superior. Nueva prueba de integración inspecciona las coordenadas del texto en el PDF, no solo el modelo XML.
 - DOCX/tablas: cuando una fila multipágina contiene un párrafo indivisible `w:keepLines` que no cabe en el espacio restante, pero sí en una página nueva, el primer fragmento se difiere a la siguiente página en lugar de abortar la conversión. La premedición de `w:keepNext` usa por separado la capacidad de página nueva y el espacio tras el título.
 - Prueba de regresión: fila multipágina con celdas de distinta altura, párrafo `keepLines` y título `keepNext`; GitHub Actions run `49106284448` validó la compilación y ejecutó `npm test` sobre la rama actual: 145 pruebas pasaron y 0 fallaron.
 - DOCX: `wp:wrapTight` y `wp:wrapThrough` ya leen `wp:wrapPolygon` (coordenadas normalizadas 0–21600), conservan el contorno en el objeto flotante y calculan las franjas horizontales que debe evitar cada línea de texto. Si el polígono falta o es inválido, se emite advertencia y se usa la exclusión rectangular. La banda por línea es conservadora (unión de intervalos del contorno a lo largo de su altura); no equivale a la composición completa de Word para transparencias ni a un motor de tipografía poligonal exacto.
