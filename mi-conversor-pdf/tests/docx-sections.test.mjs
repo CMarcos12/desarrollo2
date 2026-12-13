@@ -181,8 +181,24 @@ test("DOCX aplica márgenes de tabla independientes por lado y permite sobrescri
   const baseline = firstTextX('<w:tblCellMar><w:left w:w="108" w:type="dxa"/></w:tblCellMar>');
   const defaults = firstTextX('<w:tblCellMar><w:start w:w="360" w:type="dxa"/><w:end w:w="400" w:type="dxa"/></w:tblCellMar>');
   const overridden = firstTextX('<w:tblCellMar><w:left w:w="720" w:type="dxa"/></w:tblCellMar>', '<w:tcMar><w:start w:w="200" w:type="dxa"/></w:tcMar>');
+  const firstTextY = (tableProperties) => {
+    const pdf = convertDocx(makeZip({ "word/document.xml": makeDocument(tableProperties) }), { fonts: { regular: font } }).doc.toBuffer();
+    const source = pdf.toString("latin1");
+    for (const match of source.matchAll(/<<[^>]*\/Filter \/FlateDecode \/Length (\d+) >>\nstream\n/g)) {
+      const start = match.index + match[0].length;
+      const compressed = pdf.subarray(start, start + Number(match[1]));
+      let decoded;
+      try { decoded = inflateSync(compressed).toString("latin1"); } catch { continue; }
+      const hit = /1 0 0 1 [\d.-]+ ([\d.-]+) Tm/.exec(decoded);
+      if (hit) return Number(hit[1]);
+    }
+    throw new Error("no se encontró la coordenada vertical del texto en el stream PDF");
+  };
+  const baselineY = firstTextY("");
+  const topMarginY = firstTextY('<w:tblCellMar><w:top w:w="200" w:type="dxa"/></w:tblCellMar>');
   assert.ok(Math.abs(defaults - baseline - 12.6) < 0.1, "w:start debe aplicar 360 twips = 18 pt frente al margen base de 5,4 pt");
   assert.ok(Math.abs(overridden - baseline - 4.6) < 0.1, "w:tcMar debe prevalecer sobre el margen predeterminado de tabla");
+  assert.ok(Math.abs(baselineY - topMarginY - 10) < 0.1, "w:tblCellMar top debe desplazar el contenido 200 twips = 10 pt");
 });
 
 test("DOCX valida unidades de márgenes predeterminados de tabla", () => {
