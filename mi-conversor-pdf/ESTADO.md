@@ -12,6 +12,7 @@
 - DOCX/tablas: la fragmentación de filas puede limitar solo el primer fragmento al espacio restante después del título y la cabecera repetida; las continuaciones usan de nuevo la altura completa, evitando saltos prematuros en filas muy largas.
 - DOCX/paginación: `w:keepNext` antes de una tabla reserva el espacio del título y de las cabeceras repetidas al calcular el primer fragmento de una fila más alta que una página; la prueba de integración verifica que el título, la cabecera y el inicio de la fila queden juntos.
 - DOCX/tablas: soporte de bordes diagonales de celda `w:tl2br` y `w:tr2bl`, con color, grosor y desactivación explícita `nil`/`none`.
+- DOCX/tablas: `w:vAlign` directo y condicional admite `top`, `center` y `bottom`; valores desconocidos generan advertencia y vuelven de forma determinista a `top`. La prueba comprueba la posición real del texto en el stream PDF.
 - DOCX/tablas: bordes `w:start`/`w:end` resueltos según dirección visual RTL/LTR, tanto para bordes de tabla como de celda; los lados físicos explícitos tienen prioridad. Los bordes de párrafo mantienen la resolución según `w:bidi`.
 - DOCX/tablas RTL: `w:start`/`w:end` se asignan a los lados visuales correctos según `w:bidiVisual`, tanto para márgenes de tabla como de celda y estilos condicionales.
 - DOCX/tablas: una `w:tblGrid` explícita pero incompleta se reconcilia con la extensión de las filas; las columnas faltantes reciben ancho uniforme y advertencia.
