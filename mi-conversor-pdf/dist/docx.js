@@ -751,7 +751,20 @@ class Reader {
         const ph = kid(anchor, "wp:positionH"), pv = kid(anchor, "wp:positionV");
         const al = (n) => { const a = kid(n, "wp:align"); return a ? textOf(a).trim() : undefined; };
         const wrapEl = elems(anchor).find((e) => e.name.startsWith("wp:wrap"));
-        const wrap = !wrapEl || wrapEl.name === "wp:wrapNone" ? "none" : wrapEl.name === "wp:wrapTopAndBottom" ? "topbottom" : "square";
+        let wrap;
+        if (!wrapEl || wrapEl.name === "wp:wrapNone")
+            wrap = "none";
+        else if (wrapEl.name === "wp:wrapTopAndBottom")
+            wrap = "topbottom";
+        else if (wrapEl.name === "wp:wrapSquare")
+            wrap = "square";
+        else {
+            // wrapTight/wrapThrough require polygon-aware text exclusion, which the
+            // current layout engine does not implement. Keep a conservative rectangular
+            // exclusion, but never silently imply that the original contour was honored.
+            this.warn(`El ajuste de imagen ${wrapEl.name.replace("wp:", "")} no está implementado; se aproxima mediante ajuste rectangular`);
+            wrap = "square";
+        }
         const d = (k) => (num(attr(anchor, k)) ?? 0) / EMU;
         return {
             relH: attr(ph, "relativeFrom") ?? "column", alignH: al(ph), offH: emu(kid(ph, "wp:posOffset")),
@@ -1457,13 +1470,23 @@ function prepBlocks(doc, blocks, width) {
     for (const b of blocks) {
         if (b.t === "p") {
             const p = doc.prepareParagraph(b.spans, { ...b.st, spaceBefore: 0 }, width);
-            p.lines.forEach((line, index) => {
-                const last = index === p.lines.length - 1;
+            if (b.st.keepLines) {
+                // w:keepLines makes the complete paragraph an indivisible table-cell item.
+                // This lets a row fragment move it to the next page instead of cutting it.
                 items.push({
-                    h: line.height + (last ? b.st.spaceAfter ?? 0 : 0),
-                    draw: (x, y) => p.drawLines(index, index + 1, x, y),
+                    h: p.height + (b.st.spaceAfter ?? 0),
+                    draw: (x, y) => p.drawLines(0, p.lines.length, x, y),
                 });
-            });
+            }
+            else {
+                p.lines.forEach((line, index) => {
+                    const last = index === p.lines.length - 1;
+                    items.push({
+                        h: line.height + (last ? b.st.spaceAfter ?? 0 : 0),
+                        draw: (x, y) => p.drawLines(index, index + 1, x, y),
+                    });
+                });
+            }
         }
         else if (b.t === "img") {
             const w = Math.min(b.w || width, width), h = b.w ? (b.h * w) / b.w : 40;
@@ -1651,16 +1674,17 @@ function buildTable(doc, t, avail) {
             }
         };
         const draw = (x, y) => drawCells(x, y, h, infos.map((i) => i.p.items), true, true);
-        const split = (maxHeight) => {
-            if (!Number.isFinite(maxHeight) || maxHeight <= 0)
+        const split = (maxHeight, firstMaxHeight = maxHeight) => {
+            if (!Number.isFinite(maxHeight) || maxHeight <= 0 || !Number.isFinite(firstMaxHeight) || firstMaxHeight <= 0)
                 throw new RangeError("La altura disponible para fragmentar una fila DOCX no es válida.");
             const remaining = infos.map((i) => i.p.items.slice());
             const fragments = [];
             while (remaining.some((items) => items.length > 0)) {
                 const parts = [];
                 let fragmentHeight = 10;
+                const fragmentLimit = fragments.length === 0 ? Math.min(maxHeight, firstMaxHeight) : maxHeight;
                 for (let ci = 0; ci < infos.length; ci++) {
-                    const info = infos[ci], capacity = maxHeight - info.mt - info.mb;
+                    const info = infos[ci], capacity = fragmentLimit - info.mt - info.mb;
                     const selected = [];
                     let used = 0;
                     while (remaining[ci].length && used + remaining[ci][0].h <= capacity + 0.01) {
@@ -1694,6 +1718,10 @@ function renderTable(doc, t) {
     const T = buildTable(doc, t, avail);
     const headers = T.rows.filter((r) => r.header);
     const drawAt = (r) => { r.draw(doc.margins.left + T.off, doc.y); doc.y += r.h; };
+    // A previous data row means this table has already occupied the current page.
+    // Oversized rows must then start cleanly; a heading before the table is different:
+    // its first fragment should use the remaining room to honor keepNext.
+    let hasDrawnDataRow = false;
     for (const r of T.rows) {
         const pageCapacity = doc.bottomLimit - doc.margins.top;
         if (r.h > pageCapacity + 0.01 && r.split) {
@@ -1701,18 +1729,20 @@ function renderTable(doc, t) {
             // Así cada fragmento dispone de una altura predecible y las cabeceras repetidas
             // no pueden empujar el texto fuera del área imprimible.
             const repeatHeight = r.header ? 0 : headers.reduce((sum, header) => sum + header.h, 0);
-            // Si solo se han dibujado las cabeceras de esta tabla en la página actual,
-            // conserva ese espacio y coloca el primer fragmento debajo de ellas. Solo
-            // salta si ya hay filas de datos previas ocupando la página.
-            const needsInitialBreak = doc.y > doc.margins.top + repeatHeight + 0.5;
+            // If earlier data rows from this table already occupy the page, preserve
+            // the established behavior and start this oversized row on a clean page.
+            // Otherwise (for example, a keepNext heading immediately before the table),
+            // use the remaining room for its first fragment so the heading stays attached.
+            const fullFragmentCapacity = pageCapacity - repeatHeight;
+            const needsInitialBreak = hasDrawnDataRow;
             if (needsInitialBreak) {
                 doc.columnBreak();
                 if (!r.header)
                     for (const header of headers)
                         drawAt(header);
             }
-            const fragmentCapacity = pageCapacity - repeatHeight;
-            const fragments = r.split(fragmentCapacity);
+            const firstFragmentCapacity = needsInitialBreak ? fullFragmentCapacity : Math.min(fullFragmentCapacity, doc.bottomLimit - doc.y);
+            const fragments = r.split(fullFragmentCapacity, firstFragmentCapacity);
             if (!fragments.length) {
                 if (r.h > pageCapacity + 0.01)
                     throw new Error("La fila DOCX no contiene fragmentos de texto paginables y supera la altura imprimible.");
@@ -1731,6 +1761,8 @@ function renderTable(doc, t) {
                 }
                 drawAt(fragment);
             }
+            if (!r.header)
+                hasDrawnDataRow = true;
             continue;
         }
         if (doc.y + r.h > doc.bottomLimit && doc.y > doc.margins.top + 0.5) {
@@ -1743,6 +1775,8 @@ function renderTable(doc, t) {
             throw new Error("Una fila DOCX supera la altura imprimible y contiene bloques que no se pueden dividir automáticamente.");
         }
         drawAt(r);
+        if (!r.header)
+            hasDrawnDataRow = true;
     }
 }
 function drawHeaderFooter(doc, model, s, pageIndex, total, firstPageOfSection, pageNumber) {
@@ -1915,17 +1949,49 @@ export function renderDocx(doc, model, opts = {}) {
         // cannot be stranded at the foot of a page by itself.
         if (b.t === "p" && b.st.keepNext && !b.pageBreakBefore) {
             let end = bi;
+            let tableAfter;
             while (end < model.blocks.length - 1) {
                 const current = model.blocks[end];
                 const next = model.blocks[end + 1];
-                if (current.t !== "p" || !current.st.keepNext || next.t !== "p")
+                if (current.t !== "p" || !current.st.keepNext || (next.t === "p" && next.pageBreakBefore))
                     break;
-                end++;
+                if (next.t === "p") {
+                    end++;
+                    continue;
+                }
+                // Word commonly uses keepNext on a heading immediately before a table.
+                // Keep the heading with the table's first row, not the entire table,
+                // because the remaining rows may legitimately continue on later pages.
+                if (next.t === "tbl")
+                    tableAfter = next;
+                break;
             }
-            if (end > bi) {
+            if (end > bi || tableAfter) {
                 const availableWidth = doc.pageWidth - doc.margins.left - doc.margins.right;
                 const group = prepBlocks(doc, model.blocks.slice(bi, end + 1), availableWidth);
-                const groupHeight = group.items.reduce((sum, item) => sum + item.h, 0);
+                let groupHeight = group.items.reduce((sum, item) => sum + item.h, 0);
+                if (tableAfter) {
+                    const table = buildTable(doc, tableAfter.tbl, availableWidth);
+                    const pageCapacity = doc.bottomLimit - doc.margins.top;
+                    const headerRows = table.rows.filter((row) => row.header);
+                    const headerHeight = headerRows.reduce((sum, row) => sum + row.h, 0);
+                    const firstDataIndex = table.rows.findIndex((row) => !row.header);
+                    if (firstDataIndex >= 0) {
+                        const firstDataRow = table.rows[firstDataIndex];
+                        const leadingRowsHeight = table.rows.slice(0, firstDataIndex).reduce((sum, row) => sum + row.h, 0);
+                        // Reserve space for the heading and repeated header before choosing
+                        // the first row fragment. Using the full page capacity here can make
+                        // the fragment consume the space needed by the keepNext paragraph.
+                        const firstFragmentCapacity = pageCapacity - groupHeight - leadingRowsHeight - headerHeight;
+                        const firstDataHeight = firstDataRow.h > firstFragmentCapacity && firstDataRow.split && firstFragmentCapacity > 0
+                            ? firstDataRow.split(firstFragmentCapacity)[0]?.h ?? firstDataRow.h
+                            : firstDataRow.h;
+                        groupHeight += leadingRowsHeight + firstDataHeight;
+                    }
+                    else if (table.rows[0]) {
+                        groupHeight += table.rows[0].h;
+                    }
+                }
                 const pageCapacity = doc.bottomLimit - doc.margins.top;
                 if (groupHeight <= pageCapacity && doc.y > doc.margins.top + 0.5 && doc.y + groupHeight > doc.bottomLimit + 0.5) {
                     doc.pageBreak();
