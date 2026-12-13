@@ -394,17 +394,23 @@ test("DOCX mueve keepNext a página nueva si una sección continua reduce la alt
   assert.equal(rendered.pageCount, 2, "la cadena keepNext debe caber junta en una página nueva");
   const pdf = rendered.toBuffer();
   const source = pdf.toString("latin1");
-  const positions = [];
-  const streamPattern = /<<[^>]*\/Filter \/FlateDecode \/Length (\d+) >>\nstream\n/g;
-  for (const match of source.matchAll(streamPattern)) {
-    const start = match.index + match[0].length;
-    const compressed = pdf.subarray(start, start + Number(match[1]));
-    let decoded;
-    try { decoded = inflateSync(compressed).toString("latin1"); } catch { continue; }
-    for (const hit of decoded.matchAll(/1 0 0 1 ([\d.-]+) [\d.-]+ Tm/g)) positions.push(Number(hit[1]));
+  const pagePositions = [];
+  const pageObjects = [...source.matchAll(/(\d+) 0 obj\n<< \/Type \/Page\\b([^\\n]*)>>/g)];
+  for (const pageObject of pageObjects) {
+    const contentId = /\/Contents (\d+) 0 R/.exec(pageObject[2])?.[1];
+    assert.ok(contentId, "cada página debe referenciar su flujo de contenido");
+    const objectStart = source.indexOf(`${contentId} 0 obj`);
+    const streamStart = source.indexOf("stream\n", objectStart) + "stream\n".length;
+    const header = source.slice(objectStart, streamStart);
+    const length = Number(/\/Length (\d+)/.exec(header)?.[1]);
+    assert.ok(Number.isFinite(length) && length > 0, "el flujo de cada página debe tener longitud válida");
+    const decoded = inflateSync(pdf.subarray(streamStart, streamStart + length)).toString("latin1");
+    pagePositions.push([...decoded.matchAll(/1 0 0 1 ([\d.-]+) [\d.-]+ Tm/g)].map((hit) => Number(hit[1])));
   }
-  assert.ok(positions.length > 0, "el PDF debe contener posiciones de texto");
-  assert.ok(Math.max(...positions) < 200, "ningún párrafo de la cadena debe quedar en la segunda columna reducida de la página inicial");
+  assert.equal(pagePositions.length, 2, "el PDF debe exponer los flujos de sus dos páginas");
+  assert.ok(pagePositions.every((positions) => positions.length > 0), "ambas páginas deben contener texto");
+  assert.ok(pagePositions.every((positions) => Math.max(...positions) < 200),
+    `la cadena debe quedar completa en una columna de la página nueva, no dividirse entre las columnas reducidas: ${JSON.stringify(pagePositions)}`);
 });
 
 test("DOCX inicia en página nueva una fila que no cabe en columnas de sección continua reducida", () => {
