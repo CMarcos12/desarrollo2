@@ -1261,8 +1261,18 @@ function renderTable(doc, t) {
             break;
         headers.push(row);
     }
+    const pageCapacity = doc.bottomLimit - m.top;
+    const headerHeight = headers.reduce((sum, row) => sum + row.h, 0);
+    if (headerHeight > pageCapacity + 0.5) {
+        throw new Error(`El encabezado de la tabla (${headerHeight.toFixed(1)} pt) supera el alto útil de página (${pageCapacity.toFixed(1)} pt); no es posible paginar esta tabla sin dividir sus filas.`);
+    }
     const drawAt = (r, forceTop = false) => { r.draw(m.left + T.off, doc.y, forceTop); doc.y += r.h; };
-    for (const r of T.rows) {
+    for (let rowIndex = 0; rowIndex < T.rows.length; rowIndex++) {
+        const r = T.rows[rowIndex];
+        const required = r.h + (!r.header && headers.length ? headerHeight : 0);
+        if (required > pageCapacity + 0.5) {
+            throw new Error(`La fila ${rowIndex + 1} de la tabla (${r.h.toFixed(1)} pt${!r.header && headers.length ? ` más ${headerHeight.toFixed(1)} pt de encabezado` : ""}) supera el alto útil de página (${pageCapacity.toFixed(1)} pt). Esta fila todavía no se puede dividir entre páginas; se cancela la conversión para evitar recortar contenido.`);
+        }
         if (doc.y + r.h > doc.bottomLimit && doc.y > m.top + 0.5) {
             doc.pageBreak();
             if (!r.header)
