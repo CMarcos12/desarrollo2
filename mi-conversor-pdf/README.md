@@ -34,7 +34,7 @@ node dist/cli.js a.docx datos.csv foto.jpg --unir -o todo.pdf --font Fuente.ttf
 ```
 Entradas: `.docx`, `.txt`, `.csv`, `.json` (ver `ejemplos/informe.json`), `.jpg`, `.png`, `.gif` y `.bmp`; también se aceptan carpetas.
 Opciones de color: `--intencion perceptual|relative|saturation`, `--sin-bpc`, `--sin-gestion`.
-Opciones de fuentes: `--font`, `--font-bold`, `--font-italic`, `--fuentes`, `--fallback` y `--sin-sistema`. El catálogo del sistema busca fuentes compatibles y sustitutas de métricas conocidas; para escrituras no latinas conviene configurar fuentes de respaldo explícitas.
+Opciones de fuentes: `--font`, `--font-bold`, `--font-italic`, `--fuentes`, `--fallback` y `--sin-sistema`. El catálogo del sistema busca fuentes compatibles y sustitutas de métricas conocidas; para escrituras no latinas conviene configurar fuentes de respaldo explícitas. La selección de respaldo considera la escritura contextual del texto. Si ningún archivo de fuente contiene un carácter, la conversión se detiene e informa el carácter y su código Unicode, en lugar de producir silenciosamente un glifo `.notdef`.
 
 | Perfil | Qué produce |
 |---|---|
