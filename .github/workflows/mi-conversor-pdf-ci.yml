@@ -550,6 +550,50 @@ jobs:
           assert "OVERSIZED-TABLE-FIRST-ROW-END" in "".join(pages), "Oversized row content was lost"
           print("DOCX keepNext heading remains with the first fragment of an oversized table row.")
           PY
+      - name: Test DOCX keepLines inside paginated table rows
+        run: |
+          set -eu
+          FONT=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+          mkdir -p /tmp/pdf-smoke/docx-keep-lines
+          python - <<'PY'
+          from docx import Document
+          from docx.shared import Inches, Pt
+          doc = Document()
+          section = doc.sections[0]
+          section.top_margin = Inches(0.6)
+          section.bottom_margin = Inches(0.6)
+          section.left_margin = Inches(0.8)
+          section.right_margin = Inches(0.8)
+          table = doc.add_table(rows=1, cols=1)
+          cell = table.cell(0, 0)
+          before = cell.paragraphs[0]
+          before.paragraph_format.space_after = Pt(0)
+          before.add_run(("BEFORE-CELL-LINE " * 420))
+          kept = cell.add_paragraph()
+          kept.paragraph_format.keep_together = True
+          kept.paragraph_format.space_before = Pt(0)
+          kept.paragraph_format.space_after = Pt(0)
+          kept.add_run("KEEP-LINES-START " + ("KEEP-LINES-CONTENT " * 100) + " KEEP-LINES-END")
+          after = cell.add_paragraph()
+          after.paragraph_format.space_after = Pt(0)
+          after.add_run(("AFTER-CELL-LINE " * 420))
+          doc.save("/tmp/pdf-smoke/docx-keep-lines-table.docx")
+          PY
+          node dist/cli.js /tmp/pdf-smoke/docx-keep-lines-table.docx -f pdf --font "$FONT" -o /tmp/pdf-smoke/docx-keep-lines
+          PDF=/tmp/pdf-smoke/docx-keep-lines/docx-keep-lines-table_pdf.pdf
+          test -s "$PDF"
+          qpdf --check "$PDF"
+          pdftotext -layout "$PDF" /tmp/pdf-smoke/docx-keep-lines-table.txt
+          python - <<'PY'
+          from pathlib import Path
+          pages = [page for page in Path("/tmp/pdf-smoke/docx-keep-lines-table.txt").read_text().split("\f") if page.strip()]
+          keep_pages = [i for i, page in enumerate(pages) if "KEEP-LINES-START" in page or "KEEP-LINES-END" in page]
+          assert keep_pages, "Keep-lines paragraph markers were not found"
+          assert len(set(keep_pages)) == 1, f"w:keepLines paragraph was split across pages: {keep_pages}"
+          assert "KEEP-LINES-START" in pages[keep_pages[0]] and "KEEP-LINES-END" in pages[keep_pages[0]], "Keep-lines paragraph endpoints must remain together"
+          assert len(pages) >= 2, f"Expected the containing table row to continue across pages, got {len(pages)}"
+          print("DOCX w:keepLines paragraph remains intact while its containing table row fragments.")
+          PY
       - name: Test PDF layout comparison utility
         run: python3 -m unittest discover -s tests -p 'test_*.py' -v
       - name: Compare DOCX output against LibreOffice reference PDFs
