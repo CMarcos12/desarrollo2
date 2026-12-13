@@ -931,3 +931,28 @@ test("DOCX advierte valores desconocidos de wp:wrapText", () => {
   assert.equal(floating.spec.wrapSide, "both");
   assert.ok(model.warnings.some((message) => message.includes("wrapText") && message.includes("no reconocido")));
 });
+
+test("DOCX interpreta wrapText de OOXML para cada modo de wrapSquare", () => {
+  const values = [["left", "left"], ["right", "right"], ["bothSides", "both"], ["largest", "largest"]];
+  for (const [value, expected] of values) {
+    const xml = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+      xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+      xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"
+      xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
+      xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
+      <w:body><w:p><w:r><w:drawing><wp:anchor>
+        <wp:positionH relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionH>
+        <wp:positionV relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionV>
+        <wp:extent cx="127000" cy="127000"/><wp:wrapSquare wrapText="${value}"/>
+        <wp:docPr id="6" name="wrapText"/>
+        <a:graphic><a:graphicData><pic:pic><pic:blipFill><a:blip r:embed="rImg"/></pic:blipFill>
+          <pic:spPr><a:xfrm><a:ext cx="127000" cy="127000"/></a:xfrm></pic:spPr>
+        </pic:pic></a:graphicData></a:graphic>
+      </wp:anchor></w:drawing></w:r></w:p><w:sectPr/></w:body></w:document>`;
+    const rels = '<Relationships><Relationship Id="rImg" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image.png"/></Relationships>';
+    const model = readDocx(makeZip({ "word/document.xml": xml, "word/_rels/document.xml.rels": rels, "media/image.png": png }));
+    const floating = model.blocks.find((block) => block.t === "float");
+    assert.ok(floating);
+    assert.equal(floating.spec.wrapSide, expected, `wrapText="${value}"`);
+  }
+});
