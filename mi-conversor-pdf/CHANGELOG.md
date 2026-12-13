@@ -4,6 +4,7 @@ All notable changes in the audit branch are documented here.
 
 ## Unreleased — ongoing technical audit
 
+- DOCX: los hipervínculos ahora conservan la apariencia habitual azul y subrayada, respetando el formato explícito de cada run; se emite una advertencia porque los destinos todavía no se convierten en anotaciones PDF clicables. Se añadió una prueba con relación externa.
 - Added CI on GitHub Actions for TypeScript compilation and conversion smoke tests.
 - Added dual ESM and CommonJS build outputs and conditional package exports.
 - Added automated tests for the public ESM and CommonJS entry points, including real two-page PDF generation with vector shapes through both APIs and rejection of PDF/X without a CMYK output profile.
