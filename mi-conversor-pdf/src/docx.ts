@@ -609,7 +609,7 @@ class Reader {
       wrap = "square";
     }
     let polygon: { x: number; y: number }[] | undefined;
-    if (wrapEl.name === "wp:wrapTight" || wrapEl.name === "wp:wrapThrough") {
+    if (wrapEl && (wrapEl.name === "wp:wrapTight" || wrapEl.name === "wp:wrapThrough")) {
       const poly = kid(wrapEl, "wp:wrapPolygon");
       const start = kid(poly, "wp:start");
       const rawPoints = [
