@@ -168,3 +168,27 @@ test("DOCX rechaza destinos de hipervínculo con esquemas activos o credenciales
     assert.ok(model.warnings.some((message) => message.includes("destino no seguro")));
   }
 });
+
+test("DOCX convierte campos HYPERLINK complejos seguros en anotaciones PDF", () => {
+  const xml = '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> HYPERLINK "https://example.invalid/field" </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>Open field link</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p><w:sectPr/></w:body></w:document>';
+  const data = makeZip({ "word/document.xml": xml });
+  const model = readDocx(data);
+  const paragraph = model.blocks.find((block) => block.t === "p");
+  const link = paragraph.spans.find((span) => span.text === "Open field link");
+  assert.ok(link);
+  assert.equal(link.href, "https://example.invalid/field");
+  const { doc } = convertDocx(data, { fontCatalog: new FontCatalog() });
+  const pdf = doc.toBuffer().toString("latin1");
+  assert.match(pdf, /\/Subtype \/Link/);
+  assert.match(pdf, /https:\/\/example\.invalid\/field/);
+});
+
+test("DOCX rechaza campos HYPERLINK complejos con esquemas activos", () => {
+  const xml = '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText> HYPERLINK "javascript:alert(1)" </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>Texto sin destino</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p><w:sectPr/></w:body></w:document>';
+  const model = readDocx(makeZip({ "word/document.xml": xml }));
+  const paragraph = model.blocks.find((block) => block.t === "p");
+  const text = paragraph.spans.find((span) => span.text === "Texto sin destino");
+  assert.ok(text);
+  assert.equal(text.href, undefined);
+  assert.ok(model.warnings.some((message) => message.includes("Campo HYPERLINK DOCX ignorado")));
+});
