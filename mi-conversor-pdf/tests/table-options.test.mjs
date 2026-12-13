@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { PdfDocument } from "../dist/index.js";
 
 function document() {
@@ -30,7 +31,8 @@ test("valida pesos y geometría de columnas antes de dibujar", () => {
 test("rechaza alineaciones desconocidas y acepta geometría válida", () => {
   assert.throws(() => document().table({ rows: [["a"]], align: ["middle"] }), /alineaciones válidas/);
   assert.throws(() => document().table({ rows: [["a"]], align: ["left", "right"] }), /alineaciones válidas/);
-  const doc = document();
+  const font = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+  const doc = new PdfDocument({ pageSize: [240, 240], margin: 12, fonts: { regular: font, bold: font } });
   doc.table({ headers: ["A", "B"], rows: [["uno", 2]], columnWidths: [2, 1], align: ["start", "right"] });
   assert.ok(doc.toBuffer().subarray(0, 8).toString("latin1").startsWith("%PDF-"));
 });
