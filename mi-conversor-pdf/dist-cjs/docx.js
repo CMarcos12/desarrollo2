@@ -775,7 +775,7 @@ class Reader {
         return {
             relH: (0, xml_js_1.attr)(ph, "relativeFrom") ?? "column", alignH: al(ph), offH: emu((0, xml_js_1.kid)(ph, "wp:posOffset")),
             relV: (0, xml_js_1.attr)(pv, "relativeFrom") ?? "paragraph", alignV: al(pv), offV: emu((0, xml_js_1.kid)(pv, "wp:posOffset")),
-            wrap, behind: (0, xml_js_1.attr)(anchor, "behindDoc") === "1", dist: { t: d("distT"), b: d("distB"), l: d("distL"), r: d("distR") },
+            wrap, behind: /^(?:1|true|on)$/i.test((0, xml_js_1.attr)(anchor, "behindDoc") ?? ""), dist: { t: d("distT"), b: d("distB"), l: d("distL"), r: d("distR") },
         };
     }
     drawing(n, out, pp) {
