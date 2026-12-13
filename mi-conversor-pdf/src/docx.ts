@@ -138,7 +138,7 @@ type Block =
 /** Anclaje de un objeto flotante (wp:anchor / w:tblpPr). */
 interface FloatSpec { relH: string; alignH?: string; offH: number; relV: string; alignV?: string; offV: number; wrap: "none" | "square" | "topbottom"; behind: boolean; dist: { t: number; b: number; l: number; r: number } }
 interface Cell { span: number; vmerge: "restart" | "cont" | null; fill?: string; blocks: Block[]; borders?: Borders; valign?: string; margins?: { top?: number; right?: number; bottom?: number; left?: number } }
-interface Tbl { float?: FloatSpec; cols: number[]; rows: { header: boolean; minH?: number; exactH?: number; cells: Cell[] }[]; borders: Borders; jc?: string; padX: number; padY: number }
+interface Tbl { float?: FloatSpec; indent?: number; cols: number[]; rows: { header: boolean; minH?: number; exactH?: number; cells: Cell[] }[]; borders: Borders; jc?: string; padX: number; padY: number }
 interface Sect { cols?: { n: number; gap: number }; w: number; h: number; top: number; right: number; bottom: number; left: number; header: number; footer: number; headerRef?: string; footerRef?: string; headerFirstRef?: string; footerFirstRef?: string; headerEvenRef?: string; footerEvenRef?: string; titlePg?: boolean; headerBlocks?: Block[]; footerBlocks?: Block[]; headerFirstBlocks?: Block[]; footerFirstBlocks?: Block[]; headerEvenBlocks?: Block[]; footerEvenBlocks?: Block[]; pageNumStart?: number; pageNumFmt?: string; type?: string }
 
 export interface DocxModel {
@@ -758,6 +758,14 @@ class Reader {
     const borders = merge<Borders>(styleBorders, direct);
     const cols = kids(kid(t, "w:tblGrid"), "w:gridCol").map((c) => tw(attr(c, "w:w")) ?? 50);
     const mar = kid(pr, "w:tblCellMar");
+    const indNode = kid(pr, "w:tblInd");
+    const indValue = num(attr(indNode, "w:w"));
+    const indType = attr(indNode, "w:type") ?? "dxa";
+    let indent: number | undefined;
+    if (indNode) {
+      if (indType === "dxa" && indValue !== undefined && Number.isSafeInteger(indValue) && indValue >= 0 && indValue <= 31680) indent = indValue / 20;
+      else this.warn("w:tblInd contiene una unidad o un valor no compatible; se ignora la sangría de tabla");
+    }
     const fp = kid(pr, "w:tblpPr");
     const fspec: FloatSpec | undefined = fp ? {
       relH: ({ text: "column", margin: "margin", page: "page" } as Record<string, string>)[attr(fp, "w:horzAnchor") ?? "text"] ?? "column",
@@ -767,7 +775,7 @@ class Reader {
       wrap: "square", behind: false,
       dist: { t: tw(attr(fp, "w:topFromText")) ?? 0, b: tw(attr(fp, "w:bottomFromText")) ?? 0, l: tw(attr(fp, "w:leftFromText")) ?? 0, r: tw(attr(fp, "w:rightFromText")) ?? 0 },
     } : undefined;
-    const tbl: Tbl = { float: fspec, cols, rows: [], borders, jc: attr(kid(pr, "w:jc"), "w:val"), padX: tw(attr(kid(mar, "w:left"), "w:w")) ?? 5.4, padY: tw(attr(kid(mar, "w:top"), "w:w")) ?? 0 };
+    const tbl: Tbl = { float: fspec, indent, cols, rows: [], borders, jc: attr(kid(pr, "w:jc"), "w:val"), padX: tw(attr(kid(mar, "w:left"), "w:w")) ?? 5.4, padY: tw(attr(kid(mar, "w:top"), "w:w")) ?? 0 };
     const look = kid(pr, "w:tblLook");
     const lv = num(attr(look, "w:val") ?? "") ?? 0x04a0;
     const firstRow = attr(look, "w:firstRow") ? attr(look, "w:firstRow") === "1" : (lv & 0x20) !== 0;
@@ -1091,11 +1099,13 @@ function drawChart(doc: PdfDocument, s: ChartSpec, x: number, y: number, w: numb
 interface TRow { header: boolean; h: number; draw: (x: number, y: number) => void }
 
 function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; width: number; rows: TRow[] } {
+  const indent = Math.min(t.indent ?? 0, Math.max(0, avail - 4));
+  const usable = Math.max(avail - indent, 4);
   const total = t.cols.reduce((a, b) => a + b, 0);
-  const k = total > avail ? avail / total : 1;
+  const k = total > usable ? usable / total : 1;
   const cols = t.cols.map((c) => c * k);
   const width = cols.reduce((a, b) => a + b, 0);
-  const off = t.jc === "center" ? (avail - width) / 2 : t.jc === "right" ? avail - width : 0;
+  const off = indent + (t.jc === "center" ? (usable - width) / 2 : t.jc === "right" ? usable - width : 0);
   const nrows = t.rows.length, ncols = cols.length;
   const nextCont = (ri: number, startCol: number): boolean => {
     const nr = t.rows[ri + 1];
