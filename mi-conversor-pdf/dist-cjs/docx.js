@@ -1065,7 +1065,15 @@ class Reader {
                 this.warn("w:tblHeader aparece después de una fila no encabezado; Word solo repite el bloque contiguo de encabezados al inicio de la tabla");
             const header = declaresHeader && !headerSequenceEnded;
             const rh = (0, xml_js_1.kid)(trp, "w:trHeight");
-            const minH = rh ? tw((0, xml_js_1.attr)(rh, "w:val")) : undefined;
+            const rawHeight = rh ? tw((0, xml_js_1.attr)(rh, "w:val")) : undefined;
+            const heightRule = (0, xml_js_1.attr)(rh, "w:hRule") ?? "atLeast";
+            const validHeight = rawHeight !== undefined && Number.isFinite(rawHeight) && rawHeight >= 0;
+            if (rh && !validHeight)
+                this.warn("w:trHeight contiene una altura no válida; se ignora");
+            if (rh && heightRule !== "atLeast" && heightRule !== "exact" && heightRule !== "auto")
+                this.warn("w:trHeight usa una regla no compatible (" + heightRule + "); se interpreta como atLeast");
+            const minH = validHeight && heightRule !== "exact" && heightRule !== "auto" ? rawHeight : undefined;
+            const exactH = validHeight && heightRule === "exact" ? rawHeight : undefined;
             const dataIdx = rowIdx - (firstRow ? 1 : 0);
             const cf = firstRow && rowIdx === 0 ? condMerged["firstRow"] : banded && dataIdx >= 0 ? condMerged[dataIdx % 2 === 0 ? "band1Horz" : "band2Horz"] : undefined;
             this.cellP = merge(baseP, cf?.p ?? {});
@@ -1104,7 +1112,7 @@ class Reader {
             }
             else if (gridAfter !== 0)
                 this.warn("Valor w:gridAfter inválido; se ignora");
-            tbl.rows.push({ header, minH, cells });
+            tbl.rows.push({ header, minH, exactH, cells });
             rowIdx++;
         }
         // las celdas combinadas verticalmente heredan el fondo de la celda de origen
@@ -1424,7 +1432,9 @@ function buildTable(doc, t, avail) {
             return info;
         });
         // como Word: contenido + márgenes de celda (0 por defecto) + grosor del borde horizontal
-        const h = Math.max(...infos.map((i) => i.p.h), 10, row.minH ?? 0) + 2 * t.padY + (t.borders.insideH?.w ?? t.borders.top?.w ?? 0);
+        const contentHeight = Math.max(...infos.map((i) => i.p.h), 10) + 2 * t.padY + (t.borders.insideH?.w ?? t.borders.top?.w ?? 0);
+        // exact fija la geometría de la fila aunque el contenido no quepa; atLeast es una altura mínima.
+        const h = row.exactH ?? Math.max(contentHeight, row.minH ?? 0);
         const edge = (own, tbl) => (own !== undefined ? own : tbl);
         return {
             header: row.header,
@@ -1464,7 +1474,7 @@ function renderTable(doc, t) {
     const drawAt = (r) => { r.draw(m.left + T.off, doc.y); doc.y += r.h; };
     for (const r of T.rows) {
         if (doc.y + r.h > doc.bottomLimit && doc.y > m.top + 0.5) {
-            doc.pageBreak();
+            doc.columnBreak();
             if (!r.header)
                 for (const hr of headers)
                     drawAt(hr);

@@ -125,6 +125,7 @@ interface Tbl {
     rows: {
         header: boolean;
         minH?: number;
+        exactH?: number;
         cells: Cell[];
     }[];
     borders: Borders;
