@@ -446,6 +446,8 @@ export class PdfDocument {
   }
   /** Márgenes de la página completa (sin tener en cuenta las columnas). */
   get pageMargins(): { top: number; right: number; bottom: number; left: number } { return this.baseM ?? this.m; }
+  /** Coordenada vertical donde comienza el flujo de la columna activa. */
+  get columnTop(): number { return this.cols.n > 1 ? this.cols.top : this.m.top; }
 
   /** Inicia una sección nueva (en página nueva) con tamaño y márgenes propios. */
   section(o: { pageSize?: PageSize; landscape?: boolean; margin?: number | { top: number; right: number; bottom: number; left: number }; columns?: { n: number; gap?: number; widths?: number[]; gaps?: number[] }; startOn?: "odd" | "even" } = {}): this {
