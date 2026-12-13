@@ -134,11 +134,33 @@ export class FontCatalog {
     const tmp = process.env.TMPDIR ?? process.env.TEMP ?? process.env.TMP ?? "/tmp";
     const cachePath = join(tmp, "mi-conversor-fuentes-v1.json");
     let cache: Record<string, { size: number; mtime: number; entries: Entry[] }> = {};
-    try { if (existsSync(cachePath)) cache = JSON.parse(readFileSync(cachePath, "utf8")); } catch { cache = {}; }
+    try {
+      if (existsSync(cachePath)) {
+        const parsed: unknown = JSON.parse(readFileSync(cachePath, "utf8"));
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed))
+          cache = parsed as typeof cache;
+      }
+    } catch { cache = {}; }
     const next: typeof cache = {};
     for (const f of files) {
       const hit = cache[f.path];
-      const entries = hit && hit.size === f.size && hit.mtime === f.mtime ? hit.entries : readMeta(f.path);
+      // El caché vive en una carpeta temporal compartida: nunca confiar en rutas ni
+      // metadatos serializados. El archivo debe ser exactamente el descubierto en disco.
+      const validEntries = (value: unknown): value is Entry[] =>
+        Array.isArray(value) && value.length <= 64 && value.every((entry) =>
+          !!entry && typeof entry === "object" &&
+          (entry as Entry).file === f.path &&
+          Number.isSafeInteger((entry as Entry).index) &&
+          (entry as Entry).index >= 0 && (entry as Entry).index < 32 &&
+          typeof (entry as Entry).family === "string" &&
+          (entry as Entry).family.length > 0 && (entry as Entry).family.length <= 256 &&
+          typeof (entry as Entry).style === "string" &&
+          (entry as Entry).style.length <= 256 &&
+          typeof (entry as Entry).bold === "boolean" &&
+          typeof (entry as Entry).italic === "boolean");
+      const validHit = !!hit && typeof hit === "object" &&
+        hit.size === f.size && hit.mtime === f.mtime && validEntries(hit.entries);
+      const entries = validHit ? hit.entries : readMeta(f.path);
       next[f.path] = { size: f.size, mtime: f.mtime, entries };
       for (const e of entries) {
         const k = norm(e.family);
