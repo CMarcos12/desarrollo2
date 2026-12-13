@@ -243,7 +243,7 @@ try {
 
   // Una fila DOCX con texto real de muchas líneas se fragmenta entre páginas.
   // Los marcadores extremos permiten comprobar que no se pierde texto al cortar/reanudar.
-  const splitSentinels = Array.from({ length: 1400 }, (_, i) => `DOCX_SPLIT_SENTINEL_${String(i).padStart(4, "0")}`).join(" ");
+  const splitSentinels = Array.from({ length: 1400 }, (_, i) => `DOCXROW${String(i).padStart(4, "0")}`).join(" ");
   const splitRowEntries = sourceZip.names().map((name) => {
     let data = sourceZip.read(name);
     if (name === "word/document.xml") {
@@ -260,10 +260,10 @@ try {
   const splitDocxPath = join(temp, "docx-fila-dividida.pdf");
   writeFileSync(splitDocxPath, splitDocx.doc.toBuffer());
   const splitDocxText = verifyPdfFile(splitDocxPath, "DOCX con fila de texto dividida", [
-    "DOCX_SPLIT_SENTINEL_0000",
-    "DOCX_SPLIT_SENTINEL_1399",
+    "DOCXROW0000",
+    "DOCXROW1399",
   ]);
-  assert.ok((splitDocxText.match(/DOCX_SPLIT_SENTINEL_/g) ?? []).length >= 1400,
+  assert.ok((splitDocxText.match(/DOCXROW/g) ?? []).length >= 1400,
     "La fragmentación DOCX debe conservar todas las líneas del contenido de la celda");
 
   // Una fila más alta que la página debe continuar en páginas siguientes y repetir encabezado.
