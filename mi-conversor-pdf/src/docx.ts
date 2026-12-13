@@ -851,7 +851,7 @@ class Reader {
     const tableRows = kids(t, "w:tr");
     // Los estilos de última columna se determinan contra la cuadrícula completa,
     // no contra la cantidad de celdas de cada fila (que puede ser irregular).
-    const gridColumnCount = cols.length || Math.max(1, ...tableRows.map((tr) => {
+    const inferredGridColumns = Math.max(1, ...tableRows.map((tr) => {
       const trp = kid(tr, "w:trPr");
       const rawBefore = num(attr(kid(trp, "w:gridBefore"), "w:val"));
       const rawAfter = num(attr(kid(trp, "w:gridAfter"), "w:val"));
@@ -863,6 +863,7 @@ class Reader {
       }, 0);
       return Math.min(256, before + count + after);
     }));
+    const gridColumnCount = Math.max(cols.length, inferredGridColumns);
     let rowIdx = 0;
     let headerSequenceEnded = false;
     for (const tr of tableRows) {
@@ -988,6 +989,10 @@ class Reader {
       const inferred = Math.max(1, ...tbl.rows.map((row) => row.cells.reduce((sum, cell) => sum + cell.span, 0)));
       tbl.cols = Array.from({ length: Math.min(inferred, 256) }, () => 100);
       this.warn("La tabla DOCX no incluye w:tblGrid; se infirieron anchos uniformes para sus columnas");
+    } else if (tbl.cols.length < gridColumnCount) {
+      const missing = gridColumnCount - tbl.cols.length;
+      tbl.cols.push(...Array.from({ length: missing }, () => 100));
+      this.warn("w:tblGrid tiene menos columnas que las filas; se añadieron anchos uniformes para las columnas faltantes");
     }
     return tbl;
   }
