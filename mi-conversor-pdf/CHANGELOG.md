@@ -4,6 +4,8 @@ All notable changes in the audit branch are documented here.
 
 ## Unreleased — ongoing technical audit
 
+- DOCX: se interpreta `w:pgNumType` por sección para reiniciar el campo `PAGE` desde `w:start` y aplicar formatos decimal, decimal con cero inicial, romano y alfabético. Los valores no soportados o fuera de rango se ignoran con advertencias; `NUMPAGES` sigue representando el total del documento.
+
 - DOCX/PDF: los estilos `Heading 1`–`Heading 9` y `w:outlineLvl` se convierten en marcadores PDF jerárquicos con destinos vinculados a la posición maquetada; se incluyen títulos anidados en tablas, cuadros de texto y grupos. La API `PdfDocument.addOutlineItem(title, level, destination)` permite crear índices desde código, valida niveles/títulos y omite destinos inexistentes. PDF/X omite la navegación interactiva.
 - DOCX: `appendDocx` reserva nombres de destino únicos por documento y reescribe los marcadores y enlaces internos del archivo añadido, evitando que dos documentos con marcadores homónimos apunten accidentalmente al primero.
 
