@@ -62,6 +62,21 @@ La comparación con referencias PDF de LibreOffice mantuvo las mismas cantidades
 
 Estos resultados validan únicamente las entradas, perfiles y entornos ejecutados. No constituyen garantía universal para cualquier DOCX ni equivalencia visual con Microsoft Word. PDF/X sigue necesitando preflight externo.
 
+## Marcadores jerárquicos PDF y navegación DOCX (13-12-2026)
+
+GitHub Actions [run 49082207253](https://github.com/CMarcos12/desarrollo2/actions/runs/49082207253), sobre el commit exacto `2215ff6204c7ebca5f05490505d89dd19fdb1106`, finalizó correctamente. El checkout del workflow está fijado a `${{ github.sha }}`, por lo que esta ejecución valida exactamente el commit que la disparó.
+
+- **94 pruebas Node.js aprobadas, 0 fallidas**; **7 pruebas Python aprobadas**.
+- Compilación TypeScript y declaraciones, empaquetado npm, ESM/CommonJS, ZIP/ICC, smoke tests de TXT/CSV/JSON/DOCX y comprobaciones estructurales aprobadas.
+- Los estilos Word `Heading 1`–`Heading 9` y `w:outlineLvl` generan marcadores PDF jerárquicos. Se respeta `w:outlineLvl=9` como nivel sin entrada de esquema.
+- Los destinos de los títulos se resuelven tras la paginación. Se incluyen encabezados dentro de tablas, cuadros de texto, objetos flotantes y grupos. El panel de navegación PDF se abre mediante `/PageMode /UseOutlines`.
+- La API `PdfDocument.addOutlineItem(title, level, destination)` permite construir marcadores desde TypeScript/JavaScript; valida nivel, título y nombre de destino, y avisa si el destino no existe.
+- `appendDocx` renombra destinos y referencias internas de cada DOCX añadido para evitar colisiones de marcadores entre archivos concatenados.
+- La muestra PDF/A-2b que contiene enlaces URI, enlaces internos y marcadores jerárquicos pasó veraPDF. **Los 12 archivos PDF/A** de la batería devolvieron `isCompliant="true"`.
+- Los siete DOCX de referencia se convirtieron y compararon con LibreOffice; las comprobaciones de páginas y fidelidad textual finalizaron correctamente.
+
+Los resultados se limitan a los fixtures, perfiles y entornos ejecutados. No constituyen garantía de equivalencia visual total con Microsoft Word ni certificación universal de PDF/A/PDF/X.
+
 ## Hipervínculos externos e internos PDF/DOCX (13-12-2026)
 
 GitHub Actions [run 49080614042](https://github.com/CMarcos12/desarrollo2/actions/runs/49080614042), sobre el commit exacto `d49bf7b40cb244fc5810eac15b1afca2c3f7f306`, finalizó correctamente. El workflow ahora hace checkout de `${{ github.sha }}` para que cada ejecución valide el commit que la disparó, en lugar de leer una rama que puede avanzar mientras la ejecución está en curso. Las distribuciones ESM/CommonJS y declaraciones ya estaban actualizadas en el commit `06292c605aa1f7f9e70a1e8b1de11c79efeb68dc`.
