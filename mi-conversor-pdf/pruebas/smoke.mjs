@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { FontCatalog, PdfDocument, convertDocx } from "../dist/index.js";
+import { ZipReader } from "../dist/zip.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const temp = mkdtempSync(join(tmpdir(), "mi-conversor-pdf-"));
@@ -66,7 +67,38 @@ try {
   );
 
   const docxPath = join(root, "pruebas", "prueba.docx");
-  const converted = convertDocx(readFileSync(docxPath), { fontCatalog: catalog, profile: "pdf" });
+  const docxBytes = readFileSync(docxPath);
+  const zip = new ZipReader(docxBytes);
+  assert.ok(zip.has("[Content_Types].xml"), "DOCX debe exponer el manifiesto OOXML");
+  assert.ok((zip.read("word/document.xml")?.length ?? 0) > 0, "DOCX debe permitir leer el documento principal");
+  assert.throws(
+    () => new ZipReader(docxBytes.subarray(0, docxBytes.length - 10)),
+    /No es un archivo ZIP|Directorio central ZIP|ZIP dañado/,
+    "Un ZIP truncado debe rechazarse con un error controlado",
+  );
+
+  // Alterar el CRC central debe detectarse antes de entregar XML al parser OOXML.
+  const badCrc = Buffer.from(docxBytes);
+  let central = -1;
+  for (let p = 0; p <= badCrc.length - 46; p++) {
+    if (badCrc.readUInt32LE(p) !== 0x02014b50) continue;
+    const nameLength = badCrc.readUInt16LE(p + 28);
+    const extraLength = badCrc.readUInt16LE(p + 30);
+    const commentLength = badCrc.readUInt16LE(p + 32);
+    const name = badCrc.toString("utf8", p + 46, p + 46 + nameLength);
+    if (name === "word/document.xml") { central = p; break; }
+    p += 45 + nameLength + extraLength + commentLength;
+  }
+  assert.ok(central >= 0, "Debe localizarse la entrada principal en el directorio ZIP");
+  badCrc.writeUInt32LE((badCrc.readUInt32LE(central + 16) ^ 1) >>> 0, central + 16);
+  const corruptZip = new ZipReader(badCrc);
+  assert.throws(
+    () => corruptZip.read("word/document.xml"),
+    /CRC-32 ZIP incorrecto/,
+    "El lector debe rechazar entradas cuyo CRC no coincide",
+  );
+
+  const converted = convertDocx(docxBytes, { fontCatalog: catalog, profile: "pdf" });
   assert.ok(Array.isArray(converted.warnings));
   const docxPdf = converted.doc.toBuffer();
   checkPdf(docxPdf, "convertDocx");
@@ -175,7 +207,7 @@ try {
     verifyPdfFile(pdfPath, "CLI " + input);
   }
 
-  console.log("OK: API, PDF/A-2b, qpdf, Poppler, extracción Unicode, diagnóstico .notdef, 6 fixtures DOCX por API, 30 idiomas y 12 entradas CLI.");
+  console.log("OK: API, PDF/A-2b, validación ZIP/CRC, qpdf, Poppler, extracción Unicode, diagnóstico .notdef, 6 fixtures DOCX por API, 30 idiomas y 12 entradas CLI.");
 } finally {
   rmSync(temp, { recursive: true, force: true });
 }
