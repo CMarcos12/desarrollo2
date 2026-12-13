@@ -411,3 +411,37 @@ test("DOCX no activa formatos condicionales implícitos cuando tblLook contiene 
   assert.deepEqual(table.tbl.rows[0].cells.map((cell) => cell.fill), [undefined, undefined]);
   assert.ok(model.warnings.some((message) => message.includes("máscara hexadecimal no válida")));
 });
+
+
+test("DOCX aplica bordes y alineación vertical de estilos condicionales con prioridad directa", () => {
+  const styles = `<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+    <w:style w:type="table" w:styleId="CellDecor">
+      <w:tblStylePr w:type="firstColumn">
+        <w:tcPr>
+          <w:tcBorders><w:top w:val="single" w:sz="16" w:color="FF0000"/></w:tcBorders>
+          <w:vAlign w:val="center"/>
+        </w:tcPr>
+      </w:tblStylePr>
+    </w:style>
+  </w:styles>`;
+  const xml = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+    <w:tbl><w:tblPr><w:tblStyle w:val="CellDecor"/><w:tblLook w:val="0080"/></w:tblPr>
+      <w:tblGrid><w:gridCol w:w="1200"/><w:gridCol w:w="1200"/></w:tblGrid>
+      <w:tr>
+        <w:tc><w:tcPr><w:tcBorders><w:top w:val="single" w:sz="8" w:color="0000FF"/></w:tcBorders><w:vAlign w:val="bottom"/></w:tcPr><w:p><w:r><w:t>Directo</w:t></w:r></w:p></w:tc>
+        <w:tc><w:p><w:r><w:t>Normal</w:t></w:r></w:p></w:tc>
+      </w:tr>
+      <w:tr><w:tc><w:p><w:r><w:t>Condicional</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Normal2</w:t></w:r></w:p></w:tc></w:tr>
+    </w:tbl><w:sectPr/></w:body></w:document>`;
+  const model = readDocx(makeZip({ "word/document.xml": xml, "word/styles.xml": styles }));
+  const table = model.blocks.find((block) => block.t === "tbl");
+  assert.ok(table);
+  const [direct, inherited] = [table.tbl.rows[0].cells[0], table.tbl.rows[1].cells[0]];
+  assert.equal(direct.borders.top.color, "#0000FF", "el borde directo debe prevalecer sobre el estilo condicional");
+  assert.equal(direct.borders.top.w, 1);
+  assert.equal(direct.valign, "bottom", "la alineación vertical directa debe prevalecer");
+  assert.equal(inherited.borders.top.color, "#FF0000");
+  assert.equal(inherited.borders.top.w, 2);
+  assert.equal(inherited.valign, "center");
+  assert.equal(table.tbl.rows[0].cells[1].borders, undefined);
+});
