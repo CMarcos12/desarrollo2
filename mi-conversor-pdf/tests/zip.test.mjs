@@ -237,3 +237,22 @@ test("rechaza descriptores ZIP truncados o inconsistentes", () => {
   const zip = new ZipReader(corrupt);
   assert.throws(() => zip.read("a.txt"), /descriptor de datos no coincide/i);
 });
+
+
+test("admite descriptor ZIP válido sin firma opcional", () => {
+  const signed = makeZipWithDataDescriptor();
+  const localEnd = 30 + signed.readUInt16LE(26) + Buffer.byteLength("contenido");
+  const centralOffset = signed.readUInt32LE(signed.length - 6);
+  const centralSize = signed.readUInt32LE(signed.length - 10);
+  const descriptorWithoutSignature = signed.subarray(localEnd + 4, localEnd + 16);
+  const central = signed.subarray(centralOffset, centralOffset + centralSize);
+  const end = Buffer.from(signed.subarray(signed.length - 22));
+  end.writeUInt32LE(centralOffset - 4, 16);
+  const buffer = Buffer.concat([
+    signed.subarray(0, localEnd),
+    descriptorWithoutSignature,
+    central,
+    end,
+  ]);
+  assert.equal(new ZipReader(buffer).text("a.txt"), "contenido");
+});
