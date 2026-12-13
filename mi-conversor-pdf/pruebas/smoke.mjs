@@ -53,6 +53,7 @@ try {
     "pruebas/realista.docx",
     "pruebas/anclados.docx",
     "pruebas/columnas.docx",
+    "pruebas/idiomas.json",
     "ejemplos/informe.json",
     "ejemplos/datos.csv",
     "ejemplos/foto.jpg",
@@ -73,7 +74,7 @@ try {
     checkPdf(readFileSync(join(out, pdfs[0])), "CLI " + input);
   }
 
-  console.log("OK: API pública, PDF/A-2b, conversión DOCX y 12 entradas de CLI.");
+  console.log("OK: API pública, PDF/A-2b, DOCX, 30 idiomas y 13 entradas de CLI.");
 } finally {
   rmSync(temp, { recursive: true, force: true });
 }
