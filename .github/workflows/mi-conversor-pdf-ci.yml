@@ -624,13 +624,14 @@ jobs:
             mi-conversor-pdf/pruebas/*.docx
           if-no-files-found: ignore
       - name: Publish rebuilt ESM and CommonJS distribution files
-        if: github.event_name == 'push' && github.ref == 'refs/heads/work/extract-pdf-library'
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/work/extract-pdf-library' || github.ref == 'refs/heads/work/pdf-library-next')
         run: |
           set -e
+          BRANCH="${GITHUB_REF#refs/heads/}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for attempt in 1 2 3; do
-            git fetch origin work/extract-pdf-library
+            git fetch origin "$BRANCH"
             git reset --hard FETCH_HEAD
             npm test
             git add dist dist-cjs
@@ -639,7 +640,7 @@ jobs:
               exit 0
             fi
             git commit -m "Refresh ESM and CommonJS distribution outputs [skip ci]"
-            if git push origin HEAD:refs/heads/work/extract-pdf-library; then
+            if git push origin HEAD:"refs/heads/$BRANCH"; then
               exit 0
             fi
             echo "::warning::Branch changed during publish attempt $attempt; rebuilding the latest branch."
