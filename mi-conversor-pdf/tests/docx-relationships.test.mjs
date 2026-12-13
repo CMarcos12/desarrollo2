@@ -585,3 +585,24 @@ test("DOCX aplica márgenes condicionales de tabla con prioridad de esquina y ce
   assert.deepEqual(table.tbl.rows[0].cells[1].margins, { top: 2, right: 3, bottom: undefined, left: undefined },
     "el margen directo de celda debe prevalecer sobre lastColumn");
 });
+
+
+test("DOCX amplía una tblGrid incompleta según las columnas reales de las filas", () => {
+  const styles = `<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+    <w:style w:type="table" w:styleId="ShortGrid">
+      <w:tblStylePr w:type="lastColumn"><w:tcPr><w:shd w:fill="336699"/></w:tcPr></w:tblStylePr>
+    </w:style>
+  </w:styles>`;
+  const cell = (text) => `<w:tc><w:p><w:r><w:t>${text}</w:t></w:r></w:p></w:tc>`;
+  const xml = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+    <w:tbl><w:tblPr><w:tblStyle w:val="ShortGrid"/><w:tblLook w:val="0100"/></w:tblPr>
+      <w:tblGrid><w:gridCol w:w="1000"/><w:gridCol w:w="1000"/></w:tblGrid>
+      <w:tr>${cell("A")}${cell("B")}${cell("C")}</w:tr>
+    </w:tbl><w:sectPr/></w:body></w:document>`;
+  const model = readDocx(makeZip({ "word/document.xml": xml, "word/styles.xml": styles }));
+  const table = model.blocks.find((block) => block.t === "tbl");
+  assert.ok(table);
+  assert.equal(table.tbl.cols.length, 3);
+  assert.deepEqual(table.tbl.rows[0].cells.map((cell) => cell.fill), [undefined, undefined, "#336699"]);
+  assert.ok(model.warnings.some((message) => message.includes("w:tblGrid tiene menos columnas")));
+});
