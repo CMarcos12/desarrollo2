@@ -1209,8 +1209,8 @@ export class PdfDocument {
     }
     const border = o.borderColor ?? "#999999";
     let repeatedHeaderHeight = 0;
-    const draw = (cells: (string | number)[], header: boolean, idx: number): void => {
-      const cellOptions = Array.from({ length: ncols }, (_, i) => {
+    const draw = (cells: TableCellValue[], header: boolean, idx: number): void => {
+      const cellOptions: TableCell[] = Array.from({ length: ncols }, (_, i) => {
         const value = cells[i] ?? "";
         return typeof value === "object" ? value as TableCell : { text: value };
       });
