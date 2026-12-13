@@ -3,6 +3,7 @@
 All notable changes in the audit branch are documented here.
 
 ## Unreleased — ongoing technical audit
+- DOCX/multicolumna: se registra la altura final de cada columna y los cambios de retícula en secciones continuas comienzan después de la columna más alta, evitando que el flujo de ancho completo se superponga al contenido de columnas anteriores. Nueva regresión de dos columnas con alturas distintas; pendiente de CI en el head actual.
 - Auditoría de maquetación DOCX: se documenta un gap cuantificado en `columnas.docx`: 4 páginas generadas frente a 2 de LibreOffice; line F1 49,6 %, page-word F1 51,3 % y document-word F1 100 %. La herramienta compara, pero todavía no impone umbrales de aceptación; el flujo de columnas queda como prioridad de fidelidad.
 - Validación PDF/A: doce muestras concretas (PDF/A-1b/2b/3b, siete DOCX PDF/A-2b, un caso multilingüe y uno con enlaces URI) pasaron veraPDF en CI; esto no equivale a certificación universal. PDF/X sigue pendiente de preflight externo.
 - CI: añade matriz Node.js 18/20/22/24, acorde con `engines.node >=18`; en el head de prueba actual la compilación y las 154 pruebas pasaron en los cuatro runtimes.
