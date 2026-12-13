@@ -101,6 +101,8 @@ fila de encabezado repetida en cada página, tablas de derecha a izquierda (incl
 En las tablas creadas mediante `PdfDocument.table()`, las filas altas se dividen por líneas entre páginas y la cabecera se repite en cada continuación (salvo que se indique `repeatHeader: false`). La API valida en tiempo de ejecución los pesos y anchos de columna, el tamaño de fuente, el padding, las filas y las alineaciones.
 En las tablas importadas desde DOCX, las filas de texto que superan la altura imprimible se fragmentan por líneas y continúan en páginas nuevas; las filas de encabezado se repiten en cada continuación. Se respeta `w:cantSplit`: cuando Word prohíbe dividir una fila, se conserva como unidad. Las imágenes, tablas anidadas y otros bloques indivisibles que por sí solos superen una página producen un error explícito en lugar de desbordarse silenciosamente.
 
+Los párrafos DOCX con `w:keepNext` se agrupan con el siguiente párrafo consecutivo antes de paginar: si el conjunto cabe en una página pero no en el espacio restante, se traslada completo a la página siguiente para evitar títulos aislados al pie de página.
+
 ## «CMYK real»: qué significa aquí y cómo comprobarlo
 
 En los perfiles `cmyk` y `pdfx-*`:
