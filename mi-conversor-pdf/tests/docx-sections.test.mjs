@@ -138,12 +138,14 @@ test("DOCX aplica la sangría de tabla a la posición horizontal real del conten
 
 
 test("DOCX interpreta márgenes individuales de celda y rechaza valores negativos", () => {
-  const document = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:tbl><w:tblGrid><w:gridCol w:w="2400"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcMar><w:top w:w="300"/><w:end w:w="400"/><w:bottom w:w="500"/><w:start w:w="600"/></w:tcMar></w:tcPr>${para("márgenes")}</w:tc></w:tr><w:tr><w:tc><w:tcPr><w:tcMar><w:left w:w="-20"/></w:tcMar></w:tcPr>${para("margen inválido")}</w:tc></w:tr></w:tbl><w:sectPr/></w:body></w:document>`;
+  const document = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:tbl><w:tblGrid><w:gridCol w:w="2400"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcMar><w:top w:w="300"/><w:end w:w="400"/><w:bottom w:w="500"/><w:start w:w="600"/></w:tcMar></w:tcPr>${para("márgenes")}</w:tc></w:tr><w:tr><w:tc><w:tcPr><w:tcMar><w:left w:w="-20"/></w:tcMar></w:tcPr>${para("margen inválido")}</w:tc></w:tr><w:tr><w:tc><w:tcPr><w:tcMar><w:top w:type="nil"/></w:tcMar></w:tcPr>${para("margen nil")}</w:tc></w:tr><w:tr><w:tc><w:tcPr><w:tcMar><w:right w:w="200" w:type="pct"/></w:tcMar></w:tcPr>${para("unidad inválida")}</w:tc></w:tr></w:tbl><w:sectPr/></w:body></w:document>`;
   const model = readDocx(makeZip({ "word/document.xml": document }));
-  const [valid, invalid] = model.blocks[0].tbl.rows.map((row) => row.cells[0]);
+  const [valid, invalid, nil, unsupported] = model.blocks[0].tbl.rows.map((row) => row.cells[0]);
   assert.deepEqual(valid.margins, { top: 15, right: 20, bottom: 25, left: 30 });
   assert.deepEqual(invalid.margins, { top: undefined, right: undefined, bottom: undefined, left: undefined });
-  assert.ok(model.warnings.some((warning) => warning.includes("w:tcMar contiene un margen no válido")));
+  assert.deepEqual(nil.margins, { top: 0, right: undefined, bottom: undefined, left: undefined });
+  assert.deepEqual(unsupported.margins, { top: undefined, right: undefined, bottom: undefined, left: undefined });
+  assert.ok(model.warnings.some((warning) => warning.includes("w:tcMar contiene un margen o una unidad no válida")));
 });
 
 test("DOCX carga encabezados y pies por sección y hereda referencias omitidas", () => {
