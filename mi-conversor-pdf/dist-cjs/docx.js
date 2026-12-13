@@ -1104,6 +1104,20 @@ class Reader {
         const savedP = this.cellP, savedR = this.cellR;
         const baseP = merge(...chain.map((x) => x.p)), baseR = merge(...chain.map((x) => x.r));
         const tableRows = (0, xml_js_1.kids)(t, "w:tr");
+        // Los estilos de última columna se determinan contra la cuadrícula completa,
+        // no contra la cantidad de celdas de cada fila (que puede ser irregular).
+        const gridColumnCount = cols.length || Math.max(1, ...tableRows.map((tr) => {
+            const trp = (0, xml_js_1.kid)(tr, "w:trPr");
+            const rawBefore = num((0, xml_js_1.attr)((0, xml_js_1.kid)(trp, "w:gridBefore"), "w:val"));
+            const rawAfter = num((0, xml_js_1.attr)((0, xml_js_1.kid)(trp, "w:gridAfter"), "w:val"));
+            const before = rawBefore !== undefined && Number.isSafeInteger(rawBefore) && rawBefore >= 0 && rawBefore <= 256 ? rawBefore : 0;
+            const after = rawAfter !== undefined && Number.isSafeInteger(rawAfter) && rawAfter >= 0 && rawAfter <= 256 ? rawAfter : 0;
+            const count = (0, xml_js_1.kids)(tr, "w:tc").reduce((sum, tc) => {
+                const raw = num((0, xml_js_1.attr)((0, xml_js_1.kid)((0, xml_js_1.kid)(tc, "w:tcPr"), "w:gridSpan"), "w:val")) ?? 1;
+                return sum + (Number.isSafeInteger(raw) && raw >= 1 && raw <= 256 ? raw : 1);
+            }, 0);
+            return Math.min(256, before + count + after);
+        }));
         let rowIdx = 0;
         let headerSequenceEnded = false;
         for (const tr of tableRows) {
@@ -1139,10 +1153,6 @@ class Reader {
             const gridBefore = num((0, xml_js_1.attr)((0, xml_js_1.kid)(trp, "w:gridBefore"), "w:val")) ?? 0;
             const gridAfter = num((0, xml_js_1.attr)((0, xml_js_1.kid)(trp, "w:gridAfter"), "w:val")) ?? 0;
             const rowCells = (0, xml_js_1.kids)(tr, "w:tc");
-            const rowGridCount = Math.max(0, gridBefore) + rowCells.reduce((sum, tc) => {
-                const raw = num((0, xml_js_1.attr)((0, xml_js_1.kid)((0, xml_js_1.kid)(tc, "w:tcPr"), "w:gridSpan"), "w:val")) ?? 1;
-                return sum + (Number.isSafeInteger(raw) && raw >= 1 && raw <= 256 ? raw : 1);
-            }, 0) + Math.max(0, gridAfter);
             if (gridBefore > 0 && Number.isSafeInteger(gridBefore) && gridBefore <= 256) {
                 cells.push({ span: gridBefore, vmerge: null, blocks: [] });
             }
@@ -1163,12 +1173,12 @@ class Reader {
                 const fill = (0, xml_js_1.attr)((0, xml_js_1.kid)(tp, "w:shd"), "w:fill");
                 const own = fill && fill !== "auto" ? "#" + fill : undefined;
                 const colCondName = firstColumn && columnIndex === 0 ? "firstColumn"
-                    : lastColumn && columnIndex + span >= rowGridCount ? "lastColumn"
+                    : lastColumn && columnIndex + span >= gridColumnCount ? "lastColumn"
                         : bandedColumns && columnIndex % 2 === 0 ? "band1Vert"
                             : bandedColumns ? "band2Vert" : "";
                 const colCf = condMerged[colCondName];
                 const isFirstCol = firstColumn && columnIndex === 0;
-                const isLastCol = lastColumn && columnIndex + span >= rowGridCount;
+                const isLastCol = lastColumn && columnIndex + span >= gridColumnCount;
                 const cornerName = rowIdx === 0 && firstRow && isFirstCol ? "nwCell"
                     : isLastRow && lastRow && isFirstCol ? "swCell"
                         : rowIdx === 0 && firstRow && isLastCol ? "neCell"
