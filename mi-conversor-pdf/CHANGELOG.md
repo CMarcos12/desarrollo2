@@ -3,6 +3,8 @@
 All notable changes in the audit branch are documented here.
 
 ## Unreleased — ongoing technical audit
+- Auditoría de maquetación DOCX: se documenta un gap cuantificado en `columnas.docx`: 4 páginas generadas frente a 2 de LibreOffice; line F1 49,6 %, page-word F1 51,3 % y document-word F1 100 %. La herramienta compara, pero todavía no impone umbrales de aceptación; el flujo de columnas queda como prioridad de fidelidad.
+- Validación PDF/A: doce muestras concretas (PDF/A-1b/2b/3b, siete DOCX PDF/A-2b, un caso multilingüe y uno con enlaces URI) pasaron veraPDF en CI; esto no equivale a certificación universal. PDF/X sigue pendiente de preflight externo.
 - CI: añade matriz Node.js 18/20/22/24, acorde con `engines.node >=18`; en el head de prueba actual la compilación y las 154 pruebas pasaron en los cuatro runtimes.
 - Tablas nativas: prueba de regresión que mide la posición de texto para verificar que `TableCell.valign` prevalece sobre la alineación vertical de columna. Se corrigió el patrón de captura de coordenada antes de aceptar el resultado.
 - Tablas nativas: `TableCell.fontSize` permite variar el tamaño tipográfico por celda; el cálculo de líneas y altura de fila utiliza ese tamaño y valida valores finitos positivos. Se añade prueba de geometría y rechazo de tamaños inválidos. `headers` también acepta cadenas u objetos `TableCell`; admite encabezados con `colSpan` y formato por celda, manteniendo la validación de encabezados numéricos inválidos. Se añade prueba de geometría y prioridad de color de texto.
