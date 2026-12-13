@@ -620,7 +620,7 @@ class Reader {
         point.x !== undefined && point.y !== undefined && Number.isFinite(point.x) && Number.isFinite(point.y)
         && point.x >= 0 && point.x <= 21600 && point.y >= 0 && point.y <= 21600)) {
         polygon = rawPoints.map((point) => ({ x: point.x! / 21600, y: point.y! / 21600 }));
-      } else {
+      } else if (wrapEl) {
         this.warn(`${wrapEl.name.replace("wp:", "")} no contiene un wrapPolygon válido; se usa exclusión rectangular`);
       }
     }
