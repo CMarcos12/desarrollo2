@@ -511,3 +511,25 @@ test("DOCX conserva el sombreado base de tabla cuando firstRow solo define otras
   assert.equal(table.tbl.rows[0].cells[0].valign, "center");
   assert.equal(table.tbl.rows[1].cells[0].fill, "#EEEEEE");
 });
+
+
+test("DOCX usa la cuadrícula inferida para el estilo lastColumn si falta tblGrid", () => {
+  const styles = `<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+    <w:style w:type="table" w:styleId="InferredLastColumn">
+      <w:tblStylePr w:type="lastColumn"><w:tcPr><w:shd w:fill="AA5500"/></w:tcPr></w:tblStylePr>
+    </w:style>
+  </w:styles>`;
+  const cell = (text) => `<w:tc><w:p><w:r><w:t>${text}</w:t></w:r></w:p></w:tc>`;
+  const xml = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+    <w:tbl><w:tblPr><w:tblStyle w:val="InferredLastColumn"/><w:tblLook w:val="0100"/></w:tblPr>
+      <w:tr>${cell("A")}${cell("B")}</w:tr>
+      <w:tr>${cell("C")}${cell("D")}${cell("E")}</w:tr>
+    </w:tbl><w:sectPr/></w:body></w:document>`;
+  const model = readDocx(makeZip({ "word/document.xml": xml, "word/styles.xml": styles }));
+  const table = model.blocks.find((block) => block.t === "tbl");
+  assert.ok(table);
+  assert.equal(table.tbl.cols.length, 3);
+  assert.deepEqual(table.tbl.rows[0].cells.map((cell) => cell.fill), [undefined, undefined]);
+  assert.deepEqual(table.tbl.rows[1].cells.map((cell) => cell.fill), [undefined, undefined, "#AA5500"]);
+  assert.ok(model.warnings.some((message) => message.includes("no incluye w:tblGrid")));
+});
