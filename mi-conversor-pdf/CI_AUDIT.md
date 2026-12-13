@@ -62,15 +62,15 @@ La comparación con referencias PDF de LibreOffice mantuvo las mismas cantidades
 
 Estos resultados validan únicamente las entradas, perfiles y entornos ejecutados. No constituyen garantía universal para cualquier DOCX ni equivalencia visual con Microsoft Word. PDF/X sigue necesitando preflight externo.
 
-## Hipervínculos PDF y DOCX (13-12-2026)
+## Hipervínculos externos e internos PDF/DOCX (13-12-2026)
 
-GitHub Actions [run 49079463957](https://github.com/CMarcos12/desarrollo2/actions/runs/49079463957), sobre el commit `a33874c718bf28d1bfce40aed54cf57328b4c88f`, finalizó correctamente. Las distribuciones ESM/CommonJS se regeneraron y publicaron en el commit `64fba116cd04db3048e6ec5cdb563fa2df66ab3a`.
+GitHub Actions [run 49080614042](https://github.com/CMarcos12/desarrollo2/actions/runs/49080614042), sobre el commit exacto `d49bf7b40cb244fc5810eac15b1afca2c3f7f306`, finalizó correctamente. El workflow ahora hace checkout de `${{ github.sha }}` para que cada ejecución valide el commit que la disparó, en lugar de leer una rama que puede avanzar mientras la ejecución está en curso. Las distribuciones ESM/CommonJS y declaraciones ya estaban actualizadas en el commit `06292c605aa1f7f9e70a1e8b1de11c79efeb68dc`.
 
-- **86 pruebas Node.js aprobadas, 0 fallidas**; **7 pruebas Python aprobadas**.
+- **90 pruebas Node.js aprobadas, 0 fallidas**; **7 pruebas Python aprobadas**.
 - Compilación TypeScript, declaraciones, empaquetado npm, pruebas ZIP/ICC, entradas TXT/CSV/JSON/DOCX y smoke tests ESM/CommonJS aprobados.
-- Los hipervínculos DOCX se resuelven tanto desde elementos `w:hyperlink` con relaciones externas como desde campos complejos `HYPERLINK`. Las pruebas verifican destinos `http:` seguros, generación de anotaciones PDF `/Link` con acción `/URI`, y rechazo de esquemas activos y destinos con credenciales.
-- `RichSpan.href` permite crear enlaces directamente desde la API. Las zonas clicables se generan a partir de las posiciones tipográficas de cada token. Se añadió la bandera PDF `/F 4` para cumplir los requisitos de impresión de anotaciones PDF/A.
-- veraPDF devolvió `isCompliant="true"` en **doce** archivos PDF/A: los once casos anteriores y una muestra PDF/A-2b con anotación URI. La muestra específica confirma la compatibilidad del enlace externo con el perfil PDF/A-2b.
+- Los marcadores `w:bookmarkStart` se convierten en destinos PDF nombrados. Los enlaces internos `w:hyperlink w:anchor` y los campos complejos `HYPERLINK \\l` generan anotaciones `/Link` con `/Dest`. Los destinos se resuelven después de diseñar todas las páginas, por lo que funcionan los enlaces adelantados y los que cruzan saltos de página.
+- La API `RichSpan.anchor` y `RichSpan.href` permite crear destinos nombrados y enlaces internos/externos. Los nombres de destino se validan, se ignoran los duplicados y los enlaces internos sin destino se omiten con advertencia de preflight. PDF/X omite la navegación interactiva.
+- veraPDF devolvió `isCompliant="true"` en **12 archivos PDF/A**, incluida una muestra PDF/A-2b con enlaces externos URI e internos a destinos nombrados.
 - Los siete DOCX conservaron las cantidades de páginas de las referencias LibreOffice. F1 de palabras por documento: 100 % en anclados, columnas y realista; 96,2 % en cuadros_tablas; 96,0 % en imagenes_omitidas; 95,8 % en prueba; 95,6 % en tabulaciones.
 
-PDF/X omite las anotaciones URI y registra una advertencia de preflight. Los enlaces internos a marcadores de Word siguen fuera del alcance; se conserva el texto y se advierte cuando no existe un destino externo seguro. La validación se limita a las entradas, perfiles y entornos ejecutados.
+La validación cubre los perfiles, fixtures y entornos realmente ejecutados; no representa garantía de equivalencia visual total con Microsoft Word ni de conformidad PDF/X para cualquier documento.
