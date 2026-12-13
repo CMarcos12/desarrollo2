@@ -519,7 +519,7 @@ test("DOCX admite cero como valor inicial de numeración de página", () => {
 
 test("DOCX aplaza una fila fragmentada cuando keepLines no cabe tras un título keepNext", () => {
   const lineParagraph = (count, { keepLines = false } = {}) => {
-    const properties = `<w:spacing w:line="360" w:lineRule="exact"/>${keepLines ? "<w:keepLines/>" : ""}`;
+    const properties = `<w:spacing w:line="400" w:lineRule="exact"/>${keepLines ? "<w:keepLines/>" : ""}`;
     const runs = Array.from({ length: count }, (_, index) =>
       `<w:t xml:space="preserve">Línea ${index + 1} </w:t>${index + 1 < count ? "<w:br/>" : ""}`).join("");
     return `<w:p><w:pPr>${properties}</w:pPr><w:r>${runs}</w:r></w:p>`;
@@ -529,7 +529,7 @@ test("DOCX aplaza una fila fragmentada cuando keepLines no cabe tras un título 
     ${lineParagraph(24)}
     ${title}
     <w:tbl><w:tblGrid><w:gridCol w:w="2400"/><w:gridCol w:w="2400"/></w:tblGrid><w:tr>
-      <w:tc>${lineParagraph(25, { keepLines: true })}</w:tc>
+      <w:tc>${lineParagraph(32, { keepLines: true })}</w:tc>
       <w:tc>${lineParagraph(60)}</w:tc>
     </w:tr></w:tbl><w:sectPr/></w:body></w:document>`;
   const data = makeZip({ "word/document.xml": document });
