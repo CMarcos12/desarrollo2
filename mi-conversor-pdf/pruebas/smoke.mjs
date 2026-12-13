@@ -14,11 +14,10 @@ function checkPdf(buffer, label) {
   assert.equal(buffer.subarray(0, 5).toString("ascii"), "%PDF-", label + ": cabecera PDF inválida");
   const tail = buffer.subarray(-1024).toString("latin1");
   assert.ok(tail.includes("%%EOF"), label + ": falta EOF");
-  assert.ok(/startxref\\s+\\d+\\s+%%EOF/.test(tail), label + ": xref final inválido");
+  assert.ok(/startxref\s+\d+\s+%%EOF/.test(tail), label + ": xref final inválido");
 }
 
 try {
-  // API pública: texto, tabla, gráfico, paginación y PDF/A.
   const catalog = new FontCatalog();
   assert.ok(catalog.files > 0, "El entorno de prueba debe disponer de al menos una fuente del sistema");
   const doc = new PdfDocument({
@@ -42,13 +41,11 @@ try {
   checkPdf(directPdf, "API directa");
   assert.ok(directPdf.includes(Buffer.from("pdfaid:part")), "PDF/A debe incluir metadatos de identificación");
 
-  // Conversión DOCX mediante la API.
   const docxPath = join(root, "pruebas", "prueba.docx");
   const converted = convertDocx(readFileSync(docxPath), { fontCatalog: catalog, profile: "pdf" });
   assert.ok(Array.isArray(converted.warnings));
   checkPdf(converted.doc.toBuffer(), "convertDocx");
 
-  // Integración CLI para formatos de entrada incluidos en el repositorio.
   const inputs = [
     "pruebas/prueba.docx",
     "pruebas/cuadros_tablas.docx",
