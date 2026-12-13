@@ -78,5 +78,5 @@
 - El lector ZIP verifica el CRC32 de cada entrada después de descomprimirla y compara CRC32 y tamaños de la cabecera local con el directorio central cuando no se usa descriptor de datos.
 
 ### Paginación de tablas
-- Las filas completas se trasladan a la siguiente columna disponible o página cuando no caben en el espacio restante; se repiten los encabezados iniciales. La fragmentación interna de filas demasiado altas sigue pendiente.
+- Las filas completas se trasladan a la siguiente columna disponible o página cuando no caben en el espacio restante; el origen horizontal se recalcula para la columna activa y se repiten los encabezados iniciales. La fragmentación interna de filas demasiado altas sigue pendiente.
 - La opción `repeatHeader: false` permite desactivar la repetición de cabecera.
