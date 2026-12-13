@@ -1162,6 +1162,9 @@ export class PdfDocument {
     }
     const validAlign = (v: unknown): v is Align => typeof v === "string" && ["left", "center", "right", "start", "end", "justify"].includes(v);
     const validVAlign = (v: unknown): v is "top" | "center" | "bottom" => v === "top" || v === "center" || v === "bottom";
+    const validColor = (v: unknown): v is Color => typeof v === "string"
+      || (Array.isArray(v) && v.length === 3 && v.every((n) => typeof n === "number" && Number.isFinite(n)))
+      || (!!v && typeof v === "object" && ["c", "m", "y", "k"].every((key) => typeof (v as Record<string, unknown>)[key] === "number" && Number.isFinite((v as Record<string, number>)[key])));
     const cellText = (v: TableCellValue): string | number => typeof v === "object" ? v.text : v;
     for (let r = 0; r < o.rows.length; r++) {
       const row = o.rows[r];
@@ -1174,8 +1177,8 @@ export class PdfDocument {
           || (cell.bold !== undefined && typeof cell.bold !== "boolean")
           || (cell.align !== undefined && !validAlign(cell.align))
           || (cell.valign !== undefined && !validVAlign(cell.valign))
-          || (cell.fill !== undefined && typeof cell.fill !== "string" && !Array.isArray(cell.fill))
-          || (cell.color !== undefined && typeof cell.color !== "string" && !Array.isArray(cell.color));
+          || (cell.fill !== undefined && !validColor(cell.fill))
+          || (cell.color !== undefined && !validColor(cell.color));
       })) {
         throw new TypeError(`La fila ${r + 1} debe contener cadenas, números finitos u objetos TableCell válidos con text.`);
       }
