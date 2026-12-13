@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "n
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { FontCatalog, PdfDocument, convertDocx } from "../dist/index.js";
+import { FontCatalog, PdfDocument, convertDocx, renderDocx } from "../dist/index.js";
 import { ZipReader } from "../dist/zip.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -165,6 +165,50 @@ try {
   const longTableText = verifyPdfFile(longTablePath, "tabla con fila dividida", ["INICIO_FILA", "FIN_FILA"]);
   assert.ok((longTableText.match(/Descripción/g) ?? []).length >= 2, "El encabezado debe repetirse después de los saltos de página");
 
+  // En DOCX solo se repite el bloque contiguo de cabeceras al principio de la tabla.
+  const docxTable = new PdfDocument({ fontCatalog: catalog });
+  const paragraphBlock = (text) => ({
+    t: "p",
+    spans: [{ text }],
+    st: { fontSize: 10 },
+    pageBreakBefore: false,
+  });
+  const tableRow = (left, right, header = false) => ({
+    header,
+    cells: [
+      { span: 1, vmerge: null, blocks: [paragraphBlock(left)] },
+      { span: 1, vmerge: null, blocks: [paragraphBlock(right)] },
+    ],
+  });
+  const rows = [
+    tableRow("DOCX_HEADER_REPEAT_SENTINEL", "Columna B", true),
+    tableRow("DOCX_HEADER_SECOND_SENTINEL", "Segunda cabecera", true),
+  ];
+  for (let i = 0; i < 100; i++) {
+    rows.push(tableRow(
+      i === 45 ? "DOCX_NONLEADING_HEADER_SENTINEL" : "fila_" + i,
+      "contenido_" + i,
+      i === 45,
+    ));
+  }
+  renderDocx(docxTable, {
+    blocks: [{ t: "tbl", tbl: { cols: [200, 200], rows, borders: {}, padX: 5, padY: 2 } }],
+    sections: [{ w: 612, h: 792, top: 72, right: 72, bottom: 72, left: 72, header: 30, footer: 30 }],
+    header: [],
+    footer: [],
+    warnings: [],
+  });
+  const docxTablePath = join(temp, "docx-tabla-cabeceras.pdf");
+  writeFileSync(docxTablePath, docxTable.toBuffer());
+  const docxTableText = verifyPdfFile(docxTablePath, "cabeceras DOCX");
+  const docxTablePages = Number(execFileSync("pdfinfo", [docxTablePath], { encoding: "utf8" }).match(/^Pages:\\s+(\\d+)/m)?.[1] ?? 0);
+  assert.ok(docxTablePages >= 3, "La tabla DOCX debe cruzar varias páginas");
+  assert.equal((docxTableText.match(/DOCX_HEADER_REPEAT_SENTINEL/g) ?? []).length, docxTablePages,
+    "La primera fila de cabecera debe aparecer una vez en cada página");
+  assert.equal((docxTableText.match(/DOCX_HEADER_SECOND_SENTINEL/g) ?? []).length, docxTablePages,
+    "La segunda fila contigua de cabecera también debe repetirse");
+  assert.equal((docxTableText.match(/DOCX_NONLEADING_HEADER_SENTINEL/g) ?? []).length, 1,
+    "Una fila marcada como cabecera fuera del bloque inicial no debe repetirse");
   const noto = "/usr/share/fonts/truetype/noto";
   const cjk = "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc";
   const fallback = [
@@ -222,7 +266,7 @@ try {
     verifyPdfFile(pdfPath, "CLI " + input);
   }
 
-  console.log("OK: API, PDF/A-2b, validación ZIP/CRC/cabeceras, qpdf, Poppler, extracción Unicode, diagnóstico .notdef, 6 fixtures DOCX por API, 30 idiomas y 12 entradas CLI.");
+  console.log("OK: API, PDF/A-2b, validación ZIP/CRC/cabeceras, qpdf, Poppler, extracción Unicode, diagnóstico .notdef, 6 fixtures DOCX por API, repetición de cabeceras DOCX, 30 idiomas y 12 entradas CLI.");
 } finally {
   rmSync(temp, { recursive: true, force: true });
 }
