@@ -1245,7 +1245,7 @@ function drawChart(doc: PdfDocument, s: ChartSpec, x: number, y: number, w: numb
   else doc.pieChart({ x, y, width: w, height: h, title: s.title, data: s.labels.map((l, i) => ({ label: l, value: s.series[0]?.values[i] ?? 0 })) });
 }
 
-interface TRow { header: boolean; h: number; draw: (x: number, y: number) => void; split?: (maxHeight: number) => TRow[] }
+interface TRow { header: boolean; h: number; draw: (x: number, y: number) => void; split?: (maxHeight: number, firstMaxHeight?: number) => TRow[] }
 
 /** Resuelve los bordes lógicos OOXML al lado físico según la dirección visual de la tabla. */
 function resolveTableBorders(borders: Borders, rtl: boolean): Borders {
@@ -1312,15 +1312,16 @@ function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; wid
       }
     };
     const draw = (x: number, y: number): void => drawCells(x, y, h, infos.map((i) => i.p.items), true, true);
-    const split = (maxHeight: number): TRow[] => {
-      if (!Number.isFinite(maxHeight) || maxHeight <= 0) throw new RangeError("La altura disponible para fragmentar una fila DOCX no es válida.");
+    const split = (maxHeight: number, firstMaxHeight = maxHeight): TRow[] => {
+      if (!Number.isFinite(maxHeight) || maxHeight <= 0 || !Number.isFinite(firstMaxHeight) || firstMaxHeight <= 0) throw new RangeError("La altura disponible para fragmentar una fila DOCX no es válida.");
       const remaining = infos.map((i) => i.p.items.slice());
       const fragments: { parts: Item[][]; h: number }[] = [];
       while (remaining.some((items) => items.length > 0)) {
         const parts: Item[][] = [];
         let fragmentHeight = 10;
+        const fragmentLimit = fragments.length === 0 ? Math.min(maxHeight, firstMaxHeight) : maxHeight;
         for (let ci = 0; ci < infos.length; ci++) {
-          const info = infos[ci], capacity = maxHeight - info.mt - info.mb;
+          const info = infos[ci], capacity = fragmentLimit - info.mt - info.mb;
           const selected: Item[] = [];
           let used = 0;
           while (remaining[ci].length && used + remaining[ci][0].h <= capacity + 0.01) {
@@ -1364,13 +1365,19 @@ function renderTable(doc: PdfDocument, t: Tbl): void {
       // Si solo se han dibujado las cabeceras de esta tabla en la página actual,
       // conserva ese espacio y coloca el primer fragmento debajo de ellas. Solo
       // salta si ya hay filas de datos previas ocupando la página.
-      const needsInitialBreak = doc.y > doc.margins.top + repeatHeight + 0.5;
+      const fullFragmentCapacity = pageCapacity - repeatHeight;
+      const currentRoom = doc.bottomLimit - doc.y;
+      // Use the remaining space for the first fragment when it is large enough;
+      // subsequent fragments regain the full page capacity. This preserves a
+      // keepNext heading with the beginning of an oversized row without making
+      // every continuation fragment unnecessarily short.
+      const needsInitialBreak = doc.y > doc.margins.top + repeatHeight + 0.5 && currentRoom < 36;
       if (needsInitialBreak) {
         doc.columnBreak();
         if (!r.header) for (const header of headers) drawAt(header);
       }
-      const fragmentCapacity = pageCapacity - repeatHeight;
-      const fragments = r.split(fragmentCapacity);
+      const firstFragmentCapacity = needsInitialBreak ? fullFragmentCapacity : Math.min(fullFragmentCapacity, doc.bottomLimit - doc.y);
+      const fragments = r.split(fullFragmentCapacity, firstFragmentCapacity);
       if (!fragments.length) {
         if (r.h > pageCapacity + 0.01) throw new Error("La fila DOCX no contiene fragmentos de texto paginables y supera la altura imprimible.");
         drawAt(r);
