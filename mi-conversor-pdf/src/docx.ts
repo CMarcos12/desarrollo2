@@ -924,7 +924,7 @@ class Reader {
         const conditionalBorders = merge<Borders>(cf?.borders ?? {}, colCf?.borders ?? {}, cornerCf?.borders ?? {});
         const directBorders = cb ? parseBorders(cb) : undefined;
         const borders = directBorders ? merge<Borders>(conditionalBorders, directBorders) : Object.keys(conditionalBorders).length ? conditionalBorders : undefined;
-        cells.push({ span, vmerge, fill: own ?? cornerCf?.fill ?? colCf?.fill ?? cf?.fill ?? (rowIdx === 0 && firstRow ? undefined : styleFill), blocks, borders, valign: attr(kid(tp, "w:vAlign"), "w:val") ?? cornerCf?.valign ?? colCf?.valign ?? cf?.valign, margins });
+        cells.push({ span, vmerge, fill: own ?? cornerCf?.fill ?? colCf?.fill ?? cf?.fill ?? styleFill, blocks, borders, valign: attr(kid(tp, "w:vAlign"), "w:val") ?? cornerCf?.valign ?? colCf?.valign ?? cf?.valign, margins });
         this.cellP = savedCellP; this.cellR = savedCellR;
         columnIndex += span;
       }
