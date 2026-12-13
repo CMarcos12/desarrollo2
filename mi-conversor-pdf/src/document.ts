@@ -182,6 +182,8 @@ export interface TableOptions {
 interface FontEntry { ttf: TtfFont; used: Set<number>; texts: Map<number, string>; res: string; alloc: Map<string, number>; dups: Map<number, number>; nextDup: number }
 interface Excl { x: number; y: number; w: number; h: number; mode: "square" | "topbottom"; dt: number; db: number; dl: number; dr: number }
 interface PageData { floats: Excl[]; ops: string[]; fonts: Set<FontEntry>; images: Map<string, number>; annotations: { rect: [number, number, number, number]; uri?: string; dest?: string }[]; w: number; h: number }
+interface OutlineEntry { title: string; level: number; destination: string }
+interface OutlineNode extends OutlineEntry { children: OutlineNode[]; obj?: number }
 interface ImgRes { name: string; obj: number; w: number; h: number; cs: string; dpi: number | null; hasAlpha: boolean; converted: boolean; profile: string; tac: number | null; placements: { w: number; h: number }[] }
 
 function niceNum(x: number, round: boolean): number {
@@ -213,6 +215,7 @@ export class PdfDocument {
   private readonly pages: PageData[] = [];
   private readonly destinations = new Map<string, { page: number; x: number; y: number }>();
   private readonly processedAnchors = new WeakSet<Style>();
+  private readonly outlineEntries: OutlineEntry[] = [];
   private page!: PageData;
   private cursor = 0;
   private finished = false;
@@ -882,6 +885,21 @@ export class PdfDocument {
     return this;
   }
 
+  /** Añade una entrada al panel de marcadores PDF. El destino debe existir como RichSpan.anchor. */
+  addOutlineItem(title: string, level: number, destination: string): this {
+    if (this.finished) throw new Error("El documento ya fue generado");
+    const cleanTitle = title.trim();
+    if (!cleanTitle || cleanTitle.length > 512) throw new Error("El título del marcador PDF debe tener entre 1 y 512 caracteres.");
+    if (!Number.isInteger(level) || level < 1 || level > 9) throw new Error("El nivel del marcador PDF debe estar entre 1 y 9.");
+    if (!/^[A-Za-z_][A-Za-z0-9_.:-]{0,255}$/.test(destination)) throw new Error("El destino del marcador PDF no tiene un nombre válido.");
+    if (this.spec.pdfx) {
+      this.linkWarnings.add("Se omitieron los marcadores de navegación porque el perfil PDF/X seleccionado no admite navegación interactiva.");
+      return this;
+    }
+    this.outlineEntries.push({ title: cleanTitle, level, destination });
+    return this;
+  }
+
   heading(str: string | RichSpan[], level = 1, st: TextStyle = {}): this {
     const size = st.size ?? [24, 18, 14, 12][Math.min(Math.max(level, 1), 4) - 1];
     if (this.cursor > this.top() + 0.5) this.cursor += size * 0.5;
@@ -1387,7 +1405,42 @@ export class PdfDocument {
     const xmpObj = sp.pdfa || sp.pdfx === "4" ? w.addStream("/Type /Metadata /Subtype /XML", Buffer.from(this.xmp(title), "utf8"), false) : 0;
     const namedDests = [...this.destinations.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([name, d]) => `${pdfText(name)} [${pageObjs[d.page]} 0 R /XYZ ${num(d.x)} ${num(d.y)} null]`).join(" ");
     const destTree = namedDests ? `/Names << /Dests << /Names [${namedDests}] >> >>` : "";
-    w.set(this.catalogObj, `<< /Type /Catalog /Pages ${this.pagesObj} 0 R /Lang ${pdfText(o.lang ?? "en-US")} ${destTree} ${outputIntent} ${xmpObj ? `/Metadata ${xmpObj} 0 R` : ""} >>`);
+    const outlineRoots: OutlineNode[] = [];
+    const outlineStack: OutlineNode[] = [];
+    for (const entry of this.outlineEntries) {
+      if (!this.destinations.has(entry.destination)) {
+        this.linkWarnings.add(`Se omitió el marcador PDF "${entry.title}" porque no existe su destino "${entry.destination}".`);
+        continue;
+      }
+      const node: OutlineNode = { ...entry, children: [] };
+      while (outlineStack.length && outlineStack[outlineStack.length - 1].level >= node.level) outlineStack.pop();
+      if (outlineStack.length) outlineStack[outlineStack.length - 1].children.push(node);
+      else outlineRoots.push(node);
+      outlineStack.push(node);
+    }
+    const countDescendants = (node: OutlineNode): number => node.children.reduce((n, child) => n + 1 + countDescendants(child), 0);
+    const outlineRootObj = outlineRoots.length ? w.alloc() : 0;
+    const allocateOutline = (nodes: OutlineNode[]): void => { for (const node of nodes) { node.obj = w.alloc(); allocateOutline(node.children); } };
+    allocateOutline(outlineRoots);
+    const writeOutlineSiblings = (nodes: OutlineNode[], parentObj: number): void => {
+      nodes.forEach((node, index) => {
+        const childCount = countDescendants(node);
+        const prev = index > 0 ? ` /Prev ${nodes[index - 1].obj} 0 R` : "";
+        const next = index + 1 < nodes.length ? ` /Next ${nodes[index + 1].obj} 0 R` : "";
+        const first = node.children[0]?.obj, last = node.children[node.children.length - 1]?.obj;
+        w.set(node.obj!, `<< /Title ${pdfText(node.title)} /Parent ${parentObj} 0 R${prev}${next} /Dest ${pdfText(node.destination)}${first ? ` /First ${first} 0 R /Last ${last} 0 R /Count ${childCount}` : ""} >>`);
+        writeOutlineSiblings(node.children, node.obj!);
+      });
+    };
+    let outlineTree = "";
+    if (outlineRootObj) {
+      writeOutlineSiblings(outlineRoots, outlineRootObj);
+      const first = outlineRoots[0].obj!, last = outlineRoots[outlineRoots.length - 1].obj!;
+      const total = outlineRoots.reduce((n, node) => n + 1 + countDescendants(node), 0);
+      w.set(outlineRootObj, `<< /Type /Outlines /First ${first} 0 R /Last ${last} 0 R /Count ${total} >>`);
+      outlineTree = `/Outlines ${outlineRootObj} 0 R /PageMode /UseOutlines`;
+    }
+    w.set(this.catalogObj, `<< /Type /Catalog /Pages ${this.pagesObj} 0 R /Lang ${pdfText(o.lang ?? "en-US")} ${destTree} ${outlineTree} ${outputIntent} ${xmpObj ? `/Metadata ${xmpObj} 0 R` : ""} >>`);
 
     const gts = sp.pdfx === "1a" ? "/GTS_PDFXVersion (PDF/X-1a:2003) /GTS_PDFXConformance (PDF/X-1a:2003)"
       : sp.pdfx === "3" ? "/GTS_PDFXVersion (PDF/X-3:2003)"
