@@ -1,6 +1,7 @@
 # Estado actual (versión intermedia, NO final)
 
 ## Funciones implementadas (pruebas internas; no equivalen a conformidad normativa)
+- DOCX/tablas RTL: `w:start`/`w:end` se asignan a los lados visuales correctos según `w:bidiVisual`, tanto para márgenes de tabla como de celda y estilos condicionales.
 - DOCX/tablas: una `w:tblGrid` explícita pero incompleta se reconcilia con la extensión de las filas; las columnas faltantes reciben ancho uniforme y advertencia.
 - DOCX/tablas: los estilos condicionales de tabla pueden definir márgenes por lado; la prioridad es fila, columna, esquina y finalmente `w:tcMar` directo, que prevalece en cada lado definido.
 - DOCX/tablas: `w:gridBefore` y `w:gridAfter` normalizan valores malformados o fuera de rango a cero antes de ubicar celdas, con advertencias.
