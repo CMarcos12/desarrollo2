@@ -60,8 +60,8 @@
 - `PdfDocument.setColumnWidths(widths, gaps)` permite definir geometría explícita en puntos: anchos positivos por columna y separación no negativa entre cada par. Valida el ancho imprimible antes de modificar el estado y conserva la geometría al avanzar a otra página.
 - El lector DOCX interpreta `w:cols w:equalWidth="false"` (también `0`, `off` y `no`) junto con cada `w:col/@w:w` y `w:col/@w:space`. Si la lista está incompleta, los anchos son inválidos o exceden el ancho útil, emite una advertencia y usa columnas uniformes en lugar de romper la conversión.
 - Se añadieron pruebas para medidas asimétricas, separación, paso de columna, reinicio a columnas uniformes y rechazo de configuraciones que exceden el ancho imprimible.
-- GitHub Actions run `49118608758` (head `4b835c03`) terminó **success** en los cinco jobs: 160/160 pruebas en Node.js 18/20/22/24 e integración extendida Node.js 22. La prueba usa `w:equalWidth="false"` y verifica las medidas efectivas en el PDF.
-- En esa integración, las siete comparaciones DOCX mantuvieron sus resultados previos; `columnas.docx` siguió en 2/2 páginas (line F1 89,6 %, page-word F1 89,1 %, document-word F1 100 %). Las doce muestras PDF/A pasaron veraPDF. El head posterior de documentación `4d03b8e1` tiene su propia CI en curso.
+- GitHub Actions run `49119023527` (head `d6e261c5`) terminó **success** en los cinco jobs: 160/160 pruebas en Node.js 18/20/22/24 e integración extendida Node.js 22. La prueba usa `w:equalWidth="false"` y verifica las medidas efectivas tras un salto de página.
+- En esa integración, las siete comparaciones DOCX mantuvieron sus resultados previos; `columnas.docx` siguió en 2/2 páginas (line F1 89,6 %, page-word F1 89,1 %, document-word F1 100 %). Las doce muestras PDF/A pasaron veraPDF.
 
 ## Continuidad de secciones multicolumna
 - La regresión de transición entre dos columnas con alturas distintas y una sección posterior de ancho completo sigue cubriendo que el cursor no retroceda y que no haya superposición. Fue validada anteriormente en Node.js 18/20/22/24 (run `49112896488`).
