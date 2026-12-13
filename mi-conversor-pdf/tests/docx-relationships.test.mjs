@@ -219,3 +219,15 @@ test("DOCX ignora nombres de marcador no válidos para destinos PDF", () => {
   assert.equal(paragraph.spans.find((span) => span.text === "Texto conservado").anchor, undefined);
   assert.ok(model.warnings.some((message) => message.includes("nombre no válido")));
 });
+
+
+test("DOCX convierte campos HYPERLINK con modificador local \\l en enlaces a marcadores", () => {
+  const xml = '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> HYPERLINK \\l "ChapterTwo" </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>Capítulo dos</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p><w:p><w:bookmarkStart w:id="2" w:name="ChapterTwo"/><w:r><w:t>Contenido del capítulo</w:t></w:r><w:bookmarkEnd w:id="2"/></w:p><w:sectPr/></w:body></w:document>';
+  const data = makeZip({ "word/document.xml": xml });
+  const model = readDocx(data);
+  const paragraph = model.blocks.find((block) => block.t === "p" && block.spans.some((span) => span.text === "Capítulo dos"));
+  assert.equal(paragraph.spans.find((span) => span.text === "Capítulo dos").href, "#ChapterTwo");
+  const { doc } = convertDocx(data, { fontCatalog: new FontCatalog() });
+  const pdf = doc.toBuffer().toString("latin1");
+  assert.match(pdf, /\/Dest \(ChapterTwo\)/);
+});
