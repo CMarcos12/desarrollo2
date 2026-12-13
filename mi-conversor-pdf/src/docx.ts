@@ -1126,9 +1126,11 @@ function drawHeaderFooter(doc: PdfDocument, model: DocxModel, s: Sect, pageIndex
 
 function collectBlockAnchors(blocks: Block[], names: Set<string>): void {
   for (const block of blocks) {
-    if (block.t === "p") for (const span of block.spans) if (span.anchor) names.add(span.anchor);
-    else if (block.t === "tbl") for (const row of block.tbl.rows) for (const cell of row.cells) collectBlockAnchors(cell.blocks, names);
-    else if (block.t === "box") collectBlockAnchors(block.blocks, names);
+    if (block.t === "p") {
+      for (const span of block.spans) if (span.anchor) names.add(span.anchor);
+    } else if (block.t === "tbl") {
+      for (const row of block.tbl.rows) for (const cell of row.cells) collectBlockAnchors(cell.blocks, names);
+    } else if (block.t === "box") collectBlockAnchors(block.blocks, names);
     else if (block.t === "float") collectBlockAnchors([block.inner], names);
     else if (block.t === "group") for (const child of block.children) collectBlockAnchors([child.b], names);
   }
