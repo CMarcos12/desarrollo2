@@ -764,7 +764,7 @@ export class PdfDocument {
         // Los objetos top/bottom anclados a un párrafo no deben invadir el margen inferior:
         // si no caben, pasan a la siguiente columna/página junto con el párrafo de anclaje.
         const flowTop = this.cols.n > 1 ? this.cols.top : this.m.top;
-        if (!o.behind && o.wrap === "topbottom" && (o.relV === "paragraph" || o.relV === "line")
+        if (!o.simplePos && !o.behind && o.wrap === "topbottom" && (o.relV === "paragraph" || o.relV === "line")
             && this.cursor > flowTop + 0.5 && y + o.h + (o.dist?.b ?? 0) > this.bottomLimit) {
             this.breakPage();
             y = resolveY(this.cursor);

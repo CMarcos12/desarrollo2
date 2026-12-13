@@ -783,9 +783,32 @@ class Reader {
             else
                 this.warn("wp:anchor usa simplePos pero sus coordenadas x/y no son válidas; se usa positionH/positionV");
         }
+        const rawRelH = (0, xml_js_1.attr)(ph, "relativeFrom") ?? "column";
+        const rawRelV = (0, xml_js_1.attr)(pv, "relativeFrom") ?? "paragraph";
+        const validH = new Set(["page", "margin", "column", "character", "leftMargin", "rightMargin", "insideMargin", "outsideMargin"]);
+        const validV = new Set(["page", "margin", "paragraph", "line", "topMargin", "bottomMargin", "insideMargin", "outsideMargin"]);
+        let relH = rawRelH, relV = rawRelV;
+        if (!validH.has(rawRelH)) {
+            this.warn(`relativeFrom horizontal "${rawRelH}" no reconocido; se usa column`);
+            relH = "column";
+        }
+        if (rawRelH === "character") {
+            this.warn("relativeFrom horizontal character no está implementado; se aproxima respecto a column");
+            relH = "column";
+        }
+        if (rawRelH === "insideMargin" || rawRelH === "outsideMargin")
+            this.warn(`relativeFrom horizontal ${rawRelH} se aproxima al margen físico; no se resuelven márgenes espejo por página`);
+        if (!validV.has(rawRelV)) {
+            this.warn(`relativeFrom vertical "${rawRelV}" no reconocido; se usa paragraph`);
+            relV = "paragraph";
+        }
+        if ((0, xml_js_1.attr)(anchor, "allowOverlap") !== undefined && /^(?:0|false|off)$/i.test((0, xml_js_1.attr)(anchor, "allowOverlap")))
+            this.warn("wp:anchor allowOverlap=false no está implementado; el motor no impide colisiones entre objetos");
+        if ((0, xml_js_1.attr)(anchor, "layoutInCell") !== undefined && /^(?:0|false|off)$/i.test((0, xml_js_1.attr)(anchor, "layoutInCell")))
+            this.warn("wp:anchor layoutInCell=false no está implementado; no se permite que el objeto escape del contexto de celda");
         return {
-            relH: (0, xml_js_1.attr)(ph, "relativeFrom") ?? "column", alignH: al(ph), offH: emu((0, xml_js_1.kid)(ph, "wp:posOffset")),
-            relV: (0, xml_js_1.attr)(pv, "relativeFrom") ?? "paragraph", alignV: al(pv), offV: emu((0, xml_js_1.kid)(pv, "wp:posOffset")),
+            relH, alignH: al(ph), offH: emu((0, xml_js_1.kid)(ph, "wp:posOffset")),
+            relV, alignV: al(pv), offV: emu((0, xml_js_1.kid)(pv, "wp:posOffset")),
             simplePos, wrap, behind: /^(?:1|true|on)$/i.test((0, xml_js_1.attr)(anchor, "behindDoc") ?? ""), dist: { t: d("distT"), b: d("distB"), l: d("distL"), r: d("distR") },
         };
     }
