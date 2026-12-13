@@ -1067,6 +1067,9 @@ class Reader {
         let headerSequenceEnded = false;
         for (const tr of (0, xml_js_1.kids)(t, "w:tr")) {
             const trp = (0, xml_js_1.kid)(tr, "w:trPr");
+            const cantSplitNode = (0, xml_js_1.kid)(trp, "w:cantSplit");
+            if (cantSplitNode && !tog(cantSplitNode))
+                this.warn("w:cantSplit está desactivado, pero el motor conserva las filas completas y no divide su contenido entre páginas");
             const headerNode = (0, xml_js_1.kid)(trp, "w:tblHeader");
             const declaresHeader = tog(headerNode) === true;
             if (!declaresHeader)
