@@ -13,8 +13,9 @@ y el motor de color ICC.
 ```bash
 npm install      # solo herramientas de desarrollo (TypeScript y tipos de Node)
 npm run build    # compila a dist/
+npm test         # pruebas de integración de API, DOCX, PDF/A y CLI
 ```
-Requiere Node.js 18 o superior con ICU completo (el de nodejs.org lo incluye).
+Requiere Node.js 18 o superior con ICU completo (el de nodejs.org lo incluye). Para generar texto debe haber fuentes TrueType/OpenType compatibles instaladas o indicarse explícitamente mediante las opciones de fuentes.
 
 ## Uso rápido
 
@@ -31,8 +32,9 @@ node dist/cli.js folleto.docx -f pdfx-4 --icc-cmyk FOGRA39L_coated.icc --condici
 # Unir varios archivos en un PDF
 node dist/cli.js a.docx datos.csv foto.jpg --unir -o todo.pdf --font Fuente.ttf
 ```
-Entradas: `.docx` `.txt` `.csv` `.json` (ver `ejemplos/informe.json`) `.jpg` `.png`, o carpetas.
+Entradas: `.docx`, `.txt`, `.csv`, `.json` (ver `ejemplos/informe.json`), `.jpg`, `.png`, `.gif` y `.bmp`; también se aceptan carpetas.
 Opciones de color: `--intencion perceptual|relative|saturation`, `--sin-bpc`, `--sin-gestion`.
+Opciones de fuentes: `--font`, `--font-bold`, `--font-italic`, `--fuentes`, `--fallback` y `--sin-sistema`. El catálogo del sistema busca fuentes compatibles y sustitutas de métricas conocidas; para escrituras no latinas conviene configurar fuentes de respaldo explícitas.
 
 | Perfil | Qué produce |
 |---|---|
@@ -52,7 +54,7 @@ y se aplana sobre blanco donde el estándar la prohíbe (PDF/A-1, PDF/X-1a, PDF/
 
 **Cuadros** — cuadros de texto y formas de Word (rectángulo, rectángulo redondeado, elipse, línea) con relleno, borde y texto con formato (también en árabe/hebreo),
 y **gráficos** de Word (columnas agrupadas y apiladas, líneas, áreas y circulares), más los gráficos y formas que dibujes por código (`barChart`, `groupedBarChart`,
-`lineChart`, `pieChart`, `rect`, `ellipse`, `polygon`, `line`).
+`lineChart`, `pieChart`, `rect`, `ellipse`, `polygon`, `line`). Se admiten objetos flotantes/anclados y ajuste de texto en los casos implementados por el lector DOCX.
 
 **Tablas** — anchos de columna, celdas combinadas horizontal y verticalmente, **tablas anidadas**, bordes por tabla y por celda (grosor y color), sombreado,
 alineación vertical, altura de fila, **formato de primera fila y filas alternas de los estilos de tabla**, fila de encabezado repetida en cada página,
@@ -72,6 +74,7 @@ En los perfiles `cmyk` y `pdfx-*`:
 node dist/cli.js folleto.docx -f pdfx-4 --icc-cmyk FOGRA39L_coated.icc --condicion FOGRA39 --verificar --font Fuente.ttf
 ```
 Esto se comprobó con una auditoría independiente (`qpdf` + `pdfimages`) sobre los 7 perfiles: 0 operadores RGB y 0 imágenes RGB en `cmyk` y `pdfx-*`.
+La conformidad formal de PDF/A y PDF/X sigue requiriendo validación con herramientas especializadas; véase «Antes de comercializar».
 
 ## Qué convierte de Word (resto)
 
@@ -80,10 +83,10 @@ interlineado (múltiple, exacto, mínimo), espaciado entre párrafos (y contextu
 con **tamaño y orientación propios**, encabezados y pies con **PAGE / NUMPAGES**, párrafos de derecha a izquierda (con la regla de Word por la que «izquierda» = «inicio»),
 idioma por fragmento y título/autor.
 
-**No convierte (se avisa por consola):** SmartArt y objetos incrustados, efectos de forma (sombras, degradados), imágenes EMF/WMF/SVG/TIFF/WebP, notas al pie, columnas,
-imágenes y cuadros flotantes con ajuste de texto (se colocan en línea), encabezados distintos para primera página o páginas pares, enlaces pulsables,
-control de cambios (se muestra el texto vigente), campos distintos de PAGE/NUMPAGES. Los gráficos de barras horizontales se dibujan con columnas; no se dibujan
-títulos de ejes ni etiquetas de datos.
+**No convierte (se avisa por consola):** SmartArt y objetos incrustados, efectos de forma (sombras, degradados), imágenes EMF/WMF/SVG/TIFF/WebP, notas al pie,
+encabezados distintos para primera página o páginas pares, enlaces pulsables, control de cambios (se muestra el texto vigente), campos distintos de PAGE/NUMPAGES.
+Los gráficos de barras horizontales se dibujan con columnas; no se dibujan títulos de ejes ni etiquetas de datos. La división de filas de tabla entre páginas y el equilibrio
+de columnas en secciones continuas aún tienen limitaciones.
 
 ## Idiomas (30)
 
@@ -104,7 +107,7 @@ Lo que se verificó, comparando con HarfBuzz (el motor de referencia usado por n
 
 Decodificadores de imagen: JPEG (baseline y progresivo), PNG, GIF y BMP coinciden con Pillow (diferencia máxima 0 en PNG/GIF/BMP; ≤ 3 sobre 255 en JPEG).
 
-El texto de los PDF se puede copiar y buscar en los 30 idiomas (se comprobó con `pdftotext`).
+El texto de los PDF se puede copiar y buscar en los 30 idiomas (se comprobó con `pdftotext`). La suite de integración de CI cubre actualmente la API, PDF/A-2b, DOCX y las entradas de ejemplo; la prueba multilingüe completa usa fuentes del sistema instaladas por el entorno de CI.
 
 ## Antes de comercializar
 
@@ -116,7 +119,7 @@ El texto de los PDF se puede copiar y buscar en los 30 idiomas (se comprobó con
 ## Limitaciones conocidas
 
 - **Fuentes probadas.** Las pruebas se hicieron con DejaVu Sans, FreeSans, FreeSerif, Loma y Noto Sans CJK. Las fuentes Noto de árabe, devanágari, bengalí, tamil y
-  tailandés **no estaban disponibles** en mi entorno: deberían funcionar, pero pruébalas. Las escrituras índicas requieren fuentes con etiquetas OpenType modernas
+  tailandés **no estaban disponibles** en el entorno original: su cobertura debe probarse con archivos de fuente concretos. Las escrituras índicas requieren fuentes con etiquetas OpenType modernas
   (`dev2`, `bng2`, `tml2`); las fuentes antiguas (solo `deva`, `beng`, `taml`) no se soportan. Urdu en estilo **Nastaliq** y el posicionamiento cursivo árabe (GPOS tipo 3) no están implementados.
 - **Gestión de color.** Conversión RGB↔CMYK con perfiles ICC (tablas LUT y matrices), interpolación tetraédrica y compensación de punto negro. Difiere de LittleCMS
   en ~1 nivel de media (sobre 255) y hasta ~30 en colores fuera de gamut (se verificó con sRGB y con un perfil tipo Adobe RGB de origen). **No limita la tinta total**: solo la informa.
