@@ -139,7 +139,7 @@ type Block =
 interface FloatSpec { relH: string; alignH?: string; offH: number; relV: string; alignV?: string; offV: number; wrap: "none" | "square" | "topbottom"; behind: boolean; dist: { t: number; b: number; l: number; r: number } }
 interface Cell { span: number; vmerge: "restart" | "cont" | null; fill?: string; blocks: Block[]; borders?: Borders; valign?: string }
 interface Tbl { float?: FloatSpec; cols: number[]; rows: { header: boolean; minH?: number; cells: Cell[] }[]; borders: Borders; jc?: string; padX: number; padY: number }
-interface Sect { cols?: { n: number; gap: number }; w: number; h: number; top: number; right: number; bottom: number; left: number; header: number; footer: number; headerRef?: string; footerRef?: string; headerFirstRef?: string; footerFirstRef?: string; headerEvenRef?: string; footerEvenRef?: string; titlePg?: boolean; headerBlocks?: Block[]; footerBlocks?: Block[]; headerFirstBlocks?: Block[]; footerFirstBlocks?: Block[]; headerEvenBlocks?: Block[]; footerEvenBlocks?: Block[]; type?: string }
+interface Sect { cols?: { n: number; gap: number }; w: number; h: number; top: number; right: number; bottom: number; left: number; header: number; footer: number; headerRef?: string; footerRef?: string; headerFirstRef?: string; footerFirstRef?: string; headerEvenRef?: string; footerEvenRef?: string; titlePg?: boolean; headerBlocks?: Block[]; footerBlocks?: Block[]; headerFirstBlocks?: Block[]; footerFirstBlocks?: Block[]; headerEvenBlocks?: Block[]; footerEvenBlocks?: Block[]; pageNumStart?: number; pageNumFmt?: string; type?: string }
 
 export interface DocxModel {
   blocks: Block[]; sections: Sect[]; title?: string; author?: string;
@@ -362,7 +362,25 @@ class Reader {
       headerRef: pick("w:headerReference", "default"), footerRef: pick("w:footerReference", "default"),
       headerFirstRef: pick("w:headerReference", "first"), footerFirstRef: pick("w:footerReference", "first"),
       headerEvenRef: pick("w:headerReference", "even"), footerEvenRef: pick("w:footerReference", "even"),
-      titlePg: !!kid(n, "w:titlePg"), type: attr(kid(n, "w:type"), "w:val"),
+      titlePg: !!kid(n, "w:titlePg"),
+      pageNumStart: (() => {
+        const raw = attr(kid(n, "w:pgNumType"), "w:start");
+        if (raw === undefined) return undefined;
+        const value = Number(raw);
+        if (!/^\\d+$/.test(raw) || !Number.isSafeInteger(value) || value < 1 || value > 32767) {
+          this.warn("Numeración de página DOCX ignorada: w:start debe estar entre 1 y 32767.");
+          return undefined;
+        }
+        return value;
+      })(),
+      pageNumFmt: (() => {
+        const raw = attr(kid(n, "w:pgNumType"), "w:fmt");
+        if (raw === undefined) return undefined;
+        if (["decimal", "decimalZero", "upperRoman", "lowerRoman", "upperLetter", "lowerLetter"].includes(raw)) return raw;
+        this.warn("Formato de numeración de página DOCX no soportado; se usará decimal.");
+        return undefined;
+      })(),
+      type: attr(kid(n, "w:type"), "w:val"),
     };
   }
 
@@ -1078,8 +1096,8 @@ function renderTable(doc: PdfDocument, t: Tbl): void {
   }
 }
 
-function drawHeaderFooter(doc: PdfDocument, model: DocxModel, s: Sect, pageIndex: number, total: number, firstPageOfSection: boolean): void {
-  const sub = (spans: RichSpan[]): RichSpan[] => spans.map((r) => ({ ...r, text: r.text.replace(/\uE000/g, String(pageIndex + 1)).replace(/\uE001/g, String(total)) }));
+function drawHeaderFooter(doc: PdfDocument, model: DocxModel, s: Sect, pageIndex: number, total: number, firstPageOfSection: boolean, pageNumber: string): void {
+  const sub = (spans: RichSpan[]): RichSpan[] => spans.map((r) => ({ ...r, text: r.text.replace(/\uE000/g, pageNumber).replace(/\uE001/g, String(total)) }));
   const pm = doc.pageMargins;
   const w = doc.pageWidth - pm.left - pm.right;
   const L = pm.left;
@@ -1174,7 +1192,7 @@ export function renderDocx(doc: PdfDocument, model: DocxModel, opts: { continueD
     section.headerFirstBlocks?.length || section.footerFirstBlocks?.length ||
     section.headerEvenBlocks?.length || section.footerEvenBlocks?.length);
   doc.setHeaderFooter(model.header.length || model.footer.length || hasSectionHeadersOrFooters
-    ? (d, pi, total) => { const si = pageSections.get(pi) ?? 0; drawHeaderFooter(d, model, model.sections[si] ?? s0, pi, total, pi === (sectionFirstPages.get(si) ?? 0)); }
+    ? (d, pi, total) => { const si = pageSections.get(pi) ?? 0; const section = model.sections[si] ?? s0; const first = sectionFirstPages.get(si) ?? 0; const value = (section.pageNumStart ?? first + 1) + pi - first; drawHeaderFooter(d, model, section, pi, total, pi === first, fmtNum(value, section.pageNumFmt ?? "decimal")); }
     : null);
   const flowItem = (b: Block): void => {
     const m = doc.margins, avail = doc.pageWidth - m.left - m.right;
