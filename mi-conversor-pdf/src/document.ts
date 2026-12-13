@@ -736,7 +736,14 @@ export class PdfDocument {
       const edgeRight = square.length ? Math.max(...square.map((f) => f.x + f.w + f.dr)) : R;
       const eligible = side === "left" ? segs.filter(([, b]) => b <= edgeLeft + 0.01)
         : side === "right" ? segs.filter(([a]) => a >= edgeRight - 0.01) : segs;
-      const best = (eligible.length ? eligible : segs).sort((s1, s2) => s2[1] - s2[0] - (s1[1] - s1[0]))[0];
+      if ((side === "left" || side === "right") && !eligible.length) {
+        // No cabe texto en el lado solicitado: continuar debajo del objeto,
+        // nunca colocar texto en el lado opuesto contradiciendo wrapText.
+        this.cursor = Math.max(...square.map((f) => f.y + f.h + f.db));
+        this.ensureSpace(h);
+        continue;
+      }
+      const best = eligible.sort((s1, s2) => s2[1] - s2[0] - (s1[1] - s1[0]))[0];
       if (best && best[1] - best[0] >= Math.min(40, R - L)) return { l: best[0], r: best[1] };
       this.cursor = Math.max(...ex.map((f) => f.y + f.h + f.db)); this.ensureSpace(h);
     }
