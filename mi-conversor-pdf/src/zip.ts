@@ -103,9 +103,14 @@ export class ZipReader {
       if (localOffsets.has(offset))
         throw new Error("ZIP ambiguo: referencia duplicada a la misma cabecera local");
       localOffsets.add(offset);
-      if (flags & 0x0001) throw new Error("ZIP cifrado no soportado");
       if (method !== 0 && method !== 8)
         throw new Error(`Método de compresión ZIP no soportado: ${method}`);
+      // Solo se admiten UTF-8, descriptor de datos y las opciones estándar de DEFLATE.
+      // Los bits de cifrado fuerte, datos parcheados y opciones reservadas alteran
+      // la interpretación de los datos y no deben ignorarse silenciosamente.
+      const supportedFlags = method === 8 ? 0x080e : 0x0808;
+      if (flags & ~supportedFlags)
+        throw new Error("ZIP usa indicadores generales no soportados (cifrado, formato extendido o bits reservados)");
       if (usize > MAX_ENTRY_SIZE)
         throw new Error(`Entrada ZIP demasiado grande (máximo ${MAX_ENTRY_SIZE} bytes)`);
       totalSize += usize;
