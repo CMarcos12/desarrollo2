@@ -94,7 +94,7 @@ y se aplana sobre blanco donde el estándar la prohíbe (PDF/A-1, PDF/X-1a, PDF/
 y **gráficos** de Word (columnas agrupadas y apiladas, líneas, áreas y circulares), más los gráficos y formas que dibujes por código (`barChart`, `groupedBarChart`,
 `lineChart`, `pieChart`, `rect`, `ellipse`, `polygon`, `line`).
 
-**Tablas** — anchos de columna, celdas combinadas horizontal y verticalmente, **tablas anidadas**, bordes por tabla y por celda (grosor y color), sombreado,
+**Tablas** — anchos de columna, celdas combinadas horizontal y verticalmente, **tablas anidadas**, bordes por tabla y por celda (grosor, color y diagonales de celda), sombreado,
 alineación vertical, altura de fila, márgenes por celda (también en estilos condicionales, con prioridad por lado para márgenes directos y resolución de `w:start`/`w:end` según `w:bidiVisual`), sangría de tabla,
 primera/última fila y columna, bandas horizontales y verticales, y estilos condicionales de esquina (incluidos bordes, márgenes y alineación vertical);
 fila de encabezado repetida en cada página, tablas de derecha a izquierda (incluidos los bordes lógicos `w:start`/`w:end` en tablas y celdas), y las que crees por código (`table`) o leas de un CSV.
