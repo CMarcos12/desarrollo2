@@ -1,6 +1,7 @@
 # Estado actual (versión intermedia, NO final)
 
 ## Funciones implementadas (pruebas internas; no equivalen a conformidad normativa)
+- DOCX/tablas: `w:tblLook` activa estilos condicionales de primera/última columna y bandas verticales; se respetan los indicadores explícitos y la máscara de bits, y se conserva la prioridad del formato directo de celda.
 - DOCX/tablas: `w:gridSpan` se valida como entero positivo de 1 a 256; valores inválidos se normalizan a una columna y se notifican mediante advertencia.
 - DOCX/tablas: `w:tblInd` en unidades `dxa` desplaza la tabla y reduce el ancho disponible; unidades o valores no admitidos generan advertencia.
 - DOCX/tablas: `w:tcMar` valida unidades `dxa` y admite `w:type="nil"` como margen cero; los valores o unidades incompatibles generan advertencias.
