@@ -1283,7 +1283,12 @@ function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; wid
         ln(top, cx, y, cx + i.w, y); ln(bottom, cx, y + rowHeight, cx + i.w, y + rowHeight);
         ln(left, cx, y, cx, y + rowHeight); ln(right, cx + i.w, y, cx + i.w, y + rowHeight);
         if (first && last) { ln(cb.tl2br, cx, y, cx + i.w, y + rowHeight); ln(cb.tr2bl, cx + i.w, y, cx, y + rowHeight); }
-        let yy = y + i.mt;
+        const contentHeight = parts[ci].reduce((sum, item) => sum + item.h, 0);
+        const free = Math.max(0, rowHeight - i.mt - i.mb - contentHeight);
+        const valignOffset = first && last
+          ? i.c.valign === "center" ? free / 2 : i.c.valign === "bottom" ? free : 0
+          : 0;
+        let yy = y + i.mt + valignOffset;
         for (const item of parts[ci]) { item.draw(cx + i.ml, yy); yy += item.h; }
       }
     };
