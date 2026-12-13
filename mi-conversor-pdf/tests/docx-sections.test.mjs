@@ -82,7 +82,7 @@ test("DOCX valida continuidad y extensión de las celdas combinadas verticalment
   assert.ok(broken.warnings.some((w) => w.includes("w:vMerge de continuación")), "la continuación huérfana debe advertirse");
 
   const mismatched = readDocx(makeZip({ "word/document.xml": makeTable(
-    row(cell("restart", "0000FF", 2)) +
+    row(cell("restart", "0000FF", 2), "") +
     row(cell("cont", "", 1), cell(""))
   ) }));
   assert.equal(mismatched.blocks[0].tbl.rows[1].cells[0].vmerge, null, "un gridSpan distinto no continúa la combinación");
