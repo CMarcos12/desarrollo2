@@ -470,7 +470,10 @@ class Reader {
       } else st.lineHeight = 1;
       st.lineNatural = true;
       if (tabs.length) st.tabs = tabs;
-      if (pp.pBdr) { const bd = pp.pBdr; st.border = { top: bd.top, left: bd.left, bottom: bd.bottom, right: bd.right }; }
+      if (pp.pBdr) {
+        const bd = pp.pBdr, visual = resolveTableBorders(bd, !!pp.bidi);
+        st.border = { top: bd.top, left: visual.left, bottom: bd.bottom, right: visual.right };
+      }
       if (pp.shd) st.shade = pp.shd;
       if (this.defaultTab) st.tabDefault = this.defaultTab;
       st.widowControl = pp.widow ?? true;
