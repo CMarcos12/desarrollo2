@@ -1523,7 +1523,20 @@ export function renderDocx(doc: PdfDocument, model: DocxModel, opts: { continueD
         let groupHeight = group.items.reduce((sum, item) => sum + item.h, 0);
         if (tableAfter) {
           const table = buildTable(doc, tableAfter.tbl, availableWidth);
-          if (table.rows[0]) groupHeight += table.rows[0].h;
+          const pageCapacity = doc.bottomLimit - doc.margins.top;
+          const headerRows = table.rows.filter((row) => row.header);
+          const headerHeight = headerRows.reduce((sum, row) => sum + row.h, 0);
+          const firstDataIndex = table.rows.findIndex((row) => !row.header);
+          if (firstDataIndex >= 0) {
+            const firstDataRow = table.rows[firstDataIndex];
+            const leadingRowsHeight = table.rows.slice(0, firstDataIndex).reduce((sum, row) => sum + row.h, 0);
+            const firstDataHeight = firstDataRow.h > pageCapacity - headerHeight && firstDataRow.split
+              ? firstDataRow.split(Math.max(1, pageCapacity - headerHeight))[0]?.h ?? firstDataRow.h
+              : firstDataRow.h;
+            groupHeight += leadingRowsHeight + firstDataHeight;
+          } else if (table.rows[0]) {
+            groupHeight += table.rows[0].h;
+          }
         }
         const pageCapacity = doc.bottomLimit - doc.margins.top;
         if (groupHeight <= pageCapacity && doc.y > doc.margins.top + 0.5 && doc.y + groupHeight > doc.bottomLimit + 0.5) {
