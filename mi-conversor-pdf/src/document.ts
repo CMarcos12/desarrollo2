@@ -427,19 +427,20 @@ export class PdfDocument {
     return this;
   }
   /** Configura columnas DOCX de anchos explícitos (puntos) y separaciones entre columnas. */
-  setColumnWidths(widths: number[], gaps: number[] = []): this {
+  setColumnWidths(widths: number[], gaps?: number[]): this {
     if (!Array.isArray(widths) || widths.length < 2 || widths.some((w) => !Number.isFinite(w) || w <= 0))
       throw new RangeError("Los anchos de columna deben contener al menos dos valores finitos positivos.");
-    if (!Array.isArray(gaps) || gaps.length !== widths.length - 1 || gaps.some((g) => !Number.isFinite(g) || g < 0))
+    const columnGaps = gaps ?? Array(widths.length - 1).fill(18);
+    if (!Array.isArray(columnGaps) || columnGaps.length !== widths.length - 1 || columnGaps.some((g) => !Number.isFinite(g) || g < 0))
       throw new RangeError("Debe indicarse una separación finita no negativa entre cada par de columnas.");
     const base = this.baseM ?? this.m;
     const available = this.page.w - base.left - base.right;
-    const used = widths.reduce((sum, width) => sum + width, 0) + gaps.reduce((sum, gap) => sum + gap, 0);
+    const used = widths.reduce((sum, width) => sum + width, 0) + columnGaps.reduce((sum, gap) => sum + gap, 0);
     if (used > available + 0.01) throw new RangeError("Los anchos y separaciones de columnas exceden el ancho imprimible de la página.");
     if (!this.baseM) this.baseM = { ...this.m };
     this.flushSpace();
     if (this.cols.n > 1) this.cursor = Math.max(this.cursor, ...this.cols.bottoms);
-    this.cols = { n: widths.length, gap: 0, idx: 0, top: this.cursor, bottoms: Array(widths.length).fill(this.cursor), widths: [...widths], gaps: [...gaps] };
+    this.cols = { n: widths.length, gap: 0, idx: 0, top: this.cursor, bottoms: Array(widths.length).fill(this.cursor), widths: [...widths], gaps: [...columnGaps] };
     this.applyColumn();
     return this;
   }
