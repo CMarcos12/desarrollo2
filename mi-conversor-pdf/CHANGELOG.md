@@ -3,6 +3,7 @@
 All notable changes in the audit branch are documented here.
 
 ## Unreleased — ongoing technical audit
+- DOCX/objetos flotantes: los objetos `behindDoc` se dibujan detrás del texto y ya no crean exclusiones de ajuste; los objetos delante del texto siguen reservando su área cuando usan `wrapSquare` o `wrapTopAndBottom`. Se añadió una prueba de regresión sobre el motor de layout.
 - DOCX/objetos flotantes: `wp:anchor/@behindDoc` acepta las representaciones booleanas OOXML `1`, `true` y `on` sin perder el posicionamiento ni el ajuste del objeto. Se añadió una prueba que verifica offsets horizontal/vertical, distancias y `wrapTopAndBottom`.
 - DOCX/tablas: se restaura el inicio en página limpia para filas que superan una página cuando ya hay filas de datos anteriores en la misma tabla. La primera fila extensa de una tabla, sin datos previos, puede usar el espacio restante para mantener unido un título `keepNext`; los fragmentos de continuación usan capacidad completa.
 - DOCX/tablas: las filas fragmentadas admiten una capacidad específica para el primer fragmento; si hay espacio suficiente, comienza junto al título `keepNext` y las cabeceras, y los fragmentos siguientes recuperan la altura completa de página.
