@@ -665,10 +665,10 @@ test("DOCX resuelve bordes lógicos start/end según bidiVisual sin alterar los 
     const result = [];
     let cursor = 0;
     while (true) {
-      const marker = source.indexOf("stream\\n", cursor);
+      const marker = source.indexOf("stream\n", cursor);
       if (marker < 0) break;
       const start = marker + 7;
-      const end = source.indexOf("\\nendstream", start);
+      const end = source.indexOf("\nendstream", start);
       if (end < 0) break;
       result.push(source.slice(start, end));
       cursor = end + 10;
