@@ -465,11 +465,15 @@ test("DOCX distingue alturas exactas y mínimas de filas de tabla", () => {
   assert.ok(rendered.toBuffer().length > 0);
 });
 
-test("DOCX advierte cuando w:cantSplit solicita dividir filas que el motor conserva completas", () => {
-  const document = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:tbl><w:tblGrid><w:gridCol w:w="2400"/></w:tblGrid><w:tr><w:trPr><w:cantSplit/></w:trPr><w:tc>${para("no dividir")}</w:tc></w:tr><w:tr><w:trPr><w:cantSplit w:val="0"/></w:trPr><w:tc>${para("división permitida")}</w:tc></w:tr></w:tbl></w:body></w:document>`;
+test("DOCX conserva w:cantSplit y permite fragmentación cuando está desactivado", () => {
+  const document = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:tbl><w:tblGrid><w:gridCol w:w="2400"/></w:tblGrid><w:tr><w:trPr><w:cantSplit/></w:trPr><w:tc>${para("no dividir")}</w:tc></w:tr><w:tr><w:trPr><w:cantSplit w:val="0"/></w:trPr><w:tc>${para("división permitida")}</w:tc></w:tr><w:tr><w:tc>${para("división predeterminada")}</w:tc></w:tr></w:tbl></w:body></w:document>`;
   const model = readDocx(makeZip({ "word/document.xml": document }));
-  assert.equal(model.blocks[0].tbl.rows.length, 2);
-  assert.equal(model.warnings.filter((warning) => warning.includes("w:cantSplit está desactivado")).length, 1);
+  const rows = model.blocks[0].tbl.rows;
+  assert.equal(rows.length, 3);
+  assert.equal(rows[0].cantSplit, true);
+  assert.equal(rows[1].cantSplit, false);
+  assert.equal(rows[2].cantSplit, false);
+  assert.equal(model.warnings.some((warning) => warning.includes("w:cantSplit")), false);
 });
 
 
