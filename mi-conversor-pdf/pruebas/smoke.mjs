@@ -241,6 +241,31 @@ try {
     "Una fila DOCX imposible de alojar en una página debe producir un error explícito, no contenido recortado",
   );
 
+  // Una fila DOCX con texto real de muchas líneas se fragmenta entre páginas.
+  // Los marcadores extremos permiten comprobar que no se pierde texto al cortar/reanudar.
+  const splitSentinels = Array.from({ length: 1400 }, (_, i) => `DOCX_SPLIT_SENTINEL_${String(i).padStart(4, "0")}`).join(" ");
+  const splitRowEntries = sourceZip.names().map((name) => {
+    let data = sourceZip.read(name);
+    if (name === "word/document.xml") {
+      let xml = data.toString("utf8");
+      const firstCellText = /(<w:tr(?=[\\s>])[^>]*>[\\s\\S]*?<w:t(?:\\s[^>]*)?>)[\\s\\S]*?(<\\/w:t>)/;
+      assert.ok(firstCellText.test(xml), "El fixture de tablas debe contener texto dentro de una fila");
+      xml = xml.replace(firstCellText, (_match, open, close) => open + splitSentinels + close);
+      data = Buffer.from(xml);
+    }
+    return [name, data];
+  });
+  const splitDocx = convertDocx(makeZip(splitRowEntries), { fontCatalog: catalog });
+  assert.ok(splitDocx.doc.pageCount >= 2, "La fila DOCX extensa debe continuar en más de una página");
+  const splitDocxPath = join(temp, "docx-fila-dividida.pdf");
+  writeFileSync(splitDocxPath, splitDocx.doc.toBuffer());
+  const splitDocxText = verifyPdfFile(splitDocxPath, "DOCX con fila de texto dividida", [
+    "DOCX_SPLIT_SENTINEL_0000",
+    "DOCX_SPLIT_SENTINEL_1399",
+  ]);
+  assert.ok((splitDocxText.match(/DOCX_SPLIT_SENTINEL_/g) ?? []).length >= 1400,
+    "La fragmentación DOCX debe conservar todas las líneas del contenido de la celda");
+
   // Una fila más alta que la página debe continuar en páginas siguientes y repetir encabezado.
   const longTable = new PdfDocument({ fontCatalog: catalog });
   const longCell = Array.from({ length: 1800 }, (_, i) =>
