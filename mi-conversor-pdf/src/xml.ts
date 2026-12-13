@@ -127,8 +127,10 @@ export function parseXml(src: string): XNode {
       continue;
     }
 
-    const selfClose = /\/$/.test(inner.trimEnd());
-    if (selfClose) inner = inner.trimEnd().slice(0, -1);
+    const trimmed = inner.trimEnd();
+    const selfClose = trimmed.endsWith("/");
+    if (selfClose && !inner.endsWith("/")) fail("espacio no permitido entre '/' y '>'");
+    if (selfClose) inner = inner.slice(0, -1);
     const nameMatch = /^([A-Za-z_:][A-Za-z0-9_.:-]*)(?=\s|$)/.exec(inner);
     if (!nameMatch) throw new Error(`XML inválido: nombre de elemento no válido (posición ${i})`);
     const name = nameMatch[1];
