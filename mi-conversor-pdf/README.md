@@ -53,6 +53,17 @@ const { PdfDocument, convertDocx } = require("mi-conversor-pdf");
 
 **Entorno:** requiere Node.js 18 o superior y módulos integrados de Node (`fs`, `zlib`, `crypto`, `path`). No es una biblioteca ejecutable directamente en navegadores sin una capa de compatibilidad específica.
 
+## Seguridad y límites de lectura DOCX
+
+El lector DOCX procesa el paquete ZIP en memoria y no extrae sus rutas al sistema de archivos ni descarga relaciones externas. Para limitar entradas malformadas o excesivamente grandes, aplica estos topes:
+
+- 10.000 entradas ZIP como máximo.
+- 128 MiB por entrada y 512 MiB de contenido descomprimido total.
+- 256 niveles de anidamiento y 500.000 elementos por documento XML.
+- Rechazo de DTD y entidades externas, declaraciones XML mal formadas, atributos duplicados, caracteres prohibidos y relaciones internas con rutas ambiguas o fuera de la raíz del paquete.
+
+Estos límites son deliberados; documentos que los superen se rechazan en lugar de intentar procesarlos sin límite.
+
 ## Imágenes, cuadros y tablas
 
 **Imágenes** — JPG (baseline y progresivo, RGB / gris / CMYK), PNG (normal, entrelazado, con transparencia y paleta), GIF y BMP.
