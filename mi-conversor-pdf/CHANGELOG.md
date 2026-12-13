@@ -72,5 +72,6 @@ This audit does not claim universal or official PDF/A or PDF/X conformance. The 
 - DOCX/tablas: se valida la continuidad de `w:vMerge`; una continuación debe seguir inmediatamente a una combinación activa con el mismo intervalo de columnas. Las continuaciones huérfanas o con `gridSpan` distinto se ignoran con advertencia.
 
 - DOCX/tablas: se interpretan los márgenes individuales `w:tcMar` por celda (top/right/bottom/left y start/end); el cálculo de ancho, altura y alineación vertical del contenido usa esos márgenes. Valores negativos o no numéricos se ignoran con advertencia.
+- DOCX/tablas: los márgenes `w:tcMar` aceptan unidades `dxa`; `w:type="nil"` equivale a cero. Unidades desconocidas, valores fraccionarios, negativos o excesivos se ignoran con advertencia.
 - DOCX/tablas: `w:gridSpan` se valida como entero positivo de 1 a 256; valores fraccionarios, nulos, negativos, no numéricos o excesivos se sustituyen por una columna y generan advertencia.
 - DOCX/tablas: se interpreta la sangría horizontal `w:tblInd` en twips (`dxa`), se descuenta del ancho disponible y se aplica al origen de dibujo; unidades y valores no compatibles se ignoran con advertencia. También se respeta el desplazamiento al medir tablas flotantes.
