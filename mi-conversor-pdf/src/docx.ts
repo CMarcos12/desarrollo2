@@ -137,7 +137,7 @@ type Block =
   | { t: "section"; index: number };
 /** Anclaje de un objeto flotante (wp:anchor / w:tblpPr). */
 interface FloatSpec { relH: string; alignH?: string; offH: number; relV: string; alignV?: string; offV: number; wrap: "none" | "square" | "topbottom"; behind: boolean; dist: { t: number; b: number; l: number; r: number } }
-interface Cell { span: number; vmerge: "restart" | "cont" | null; fill?: string; blocks: Block[]; borders?: Borders; valign?: string }
+interface Cell { span: number; vmerge: "restart" | "cont" | null; fill?: string; blocks: Block[]; borders?: Borders; valign?: string; margins?: { top?: number; right?: number; bottom?: number; left?: number } }
 interface Tbl { float?: FloatSpec; cols: number[]; rows: { header: boolean; minH?: number; exactH?: number; cells: Cell[] }[]; borders: Borders; jc?: string; padX: number; padY: number }
 interface Sect { cols?: { n: number; gap: number }; w: number; h: number; top: number; right: number; bottom: number; left: number; header: number; footer: number; headerRef?: string; footerRef?: string; headerFirstRef?: string; footerFirstRef?: string; headerEvenRef?: string; footerEvenRef?: string; titlePg?: boolean; headerBlocks?: Block[]; footerBlocks?: Block[]; headerFirstBlocks?: Block[]; footerFirstBlocks?: Block[]; headerEvenBlocks?: Block[]; footerEvenBlocks?: Block[]; pageNumStart?: number; pageNumFmt?: string; type?: string }
 
@@ -820,7 +820,19 @@ class Reader {
           else if (c.name === "w:tbl") { const sp2 = this.cellP, sr2 = this.cellR; blocks.push({ t: "tbl", tbl: this.table(c) }); this.cellP = sp2; this.cellR = sr2; }
         }
         const cb = kid(tp, "w:tcBorders");
-        cells.push({ span, vmerge, fill: own ?? cf?.fill ?? (rowIdx === 0 && firstRow ? undefined : styleFill), blocks, borders: cb ? parseBorders(cb) : undefined, valign: attr(kid(tp, "w:vAlign"), "w:val") });
+        const cm = kid(tp, "w:tcMar");
+        const cellMargin = (side: "top" | "right" | "bottom" | "left", logical?: "start" | "end"): number | undefined => {
+          const node = kid(cm, `w:${side}`) ?? (logical ? kid(cm, `w:${logical}`) : undefined);
+          if (!node) return undefined;
+          const value = tw(attr(node, "w:w"));
+          if (value === undefined || !Number.isFinite(value) || value < 0) {
+            this.warn("w:tcMar contiene un margen no válido; se usa el margen de tabla para ese lado");
+            return undefined;
+          }
+          return value;
+        };
+        const margins = cm ? { top: cellMargin("top"), right: cellMargin("right", "end"), bottom: cellMargin("bottom"), left: cellMargin("left", "start") } : undefined;
+        cells.push({ span, vmerge, fill: own ?? cf?.fill ?? (rowIdx === 0 && firstRow ? undefined : styleFill), blocks, borders: cb ? parseBorders(cb) : undefined, valign: attr(kid(tp, "w:vAlign"), "w:val"), margins });
       }
       if (gridAfter > 0 && Number.isSafeInteger(gridAfter) && gridAfter <= 256) {
         cells.push({ span: gridAfter, vmerge: null, blocks: [] });
@@ -1092,12 +1104,14 @@ function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; wid
     const infos = row.cells.map((c) => {
       const w = cols.slice(col, col + c.span).reduce((a, b) => a + b, 0);
       const rel = cols.slice(0, col).reduce((a, b) => a + b, 0);
-      const info = { c, w, rel, c0: col, c1: col + c.span - 1, p: prepBlocks(doc, c.blocks, Math.max(w - 2 * t.padX, 4)) };
+      const ml = c.margins?.left ?? t.padX, mr = c.margins?.right ?? t.padX;
+      const mt = c.margins?.top ?? t.padY, mb = c.margins?.bottom ?? t.padY;
+      const info = { c, w, rel, c0: col, c1: col + c.span - 1, ml, mr, mt, mb, p: prepBlocks(doc, c.blocks, Math.max(w - ml - mr, 4)) };
       col += c.span;
       return info;
     });
     // como Word: contenido + márgenes de celda (0 por defecto) + grosor del borde horizontal
-    const contentHeight = Math.max(...infos.map((i) => i.p.h), 10) + 2 * t.padY + (t.borders.insideH?.w ?? t.borders.top?.w ?? 0);
+    const contentHeight = Math.max(...infos.map((i) => i.p.h + i.mt + i.mb), 10) + (t.borders.insideH?.w ?? t.borders.top?.w ?? 0);
     // exact fija la geometría de la fila aunque el contenido no quepa; atLeast es una altura mínima.
     const h = row.exactH ?? Math.max(contentHeight, row.minH ?? 0);
     const edge = (own: Edge | undefined, tbl: Edge | undefined): Edge | undefined => (own !== undefined ? own : tbl);
@@ -1114,9 +1128,9 @@ function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; wid
           const left = edge(cb.left, i.c0 === 0 ? b.left : b.insideV), right = edge(cb.right, i.c1 === ncols - 1 ? b.right : b.insideV);
           const ln = (e: Edge | undefined, x1: number, y1: number, x2: number, y2: number): void => { if (e) doc.line(x1, y1, x2, y2, { stroke: e.color, lineWidth: e.w }); };
           ln(top, cx, y, cx + i.w, y); ln(bottom, cx, y + h, cx + i.w, y + h); ln(left, cx, y, cx, y + h); ln(right, cx + i.w, y, cx + i.w, y + h);
-          const inner = h - 2 * t.padY, free = inner - i.p.h;
-          let yy = y + t.padY + (i.c.valign === "center" ? free / 2 : i.c.valign === "bottom" ? free : 0);
-          for (const it of i.p.items) { it.draw(cx + t.padX, yy); yy += it.h; }
+          const inner = h - i.mt - i.mb, free = inner - i.p.h;
+          let yy = y + i.mt + (i.c.valign === "center" ? free / 2 : i.c.valign === "bottom" ? free : 0);
+          for (const it of i.p.items) { it.draw(cx + i.ml, yy); yy += it.h; }
         }
       },
     };
