@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { deflateRawSync } from "node:zlib";
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { FontCatalog, PdfDocument, convertDocx, renderDocx } from "../dist/index.js";
+import { FontCatalog, PdfDocument, convertDocx, readDocx, renderDocx } from "../dist/index.js";
 import { ZipReader } from "../dist/zip.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -16,6 +17,55 @@ function checkPdf(buffer, label) {
   const tail = buffer.subarray(-1024).toString("latin1");
   assert.ok(tail.includes("%%EOF"), label + ": falta EOF");
   assert.ok(/startxref\s+\d+\s+%%EOF/.test(tail), label + ": xref final inválido");
+}
+
+function crc32(data) {
+  let crc = 0xffffffff;
+  for (const byte of data) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function makeZip(entries) {
+  const locals = [], centrals = [];
+  let offset = 0;
+  for (const [name, raw] of entries) {
+    const filename = Buffer.from(name);
+    const data = Buffer.from(raw);
+    const compressed = deflateRawSync(data);
+    const crc = crc32(data);
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(20, 4);
+    local.writeUInt16LE(8, 8);
+    local.writeUInt32LE(crc, 14);
+    local.writeUInt32LE(compressed.length, 18);
+    local.writeUInt32LE(data.length, 22);
+    local.writeUInt16LE(filename.length, 26);
+    locals.push(local, filename, compressed);
+    const central = Buffer.alloc(46);
+    central.writeUInt32LE(0x02014b50, 0);
+    central.writeUInt16LE(20, 4);
+    central.writeUInt16LE(20, 6);
+    central.writeUInt16LE(8, 10);
+    central.writeUInt32LE(crc, 16);
+    central.writeUInt32LE(compressed.length, 20);
+    central.writeUInt32LE(data.length, 24);
+    central.writeUInt16LE(filename.length, 28);
+    central.writeUInt32LE(offset, 42);
+    centrals.push(central, filename);
+    offset += local.length + filename.length + compressed.length;
+  }
+  const centralData = Buffer.concat(centrals);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0);
+  eocd.writeUInt16LE(entries.length, 8);
+  eocd.writeUInt16LE(entries.length, 10);
+  eocd.writeUInt32LE(centralData.length, 12);
+  eocd.writeUInt32LE(offset, 16);
+  return Buffer.concat([...locals, centralData, eocd]);
 }
 
 function verifyPdfFile(path, label, expectedText = []) {
@@ -147,6 +197,23 @@ try {
     docxWarningReport.push({ fixture, pages: result.doc.pageCount, warnings: result.warnings.length });
   }
   console.log("DOCX API regression:", JSON.stringify(docxWarningReport));
+
+  // Un w:vMerge sin celda superior no debe ocultar bordes ni heredar formato
+  // silenciosamente: el lector lo normaliza y comunica una advertencia.
+  const sourceZip = new ZipReader(readFileSync(join(root, "pruebas", "cuadros_tablas.docx")));
+  const malformedEntries = sourceZip.names().map((name) => {
+    let data = sourceZip.read(name);
+    if (name === "word/document.xml") {
+      let xml = data.toString("utf8");
+      assert.ok(xml.includes("<w:tc>"), "El fixture de tablas debe contener celdas OOXML");
+      xml = xml.replace("<w:tc>", "<w:tc><w:tcPr><w:vMerge/></w:tcPr>");
+      data = Buffer.from(xml);
+    }
+    return [name, data];
+  });
+  const malformedMerge = readDocx(makeZip(malformedEntries));
+  assert.ok(malformedMerge.warnings.some((warning) => warning.includes("combinación vertical continuada sin una fila anterior")),
+    "Una combinación vertical huérfana debe generar una advertencia");
 
   // Una fila más alta que la página debe continuar en páginas siguientes y repetir encabezado.
   const longTable = new PdfDocument({ fontCatalog: catalog });
