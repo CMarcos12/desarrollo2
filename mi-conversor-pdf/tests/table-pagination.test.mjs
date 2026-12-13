@@ -157,7 +157,7 @@ test("admite encabezados combinados y descriptores TableCell", () => {
     padding: 4,
   });
   const rects = doc.pages[0].ops.filter((op) => op.includes(" re"));
-  assert.equal(rects.length, 4, "una cabecera combinada, otra cabecera y dos celdas de datos agrupadas por la fila");
+  assert.equal(rects.length, 5, "dos celdas de cabecera y tres celdas de datos");
   const ops = doc.pages[0].ops.join("\\n");
   assert.match(ops, /0 0 1 rg/, "el color específico de texto de la cabecera debe prevalecer");
   assert.doesNotThrow(() => doc.toBuffer());
