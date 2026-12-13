@@ -79,3 +79,10 @@ test("XML rechaza comentarios con secuencias de guiones inválidas", () => {
   assert.throws(() => parseXml("<root><!--a--b--></root>"), /comentario contiene/);
   assert.throws(() => parseXml("<root><!--a---></root>"), /comentario contiene/);
 });
+
+
+test("XML acepta BOM UTF-8 inicial y valida estrictamente los cierres", () => {
+  assert.doesNotThrow(() => parseXml('\\uFEFF<?xml version="1.0"?><root/>'));
+  assert.throws(() => parseXml("<root></ root>"), /espacio no permitido antes del nombre de cierre/);
+  assert.doesNotThrow(() => parseXml("<root></root   >"));
+});
