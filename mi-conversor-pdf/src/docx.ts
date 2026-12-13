@@ -837,12 +837,14 @@ class Reader {
         const cellMargin = (side: "top" | "right" | "bottom" | "left", logical?: "start" | "end"): number | undefined => {
           const node = kid(cm, `w:${side}`) ?? (logical ? kid(cm, `w:${logical}`) : undefined);
           if (!node) return undefined;
-          const value = tw(attr(node, "w:w"));
-          if (value === undefined || !Number.isFinite(value) || value < 0) {
-            this.warn("w:tcMar contiene un margen no válido; se usa el margen de tabla para ese lado");
+          const type = attr(node, "w:type") ?? "dxa";
+          if (type === "nil") return 0;
+          const raw = num(attr(node, "w:w"));
+          if (type !== "dxa" || raw === undefined || !Number.isSafeInteger(raw) || raw < 0 || raw > 31680) {
+            this.warn("w:tcMar contiene un margen o una unidad no válida; se usa el margen de tabla para ese lado");
             return undefined;
           }
-          return value;
+          return raw / 20;
         };
         const margins = cm ? { top: cellMargin("top"), right: cellMargin("right", "end"), bottom: cellMargin("bottom"), left: cellMargin("left", "start") } : undefined;
         cells.push({ span, vmerge, fill: own ?? cf?.fill ?? (rowIdx === 0 && firstRow ? undefined : styleFill), blocks, borders: cb ? parseBorders(cb) : undefined, valign: attr(kid(tp, "w:vAlign"), "w:val"), margins });
