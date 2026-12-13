@@ -797,7 +797,7 @@ class Reader {
     const lookFlag = (name: string, bit: number, defaultValue: boolean): boolean => {
       const value = attr(look, "w:" + name);
       if (value !== undefined) return value !== "0" && value !== "false" && value !== "off";
-      return look ? (lv & bit) !== 0 : defaultValue;
+      return (lv & bit) !== 0;
     };
     const firstRow = lookFlag("firstRow", 0x20, true);
     const banded = !lookFlag("noHBand", 0x200, false);
