@@ -77,3 +77,34 @@ test("DOCX no permite que un ID de relación duplicado sustituya el destino orig
   assert.equal(model.blocks.some((block) => block.t === "img"), false);
   assert.ok(model.warnings.some((warning) => warning.includes("identificador duplicado")));
 });
+
+
+test("DOCX rechaza TargetMode desconocido y destinos con esquema o autoridad URI", () => {
+  const cases = [
+    ['Target="../media/my%20picture.png" TargetMode="Maybe"', "TargetMode no válido"],
+    ['Target="https://example.invalid/picture.png"', "ruta no válida"],
+    ['Target="//example.invalid/picture.png"', "ruta no válida"],
+  ];
+  for (const [attributes, warning] of cases) {
+    const rels = `<Relationships><Relationship Id="rImg" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" ${attributes}/></Relationships>`;
+    const model = readDocx(makeZip({ "word/document.xml": document, "word/_rels/document.xml.rels": rels }));
+    assert.equal(model.blocks.some((block) => block.t === "img"), false);
+    assert.ok(model.warnings.some((message) => message.includes(warning)), `se esperaba advertencia: ${warning}`);
+  }
+});
+
+test("DOCX rechaza separadores y controles codificados dentro de un segmento URI", () => {
+  for (const target of ["../media/my%2Fpicture.png", "../media/my%5Cpicture.png", "../media/my%0Apicture.png"]) {
+    const rels = `<Relationships><Relationship Id="rImg" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="${target}"/></Relationships>`;
+    const model = readDocx(makeZip({ "word/document.xml": document, "word/_rels/document.xml.rels": rels }));
+    assert.equal(model.blocks.some((block) => block.t === "img"), false, `no debe cargar ${target}`);
+    assert.ok(model.warnings.some((message) => message.includes("ruta inválida")));
+  }
+});
+
+test("DOCX conserva el tratamiento explícito de relaciones externas", () => {
+  const rels = '<Relationships><Relationship Id="rImg" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="https://example.invalid/picture.png" TargetMode="External"/></Relationships>';
+  const model = readDocx(makeZip({ "word/document.xml": document, "word/_rels/document.xml.rels": rels }));
+  assert.equal(model.blocks.some((block) => block.t === "img"), false);
+  assert.equal(model.warnings.some((message) => message.includes("ruta no válida")), false);
+});
