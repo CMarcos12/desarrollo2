@@ -43,6 +43,8 @@ function tagEnd(src: string, start: number): number {
 export function parseXml(src: string): XNode {
   // UTF-8 XML may start with a BOM; it is not part of the document's character data.
   if (src.charCodeAt(0) === 0xfeff) src = src.slice(1);
+  // XML 1.0 end-of-line normalization is performed before tokenization.
+  src = src.replace(/\\r\\n?/g, "\\n");
   for (const ch of src) {
     if (!validXmlCodePoint(ch.codePointAt(0)!))
       throw new Error("XML inválido: carácter literal no permitido");
