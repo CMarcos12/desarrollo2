@@ -387,7 +387,8 @@ class Reader {
     const tabs = [...tabMap.values()].filter((t) => ["left", "center", "right", "decimal"].includes(t.val)).map((t) => ({ pos: t.pos, align: t.val as "left" | "center" | "right" | "decimal", leader: t.leader === "dot" || t.leader === "hyphen" || t.leader === "underscore" || t.leader === "middleDot" ? t.leader : undefined }));
     const fields: { instr: string; phase: "instr" | "result"; token: string | null; href?: string }[] = [];
 
-    const makeSpan = (text: string, rp: RP, href?: string): RichSpan => {
+    let pendingAnchor: string | undefined;
+    const makeSpan = (text: string, rp: RP, href?: string, anchor?: string): RichSpan => {
       const bold = !!rp.b, ital = !!rp.i;
       const font: FontKey = bold && ital ? "bolditalic" : bold ? "bold" : ital ? "italic" : "regular";
       const base = rp.sz ?? 11;
@@ -395,7 +396,7 @@ class Reader {
       const hasCjk = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(text);
       const lang = hasCjk && rp.eastAsia ? rp.eastAsia : rp.lang;
       const col = rp.color && rp.color !== "auto" ? "#" + rp.color : "#000000";
-      return { family: this.themeFont(rp.tAscii) ?? rp.fAscii ?? rp.fHAnsi, familyEa: this.themeFont(rp.tEa) ?? rp.fEa, familyCs: this.themeFont(rp.tCs) ?? rp.fCs, bg: rp.bg, text: rp.caps ? text.toUpperCase() : text, font, size: sup || sub ? base * 0.65 : base, color: col, underline: rp.u, strike: rp.strike, shift: sup ? base * 0.35 : sub ? -base * 0.15 : undefined, lang, href };
+      return { family: this.themeFont(rp.tAscii) ?? rp.fAscii ?? rp.fHAnsi, familyEa: this.themeFont(rp.tEa) ?? rp.fEa, familyCs: this.themeFont(rp.tCs) ?? rp.fCs, bg: rp.bg, text: rp.caps ? text.toUpperCase() : text, font, size: sup || sub ? base * 0.65 : base, color: col, underline: rp.u, strike: rp.strike, shift: sup ? base * 0.35 : sub ? -base * 0.15 : undefined, lang, href, anchor };
     };
     const pStyle = (): TextStyle => {
       const rtl = pp.bidi ? true : undefined;
@@ -437,7 +438,7 @@ class Reader {
         if (!text) return;
         const f = fields[fields.length - 1];
         if (f && (f.phase === "instr" || f.token)) { text = ""; return; }
-        if (!rp.vanish) spans.push(makeSpan(text, rp, href ?? f?.href));
+        if (!rp.vanish) { spans.push(makeSpan(text, rp, href ?? f?.href, pendingAnchor)); pendingAnchor = undefined; }
         text = "";
       };
       for (const c of elems(r)) {
@@ -460,8 +461,9 @@ class Reader {
                 const t = f.instr.trim().toUpperCase();
                 f.token = t.startsWith("NUMPAGES") ? "\uE001" : t.startsWith("PAGE") ? "\uE000" : null;
                 if (!f.token && t.startsWith("HYPERLINK")) {
-                  f.href = hyperlinkFieldTarget(f.instr);
-                  if (!f.href) this.warn("Campo HYPERLINK DOCX ignorado por tener un destino externo no seguro o no compatible.");
+                  const local = /\\\\l\\s+"([^"]+)"/i.exec(f.instr)?.[1];
+                  f.href = local && /^[A-Za-z_][A-Za-z0-9_.:-]{0,255}$/.test(local) ? `#${local}` : hyperlinkFieldTarget(f.instr);
+                  if (!f.href) this.warn("Campo HYPERLINK DOCX ignorado por tener un destino externo o interno no seguro o no compatible.");
                 }
                 if (f.token) spans.push(makeSpan(f.token, rp));
               }
@@ -479,11 +481,19 @@ class Reader {
     const walk = (n: XNode, inHyperlink = false, href?: string): void => {
       for (const c of elems(n)) {
         if (c.name === "w:r") addRun(c, inHyperlink, href);
+        else if (c.name === "w:bookmarkStart") {
+          const name = attr(c, "w:name");
+          if (name && /^[A-Za-z_][A-Za-z0-9_.:-]{0,255}$/.test(name)) pendingAnchor = name;
+          else this.warn("Marcador DOCX ignorado por tener un nombre no válido para destino PDF.");
+        }
+        else if (c.name === "w:bookmarkEnd") { /* el límite final no requiere salida PDF */ }
         else if (c.name === "w:hyperlink") {
           const rid = attr(c, "r:id");
           const target = rid ? this.externalRels.get(rid) : undefined;
-          if (!target) this.warn("Hipervínculo DOCX interno o sin relación externa segura conservado como texto azul subrayado, sin destino PDF.");
-          walk(c, true, target);
+          const anchor = attr(c, "w:anchor");
+          const internal = anchor && /^[A-Za-z_][A-Za-z0-9_.:-]{0,255}$/.test(anchor) ? `#${anchor}` : undefined;
+          if (!target && !internal) this.warn("Hipervínculo DOCX interno o sin relación externa segura conservado como texto azul subrayado, sin destino PDF.");
+          walk(c, true, target ?? internal);
         }
         else if (c.name === "w:fldSimple") {
           const t = (attr(c, "w:instr") ?? "").trim().toUpperCase();
