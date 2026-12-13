@@ -919,7 +919,7 @@ function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; wid
           const cx = x + i.rel;
           if (i.c.fill) doc.rect(cx, y, i.w, h, { fill: i.c.fill });
           const b = t.borders, cb = i.c.borders ?? {};
-          const top = i.c.vmerge === "cont" && !forceTop ? null : edge(cb.top, ri === 0 || forceTop ? b.top : b.insideH);
+          const top = i.c.vmerge === "cont" ? (forceTop ? edge(cb.top, b.top) : null) : edge(cb.top, ri === 0 ? b.top : b.insideH);
           const bottom = nextCont(ri, i.c0) ? null : edge(cb.bottom, ri === nrows - 1 ? b.bottom : b.insideH);
           const left = edge(cb.left, i.c0 === 0 ? b.left : b.insideV), right = edge(cb.right, i.c1 === ncols - 1 ? b.right : b.insideV);
           const ln = (e: Edge | undefined, x1: number, y1: number, x2: number, y2: number): void => { if (e) doc.line(x1, y1, x2, y2, { stroke: e.color, lineWidth: e.w }); };
