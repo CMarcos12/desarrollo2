@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "n
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { FontCatalog, PdfDocument, convertDocx, readDocx, renderDocx } from "../dist/index.js";
+import { FontCatalog, PdfDocument, appendDocx, convertDocx, readDocx, renderDocx } from "../dist/index.js";
 import { ZipReader } from "../dist/zip.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -124,6 +124,7 @@ try {
   assert.throws(() => new ZipReader(docxBytes, { maxEntrySize: 1 }), /supera el tamaño descomprimido máximo/, "Debe limitar el tamaño descomprimido de cada entrada");
   assert.throws(() => readDocx(docxBytes, { maxEntrySize: 1 }), /supera el tamaño descomprimido máximo/, "readDocx debe exponer los límites ZIP configurables");
   assert.throws(() => convertDocx(docxBytes, {}, { maxEntries: 1 }), /máximo de entradas permitido/, "convertDocx debe propagar los límites ZIP configurables");
+  assert.throws(() => appendDocx(new PdfDocument(), docxBytes, { maxEntries: 1 }), /máximo de entradas permitido/, "appendDocx debe propagar los límites ZIP configurables");
   assert.throws(() => new ZipReader(docxBytes, { maxTotalUncompressedSize: 1 }), /tamaño descomprimido acumulado máximo/, "Debe limitar el tamaño descomprimido acumulado");
   assert.throws(() => new ZipReader(docxBytes, { maxEntries: 1 }), /máximo de entradas permitido/, "Debe limitar la cantidad de entradas ZIP");
   assert.throws(() => new ZipReader(docxBytes, { maxEntrySize: -1 }), /Límite ZIP inválido/, "Debe rechazar límites de seguridad inválidos");
