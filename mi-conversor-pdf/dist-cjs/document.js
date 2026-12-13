@@ -1224,6 +1224,7 @@ class PdfDocument {
             const cell = v;
             return (typeof cell.text === "string" || (typeof cell.text === "number" && Number.isFinite(cell.text)))
                 && (cell.bold === undefined || typeof cell.bold === "boolean")
+                && (cell.fontSize === undefined || (typeof cell.fontSize === "number" && Number.isFinite(cell.fontSize) && cell.fontSize > 0))
                 && (cell.align === undefined || validAlign(cell.align))
                 && (cell.valign === undefined || validVAlign(cell.valign))
                 && (cell.colSpan === undefined || (Number.isInteger(cell.colSpan) && cell.colSpan >= 1))
@@ -1297,7 +1298,7 @@ class PdfDocument {
                 const cell = cellOptions[i];
                 const st = {
                     font: header || cell.bold ? "bold" : "regular",
-                    size, lineHeight: 1.25,
+                    size: cell.fontSize ?? size, lineHeight: 1.25,
                     color: cell.color ?? (header ? o.headerColor ?? "#000000" : "#000000"),
                     rtl: o.rtl, lang: o.lang,
                 };

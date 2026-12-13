@@ -190,6 +190,8 @@ export interface TableCell {
     fill?: Color;
     color?: Color;
     bold?: boolean;
+    /** Tamaño de fuente propio de esta celda, en puntos. */
+    fontSize?: number;
     align?: Align;
     valign?: "top" | "center" | "bottom";
     /** Número de columnas lógicas que ocupa esta celda (incluida la actual). */
@@ -202,7 +204,7 @@ export interface TableOptions {
     /** Pesos relativos de cada columna. */
     columnWidths?: number[];
     align?: Align[];
-    /** Alineación vertical por columna; se aplica en cada fragmento de fila paginada. */
+    /** Alineación vertical por columna; centra o alinea al fondo usando el espacio libre de cada celda en cada fragmento paginado. */
     valign?: ("top" | "center" | "bottom")[];
     fontSize?: number;
     headerFill?: Color;
