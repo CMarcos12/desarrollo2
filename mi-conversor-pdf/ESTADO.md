@@ -156,3 +156,16 @@
 - `prepBlocks()` ya no divide en líneas los párrafos de celda marcados `w:keepLines`; los representa como un único bloque medido. La fragmentación de la fila puede trasladar el párrafo completo al fragmento siguiente, y falla explícitamente si el propio párrafo indivisible supera la altura imprimible.
 - GitHub Actions añade una prueba DOCX→PDF con una fila que ocupa varias páginas y un párrafo `keep_together` cercano al límite de página; verifica que sus marcadores inicial y final estén en la misma página.
 - Pendiente: ejecutar y revisar la validación completa del último commit.
+
+
+## Catálogo de fuentes: validación de caché (13-12-2026)
+
+- Las entradas de caché deben conservar exactamente la ruta del archivo de fuente escaneado; no se reutilizan rutas externas introducidas en el JSON temporal.
+- Se comprueban los tipos y límites de los metadatos de familia, estilo e índice TTC antes de incorporarlos al catálogo.
+- Si la raíz del JSON no es un objeto (por ejemplo, `null`), se descarta la caché y se vuelve a leer la metadata de los archivos.
+- Se añadieron dos pruebas de regresión y se ejecutó la suite completa en GitHub Actions: **146 pruebas Node.js aprobadas, 0 fallidas**.
+- Se completaron la compilación ESM/CommonJS, el empaquetado npm, las conversiones de los siete DOCX, las pruebas de paginación, qpdf, extracción multilingüe y comparación de maquetación con LibreOffice.
+- veraPDF devolvió `isCompliant="true"` para 12 archivos PDF/A de la ejecución: perfiles 1b/2b/3b, siete DOCX, JSON multilingüe y PDF/A con enlaces.
+- Las distribuciones ESM/CommonJS fueron regeneradas y confirmadas en `2a94b15faef0d89d4d566e5c69ecd6870998ab1b`.
+
+La validación PDF/A corresponde únicamente a los doce archivos probados. La comparación LibreOffice no demuestra equivalencia visual con Microsoft Word; PDF/X continúa pendiente de preflight externo.
