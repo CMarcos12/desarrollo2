@@ -108,3 +108,16 @@ test("DOCX conserva el tratamiento explícito de relaciones externas", () => {
   assert.equal(model.blocks.some((block) => block.t === "img"), false);
   assert.equal(model.warnings.some((message) => message.includes("ruta no válida")), false);
 });
+
+
+test("DOCX detecta IDs duplicados incluso si la relación posterior tiene TargetMode inválido", () => {
+  const rels = '<Relationships><Relationship Id="rImg" Type="image" Target="../media/my%20picture.png"/><Relationship Id="rImg" Type="image" Target="../media/other.png" TargetMode="Maybe"/></Relationships>';
+  const model = readDocx(makeZip({
+    "word/document.xml": document,
+    "word/_rels/document.xml.rels": rels,
+    "media/my picture.png": png,
+    "media/other.png": png,
+  }));
+  assert.equal(model.blocks.some((block) => block.t === "img"), false);
+  assert.ok(model.warnings.some((message) => message.includes("identificador duplicado")));
+});
