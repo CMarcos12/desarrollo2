@@ -826,6 +826,18 @@ class Reader {
     const savedP = this.cellP, savedR = this.cellR;
     const baseP = merge<PP>(...chain.map((x) => x.p)), baseR = merge<RP>(...chain.map((x) => x.r));
     const tableRows = kids(t, "w:tr");
+    // Los estilos de última columna se determinan contra la cuadrícula completa,
+    // no contra la cantidad de celdas de cada fila (que puede ser irregular).
+    const gridColumnCount = cols.length || Math.max(1, ...tableRows.map((tr) => {
+      const trp = kid(tr, "w:trPr");
+      const before = Math.max(0, num(attr(kid(trp, "w:gridBefore"), "w:val")) ?? 0);
+      const after = Math.max(0, num(attr(kid(trp, "w:gridAfter"), "w:val")) ?? 0);
+      const count = kids(tr, "w:tc").reduce((sum, tc) => {
+        const raw = num(attr(kid(kid(tc, "w:tcPr"), "w:gridSpan"), "w:val")) ?? 1;
+        return sum + (Number.isSafeInteger(raw) && raw >= 1 && raw <= 256 ? raw : 1);
+      }, 0);
+      return Math.min(256, before + count + after);
+    }));
     let rowIdx = 0;
     let headerSequenceEnded = false;
     for (const tr of tableRows) {
@@ -856,10 +868,6 @@ class Reader {
       const gridBefore = num(attr(kid(trp, "w:gridBefore"), "w:val")) ?? 0;
       const gridAfter = num(attr(kid(trp, "w:gridAfter"), "w:val")) ?? 0;
       const rowCells = kids(tr, "w:tc");
-      const rowGridCount = Math.max(0, gridBefore) + rowCells.reduce((sum, tc) => {
-        const raw = num(attr(kid(kid(tc, "w:tcPr"), "w:gridSpan"), "w:val")) ?? 1;
-        return sum + (Number.isSafeInteger(raw) && raw >= 1 && raw <= 256 ? raw : 1);
-      }, 0) + Math.max(0, gridAfter);
       if (gridBefore > 0 && Number.isSafeInteger(gridBefore) && gridBefore <= 256) {
         cells.push({ span: gridBefore, vmerge: null, blocks: [] });
       } else if (gridBefore !== 0) this.warn("Valor w:gridBefore inválido; se ignora");
@@ -877,12 +885,12 @@ class Reader {
         const fill = attr(kid(tp, "w:shd"), "w:fill");
         const own = fill && fill !== "auto" ? "#" + fill : undefined;
         const colCondName = firstColumn && columnIndex === 0 ? "firstColumn"
-          : lastColumn && columnIndex + span >= rowGridCount ? "lastColumn"
+          : lastColumn && columnIndex + span >= gridColumnCount ? "lastColumn"
           : bandedColumns && columnIndex % 2 === 0 ? "band1Vert"
           : bandedColumns ? "band2Vert" : "";
         const colCf = condMerged[colCondName];
         const isFirstCol = firstColumn && columnIndex === 0;
-        const isLastCol = lastColumn && columnIndex + span >= rowGridCount;
+        const isLastCol = lastColumn && columnIndex + span >= gridColumnCount;
         const cornerName = rowIdx === 0 && firstRow && isFirstCol ? "nwCell"
           : isLastRow && lastRow && isFirstCol ? "swCell"
           : rowIdx === 0 && firstRow && isLastCol ? "neCell"
