@@ -40,3 +40,4 @@ All notable changes in the audit branch are documented here.
 This audit does not claim universal or official PDF/A or PDF/X conformance. The current veraPDF results apply only to the tested fixtures.
 
 - ZIP: el lector calcula los límites de cada registro local y rechaza regiones comprimidas o descriptores que invaden la siguiente entrada o el directorio central; se añadió una regresión con dos registros solapados.
+- DOCX/OPC: los identificadores duplicados en un archivo de relaciones ya no sustituyen silenciosamente el destino anterior; el ID ambiguo se invalida y genera una advertencia. Se añadió una regresión para relaciones de imágenes duplicadas.
