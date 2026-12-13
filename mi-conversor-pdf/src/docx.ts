@@ -1509,7 +1509,7 @@ export function renderDocx(doc: PdfDocument, model: DocxModel, opts: { continueD
       while (end < model.blocks.length - 1) {
         const current = model.blocks[end];
         const next = model.blocks[end + 1];
-        if (current.t !== "p" || !current.st.keepNext || next.pageBreakBefore) break;
+        if (current.t !== "p" || !current.st.keepNext || (next.t === "p" && next.pageBreakBefore)) break;
         if (next.t === "p") { end++; continue; }
         // Word commonly uses keepNext on a heading immediately before a table.
         // Keep the heading with the table's first row, not the entire table,
