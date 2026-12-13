@@ -635,7 +635,7 @@ export class PdfDocument {
       if (tk.style.href && tk.kind !== "break" && w > 0) {
         const href = tk.style.href;
         const internal = href.startsWith("#") && /^[A-Za-z_][A-Za-z0-9_.:-]{0,255}$/.test(href.slice(1));
-        let safe = internal && this.destinations.has(href.slice(1));
+        let safe = internal;
         if (!internal) {
           try {
             const parsed = new URL(href);
@@ -648,8 +648,6 @@ export class PdfDocument {
           this.page.annotations.push({ rect: [pen, this.page.h - bottom, pen + w, this.page.h - top], ...(internal ? { dest: href.slice(1) } : { uri: href }) });
         } else if (safe && this.spec.pdfx) {
           this.linkWarnings.add("Se omitieron anotaciones URI o destinos internos porque el perfil PDF/X seleccionado no admite estos enlaces en la salida.");
-        } else if (internal) {
-          this.linkWarnings.add(`Se omitió un enlace interno cuyo marcador aún no se había registrado: ${href.slice(1)}.`);
         }
       }
       if (tk.kind === "tab" && tk.leader && w > 3) this.drawLeader(tk, pen, w, baseline);
@@ -1341,11 +1339,17 @@ export class PdfDocument {
     for (const pg of this.pages) {
       const body = (b ? `1 0 0 1 ${num(b)} ${num(b)} cm\n` : "") + pg.ops.join("\n");
       const content = w.addStream("", Buffer.from(body, "latin1"), o.compress !== false);
-      const annots = pg.annotations.map((a) => {
+      const annots = pg.annotations.flatMap((a) => {
         const rect = [a.rect[0] + b, a.rect[1] + b, a.rect[2] + b, a.rect[3] + b].map(num).join(" ");
-        if (a.dest) return w.add(`<< /Type /Annot /Subtype /Link /Rect [${rect}] /Border [0 0 0] /F 4 /Dest ${pdfText(a.dest)} >>`);
+        if (a.dest) {
+          if (!this.destinations.has(a.dest)) {
+            this.linkWarnings.add(`Se omitió un enlace interno porque no existe el marcador PDF "${a.dest}".`);
+            return [];
+          }
+          return [w.add(`<< /Type /Annot /Subtype /Link /Rect [${rect}] /Border [0 0 0] /F 4 /Dest ${pdfText(a.dest)} >>`)];
+        }
         const action = w.add(`<< /S /URI /URI ${pdfText(a.uri ?? "")} >>`);
-        return w.add(`<< /Type /Annot /Subtype /Link /Rect [${rect}] /Border [0 0 0] /F 4 /A ${action} 0 R >>`);
+        return [w.add(`<< /Type /Annot /Subtype /Link /Rect [${rect}] /Border [0 0 0] /F 4 /A ${action} 0 R >>`)];
       });
       const fnt = [...pg.fonts].map((en) => `/${en.res} ${fontObjs.get(en)} 0 R`).join(" ");
       const xo = [...pg.images].map(([n, ob]) => `/${n} ${ob} 0 R`).join(" ");
