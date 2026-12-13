@@ -194,11 +194,11 @@ test("rechaza indicadores ZIP de cifrado fuerte, datos parcheados y bits reserva
 
 test("admite las opciones normales de DEFLATE y el descriptor de datos", () => {
   const { buffer, centralOffset } = makeZip("a.txt", "contenido", 8);
-  const flags = 0x0800 | 0x0002 | 0x0008;
+  const flags = 0x0800 | 0x0002;
   buffer.writeUInt16LE(flags, 6);
   buffer.writeUInt16LE(flags, centralOffset + 8);
-  // En este fixture el descriptor no está presente, por lo que se prueba
-  // la admisión de flags en el constructor sin intentar leer el contenido.
+  // Se prueban las opciones normales de DEFLATE. El descriptor real se
+  // valida por separado con fixtures completos, no con un flag sin descriptor.
   assert.doesNotThrow(() => new ZipReader(buffer));
 });
 
