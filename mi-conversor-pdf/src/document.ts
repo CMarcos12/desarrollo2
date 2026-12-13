@@ -141,7 +141,7 @@ export interface TextStyle {
 export interface PBorder { w: number; color: Color; space?: number }
 
 /** Fragmento de texto con formato propio dentro de un párrafo. */
-export interface RichSpan { family?: string; familyEa?: string; familyCs?: string; bg?: Color; text: string; font?: FontKey; size?: number; color?: Color; underline?: boolean; strike?: boolean; shift?: number; lang?: string; /** URI segura (http, https o mailto) que se abre al pulsar el texto. */ href?: string }
+export interface RichSpan { family?: string; familyEa?: string; familyCs?: string; bg?: Color; text: string; font?: FontKey; size?: number; color?: Color; underline?: boolean; strike?: boolean; shift?: number; lang?: string; /** URI externa segura o referencia interna (#marcador). */ href?: string; /** Destino nombrado registrado en la posición del fragmento. */ anchor?: string }
 
 /** Informe de verificación previa a imprenta («preflight»). */
 export interface PreflightReport {
@@ -181,7 +181,7 @@ export interface TableOptions {
 
 interface FontEntry { ttf: TtfFont; used: Set<number>; texts: Map<number, string>; res: string; alloc: Map<string, number>; dups: Map<number, number>; nextDup: number }
 interface Excl { x: number; y: number; w: number; h: number; mode: "square" | "topbottom"; dt: number; db: number; dl: number; dr: number }
-interface PageData { floats: Excl[]; ops: string[]; fonts: Set<FontEntry>; images: Map<string, number>; annotations: { rect: [number, number, number, number]; uri: string }[]; w: number; h: number }
+interface PageData { floats: Excl[]; ops: string[]; fonts: Set<FontEntry>; images: Map<string, number>; annotations: { rect: [number, number, number, number]; uri?: string; dest?: string }[]; w: number; h: number }
 interface ImgRes { name: string; obj: number; w: number; h: number; cs: string; dpi: number | null; hasAlpha: boolean; converted: boolean; profile: string; tac: number | null; placements: { w: number; h: number }[] }
 
 function niceNum(x: number, round: boolean): number {
@@ -211,6 +211,7 @@ export class PdfDocument {
   private readonly provider: FontProvider = { pick: (cp, key, lang, family) => this.pickFont(cp, key, lang, family) };
   private readonly images = new Map<string, ImgRes>();
   private readonly pages: PageData[] = [];
+  private readonly destinations = new Map<string, { page: number; x: number; y: number }>();
   private page!: PageData;
   private cursor = 0;
   private finished = false;
@@ -517,7 +518,7 @@ export class PdfDocument {
     if (typeof content === "string") return [{ text: content, style: base }];
     return content.map((r) => {
       const style: Style = { ...base };
-      for (const k of ["font", "size", "color", "underline", "strike", "shift", "lang", "family", "familyEa", "familyCs", "bg", "href"] as const) if (r[k] !== undefined) (style as unknown as Record<string, unknown>)[k] = r[k];
+      for (const k of ["font", "size", "color", "underline", "strike", "shift", "lang", "family", "familyEa", "familyCs", "bg", "href", "anchor"] as const) if (r[k] !== undefined) (style as unknown as Record<string, unknown>)[k] = r[k];
       return { text: r.text, style };
     });
   }
@@ -628,19 +629,27 @@ export class PdfDocument {
         this.rect(pen, baseline - (tt.lineAscent / tt.unitsPerEm) * sz, w, ((tt.lineAscent + tt.lineDescent) / tt.unitsPerEm) * sz, { fill: tk.style.bg });
       }
       if (tk.kind === "word") this.drawToken(tk, pen, baseline);
+      if (tk.style.anchor && tk.kind === "word" && !this.destinations.has(tk.style.anchor)) {
+        this.destinations.set(tk.style.anchor, { page: this.pages.indexOf(this.page), x: pen, y: this.page.h - yTop });
+      }
       if (tk.style.href && tk.kind !== "break" && w > 0) {
-        const uri = tk.style.href;
-        let safe = false;
-        try {
-          const parsed = new URL(uri);
-          safe = uri.length <= 2048 && ["http:", "https:", "mailto:"].includes(parsed.protocol)
-            && !parsed.username && !parsed.password && !/[\u0000-\u0020\u007f]/.test(uri);
-        } catch { safe = false; }
+        const href = tk.style.href;
+        const internal = href.startsWith("#") && /^[A-Za-z_][A-Za-z0-9_.:-]{0,255}$/.test(href.slice(1));
+        let safe = internal && this.destinations.has(href.slice(1));
+        if (!internal) {
+          try {
+            const parsed = new URL(href);
+            safe = href.length <= 2048 && ["http:", "https:", "mailto:"].includes(parsed.protocol)
+              && !parsed.username && !parsed.password && !/[\\u0000-\\u0020\\u007f]/.test(href);
+          } catch { safe = false; }
+        }
         if (safe && !this.spec.pdfx) {
           const top = yTop, bottom = yTop + line.height;
-          this.page.annotations.push({ rect: [pen, this.page.h - bottom, pen + w, this.page.h - top], uri });
+          this.page.annotations.push({ rect: [pen, this.page.h - bottom, pen + w, this.page.h - top], ...(internal ? { dest: href.slice(1) } : { uri: href }) });
         } else if (safe && this.spec.pdfx) {
-          this.linkWarnings.add("Se omitieron anotaciones URI porque el perfil PDF/X seleccionado no admite este tipo de enlace en la salida.");
+          this.linkWarnings.add("Se omitieron anotaciones URI o destinos internos porque el perfil PDF/X seleccionado no admite estos enlaces en la salida.");
+        } else if (internal) {
+          this.linkWarnings.add(`Se omitió un enlace interno cuyo marcador aún no se había registrado: ${href.slice(1)}.`);
         }
       }
       if (tk.kind === "tab" && tk.leader && w > 3) this.drawLeader(tk, pen, w, baseline);
@@ -1334,7 +1343,8 @@ export class PdfDocument {
       const content = w.addStream("", Buffer.from(body, "latin1"), o.compress !== false);
       const annots = pg.annotations.map((a) => {
         const rect = [a.rect[0] + b, a.rect[1] + b, a.rect[2] + b, a.rect[3] + b].map(num).join(" ");
-        const action = w.add(`<< /S /URI /URI ${pdfText(a.uri)} >>`);
+        if (a.dest) return w.add(`<< /Type /Annot /Subtype /Link /Rect [${rect}] /Border [0 0 0] /F 4 /Dest ${pdfText(a.dest)} >>`);
+        const action = w.add(`<< /S /URI /URI ${pdfText(a.uri ?? "")} >>`);
         return w.add(`<< /Type /Annot /Subtype /Link /Rect [${rect}] /Border [0 0 0] /F 4 /A ${action} 0 R >>`);
       });
       const fnt = [...pg.fonts].map((en) => `/${en.res} ${fontObjs.get(en)} 0 R`).join(" ");
@@ -1361,7 +1371,9 @@ export class PdfDocument {
       outputIntent = `/OutputIntents [${oi} 0 R]`;
     }
     const xmpObj = sp.pdfa || sp.pdfx === "4" ? w.addStream("/Type /Metadata /Subtype /XML", Buffer.from(this.xmp(title), "utf8"), false) : 0;
-    w.set(this.catalogObj, `<< /Type /Catalog /Pages ${this.pagesObj} 0 R /Lang ${pdfText(o.lang ?? "en-US")} ${outputIntent} ${xmpObj ? `/Metadata ${xmpObj} 0 R` : ""} >>`);
+    const namedDests = [...this.destinations.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([name, d]) => `${pdfText(name)} [${pageObjs[d.page]} 0 R /XYZ ${num(d.x)} ${num(d.y)} null]`).join(" ");
+    const destTree = namedDests ? `/Names << /Dests << /Names [${namedDests}] >> >>` : "";
+    w.set(this.catalogObj, `<< /Type /Catalog /Pages ${this.pagesObj} 0 R /Lang ${pdfText(o.lang ?? "en-US")} ${destTree} ${outputIntent} ${xmpObj ? `/Metadata ${xmpObj} 0 R` : ""} >>`);
 
     const gts = sp.pdfx === "1a" ? "/GTS_PDFXVersion (PDF/X-1a:2003) /GTS_PDFXConformance (PDF/X-1a:2003)"
       : sp.pdfx === "3" ? "/GTS_PDFXVersion (PDF/X-3:2003)"
