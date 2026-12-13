@@ -830,8 +830,10 @@ class Reader {
     // no contra la cantidad de celdas de cada fila (que puede ser irregular).
     const gridColumnCount = cols.length || Math.max(1, ...tableRows.map((tr) => {
       const trp = kid(tr, "w:trPr");
-      const before = Math.max(0, num(attr(kid(trp, "w:gridBefore"), "w:val")) ?? 0);
-      const after = Math.max(0, num(attr(kid(trp, "w:gridAfter"), "w:val")) ?? 0);
+      const rawBefore = num(attr(kid(trp, "w:gridBefore"), "w:val"));
+      const rawAfter = num(attr(kid(trp, "w:gridAfter"), "w:val"));
+      const before = rawBefore !== undefined && Number.isSafeInteger(rawBefore) && rawBefore >= 0 && rawBefore <= 256 ? rawBefore : 0;
+      const after = rawAfter !== undefined && Number.isSafeInteger(rawAfter) && rawAfter >= 0 && rawAfter <= 256 ? rawAfter : 0;
       const count = kids(tr, "w:tc").reduce((sum, tc) => {
         const raw = num(attr(kid(kid(tc, "w:tcPr"), "w:gridSpan"), "w:val")) ?? 1;
         return sum + (Number.isSafeInteger(raw) && raw >= 1 && raw <= 256 ? raw : 1);
