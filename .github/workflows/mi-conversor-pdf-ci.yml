@@ -502,7 +502,6 @@ jobs:
           print("DOCX keepNext heading remains with the first row of its following table.")
           PY
           PY
-          PY
       - name: Test PDF layout comparison utility
         run: python3 -m unittest discover -s tests -p 'test_*.py' -v
       - name: Compare DOCX output against LibreOffice reference PDFs
