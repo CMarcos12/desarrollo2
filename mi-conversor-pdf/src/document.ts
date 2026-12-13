@@ -212,6 +212,7 @@ export class PdfDocument {
   private readonly images = new Map<string, ImgRes>();
   private readonly pages: PageData[] = [];
   private readonly destinations = new Map<string, { page: number; x: number; y: number }>();
+  private readonly processedAnchors = new WeakSet<Style>();
   private page!: PageData;
   private cursor = 0;
   private finished = false;
@@ -629,16 +630,17 @@ export class PdfDocument {
         this.rect(pen, baseline - (tt.lineAscent / tt.unitsPerEm) * sz, w, ((tt.lineAscent + tt.lineDescent) / tt.unitsPerEm) * sz, { fill: tk.style.bg });
       }
       if (tk.kind === "word") this.drawToken(tk, pen, baseline);
-      if (tk.style.anchor && tk.kind === "word" && !this.destinations.has(tk.style.anchor)) {
+      if (tk.style.anchor && tk.kind === "word" && !this.processedAnchors.has(tk.style)) {
+        this.processedAnchors.add(tk.style);
         if (!/^[A-Za-z_][A-Za-z0-9_.:-]{0,255}$/.test(tk.style.anchor)) {
           this.linkWarnings.add(`Se ignoró un destino PDF con nombre no válido: ${tk.style.anchor.slice(0, 80)}.`);
         } else if (this.spec.pdfx) {
           this.linkWarnings.add("Se omitieron destinos con nombre porque el perfil PDF/X seleccionado no admite navegación interactiva.");
+        } else if (this.destinations.has(tk.style.anchor)) {
+          this.linkWarnings.add(`Se ignoró un destino PDF duplicado: ${tk.style.anchor}.`);
         } else {
           this.destinations.set(tk.style.anchor, { page: this.pages.indexOf(this.page), x: pen, y: this.page.h - yTop });
         }
-      } else if (tk.style.anchor && tk.kind === "word" && this.destinations.has(tk.style.anchor)) {
-        this.linkWarnings.add(`Se ignoró un destino PDF duplicado: ${tk.style.anchor}.`);
       }
       if (tk.style.href && tk.kind !== "break" && w > 0) {
         const href = tk.style.href;
