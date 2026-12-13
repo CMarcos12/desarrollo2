@@ -1093,7 +1093,7 @@ export class PdfDocument {
     if (!ncols) return this;
     const totalW = o.width ?? this.contentWidth, x0 = o.x ?? this.m.left;
     if (!Number.isFinite(totalW) || totalW <= 0) throw new RangeError("width debe ser un número finito mayor que cero.");
-    if (!Number.isFinite(x0)) throw new RangeError("x debe ser un número finito.");
+    if (!Number.isFinite(x0) || !Number.isFinite(x0 + totalW)) throw new RangeError("x y el extremo derecho de la tabla deben ser números finitos.");
     const weights = o.columnWidths ?? Array(ncols).fill(1);
     if (!Array.isArray(weights) || weights.length !== ncols
       || weights.some((wt) => !Number.isFinite(wt) || wt <= 0)) {
