@@ -68,3 +68,5 @@ This audit does not claim universal or official PDF/A or PDF/X conformance. The 
 - DOCX/tablas: al quedarse sin espacio vertical, la tabla continúa en la siguiente columna disponible antes de pasar a otra página; se añadió una regresión con filas de altura fija en una sección de dos columnas.
 
 - DOCX/tablas: al continuar una tabla en otra columna, cada fila vuelve a calcular su origen horizontal usando la columna activa; evita dibujar filas posteriores en la columna anterior.
+
+- DOCX/tablas: se valida la continuidad de `w:vMerge`; una continuación debe seguir inmediatamente a una combinación activa con el mismo intervalo de columnas. Las continuaciones huérfanas o con `gridSpan` distinto se ignoran con advertencia.
