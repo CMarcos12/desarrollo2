@@ -755,6 +755,8 @@ export class PdfDocument {
     w: number; h: number;
     relH?: string; alignH?: string; offH?: number;
     relV?: string; alignV?: string; offV?: number;
+    /** Coordenadas absolutas desde la esquina superior izquierda de página (wp:simplePos). */
+    simplePos?: { x: number; y: number };
     wrap?: "none" | "square" | "topbottom"; behind?: boolean;
     dist?: { t: number; b: number; l: number; r: number };
     draw: (x: number, y: number) => void;
@@ -786,6 +788,8 @@ export class PdfDocument {
     };
     let x = hs + (o.offH ?? 0), y = resolveY(ay);
     if (o.alignH) x = o.alignH === "center" ? hs + (he - hs - o.w) / 2 : o.alignH === "right" || o.alignH === "outside" ? he - o.w : hs;
+    // wp:simplePos usa coordenadas absolutas de página y prevalece sobre positionH/positionV.
+    if (o.simplePos) { x = o.simplePos.x; y = o.simplePos.y; }
     // Los objetos top/bottom anclados a un párrafo no deben invadir el margen inferior:
     // si no caben, pasan a la siguiente columna/página junto con el párrafo de anclaje.
     const flowTop = this.cols.n > 1 ? this.cols.top : this.m.top;
