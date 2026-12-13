@@ -1124,9 +1124,43 @@ function drawHeaderFooter(doc: PdfDocument, model: DocxModel, s: Sect, pageIndex
   for (const item of footerItems) { item.draw(L, fy); fy += item.h; }
 }
 
+function collectBlockAnchors(blocks: Block[], names: Set<string>): void {
+  for (const block of blocks) {
+    if (block.t === "p") for (const span of block.spans) if (span.anchor) names.add(span.anchor);
+    else if (block.t === "tbl") for (const row of block.tbl.rows) for (const cell of row.cells) collectBlockAnchors(cell.blocks, names);
+    else if (block.t === "box") collectBlockAnchors(block.blocks, names);
+    else if (block.t === "float") collectBlockAnchors([block.inner], names);
+    else if (block.t === "group") for (const child of block.children) collectBlockAnchors([child.b], names);
+  }
+}
+
+function remapBlockAnchors(blocks: Block[], names: Map<string, string>): void {
+  for (const block of blocks) {
+    if (block.t === "p") {
+      for (const span of block.spans) {
+        if (span.anchor && names.has(span.anchor)) span.anchor = names.get(span.anchor);
+        if (span.href?.startsWith("#") && names.has(span.href.slice(1))) span.href = `#${names.get(span.href.slice(1))}`;
+      }
+      if (block.outline && names.has(block.outline.destination)) block.outline.destination = names.get(block.outline.destination)!;
+    } else if (block.t === "tbl") for (const row of block.tbl.rows) for (const cell of row.cells) remapBlockAnchors(cell.blocks, names);
+    else if (block.t === "box") remapBlockAnchors(block.blocks, names);
+    else if (block.t === "float") remapBlockAnchors([block.inner], names);
+    else if (block.t === "group") for (const child of block.children) remapBlockAnchors([child.b], names);
+  }
+}
+
 export function renderDocx(doc: PdfDocument, model: DocxModel, opts: { continueDoc?: boolean } = {}): void {
   const s0 = model.sections[0];
-  if (opts.continueDoc) doc.section({ ...sectOpts(s0), columns: s0.cols });
+  if (opts.continueDoc) {
+    // Cada DOCX añadido conserva sus enlaces internos sin colisionar con los nombres
+    // de marcador de documentos anteriores que ya forman parte del mismo PDF.
+    const existingNames = new Set<string>();
+    collectBlockAnchors(model.blocks, existingNames);
+    const remapped = new Map<string, string>();
+    for (const name of existingNames) remapped.set(name, doc.uniqueDestinationName("docx_dest", existingNames));
+    remapBlockAnchors(model.blocks, remapped);
+    doc.section({ ...sectOpts(s0), columns: s0.cols });
+  }
   else if (s0.cols) doc.setColumns(s0.cols.n, s0.cols.gap);
   let curSect = 0;
   const pageSections = new Map<number, number>([[0, 0]]);
