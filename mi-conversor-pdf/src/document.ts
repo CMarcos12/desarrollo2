@@ -640,7 +640,7 @@ export class PdfDocument {
           try {
             const parsed = new URL(href);
             safe = href.length <= 2048 && ["http:", "https:", "mailto:"].includes(parsed.protocol)
-              && !parsed.username && !parsed.password && !/[\\u0000-\\u0020\\u007f]/.test(href);
+              && !parsed.username && !parsed.password && !/[\u0000-\u0020\u007f]/.test(href);
           } catch { safe = false; }
         }
         if (safe && !this.spec.pdfx) {
