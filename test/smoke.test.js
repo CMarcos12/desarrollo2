@@ -564,6 +564,16 @@ test("DOCX: rejects orphaned and geometry-mismatched vertical merges",()=>{
  assert.equal(rows[1].cells[0].vmerge,null,"a continuation with a different gridSpan must not extend the merge");
 });
 
+test("DOCX: applies bounded XML depth to every OOXML part",()=>{
+ const deep="<x>".repeat(130)+"<w:p/>"+"</x>".repeat(130);
+ const xml="<w:document><w:body>"+deep+"</w:body></w:document>";
+ assert.throws(()=>readDocx(zipPackage([["word/document.xml",xml]])),/profundidad máxima/);
+ const valid="<w:document><w:body><w:p><w:r><w:t>válido</w:t></w:r></w:p></w:body></w:document>";
+ const model=readDocx(zipPackage([["word/document.xml",valid]]));
+ assert.equal(model.blocks.length,1);
+});
+
+
 test("DOCX: normalizes unsafe gridSpan values before table layout",()=>{
  const values=["0","-2","1001","1.5","999999999999999999999"];
  for(const value of values){
