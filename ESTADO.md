@@ -66,7 +66,7 @@ Desarrollo activo. La biblioteca compila y la suite automatizada pasa en Node.js
 
 ## Siguiente orden de trabajo
 1. Ampliar fixtures DOCX (relaciones, estilos, imágenes, tablas, secciones y encabezados/pies).
-2. Corregir paginación de tablas y validar saltos de sección.
+2. Ampliar la división de filas para cortar párrafos largos entre líneas y mantener celdas combinadas verticales entre páginas.
 3. Resolver empaquetado CommonJS y tipos públicos.
 4. Ejecutar validadores externos PDF/A y PDF/X; documentar resultados por fixture.
 5. Estrés, memoria, rendimiento, documentación y publicación estable.
@@ -91,4 +91,4 @@ Desarrollo activo. La biblioteca compila y la suite automatizada pasa en Node.js
 ## Paginación de tablas DOCX: repetición de encabezados
 - La repetición de encabezados ahora se limita al grupo contiguo de filas marcadas al principio de la tabla. Las filas marcadas en mitad del cuerpo ya no se repiten como encabezado global.
 - Antes de repetir el encabezado se comprueba que su altura combinada con la fila de datos que inicia la página quepa en el área imprimible. Si no cabe, se prioriza evitar el desbordamiento de la fila y se omite la repetición en esa página.
-- Las filas individuales siguen siendo atómicas: la división de una fila alta entre páginas y la continuidad visual de celdas combinadas requieren un trabajo adicional.
+- Las filas altas pueden continuar en páginas siguientes entre bloques completos de celda (párrafos, imágenes u objetos); los párrafos individuales, imágenes y objetos siguen siendo atómicos. Las filas con celdas combinadas verticales no se fragmentan para evitar romper su continuidad. Se añadió una regresión con una fila de 24 párrafos.

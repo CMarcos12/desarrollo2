@@ -382,3 +382,15 @@ test("DOCX: table header repetition is limited to the leading header group",()=>
  const pdf=doc.toBuffer();
  assert.ok(pdf.length>500);
 });
+
+
+test("DOCX: splits tall table rows between complete cell paragraphs",()=>{
+ const paragraphs=Array.from({length:24},(_,i)=>'<w:p><w:r><w:t>Contenido de fila '+i+'</w:t></w:r></w:p>').join('');
+ const xml='<w:document><w:body><w:tbl><w:tblPr><w:tblW w:w="3000" w:type="dxa"/></w:tblPr><w:tblGrid><w:gridCol w:w="3000"/></w:tblGrid><w:tr><w:tc>'+paragraphs+'</w:tc></w:tr></w:tbl></w:body></w:document>';
+ const model=readDocx(zipPackage([["word/document.xml",xml]]));
+ const fonts={regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),bold:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")};
+ const doc=new PdfDocument({pageSize:[260,220],margin:24,fonts});
+ renderDocx(doc,model);
+ assert.ok(doc.pageCount>=2,"a tall row with multiple paragraphs must continue on later pages");
+ assert.ok(doc.toBuffer().length>500);
+});
