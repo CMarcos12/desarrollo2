@@ -271,38 +271,34 @@ try {
   // mientras la segunda celda continúa en fragmentos posteriores.
   const firstCellSentinels = Array.from({ length: 350 }, (_, i) => `CELL_A_${String(i).padStart(4, "0")}`).join(" ");
   const secondCellSentinels = Array.from({ length: 520 }, (_, i) => `CELL_B_${String(i).padStart(4, "0")}`).join(" ");
-  const multiCellDocx = new PdfDocument({ fontCatalog: catalog });
-  const multiCellParagraph = (text) => ({
-    t: "p",
-    spans: [{ text }],
-    st: { size: 10 },
-    pageBreakBefore: false,
+  const multiCellEntries = sourceZip.names().map((name) => {
+    let data = sourceZip.read(name);
+    if (name === "word/document.xml") {
+      let xml = data.toString("utf8");
+      const firstRow = xml.match(/(<w:tr(?=[\\s>])[^>]*>)([\\s\\S]*?)(<\\/w:tr>)/);
+      assert.ok(firstRow, "El fixture debe contener una primera fila DOCX");
+      const cellPattern = /<w:tc(?=[\\s>])[^>]*>[\\s\\S]*?<\\/w:tc>/g;
+      const cells = [...firstRow[2].matchAll(cellPattern)];
+      assert.ok(cells.length >= 2, "La primera fila del fixture debe tener al menos dos celdas");
+      const replaceCellText = (cell, replacement) => {
+        const textNode = /(<w:t(?:\\s[^>]*)?>)[\\s\\S]*?(<\\/w:t>)/;
+        assert.ok(textNode.test(cell), "Cada celda de la regresión debe contener un nodo de texto");
+        return cell.replace(textNode, (_match, open, close) => open + replacement + close);
+      };
+      let rowBody = firstRow[2];
+      const firstCell = cells[0][0];
+      const secondCell = cells[1][0];
+      rowBody = rowBody.replace(firstCell, replaceCellText(firstCell, firstCellSentinels));
+      rowBody = rowBody.replace(secondCell, replaceCellText(secondCell, secondCellSentinels));
+      xml = xml.replace(firstRow[0], firstRow[1] + rowBody + firstRow[3]);
+      data = Buffer.from(xml);
+    }
+    return [name, data];
   });
-  renderDocx(multiCellDocx, {
-    blocks: [{
-      t: "tbl",
-      tbl: {
-        cols: [200, 200],
-        rows: [{
-          header: false,
-          cells: [
-            { span: 1, vmerge: null, blocks: [multiCellParagraph(firstCellSentinels)] },
-            { span: 1, vmerge: null, blocks: [multiCellParagraph(secondCellSentinels)] },
-          ],
-        }],
-        borders: {},
-        padX: 5,
-        padY: 2,
-      },
-    }],
-    sections: [{ w: 612, h: 792, top: 72, right: 72, bottom: 72, left: 72, header: 30, footer: 30 }],
-    header: [],
-    footer: [],
-    warnings: [],
-  });
-  assert.ok(multiCellDocx.pageCount >= 2, "La fila con dos celdas extensas debe continuar en varias páginas");
+  const multiCellDocx = convertDocx(makeZip(multiCellEntries), { fontCatalog: catalog });
+  assert.ok(multiCellDocx.doc.pageCount >= 2, "La fila DOCX con dos celdas extensas debe continuar en varias páginas");
   const multiCellPath = join(temp, "docx-fila-dos-celdas.pdf");
-  writeFileSync(multiCellPath, multiCellDocx.toBuffer());
+  writeFileSync(multiCellPath, multiCellDocx.doc.toBuffer());
   const multiCellText = verifyPdfFile(multiCellPath, "DOCX con dos celdas fragmentadas", [
     "CELL_A_0000",
     "CELL_A_0349",
