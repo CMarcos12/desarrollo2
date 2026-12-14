@@ -895,6 +895,27 @@ try {
   assert.ok(malformedMerge.warnings.some((warning) => warning.includes("combinación vertical continuada sin una fila anterior")),
     "Una combinación vertical huérfana debe generar una advertencia");
 
+  // w:cantSplit debe conservarse en el modelo para que la paginación no
+  // fragmente filas que Word marcó explícitamente como indivisibles.
+  const cantSplitEntries = sourceZip.names().map((name) => {
+    let data = sourceZip.read(name);
+    if (name === "word/document.xml") {
+      let xml = data.toString("utf8");
+      const firstRow = xml.match(/<w:tr(?=[\\s>])[^>]*>/);
+      assert.ok(firstRow, "El fixture debe contener una fila para probar w:cantSplit");
+      xml = xml.replace(firstRow[0], firstRow[0] + "<w:trPr><w:cantSplit/></w:trPr>");
+      data = Buffer.from(xml);
+    }
+    return [name, data];
+  });
+  const cantSplitModel = readDocx(makeZip(cantSplitEntries));
+  const cantSplitTable = cantSplitModel.blocks.find((block) => block.t === "tbl")?.tbl;
+  assert.ok(cantSplitTable?.rows.some((row) => row.cantSplit === true),
+    "w:cantSplit debe persistirse en la fila del modelo DOCX");
+  const cantSplitResult = convertDocx(makeZip(cantSplitEntries), { fontCatalog: catalog });
+  checkPdf(cantSplitResult.doc.toBuffer(), "DOCX con fila w:cantSplit");
+
+
   // Una altura mínima explícita (w:trHeight exact) mayor que una página no puede
   // reducirse al fragmentar el texto: la conversión debe rechazarla sin recortar contenido.
   const oversizedEntries = sourceZip.names().map((name) => {
