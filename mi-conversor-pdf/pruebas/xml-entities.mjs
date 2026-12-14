@@ -19,4 +19,12 @@ for (const [label, source] of [
 }
 
 assert.equal(textOf(parseXml("<root>café 東京 العربية</root>")), "café 東京 العربية");
+assert.equal(parseXml('<root value="&#x1F642;"/>').attrs.value, "🙂",
+  "Las referencias Unicode también deben decodificarse en atributos");
+assert.throws(() => parseXml('<root value="&unknown;"/>'), /entidad desconocida/,
+  "Las entidades desconocidas en atributos también deben rechazarse");
+assert.throws(() => parseXml("<root>\uD800</root>"), /carácter no permitido/,
+  "Los sustitutos UTF-16 aislados no son caracteres XML válidos");
+assert.throws(() => parseXml("<root>\uFFFE</root>"), /carácter no permitido/,
+  "Los no-caracteres XML deben rechazarse");
 process.stdout.write("XML entity validation: OK\n");
