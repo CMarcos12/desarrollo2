@@ -92,3 +92,39 @@ test("fragmenta filas DOCX de varias celdas y repite cabeceras sin perder el ava
   }
   assert.doesNotThrow(() => result.doc.toBuffer());
 });
+
+test("valida los valores OOXML de vMerge y no acepta continuaciones desconocidas", () => {
+  const font = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+  const makeDocument = (mergeRows) => {
+    const rows = mergeRows.map((value, index) => {
+      const merge = value === null ? "" : `<w:vMerge${value === "" ? "" : ` w:val="${value}"`}/>`;
+      return `<w:tr><w:tc><w:tcPr>${merge}</w:tcPr>${paragraph(`fila_${index}`)}</w:tc></w:tr>`;
+    }).join("");
+    return `<?xml version="1.0" encoding="UTF-8"?>
+    <w:document xmlns:w="${W}"><w:body><w:tbl>
+      <w:tblGrid><w:gridCol w:w="5000"/></w:tblGrid>${rows}
+    </w:tbl><w:sectPr/></w:body></w:document>`;
+  };
+  const convert = (values) => convertDocx(makeStoredZip({
+    "word/document.xml": makeDocument(values),
+  }), { fonts: { regular: font } });
+
+  const invalid = convert(["restart", "unexpected", "continue"]);
+  assert.ok(
+    invalid.warnings.some((warning) => warning.includes("w:vMerge contiene el valor no válido")),
+    "un valor desconocido de w:vMerge debe producir una advertencia",
+  );
+  assert.ok(
+    invalid.warnings.some((warning) => warning.includes("w:vMerge de continuación no tiene una celda de origen")),
+    "una continuación posterior no debe reactivar una combinación interrumpida por un valor inválido",
+  );
+
+  const valid = convert(["restart", "continue", ""]);
+  assert.equal(
+    valid.warnings.some((warning) => warning.includes("w:vMerge")),
+    false,
+    "restart, continue y el valor omitido (continue predeterminado) deben aceptarse",
+  );
+  assert.doesNotThrow(() => invalid.doc.toBuffer());
+  assert.doesNotThrow(() => valid.doc.toBuffer());
+});
