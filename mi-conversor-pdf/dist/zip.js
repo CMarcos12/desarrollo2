@@ -103,42 +103,58 @@ export class ZipReader {
         }
         if (p !== centralEnd)
             throw new Error("Tamaño del directorio central ZIP inconsistente");
-        // Cada registro local debe ocupar un intervalo independiente anterior al directorio central.
-        // Se calcula sin descomprimir contenido para detectar alias y solapamientos incluso si
-        // el consumidor solo solicita una de las entradas del paquete.
+        // Validar todos los registros locales al abrir el paquete, no solo cuando
+        // el consumidor solicita una entrada concreta.
         const localRanges = [];
         for (const entry of this.entries.values()) {
             const local = entry.offset;
-            if (local < 0 || local + 30 > centralOffset || buf.readUInt32LE(local) !== 0x04034b50)
-                continue;
+            if (!Number.isSafeInteger(local) || local < 0 || local + 30 > centralOffset ||
+                buf.readUInt32LE(local) !== 0x04034b50) {
+                throw new Error(`Cabecera local ZIP dañada: ${entry.name}`);
+            }
+            const localFlags = buf.readUInt16LE(local + 6);
+            const localMethod = buf.readUInt16LE(local + 8);
+            const localCrc = buf.readUInt32LE(local + 14);
+            const localCsize = buf.readUInt32LE(local + 18);
+            const localUsize = buf.readUInt32LE(local + 22);
             const nameLength = buf.readUInt16LE(local + 26);
             const extraLength = buf.readUInt16LE(local + 28);
-            const dataStart = local + 30 + nameLength + extraLength;
-            const dataEnd = dataStart + entry.csize;
-            if (!Number.isSafeInteger(dataEnd) || dataEnd > centralOffset || dataEnd < dataStart)
-                continue;
-            let end = dataEnd;
-            if ((entry.flags & 0x0008) !== 0) {
-                const unsignedMatches = end + 12 <= centralOffset &&
-                    buf.readUInt32LE(end) === entry.crc &&
-                    buf.readUInt32LE(end + 4) === entry.csize &&
-                    buf.readUInt32LE(end + 8) === entry.usize;
-                const signedMatches = end + 16 <= centralOffset &&
-                    buf.readUInt32LE(end) === 0x08074b50 &&
-                    buf.readUInt32LE(end + 4) === entry.crc &&
-                    buf.readUInt32LE(end + 8) === entry.csize &&
-                    buf.readUInt32LE(end + 12) === entry.usize;
-                if (unsignedMatches)
-                    end += 12;
-                else if (signedMatches)
-                    end += 16;
-                else if (end + 4 <= centralOffset && buf.readUInt32LE(end) === 0x08074b50)
-                    end += 16;
-                else
-                    end += 12;
+            const nameStart = local + 30;
+            const dataStart = nameStart + nameLength + extraLength;
+            if (localFlags !== entry.flags || localMethod !== entry.method) {
+                throw new Error(`Cabecera local ZIP incompatible: ${entry.name}`);
             }
-            if (end <= centralOffset)
-                localRanges.push({ start: local, end, name: entry.name });
+            if (nameLength === 0 || dataStart > centralOffset ||
+                buf.toString("utf8", nameStart, nameStart + nameLength) !== entry.name) {
+                throw new Error(`Nombre o campos de cabecera local ZIP inconsistentes: ${entry.name}`);
+            }
+            if ((entry.flags & 0x0008) === 0 &&
+                (localCrc !== entry.crc || localCsize !== entry.csize || localUsize !== entry.usize)) {
+                throw new Error(`CRC o tamaños de cabecera local ZIP incompatibles: ${entry.name}`);
+            }
+            const dataEnd = dataStart + entry.csize;
+            if (!Number.isSafeInteger(dataEnd) || dataEnd < dataStart || dataEnd > centralOffset) {
+                throw new Error(`Datos ZIP fuera de los límites del archivo: ${entry.name}`);
+            }
+            let recordEnd = dataEnd;
+            if ((entry.flags & 0x0008) !== 0) {
+                const unsignedMatches = dataEnd + 12 <= centralOffset &&
+                    buf.readUInt32LE(dataEnd) === entry.crc &&
+                    buf.readUInt32LE(dataEnd + 4) === entry.csize &&
+                    buf.readUInt32LE(dataEnd + 8) === entry.usize;
+                const signedMatches = dataEnd + 16 <= centralOffset &&
+                    buf.readUInt32LE(dataEnd) === 0x08074b50 &&
+                    buf.readUInt32LE(dataEnd + 4) === entry.crc &&
+                    buf.readUInt32LE(dataEnd + 8) === entry.csize &&
+                    buf.readUInt32LE(dataEnd + 12) === entry.usize;
+                if (unsignedMatches)
+                    recordEnd += 12;
+                else if (signedMatches)
+                    recordEnd += 16;
+                else
+                    throw new Error(`Descriptor de datos ZIP incompatible: ${entry.name}`);
+            }
+            localRanges.push({ start: local, end: recordEnd, name: entry.name });
         }
         localRanges.sort((left, right) => left.start - right.start || left.end - right.end);
         for (let i = 1; i < localRanges.length; i++) {
