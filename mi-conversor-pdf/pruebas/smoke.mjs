@@ -606,6 +606,38 @@ try {
     "Las páginas posteriores deben utilizar el encabezado de la sección continuous");
   assert.ok(continuousHeaderPages.slice(1).every((page) => page.includes("CONTINUOUS_FOOTER_TWO") && !page.includes("CONTINUOUS_FOOTER_ONE")),
     "Las páginas posteriores deben utilizar el pie de la sección continuous");
+  // Una sección continuous que sigue a un salto de página explícito debe
+  // controlar esa página nueva inmediatamente, no la página siguiente.
+  const continuousAfterPageBreakDoc = new PdfDocument({ pageSize: [400, 500], margin: 40, fontCatalog: catalog });
+  renderDocx(continuousAfterPageBreakDoc, {
+    blocks: [
+      { t: "p", spans: [{ text: "CONTINUOUS_BEFORE_EXPLICIT_PAGE_BREAK" }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
+      { t: "pb" },
+      { t: "section", index: 1 },
+      { t: "p", spans: [{ text: "CONTINUOUS_AFTER_EXPLICIT_PAGE_BREAK" }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
+    ],
+    sections: [
+      { w: 400, h: 500, top: 40, right: 40, bottom: 40, left: 40, header: 18, footer: 18,
+        headerBlocks: [{ t: "p", spans: [{ text: "CONTINUOUS_BREAK_HEADER_ONE" }], st: { size: 9, lineHeight: 1.1, spaceAfter: 0 } }],
+        footerBlocks: [{ t: "p", spans: [{ text: "CONTINUOUS_BREAK_FOOTER_ONE" }], st: { size: 9, lineHeight: 1.1, spaceAfter: 0 } }] },
+      { w: 400, h: 500, top: 40, right: 40, bottom: 40, left: 40, header: 18, footer: 18, type: "continuous",
+        headerBlocks: [{ t: "p", spans: [{ text: "CONTINUOUS_BREAK_HEADER_TWO" }], st: { size: 9, lineHeight: 1.1, spaceAfter: 0 } }],
+        footerBlocks: [{ t: "p", spans: [{ text: "CONTINUOUS_BREAK_FOOTER_TWO" }], st: { size: 9, lineHeight: 1.1, spaceAfter: 0 } }] },
+    ],
+    header: [], footer: [], warnings: [],
+  });
+  assert.equal(continuousAfterPageBreakDoc.pageCount, 2);
+  const continuousAfterPageBreakPath = join(temp, "docx-continuous-after-page-break.pdf");
+  writeFileSync(continuousAfterPageBreakPath, continuousAfterPageBreakDoc.toBuffer());
+  const continuousAfterPageBreakPages = [1, 2].map((page) => execFileSync(
+    "pdftotext", ["-f", String(page), "-l", String(page), continuousAfterPageBreakPath, "-"], { encoding: "utf8" },
+  ));
+  assert.ok(continuousAfterPageBreakPages[0].includes("CONTINUOUS_BREAK_HEADER_ONE") && !continuousAfterPageBreakPages[0].includes("CONTINUOUS_BREAK_HEADER_TWO"),
+    "La primera página debe conservar las variantes de la primera sección");
+  assert.ok(continuousAfterPageBreakPages[1].includes("CONTINUOUS_BREAK_HEADER_TWO") && !continuousAfterPageBreakPages[1].includes("CONTINUOUS_BREAK_HEADER_ONE"),
+    "La sección continuous debe aplicar su encabezado en la página recién creada por pb");
+  assert.ok(continuousAfterPageBreakPages[1].includes("CONTINUOUS_BREAK_FOOTER_TWO") && !continuousAfterPageBreakPages[1].includes("CONTINUOUS_BREAK_FOOTER_ONE"),
+    "El pie de la página recién creada debe corresponder a la sección continuous");
   const sectionHeadersDoc = new PdfDocument({ pageSize: [400, 500], margin: 40, fontCatalog: catalog });
   renderDocx(sectionHeadersDoc, {
     blocks: [

@@ -488,6 +488,8 @@ export class PdfDocument {
   ensureRoom(h: number): void { this.ensureSpace(h); }
   get bottomLimit(): number { return this.bottom(); }
   get pageCount(): number { return this.pages.length; }
+  /** Indica si el flujo está al inicio de una página física, no solo de una columna. */
+  get isAtPageStart(): boolean { return this.cols.idx === 0 && this.cursor <= this.top() + 0.5; }
 
   get pageWidth(): number { return this.page.w; }
   get pageHeight(): number { return this.page.h; }

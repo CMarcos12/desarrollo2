@@ -198,3 +198,6 @@ La cobertura de `nextColumn` también comprueba el caso límite en que la secci�
 
 
 La cobertura de secciones `continuous` comprueba además que la página física en la que comienza la sección conserva encabezado y pie de la sección que la inició, mientras que las páginas posteriores adoptan las variantes de la sección continua.
+
+
+Las secciones `continuous` que comienzan inmediatamente después de un salto de página explícito aplican sus encabezados y pies desde esa misma página nueva. La detección distingue el inicio de una página física del inicio de una columna posterior.
