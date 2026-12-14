@@ -11,6 +11,7 @@ export interface ZipReaderOptions {
 export declare class ZipReader {
     private readonly buf;
     private entries;
+    private centralOffset;
     constructor(buf: Buffer, options?: ZipReaderOptions);
     has(name: string): boolean;
     names(): string[];

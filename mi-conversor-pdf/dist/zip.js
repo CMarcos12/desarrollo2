@@ -16,6 +16,7 @@ function crc32(data) {
 export class ZipReader {
     buf;
     entries = new Map();
+    centralOffset = 0;
     constructor(buf, options = {}) {
         this.buf = buf;
         const maxEntrySize = options.maxEntrySize ?? 256 * 1024 * 1024;
@@ -54,6 +55,7 @@ export class ZipReader {
             throw new Error("ZIP64 no soportado");
         }
         const centralEnd = centralOffset + centralSize;
+        this.centralOffset = centralOffset;
         if (!Number.isSafeInteger(centralEnd) || centralOffset < 0 || centralEnd > eocd) {
             throw new Error("Directorio central ZIP fuera de los límites del archivo");
         }
@@ -132,12 +134,25 @@ export class ZipReader {
             (localCrc !== entry.crc || localCsize !== entry.csize || localUsize !== entry.usize)) {
             throw new Error(`CRC o tamaños de cabecera local ZIP incompatibles: ${name}`);
         }
-        if (dataStart > b.length || dataEnd > b.length || dataEnd < dataStart) {
+        if (dataStart > b.length || dataEnd > b.length || dataEnd < dataStart || dataEnd > this.centralOffset) {
             throw new Error(`Datos ZIP fuera de los límites del archivo: ${name}`);
         }
         const localName = b.toString("utf8", nameStart, nameStart + localNameLength);
         if (localName !== entry.name)
             throw new Error(`Nombre de entrada ZIP inconsistente: ${name}`);
+        // El descriptor de datos (bit 3) va inmediatamente después del flujo comprimido.
+        // Se admiten las variantes ZIP con firma 0x08074b50 y sin ella.
+        if ((entry.flags & 0x0008) !== 0) {
+            let descriptor = dataEnd;
+            if (descriptor + 4 <= b.length && b.readUInt32LE(descriptor) === 0x08074b50)
+                descriptor += 4;
+            if (descriptor + 12 > this.centralOffset ||
+                b.readUInt32LE(descriptor) !== entry.crc ||
+                b.readUInt32LE(descriptor + 4) !== entry.csize ||
+                b.readUInt32LE(descriptor + 8) !== entry.usize) {
+                throw new Error(`Descriptor de datos ZIP incompatible: ${name}`);
+            }
+        }
         const compressed = b.subarray(dataStart, dataEnd);
         let data;
         if (entry.method === 0) {
