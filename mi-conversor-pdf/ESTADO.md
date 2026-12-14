@@ -215,3 +215,10 @@
 - La prueba `tests/docx-row-fragmentation.test.mjs` cubre un valor desconocido entre una celda de origen y una continuación posterior, además de las variantes válidas. Se verifica que una combinación interrumpida no se reactive accidentalmente.
 - GitHub Actions run `49185795203` (#933) terminó **success en los cinco jobs**. Suite completa: **166/166 pruebas en Node.js 18, 20, 22 y 24**, y **166/166** en integración extendida Node.js 22.
 - ESM y CommonJS se recompilaron y publicaron. veraPDF validó 12 muestras concretas; las siete comparaciones DOCX con LibreOffice mantuvieron el mismo número de páginas. No es certificación universal PDF/A, equivalencia visual con Word ni validación PDF/X.
+
+
+## Optimización de construcción de tablas DOCX anchas (14-12-2026)
+
+- `buildTable()` ahora precalcula los desplazamientos acumulados de columnas y los intervalos de `w:vMerge` de la fila siguiente. El cálculo de ancho/posición de cada celda deja de crear y recorrer subarreglos repetidamente.
+- La comprobación de continuidad vertical usa claves `columna:span` preconstruidas, manteniendo la validación exacta del intervalo combinado.
+- Se añadió una regresión de conversión real con 128 columnas y una combinación vertical de tres filas. La validación automatizada de esta revisión queda pendiente de GitHub Actions.

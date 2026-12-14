@@ -134,3 +134,6 @@ This audit does not claim universal or official PDF/A or PDF/X conformance. The 
 
 - DOCX/tablas: cuando `w:cantSplit` está desactivado, se emite una advertencia porque el motor todavía conserva las filas completas y no implementa división interna entre páginas.
 - DOCX/tablas: `w:tblCellMar` aplica márgenes predeterminados independientes por lado (top/right/bottom/left y start/end); `w:tcMar` conserva prioridad como sobrescritura individual de celda. Se validan unidades `dxa` y `nil`, con advertencia y fallback por lado ante valores incompatibles.
+
+
+- DOCX/tablas: `buildTable()` precalcula prefijos de anchos y continuaciones `w:vMerge` para evitar recorridos repetidos de columnas al procesar tablas anchas; se añade una regresión de 128 columnas.

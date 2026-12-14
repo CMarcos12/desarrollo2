@@ -706,3 +706,27 @@ test("w:vAlign de una celda combinada verticalmente usa la altura de todas sus f
   assert.ok(Math.abs(center - top) > 15, "center debe considerar el espacio de la segunda fila combinada");
   assert.ok(Math.abs(bottom - center) > 15, "bottom y center deben producir posiciones distintas");
 });
+
+test("DOCX construye tablas anchas con combinaciones verticales sin perder celdas", () => {
+  const font = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+  const columnCount = 128;
+  const grid = Array.from({ length: columnCount }, () => "<w:gridCol w:w=\"100\"/>").join("");
+  const makeRow = (index) => {
+    const cells = Array.from({ length: columnCount }, (_, column) => {
+      const merge = column === 0
+        ? index === 0 ? '<w:vMerge w:val="restart"/>' : '<w:vMerge/>'
+        : "";
+      const content = column === 0 && index > 0 ? "" : para(`R${index + 1}C${column + 1}`);
+      return `<w:tc><w:tcPr>${merge}</w:tcPr>${content}</w:tc>`;
+    }).join("");
+    return `<w:tr>${cells}</w:tr>`;
+  };
+  const document = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+    <w:tbl><w:tblGrid>${grid}</w:tblGrid>${[0, 1, 2].map(makeRow).join("")}</w:tbl>
+    <w:sectPr/>
+  </w:body></w:document>`;
+  const converted = convertDocx(makeZip({ "word/document.xml": document }), { fonts: { regular: font } });
+  assert.equal(converted.warnings.some((warning) => warning.includes("w:vMerge")), false);
+  assert.equal(converted.doc.pageCount, 1);
+  assert.ok(converted.doc.toBuffer().length > 0);
+});
