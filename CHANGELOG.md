@@ -72,3 +72,9 @@
 - Las columnas y sus separaciones se validan; valores inválidos generan advertencias y usan valores predeterminados seguros.
 - Se añade una regresión de geometría no finita y columnas malformadas.
 - GitHub Actions #49343537485: build, tipos y 22 pruebas correctas en Node.js 18, 20, 22 y 24 (88 ejecuciones).
+
+### Validación estructural de perfiles ICC
+- Se valida el tamaño declarado, el espacio PCS, el número de etiquetas y los rangos de offset/tamaño de cada etiqueta.
+- Se rechazan firmas de etiqueta duplicadas, tablas truncadas y perfiles con rangos fuera del archivo.
+- Las curvas ICC verifican sus longitudes antes de reservar memoria o leer tablas; se evita que un recuento corrupto provoque asignaciones descontroladas.
+- Se añaden regresiones de tamaño, tabla, offsets y duplicados; CI pendiente.

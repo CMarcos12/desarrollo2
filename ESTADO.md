@@ -11,6 +11,10 @@ Desarrollo activo. La biblioteca compila y la suite automatizada pasa en Node.js
 - Destinos de relaciones DOCX normalizados dentro del paquete; se bloquean traversal codificado, esquemas URI, TargetMode inválido e Id duplicados.
 - Regresiones para rutas inseguras, UTF-8, límites y relaciones OOXML. CI #49342663679 pasó en Node.js 18/20/22/24 con 20 pruebas por entorno.
 
+## Validación ICC
+- Tamaño declarado, PCS, tabla y rangos de etiquetas validados antes de procesar perfiles; etiquetas duplicadas y curvas truncadas se rechazan sin reservar memoria basada en tamaños no verificados.
+- Regresiones ICC añadidas; CI pendiente.
+
 ## Validación numérica OOXML
 - Medidas y contadores se analizan como enteros decimales seguros; geometría infinita, exponentes, hexadecimales y separaciones negativas se rechazan con valores predeterminados y advertencias.
 - Regresión de geometría no finita y columnas malformadas verificada en CI #49343537485; 22 pruebas por entorno.

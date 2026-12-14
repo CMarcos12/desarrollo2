@@ -2,7 +2,7 @@ import { deflateRawSync } from "node:zlib";
 import { createRequire } from "node:module";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { PdfDocument, buildSrgbProfile, FontCatalog, convertDocx, appendDocx, readDocx, renderDocx } from "../dist/index.js";
+import { PdfDocument, buildSrgbProfile, FontCatalog, IccProfile, convertDocx, appendDocx, readDocx, renderDocx } from "../dist/index.js";
 import { ZipReader } from "../dist/zip.js";
 import { parseXml, textOf } from "../dist/xml.js";
 const require = createRequire(import.meta.url);
@@ -170,4 +170,23 @@ test("DOCX: rejects non-decimal and non-finite numeric geometry",()=>{
  assert.equal(model.sections[0].cols,undefined);
  assert.ok(model.warnings.some(w=>w.includes("entero positivo seguro")));
  assert.ok(model.warnings.some(w=>w.includes("entero no negativo válido")));
+});
+
+test("ICC: validates declared size, tag table and tag offsets before parsing",()=>{
+ const profile=buildSrgbProfile();
+ assert.equal(IccProfile.parse(profile).space,"RGB ");
+ const badSize=Buffer.from(profile);
+ badSize.writeUInt32BE(profile.length+1,0);
+ assert.throws(()=>IccProfile.parse(badSize),/Tamaño ICC declarado/);
+ const badCount=Buffer.from(profile);
+ badCount.writeUInt32BE(0xffffffff,128);
+ assert.throws(()=>IccProfile.parse(badCount),/Tabla de etiquetas ICC/);
+ const badOffset=Buffer.from(profile);
+ badOffset.writeUInt32BE(badOffset.length+1,136);
+ assert.throws(()=>IccProfile.parse(badOffset),/Etiqueta ICC fuera de los límites/);
+ const duplicate=Buffer.from(profile);
+ const count=duplicate.readUInt32BE(128);
+ assert.ok(count>1);
+ duplicate.copy(duplicate,144,132,136);
+ assert.throws(()=>IccProfile.parse(duplicate),/Etiqueta ICC duplicada/);
 });
