@@ -294,6 +294,22 @@ try {
     36,
     "w:space de 720 twips debe convertirse a una separación de 36 puntos",
   );
+  const malformedColumnEntries = explicitColumnEntries.map(([name, data]) => [
+    name,
+    name === "word/document.xml"
+      ? Buffer.from(data.toString("utf8").replace('w:w="3600"', 'w:w="0"').replace('w:space="720"', 'w:space="-20"'))
+      : data,
+  ]);
+  const malformedColumnModel = readDocx(makeZip(malformedColumnEntries));
+  const malformedSection = malformedColumnModel.sections.find((section) => section.cols?.n === 2);
+  assert.equal(malformedSection?.cols?.widths, undefined,
+    "Una anchura w:col cero debe activar el reparto uniforme de seguridad");
+  assert.equal(malformedSection?.cols?.gap, 36,
+    "Una separación negativa debe sustituirse por el valor predeterminado");
+  assert.ok(malformedColumnModel.warnings.some((warning) => warning.includes("w:col")),
+    "Una lista de anchuras explícitas inválida debe producir una advertencia");
+  assert.ok(malformedColumnModel.warnings.some((warning) => warning.includes("w:space")),
+    "Una separación de columnas negativa debe producir una advertencia");
 
   const explicitColumnPdf = convertDocx(makeZip(explicitColumnEntries), { fontCatalog: catalog, profile: "pdf" }).doc.toBuffer();
   checkPdf(explicitColumnPdf, "DOCX con anchuras explícitas w:col");
