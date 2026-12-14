@@ -1,5 +1,7 @@
 # Estado actual (versión intermedia, NO final)
 
+- ICC/CLUT: `Clut.fromFunction()` valida resolución/canales antes de asignar memoria, limita la tabla generada a 64 MiB y rechaza callbacks que no produzcan todos los canales con valores finitos. Regresiones añadidas para límites y muestras incompletas; pendiente de CI en la matriz Node.js 18/20/22/24.
+
 - DOCX/tablas: `w:vAlign` de una celda con `w:vMerge` se calcula sobre la altura acumulada de todas las filas contiguas de la combinación. El cálculo se optimizó a una pasada inversa O(número de celdas), evitando recorridos repetidos de filas futuras. La regresión geométrica cubre dos filas de continuación y compara `top`, `center` y `bottom`; pendiente de matriz CI.
 
 ## Tablas creadas mediante la API nativa
