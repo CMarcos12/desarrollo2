@@ -51,7 +51,7 @@ function decode(s) {
         if (end < 0)
             throw new Error("XML malformado: entidad sin punto y coma");
         const entity = s.slice(i + 1, end);
-        let value = ENT[entity];
+        let value = Object.prototype.hasOwnProperty.call(ENT, entity) ? ENT[entity] : undefined;
         if (value === undefined && /^#(?:[0-9]+|x[0-9a-fA-F]+)$/.test(entity)) {
             const hex = entity[1] === "x";
             const digits = entity.slice(hex ? 2 : 1);
@@ -147,6 +147,23 @@ function parseXml(src, options = {}) {
             const end = src.indexOf("?>", lt + 2);
             if (end < 0)
                 fail("instrucción de procesamiento sin cierre", lt);
+            const instruction = src.slice(lt + 2, end);
+            const target = /^([^ \t\n?]+)/.exec(instruction)?.[1] ?? "";
+            if (!target || !isXmlName(target)) {
+                fail("destino de instrucción de procesamiento inválido", lt);
+            }
+            const data = instruction.slice(target.length);
+            if (data && !XML_S.test(data[0])) {
+                fail("falta separador XML entre el destino y los datos de la instrucción", lt);
+            }
+            if (target.toLowerCase() === "xml") {
+                // XML 1.0 declaration: only at the beginning (after an optional BOM),
+                // once, with version first and optional encoding/standalone in order.
+                const declarationPattern = /^xml[ \t\n]+version[ \t\n]*=[ \t\n]*(["'])1\.0\1(?:[ \t\n]+encoding[ \t\n]*=[ \t\n]*("[A-Za-z][A-Za-z0-9._-]*"|'[A-Za-z][A-Za-z0-9._-]*'))?(?:[ \t\n]+standalone[ \t\n]*=[ \t\n]*("yes"|"no"|'yes'|'no'))?[ \t\n]*$/;
+                if (lt !== (src.charCodeAt(0) === 0xfeff ? 1 : 0) || !declarationPattern.test(instruction)) {
+                    fail("declaración XML inválida o fuera del inicio del documento", lt);
+                }
+            }
             i = end + 2;
             continue;
         }
@@ -163,7 +180,10 @@ function parseXml(src, options = {}) {
         if (gt < 0)
             fail("etiqueta sin cierre '>'", lt);
         if (src.startsWith("</", lt)) {
-            const closing = src.slice(lt + 2, gt).replace(/^[ \t\n]+|[ \t\n]+$/g, "");
+            const closingSource = src.slice(lt + 2, gt);
+            if (XML_S.test(closingSource[0] ?? ""))
+                fail("espacio no permitido antes del nombre de cierre", lt);
+            const closing = closingSource.replace(/[ \t\n]+$/, "");
             if (!isXmlName(closing))
                 fail("nombre de etiqueta de cierre inválido", lt);
             if (stack.length === 1)
@@ -188,10 +208,13 @@ function parseXml(src, options = {}) {
         const attrs = {};
         let p = name.length;
         while (p < inner.length) {
+            const separatorStart = p;
             while (XML_S.test(inner[p] ?? ""))
                 p++;
             if (p >= inner.length)
                 break;
+            if (p === separatorStart)
+                fail("falta espacio XML entre el nombre y el atributo o entre atributos", lt + 1 + p);
             const attrMatch = /^([^ \t\n=/>]+)/.exec(inner.slice(p));
             if (!attrMatch)
                 throw new Error(`XML malformado: atributo inválido en <${name}> (posición ${lt + 1 + p})`);
