@@ -134,7 +134,11 @@ El texto de los PDF se puede copiar y buscar en los 30 idiomas (se comprobó con
 
 ## Validación normativa en CI
 
-La tarea `PDF/A conformance (veraPDF)` genera un PDF de prueba con texto Unicode y DejaVu Sans incrustada por perfil y ejecuta el CLI oficial con `-f 1b`, `-f 2b` y `-f 3b`. La ejecución #49346255493 pasó los tres perfiles con las nuevas validaciones ICC y las pruebas de regresión. Un código de salida distinto de cero hace fallar el job. La validación de PDF/X no se considera certificada por esta tarea.
+La tarea `PDF/A conformance (veraPDF)` genera un PDF de prueba con texto Unicode y DejaVu Sans incrustada por perfil y ejecuta el CLI oficial con `-f 1b`, `-f 2b` y `-f 3b`. La ejecución #49346255493 pasó los tres perfiles con las nuevas validaciones ICC y las pruebas de regresión. Un código de salida distinto de cero hace fallar el job. La validación de PDF/X incluye fixtures con FOGRA39 CMYK, LUT A2B/B2A y texto Unicode; qpdf comprueba su estructura sintáctica. Esto no certifica conformidad PDF/X: sigue pendiente una validación normativa con Acrobat Preflight o callas pdfToolbox.
+
+## Validación PDF/X e ICC en CI
+
+La tarea instala `colord-data`, analiza el perfil CMYK FOGRA39, ejecuta conversiones ICC y genera PDF/X-1a, PDF/X-3 y PDF/X-4 con OutputIntent e ICC incrustado. `qpdf --check` comprueba la estructura PDF, no sustituye un preflight normativo PDF/X.
 
 ## Limitaciones conocidas
 

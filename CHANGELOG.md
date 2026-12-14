@@ -110,3 +110,9 @@
 - Los LUT mft1/mft2 y mAB/mBA comprueban offsets y tamaños contra el tag contenedor y validan compatibilidad de canales.
 - Se añade una regresión de curva truncada y recuento hostil.
 - GitHub Actions #49346255493: 27 pruebas correctas en Node.js 18/20/22/24 (108 ejecuciones) y veraPDF PASS para PDF/A-1b/2b/3b con texto Unicode y fuentes incrustadas.
+
+### Pruebas con perfil CMYK real y PDF/X
+- Se incorpora FOGRA39L CMYK del paquete colord-data; se parsean sus LUT A2B/B2A y se ejecuta una conversión CMYK→XYZ→RGB.
+- Se generan fixtures PDF/X-1a, PDF/X-3 y PDF/X-4 con FOGRA39 incrustado, fuentes TrueType y texto Unicode.
+- qpdf --check valida la estructura de los tres archivos; no es una certificación PDF/X.
+- CI pendiente.
