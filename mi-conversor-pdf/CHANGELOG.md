@@ -21,4 +21,6 @@ All notable changes to MiConversorPDF are documented here.
 ### PDF/X and ICC regression coverage
 - Added structural generation checks for PDF/X-1a, PDF/X-3, and PDF/X-4, including OutputIntent dictionaries and version metadata.
 - Added ICC parser round-trip coverage for the generated sRGB profile and CMYK profile rejection checks.
-- Added a CI fixture using the public FOGRA39L coated profile from Ubuntu colord-data to exercise PDF/X-4 CMYK OutputIntent embedding. The latest explicit color-operator conversion assertion is pending CI confirmation.
+- Added CI coverage for embedded FOGRA39 CMYK OutputIntents and color-operator conversion across PDF/X-1a, PDF/X-3, and PDF/X-4.
+- PDF/X generation now requires an actual embedded CMYK ICC output profile. `outputConditionIdentifier` remains descriptive metadata and can no longer be used as a substitute for the profile.
+- Documented that veraPDF validates PDF/A/PDF/UA, not PDF/X; certified print preflight remains an external step using Acrobat Preflight or callas pdfToolbox.
