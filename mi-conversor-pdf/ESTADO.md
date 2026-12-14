@@ -340,3 +340,9 @@ La ejecución del head `95e99e2` confirmó que el PDF generado tiene 59 páginas
 - La ejecución del commit `5b118964` confirmó en Node.js 20 y 24 que la extracción normal y `pdftotext -raw` coinciden: 231/260 marcadores izquierdos y 191/215 derechos. Esto descarta que la diferencia observada se deba únicamente al orden de lectura que elige Poppler.
 - El siguiente diagnóstico compara el mismo fixture sin negrita/cursiva con el fixture enriquecido, y enumera los índices ausentes de cada celda. Así se separa un defecto del flujo de fragmentación/dibujo de un posible problema de recursos de fuente/ToUnicode.
 - Commit de diagnóstico `250e4fb`; su CI debe finalizar antes de atribuir la causa o modificar el motor.
+
+
+## Validación de límites en descripciones ICC (14-12-2026)
+- `IccProfile.description()` valida ahora el contenido de `desc` y `mluc` contra el límite real de su etiqueta, evitando que una longitud/desplazamiento malformado lea datos de etiquetas adyacentes.
+- Se incorporaron pruebas negativas de truncamiento/rango y una prueba positiva de texto UTF-16.
+- La matriz CI del nuevo commit queda pendiente; no se declara todavía como validada.

@@ -363,3 +363,51 @@ test("rechaza una LUT ICC cuyo CLUT excede el tamaño declarado de su etiqueta",
   const profile = new IccProfile(malformed);
   assert.throws(() => profile.toXyz([0.5], "relative"), /truncad|límites/i);
 });
+
+function grayProfileWithDescriptionTag(tag) {
+  const base = grayProfile();
+  const tableEnd = 132 + 3 * 12;
+  const wtptOffset = tableEnd;
+  const curveOffset = wtptOffset + 20;
+  const descOffset = Math.ceil((curveOffset + 14) / 4) * 4;
+  const out = Buffer.alloc(descOffset + tag.length);
+  base.copy(out, 0, 0, 128);
+  out.writeUInt32BE(out.length, 0);
+  out.writeUInt32BE(3, 128);
+  out.write("wtpt", 132, "latin1");
+  out.writeUInt32BE(wtptOffset, 136); out.writeUInt32BE(20, 140);
+  out.write("kTRC", 144, "latin1");
+  out.writeUInt32BE(curveOffset, 148); out.writeUInt32BE(14, 152);
+  out.write("desc", 156, "latin1");
+  out.writeUInt32BE(descOffset, 160); out.writeUInt32BE(tag.length, 164);
+  base.copy(out, wtptOffset, 156, 176);
+  base.copy(out, curveOffset, 176, 190);
+  tag.copy(out, descOffset);
+  return out;
+}
+
+test("limita la descripción ICC al tamaño de su propia etiqueta", () => {
+  const desc = Buffer.alloc(12);
+  desc.write("desc", 0, "latin1");
+  desc.writeUInt32BE(0xffffffff, 8);
+  assert.equal(new IccProfile(grayProfileWithDescriptionTag(desc)).description(), "");
+});
+
+test("valida registros y rangos UTF-16 de etiquetas ICC mluc", () => {
+  const malformed = Buffer.alloc(28);
+  malformed.write("mluc", 0, "latin1");
+  malformed.writeUInt32BE(1, 8);
+  malformed.writeUInt32BE(12, 12);
+  malformed.writeUInt32BE(8, 20);
+  malformed.writeUInt32BE(27, 24);
+  assert.equal(new IccProfile(grayProfileWithDescriptionTag(malformed)).description(), "");
+
+  const valid = Buffer.alloc(40);
+  valid.write("mluc", 0, "latin1");
+  valid.writeUInt32BE(1, 8);
+  valid.writeUInt32BE(12, 12);
+  valid.writeUInt32BE(12, 20);
+  valid.writeUInt32BE(28, 24);
+  Buffer.from("Prueba", "utf16le").swap16().copy(valid, 28);
+  assert.equal(new IccProfile(grayProfileWithDescriptionTag(valid)).description(), "Prueba");
+});

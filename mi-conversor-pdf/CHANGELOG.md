@@ -216,3 +216,9 @@ La ejecución del head `95e99e2` confirmó que el PDF generado tiene 59 páginas
 - La ejecución del commit `5b118964` confirmó en Node.js 20 y 24 que la extracción normal y `pdftotext -raw` coinciden: 231/260 marcadores izquierdos y 191/215 derechos. Esto descarta que la diferencia observada se deba únicamente al orden de lectura que elige Poppler.
 - El siguiente diagnóstico compara el mismo fixture sin negrita/cursiva con el fixture enriquecido, y enumera los índices ausentes de cada celda. Así se separa un defecto del flujo de fragmentación/dibujo de un posible problema de recursos de fuente/ToUnicode.
 - Commit de diagnóstico `250e4fb`; su CI debe finalizar antes de atribuir la causa o modificar el motor.
+
+
+## Límites seguros para descripciones ICC (14-12-2026)
+- El lector de metadatos `desc` y `mluc` ahora limita las lecturas al tamaño declarado de su etiqueta; valida longitud, cantidad/tamaño de registros, alineación UTF-16 y desplazamiento del texto antes de decodificar.
+- Se añadieron regresiones para descripciones ASCII truncadas, registros `mluc` fuera de rango y una descripción UTF-16 válida.
+- La conformidad ICC/PDF-A no se deduce de estas pruebas; se limita el alcance a la seguridad del lector de metadatos.
