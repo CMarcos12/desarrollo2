@@ -1702,23 +1702,29 @@ function buildTable(doc, t, avail) {
     const width = cols.reduce((a, b) => a + b, 0);
     const off = indent + (t.jc === "center" ? (usable - width) / 2 : t.jc === "right" ? usable - width : 0);
     const nrows = t.rows.length, ncols = cols.length;
-    const nextCont = (ri, startCol) => {
-        const nr = t.rows[ri + 1];
-        if (!nr)
-            return false;
-        let c = 0;
-        for (const cell of nr.cells) {
-            if (c === startCol)
-                return cell.vmerge === "cont";
-            c += cell.span;
+    // Prefijar la cuadrícula y las continuaciones evita volver a recorrer
+    // columnas por cada celda al construir tablas anchas.
+    const colOffsets = [0];
+    for (const colWidth of cols)
+        colOffsets.push(colOffsets[colOffsets.length - 1] + colWidth);
+    const nextMergeCells = t.rows.map((row) => {
+        const active = new Set();
+        let startCol = 0;
+        for (const cell of row.cells) {
+            if (cell.vmerge === "cont")
+                active.add(`${startCol}:${cell.span}`);
+            startCol += cell.span;
         }
-        return false;
-    };
+        return active;
+    });
+    const nextCont = (ri, startCol, span) => nextMergeCells[ri + 1]?.has(`${startCol}:${span}`) ?? false;
+    const tableBorders = resolveTableBorders(t.borders, !!t.bidiVisual);
     const rows = t.rows.map((row, ri) => {
         let col = 0;
         const infos = row.cells.map((c) => {
-            const w = cols.slice(col, col + c.span).reduce((a, b) => a + b, 0);
-            const rel = cols.slice(0, col).reduce((a, b) => a + b, 0);
+            const rel = colOffsets[col] ?? width;
+            const end = colOffsets[col + c.span] ?? width;
+            const w = Math.max(0, end - rel);
             const logicalLeft = t.bidiVisual ? c.margins?.end : c.margins?.start;
             const logicalRight = t.bidiVisual ? c.margins?.start : c.margins?.end;
             const ml = c.margins?.left ?? logicalLeft ?? t.cellMargins.left;
@@ -1738,10 +1744,10 @@ function buildTable(doc, t, avail) {
                 const i = infos[ci], cx = x + i.rel;
                 if (i.c.fill)
                     doc.rect(cx, y, i.w, rowHeight, { fill: i.c.fill });
-                const b = resolveTableBorders(t.borders, !!t.bidiVisual);
+                const b = tableBorders;
                 const cb = resolveTableBorders(i.c.borders ?? {}, !!t.bidiVisual);
                 const top = i.c.vmerge === "cont" ? null : edge(first ? cb.top : undefined, first ? (ri === 0 ? b.top : b.insideH) : b.insideH);
-                const bottom = nextCont(ri, i.c0) ? null : edge(last ? cb.bottom : undefined, last && ri === nrows - 1 ? b.bottom : b.insideH);
+                const bottom = nextCont(ri, i.c0, i.c.span) ? null : edge(last ? cb.bottom : undefined, last && ri === nrows - 1 ? b.bottom : b.insideH);
                 const left = edge(cb.left, i.c0 === 0 ? b.left : b.insideV), right = edge(cb.right, i.c1 === ncols - 1 ? b.right : b.insideV);
                 const ln = (e, x1, y1, x2, y2) => { if (e)
                     doc.line(x1, y1, x2, y2, { stroke: e.color, lineWidth: e.w }); };
