@@ -779,7 +779,7 @@ test("DOCX: draws table borders for a row with no explicit cells",()=>{
  const lines=[]; const original=doc.line.bind(doc);
  doc.line=(x1,y1,x2,y2,style)=>{lines.push({x1,y1,x2,y2});return original(x1,y1,x2,y2,style);};
  renderDocx(doc,model);
- assert.ok(lines.some(l=>Math.abs(l.x1-24)<0.1&&Math.abs(l.x2-174)<0.1&&Math.abs(l.y1-l.y2)<0.1),"empty omitted row must draw its full horizontal border");
+ assert.ok(lines.some(l=>Math.abs(l.x1-24)<0.1&&Math.abs(l.x2-124)<0.1&&Math.abs(l.y1-l.y2)<0.1),"empty omitted row must draw its full horizontal border");
  assert.ok(lines.some(l=>Math.abs(l.x1-24)<0.1&&Math.abs(l.x2-24)<0.1&&l.y2>l.y1),"empty omitted row must draw its left outer border");
- assert.ok(lines.some(l=>Math.abs(l.x1-174)<0.1&&Math.abs(l.x2-174)<0.1&&l.y2>l.y1),"empty omitted row must draw its right outer border");
+ assert.ok(lines.some(l=>Math.abs(l.x1-124)<0.1&&Math.abs(l.x2-124)<0.1&&l.y2>l.y1),"empty omitted row must draw its right outer border");
 });

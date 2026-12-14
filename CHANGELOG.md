@@ -261,4 +261,4 @@
 
 ### Filas DOCX sin celdas explícitas
 - Las filas sin elementos `w:tc` pero con cuadrícula omitida conservan el contorno de tabla: bordes superior, inferior, izquierdo y derecho.
-- Se añade una prueba de regresión que inspecciona los segmentos geométricos emitidos por el renderizador.
+- Se añade una prueba de regresión que inspecciona los segmentos geométricos emitidos por el renderizador y utiliza las coordenadas reales de la cuadrícula DOCX (100 pt para dos columnas de 1000 twips).
