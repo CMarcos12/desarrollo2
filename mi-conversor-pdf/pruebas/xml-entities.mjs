@@ -20,6 +20,20 @@ for (const [label, source] of [
 
 assert.equal(textOf(parseXml("<root>café 東京 العربية</root>")), "café 東京 العربية");
 
+ // XML S comprende solo U+0020, TAB, LF y CR (normalizado a LF).
+for (const [label, source] of [
+  ["NBSP entre nombre y atributo", '<root\\u00A0value="x"/>'],
+  ["NBSP alrededor del igual", '<root value\\u00A0= "x"/>'],
+  ["NBSP dentro de etiqueta de cierre", '<root></root\\u00A0>'],
+  ["separador Unicode entre atributos", '<root a="1"\\u2003b="2"/>'],
+  ["NBSP antes del cierre vacío", '<root\\u00A0/>'],
+]) {
+  assert.throws(() => parseXml(source), /XML malformado/, label);
+}
+assert.equal(textOf(parseXml('<root a="1"\\tb="2"\\n/>')), "",
+  "TAB y LF son separadores XML válidos en etiquetas y atributos");
+
+
 // Los límites del parser protegen contra documentos XML profundamente anidados
 // o con cantidades desproporcionadas de nodos.
 assert.throws(() => parseXml("<a><b><c/></b></a>", { maxDepth: 2 }), /profundidad máxima/,
