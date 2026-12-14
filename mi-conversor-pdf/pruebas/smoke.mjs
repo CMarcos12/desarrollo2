@@ -1369,6 +1369,40 @@ try {
   assert.ok(cantSplitFirstPageText.includes("CANT_SPLIT_FIRST_PAGE_ROW"),
     "La fila indivisible debe conservarse en la página que ya contiene su cabecera");
 
+  // Una marca w:tblHeader aislada después del bloque inicial no es repetible:
+  // debe comportarse como fila de cuerpo y conservar las cabeceras iniciales al paginar.
+  const isolatedHeaderDoc = new PdfDocument({ fontCatalog: catalog, pageSize: [300, 300], margin: 30 });
+  renderDocx(isolatedHeaderDoc, {
+    blocks: [{
+      t: "tbl",
+      tbl: {
+        cols: [240],
+        rows: [
+          { header: true, minH: 18, cells: [{ span: 1, vmerge: null, blocks: [cantSplitParagraph("ISOLATED_PREFIX_HEADER_A")] }] },
+          { header: true, minH: 18, cells: [{ span: 1, vmerge: null, blocks: [cantSplitParagraph("ISOLATED_PREFIX_HEADER_B")] }] },
+          { header: false, minH: 175, cells: [{ span: 1, vmerge: null, blocks: [cantSplitParagraph("ISOLATED_BODY_BEFORE")] }] },
+          { header: true, minH: 55, cells: [{ span: 1, vmerge: null, blocks: [cantSplitParagraph("ISOLATED_NONCONTIGUOUS_HEADER")] }] },
+          { header: false, minH: 170, cells: [{ span: 1, vmerge: null, blocks: [cantSplitParagraph("ISOLATED_BODY_AFTER")] }] },
+        ],
+        borders: {}, padX: 5, padY: 2,
+      },
+    }],
+    sections: [{ w: 300, h: 300, top: 30, right: 30, bottom: 30, left: 30, header: 20, footer: 20 }],
+    header: [], footer: [], warnings: [],
+  });
+  assert.equal(isolatedHeaderDoc.pageCount, 3, "Una fila w:tblHeader no contigua debe paginarse como contenido ordinario");
+  const isolatedHeaderPath = join(temp, "docx-cabecera-no-contigua.pdf");
+  writeFileSync(isolatedHeaderPath, isolatedHeaderDoc.toBuffer());
+  const isolatedPages = [1, 2, 3].map((page) => execFileSync(
+    "pdftotext", ["-f", String(page), "-l", String(page), isolatedHeaderPath, "-"], { encoding: "utf8" },
+  ));
+  assert.ok(isolatedPages[0].includes("ISOLATED_PREFIX_HEADER_A") && isolatedPages[0].includes("ISOLATED_PREFIX_HEADER_B") && isolatedPages[0].includes("ISOLATED_BODY_BEFORE"),
+    "La primera página debe contener el bloque inicial y la primera fila de cuerpo");
+  assert.ok(isolatedPages[1].includes("ISOLATED_PREFIX_HEADER_A") && isolatedPages[1].includes("ISOLATED_PREFIX_HEADER_B") && isolatedPages[1].includes("ISOLATED_NONCONTIGUOUS_HEADER"),
+    "La segunda página debe repetir el bloque inicial antes de la fila marcada fuera de posición");
+  assert.ok(!isolatedPages[1].includes("ISOLATED_BODY_AFTER"), "La fila posterior debe pasar a la tercera página por falta de espacio");
+  assert.ok(isolatedPages[2].includes("ISOLATED_PREFIX_HEADER_A") && isolatedPages[2].includes("ISOLATED_PREFIX_HEADER_B") && isolatedPages[2].includes("ISOLATED_BODY_AFTER"),
+    "La tercera página debe repetir solo las cabeceras iniciales y conservar el cuerpo");
   // Una altura mínima explícita (w:trHeight exact) mayor que una página no puede
   // reducirse al fragmentar el texto: la conversión debe rechazarla sin recortar contenido.
   const oversizedEntries = sourceZip.names().map((name) => {
