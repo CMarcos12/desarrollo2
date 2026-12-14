@@ -44,3 +44,12 @@
 2. Reproducir los casos PDF/A previamente problemáticos y validarlos con veraPDF.
 3. Ampliar la validación de tablas DOCX complejas y trabajar en el equilibrado de columnas en secciones continuas.
 4. Validar perfiles PDF/X con Preflight y documentar claramente qué perfiles ICC externos se requieren.
+
+
+## Nueva tanda: columnas DOCX de anchura desigual
+
+- `PdfDocument.setColumns(n, gap, widths?)` admite proporciones positivas para calcular anchuras distintas; el espacio disponible se reparte proporcionalmente y el hueco entre columnas se descuenta antes del cálculo.
+- Se valida el número de columnas, el espacio entre ellas y que quede anchura útil para cada columna. Si se omiten proporciones o no coinciden con el número de columnas, se usa el reparto uniforme.
+- El lector DOCX interpreta `w:cols/@w:num`, `w:cols/@w:space` y la lista completa `w:col/@w:w`; las anchuras se pasan al motor tanto para la primera sección como para cambios de sección continua.
+- Se añadieron pruebas de proporciones 1:2, salto a la segunda columna, restauración a una columna y rechazo de separación negativa.
+- La ejecución CI `49225642587` quedó en estado `pending` sin jobs publicados; por ello, esta tanda no se declara validada todavía. La prueba de anchuras DOCX con un archivo real y el equilibrado automático de secciones continuas siguen pendientes.
