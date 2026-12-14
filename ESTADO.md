@@ -11,13 +11,13 @@ Desarrollo activo. La biblioteca compila y la suite automatizada pasa en Node.js
 - Límites actuales: entradas individuales de hasta 512 MiB; ZIP64 y multidisco no soportados.
 
 ## Pruebas automatizadas verificadas
-- GitHub Actions #49337794086: build y suite npm correctos en Node.js 18, 20, 22 y 24.
-- 13 pruebas en cada entorno (52 ejecuciones de prueba en la matriz).
-- Casos de ZIP: archivo válido, CRC alterado, comentario con firma EOCD falsa, metadatos locales inconsistentes, truncamiento, offsets inválidos, multidisco y contenedor no ZIP.
+- GitHub Actions #49338623944: build y suite npm correctos en Node.js 18, 20, 22 y 24.
+- 14 pruebas en cada entorno (56 ejecuciones de prueba en la matriz).
+- Casos ZIP: almacenamiento simple, DEFLATE con y sin descriptor de datos, CRC alterado, firma EOCD falsa en comentario, metadatos locales inconsistentes, truncamiento, offsets inválidos, multidisco y contenedor no ZIP.
 - API pública y generación de PDF mínimo.
 - DOCX mínimo OOXML con preservación de texto Unicode (incluye acentos y caracteres CJK).
 - Esta suite es de humo/regresión: no representa cobertura completa de OOXML, pruebas de carga ni validación PDF/A/PDF/X.
-- La auditoría npm de la tanda anterior informó 0 vulnerabilidades en las 4 dependencias auditadas; no se volvió a ejecutar como parte de esta última matriz.
+- La auditoría npm de la tanda anterior informó 0 vulnerabilidades en las 4 dependencias auditadas; la ejecución #49338623944 volvió a informar 0 vulnerabilidades.
 
 ## Limitaciones conocidas que siguen abiertas
 1. Faltan fixtures DOCX reales exportados por distintas versiones de Microsoft Word y LibreOffice.
