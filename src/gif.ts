@@ -117,7 +117,7 @@ export function decodeGif(b: Buffer): DecodedImage {
       const label = b[p++];
       if (label === 0xf9) {
         if (p >= b.length || b[p++] !== 4 || p > b.length - 5) throw new Error("GIF dañado: control gráfico truncado");
-        const packed = b[p], index = b[p + 4];
+        const packed = b[p], index = b[p + 3];
         p += 5;
         if (p >= b.length || b[p++] !== 0) throw new Error("GIF dañado: terminador de control gráfico ausente");
         transparent = packed & 1 ? index : -1;
