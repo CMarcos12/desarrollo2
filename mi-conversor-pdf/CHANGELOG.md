@@ -3,6 +3,7 @@
 All notable changes in the audit branch are documented here.
 
 ## Unreleased — ongoing technical audit
+- ICC/TRC: las curvas `curv` muestreadas ahora rechazan tablas decrecientes y gamma cero; las etiquetas XYZ se validan por finitud y el punto blanco `wtpt` exige componentes positivos. Se agregaron pruebas de regresión para tabla no monótona y gamma cero.
 - ICC/TRC: el lector de curvas paramétricas `para` valida gamma positivo, coeficiente `a` positivo cuando corresponde y umbrales `d` dentro de 0–1. Muestrea el dominio de transferencia para rechazar resultados no finitos o curvas decrecientes antes de incorporarlas al perfil. Se añadieron fixtures para los cinco tipos ICC (0–4), coeficientes inválidos, umbrales fuera de rango y desbordamiento numérico.
 - ICC/CLUT: `Clut.fromFunction()` valida resolución y canales antes de reservar memoria, limita la tabla generada a 64 MiB (igual que el lector de CLUT ICC) y rechaza callbacks que no rellenen todos los canales con valores finitos. Evita asignaciones descontroladas y resultados contaminados por valores de iteraciones anteriores. Incluye regresiones de límites, dimensiones inválidas y muestras incompletas.
 - ICC/CLUT: el constructor público rechaza tablas con muestras no finitas y `eval()` comprueba el número/validez de entradas y el tamaño/tipo del buffer de salida antes de interpolar. Se cubren entradas NaN/Infinity, dimensiones incorrectas y saturación de valores de entrada al rango de la tabla.
