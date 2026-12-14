@@ -726,7 +726,13 @@ class Reader {
           this.warn(`Tabla DOCX: w:gridSpan (valor ${rawSpanValue}) no es un entero decimal positivo seguro; se tratará como una celda de una columna.`);
         }
         const vm = kid(tp, "w:vMerge");
-        const vmerge = vm ? (attr(vm, "w:val") === "restart" ? "restart" : "cont") : null;
+        const rawMergeValue = vm ? attr(vm, "w:val") : undefined;
+        let vmerge: Cell["vmerge"] = null;
+        if (vm) {
+          if (rawMergeValue === undefined || rawMergeValue === "continue") vmerge = "cont";
+          else if (rawMergeValue === "restart") vmerge = "restart";
+          else this.warn(`Tabla DOCX: w:vMerge (valor ${rawMergeValue}) no es "restart" ni "continue"; se tratará como celda independiente.`);
+        }
         const fill = attr(kid(tp, "w:shd"), "w:fill");
         const own = fill && fill !== "auto" ? "#" + fill : undefined;
         const blocks: Block[] = [];
