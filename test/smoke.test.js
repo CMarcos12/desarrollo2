@@ -884,6 +884,24 @@ test("image placement rejects invalid geometry before writing PDF operations",()
  assert.equal(doc.y,doc.margins.top,"invalid placement must not move the document cursor");
 });
 
+test("TrueType rejects truncated tables and invalid loca offsets before subsetting",()=>{
+ const original=readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+ assert.throws(()=>new TtfFont(original.subarray(0,20)),/Fuente dañada/);
+ const brokenDirectory=Buffer.from(original);
+ const count=brokenDirectory.readUInt16BE(4);
+ let headOffset=-1,locaOffset=-1;
+ for(let i=0;i<count;i++){
+  const p=12+i*16,tag=brokenDirectory.toString("latin1",p,p+4),offset=brokenDirectory.readUInt32BE(p+8);
+  if(tag==="head")headOffset=offset;
+  if(tag==="loca")locaOffset=offset;
+ }
+ assert.ok(headOffset>0&&locaOffset>0);
+ const badUnits=Buffer.from(original);badUnits.writeUInt16BE(0,headOffset+18);
+ assert.throws(()=>new TtfFont(badUnits),/unitsPerEm/);
+ const badLoca=Buffer.from(original);badLoca.writeUInt32BE(0xffffffff,locaOffset);
+ const font=new TtfFont(badLoca);
+ assert.throws(()=>font.subset(new Set([0])),/offsets de loca/);
+});
 test("text layout never splits a grapheme when wrapping an overlong word",()=>{
  const font=new TtfFont(readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"));
  const provider={pick:()=>({ttf:font,fauxBold:false,fauxItalic:false})};
