@@ -120,6 +120,7 @@ interface Tbl {
     cols: number[];
     rows: {
         header: boolean;
+        cantSplit?: boolean;
         minH?: number;
         cells: Cell[];
     }[];

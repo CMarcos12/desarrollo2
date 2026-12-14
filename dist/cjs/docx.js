@@ -973,6 +973,7 @@ class Reader {
         for (const tr of (0, xml_js_1.kids)(t, "w:tr")) {
             const trp = (0, xml_js_1.kid)(tr, "w:trPr");
             const header = !!(0, xml_js_1.kid)(trp, "w:tblHeader");
+            const cantSplit = !!(0, xml_js_1.kid)(trp, "w:cantSplit");
             const rh = (0, xml_js_1.kid)(trp, "w:trHeight");
             const minH = rh ? tw((0, xml_js_1.attr)(rh, "w:val")) : undefined;
             const dataIdx = rowIdx - (firstRow ? 1 : 0);
@@ -1023,7 +1024,7 @@ class Reader {
             if (cols.length && gridCursor + gridAfter > cols.length) {
                 this.warn(`La fila ${rowIdx + 1} excede la cuadrícula declarada (${gridCursor + gridAfter} columnas frente a ${cols.length})`);
             }
-            tbl.rows.push({ header, minH, cells });
+            tbl.rows.push({ header, cantSplit, minH, cells });
             rowIdx++;
         }
         // Una continuación vertical solo es válida si la fila anterior mantiene
@@ -1427,7 +1428,7 @@ function buildTable(doc, t, avail) {
             split: (maxHeight) => {
                 // Solo se divide entre bloques completos de celda. No se corta un párrafo,
                 // imagen, cuadro ni celda combinada por la mitad.
-                if (h <= maxHeight || row.minH && row.minH > maxHeight || infos.some((i) => i.c.vmerge !== null))
+                if (h <= maxHeight || row.cantSplit || row.minH && row.minH > maxHeight || infos.some((i) => i.c.vmerge !== null))
                     return [{
                             header: row.header, h, draw: (x, y) => drawPart(x, y, h, fullChunks, true, true),
                             drawMergeEdge, split: () => []
