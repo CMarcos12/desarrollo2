@@ -251,13 +251,13 @@ try {
       let xml = data.toString("utf8");
       const cols = xml.match(/<w:cols\b[^>]*\/>/);
       assert.ok(cols, "El fixture de columnas debe contener una definición w:cols");
-      xml = xml.replace(cols[0], cols[0].replace(/\/>$/, '><w:col w:w="1800"/><w:col w:w="3600"/></w:cols>'));
+      xml = xml.replace(cols[0], '<w:cols w:num="2" w:space="720"><w:col w:w="1800"/><w:col w:w="3600"/></w:cols>');
       data = Buffer.from(xml);
     }
     return [name, data];
   });
   const explicitColumnModel = readDocx(makeZip(explicitColumnEntries));
-  assert.deepEqual(explicitColumnModel.sections[0].cols?.widths, [90, 180],
+  assert.deepEqual(explicitColumnModel.sections.find((section) => section.cols?.widths)?.cols?.widths, [90, 180],
     "Las columnas DOCX de 1800 y 3600 twips deben convertirse a 90 y 180 puntos");
   const explicitColumnPdf = convertDocx(makeZip(explicitColumnEntries), { fontCatalog: catalog, profile: "pdf" }).doc.toBuffer();
   checkPdf(explicitColumnPdf, "DOCX con anchuras explícitas w:col");
