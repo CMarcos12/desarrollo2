@@ -2123,6 +2123,50 @@ try {
   assert.ok(continuationTopBorders >= mergedDoc.pageCount - 1,
     "Cada fragmento de continuación que empieza en una página nueva debe recuperar el borde superior de la celda combinada");
 
+  // La misma combinación vertical debe sobrevivir al cambio de columna:
+  // la continuación larga se fragmenta en la segunda columna, se repite la
+  // cabecera y se restaura el borde superior sin perder ni duplicar marcadores.
+  const mergedColumnDoc = new PdfDocument({ fontCatalog: catalog, pageSize: [520, 300], margin: 30 });
+  const mergedColumnTokens = Array.from({ length: 360 }, (_, i) => `VMERGE_COLUMN_${String(i).padStart(4, "0")}`).join(" ");
+  renderDocx(mergedColumnDoc, {
+    blocks: [{
+      t: "tbl",
+      tbl: {
+        cols: [200],
+        rows: [
+          { header: true, minH: 20, cells: [{ span: 1, vmerge: null, blocks: [mergedParagraph("VMERGE_COLUMN_HEADER")] }] },
+          { header: false, minH: 24, cells: [{ span: 1, vmerge: "restart", blocks: [mergedParagraph("VMERGE_COLUMN_ORIGIN")] }] },
+          { header: false, cells: [{ span: 1, vmerge: "cont", borders: { top: { w: 1.5, color: "#654321" } }, blocks: [mergedParagraph(mergedColumnTokens)] }] },
+        ],
+        borders: {}, padX: 5, padY: 2,
+      },
+    }],
+    sections: [{ w: 520, h: 300, top: 30, right: 30, bottom: 30, left: 30, header: 0, footer: 0, cols: { n: 2, gap: 18 } }],
+    header: [], footer: [], warnings: [],
+  });
+  assert.equal(mergedColumnDoc.pageCount, 1,
+    "La fila vMerge extensa debe continuar en la columna siguiente antes de abrir otra página");
+  const mergedColumnPath = join(temp, "docx-vmerge-siguiente-columna.pdf");
+  writeFileSync(mergedColumnPath, mergedColumnDoc.toBuffer());
+  const mergedColumnText = verifyPdfFile(mergedColumnPath, "DOCX vMerge en columnas", [
+    "VMERGE_COLUMN_HEADER", "VMERGE_COLUMN_ORIGIN", "VMERGE_COLUMN_0000", "VMERGE_COLUMN_0359",
+  ]);
+  assert.equal((mergedColumnText.match(/VMERGE_COLUMN_/g) ?? []).length, 360,
+    "La continuación vMerge en columnas debe conservar exactamente sus 360 marcadores");
+  assert.equal((mergedColumnText.match(/VMERGE_COLUMN_HEADER/g) ?? []).length, 2,
+    "La cabecera debe repetirse exactamente una vez al pasar a la segunda columna");
+  const mergedColumnBbox = execFileSync("pdftotext", ["-bbox", mergedColumnPath, "-"], { encoding: "utf8" });
+  const mergedColumnX = (token) => {
+    const match = mergedColumnBbox.match(new RegExp('<word[^>]*xMin="([0-9.]+)"[^>]*>' + token + '</word>'));
+    assert.ok(match, "Debe existir coordenada bbox para " + token);
+    return Number(match[1]);
+  };
+  assert.ok(mergedColumnX("VMERGE_COLUMN_0200") > mergedColumnX("VMERGE_COLUMN_0000") + 100,
+    "Los marcadores de la continuación deben ocupar la segunda columna");
+  const mergedColumnQdf = execFileSync("qpdf", ["--qdf", "--object-streams=disable", mergedColumnPath, "-"], { encoding: "latin1" });
+  assert.ok((mergedColumnQdf.match(/1\.5 w/g) ?? []).length >= 1,
+    "La continuación vMerge debe recuperar su borde superior al comenzar la segunda columna");
+
   const noto = "/usr/share/fonts/truetype/noto";
   const cjk = "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc";
   const fallback = [
