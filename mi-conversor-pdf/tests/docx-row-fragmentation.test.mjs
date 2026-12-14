@@ -153,3 +153,48 @@ test("fragmenta filas DOCX extensas con cursores sin perder líneas ni atascar l
   assert.ok(pdf.length > 20_000, "el PDF multipágina debe conservar contenido y estructura");
   assert.match(pdf.toString("latin1"), /\/Type \/Pages/);
 });
+
+
+test("conserva texto y formato al fragmentar una fila con dos celdas extensas y cabecera repetida", async () => {
+  const { execFileSync } = await import("node:child_process");
+  const { mkdtempSync, writeFileSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const font = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+  const leftWords = Array.from({ length: 260 }, (_, i) => `izquierda_${String(i).padStart(3, "0")}`).join(" ");
+  const rightWords = Array.from({ length: 215 }, (_, i) => `derecha_${String(i).padStart(3, "0")}`).join(" ");
+  const richParagraph = (value, emphasis) => `<w:p><w:r><w:rPr><w:${emphasis}/></w:rPr><w:t xml:space="preserve">${value}</w:t></w:r></w:p>`;
+  const document = `<?xml version="1.0" encoding="UTF-8"?>
+  <w:document xmlns:w="${W}"><w:body>
+    <w:tbl>
+      <w:tblPr><w:tblW w:w="5000" w:type="dxa"/></w:tblPr>
+      <w:tblGrid><w:gridCol w:w="2500"/><w:gridCol w:w="2500"/></w:tblGrid>
+      <w:tr><w:trPr><w:tblHeader/></w:trPr>
+        <w:tc>${paragraph("CABECERA_DOBLE_CELDA")}</w:tc><w:tc>${paragraph("COLUMNA_DERECHA")}</w:tc>
+      </w:tr>
+      <w:tr>
+        <w:tc>${richParagraph(leftWords, "b")}${paragraph("MARCADOR_FINAL_IZQUIERDA")}</w:tc>
+        <w:tc>${richParagraph(rightWords, "i")}${paragraph("MARCADOR_FINAL_DERECHA")}</w:tc>
+      </w:tr>
+    </w:tbl>
+    <w:sectPr><w:pgSz w:w="3600" w:h="3600"/><w:pgMar w:top="200" w:right="200" w:bottom="200" w:left="200"/></w:sectPr>
+  </w:body></w:document>`;
+  const result = convertDocx(makeStoredZip({ "word/document.xml": document }), { fonts: { regular: font, bold: font, italic: font } });
+  assert.ok(result.doc.pageCount >= 4, `las dos celdas deben exigir varias continuaciones; páginas: ${result.doc.pageCount}`);
+  const dir = mkdtempSync(join(tmpdir(), "miconversor-docx-multicelda-"));
+  try {
+    const pdfPath = join(dir, "multicelda.pdf");
+    writeFileSync(pdfPath, result.doc.toBuffer());
+    const extracted = execFileSync("pdftotext", [pdfPath, "-"], { encoding: "utf8" });
+    assert.ok(extracted.includes("MARCADOR_FINAL_IZQUIERDA"), "no debe perderse el final de la primera celda");
+    assert.ok(extracted.includes("MARCADOR_FINAL_DERECHA"), "no debe perderse el final de la segunda celda");
+    assert.equal((extracted.match(/CABECERA_DOBLE_CELDA/g) ?? []).length, result.doc.pageCount,
+      "la cabecera debe repetirse exactamente una vez por página");
+    assert.ok(extracted.includes("izquierda_000") && extracted.includes("izquierda_259"),
+      "debe conservarse el rango completo de texto de la primera celda");
+    assert.ok(extracted.includes("derecha_000") && extracted.includes("derecha_214"),
+      "debe conservarse el rango completo de texto de la segunda celda");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
