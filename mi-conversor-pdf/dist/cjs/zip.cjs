@@ -106,6 +106,51 @@ class ZipReader {
         }
         if (p !== centralEnd)
             throw new Error("Tamaño del directorio central ZIP inconsistente");
+        // Cada registro local debe ocupar un intervalo independiente anterior al directorio central.
+        // Se calcula sin descomprimir contenido para detectar alias y solapamientos incluso si
+        // el consumidor solo solicita una de las entradas del paquete.
+        const localRanges = [];
+        for (const entry of this.entries.values()) {
+            const local = entry.offset;
+            if (local < 0 || local + 30 > centralOffset || buf.readUInt32LE(local) !== 0x04034b50)
+                continue;
+            const nameLength = buf.readUInt16LE(local + 26);
+            const extraLength = buf.readUInt16LE(local + 28);
+            const dataStart = local + 30 + nameLength + extraLength;
+            const dataEnd = dataStart + entry.csize;
+            if (!Number.isSafeInteger(dataEnd) || dataEnd > centralOffset || dataEnd < dataStart)
+                continue;
+            let end = dataEnd;
+            if ((entry.flags & 0x0008) !== 0) {
+                const unsignedMatches = end + 12 <= centralOffset &&
+                    buf.readUInt32LE(end) === entry.crc &&
+                    buf.readUInt32LE(end + 4) === entry.csize &&
+                    buf.readUInt32LE(end + 8) === entry.usize;
+                const signedMatches = end + 16 <= centralOffset &&
+                    buf.readUInt32LE(end) === 0x08074b50 &&
+                    buf.readUInt32LE(end + 4) === entry.crc &&
+                    buf.readUInt32LE(end + 8) === entry.csize &&
+                    buf.readUInt32LE(end + 12) === entry.usize;
+                if (unsignedMatches)
+                    end += 12;
+                else if (signedMatches)
+                    end += 16;
+                else if (end + 4 <= centralOffset && buf.readUInt32LE(end) === 0x08074b50)
+                    end += 16;
+                else
+                    end += 12;
+            }
+            if (end <= centralOffset)
+                localRanges.push({ start: local, end, name: entry.name });
+        }
+        localRanges.sort((left, right) => left.start - right.start || left.end - right.end);
+        for (let i = 1; i < localRanges.length; i++) {
+            const previous = localRanges[i - 1];
+            const current = localRanges[i];
+            if (current.start < previous.end) {
+                throw new Error(`Registros locales ZIP solapados: ${previous.name} y ${current.name}`);
+            }
+        }
     }
     has(name) { return this.entries.has(name); }
     names() { return [...this.entries.keys()]; }
@@ -146,13 +191,18 @@ class ZipReader {
         // El descriptor de datos (bit 3) va inmediatamente después del flujo comprimido.
         // Se admiten las variantes ZIP con firma 0x08074b50 y sin ella.
         if ((entry.flags & 0x0008) !== 0) {
-            let descriptor = dataEnd;
-            if (descriptor + 4 <= b.length && b.readUInt32LE(descriptor) === 0x08074b50)
-                descriptor += 4;
-            if (descriptor + 12 > this.centralOffset ||
-                b.readUInt32LE(descriptor) !== entry.crc ||
-                b.readUInt32LE(descriptor + 4) !== entry.csize ||
-                b.readUInt32LE(descriptor + 8) !== entry.usize) {
+            const unsignedMatches = dataEnd + 12 <= this.centralOffset &&
+                b.readUInt32LE(dataEnd) === entry.crc &&
+                b.readUInt32LE(dataEnd + 4) === entry.csize &&
+                b.readUInt32LE(dataEnd + 8) === entry.usize;
+            const signedMatches = dataEnd + 16 <= this.centralOffset &&
+                b.readUInt32LE(dataEnd) === 0x08074b50 &&
+                b.readUInt32LE(dataEnd + 4) === entry.crc &&
+                b.readUInt32LE(dataEnd + 8) === entry.csize &&
+                b.readUInt32LE(dataEnd + 12) === entry.usize;
+            // Comprobar primero la forma sin firma evita confundir un CRC igual a 0x08074b50
+            // con la firma opcional del descriptor.
+            if (!unsignedMatches && !signedMatches) {
                 throw new Error(`Descriptor de datos ZIP incompatible: ${name}`);
             }
         }
