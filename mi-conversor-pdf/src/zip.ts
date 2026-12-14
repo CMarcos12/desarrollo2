@@ -53,7 +53,13 @@ export class ZipReader {
     for (let p = buf.length - 22; p >= min; p--) {
       if (buf.readUInt32LE(p) !== 0x06054b50) continue;
       const commentLength = buf.readUInt16LE(p + 20);
-      if (p + 22 + commentLength <= buf.length) { eocd = p; break; }
+      const candidateCentralSize = buf.readUInt32LE(p + 12);
+      const candidateCentralOffset = buf.readUInt32LE(p + 16);
+      // La firma también puede aparecer dentro del comentario ZIP. Exigir que
+      // el comentario termine al final y que el directorio central llegue justo
+      // hasta este EOCD evita aceptar esa firma interna como fin del archivo.
+      if (p + 22 + commentLength === buf.length &&
+          candidateCentralOffset + candidateCentralSize === p) { eocd = p; break; }
     }
     if (eocd < 0) throw new Error("No es un archivo ZIP/DOCX válido");
 

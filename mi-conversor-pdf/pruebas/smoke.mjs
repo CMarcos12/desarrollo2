@@ -126,6 +126,19 @@ for (const [label, input, expected] of malformedXmlCases) {
 assert.equal(textOf(parseXml("<raíz><東京>válido</東京></raíz>")), "válido",
   "Los nombres XML válidos deben conservar letras Unicode");
 
+// Una firma EOCD falsa dentro del comentario ZIP no debe ocultar el EOCD real.
+const zipWithComment = makeZip([["safe.txt", Buffer.from("contenido") ]]);
+const fakeEocdInComment = Buffer.alloc(22);
+fakeEocdInComment.writeUInt32LE(0x06054b50, 0);
+const realEocdOffset = zipWithComment.length - 22;
+zipWithComment.writeUInt16LE(fakeEocdInComment.length, realEocdOffset + 20);
+const zipWithFakeCommentSignature = Buffer.concat([zipWithComment, fakeEocdInComment]);
+const commentReader = new ZipReader(zipWithFakeCommentSignature);
+assert.deepEqual(commentReader.names(), ["safe.txt"],
+  "El lector ZIP debe ignorar firmas EOCD falsas dentro del comentario");
+assert.equal(commentReader.text("safe.txt"), "contenido",
+  "El EOCD real debe conservar accesibles las entradas del archivo");
+
 // Los atributos numéricos OOXML deben ser decimales finitos: Number() acepta
 // Infinity, hexadecimales y exponentes que pueden contaminar la geometría PDF.
 const invalidNumericDocx = readDocx(makeZip([
