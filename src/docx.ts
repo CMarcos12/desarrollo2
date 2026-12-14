@@ -745,6 +745,16 @@ class Reader {
         cells.push({ span, gridStart: gridCursor, vmerge, fill: own ?? cf?.fill ?? (rowIdx === 0 && firstRow ? undefined : styleFill), blocks, borders: cb ? parseBorders(cb) : undefined, valign: attr(kid(tp, "w:vAlign"), "w:val") });
         gridCursor += span;
       }
+      // gridAfter representa columnas omitidas al final de la fila. No se
+      // dibujan como celdas, pero deben validarse junto con el ancho declarado.
+      const rawGridAfter = attr(kid(trp, "w:gridAfter"), "w:val");
+      const parsedGridAfter = rawGridAfter === undefined ? 0 : num(rawGridAfter);
+      const gridAfter = parsedGridAfter !== undefined && parsedGridAfter >= 0 && parsedGridAfter <= 1000
+        ? parsedGridAfter
+        : (rawGridAfter === undefined ? 0 : (this.warn(`gridAfter inválido (${rawGridAfter}); se usa 0`), 0));
+      if (cols.length && gridCursor + gridAfter > cols.length) {
+        this.warn(`La fila ${rowIdx + 1} excede la cuadrícula declarada (${gridCursor + gridAfter} columnas frente a ${cols.length})`);
+      }
       tbl.rows.push({ header, minH, cells });
       rowIdx++;
     }

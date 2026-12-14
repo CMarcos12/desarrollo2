@@ -213,3 +213,10 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - El cálculo geométrico de las celdas ahora utiliza la posición `gridStart` derivada de `w:gridBefore`, no un contador que siempre comienza en cero.
 - Se conserva el hueco inicial al calcular ancho, desplazamiento horizontal y bordes de celdas; la detección de continuación vertical también consulta la posición real.
 - La regresión existente verifica explícitamente las posiciones de cuadrícula de ambas filas. La validación CI de esta corrección queda pendiente.
+
+## Validación de cuadrícula DOCX: columnas finales omitidas — 14/12/2026
+
+- Se interpreta `w:gridAfter` como el número de columnas omitidas al final de una fila, con rango entero permitido de 0 a 1000.
+- Los valores inválidos generan advertencia y se normalizan a cero.
+- Se advierte cuando la suma de columnas iniciales omitidas, spans de celdas y columnas finales omitidas excede las columnas declaradas en `w:tblGrid`.
+- Añadidas regresiones para valor válido, negativo, excesivo y desbordamiento de cuadrícula. CI pendiente.

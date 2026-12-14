@@ -239,3 +239,8 @@
 - La posición real de cuadrícula derivada de `w:gridBefore` ahora se utiliza también en la geometría PDF: desplazamiento horizontal, ancho de celda y bordes.
 - La detección de continuidad vertical consulta la posición real, evitando que el análisis OOXML y el renderizado discrepen.
 - Se amplía la regresión para comprobar las posiciones `gridStart`. CI pendiente.
+
+### Validación de `w:gridAfter` en tablas DOCX
+- Se valida el número de columnas omitidas al final de cada fila (entero entre 0 y 1000).
+- Se advierte ante valores inválidos o filas cuya extensión total supera la cuadrícula `w:tblGrid` declarada.
+- Se agregan pruebas para casos válidos, negativos, fuera de rango y desbordamiento. CI pendiente.

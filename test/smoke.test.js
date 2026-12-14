@@ -685,3 +685,18 @@ test("DOCX: keeps headings with the first following table row", () => {
  assert.ok(fillerLine.page < titleLine.page, "filler must remain before the kept heading");
  assert.equal(titleLine.page, tableLine.page, "keepNext must keep the heading with the first table row");
 });
+test("DOCX: validates trailing omitted table grid columns",()=>{
+ const make=(trPr="",cells='<w:tc><w:tcPr/><w:p/></w:tc>')=>
+  '<w:document><w:body><w:tbl><w:tblGrid><w:gridCol w:w="1000"/><w:gridCol w:w="1000"/></w:tblGrid><w:tr><w:trPr>'+trPr+'</w:trPr>'+cells+'</w:tr></w:tbl></w:body></w:document>';
+ const read=(xml)=>readDocx(zipPackage([["word/document.xml",xml]]));
+ const valid=read(make('<w:gridAfter w:val="1"/>'));
+ assert.equal(valid.blocks.find(b=>b.t==="tbl").tbl.rows[0].cells.length,1);
+ assert.ok(!valid.warnings.some(w=>w.includes("gridAfter inválido")));
+ const invalid=read(make('<w:gridAfter w:val="-1"/>'));
+ assert.ok(invalid.warnings.some(w=>w.includes("gridAfter inválido")));
+ const overflow=read(make('<w:gridAfter w:val="2"/>'));
+ assert.ok(overflow.warnings.some(w=>w.includes("excede la cuadrícula declarada")));
+ const badNumber=read(make('<w:gridAfter w:val="1001"/>'));
+ assert.ok(badNumber.warnings.some(w=>w.includes("gridAfter inválido")));
+});
+
