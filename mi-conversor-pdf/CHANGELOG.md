@@ -165,3 +165,10 @@ This audit does not claim universal or official PDF/A or PDF/X conformance. The 
 - Se añadió un caso de integración con una fila que contiene dos celdas extensas, longitudes de texto distintas, estilos de énfasis diferentes y una cabecera repetible.
 - La prueba genera el PDF, comprueba la conservación de los marcadores de inicio y final de ambas celdas mediante pdftotext y exige que la cabecera aparezca una vez por página.
 - La prueba queda **pendiente de CI**; no se considera aprobada hasta completar la matriz de Node.js y el job de integración.
+
+
+## 2026-12-13 — Seguridad de hipervínculos DOCX
+
+- Se añadió una suite de regresión para enlaces externos OOXML: permite HTTPS válido y comprueba el rechazo de esquemas activos, credenciales incrustadas, controles codificados, URI file y relaciones con identificadores duplicados.
+- Se verifica que el texto visible se conserva aunque el destino no sea seguro y que se emiten advertencias.
+- La prueba requiere compilación TypeScript y queda pendiente de ejecución en CI.
