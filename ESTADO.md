@@ -11,6 +11,10 @@ Desarrollo activo. La biblioteca compila y la suite automatizada pasa en Node.js
 - Destinos de relaciones DOCX normalizados dentro del paquete; se bloquean traversal codificado, esquemas URI, TargetMode inválido e Id duplicados.
 - Regresiones para rutas inseguras, UTF-8, límites y relaciones OOXML. CI #49342663679 pasó en Node.js 18/20/22/24 con 20 pruebas por entorno.
 
+## Formatos PDF/A y PDF/X
+- Regresiones estructurales para PDF/A-1b/2b/3b y PDF/X-1a/3/4: cabecera, OutputIntent, ICC, XMP y conformance identifiers.
+- La validación externa normativa con veraPDF sigue pendiente; las pruebas actuales verifican estructura, no certifican conformidad.
+
 ## Validación de opciones PDF
 - Dimensiones, márgenes, sangrado, orientación y fecha se validan antes de generar el PDF; las columnas deben dejar un ancho imprimible positivo.
 - Los perfiles ICC de origen y destino se comprueban como RGB y CMYK respectivamente.

@@ -206,3 +206,31 @@ test("PDF: rejects invalid page dimensions, margins, bleed, dates and column geo
  assert.throws(()=>doc.setColumns(2,-1),/separación entre columnas/);
  assert.throws(()=>doc.setColumns(100,100),/ancho imprimible positivo/);
 });
+
+test("PDF/A: emits versioned XMP identification and an sRGB output intent",()=>{
+ for(const [profile,part,version] of [["pdfa-1b",1,"1.4"],["pdfa-2b",2,"1.7"],["pdfa-3b",3,"1.7"]]){
+  const pdf=new PdfDocument({profile}).toBuffer().toString("latin1");
+  assert.ok(pdf.startsWith("%PDF-"+version));
+  assert.match(pdf,/\/OutputIntents\s*\[/);
+  assert.match(pdf,/\/S \/GTS_PDFA1/);
+  assert.match(pdf,/\/DestOutputProfile \d+ 0 R/);
+  assert.match(pdf,new RegExp("<pdfaid:part>"+part+"<\\/pdfaid:part>"));
+  assert.match(pdf,/<pdfaid:conformance>B<\/pdfaid:conformance>/);
+  assert.match(pdf,/\/Metadata \d+ 0 R/);
+ }
+});
+
+test("PDF/X: emits output conditions and conformance identifiers for each supported revision",()=>{
+ for(const [profile,version,id] of [["pdfx-1a","1.4","PDF/X-1a:2003"],["pdfx-3","1.4","PDF/X-3:2003"],["pdfx-4","1.6","PDF/X-4"]]){
+  const pdf=new PdfDocument({profile,outputConditionIdentifier:"FOGRA39"}).toBuffer().toString("latin1");
+  assert.ok(pdf.startsWith("%PDF-"+version));
+  assert.match(pdf,/\/OutputIntents\s*\[/);
+  assert.match(pdf,/\/S \/GTS_PDFX/);
+  assert.match(pdf,/\/OutputConditionIdentifier \(FOGRA39\)/);
+  assert.ok(pdf.includes(id));
+  if(profile==="pdfx-4"){
+   assert.match(pdf,/\/Metadata \d+ 0 R/);
+   assert.match(pdf,/<pdfxid:GTS_PDFXVersion>PDF\/X-4<\/pdfxid:GTS_PDFXVersion>/);
+  }
+ }
+});
