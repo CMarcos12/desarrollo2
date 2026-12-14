@@ -1,3 +1,18 @@
+# Validación completa — 13-12-2026 (GitHub Actions run 49185795203 / #933)
+
+El workflow terminó con **success en los cinco jobs**: matriz Node.js 18, 20, 22 y 24, más integración extendida Node.js 22.
+
+- `npm test`: **166 pruebas aprobadas, 0 fallidas** en cada runtime de la matriz y en la integración extendida.
+- La regresión nueva `valida los valores OOXML de vMerge y no acepta continuaciones desconocidas` pasó en Node.js 18, 20, 22 y 24.
+- El lector solo acepta `w:vMerge` con `restart`, `continue` o sin `w:val` (predeterminado `continue`). Un valor desconocido genera advertencia y se ignora; una continuación posterior sin origen activo también genera advertencia y no reactiva la combinación.
+- Compilación ESM/CommonJS y declaraciones TypeScript, empaquetado npm, publicación de distribuciones, conversiones TXT/CSV/JSON/DOCX y comprobaciones ZIP/ICC: correctos.
+- Conversión DOCX, qpdf y comprobaciones de estructura/extracción multilingüe: correctas.
+- veraPDF devolvió `isCompliant="true"` para 12 muestras: PDF/A-1b, PDF/A-2b, PDF/A-3b, siete DOCX PDF/A-2b, JSON multilingüe PDF/A-2b y PDF/A-2b con enlaces URI.
+- Los siete DOCX se compararon con referencias PDF de LibreOffice. Todos conservaron el mismo número de páginas: `anclados` 3/3, `columnas` 2/2, `cuadros_tablas` 2/2, `imagenes_omitidas` 1/1, `prueba` 4/4, `realista` 5/5 y `tabulaciones` 1/1.
+- Los artefactos de paquete npm, informes veraPDF e informes de comparación DOCX se publicaron correctamente.
+
+Esta validación cubre las muestras concretas del workflow; no certifica universalmente cualquier documento. La comparación usa LibreOffice, no Microsoft Word, y no implica equivalencia visual exacta. PDF/X sigue pendiente de preflight externo.
+
 # Validación completa — 13-12-2026 (GitHub Actions run 49184394133 / #922)
 
 El workflow terminó con **success** en los cinco jobs: matriz Node.js 18, 20, 22 y 24, más integración completa en Node.js 22.
