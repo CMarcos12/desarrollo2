@@ -929,6 +929,32 @@ try {
   checkPdf(cantSplitResult.doc.toBuffer(), "DOCX con fila w:cantSplit");
 
 
+  // Una fila w:cantSplit cuya altura mínima excede toda la página debe rechazarse
+  // explícitamente: no se permite fragmentarla aunque su texto fuese divisible.
+  const cantSplitOversizedEntries = cantSplitEntries.map(([name, raw]) => {
+    let data = raw;
+    if (name === "word/document.xml") {
+      let xml = data.toString("utf8");
+      const firstRow = xml.match(/<w:tr(?=[\\s>])[^>]*>/);
+      assert.ok(firstRow, "La fixture indivisible debe conservar su primera fila");
+      const rowStart = firstRow.index + firstRow[0].length;
+      const nextRow = xml.indexOf("</w:tr>", rowStart);
+      assert.ok(nextRow > rowStart, "La fila indivisible debe tener cierre XML");
+      const rowXml = xml.slice(rowStart, nextRow);
+      const trPrOpen = rowXml.match(/<w:trPr(?:\\s[^>]*)?>/);
+      assert.ok(trPrOpen, "La fila w:cantSplit debe tener propiedades de fila");
+      const insertAt = rowStart + trPrOpen.index + trPrOpen[0].length;
+      xml = xml.slice(0, insertAt) + '<w:trHeight w:val="30000" w:hRule="exact"/>' + xml.slice(insertAt);
+      data = Buffer.from(xml);
+    }
+    return [name, data];
+  });
+  assert.throws(
+    () => convertDocx(makeZip(cantSplitOversizedEntries), { fontCatalog: catalog }),
+    /está marcada w:cantSplit y no cabe completa en el alto útil disponible/,
+    "Una fila w:cantSplit demasiado alta debe producir un error explícito, nunca fragmentarse",
+  );
+
   // Una altura mínima explícita (w:trHeight exact) mayor que una página no puede
   // reducirse al fragmentar el texto: la conversión debe rechazarla sin recortar contenido.
   const oversizedEntries = sourceZip.names().map((name) => {
