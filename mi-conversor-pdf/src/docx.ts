@@ -990,7 +990,16 @@ class Reader {
           : 1;
         if (spanNode && span !== rawSpan) this.warn("w:gridSpan contiene una extensión no válida; se usa una columna");
         const vm = kid(tp, "w:vMerge");
-        const vmerge = vm ? (attr(vm, "w:val") === "restart" ? "restart" : "cont") : null;
+        const mergeValue = attr(vm, "w:val");
+        let vmerge: Cell["vmerge"] = null;
+        if (vm) {
+          // OOXML ST_Merge admite restart y continue; si falta w:val,
+          // el valor predeterminado es continue. No interpretar cualquier
+          // cadena desconocida como una continuación válida.
+          if (mergeValue === undefined || mergeValue === "continue") vmerge = "cont";
+          else if (mergeValue === "restart") vmerge = "restart";
+          else this.warn(`w:vMerge contiene el valor no válido "${mergeValue}"; se ignora la combinación vertical`);
+        }
         const fill = attr(kid(tp, "w:shd"), "w:fill");
         const own = fill && fill !== "auto" ? "#" + fill : undefined;
         const colCondName = firstColumn && columnIndex === 0 ? "firstColumn"
