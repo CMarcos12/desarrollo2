@@ -190,8 +190,8 @@ test("conserva texto y formato al fragmentar una fila con dos celdas extensas y 
     // el ancho de la celda. Se normalizan los espacios para comprobar el flujo
     // de caracteres sin confundir el ajuste visual con pérdida de contenido.
     const normalized = extracted.replace(/\s+/g, "");
-    const leftWordCount = (normalized.match(/izquierda_\\d{3}/g) ?? []).length;
-    const rightWordCount = (normalized.match(/derecha_\\d{3}/g) ?? []).length;
+    const leftWordCount = (normalized.match(/izquierda_\d{3}/g) ?? []).length;
+    const rightWordCount = (normalized.match(/derecha_\d{3}/g) ?? []).length;
     assert.ok(normalized.includes("MARCADOR_FINAL_IZQUIERDA"),
       `no debe perderse el final de la primera celda; páginas=${result.doc.pageCount}, izquierda=${leftWordCount}/260, derecha=${rightWordCount}/215, último izquierda_259=${normalized.includes("izquierda_259")}, texto final=${extracted.slice(-1800)}`);
     assert.ok(normalized.includes("MARCADOR_FINAL_DERECHA"),
