@@ -478,3 +478,25 @@ test("DOCX: keeps document headings with the following paragraph", () => {
  assert.ok(fillerLine.page < titleLine.page, "filler must remain on the previous page");
  assert.equal(titleLine.page, bodyLine.page, "keepNext must move the heading with the following paragraph");
 });
+
+
+test("DOCX: keeps headings with the first following table row", () => {
+ const filler = Array.from({length: 58}, (_, i) => "RELLENO" + i).join(" ");
+ const para = (text, props = "") => '<w:p>' + props + '<w:r><w:t>' + text + '</w:t></w:r></w:p>';
+ const row = '<w:tr><w:tc>' + para("TABLA_INICIAL") + '</w:tc></w:tr>';
+ const table = '<w:tbl><w:tblPr><w:tblW w:w="3000" w:type="dxa"/></w:tblPr><w:tblGrid><w:gridCol w:w="3000"/>' + row + '</w:tbl>';
+ const xml = '<w:document><w:body>' + para(filler) + para("TITULO_ANTES_TABLA", '<w:pPr><w:keepNext/></w:pPr>') + table + '</w:body></w:document>';
+ const model = readDocx(zipPackage([["word/document.xml", xml]]));
+ const fonts = {regular: readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"), bold: readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")};
+ const doc = new PdfDocument({pageSize: [260, 220], margin: 24, fonts});
+ const drawn = []; const original = doc.drawLayoutLine.bind(doc);
+ doc.drawLayoutLine = (line, x, y, width, align) => { drawn.push({page: doc.pageCount, text: line.tokens.map(t => t.text).join("")}); return original(line, x, y, width, align); };
+ renderDocx(doc, model);
+ const fillerLine = drawn.find(x => x.text.includes("RELLENO0"));
+ const titleLine = drawn.find(x => x.text.includes("TITULO_ANTES_TABLA"));
+ const tableLine = drawn.find(x => x.text.includes("TABLA_INICIAL"));
+ assert.ok(fillerLine && titleLine && tableLine, "all content must be rendered");
+ assert.ok(doc.pageCount >= 2, "fixture must cross a page boundary");
+ assert.ok(fillerLine.page < titleLine.page, "filler must remain before the kept heading");
+ assert.equal(titleLine.page, tableLine.page, "keepNext must keep the heading with the first table row");
+});
