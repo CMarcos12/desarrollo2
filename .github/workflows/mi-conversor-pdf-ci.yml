@@ -40,7 +40,7 @@ jobs:
       - name: Instalar fuentes de prueba
         run: |
           sudo apt-get update
-          sudo apt-get install -y fontconfig fonts-dejavu-core fonts-noto-core fonts-noto-cjk
+          sudo apt-get install -y fontconfig fonts-dejavu-core fonts-noto-core fonts-noto-cjk poppler-utils
           fc-cache -f
       - name: Instalar dependencias de desarrollo
         run: npm install --no-audit --no-fund
