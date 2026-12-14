@@ -5,7 +5,7 @@ All notable changes to MiConversorPDF are documented here.
 ## Unreleased
 
 ### XML parser hardening
-- Narrow the processing-instruction target safely for strict TypeScript compilation; validation rules remain unchanged.
+- Normalize a missing processing-instruction target to an empty string before validation, satisfying strict TypeScript narrowing without relaxing XML rules.
 - Validate processing-instruction targets and require XML whitespace before PI data.
 - Accept an XML 1.0 declaration only once at the document start, with version first and optional encoding/standalone attributes in specification order.
 - Add regression coverage for malformed, misplaced, duplicate, and valid declarations.

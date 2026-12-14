@@ -277,3 +277,10 @@ La prueba de continuación vertical entre columnas usaba una página de 300 pt d
 - La primera matriz CI del endurecimiento XML detectó TS18047: TypeScript no estrechaba de forma suficiente el resultado indexado de la expresión regular dentro de la condición compuesta.
 - Se cambió la extracción a encadenamiento opcional y se valida la cadena antes de usarla; no se relaja la validación XML.
 - Se repite la matriz Node.js 18/20/22/24 y la validación de integración. No se considera aprobada hasta que finalice.
+
+
+## Ajuste definitivo de estrechamiento TypeScript en PI XML
+
+- La matriz CI `49328348269` detectó que TypeScript 5.4 no estrechaba el tipo opcional de `target` después de la llamada a la función local `fail`, aunque esta retorna `never`.
+- La extracción ahora convierte explícitamente el resultado ausente en cadena vacía antes de validar el nombre XML. La validación sigue rechazando destinos vacíos o inválidos y evita cualquier uso de un valor opcional.
+- La matriz Node.js 18/20/22/24 debe repetirse sobre este commit; los resultados fallidos del commit anterior no se consideran superados hasta completar la nueva ejecución.

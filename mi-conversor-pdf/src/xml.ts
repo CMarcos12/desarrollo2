@@ -145,7 +145,7 @@ export function parseXml(src: string, options: XmlParseOptions = {}): XNode {
       const end = src.indexOf("?>", lt + 2);
       if (end < 0) fail("instrucción de procesamiento sin cierre", lt);
       const instruction = src.slice(lt + 2, end);
-      const target = /^([^ \t\n?]+)/.exec(instruction)?.[1];
+      const target = /^([^ \t\n?]+)/.exec(instruction)?.[1] ?? "";
       if (!target || !isXmlName(target)) {
         fail("destino de instrucción de procesamiento inválido", lt);
       }
