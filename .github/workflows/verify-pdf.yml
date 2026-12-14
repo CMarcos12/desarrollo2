@@ -56,3 +56,43 @@ jobs:
             git commit -m "build: refresh ESM and CommonJS distribution"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
+
+  pdfa-verapdf:
+    name: PDF/A conformance (veraPDF)
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install development dependencies
+        run: npm install --ignore-scripts
+
+      - name: Build the library
+        run: npm run build
+
+      - name: Generate PDF/A fixtures
+        run: node scripts/generate-pdfa-fixtures.mjs
+
+      - name: Validate PDF/A-1b, PDF/A-2b and PDF/A-3b with veraPDF
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker pull ghcr.io/verapdf/cli:latest
+          for flavour in 1b 2b 3b; do
+            docker run --rm -v "$PWD/.tmp/verapdf:/data" ghcr.io/verapdf/cli:latest -f "$flavour" --format text "/data/pdfa-$flavour.pdf"
+          done
+
+      - name: Upload generated validation fixtures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pdfa-verapdf-fixtures
+          path: .tmp/verapdf/*.pdf
+          if-no-files-found: ignore
