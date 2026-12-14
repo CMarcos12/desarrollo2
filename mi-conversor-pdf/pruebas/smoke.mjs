@@ -935,13 +935,13 @@ try {
     let data = raw;
     if (name === "word/document.xml") {
       let xml = data.toString("utf8");
-      const firstRow = xml.match(/<w:tr(?=[\\s>])[^>]*>/);
+      const firstRow = xml.match(/<w:tr(?=[\s>])[^>]*>/);
       assert.ok(firstRow, "La fixture indivisible debe conservar su primera fila");
       const rowStart = firstRow.index + firstRow[0].length;
       const nextRow = xml.indexOf("</w:tr>", rowStart);
       assert.ok(nextRow > rowStart, "La fila indivisible debe tener cierre XML");
       const rowXml = xml.slice(rowStart, nextRow);
-      const trPrOpen = rowXml.match(/<w:trPr(?:\\s[^>]*)?>/);
+      const trPrOpen = rowXml.match(/<w:trPr(?:\s[^>]*)?>/);
       assert.ok(trPrOpen, "La fila w:cantSplit debe tener propiedades de fila");
       const insertAt = rowStart + trPrOpen.index + trPrOpen[0].length;
       xml = xml.slice(0, insertAt) + '<w:trHeight w:val="30000" w:hRule="exact"/>' + xml.slice(insertAt);
