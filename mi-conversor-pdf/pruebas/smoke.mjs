@@ -415,7 +415,62 @@ try {
   assert.equal(blockText(specialHeadersModel.sections[1].headerEvenBlocks), "H_EVEN", "La variante even debe heredarse independientemente");
   assert.equal(blockText(specialHeadersModel.sections[1].footerFirstBlocks), "F_FIRST");
   assert.equal(blockText(specialHeadersModel.sections[1].footerEvenBlocks), "F_EVEN");
+  assert.equal(specialHeadersModel.sections[0].headerFirstDefined, true, "La referencia first debe quedar marcada aunque su archivo esté vacío");
+  assert.equal(specialHeadersModel.sections[1].headerFirstDefined, true, "La definición first debe heredarse entre secciones");
+  assert.equal(specialHeadersModel.sections[0].headerEvenDefined, true, "La referencia even debe quedar marcada");
+  assert.equal(specialHeadersModel.sections[1].footerEvenDefined, true, "La definición del pie even debe heredarse");
 
+  // Una variante OOXML referenciada puede estar vacía intencionalmente. Debe
+  // suprimir la variante predeterminada y esa decisión vacía debe heredarse.
+  const specialHeadersReader = new ZipReader(specialHeadersZip);
+  const emptyVariantEntries = specialHeadersReader.names().map((name) => {
+    const data = specialHeadersReader.read(name);
+    const emptyParts = new Map([
+      ["word/header-first.xml", '<w:hdr/>'],
+      ["word/header-even.xml", '<w:hdr/>'],
+      ["word/footer-first.xml", '<w:ftr/>'],
+      ["word/footer-even.xml", '<w:ftr/>'],
+    ]);
+    return [name, emptyParts.has(name) ? Buffer.from(emptyParts.get(name)) : data];
+  });
+  const emptyVariantModel = readDocx(makeZip(emptyVariantEntries));
+  for (const key of ["headerFirstDefined", "footerFirstDefined", "headerEvenDefined", "footerEvenDefined"]) {
+    assert.equal(emptyVariantModel.sections[0][key], true, `La variante vacía ${key} debe conservar su definición`);
+    assert.equal(emptyVariantModel.sections[1][key], true, `La variante vacía ${key} debe heredarse en la segunda sección`);
+  }
+  assert.equal(emptyVariantModel.sections[0].headerFirstBlocks.length, 0, "El archivo first vacío debe producir una lista vacía");
+  assert.equal(emptyVariantModel.sections[0].headerEvenBlocks.length, 0, "El archivo even vacío debe producir una lista vacía");
+
+  const emptyVariantDoc = new PdfDocument({ pageSize: [400, 500], margin: 40, fontCatalog: catalog });
+  renderDocx(emptyVariantDoc, {
+    blocks: [
+      { t: "p", spans: [{ text: "EMPTY_VARIANT_PAGE_ONE" }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
+      { t: "pb" },
+      { t: "p", spans: [{ text: "EMPTY_VARIANT_PAGE_TWO" }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
+      { t: "pb" },
+      { t: "p", spans: [{ text: "EMPTY_VARIANT_PAGE_THREE" }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
+    ],
+    sections: [{
+      w: 400, h: 500, top: 40, right: 40, bottom: 40, left: 40, header: 18, footer: 18,
+      titlePage: true,
+      headerBlocks: [{ t: "p", spans: [{ text: "EMPTY_VARIANT_DEFAULT_HEADER" }], st: { size: 9, lineHeight: 1.1, spaceAfter: 0 } }],
+      footerBlocks: [{ t: "p", spans: [{ text: "EMPTY_VARIANT_DEFAULT_FOOTER" }], st: { size: 9, lineHeight: 1.1, spaceAfter: 0 } }],
+      headerFirstBlocks: [], footerFirstBlocks: [], headerEvenBlocks: [], footerEvenBlocks: [],
+      headerFirstDefined: true, footerFirstDefined: true, headerEvenDefined: true, footerEvenDefined: true,
+    }],
+    header: [], footer: [], evenAndOddHeaders: true, warnings: [],
+  });
+  const emptyVariantPath = join(temp, "docx-variantes-vacias.pdf");
+  writeFileSync(emptyVariantPath, emptyVariantDoc.toBuffer());
+  const emptyVariantPages = [1, 2, 3].map((page) => execFileSync(
+    "pdftotext", ["-f", String(page), "-l", String(page), emptyVariantPath, "-"], { encoding: "utf8" },
+  ));
+  assert.ok(!emptyVariantPages[0].includes("EMPTY_VARIANT_DEFAULT_HEADER") && !emptyVariantPages[0].includes("EMPTY_VARIANT_DEFAULT_FOOTER"),
+    "Las variantes first vacías deben dejar en blanco encabezado y pie de la primera página");
+  assert.ok(!emptyVariantPages[1].includes("EMPTY_VARIANT_DEFAULT_HEADER") && !emptyVariantPages[1].includes("EMPTY_VARIANT_DEFAULT_FOOTER"),
+    "Las variantes even vacías deben dejar en blanco encabezado y pie de la página par");
+  assert.ok(emptyVariantPages[2].includes("EMPTY_VARIANT_DEFAULT_HEADER") && emptyVariantPages[2].includes("EMPTY_VARIANT_DEFAULT_FOOTER"),
+    "La página impar posterior debe recuperar las variantes predeterminadas");
 
   const specialVariantDoc = new PdfDocument({ pageSize: [400, 500], margin: 40, fontCatalog: catalog });
   renderDocx(specialVariantDoc, {

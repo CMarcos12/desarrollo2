@@ -123,7 +123,7 @@ type Block =
 interface FloatSpec { relH: string; alignH?: string; offH: number; relV: string; alignV?: string; offV: number; wrap: "none" | "square" | "topbottom"; behind: boolean; dist: { t: number; b: number; l: number; r: number } }
 interface Cell { span: number; vmerge: "restart" | "cont" | null; fill?: string; blocks: Block[]; borders?: Borders; valign?: string }
 interface Tbl { float?: FloatSpec; cols: number[]; rows: { header: boolean; cantSplit?: boolean; minH?: number; cells: Cell[] }[]; borders: Borders; jc?: string; padX: number; padY: number }
-interface Sect { cols?: { n: number; gap: number; widths?: number[]; separator?: boolean }; w: number; h: number; landscape?: boolean; top: number; right: number; bottom: number; left: number; header: number; footer: number; headerRef?: string; footerRef?: string; headerFirstRef?: string; footerFirstRef?: string; headerEvenRef?: string; footerEvenRef?: string; headerBlocks?: Block[]; footerBlocks?: Block[]; headerFirstBlocks?: Block[]; footerFirstBlocks?: Block[]; headerEvenBlocks?: Block[]; footerEvenBlocks?: Block[]; titlePage?: boolean; type?: string }
+interface Sect { cols?: { n: number; gap: number; widths?: number[]; separator?: boolean }; w: number; h: number; landscape?: boolean; top: number; right: number; bottom: number; left: number; header: number; footer: number; headerRef?: string; footerRef?: string; headerFirstRef?: string; footerFirstRef?: string; headerEvenRef?: string; footerEvenRef?: string; headerBlocks?: Block[]; footerBlocks?: Block[]; headerFirstBlocks?: Block[]; footerFirstBlocks?: Block[]; headerEvenBlocks?: Block[]; footerEvenBlocks?: Block[]; headerFirstDefined?: boolean; footerFirstDefined?: boolean; headerEvenDefined?: boolean; footerEvenDefined?: boolean; titlePage?: boolean; type?: string }
 
 export interface DocxModel {
   blocks: Block[]; sections: Sect[]; title?: string; author?: string;
@@ -884,6 +884,13 @@ export function readDocx(data: Buffer, zipOptions: ZipReaderOptions = {}): DocxM
       footerFirstBlocks: section.footerFirstRef ? loadHF(section.footerFirstRef) : previous?.footerFirstBlocks ?? [],
       headerEvenBlocks: section.headerEvenRef ? loadHF(section.headerEvenRef) : previous?.headerEvenBlocks ?? [],
       footerEvenBlocks: section.footerEvenRef ? loadHF(section.footerEvenRef) : previous?.footerEvenBlocks ?? [],
+      // Un archivo de encabezado/pie puede existir y estar vacío: eso significa
+      // "no dibujar nada", no "usar la variante predeterminada". La definición
+      // también se hereda cuando la sección siguiente omite su referencia.
+      headerFirstDefined: section.headerFirstRef !== undefined || previous?.headerFirstDefined === true,
+      footerFirstDefined: section.footerFirstRef !== undefined || previous?.footerFirstDefined === true,
+      headerEvenDefined: section.headerEvenRef !== undefined || previous?.headerEvenDefined === true,
+      footerEvenDefined: section.footerEvenRef !== undefined || previous?.footerEvenDefined === true,
     });
   });
   const s0 = sectionsWithHeaders[0];
@@ -1312,11 +1319,15 @@ function drawHeaderFooter(doc: PdfDocument, model: DocxModel, s: Sect, pageIndex
   const L = s.left;
   const isFirstPage = s.titlePage === true && pageIndex === sectionFirstPage;
   const isEvenPage = model.evenAndOddHeaders === true && (pageIndex + 1) % 2 === 0;
-  const header = isFirstPage && s.headerFirstBlocks?.length ? s.headerFirstBlocks
-    : isEvenPage && s.headerEvenBlocks?.length ? s.headerEvenBlocks
+  const useFirstHeader = isFirstPage && (s.headerFirstDefined === true || (s.headerFirstBlocks?.length ?? 0) > 0);
+  const useEvenHeader = !useFirstHeader && isEvenPage && (s.headerEvenDefined === true || (s.headerEvenBlocks?.length ?? 0) > 0);
+  const useFirstFooter = isFirstPage && (s.footerFirstDefined === true || (s.footerFirstBlocks?.length ?? 0) > 0);
+  const useEvenFooter = !useFirstFooter && isEvenPage && (s.footerEvenDefined === true || (s.footerEvenBlocks?.length ?? 0) > 0);
+  const header = useFirstHeader ? s.headerFirstBlocks ?? []
+    : useEvenHeader ? s.headerEvenBlocks ?? []
     : s.headerBlocks ?? model.header;
-  const footer = isFirstPage && s.footerFirstBlocks?.length ? s.footerFirstBlocks
-    : isEvenPage && s.footerEvenBlocks?.length ? s.footerEvenBlocks
+  const footer = useFirstFooter ? s.footerFirstBlocks ?? []
+    : useEvenFooter ? s.footerEvenBlocks ?? []
     : s.footerBlocks ?? model.footer;
   const imgSize = (b: Extract<Block, { t: "img" }>): { w: number; h: number } => { const iw = Math.min(b.w || w, w); return { w: iw, h: b.w ? (b.h * iw) / b.w : 30 }; };
   let y = s.header;
@@ -1342,7 +1353,7 @@ export function renderDocx(doc: PdfDocument, model: DocxModel, opts: { continueD
   if (opts.continueDoc) doc.section({ ...sectOpts(s0), columns: s0.cols });
   else if (s0.cols) doc.setColumns(s0.cols.n, s0.cols.gap, s0.cols.widths, s0.cols.separator);
   const sectionStarts: { page: number; index: number }[] = [{ page: 0, index: 0 }];
-  const hasSectionHeaders = model.sections.some((section) => section.headerBlocks?.length || section.footerBlocks?.length || section.headerFirstBlocks?.length || section.footerFirstBlocks?.length || section.headerEvenBlocks?.length || section.footerEvenBlocks?.length);
+  const hasSectionHeaders = model.sections.some((section) => section.headerBlocks?.length || section.footerBlocks?.length || section.headerFirstBlocks?.length || section.footerFirstBlocks?.length || section.headerEvenBlocks?.length || section.footerEvenBlocks?.length || section.headerFirstDefined || section.footerFirstDefined || section.headerEvenDefined || section.footerEvenDefined);
   const hasHeaderFooter = hasSectionHeaders || model.header.length > 0 || model.footer.length > 0;
   doc.setHeaderFooter(hasHeaderFooter ? (d, pi, total) => {
     let index = 0;
