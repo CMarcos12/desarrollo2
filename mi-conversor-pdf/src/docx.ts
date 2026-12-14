@@ -292,7 +292,7 @@ class Reader {
         // pueda interpretar (p. ej. "2.0", "2e0" o "0x2").
         const parsedCount = rawCount === undefined
           ? 1
-          : (/^[+-]?\\d+$/.test(rawCount) ? num(rawCount) : undefined);
+          : (/^[+-]?[0-9]+$/.test(rawCount) ? num(rawCount) : undefined);
         if (parsedCount === undefined || !Number.isSafeInteger(parsedCount) || parsedCount < 1) {
           this.warn("El número w:num de columnas de una sección DOCX no es un entero positivo seguro; se usará una sola columna.");
           return undefined;
