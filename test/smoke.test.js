@@ -7,6 +7,7 @@ import { PdfDocument, buildSrgbProfile, FontCatalog, IccProfile, convertDocx, ap
 import { ZipReader } from "../dist/zip.js";
 import { decodePng, pngInfo } from "../dist/png.js";
 import { decodeGif, isGif } from "../dist/gif.js";
+import { decodeBmp, isBmp } from "../dist/bmp.js";
 import { parseXml, textOf } from "../dist/xml.js";
 const require = createRequire(import.meta.url);
 function crc32(data){let c=0xffffffff;for(const b of data){c^=b;for(let i=0;i<8;i++)c=(c>>>1)^(c&1?0xedb88320:0);}return(c^0xffffffff)>>>0;}
@@ -46,6 +47,22 @@ function tinyGif() {
  const palette=Buffer.from([255,0,0,0,255,0]), descriptor=Buffer.alloc(10);descriptor[0]=0x2c;descriptor.writeUInt16LE(1,5);descriptor.writeUInt16LE(1,7);
  return Buffer.concat([header,screen,palette,descriptor,Buffer.from([2,2,0x44,0x01,0,0x3b])]);
 }
+function tinyBmp() {
+ const b=Buffer.alloc(58);b.write("BM",0,"ascii");b.writeUInt32LE(58,2);b.writeUInt32LE(54,10);b.writeUInt32LE(40,14);
+ b.writeInt32LE(1,18);b.writeInt32LE(1,22);b.writeUInt16LE(1,26);b.writeUInt16LE(24,28);b.writeUInt32LE(0,30);b.writeUInt32LE(4,34);
+ b[54]=0;b[55]=0;b[56]=255;return b;
+}
+test("BMP: decodifica una imagen RGB y rechaza datos truncados",()=>{
+ const bmp=tinyBmp();assert.equal(isBmp(bmp),true);
+ assert.deepEqual([...decodeBmp(bmp).data],[255,0,0]);
+ assert.throws(()=>decodeBmp(bmp.subarray(0,bmp.length-1)),/BMP/);
+});
+test("BMP: limita dimensiones y valida paletas y profundidad",()=>{
+ const huge=tinyBmp();huge.writeInt32LE(0x7fffffff,18);huge.writeInt32LE(0x7fffffff,22);
+ assert.throws(()=>decodeBmp(huge),/dimensiones|límite/);
+ const bad=tinyBmp();bad.writeUInt16LE(7,28);
+ assert.throws(()=>decodeBmp(bad),/profundidad/);
+});
 test("GIF: decodifica un cuadro LZW válido y rechaza bloques truncados",()=>{
  const gif=tinyGif();
  assert.equal(isGif(gif),true);
