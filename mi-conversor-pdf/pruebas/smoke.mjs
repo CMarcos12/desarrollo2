@@ -246,9 +246,9 @@ try {
     let data = columnSource.read(name);
     if (name === "word/document.xml") {
       let xml = data.toString("utf8");
-      const cols = xml.match(/<w:cols\\b[^>]*\\/>/);
+      const cols = xml.match(/<w:cols\b[^>]*\/>/);
       assert.ok(cols, "El fixture de columnas debe contener una definición w:cols");
-      xml = xml.replace(cols[0], cols[0].replace(/\\/>$/, '><w:col w:w="1800"/><w:col w:w="3600"/></w:cols>'));
+      xml = xml.replace(cols[0], cols[0].replace(/\/>$/, '><w:col w:w="1800"/><w:col w:w="3600"/></w:cols>'));
       data = Buffer.from(xml);
     }
     return [name, data];
