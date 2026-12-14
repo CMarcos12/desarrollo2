@@ -1284,45 +1284,61 @@ function buildTable(doc, t, avail) {
             const streams = rawStreams;
             if (!streams.length)
                 return null;
-            const cuts = new Set([contentH]);
-            for (const stream of streams)
-                for (const part of stream)
-                    cuts.add(part.end);
-            // Una frontera debe ser el final de una línea en cada celda que aún tenga
-            // contenido. Los conjuntos evitan comparar cada corte con todas las líneas.
-            const streamEnds = streams.map((stream) => new Set(stream.map((part) => Math.round(part.end * 100))));
+            // Cada celda mantiene su propio avance vertical. No exigimos que las
+            // líneas de columnas distintas terminen en la misma coordenada: con
+            // fuentes/tamaños diferentes esa intersección puede no existir.
             const streamHeights = streams.map((stream) => stream.at(-1)?.end ?? 0);
-            const ordered = [...cuts]
-                .filter((v) => v > 0.1 && streamEnds.every((ends, index) => v >= streamHeights[index] - 0.01 || ends.has(Math.round(v * 100))))
-                .sort((a, b) => a - b);
+            const positions = streams.map(() => 0);
             const ranges = [];
-            let start = 0, boundaryIndex = 0;
-            while (start < contentH - 0.1) {
-                while (boundaryIndex < ordered.length && ordered[boundaryIndex] <= start + 0.1)
-                    boundaryIndex++;
-                let end;
-                let nextIndex = boundaryIndex;
-                while (nextIndex < ordered.length && ordered[nextIndex] <= start + maxContent + 0.1) {
-                    end = ordered[nextIndex];
-                    nextIndex++;
-                }
-                if (end === undefined)
+            while (positions.some((position, index) => position < streamHeights[index] - 0.1)) {
+                const cells = streams.map((stream, index) => {
+                    const start = positions[index];
+                    if (start >= streamHeights[index] - 0.1) {
+                        return { start: streamHeights[index], end: streamHeights[index], firstPart: stream.length, lastPart: stream.length };
+                    }
+                    let firstPart = -1;
+                    let lastPart = -1;
+                    let end;
+                    for (let partIndex = 0; partIndex < stream.length; partIndex++) {
+                        const part = stream[partIndex];
+                        if (part.start < start - 0.1)
+                            continue;
+                        if (part.end <= start + maxContent + 0.1) {
+                            if (firstPart < 0)
+                                firstPart = partIndex;
+                            lastPart = partIndex + 1;
+                            end = part.end;
+                        }
+                        else
+                            break;
+                    }
+                    if (end === undefined)
+                        return null;
+                    return { start, end, firstPart, lastPart };
+                });
+                if (cells.some((cell) => cell === null))
                     return null;
-                ranges.push({ start, end });
-                start = end;
-                boundaryIndex = nextIndex;
+                const segments = cells;
+                const contentHeight = Math.max(0, ...segments.map((cell) => cell.end - cell.start));
+                if (contentHeight < 0.1)
+                    return null;
+                segments.forEach((cell, index) => { positions[index] = cell.end; });
+                const last = positions.every((position, index) => position >= streamHeights[index] - 0.1);
+                ranges.push({ cells: segments, contentHeight, last });
             }
             if (ranges.length < 2)
                 return null;
-            return ranges.map(({ start: from, end: to }, fragmentIndex) => {
-                const first = fragmentIndex === 0, last = fragmentIndex === ranges.length - 1;
-                const fragmentHeight = to - from + 2 * t.padY + borderH;
+            return ranges.map((range, fragmentIndex) => {
+                const first = fragmentIndex === 0;
+                const last = range.last;
+                const fragmentHeight = range.contentHeight + 2 * t.padY + borderH;
                 return {
                     header: false,
                     h: fragmentHeight,
                     draw: (x, y, forceTop = false) => {
                         for (let cellIndex = 0; cellIndex < infos.length; cellIndex++) {
                             const info = infos[cellIndex], cx = x + info.rel, cb = info.c.borders ?? {}, b = t.borders;
+                            const cellRange = range.cells[cellIndex];
                             if (info.c.fill)
                                 doc.rect(cx, y, info.w, fragmentHeight, { fill: info.c.fill });
                             const top = first
@@ -1339,10 +1355,10 @@ function buildTable(doc, t, avail) {
                             ln(bottom, cx, y + fragmentHeight, cx + info.w, y + fragmentHeight);
                             ln(left, cx, y, cx, y + fragmentHeight);
                             ln(right, cx + info.w, y, cx + info.w, y + fragmentHeight);
-                            for (const part of streams[cellIndex]) {
-                                if (part.start >= from - 0.1 && part.end <= to + 0.1) {
-                                    part.item.draw(cx + t.padX, y + t.padY + part.start - from);
-                                }
+                            const stream = streams[cellIndex];
+                            for (let partIndex = cellRange.firstPart; partIndex < cellRange.lastPart; partIndex++) {
+                                const part = stream[partIndex];
+                                part.item.draw(cx + t.padX, y + t.padY + part.start - cellRange.start);
                             }
                         }
                     },
