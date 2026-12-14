@@ -144,8 +144,13 @@ export interface DocxModel {
 function resolveInternalPartPath(sourcePart: string, target: string): string | undefined {
   if (!target || /[\\?#\u0000-\u001f\u007f]/.test(target) || target.startsWith("//")) return undefined;
   let decoded: string;
+  try {
+    decoded = decodeURIComponent(target);
+  } catch {
+    // Una relación con escapes porcentuales incompletos no es una ruta OPC válida.
+    return undefined;
+  }
   if (!decoded || /[\\?#\u0000-\u001f\u007f]/.test(decoded) || decoded.startsWith("//")) return undefined;
-  if (!decoded || /[\\\\?#\\u0000-\\u001f\\u007f]/.test(decoded) || decoded.startsWith("//")) return undefined;
   const absolute = decoded.startsWith("/");
   const parts = absolute ? [] : sourcePart.split("/").slice(0, -1);
   const segments = (absolute ? decoded.slice(1) : decoded).split("/");
