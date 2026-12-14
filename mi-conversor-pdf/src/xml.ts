@@ -145,11 +145,10 @@ export function parseXml(src: string, options: XmlParseOptions = {}): XNode {
       const end = src.indexOf("?>", lt + 2);
       if (end < 0) fail("instrucción de procesamiento sin cierre", lt);
       const instruction = src.slice(lt + 2, end);
-      const targetMatch = /^([^ \t\n?]+)/.exec(instruction);
-      if (!targetMatch || !isXmlName(targetMatch[1])) {
+      const target = /^([^ \t\n?]+)/.exec(instruction)?.[1];
+      if (!target || !isXmlName(target)) {
         fail("destino de instrucción de procesamiento inválido", lt);
       }
-      const target = targetMatch[1];
       const data = instruction.slice(target.length);
       if (data && !XML_S.test(data[0])) {
         fail("falta separador XML entre el destino y los datos de la instrucción", lt);
