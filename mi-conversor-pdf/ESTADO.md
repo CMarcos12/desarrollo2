@@ -306,3 +306,10 @@
 ## Revisión del diagnóstico de fragmentación (14-12-2026)
 - La salida detallada de Poppler contiene los fragmentos de texto de las celdas, pero divide tokens largos mediante saltos de línea; la aserción literal de marcadores no era robusta ante ese comportamiento.
 - Se actualiza la prueba para comparar el texto extraído sin espacios, manteniendo la comprobación de marcadores de cierre, rangos de ambas columnas y repetición de cabeceras por página. Pendiente confirmar en CI que no exista pérdida real tras normalizar.
+
+
+## Diagnóstico reforzado de fragmentación DOCX (14-12-2026)
+
+- La ejecución del head `413a28d` confirmó que, aun normalizando los saltos de línea de Poppler, no aparece el marcador final de la primera celda en una fila multipágina de dos celdas. La suite quedó en 175/176; no se considera un falso positivo resuelto.
+- Se añadió una invariancia en el fragmentador para detectar si alguna celda termina con elementos de texto sin consumir. La prueba registra cuántas palabras de cada celda aparecen en el texto extraído y si se conserva el último marcador de la celda larga.
+- Esta instrumentación todavía requiere CI. No se declara corregida la pérdida observada hasta identificar si ocurre al preparar, consumir o dibujar los bloques de celda.
