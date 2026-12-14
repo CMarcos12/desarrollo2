@@ -55,7 +55,7 @@
 - Se añaden límites configurables para tamaño por entrada, tamaño descomprimido acumulado y número de entradas.
 - Los destinos OPC de relaciones DOCX se decodifican y normalizan dentro de la raíz del paquete; se bloquean traversal literal/codificado, esquemas y destinos ambiguos.
 - Se invalidan relaciones con Id duplicado y TargetMode fuera de la especificación.
-- Regresiones de rutas y límites añadidas; CI pendiente.
+- Regresiones de rutas y límites añadidas. GitHub Actions #49342663679: build, tipos y 20 pruebas correctas en Node.js 18, 20, 22 y 24 (80 ejecuciones).
 
 ### Corrección de expresiones de rutas
 - La primera matriz de la validación de rutas detectó un escape excesivo en los literales de control y separadores; las entradas DOCX válidas con barras normales quedaban rechazadas.

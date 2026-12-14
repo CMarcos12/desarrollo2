@@ -8,7 +8,7 @@ Desarrollo activo. La biblioteca compila y la suite automatizada pasa en Node.js
 - Nombres ZIP validados para impedir rutas absolutas, traversal y UTF-8 malformado.
 - Límites configurables: 256 MiB por entrada, 512 MiB descomprimidos acumulados y 100.000 entradas por defecto.
 - Destinos de relaciones DOCX normalizados dentro del paquete; se bloquean traversal codificado, esquemas URI, TargetMode inválido e Id duplicados.
-- Regresiones añadidas para rutas inseguras, UTF-8 y límites; CI pendiente.
+- Regresiones para rutas inseguras, UTF-8, límites y relaciones OOXML. CI #49342663679 pasó en Node.js 18/20/22/24 con 20 pruebas por entorno.
 
 ## Parser XML/OOXML
 - El parser valida estructura, nombres, atributos, entidades y caracteres XML 1.0; rechaza DOCTYPE y declaraciones de marcado no admitidas.
