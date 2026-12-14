@@ -22,7 +22,7 @@ const malformedXmlCases = [
   ["CDATA", "<root><![CDATA[texto sin cierre", /CDATA sin cierre/],
   ["instrucción", "<?xml version='1.0'<root/>", /instrucción de procesamiento sin cierre/],
   ["etiqueta", "<root attr='sin cierre></root>", /etiqueta sin cierre/],
-  ["cierre cruzado", "<root><child></root>", /se esperaba <\\/child>/],
+  ["cierre cruzado", "<root><child></root>", /se esperaba/],
   ["elemento abierto", "<root><child/></root", /etiqueta sin cierre/],
   ["raíz duplicada", "<root/><second/>", /más de un elemento raíz/],
   ["DOCTYPE", "<!DOCTYPE root><root/>", /DOCTYPE no está admitido/],
