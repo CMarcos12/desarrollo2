@@ -1107,7 +1107,7 @@ function drawChart(doc: PdfDocument, s: ChartSpec, x: number, y: number, w: numb
   else doc.pieChart({ x, y, width: w, height: h, title: s.title, data: s.labels.map((l, i) => ({ label: l, value: s.series[0]?.values[i] ?? 0 })) });
 }
 
-interface TRow { header: boolean; cantSplit?: boolean; h: number; draw: (x: number, y: number, forceTop?: boolean) => void; split?: (maxHeight: number) => TRow[] | null }
+interface TRow { header: boolean; cantSplit?: boolean; h: number; draw: (x: number, y: number, forceTop?: boolean) => void; split?: (maxHeight: number, firstMaxHeight?: number) => TRow[] | null }
 
 function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; width: number; rows: TRow[] } {
   const total = t.cols.reduce((a, b) => a + b, 0);
@@ -1155,14 +1155,15 @@ function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; wid
         }
       },
     };
-    result.split = (maxHeight): TRow[] | null => {
+    result.split = (maxHeight, firstMaxHeight = maxHeight): TRow[] | null => {
       const borderH = t.borders.insideH?.w ?? t.borders.top?.w ?? 0;
       const maxContent = maxHeight - 2 * t.padY - borderH;
+      const maxFirstContent = Math.min(maxContent, firstMaxHeight - 2 * t.padY - borderH);
       const contentH = Math.max(...infos.map((i) => i.p.h), 10);
       // Se fragmentan párrafos preparados línea a línea y tablas anidadas
       // cuyas filas pueden conservarse completas o subdividirse por texto.
       // Imágenes, gráficos y cuadros permanecen atómicos.
-      if (maxContent < 8 || (row.minH ?? 0) > contentH + 0.5) return null;
+      if (maxContent < 8 || maxFirstContent < 8 || (row.minH ?? 0) > contentH + 0.5) return null;
       const rawStreams = infos.map((info) => {
         const parts: { start: number; end: number; item: Item }[] = [];
         let offset = 0;
@@ -1197,7 +1198,7 @@ function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; wid
           for (let partIndex = 0; partIndex < stream.length; partIndex++) {
             const part = stream[partIndex];
             if (part.start < start - 0.1) continue;
-            if (part.end <= start + maxContent + 0.1) {
+            if (part.end <= start + (ranges.length === 0 ? maxFirstContent : maxContent) + 0.1) {
               if (firstPart < 0) firstPart = partIndex;
               lastPart = partIndex + 1;
               end = part.end;
@@ -1285,7 +1286,7 @@ function renderTable(doc: PdfDocument, t: Tbl): void {
       if (r.cantSplit) {
         throw new Error(`La fila ${rowIndex + 1} de la tabla está marcada w:cantSplit y no cabe completa en el alto útil disponible (${required.toFixed(1)} pt). Se cancela la conversión para evitar dividir una fila que Word indicó como indivisible.`);
       }
-      const fragments = !repeatedHeader ? r.split?.(pageCapacity - headerHeight) : null;
+      const fragments = !repeatedHeader ? r.split?.(pageCapacity - headerHeight, doc.bottomLimit - doc.y) : null;
       if (!fragments?.length) {
         throw new Error(`La fila ${rowIndex + 1} de la tabla (${r.h.toFixed(1)} pt${!r.header && headers.length ? ` más ${headerHeight.toFixed(1)} pt de encabezado` : ""}) supera el alto útil de página (${pageCapacity.toFixed(1)} pt). Solo se pueden dividir filas compuestas por párrafos de texto y tablas anidadas cuyas filas sean fragmentables; imágenes, gráficos, cuadros y alturas mínimas explícitas siguen siendo indivisibles. Se cancela la conversión para evitar recortar contenido.`);
       }
