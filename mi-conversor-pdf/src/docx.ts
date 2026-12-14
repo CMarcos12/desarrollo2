@@ -309,12 +309,33 @@ class Reader {
     const slash = part.lastIndexOf("/");
     const xml = this.zip.text(`${part.slice(0, slash)}/_rels/${part.slice(slash + 1)}.rels`);
     if (!xml) return m;
+    const invalidIds = new Set<string>();
     for (const r of kids(parseXml(xml), "Relationship")) {
-      const id = attr(r, "Id"), t = attr(r, "Target");
-      if (!id || !t || attr(r, "TargetMode") === "External") continue;
+      const id = attr(r, "Id"), t = attr(r, "Target"), mode = attr(r, "TargetMode");
+      if (!id || !t) {
+        this.warn(`Se ignoró una relación sin Id o Target en ${part}.`);
+        continue;
+      }
+      if (mode !== undefined && mode !== "Internal" && mode !== "External") {
+        this.warn(`Se ignoró la relación "${id}" con TargetMode no válido "${mode}" en ${part}.`);
+        invalidIds.add(id);
+        m.delete(id);
+        continue;
+      }
+      if (mode === "External") continue;
+      if (invalidIds.has(id)) continue;
+      if (m.has(id)) {
+        // Los Id de relaciones deben ser únicos. Invalidar todas las apariciones
+        // evita que el resultado dependa del orden de los nodos XML duplicados.
+        this.warn(`Se ignoraron las relaciones con Id duplicado "${id}" en ${part}.`);
+        invalidIds.add(id);
+        m.delete(id);
+        continue;
+      }
       const resolved = resolveInternalPartPath(part, t);
       if (!resolved) {
         this.warn(`Se ignoró el destino interno inseguro "${t}" de la relación "${id}" en ${part}.`);
+        invalidIds.add(id);
         continue;
       }
       m.set(id, resolved);
