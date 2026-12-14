@@ -133,3 +133,5 @@
 - Se cargan las partes de encabezado y pie de cada sección usando sus relaciones OPC propias.
 - Las secciones sin referencia heredan el encabezado/pie de la sección previa y el renderizador usa el contenido de la sección activa.
 - Prueba OOXML de secciones independientes e herencia; CI pendiente.
+
+- La asociación sección/página se conserva hasta la serialización PDF para evitar aplicar globalmente el encabezado/pie de la última sección.

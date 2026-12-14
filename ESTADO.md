@@ -79,3 +79,5 @@ Desarrollo activo. La biblioteca compila y la suite automatizada pasa en Node.js
 
 ## Encabezados y pies por sección DOCX
 - `readDocx` carga los encabezados y pies vinculados a cada sección mediante sus relaciones OOXML. Si una sección posterior omite una referencia, hereda el contenido de la sección anterior (vincular al anterior). El renderizador selecciona el encabezado/pie correspondiente a la sección activa. Se añade una regresión sintética para cambio de encabezado, pie e herencia; CI pendiente.
+
+- Se corrige además la selección del encabezado/pie al serializar: el renderizador conserva qué sección generó cada página, evitando que el callback tardío aplique el encabezado de la última sección a todo el documento.
