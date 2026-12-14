@@ -1754,8 +1754,24 @@ export function renderDocx(doc, model, opts = {}) {
                     sectionStarts.push({ page: doc.pageCount - 1, index: b.index });
                 }
                 else if (next) {
-                    doc.setColumns(next.cols?.n ?? 1, next.cols?.gap, next.cols?.widths, next.cols?.separator);
-                    sectionStarts.push({ page: doc.pageCount, index: b.index });
+                    const previous = model.sections[b.index - 1] ?? s0;
+                    const geometryKeys = ["w", "h", "top", "right", "bottom", "left", "header", "footer"];
+                    const geometryChanged = geometryKeys.some((key) => {
+                        const a = previous[key], z = next[key];
+                        return typeof a === "number" && typeof z === "number" && Math.abs(a - z) > 0.01;
+                    }) || previous.landscape !== next.landscape;
+                    if (geometryChanged) {
+                        // Una sección continua comparte la página física. Si cambia su geometría,
+                        // no se puede representar fielmente en una única página PDF; se promueve
+                        // a una sección de página nueva y se deja constancia al consumidor.
+                        model.warnings.push("La sección DOCX " + (b.index + 1) + " está marcada como continua pero cambia el tamaño, los márgenes o la posición de encabezado/pie; se inicia una página nueva para evitar una geometría de página incorrecta.");
+                        doc.section({ ...sectOpts(next), columns: next.cols });
+                        sectionStarts.push({ page: doc.pageCount - 1, index: b.index });
+                    }
+                    else {
+                        doc.setColumns(next.cols?.n ?? 1, next.cols?.gap, next.cols?.widths, next.cols?.separator);
+                        sectionStarts.push({ page: doc.pageCount, index: b.index });
+                    }
                 }
                 break;
             }
