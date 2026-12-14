@@ -773,3 +773,38 @@ test("DOCX combina gridSpan horizontal y vMerge vertical al calcular la alineaci
   assert.ok(Math.abs(center - top) > 15, "center debe considerar la altura de las filas combinadas");
   assert.ok(Math.abs(bottom - center) > 15, "bottom debe diferenciarse de center en la celda gridSpan");
 });
+
+
+
+test("w:vAlign no desplaza fuera de página el contenido de una combinación que cruza páginas", () => {
+  const font = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+  const firstMergedTextY = () => {
+    const firstRow = \`<w:tr>
+      <w:tc><w:tcPr><w:vMerge w:val="restart"/><w:vAlign w:val="bottom"/></w:tcPr>\${para("MULTIPAGE-MERGED-CELL")}</w:tc>
+      <w:tc>\${Array.from({ length: 4 }, (_, index) => para(\`FIRST-ROW-CONTENT-\${index}\`)).join("")}</w:tc>
+    </w:tr>\`;
+    const continuationRows = Array.from({ length: 9 }, (_, row) => \`<w:tr>
+      <w:tc><w:tcPr><w:vMerge/></w:tcPr></w:tc>
+      <w:tc>\${Array.from({ length: 4 }, (_, index) => para(\`ROW-\${row}-CONTENT-\${index}\`)).join("")}</w:tc>
+    </w:tr>\`).join("");
+    const document = \`<?xml version="1.0" encoding="UTF-8"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:tbl>
+        <w:tblGrid><w:gridCol w:w="2500"/><w:gridCol w:w="2500"/></w:tblGrid>
+        \${firstRow}\${continuationRows}
+      </w:tbl><w:sectPr><w:pgSz w:w="3600" w:h="3600"/><w:pgMar w:top="200" w:right="200" w:bottom="200" w:left="200"/></w:sectPr></w:body></w:document>\`;
+    const converted = convertDocx(makeZip({ "word/document.xml": document }), { fonts: { regular: font } });
+    assert.ok(converted.doc.pageCount > 1, "la combinación vertical debe atravesar varios fragmentos/páginas");
+    const pdf = converted.doc.toBuffer();
+    for (const match of pdf.toString("latin1").matchAll(/<<[^>]*\/Filter \/FlateDecode \/Length (\d+) >>\nstream\n/g)) {
+      const start = match.index + match[0].length;
+      const compressed = pdf.subarray(start, start + Number(match[1]));
+      let decoded;
+      try { decoded = inflateSync(compressed).toString("latin1"); } catch { continue; }
+      const hit = /1 0 0 1 [\d.-]+ ([\d.-]+) Tm/.exec(decoded);
+      if (hit) return Number(hit[1]);
+    }
+    throw new Error("no se encontró la coordenada vertical del contenido combinado");
+  };
+  const y = firstMergedTextY();
+  assert.ok(y >= 0 && y <= 180, \`el contenido combinado debe permanecer dentro de la primera página; coordenada PDF: \${y}\`);
+});
