@@ -116,3 +116,25 @@ Desarrollo activo. La biblioteca compila y la suite automatizada pasa en Node.js
 - Las continuaciones `w:vMerge` se aceptan solo cuando la fila anterior conserva una celda combinada activa con el mismo inicio y extensión de columnas.
 - Las continuaciones huérfanas y las que cambian `w:gridSpan` se normalizan como celdas no combinadas, evitando prolongaciones y bordes falsos.
 - Se añaden regresiones sintéticas para ambos casos. La división de filas que contienen combinaciones verticales sigue deliberadamente desactivada hasta resolver cómo distribuir el contenido de la celda combinada sin duplicarlo ni perderlo.
+
+
+## Estado consolidado — 14 de diciembre de 2026
+
+Esta sección sustituye las notas de estado anteriores cuando describen limitaciones ya resueltas o validaciones todavía no ejecutadas en la punta actual.
+
+- Punta inspeccionada antes de esta tanda: `02f40fbda9bbe2b5a34ef96664639535d689fff3` (sincronización de artefactos en el commit `02f40fb`).
+- PR #3 continúa abierto y sin fusionar. PR #5 continúa abierto en borrador; no se ha fusionado ninguno.
+- La conversión DOCX ya incluye división por líneas de párrafos largos dentro de filas, repetición del bloque inicial de cabeceras y continuidad visual de bordes para combinaciones verticales entre páginas. Las filas que contienen celdas combinadas verticales permanecen atómicas; no se afirma que puedan dividirse conservando una celda combinada.
+- Se incorporaron saltos de sección, columnas desiguales, `nextColumn`, `oddPage`/`evenPage`, encabezados y pies por sección y variantes first/even. El equilibrado automático de columnas de secciones continuas y algunos objetos gráficos complejos siguen limitados.
+- El lector ZIP/OOXML valida EOCD, directorio central, cabeceras locales, descriptores, solapamientos, nombres, límites de expansión y CRC. ZIP64, multidisco y cifrado siguen sin soporte.
+- La matriz CI documentada para el endurecimiento ZIP/OOXML (`49338623944`) pasó en Node.js 18, 20, 22 y 24. La ejecución más reciente observada antes de esta tanda (`49363084509`, SHA `02f40fb`) terminó con `action_required` y cero jobs; por tanto no se considera una ejecución de pruebas aprobada para esa punta.
+- PDF/A: veraPDF ha validado fixtures concretos PDF/A-1b/2b/3b en ejecuciones anteriores. Esto no certifica todos los documentos. PDF/X dispone de generación y comprobación estructural con qpdf; falta preflight normativo independiente con Acrobat Preflight o callas pdfToolbox.
+- ESM, CommonJS y contratos de tipos TypeScript están configurados en `package.json` y en las configuraciones de compilación. La publicación npm estable, revisión final del paquete y pruebas de estrés/memoria siguen pendientes.
+- Esta tanda optimiza CRC-32 del lector ZIP mediante una tabla de 256 entradas y añade el vector estándar `123456789 → 0xCBF43926`. La validación CI de este cambio queda pendiente hasta que GitHub ejecute el workflow para el nuevo commit.
+
+### Pendientes prioritarios
+1. Ejecutar y revisar CI de la punta nueva en Node.js 18/20/22/24 y la tarea veraPDF.
+2. Ampliar fixtures DOCX de Word y LibreOffice para imágenes, objetos gráficos, estilos heredados, tablas anidadas y transiciones de sección.
+3. Añadir pruebas de carga reproducibles para ZIP/DOCX/PDF con medición de tiempo y memoria, sin umbrales dependientes del hardware.
+4. Resolver o documentar con pruebas las limitaciones de columnas continuas y objetos OOXML indivisibles.
+5. Completar auditoría de distribución, licencia, ejemplos y preparación de publicación.

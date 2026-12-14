@@ -35,6 +35,13 @@ test("rejects unknown output profiles instead of silently falling back",()=>{ass
 test("requires an ICC destination profile for PDF/X unless an output condition is declared",()=>{assert.throws(()=>new PdfDocument({profile:"pdfx-4"}),/PDF\/X necesita un perfil ICC/);});
 test("builds an sRGB ICC profile with a valid ICC signature",()=>{const profile=buildSrgbProfile();assert.ok(Buffer.isBuffer(profile));assert.ok(profile.length>=132);assert.equal(profile.toString("latin1",36,40),"acsp");});
 test("ZIP: lee una entrada válida y valida tamaños y CRC-32",()=>{const z=new ZipReader(zip("word/document.xml","<w:document/>"));assert.equal(z.text("word/document.xml"),"<w:document/>");assert.equal(z.read("missing"),null);});
+test("ZIP: CRC-32 usa el vector de comprobación estándar ISO-HDLC",()=>{
+ const fixture=zip("crc.txt","123456789");
+ assert.equal(fixture.readUInt32LE(14),0xcbf43926);
+ const reader=new ZipReader(fixture);
+ assert.equal(reader.text("crc.txt"),"123456789");
+});
+
 test("ZIP: acepta comentarios con firmas EOCD falsas embebidas",()=>{const comment=Buffer.alloc(22);comment.writeUInt32LE(0x06054b50,0);const z=new ZipReader(zip("a.txt","ok",false,comment));assert.equal(z.text("a.txt"),"ok");});
 test("ZIP: rechaza CRC o tamaños locales distintos del directorio central",()=>{const b=zip("a.txt","x");const bad=Buffer.from(b);bad.writeUInt32LE(0,14);assert.throws(()=>new ZipReader(bad),/CRC o tamaños de cabecera local ZIP incompatibles/);});
 test("ZIP: rechaza CRC incorrecto",()=>{const z=new ZipReader(zip("a.txt","payload",true));assert.throws(()=>z.read("a.txt"),/CRC-32/);});
