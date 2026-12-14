@@ -1622,7 +1622,7 @@ try {
   assert.equal((mergedText.match(/VMERGE_REPEAT_HEADER(?!_B)/g) ?? []).length, mergedDoc.pageCount,
     "La cabecera de la tabla debe repetirse exactamente una vez por página de la fila fragmentada");
   const mergedQdf = execFileSync("qpdf", ["--qdf", "--object-streams=disable", mergedPath, "-"], { encoding: "latin1" });
-  const continuationTopBorders = (mergedQdf.match(/1\\.25 w/g) ?? []).length;
+  const continuationTopBorders = (mergedQdf.match(/1\.25 w/g) ?? []).length;
   assert.ok(continuationTopBorders >= mergedDoc.pageCount - 1,
     "Cada fragmento de continuación que empieza en una página nueva debe recuperar el borde superior de la celda combinada");
 
