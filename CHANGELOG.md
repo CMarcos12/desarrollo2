@@ -96,4 +96,5 @@
 ### Validación normativa PDF/A en CI
 - Se añade un job independiente con veraPDF CLI para validar fixtures PDF/A-1b, PDF/A-2b y PDF/A-3b mediante perfiles explícitos.
 - Se publican los PDF de prueba como artefactos de CI para poder inspeccionar fallos.
+- GitHub Actions #49345207793: veraPDF devolvió PASS para PDF/A-1b, PDF/A-2b y PDF/A-3b. Los tres fixtures se conservaron como artefactos de la ejecución.
 - El job no certifica documentos arbitrarios ni PDF/X; la validación externa PDF/X permanece pendiente.
