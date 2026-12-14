@@ -275,13 +275,19 @@ try {
     let data = sourceZip.read(name);
     if (name === "word/document.xml") {
       let xml = data.toString("utf8");
-      const firstRow = xml.match(/(<w:tr(?=[\s>])[^>]*>)([\s\S]*?)(<\/w:tr>)/);
-      assert.ok(firstRow, "El fixture debe contener una primera fila DOCX");
+      const rowPattern = /(<w:tr(?=[\s>])[^>]*>)([\s\S]*?)(<\/w:tr>)/g;
       const cellPattern = /<w:tc(?=[\s>])[^>]*>[\s\S]*?<\/w:tc>/g;
+      const textNode = /(<w:t(?:\s[^>]*)?>)[\s\S]*?(<\/w:t>)/;
+      // El fixture real contiene filas con celdas combinadas/vacías. Elegimos
+      // una fila que tenga al menos dos celdas con texto editable, sin asumir
+      // que la primera fila visual sea una fila de datos ordinaria.
+      const firstRow = [...xml.matchAll(rowPattern)].find((row) => {
+        const candidateCells = [...row[2].matchAll(cellPattern)];
+        return candidateCells.length >= 2 && candidateCells.slice(0, 2).every((cell) => textNode.test(cell[0]));
+      });
+      assert.ok(firstRow, "El fixture debe contener una fila con dos celdas de texto");
       const cells = [...firstRow[2].matchAll(cellPattern)];
-      assert.ok(cells.length >= 2, "La primera fila del fixture debe tener al menos dos celdas");
       const replaceCellText = (cell, replacement) => {
-        const textNode = /(<w:t(?:\s[^>]*)?>)[\s\S]*?(<\/w:t>)/;
         assert.ok(textNode.test(cell), "Cada celda de la regresión debe contener un nodo de texto");
         return cell.replace(textNode, (_match, open, close) => open + replacement + close);
       };
