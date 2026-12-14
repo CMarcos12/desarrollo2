@@ -247,3 +247,9 @@
 
 
 - DOCX: respeta `w:cantSplit` al dividir filas de tablas entre páginas.
+
+
+### Filas DOCX `w:cantSplit` más altas que una página
+- Se conserva la indivisibilidad de una fila marcada cuando su contenido cabe en el área imprimible de una página nueva.
+- Cuando la fila completa supera esa área, se permite el fraccionamiento seguro entre bloques de celda para evitar que el contenido desborde la página.
+- Regresión con 24 párrafos en una fila; CI pendiente.

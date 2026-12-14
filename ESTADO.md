@@ -1,3 +1,8 @@
+## Filas DOCX `w:cantSplit` que superan una página — 14/12/2026
+- `w:cantSplit` mantiene la fila indivisible cuando cabe completa en una página nueva.
+- Si la fila supera el área imprimible completa, el conversor permite fragmentarla entre bloques de celda para evitar desbordamiento; los objetos atómicos y las combinaciones verticales siguen sujetos a sus límites.
+- Se añadió una regresión con 24 párrafos en una sola fila, comprobando que todo el texto se conserva y se distribuye en varias páginas. CI pendiente para esta revisión.
+
 ## Límites de análisis XML OOXML
 - Todas las partes XML cargadas desde DOCX pasan por un parser con profundidad máxima de 128, 500.000 elementos y 64 MiB de entrada por parte.
 - Se aplica de forma uniforme a contenido principal, estilos, tema, numeración, relaciones, configuración, metadatos y encabezados/pies.
