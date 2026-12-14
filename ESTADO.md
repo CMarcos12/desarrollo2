@@ -13,7 +13,7 @@ Desarrollo activo. La biblioteca compila y la suite automatizada pasa en Node.js
 
 ## Validación ICC
 - Tamaño declarado, PCS, tabla y rangos de etiquetas validados antes de procesar perfiles; etiquetas duplicadas y curvas truncadas se rechazan sin reservar memoria basada en tamaños no verificados.
-- Regresiones ICC añadidas; CI pendiente.
+- CI #49344099064 pasó en Node.js 18/20/22/24 con 23 pruebas por entorno.
 
 ## Validación numérica OOXML
 - Medidas y contadores se analizan como enteros decimales seguros; geometría infinita, exponentes, hexadecimales y separaciones negativas se rechazan con valores predeterminados y advertencias.

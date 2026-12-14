@@ -77,4 +77,5 @@
 - Se valida el tamaño declarado, el espacio PCS, el número de etiquetas y los rangos de offset/tamaño de cada etiqueta.
 - Se rechazan firmas de etiqueta duplicadas, tablas truncadas y perfiles con rangos fuera del archivo.
 - Las curvas ICC verifican sus longitudes antes de reservar memoria o leer tablas; se evita que un recuento corrupto provoque asignaciones descontroladas.
-- Se añaden regresiones de tamaño, tabla, offsets y duplicados; CI pendiente.
+- Se añaden regresiones de tamaño, tabla, offsets y duplicados.
+- GitHub Actions #49344099064: build, tipos y 23 pruebas correctas en Node.js 18, 20, 22 y 24 (92 ejecuciones).
