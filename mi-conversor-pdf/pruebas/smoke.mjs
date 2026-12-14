@@ -2214,9 +2214,9 @@ try {
     blocks: [
       { t: "p", spans: [{ text: "THREE_COL_LEFT_START " + columnText("THREE_LEFT", 8) }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
       { t: "cb" },
-      { t: "p", spans: [{ text: "THREE_COL_MIDDLE_START " + columnText("THREE_MIDDLE", 30) }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
+      { t: "p", spans: [{ text: "THREE_COL_MIDDLE_START " + columnText("THREE_MIDDLE", 14) }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
       { t: "cb" },
-      { t: "p", spans: [{ text: "THREE_COL_RIGHT_START " + columnText("THREE_RIGHT", 42) }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
+      { t: "p", spans: [{ text: "THREE_COL_RIGHT_START " + columnText("THREE_RIGHT", 18) }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
       { t: "section", index: 1 },
       { t: "p", spans: [{ text: "THREE_COL_SINGLE_AFTER" }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
     ],
@@ -2229,7 +2229,7 @@ try {
   assert.equal(continuousThreeToOneDoc.pageCount, 1, "La transición de tres columnas a una debe continuar en la misma página si hay espacio");
   const continuousThreeToOnePath = join(temp, "docx-continuous-three-to-one.pdf");
   writeFileSync(continuousThreeToOnePath, continuousThreeToOneDoc.toBuffer());
-  verifyPdfFile(continuousThreeToOnePath, "DOCX continuous tres columnas a una", ["THREE_COL_LEFT_START", "THREE_COL_MIDDLE_START", "THREE_COL_RIGHT_START", "THREE_RIGHT_041", "THREE_COL_SINGLE_AFTER"]);
+  verifyPdfFile(continuousThreeToOnePath, "DOCX continuous tres columnas a una", ["THREE_COL_LEFT_START", "THREE_COL_MIDDLE_START", "THREE_COL_RIGHT_START", "THREE_RIGHT_017", "THREE_COL_SINGLE_AFTER"]);
   const threeToOneBbox = execFileSync("pdftotext", ["-bbox", continuousThreeToOnePath, "-"], { encoding: "utf8" });
   const threeToOneY = (token) => {
     const match = threeToOneBbox.match(new RegExp('<word\\b[^>]*yMin="([0-9.]+)"[^>]*>' + token + '<\\/word>'));
