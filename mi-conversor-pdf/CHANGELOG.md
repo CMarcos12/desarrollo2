@@ -79,3 +79,9 @@ La prueba de continuación vertical entre columnas usaba una página de 300 pt d
 - CI: se normaliza el mirror regional de Ubuntu y se agregan reintentos/timeouts de APT para evitar bloqueos de instalación ajenos al proyecto.
 
 - ICC: límite de 16 millones de muestras para CLUT, rechazo de matrices XYZ singulares y validación de entradas de dispositivo/PCS antes de convertir.
+
+
+### ICC transformation API hardening
+- Validate public color vectors and interleaved byte-buffer lengths before transforming.
+- Use the exact conversion path for profiles without an RGB/CMYK CLUT accelerator, including grayscale profiles.
+- Add identity-transform and malformed-input regression coverage.

@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "n
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { FontCatalog, PdfDocument, IccProfile, buildSrgbProfile, appendDocx, convertDocx, readDocx, renderDocx } from "../dist/index.js";
+import { FontCatalog, PdfDocument, IccProfile, ColorTransform, buildSrgbProfile, appendDocx, convertDocx, readDocx, renderDocx } from "../dist/index.js";
 import { ZipReader } from "../dist/zip.js";
 import { parseXml, textOf } from "../dist/xml.js";
 import { decodePng, pngInfo } from "../dist/png.js";
@@ -884,6 +884,24 @@ try {
   const roundTripRgb = srgb.fromXyz(srgb.toXyz(sampleRgb, "relative"), "relative");
   assert.ok(roundTripRgb.every((value, index) => Math.abs(value - sampleRgb[index]) < 0.02),
     "La conversión ICC sRGB → XYZ → sRGB debe conservar los canales dentro de tolerancia");
+  const identityTransform = new ColorTransform(srgb, srgb, { intent: "relative", blackPointCompensation: false });
+  const transformedRgb = identityTransform.convertColor(sampleRgb);
+  assert.ok(transformedRgb.every((value, index) => Math.abs(value - sampleRgb[index]) < 0.02),
+    "ColorTransform debe conservar colores sRGB en una transformación identidad");
+  assert.throws(() => identityTransform.convertColor([0.2, 0.4]),
+    /Entrada de transformación ICC inválida/,
+    "ColorTransform debe rechazar vectores con canales incompletos");
+  assert.throws(() => identityTransform.convertColor([0.2, Number.NaN, 0.4]),
+    /Entrada de transformación ICC inválida/,
+    "ColorTransform debe rechazar componentes no finitos");
+  assert.throws(() => identityTransform.convertColor([0.2, -0.01, 0.4]),
+    /Entrada de transformación ICC inválida/,
+    "ColorTransform debe rechazar componentes fuera del rango 0..1");
+  assert.throws(() => identityTransform.convertBytes(new Uint8Array([10, 20])),
+    /Longitud de buffer ICC inválida/,
+    "ColorTransform debe rechazar buffers con píxeles incompletos");
+  assert.deepEqual([...identityTransform.convertBytes(new Uint8Array([51, 102, 153]))],
+    [51, 102, 153], "La conversión de bytes identidad debe conservar los canales RGB");
   assert.throws(() => srgb.toXyz([0.2], "relative"), /Entrada ICC inválida/,
     "La conversión ICC debe rechazar vectores con un número incorrecto de canales");
   assert.throws(() => srgb.toXyz([0.2, Number.NaN, 0.6], "relative"), /Entrada ICC inválida/,

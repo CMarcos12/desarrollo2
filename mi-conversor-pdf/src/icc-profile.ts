@@ -523,21 +523,36 @@ export class ColorTransform {
 
   /** Convierte un color (componentes 0-1). */
   convertColor(v: number[]): number[] {
-    const o = new Float64Array(this.outCh);
-    this.link!.eval(v, o);
-    return Array.from(o, (x) => Math.min(1, Math.max(0, x)));
+    if (!Array.isArray(v) || v.length !== this.inCh ||
+        v.some((x) => !Number.isFinite(x) || x < 0 || x > 1)) {
+      throw new RangeError(`Entrada de transformación ICC inválida: se esperan ${this.inCh} canales finitos entre 0 y 1`);
+    }
+    const out = new Float64Array(this.outCh);
+    // Las CLUT aceleradoras están optimizadas para RGB/CMYK. Los perfiles
+    // monocromos (GRAY) conservan la ruta exacta sin interpolación.
+    if (this.link) this.link.eval(v, out);
+    else this.exact(v, out);
+    return Array.from(out, (x) => Math.min(1, Math.max(0, x)));
   }
 
   /** Convierte un buffer de píxeles de 8 bits (entrelazado). */
   convertBytes(input: Uint8Array): Uint8Array {
-    const n = input.length / this.inCh, out = new Uint8Array(n * this.outCh);
+    if (!(input instanceof Uint8Array)) {
+      throw new TypeError("El buffer ICC debe ser un Uint8Array");
+    }
+    if (input.length % this.inCh !== 0) {
+      throw new RangeError(`Longitud de buffer ICC inválida: debe ser múltiplo de ${this.inCh} canales`);
+    }
+    const n = input.length / this.inCh;
+    const out = new Uint8Array(n * this.outCh);
     const tmp = new Float64Array(this.outCh), inp = new Array(this.inCh).fill(0);
     let lastKey = -1, lastOut: number[] = [];
     for (let p = 0; p < n; p++) {
       let key = 0;
       for (let c = 0; c < this.inCh; c++) { const v = input[p * this.inCh + c]; inp[c] = v / 255; key = key * 256 + v; }
       if (key !== lastKey) {
-        this.link!.eval(inp, tmp);
+        if (this.link) this.link.eval(inp, tmp);
+        else this.exact(inp, tmp);
         lastOut = Array.from(tmp, (x) => Math.round(Math.min(1, Math.max(0, x)) * 255));
         lastKey = key;
       }
