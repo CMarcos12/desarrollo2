@@ -251,7 +251,7 @@
 
 - Se evita aplicar w:vAlign=center/bottom usando la altura total de una combinación vertical cuando esta rebasa el espacio disponible desde la fila inicial hasta el margen inferior. Como el contenido de la celda de origen se dibuja una sola vez, desplazarlo según la altura completa podía colocarlo fuera del área de página y hacerlo desaparecer.
 - En combinaciones que cruzan páginas se conserva alineación superior en la celda de origen; la alineación vertical completa se mantiene cuando la combinación cabe en el espacio restante de la página.
-- Se añade una regresión DOCX→PDF con una combinación vertical de diez filas y una comprobación geométrica de la coordenada del texto dentro de la primera página. Validación CI pendiente.
+- Se añade una regresión DOCX→PDF con una combinación vertical de diez filas y una comprobación geométrica de la coordenada del texto dentro de la primera página. Validación CI completada: 173/173 pruebas en Node.js 18, 20, 22 y 24; integración extendida aprobada.
 
 
 ## Fragmentación de tablas anidadas en celdas DOCX (14-12-2026)
@@ -266,3 +266,11 @@
 - La tabla anidada se mantiene como un elemento lógico fragmentable dentro de la celda padre. Su bloque inicial de filas w:tblHeader se reserva en cada fragmento de continuación, antes de las filas de datos.
 - Las filas de datos que exceden el espacio restante pueden fragmentarse usando el fragmentador propio de la fila; cada fragmento de esa fila vuelve a incluir las cabeceras. Se evita emitir fragmentos vacíos que solo contengan encabezados.
 - La regresión multipágina marca una cabecera anidada con relleno magenta y comprueba que el relleno aparece en todas las páginas, además de verificar que todas contienen texto. Validación CI pendiente.
+
+
+## Combinaciones verticales en tablas anidadas multipágina (14-12-2026)
+
+- Se incorpora una regresión con una celda w:vMerge restart y diez filas de continuación dentro de una tabla anidada, contenida a su vez en una celda de tabla exterior.
+- La tabla usa una cabecera w:tblHeader repetida, una alineación vertical inferior y un relleno verde heredado por las continuaciones. La prueba exige al menos tres páginas, texto en cada página, repetición del relleno de cabecera y continuidad del relleno de la celda combinada en todas las páginas.
+- La comprobación inicial de texto literal en las operaciones PDF se descartó porque los glifos se codifican como CID; la regresión valida ahora las operaciones de dibujo efectivas y no confunde la codificación tipográfica con pérdida de texto.
+- Validación CI completada: 173/173 pruebas en Node.js 18, 20, 22 y 24. También pasaron compilación, paquete ESM/CommonJS, veraPDF, estructura y extracción de texto PDF, fixtures DOCX y comparación de maquetación con LibreOffice.
