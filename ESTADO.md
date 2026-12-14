@@ -220,3 +220,6 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - Los valores inválidos generan advertencia y se normalizan a cero.
 - Se advierte cuando la suma de columnas iniciales omitidas, spans de celdas y columnas finales omitidas excede las columnas declaradas en `w:tblGrid`.
 - Añadidas regresiones para valor válido, negativo, decimal, excesivo, combinación de huecos iniciales/finales y desbordamiento de cuadrícula. CI pendiente.
+
+
+- DOCX: se conserva `w:cantSplit` por fila y se evita fragmentar filas marcadas durante la paginación. Regresión de parseo y renderizado añadida; CI pendiente.

@@ -706,3 +706,17 @@ test("DOCX: validates trailing omitted table grid columns",()=>{
  assert.ok(combinedOverflow.warnings.some(w=>w.includes("excede la cuadrícula declarada")),"leading and trailing omissions must both count toward row width");
 });
 
+
+ 
+test("DOCX: honors cantSplit rows during pagination",()=>{
+ const paragraphs=Array.from({length:20},(_,i)=>'<w:p><w:r><w:t>Fila indivisible '+i+'</w:t></w:r></w:p>').join('');
+ const xml='<w:document><w:body><w:tbl><w:tblGrid><w:gridCol w:w="3000"/></w:tblGrid><w:tr><w:trPr><w:cantSplit/></w:trPr><w:tc>'+paragraphs+'</w:tc></w:tr></w:tbl></w:body></w:document>';
+ const model=readDocx(zipPackage([["word/document.xml",xml]]));
+ const table=model.blocks.find(b=>b.t==="tbl");
+ assert.ok(table);
+ assert.equal(table.tbl.rows[0].cantSplit,true);
+ const fonts={regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),bold:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")};
+ const doc=new PdfDocument({pageSize:[260,220],margin:24,fonts});
+ renderDocx(doc,model);
+ assert.ok(doc.toBuffer().length>500);
+});

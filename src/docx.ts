@@ -136,7 +136,7 @@ type Block =
 /** Anclaje de un objeto flotante (wp:anchor / w:tblpPr). */
 interface FloatSpec { relH: string; alignH?: string; offH: number; relV: string; alignV?: string; offV: number; wrap: "none" | "square" | "topbottom"; behind: boolean; dist: { t: number; b: number; l: number; r: number } }
 interface Cell { span: number; gridStart?: number; vmerge: "restart" | "cont" | null; fill?: string; blocks: Block[]; borders?: Borders; valign?: string }
-interface Tbl { float?: FloatSpec; cols: number[]; rows: { header: boolean; minH?: number; cells: Cell[] }[]; borders: Borders; jc?: string; padX: number; padY: number }
+interface Tbl { float?: FloatSpec; cols: number[]; rows: { header: boolean; cantSplit?: boolean; minH?: number; cells: Cell[] }[]; borders: Borders; jc?: string; padX: number; padY: number }
 interface Sect { cols?: { n: number; gap: number }; w: number; h: number; top: number; right: number; bottom: number; left: number; header: number; footer: number; headerRef?: string; footerRef?: string; headerFirstRef?: string; footerFirstRef?: string; headerEvenRef?: string; footerEvenRef?: string; headerBlocks?: Block[]; footerBlocks?: Block[]; headerFirstBlocks?: Block[]; footerFirstBlocks?: Block[]; headerEvenBlocks?: Block[]; footerEvenBlocks?: Block[]; titlePg?: boolean; type?: string }
 
 export interface DocxModel {
@@ -711,6 +711,7 @@ class Reader {
     for (const tr of kids(t, "w:tr")) {
       const trp = kid(tr, "w:trPr");
       const header = !!kid(trp, "w:tblHeader");
+      const cantSplit = !!kid(trp, "w:cantSplit");
       const rh = kid(trp, "w:trHeight");
       const minH = rh ? tw(attr(rh, "w:val")) : undefined;
       const dataIdx = rowIdx - (firstRow ? 1 : 0);
@@ -755,7 +756,7 @@ class Reader {
       if (cols.length && gridCursor + gridAfter > cols.length) {
         this.warn(`La fila ${rowIdx + 1} excede la cuadrícula declarada (${gridCursor + gridAfter} columnas frente a ${cols.length})`);
       }
-      tbl.rows.push({ header, minH, cells });
+      tbl.rows.push({ header, cantSplit, minH, cells });
       rowIdx++;
     }
     // Una continuación vertical solo es válida si la fila anterior mantiene
@@ -1092,7 +1093,7 @@ function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; wid
       split: (maxHeight) => {
         // Solo se divide entre bloques completos de celda. No se corta un párrafo,
         // imagen, cuadro ni celda combinada por la mitad.
-        if (h <= maxHeight || row.minH && row.minH > maxHeight || infos.some((i) => i.c.vmerge !== null)) return [{
+        if (h <= maxHeight || row.cantSplit || row.minH && row.minH > maxHeight || infos.some((i) => i.c.vmerge !== null)) return [{
           header: row.header, h, draw: (x, y) => drawPart(x, y, h, fullChunks, true, true),
           drawMergeEdge, split: () => []
         }];

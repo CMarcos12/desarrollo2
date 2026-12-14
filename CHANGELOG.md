@@ -244,3 +244,6 @@
 - Se valida el número de columnas omitidas al final de cada fila (entero entre 0 y 1000).
 - Se advierte ante valores inválidos o filas cuya extensión total supera la cuadrícula `w:tblGrid` declarada.
 - Se agregan pruebas para casos válidos, negativos, decimales, fuera de rango y desbordamientos combinados con `w:gridBefore`. CI pendiente.
+
+
+- DOCX: respeta `w:cantSplit` al dividir filas de tablas entre páginas.
