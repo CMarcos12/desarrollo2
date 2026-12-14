@@ -31,4 +31,4 @@
 ### Contratos TypeScript ESM/CommonJS
 - Se añaden consumidores de tipo `.mts` y `.cts` para verificar la resolución condicional de declaraciones.
 - `npm test` incorpora una compilación de tipos sin emitir archivos.
-- La comprobación de tipos y la resolución por nombre de paquete quedan pendientes de CI.
+- GitHub Actions #49340897969: compilación, resolución ESM/CommonJS, 16 pruebas de ejecución y contratos de tipos `.mts`/`.cts` correctos en Node.js 18, 20, 22 y 24.
