@@ -869,15 +869,15 @@ function prepBlocks(doc: PdfDocument, blocks: Block[], width: number): { h: numb
           for (let i = 0; i < lineHeights.length; i++) {
             const lineHeight = lineHeights[i];
             if (used > 0 && used + lineHeight > maxHeight) {
-              const end = i, height = used;
-              chunks.push({ h: height, draw: (x, y) => p.drawRange(x, y, start, end) });
+              const from = start, end = i, height = used;
+              chunks.push({ h: height, draw: (x, y) => p.drawRange(x, y, from, end) });
               start = i; used = 0;
             }
             used += lineHeight;
           }
           if (start < lineHeights.length) {
-            const end = lineHeights.length, height = used + after;
-            chunks.push({ h: height, draw: (x, y) => p.drawRange(x, y, start, end) });
+            const from = start, end = lineHeights.length, height = used + after;
+            chunks.push({ h: height, draw: (x, y) => p.drawRange(x, y, from, end) });
           }
           return chunks.length > 1 && chunks.every((part) => part.h <= maxHeight) ? chunks : [item];
         }

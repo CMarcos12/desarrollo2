@@ -2,6 +2,13 @@
 
 ## Trabajo en curso — 2026-12-14
 
+### División de párrafos largos en filas de tablas DOCX
+- El motor de texto expone dibujo por rangos de líneas para permitir que un párrafo largo continúe entre páginas conservando su diseño de línea y sangría inicial.
+- El paginador de filas aprovecha ese corte cuando un párrafo supera el espacio imprimible; los bloques no textuales permanecen atómicos.
+- Se corrige además la captura de índices de línea en los fragmentos para que cada segmento pinte su rango original.
+- Se añade una regresión con un único párrafo de 420 palabras dentro de una fila de tabla. CI pendiente.
+
+
 ### Continuación de filas altas en tablas DOCX
 - Las filas que exceden el área imprimible se fragmentan entre bloques completos de las celdas, permitiendo que párrafos distintos de una misma fila continúen en páginas sucesivas.
 - Se conservan el relleno y los bordes laterales en cada fragmento; los bordes superior e inferior se dibujan en los extremos de la fila.

@@ -394,3 +394,15 @@ test("DOCX: splits tall table rows between complete cell paragraphs",()=>{
  assert.ok(doc.pageCount>=2,"a tall row with multiple paragraphs must continue on later pages");
  assert.ok(doc.toBuffer().length>500);
 });
+
+
+test("DOCX: splits a single long table paragraph at line boundaries",()=>{
+ const text=Array.from({length:420},(_,i)=>"palabra"+i).join(" ");
+ const xml='<w:document><w:body><w:tbl><w:tblPr><w:tblW w:w="3000" w:type="dxa"/></w:tblPr><w:tblGrid><w:gridCol w:w="3000"/></w:tblGrid><w:tr><w:tc><w:p><w:r><w:t>'+text+'</w:t></w:r></w:p></w:tc></w:tr></w:tbl></w:body></w:document>';
+ const model=readDocx(zipPackage([["word/document.xml",xml]]));
+ const fonts={regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),bold:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")};
+ const doc=new PdfDocument({pageSize:[260,220],margin:24,fonts});
+ renderDocx(doc,model);
+ assert.ok(doc.pageCount>=2,"a single paragraph taller than a page must split across pages");
+ assert.ok(doc.toBuffer().length>1000);
+});
