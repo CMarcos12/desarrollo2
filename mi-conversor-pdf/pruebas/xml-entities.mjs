@@ -26,5 +26,19 @@ assert.throws(() => parseXml('<root value="&unknown;"/>'), /entidad desconocida/
 assert.throws(() => parseXml("<root>\uD800</root>"), /carácter no permitido/,
   "Los sustitutos UTF-16 aislados no son caracteres XML válidos");
 assert.throws(() => parseXml("<root>\uFFFE</root>"), /carácter no permitido/,
-  "Los no-caracteres XML deben rechazarse");
+  "Los caracteres prohibidos por XML 1.0 deben rechazarse");
+
+// La validación de caracteres literales debe cubrir también regiones que no
+// pasan por el decodificador de texto normal.
+assert.throws(() => parseXml("<root><![CDATA[\u0001]]></root>"), /carácter no permitido/,
+  "CDATA no debe permitir controles XML prohibidos");
+assert.throws(() => parseXml("<root><!--\u0001--></root>"), /carácter no permitido/,
+  "Los comentarios no deben permitir controles XML prohibidos");
+assert.throws(() => parseXml("<root><?test \u0001?></root>"), /carácter no permitido/,
+  "Las instrucciones de procesamiento no deben permitir controles XML prohibidos");
+assert.throws(() => parseXml("<root>antes]]>después</root>"), /secuencia '\\]\\]>'/,
+  "La secuencia CDATA de cierre no puede aparecer en texto normal");
+assert.equal(textOf(parseXml("<root><![CDATA[&amp; 🙂]]></root>")), "&amp; 🙂",
+  "CDATA conserva literalmente entidades y Unicode");
+
 process.stdout.write("XML entity validation: OK\n");
