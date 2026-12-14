@@ -1,6 +1,14 @@
 /** Analizador XML mínimo (suficiente para OOXML): elementos, atributos, texto, CDATA y entidades. */
 export interface XNode { name: string; attrs: Record<string, string>; children: (XNode | string)[] }
 
+/** Límites para evitar agotamiento de memoria o pila al analizar XML no confiable. */
+export interface XmlParseOptions {
+  /** Profundidad máxima de elementos anidados (predeterminado: 256). */
+  maxDepth?: number;
+  /** Cantidad máxima de elementos (predeterminado: 1.000.000). */
+  maxNodes?: number;
+}
+
 const ENT: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
 
 // XML 1.0 NameStartChar/NameChar, con la restricción QName de un único
@@ -68,7 +76,12 @@ function decode(s: string): string {
   return out;
 }
 
-export function parseXml(src: string): XNode {
+export function parseXml(src: string, options: XmlParseOptions = {}): XNode {
+  const maxDepth = options.maxDepth ?? 256;
+  const maxNodes = options.maxNodes ?? 1_000_000;
+  for (const [label, value] of [["maxDepth", maxDepth], ["maxNodes", maxNodes]] as const) {
+    if (!Number.isSafeInteger(value) || value < 1) throw new Error(`Límite XML inválido: ${label}`);
+  }
   // XML 1.0 end-of-line handling happens before tokenization and entity expansion.
   src = src.replace(/\r\n?/g, "\n");
   validateXmlSource(src);
@@ -76,6 +89,7 @@ export function parseXml(src: string): XNode {
   const stack: XNode[] = [root];
   const n = src.length;
   let i = src.charCodeAt(0) === 0xfeff ? 1 : 0;
+  let nodeCount = 0;
 
   const fail = (message: string, at: number): never => {
     throw new Error(`XML malformado: ${message} (posición ${at})`);
@@ -184,6 +198,9 @@ export function parseXml(src: string): XNode {
     if (stack.length === 1 && root.children.some((child) => typeof child !== "string")) {
       fail("más de un elemento raíz", lt);
     }
+    if (stack.length > maxDepth) fail(`se superó la profundidad máxima (${maxDepth})`, lt);
+    if (nodeCount >= maxNodes) fail(`se superó el número máximo de elementos (${maxNodes})`, lt);
+    nodeCount++;
     const node: XNode = { name, attrs, children: [] };
     stack[stack.length - 1].children.push(node);
     if (!selfClose) stack.push(node);

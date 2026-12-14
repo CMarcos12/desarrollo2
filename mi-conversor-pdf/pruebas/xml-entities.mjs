@@ -19,6 +19,17 @@ for (const [label, source] of [
 }
 
 assert.equal(textOf(parseXml("<root>café 東京 العربية</root>")), "café 東京 العربية");
+
+// Los límites del parser protegen contra documentos XML profundamente anidados
+// o con cantidades desproporcionadas de nodos.
+assert.throws(() => parseXml("<a><b><c/></b></a>", { maxDepth: 2 }), /profundidad máxima/,
+  "Debe detener el XML que supera la profundidad configurada");
+assert.throws(() => parseXml("<root><a/><b/></root>", { maxNodes: 2 }), /número máximo de elementos/,
+  "Debe detener el XML que supera el número de elementos configurado");
+assert.throws(() => parseXml("<root/>", { maxDepth: 0 }), /Límite XML inválido/,
+  "Debe rechazar límites de profundidad inválidos");
+assert.throws(() => parseXml("<root/>", { maxNodes: 1.5 }), /Límite XML inválido/,
+  "Debe rechazar límites de nodos no enteros");
 assert.equal(parseXml('<root value="&#x1F642;"/>').attrs.value, "🙂",
   "Las referencias Unicode también deben decodificarse en atributos");
 assert.throws(() => parseXml('<root value="&unknown;"/>'), /entidad desconocida/,

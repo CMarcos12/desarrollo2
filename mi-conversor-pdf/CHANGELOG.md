@@ -91,3 +91,9 @@ La prueba de continuación vertical entre columnas usaba una página de 300 pt d
 
 
 - DOCX: valida atributos numéricos OOXML como decimales finitos; evita Infinity, exponentes fuera de rango y literales hexadecimales en la geometría y los estilos.
+
+
+### XML parser resource limits
+- Added configurable maximum element depth (default 256) and node count (default 1,000,000) to the XML parser.
+- Reject invalid limit configuration and oversized XML trees with controlled parser errors.
+- Added regressions for depth, node-count and invalid-option limits.
