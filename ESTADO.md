@@ -138,3 +138,12 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 3. Añadir pruebas de carga reproducibles para ZIP/DOCX/PDF con medición de tiempo y memoria, sin umbrales dependientes del hardware.
 4. Resolver o documentar con pruebas las limitaciones de columnas continuas y objetos OOXML indivisibles.
 5. Completar auditoría de distribución, licencia, ejemplos y preparación de publicación.
+
+
+## PNG: validación estructural, memoria y transparencia
+
+- `decodePng` y `pngInfo` comparten un lector de chunks que valida CRC-32, límites de longitud, orden IHDR/IDAT/IEND, chunks IDAT contiguos, fin exacto del archivo y rechaza chunks críticos desconocidos.
+- Se validan profundidad de bits por tipo de color, métodos PNG, dimensiones y máximo de 12 millones de píxeles. La expansión zlib se limita al tamaño calculado de las pasadas (incluido Adam7); también se valida el filtro de cada fila y el tamaño exacto de los datos.
+- Se limita a 16 MiB la expansión de perfiles iCCP; se verifican paletas e índices y se interpreta tRNS en imágenes indexadas, escala de grises y RGB.
+- Las regresiones cubren chunks/CRC corruptos, límites, filtros, profundidades, paletas, tRNS y datos inflados truncados/sobrantes.
+- CI #49365156293 aprobó compilación y pruebas en Node.js 18/20/22/24 y veraPDF. CI #49365540717 aprobó la misma matriz y veraPDF para transparencia tRNS. CI #49365790221 aprobó compilación y pruebas en los cuatro Node; veraPDF estaba en curso al registrar este bloque.
