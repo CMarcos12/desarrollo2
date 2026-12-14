@@ -309,6 +309,59 @@ try {
   assert.equal((nestedExtracted.match(/CELDA_ADYACENTE/g) ?? []).length, 1,
     "La celda contigua de la tabla exterior no debe duplicarse al fragmentar la tabla anidada");
 
+  // La fragmentación de tablas anidadas no debe fingir que puede dividir
+  // objetos atómicos: un cuadro demasiado alto sigue provocando un error claro.
+  const atomicNestedDoc = new PdfDocument({ fontCatalog: catalog });
+  const atomicNestedTable = {
+    t: "tbl",
+    tbl: {
+      cols: [180],
+      rows: [{
+        header: false,
+        cells: [{
+          span: 1,
+          vmerge: null,
+          blocks: [{
+            t: "box",
+            w: 180,
+            h: 900,
+            kind: "rect",
+            strokeW: 0,
+            pad: [0, 0, 0, 0],
+            blocks: [],
+            align: "left",
+          }],
+        }],
+      }],
+      borders: {},
+      padX: 5,
+      padY: 2,
+    },
+  };
+  assert.throws(
+    () => renderDocx(atomicNestedDoc, {
+      blocks: [{
+        t: "tbl",
+        tbl: {
+          cols: [200],
+          rows: [{
+            header: false,
+            cells: [{ span: 1, vmerge: null, blocks: [atomicNestedTable] }],
+          }],
+          borders: {},
+          padX: 5,
+          padY: 2,
+        },
+      }],
+      sections: [{ w: 612, h: 792, top: 72, right: 72, bottom: 72, left: 72, header: 30, footer: 30 }],
+      header: [],
+      footer: [],
+      warnings: [],
+    }),
+    /Solo se pueden dividir filas compuestas por párrafos de texto y tablas anidadas/,
+    "Una tabla anidada con un cuadro atómico demasiado alto debe rechazarse en vez de recortarse",
+  );
+
   // Una fila DOCX con texto real de muchas líneas se fragmenta entre páginas.
   // Los marcadores extremos permiten comprobar que no se pierde texto al cortar/reanudar.
   const splitSentinels = Array.from({ length: 1400 }, (_, i) => `DOCXROW${String(i).padStart(4, "0")}`).join(" ");
