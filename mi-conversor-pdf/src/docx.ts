@@ -850,7 +850,12 @@ function prepBlocks(doc: PdfDocument, blocks: Block[], width: number): { h: numb
       items.push({
         h: it.h + 4,
         draw: (x, y) => it.draw(x + alignedX(b.align, width, Math.min(b.w, width)), y),
-        splitParts: (maxHeight) => it.splitParts?.(maxHeight - 4) ?? null,
+        splitParts: (maxHeight) => {
+          const parts = it.splitParts?.(maxHeight - 4);
+          if (!parts?.length) return null;
+          parts.push({ h: 4, draw: () => undefined });
+          return parts;
+        },
       });
     } else if (b.t === "chart") {
       const w = Math.min(b.w, width);
