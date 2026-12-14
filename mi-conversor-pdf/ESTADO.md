@@ -231,3 +231,12 @@
 - Se rechazan entidades desconocidas o sin terminador, referencias a NUL, controles prohibidos, sustitutos Unicode y puntos fuera del rango XML 1.0. Los caracteres inválidos ya no desaparecen silenciosamente del contenido DOCX.
 - Se añadió `pruebas/xml-entities.mjs` a `npm test`, con regresiones positivas para entidades predefinidas, Unicode suplementario y texto multilingüe, y negativas para las referencias malformadas.
 - La ejecución GitHub Actions 49303256632 para el cambio está pendiente; todavía no se declara aprobada la compilación ni la suite de pruebas.
+
+
+## Validación de caracteres en todas las regiones XML
+
+- Se valida la producción de caracteres XML 1.0 sobre el documento completo antes de analizarlo, incluidos comentarios, instrucciones de procesamiento y secciones CDATA. Antes, los caracteres de control dentro de esas regiones podían eludir la validación aplicada al texto y a los atributos.
+- Se rechaza la secuencia `]]>` cuando aparece en texto normal, fuera de CDATA.
+- Se añadieron regresiones para controles prohibidos en CDATA/comentarios/PI, cierre CDATA fuera de sección y conservación literal de entidades dentro de CDATA.
+- La regla implementada sigue XML 1.0 Fifth Edition: no rechaza indiscriminadamente los puntos de código suplementarios que la especificación permite.
+- La matriz CI de esta tanda debe completar build, suite completa y sincronización de `dist/`; no se declara validada antes de ver el resultado.
