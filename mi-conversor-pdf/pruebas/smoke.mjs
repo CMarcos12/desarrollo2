@@ -301,6 +301,18 @@ try {
       "equalWidth=" + value + " debe activar las anchuras individuales w:col");
   }
 
+  const invalidEqualEntries = explicitColumnEntries.map(([name, data]) => [
+    name,
+    name === "word/document.xml"
+      ? Buffer.from(data.toString("utf8").replace('w:equalWidth="0"', 'w:equalWidth="sometimes"'))
+      : data,
+  ]);
+  const invalidEqualModel = readDocx(makeZip(invalidEqualEntries));
+  assert.equal(invalidEqualModel.sections.find((item) => item.cols?.n === 2)?.cols?.widths, undefined,
+    "Un w:equalWidth inválido debe conservar el comportamiento uniforme predeterminado");
+  assert.ok(invalidEqualModel.warnings.some((warning) => warning.includes("w:equalWidth")),
+    "Un w:equalWidth inválido debe producir una advertencia explícita");
+
   // El número de columnas es un entero positivo OOXML; no debe llegar
   // una fracción o un cero al motor PDF como configuración imposible.
   for (const value of ["0", "2.5", "-2", "9007199254740992"]) {
