@@ -1211,7 +1211,7 @@ export function readDocx(data: Buffer): DocxModel {
 // ------------------------------------------------------------------ dibujo
 const sectOpts = (s: Sect): { pageSize: [number, number]; margin: { top: number; right: number; bottom: number; left: number } } => ({ pageSize: [s.w, s.h], margin: { top: s.top, right: s.right, bottom: s.bottom, left: s.left } });
 
-interface Item { h: number; draw: (x: number, y: number) => void }
+interface Item { h: number; draw: (x: number, y: number) => void; split?: (maxHeight: number, firstMaxHeight?: number) => Item[] }
 
 function alignedX(align: Align, width: number, w: number): number { return align === "center" ? (width - w) / 2 : align === "right" ? width - w : 0; }
 
@@ -1242,8 +1242,25 @@ function prepBlocks(doc: PdfDocument, blocks: Block[], width: number): { h: numb
       items.push({ h: h + 4, draw: (x, y) => { doc.image(b.buf, { x: x + alignedX(b.align, width, w), y, width: w, height: h, crop: b.crop, rotate: b.rot }); } });
     } else if (b.t === "tbl") {
       const T = buildTable(doc, b.tbl, width);
-      const h = T.rows.reduce((a, r) => a + r.h, 0);
-      items.push({ h: h + 4, draw: (x, y) => { let yy = y; for (const r of T.rows) { r.draw(x + T.off, yy); yy += r.h; } } });
+      // Exponer las filas de la tabla anidada como elementos de flujo permite
+      // que la fila contenedora las distribuya entre fragmentos/páginas. Una
+      // fila anidada demasiado alta conserva además su propio fragmentador.
+      T.rows.forEach((row, rowIndex) => {
+        items.push({
+          h: row.h,
+          draw: (x, y) => row.draw(x + T.off, y),
+          split: row.split
+            ? (maxHeight, firstMaxHeight = maxHeight) => {
+                const fragments = row.split!(maxHeight, firstMaxHeight);
+                return fragments.map((fragment) => ({
+                  h: fragment.h,
+                  draw: (x, y) => fragment.draw(x + T.off, y),
+                }));
+              }
+            : undefined,
+        });
+      });
+      items.push({ h: 4, draw: () => undefined });
     } else if (b.t === "box") {
       const it = prepBox(doc, b, width);
       items.push({ h: it.h + 4, draw: (x, y) => it.draw(x + alignedX(b.align, width, Math.min(b.w, width)), y) });
@@ -1406,7 +1423,9 @@ function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; wid
       // Mantener cursores sobre las listas originales evita Array.shift() por
       // cada línea: shift desplaza todos los elementos restantes y vuelve O(n²)
       // la fragmentación de párrafos largos en documentos multipágina.
-      const itemLists = infos.map((info) => info.p.items);
+      // Copias locales: keepNext puede medir una fila antes de renderizarla y
+      // el fragmentador puede invocarse más de una vez con capacidades distintas.
+      const itemLists = infos.map((info) => [...info.p.items]);
       const itemIndexes = infos.map(() => 0);
       const fragments: { parts: Item[][]; h: number }[] = [];
       while (infos.some((_, ci) => itemIndexes[ci] < itemLists[ci].length)) {
@@ -1429,6 +1448,13 @@ function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; wid
           const selected: Item[] = [];
           let used = 0;
           let itemIndex = itemIndexes[ci];
+          // Si el siguiente bloque es una fila de tabla anidada que por sí
+          // sola excede el fragmento, delegar su división a su propia tabla.
+          if (itemIndex < items.length && capacity > 0 &&
+              items[itemIndex].h > capacity + 0.01 && items[itemIndex].split) {
+            const nestedFragments = items[itemIndex].split!(capacity, capacity);
+            if (nestedFragments.length) items.splice(itemIndex, 1, ...nestedFragments);
+          }
           while (itemIndex < items.length && used + items[itemIndex].h <= capacity + 0.01) {
             const item = items[itemIndex++];
             selected.push(item);

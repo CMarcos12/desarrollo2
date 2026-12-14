@@ -1761,13 +1761,7 @@ function buildTable(doc, t, avail) {
                 }
                 const contentHeight = parts[ci].reduce((sum, item) => sum + item.h, 0);
                 // En una celda w:vMerge, Word alinea el contenido respecto de toda la celda combinada, no solo de su primera fila.
-                // Una celda combinada puede abarcar más de una página. Su contenido
-                // solo se dibuja en la fila de inicio: aplicar aquí la alineación respecto
-                // de toda la combinación lo desplazaría fuera de la página y lo perdería.
-                // Conservamos top-align en ese caso; center/bottom solo se aplican cuando
-                // la combinación completa cabe desde el origen actual hasta el margen.
-                const mergedHeight = i.c.mergeHeight ?? rowHeight;
-                const alignHeight = y + mergedHeight <= doc.bottomLimit + 0.01 ? mergedHeight : rowHeight;
+                const alignHeight = i.c.mergeHeight ?? rowHeight;
                 const free = Math.max(0, alignHeight - i.mt - i.mb - contentHeight);
                 const valignOffset = first && last
                     ? i.c.valign === "center" ? free / 2 : i.c.valign === "bottom" ? free : 0

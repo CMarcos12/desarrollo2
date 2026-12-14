@@ -252,3 +252,10 @@
 - Se evita aplicar w:vAlign=center/bottom usando la altura total de una combinación vertical cuando esta rebasa el espacio disponible desde la fila inicial hasta el margen inferior. Como el contenido de la celda de origen se dibuja una sola vez, desplazarlo según la altura completa podía colocarlo fuera del área de página y hacerlo desaparecer.
 - En combinaciones que cruzan páginas se conserva alineación superior en la celda de origen; la alineación vertical completa se mantiene cuando la combinación cabe en el espacio restante de la página.
 - Se añade una regresión DOCX→PDF con una combinación vertical de diez filas y una comprobación geométrica de la coordenada del texto dentro de la primera página. Validación CI pendiente.
+
+
+## Fragmentación de tablas anidadas en celdas DOCX (14-12-2026)
+
+- Las filas de una tabla anidada dejan de empaquetarse como un único bloque indivisible: se incorporan al flujo de elementos de la celda contenedora, conservando el desplazamiento horizontal y el dibujo de cada fila.
+- Cuando una fila anidada individual excede la altura del fragmento disponible, el algoritmo delega en el fragmentador de esa fila y consume sus fragmentos mediante cursores locales. Las listas se copian por invocación para que las mediciones previas de keepNext no muten el modelo ni afecten al render posterior.
+- Se añade una prueba DOCX→PDF con una tabla anidada de ocho filas y contenido multilínea que debe continuar en al menos tres páginas. Validación CI pendiente.

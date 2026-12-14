@@ -149,3 +149,6 @@ This audit does not claim universal or official PDF/A or PDF/X conformance. The 
 
 
 - DOCX/tablas: las celdas w:vMerge que atraviesan páginas ya no desplazan el contenido de w:vAlign=center/bottom fuera de la página de origen; en ese caso se usa alineación superior y se conserva center/bottom cuando la combinación completa cabe en el espacio restante. Se añade prueba geométrica multipágina.
+
+
+- DOCX/tablas: las tablas anidadas dentro de celdas pasan a exponer sus filas al fragmentador de la fila contenedora; las filas anidadas altas pueden delegar en su propio fragmentador para continuar entre páginas. Se añade regresión multipágina.
