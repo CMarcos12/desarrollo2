@@ -262,3 +262,11 @@ La prueba de continuación vertical entre columnas usaba una página de 300 pt d
 - No se modificó la lógica del motor de paginación en esta corrección: se alinearon los fixtures con la geometría que pretenden verificar.
 - `npm test` ejecuta ahora `npm run test:xml` antes del smoke de integración para que los fallos de XML se detecten de forma aislada y temprana.
 - La matriz CI del commit actualizado debe confirmar estas correcciones; las ejecuciones previas fallaron en aserciones de los fixtures DOCX, antes de llegar a las nuevas pruebas XML.
+
+
+## Validación de instrucciones de procesamiento XML
+
+- Se valida el destino de cada instrucción de procesamiento como nombre XML y se exige el separador XML cuando contiene datos.
+- La declaración XML se admite únicamente al comienzo del documento (después de un BOM opcional), una sola vez, con versión 1.0 y el orden permitido de atributos opcionales.
+- Se añadieron regresiones positivas y negativas para destinos inválidos, declaraciones duplicadas, fuera de lugar y atributos de declaración malformados.
+- La validación de este commit queda sujeta a la matriz CI de Node.js 18, 20, 22 y 24; no se considera aprobada hasta que termine.

@@ -110,3 +110,22 @@ assert.throws(() => parseXml("<root><!-- comentario ---></root>"), /guion final/
   "Los comentarios XML no pueden terminar su contenido con un guion");
 assert.throws(() => parseXml("<root><!-- comentario -- interno --></root>"), /secuencia.*comentario/,
   "Los comentarios XML no pueden contener dos guiones consecutivos");
+
+
+// Las instrucciones de procesamiento tienen destino XML Name y separador
+// obligatorio antes de los datos. La declaración XML solo puede aparecer al inicio.
+assert.equal(textOf(parseXml('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><root><?build step?><value>ok</value></root>')), "ok");
+assert.equal(textOf(parseXml('<?xml version="1.0"?><root><?target?></root>')), "");
+for (const [label, source] of [
+  ["destino vacío", "<??> <root/>"],
+  ["destino inválido", "<?1target data?><root/>"],
+  ["datos sin separador", "<?target?data?><root/>"],
+  ["declaración XML tras espacio", " <?xml version='1.0'?><root/>"],
+  ["declaración XML duplicada", "<?xml version='1.0'?><?xml version='1.0'?><root/>"],
+  ["declaración XML fuera de lugar", "<root><?xml version='1.0'?></root>"],
+  ["versión XML no admitida", "<?xml version='1.1'?><root/>"],
+  ["declaración XML sin versión", "<?xml encoding='UTF-8'?><root/>"],
+  ["orden incorrecto de declaración", "<?xml standalone='yes' version='1.0'?><root/>"],
+]) {
+  assert.throws(() => parseXml(source), /XML malformado/, label);
+}

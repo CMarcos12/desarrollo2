@@ -4,6 +4,11 @@ All notable changes to MiConversorPDF are documented here.
 
 ## Unreleased
 
+### XML parser hardening
+- Validate processing-instruction targets and require XML whitespace before PI data.
+- Accept an XML 1.0 declaration only once at the document start, with version first and optional encoding/standalone attributes in specification order.
+- Add regression coverage for malformed, misplaced, duplicate, and valid declarations.
+
 ### API and distribution
 - Added conditional package exports for native ESM and CommonJS consumers.
 - Added a separate CommonJS compilation target with .cjs runtime files and .d.cts declarations, avoiding Node.js interpretation ambiguity in packages whose default type is ESM.

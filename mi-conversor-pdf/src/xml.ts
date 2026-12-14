@@ -144,6 +144,24 @@ export function parseXml(src: string, options: XmlParseOptions = {}): XNode {
     if (src.startsWith("<?", lt)) {
       const end = src.indexOf("?>", lt + 2);
       if (end < 0) fail("instrucción de procesamiento sin cierre", lt);
+      const instruction = src.slice(lt + 2, end);
+      const targetMatch = /^([^ \t\n?]+)/.exec(instruction);
+      if (!targetMatch || !isXmlName(targetMatch[1])) {
+        fail("destino de instrucción de procesamiento inválido", lt);
+      }
+      const target = targetMatch[1];
+      const data = instruction.slice(target.length);
+      if (data && !XML_S.test(data[0])) {
+        fail("falta separador XML entre el destino y los datos de la instrucción", lt);
+      }
+      if (target.toLowerCase() === "xml") {
+        // XML 1.0 declaration: only at the beginning (after an optional BOM),
+        // once, with version first and optional encoding/standalone in order.
+        const declarationPattern = /^xml[ \t\n]+version[ \t\n]*=[ \t\n]*(["'])1\.0\1(?:[ \t\n]+encoding[ \t\n]*=[ \t\n]*("[A-Za-z][A-Za-z0-9._-]*"|'[A-Za-z][A-Za-z0-9._-]*'))?(?:[ \t\n]+standalone[ \t\n]*=[ \t\n]*("yes"|"no"|'yes'|'no'))?[ \t\n]*$/;
+        if (lt !== (src.charCodeAt(0) === 0xfeff ? 1 : 0) || !declarationPattern.test(instruction)) {
+          fail("declaración XML inválida o fuera del inicio del documento", lt);
+        }
+      }
       i = end + 2;
       continue;
     }
