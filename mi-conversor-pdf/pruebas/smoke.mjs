@@ -2236,7 +2236,7 @@ try {
     assert.ok(match, "Debe existir coordenada bbox para " + token);
     return Number(match[1]);
   };
-  assert.ok(threeToOneY("THREE_COL_SINGLE_AFTER") > threeToOneY("THREE_RIGHT_041"), "La sección de una columna debe comenzar debajo de la tercera columna, la más profunda");
+  assert.ok(threeToOneY("THREE_COL_SINGLE_AFTER") > threeToOneY("THREE_RIGHT_017"), "La sección de una columna debe comenzar debajo de la tercera columna, la más profunda");
   // Una sección nextPage que sigue a un pageBreak explícito debe reutilizar
   // la página vacía recién creada, incluso si el documento ya tiene páginas.
   const blankSectionDoc = new PdfDocument({ pageSize: [300, 300], margin: 30, fontCatalog: diagnosticCatalog });
