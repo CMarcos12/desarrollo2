@@ -189,7 +189,7 @@ test("conserva texto y formato al fragmentar una fila con dos celdas extensas y 
     // Poppler puede insertar saltos de línea dentro de una palabra que excede
     // el ancho de la celda. Se normalizan los espacios para comprobar el flujo
     // de caracteres sin confundir el ajuste visual con pérdida de contenido.
-    const normalized = extracted.replace(/\\s+/g, "");
+    const normalized = extracted.replace(/\s+/g, "");
     assert.ok(normalized.includes("MARCADOR_FINAL_IZQUIERDA"),
       `no debe perderse el final de la primera celda; páginas=${result.doc.pageCount}, caracteres=${extracted.length}, texto final=${extracted.slice(-1200)}`);
     assert.ok(normalized.includes("MARCADOR_FINAL_DERECHA"),
