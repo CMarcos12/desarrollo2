@@ -222,14 +222,21 @@ export class PdfDocument {
         return this;
     }
     pageBreak() { return this.addPage(); }
-    get colWidth() {
-        const b = this.baseM ?? this.m, pw = this.page.w;
-        return (pw - b.left - b.right - this.cols.gap * (this.cols.n - 1)) / this.cols.n;
+    get columnWidths() {
+        const b = this.baseM ?? this.m;
+        const available = this.page.w - b.left - b.right - this.cols.gap * (this.cols.n - 1);
+        const requested = this.cols.widths;
+        if (!requested || requested.length !== this.cols.n || requested.some((v) => !Number.isFinite(v) || v <= 0))
+            return Array(this.cols.n).fill(available / this.cols.n);
+        const total = requested.reduce((sum, v) => sum + v, 0);
+        return requested.map((v) => available * v / total);
     }
+    get colWidth() { return this.columnWidths[this.cols.idx] ?? 0; }
     applyColumn() {
         if (this.cols.n <= 1 || !this.baseM)
             return;
-        const left = this.baseM.left + this.cols.idx * (this.colWidth + this.cols.gap);
+        const widths = this.columnWidths;
+        const left = this.baseM.left + widths.slice(0, this.cols.idx).reduce((sum, v) => sum + v, 0) + this.cols.idx * this.cols.gap;
         this.m = { ...this.baseM, left, right: this.page.w - (left + this.colWidth) };
     }
     /** Salto automático: pasa a la columna siguiente o, si no hay, a una página nueva. */
@@ -257,17 +264,25 @@ export class PdfDocument {
         return this;
     }
     /** Reparte el texto en `n` columnas a partir de la posición actual (n = 1 vuelve a una sola columna). */
-    setColumns(n, gap = 18) {
+    setColumns(n, gap = 18, widths) {
+        if (!Number.isFinite(n) || n < 1 || !Number.isFinite(gap) || gap < 0)
+            throw new Error("Configuración de columnas inválida");
         if (!this.baseM)
             this.baseM = { ...this.m };
         this.flushSpace();
-        this.cols = { n: Math.max(1, n), gap, idx: 0, top: this.cursor };
-        if (n <= 1) {
+        const count = Math.max(1, Math.floor(n));
+        const validWidths = widths && widths.length === count && widths.every((v) => Number.isFinite(v) && v > 0) ? [...widths] : undefined;
+        this.cols = { n: count, gap, idx: 0, top: this.cursor, widths: validWidths };
+        if (count <= 1) {
             this.m = { ...this.baseM };
             this.baseM = null;
         }
-        else
+        else {
+            const available = this.page.w - this.baseM.left - this.baseM.right - gap * (count - 1);
+            if (available <= count)
+                throw new Error("El espacio disponible no alcanza para las columnas solicitadas");
             this.applyColumn();
+        }
         return this;
     }
     /** Márgenes de la página completa (sin tener en cuenta las columnas). */
@@ -287,7 +302,7 @@ export class PdfDocument {
         }
         this.addPage();
         if (o.columns && o.columns.n > 1)
-            this.setColumns(o.columns.n, o.columns.gap);
+            this.setColumns(o.columns.n, o.columns.gap, o.columns.widths);
         return this;
     }
     /** Función que dibuja encabezados y pies en cada página (se ejecuta al generar el PDF). */

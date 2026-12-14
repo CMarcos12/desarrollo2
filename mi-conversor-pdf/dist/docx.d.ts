@@ -132,6 +132,7 @@ interface Sect {
     cols?: {
         n: number;
         gap: number;
+        widths?: number[];
     };
     w: number;
     h: number;

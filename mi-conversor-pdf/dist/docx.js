@@ -340,7 +340,15 @@ class Reader {
             w: tw(attr(sz, "w:w")) ?? 595.3, h: tw(attr(sz, "w:h")) ?? 841.9,
             top: Math.abs(tw(attr(mg, "w:top")) ?? 72), right: tw(attr(mg, "w:right")) ?? 72, bottom: Math.abs(tw(attr(mg, "w:bottom")) ?? 72), left: tw(attr(mg, "w:left")) ?? 72,
             header: tw(attr(mg, "w:header")) ?? 36, footer: tw(attr(mg, "w:footer")) ?? 36,
-            cols: (num(attr(kid(n, "w:cols"), "w:num")) ?? 1) > 1 ? { n: num(attr(kid(n, "w:cols"), "w:num")) ?? 1, gap: (num(attr(kid(n, "w:cols"), "w:space")) ?? 720) / 20 } : undefined,
+            cols: (() => {
+                const c = kid(n, "w:cols");
+                const count = num(attr(c, "w:num")) ?? 1;
+                if (count <= 1)
+                    return undefined;
+                const explicit = kids(c, "w:col").map((col) => tw(attr(col, "w:w")) ?? 0);
+                return { n: count, gap: (num(attr(c, "w:space")) ?? 720) / 20,
+                    widths: explicit.length === count && explicit.every((v) => v > 0) ? explicit : undefined };
+            })(),
             headerRef: pick("w:headerReference"), footerRef: pick("w:footerReference"), type: attr(kid(n, "w:type"), "w:val"),
         };
     }
@@ -1592,7 +1600,7 @@ export function renderDocx(doc, model, opts = {}) {
     if (opts.continueDoc)
         doc.section({ ...sectOpts(s0), columns: s0.cols });
     else if (s0.cols)
-        doc.setColumns(s0.cols.n, s0.cols.gap);
+        doc.setColumns(s0.cols.n, s0.cols.gap, s0.cols.widths);
     let curSect = 0;
     doc.setHeaderFooter(model.header.length || model.footer.length ? (d, pi, total) => drawHeaderFooter(d, model, model.sections[Math.min(curSect, model.sections.length - 1)] ?? s0, pi, total) : null);
     const flowItem = (b) => {
@@ -1656,7 +1664,7 @@ export function renderDocx(doc, model, opts = {}) {
                 }
                 else if (next) {
                     curSect = b.index;
-                    doc.setColumns(next.cols?.n ?? 1, next.cols?.gap);
+                    doc.setColumns(next.cols?.n ?? 1, next.cols?.gap, next.cols?.widths);
                 } // sección continua: solo cambian las columnas
                 break;
             }

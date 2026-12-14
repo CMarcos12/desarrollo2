@@ -249,6 +249,7 @@ export declare class PdfDocument {
     private rgbOf;
     addPage(size?: PageSize, landscape?: boolean): this;
     pageBreak(): this;
+    private get columnWidths();
     private get colWidth();
     private applyColumn;
     /** Salto automático: pasa a la columna siguiente o, si no hay, a una página nueva. */
@@ -256,7 +257,7 @@ export declare class PdfDocument {
     /** Salto de columna explícito. */
     columnBreak(): this;
     /** Reparte el texto en `n` columnas a partir de la posición actual (n = 1 vuelve a una sola columna). */
-    setColumns(n: number, gap?: number): this;
+    setColumns(n: number, gap?: number, widths?: number[]): this;
     /** Márgenes de la página completa (sin tener en cuenta las columnas). */
     get pageMargins(): {
         top: number;
@@ -277,6 +278,7 @@ export declare class PdfDocument {
         columns?: {
             n: number;
             gap?: number;
+            widths?: number[];
         };
     }): this;
     /** Función que dibuja encabezados y pies en cada página (se ejecuta al generar el PDF). */
