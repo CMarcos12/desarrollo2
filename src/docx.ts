@@ -847,7 +847,7 @@ export function readDocx(data: Buffer): DocxModel {
 // ------------------------------------------------------------------ dibujo
 const sectOpts = (s: Sect): { pageSize: [number, number]; margin: { top: number; right: number; bottom: number; left: number } } => ({ pageSize: [s.w, s.h], margin: { top: s.top, right: s.right, bottom: s.bottom, left: s.left } });
 
-interface Item { h: number; draw: (x: number, y: number) => void; split?: (maxHeight: number) => Item[] }
+interface Item { h: number; draw: (x: number, y: number) => void; split?: (maxHeight: number) => Item[]; keepWithNext?: boolean }
 
 function alignedX(align: Align, width: number, w: number): number { return align === "center" ? (width - w) / 2 : align === "right" ? width - w : 0; }
 
@@ -862,6 +862,7 @@ function prepBlocks(doc: PdfDocument, blocks: Block[], width: number): { h: numb
       const item: Item = {
         h: p.height + after,
         draw: p.draw,
+        keepWithNext: b.st.keepNext ?? false,
         split: (maxHeight) => {
           // Respeta keepLines si el párrafo cabe completo en una página; si
           // supera una página, se permite el único corte posible por líneas.
@@ -1053,12 +1054,24 @@ function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; wid
         const cellChunks: Item[][][] = infos.map((info) => {
           const chunks: Item[][] = [];
           let current: Item[] = [], used = 0;
-          for (const original of info.p.items) {
-            const parts = original.h > innerLimit && original.split ? original.split(innerLimit) : [original];
-            for (const item of parts) {
-              if (current.length && used + item.h > innerLimit) { chunks.push(current); current = []; used = 0; }
-              current.push(item); used += item.h;
+          const items = info.p.items;
+          for (let index = 0; index < items.length;) {
+            // Mantener juntos títulos y el siguiente párrafo cuando el grupo
+            // completo cabe en una página (w:keepNext).
+            const group: Item[] = [items[index]];
+            while (group[group.length - 1].keepWithNext && index + group.length < items.length) group.push(items[index + group.length]);
+            const groupHeight = group.reduce((sum, item) => sum + item.h, 0);
+            if (groupHeight <= innerLimit && current.length && used + groupHeight > innerLimit) {
+              chunks.push(current); current = []; used = 0;
             }
+            for (const original of group) {
+              const parts = original.h > innerLimit && original.split ? original.split(innerLimit) : [original];
+              for (const item of parts) {
+                if (current.length && used + item.h > innerLimit) { chunks.push(current); current = []; used = 0; }
+                current.push(item); used += item.h;
+              }
+            }
+            index += group.length;
           }
           if (current.length) chunks.push(current);
           return chunks;
