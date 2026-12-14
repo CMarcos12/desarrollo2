@@ -240,6 +240,25 @@ try {
   }
   console.log("DOCX API regression:", JSON.stringify(docxWarningReport));
 
+  // Las anchuras explícitas w:col de Word deben llegar al modelo DOCX en twips.
+  const columnSource = new ZipReader(readFileSync(join(root, "pruebas", "columnas.docx")));
+  const explicitColumnEntries = columnSource.names().map((name) => {
+    let data = columnSource.read(name);
+    if (name === "word/document.xml") {
+      let xml = data.toString("utf8");
+      const cols = xml.match(/<w:cols\\b[^>]*\\/>/);
+      assert.ok(cols, "El fixture de columnas debe contener una definición w:cols");
+      xml = xml.replace(cols[0], cols[0].replace(/\\/>$/, '><w:col w:w="1800"/><w:col w:w="3600"/></w:cols>'));
+      data = Buffer.from(xml);
+    }
+    return [name, data];
+  });
+  const explicitColumnModel = readDocx(makeZip(explicitColumnEntries));
+  assert.deepEqual(explicitColumnModel.sections[0].cols?.widths, [90, 180],
+    "Las columnas DOCX de 1800 y 3600 twips deben convertirse a 90 y 180 puntos");
+  const explicitColumnPdf = convertDocx(makeZip(explicitColumnEntries), { fontCatalog: catalog, profile: "pdf" }).doc.toBuffer();
+  checkPdf(explicitColumnPdf, "DOCX con anchuras explícitas w:col");
+
   // Un w:vMerge sin celda superior no debe ocultar bordes ni heredar formato
   // silenciosamente: el lector lo normaliza y comunica una advertencia.
   const sourceZip = new ZipReader(readFileSync(join(root, "pruebas", "cuadros_tablas.docx")));
