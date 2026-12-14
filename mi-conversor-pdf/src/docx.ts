@@ -302,7 +302,7 @@ class Reader {
         }
         const rawGap = attr(c, "w:space");
         const parsedGap = num(rawGap);
-        const validGap = parsedGap === undefined || (Number.isFinite(parsedGap) && parsedGap >= 0);
+        const validGap = rawGap === undefined || (parsedGap !== undefined && Number.isFinite(parsedGap) && parsedGap >= 0);
         if (!validGap) this.warn("La separación w:space de una sección DOCX no es válida; se usará el valor predeterminado de 720 twips.");
         return { n: count, gap: validGap ? (parsedGap ?? 720) / 20 : 36,
           widths: validWidths ? explicit as number[] : undefined };
