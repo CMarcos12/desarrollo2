@@ -183,3 +183,15 @@
 - El dibujo usa los márgenes de la sección correspondiente a cada página, evitando heredar la geometría de la última sección.
 - Regresiones añadidas: lectura de relaciones header/footer e herencia, encabezados/pies distintos en dos secciones, saltos `oddPage` y `evenPage`; inspección con qpdf, pdfinfo y pdftotext.
 - Las variantes `first` y `even` de `w:headerReference`/`w:footerReference` siguen sin implementarse y permanecen documentadas como limitación.
+
+
+## Variantes de encabezados y pies DOCX: primera página y páginas pares
+
+- `w:headerReference` y `w:footerReference` ahora se leen por tipo: `default`, `first` y `even`. Cada referencia se resuelve a su propio bloque y las referencias omitidas heredan la variante anterior de forma independiente.
+- `w:titlePg` activa el encabezado/pie `first` únicamente en la primera página física de cada sección.
+- `w:evenAndOddHeaders` de `word/settings.xml` activa las variantes `even` en páginas físicas pares. Si la configuración no está activa, se utiliza la variante predeterminada.
+- La variante `first` tiene prioridad en la primera página de una sección cuando esa página también es par. Si falta una variante o está vacía, se utiliza la predeterminada.
+- Las variantes se eligen al dibujar cada página mediante el inicio físico de sección; no dependen de la última sección procesada al serializar el PDF.
+- Pruebas añadidas: lectura de relaciones para las seis referencias, activación de `titlePg` y `evenAndOddHeaders`, selección en tres páginas (primera/par/resto) y fallback cuando ambas opciones están desactivadas.
+- Commits de implementación y regresiones: `6d944d3` y `93b9f3b`. La documentación del usuario se actualizó en `ffd43cf`.
+- La nueva matriz CI debe completar compilación, pruebas y validación veraPDF antes de declarar esta tanda validada. Las variantes first/even de encabezados/pies no deben confundirse con los saltos de sección `evenPage`/`oddPage`, que ya tienen su propia implementación.
