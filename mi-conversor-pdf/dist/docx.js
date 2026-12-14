@@ -1144,10 +1144,18 @@ export function readDocx(data, zipOptions = {}) {
         author = textOf(kid(c, "dc:creator") ?? empty) || undefined;
     }
     const loadHF = (ref) => {
-        const path = ref ? rd.rels.get(ref) : undefined;
-        const x = path ? zip.text(path) : null;
-        if (!x || !path)
+        if (ref === undefined)
             return [];
+        const path = rd.rels.get(ref);
+        if (!path) {
+            rd.warn(`Encabezado o pie DOCX: la relación "${ref}" no existe en word/_rels/document.xml.rels; la variante quedará vacía.`);
+            return [];
+        }
+        const x = zip.text(path);
+        if (x === null) {
+            rd.warn(`Encabezado o pie DOCX: la relación "${ref}" apunta a "${path}", pero el archivo no está presente en el paquete; la variante quedará vacía.`);
+            return [];
+        }
         const out = [];
         const saved = rd.rels;
         rd.rels = rd.loadRels(path); // las imágenes de encabezados y pies están en sus propias relaciones
