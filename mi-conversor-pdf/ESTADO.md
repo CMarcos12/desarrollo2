@@ -93,3 +93,5 @@
 - La matriz CI `49227310393` terminó correctamente en Node.js 18, 20, 22 y 24; veraPDF pasó en Node.js 24 para el fixture PDF/A-2b. Esa ejecución valida la corrección `equalWidth` anterior.
 - La validación defensiva del parser DOCX y la atomicidad del motor están en la matriz actual `49228280500` (SHA `185fcaef`). La ejecución está pendiente; no se declara validada esta tanda hasta que finalice.
 - La sincronización de `dist/` se ejecuta automáticamente en el workflow cuando la matriz termina con éxito.
+
+- Se añadió también un caso de regresión para `w:space` no numérico; debe usar 720 twips y emitir advertencia. Esta prueba queda incluida en la próxima ejecución CI que valida el último commit de pruebas.
