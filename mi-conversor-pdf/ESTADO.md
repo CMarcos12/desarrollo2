@@ -208,3 +208,14 @@
 
 - Se amplió el fixture OOXML para incluir una segunda sección sin referencias y comprobar que `default`, `first` y `even` se heredan de forma independiente. Prueba publicada en `3154c9a`.
 - El conector de GitHub no devolvió ejecuciones ni estados de CI asociados a la punta `3154c9a`; la validación automatizada de esta tanda permanece pendiente y no se afirma que la compilación o las pruebas hayan pasado.
+
+
+## Saltos de sección DOCX `nextColumn`
+
+- El parser ya conservaba el tipo OOXML de la sección; el renderizador ahora lo trata de forma explícita en lugar de confundirlo con `nextPage`.
+- Cuando la sección entrante mantiene geometría y distribución de columnas, `nextColumn` avanza a la siguiente columna física sin reiniciar `setColumns` ni comenzar debajo de la columna más profunda.
+- Si no queda una columna disponible (o el documento usa una sola), el motor crea una página nueva mediante el comportamiento normal de `columnBreak`.
+- Si `nextColumn` cambia tamaño, márgenes, distancias de encabezado/pie o configuración de columnas, se fuerza una página nueva y se agrega una advertencia. No se altera el contenido de columnas ya ocupadas para simular un diseño incompatible.
+- Regresiones añadidas: conservación de una página con dos columnas, coordenada X del segundo bloque en la columna derecha y fallback a página nueva cuando no hay columna siguiente.
+- Commits: `eab416d` (primera implementación), `3218306` (conservar la columna activa y fallback seguro), `9f489f6` (pruebas), `f73cbc3` (regex de inspección bbox) y `ce5bb0a` (README).
+- La punta de la rama debe pasar compilación y suite en CI antes de considerar validada esta funcionalidad; no se afirma ejecución local ni CI verde todavía.
