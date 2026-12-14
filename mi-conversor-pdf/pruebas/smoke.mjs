@@ -241,6 +241,56 @@ try {
     "Una fila DOCX imposible de alojar en una página debe producir un error explícito, no contenido recortado",
   );
 
+  // Una tabla anidada dentro de una celda no es fragmentable por el paginador
+  // exterior. Debe fallar explícitamente antes de dibujar una fila recortada.
+  const nestedDoc = new PdfDocument({ fontCatalog: catalog });
+  const nestedText = Array.from({ length: 1200 }, (_, i) => "NESTED_CONTENT_" + i).join(" ");
+  const nestedParagraph = {
+    t: "p",
+    spans: [{ text: nestedText }],
+    st: { size: 10 },
+    pageBreakBefore: false,
+  };
+  const nestedTableBlock = {
+    t: "tbl",
+    tbl: {
+      cols: [180],
+      rows: [{
+        header: false,
+        cells: [{ span: 1, vmerge: null, blocks: [nestedParagraph] }],
+      }],
+      borders: {},
+      padX: 5,
+      padY: 2,
+    },
+  };
+  assert.throws(
+    () => renderDocx(nestedDoc, {
+      blocks: [{
+        t: "tbl",
+        tbl: {
+          cols: [200, 200],
+          rows: [{
+            header: false,
+            cells: [
+              { span: 1, vmerge: null, blocks: [nestedTableBlock] },
+              { span: 1, vmerge: null, blocks: [{ t: "p", spans: [{ text: "CELDA_ADYACENTE" }], st: { size: 10 }, pageBreakBefore: false }] },
+            ],
+          }],
+          borders: {},
+          padX: 5,
+          padY: 2,
+        },
+      }],
+      sections: [{ w: 612, h: 792, top: 72, right: 72, bottom: 72, left: 72, header: 30, footer: 30 }],
+      header: [],
+      footer: [],
+      warnings: [],
+    }),
+    /Solo se pueden dividir filas compuestas por párrafos de texto/,
+    "Una fila exterior con una tabla anidada demasiado alta debe rechazarse explícitamente, no recortarse",
+  );
+
   // Una fila DOCX con texto real de muchas líneas se fragmenta entre páginas.
   // Los marcadores extremos permiten comprobar que no se pierde texto al cortar/reanudar.
   const splitSentinels = Array.from({ length: 1400 }, (_, i) => `DOCXROW${String(i).padStart(4, "0")}`).join(" ");
