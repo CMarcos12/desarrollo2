@@ -161,7 +161,7 @@ assert.equal(flagsDoc.pageCount, 2,
 const flagsPath = join(temp, "paragraph-flags-precedence.pdf");
 writeFileSync(flagsPath, flagsDoc.toBuffer());
 const flagsExtracted = verifyPdfFile(flagsPath, "precedencia pageBreakBefore/keepNext", ["FLAGS_ONE", "FLAGS_TWO"]);
-const flagsPages = flagsExtracted.split("\\f");
+const flagsPages = flagsExtracted.split("\f");
 assert.ok(flagsPages.some((page) => page.includes("FLAGS_ONE")) &&
   flagsPages.some((page) => page.includes("FLAGS_TWO")) &&
   !flagsPages.some((page) => page.includes("FLAGS_ONE") && page.includes("FLAGS_TWO")),
