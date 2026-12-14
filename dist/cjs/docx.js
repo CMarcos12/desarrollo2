@@ -980,6 +980,11 @@ class Reader {
             this.cellP = merge(baseP, cf?.p ?? {});
             this.cellR = merge(baseR, cf?.r ?? {});
             const cells = [];
+            const rawGridBefore = (0, xml_js_1.attr)((0, xml_js_1.kid)(trp, "w:gridBefore"), "w:val");
+            const parsedGridBefore = rawGridBefore === undefined ? 0 : num(rawGridBefore);
+            let gridCursor = parsedGridBefore !== undefined && parsedGridBefore >= 0 && parsedGridBefore <= 1000
+                ? parsedGridBefore
+                : (rawGridBefore === undefined ? 0 : (this.warn(`gridBefore inválido (${rawGridBefore}); se usa 0`), 0));
             for (const tc of (0, xml_js_1.kids)(tr, "w:tc")) {
                 const tp = (0, xml_js_1.kid)(tc, "w:tcPr");
                 const rawSpan = (0, xml_js_1.attr)((0, xml_js_1.kid)(tp, "w:gridSpan"), "w:val");
@@ -1005,7 +1010,8 @@ class Reader {
                     }
                 }
                 const cb = (0, xml_js_1.kid)(tp, "w:tcBorders");
-                cells.push({ span, vmerge, fill: own ?? cf?.fill ?? (rowIdx === 0 && firstRow ? undefined : styleFill), blocks, borders: cb ? parseBorders(cb) : undefined, valign: (0, xml_js_1.attr)((0, xml_js_1.kid)(tp, "w:vAlign"), "w:val") });
+                cells.push({ span, gridStart: gridCursor, vmerge, fill: own ?? cf?.fill ?? (rowIdx === 0 && firstRow ? undefined : styleFill), blocks, borders: cb ? parseBorders(cb) : undefined, valign: (0, xml_js_1.attr)((0, xml_js_1.kid)(tp, "w:vAlign"), "w:val") });
+                gridCursor += span;
             }
             tbl.rows.push({ header, minH, cells });
             rowIdx++;
@@ -1014,18 +1020,17 @@ class Reader {
         // activa una celda con el mismo intervalo de columnas (inicio y gridSpan).
         // Las continuaciones huérfanas o con geometría distinta no deben prolongar
         // una combinación ni suprimir/dibujar bordes como si fueran válidas.
-        const starts = (cells) => { let c = 0; return cells.map((x) => { const k = c; c += x.span; return k; }); };
         tbl.rows.forEach((row, ri) => {
             if (ri === 0) {
                 row.cells.forEach((cell) => { if (cell.vmerge === "cont")
                     cell.vmerge = null; });
                 return;
             }
-            const sc = starts(row.cells), up = tbl.rows[ri - 1], su = starts(up.cells);
-            row.cells.forEach((cell, ci) => {
+            const up = tbl.rows[ri - 1];
+            row.cells.forEach((cell) => {
                 if (cell.vmerge !== "cont")
                     return;
-                const previousIndex = su.findIndex((start, index) => start === sc[ci] && up.cells[index].span === cell.span);
+                const previousIndex = up.cells.findIndex((previous) => previous.gridStart === cell.gridStart && previous.span === cell.span);
                 const previous = previousIndex < 0 ? undefined : up.cells[previousIndex];
                 if (!previous || previous.vmerge === null) {
                     cell.vmerge = null;

@@ -108,6 +108,7 @@ interface FloatSpec {
 }
 interface Cell {
     span: number;
+    gridStart?: number;
     vmerge: "restart" | "cont" | null;
     fill?: string;
     blocks: Block[];
