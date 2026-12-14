@@ -245,20 +245,29 @@ export function prepareLayout(spans: Span[], fp: FontProvider, o: LayoutOptions)
   };
 
   const splitLong = (tk: Token, room: number): Token[] => {
-    // parte una palabra demasiado larga en trozos que quepan
-    const cs = Array.from(tk.text);
+    // No separar grafemas: un carácter visible puede estar formado por varios
+    // puntos de código (marcas combinantes, selectores y secuencias ZWJ).
+    // Node 18+ ofrece Intl.Segmenter; el fallback conserva al menos puntos de código.
+    let cs: string[];
+    try {
+      cs = Array.from(new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(tk.text), (part) => part.segment);
+    } catch {
+      cs = Array.from(tk.text);
+    }
+    const shape = (graphemes: string[]) => shapeRun(tk.rf.ttf, Array.from(graphemes.join("")), { script: tk.script, rtl: tk.level % 2 === 1 });
+    // parte una palabra demasiado larga en límites de grafema que quepan
     const parts: Token[] = [];
     let a = 0;
     while (a < cs.length) {
       let b = a + 1, best = a + 1;
       for (; b <= cs.length; b++) {
-        const sub = shapeRun(tk.rf.ttf, cs.slice(a, b), { script: tk.script, rtl: tk.level % 2 === 1 });
+        const sub = shape(cs.slice(a, b));
         const w = (sub.reduce((s, g) => s + g.xAdv, 0) * tk.style.size) / tk.rf.ttf.unitsPerEm;
         if (w > room && b > a + 1) break;
         best = b;
       }
       const piece = cs.slice(a, best);
-      const glyphs = shapeRun(tk.rf.ttf, piece, { script: tk.script, rtl: tk.level % 2 === 1 });
+      const glyphs = shape(piece);
       const w = (glyphs.reduce((s, g) => s + g.xAdv, 0) * tk.style.size) / tk.rf.ttf.unitsPerEm;
       parts.push({ ...tk, glyphs, width: w, text: piece.join("") });
       a = best;
