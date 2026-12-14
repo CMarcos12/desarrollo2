@@ -119,8 +119,9 @@ renderDocx(nextColumnDoc, {
 });
 assert.equal(nextColumnDoc.pageCount, 1, "nextColumn debe conservar la página si hay otra columna disponible");
 const nextColumnPath = join(temp, "docx-next-column.pdf");
-writeFileSync(nextColumnPath, nextColumnDoc.toBuffer());
-checkPdf(nextColumnDoc.toBuffer(), "DOCX salto de sección nextColumn");
+const nextColumnBytes = nextColumnDoc.toBuffer();
+writeFileSync(nextColumnPath, nextColumnBytes);
+checkPdf(nextColumnBytes, "DOCX salto de sección nextColumn");
 const nextColumnBbox = execFileSync("pdftotext", ["-bbox", nextColumnPath, "-"], { encoding: "utf8" });
 const firstColumnX = Number(nextColumnBbox.match(/<word xMin="([0-9.]+)"[^>]*>NEXT_COLUMN_FIRST_COLUMN<\/word>/)?.[1]);
 const secondColumnX = Number(nextColumnBbox.match(/<word xMin="([0-9.]+)"[^>]*>NEXT_COLUMN_SECOND_COLUMN<\/word>/)?.[1]);
