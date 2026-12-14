@@ -433,6 +433,13 @@ try {
         cols: [200, 200],
         rows: [
           {
+            header: true,
+            cells: [
+              { span: 1, vmerge: null, blocks: [mergedParagraph("VMERGE_REPEAT_HEADER")] },
+              { span: 1, vmerge: null, blocks: [mergedParagraph("VMERGE_REPEAT_HEADER_B")] },
+            ],
+          },
+          {
             header: false,
             cells: [
               { span: 1, vmerge: "restart", blocks: [mergedParagraph("VMERGE_START")] },
@@ -461,6 +468,8 @@ try {
   const mergedPath = join(temp, "docx-vmerge-fragmentado.pdf");
   writeFileSync(mergedPath, mergedDoc.toBuffer());
   const mergedText = verifyPdfFile(mergedPath, "DOCX con continuación vertical", [
+    "VMERGE_REPEAT_HEADER",
+    "VMERGE_REPEAT_HEADER_B",
     "VMERGE_START",
     "VMERGE_ADJACENT",
     "VMERGE_CONT_0000",
@@ -469,6 +478,8 @@ try {
   ]);
   assert.equal((mergedText.match(/VMERGE_CONT_/g) ?? []).length, 480,
     "La celda de continuación vertical debe conservar todos sus marcadores al fragmentarse");
+  assert.equal((mergedText.match(/VMERGE_REPEAT_HEADER/g) ?? []).length, mergedDoc.pageCount,
+    "La cabecera de la tabla debe repetirse exactamente una vez por página de la fila fragmentada");
 
   const noto = "/usr/share/fonts/truetype/noto";
   const cjk = "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc";
