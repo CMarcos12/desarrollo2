@@ -33,6 +33,13 @@ const tog = (n: XNode | undefined): boolean | undefined => {
   return !(v === "0" || v === "false" || v === "off" || v === "none");
 };
 const EMU = 12700;
+
+// Límites más estrictos para XML procedente de paquetes DOCX no confiables.
+// El ZIP aplica límites de expansión; aquí se limita además el árbol OOXML
+// para evitar documentos con anidamiento o cantidad de nodos desproporcionados.
+function parseDocxXml(source: string): XNode {
+  return parseXml(source, { maxDepth: 128, maxNodes: 500_000, maxInputLength: 64 * 1024 * 1024 });
+}
 function isSupportedImage(b: Buffer): boolean {
   return (b.length > 8 && b.readUInt32BE(0) === 0x89504e47) || (b[0] === 0xff && b[1] === 0xd8) || b.toString("latin1", 0, 3) === "GIF" || (b[0] === 0x42 && b[1] === 0x4d);
 }
@@ -192,7 +199,7 @@ class Reader {
   loadTheme(): void {
     const xml = this.zip.text("word/theme/theme1.xml");
     if (!xml) return;
-    const tree = parseXml(xml);
+    const tree = parseDocxXml(xml);
     const findN = (n: XNode, name: string): XNode | undefined => { if (n.name === name) return n; for (const c of elems(n)) { const f = findN(c, name); if (f) return f; } return undefined; };
     for (const which of ["major", "minor"]) {
       const fn = findN(tree, `a:${which}Font`);
@@ -225,7 +232,7 @@ class Reader {
   loadStyles(): void {
     const xml = this.zip.text("word/styles.xml");
     if (!xml) return;
-    const root = parseXml(xml);
+    const root = parseDocxXml(xml);
     const dd = kid(root, "w:docDefaults");
     this.defaultR = parseRPr(kid(kid(dd, "w:rPrDefault"), "w:rPr"));
     this.defaultP = parsePPr(kid(kid(dd, "w:pPrDefault"), "w:pPr"));
@@ -255,7 +262,7 @@ class Reader {
   loadNumbering(): void {
     const xml = this.zip.text("word/numbering.xml");
     if (!xml) return;
-    const root = parseXml(xml);
+    const root = parseDocxXml(xml);
     for (const a of kids(root, "w:abstractNum")) {
       const id = num(attr(a, "w:abstractNumId"));
       if (id === undefined) continue;
@@ -298,7 +305,7 @@ class Reader {
     const xml = this.zip.text(`${part.slice(0, slash)}/_rels/${part.slice(slash + 1)}.rels`);
     if (!xml) return m;
     const seenIds = new Set<string>();
-    for (const r of kids(parseXml(xml), "Relationship")) {
+    for (const r of kids(parseDocxXml(xml), "Relationship")) {
       const id = attr(r, "Id"), target = attr(r, "Target"), mode = attr(r, "TargetMode");
       if (!id) { this.warn("Se ignoró una relación sin Id en " + part + "."); continue; }
       if (seenIds.has(id)) {
@@ -633,7 +640,7 @@ class Reader {
     const path = id ? this.rels.get(id) : undefined;
     const xml = path ? this.zip.text(path) : null;
     if (!xml) { this.warn("Gráfico no encontrado"); return null; }
-    const root = parseXml(xml);
+    const root = parseDocxXml(xml);
     const ch = kid(root, "c:chart");
     const find = (x: XNode, name: string): XNode | undefined => { if (x.name === name) return x; for (const c of elems(x)) { const f = find(c, name); if (f) return f; } return undefined; };
     const findAll = (x: XNode, name: string, acc: XNode[] = []): XNode[] => { if (x.name === name) acc.push(x); for (const c of elems(x)) findAll(c, name, acc); return acc; };
@@ -824,13 +831,13 @@ export function readDocx(data: Buffer): DocxModel {
   const settings = zip.text("word/settings.xml");
   let evenAndOddHeaders = false;
   if (settings) {
-    const settingRoot = parseXml(settings);
+    const settingRoot = parseDocxXml(settings);
     const dt = num(attr(kid(settingRoot, "w:defaultTabStop"), "w:val"));
     if (dt) rd.defaultTab = dt / 20;
     const evenOdd = kid(settingRoot, "w:evenAndOddHeaders");
     evenAndOddHeaders = !!evenOdd && !["0", "false", "off", "no"].includes((attr(evenOdd, "w:val") ?? "true").toLowerCase());
   }
-  const root = parseXml(xml);
+  const root = parseDocxXml(xml);
   const bodyNode = kid(root, "w:body");
   if (!bodyNode) throw new Error("Documento sin cuerpo");
   const blocks = rd.body(bodyNode);
@@ -838,7 +845,7 @@ export function readDocx(data: Buffer): DocxModel {
   const core = zip.text("docProps/core.xml");
   let title: string | undefined, author: string | undefined;
   const empty: XNode = { name: "", attrs: {}, children: [] };
-  if (core) { const c = parseXml(core); title = textOf(kid(c, "dc:title") ?? empty) || undefined; author = textOf(kid(c, "dc:creator") ?? empty) || undefined; }
+  if (core) { const c = parseDocxXml(core); title = textOf(kid(c, "dc:title") ?? empty) || undefined; author = textOf(kid(c, "dc:creator") ?? empty) || undefined; }
   const loadHF = (ref: string | undefined): Block[] => {
     const path = ref ? rd.rels.get(ref) : undefined;
     const x = path ? zip.text(path) : null;
@@ -846,7 +853,7 @@ export function readDocx(data: Buffer): DocxModel {
     const out: Block[] = [];
     const saved = rd.rels;
     rd.rels = rd.loadRels(path); // las imágenes de encabezados y pies están en sus propias relaciones
-    for (const c of elems(parseXml(x))) if (c.name === "w:p") out.push(...rd.paragraph(c).filter((b) => b.t === "p" || b.t === "float" || b.t === "img" || b.t === "box"));
+    for (const c of elems(parseDocxXml(x))) if (c.name === "w:p") out.push(...rd.paragraph(c).filter((b) => b.t === "p" || b.t === "float" || b.t === "img" || b.t === "box"));
     rd.rels = saved;
     return out;
   };
