@@ -135,3 +135,12 @@
 - Se ajustó la aserción para comprobar que el recuento inválido concreto (0, 2.5, -2 o 9007199254740992) no se conserva en el modelo, y que el parser emite la advertencia esperada.
 - No se cambió la regla de producción: el parser sigue descartando la definición de columnas inválida de la sección afectada.
 - Corrección de prueba publicada en 15cd48b. La nueva matriz CI debe completarse antes de considerar validado este conjunto.
+
+
+## Tanda: validación léxica estricta de w:cols/@w:num
+
+- El atributo `w:num` usa el formato entero decimal OOXML (ST_DecimalNumber); ya no se acepta cualquier formato que `Number()` entienda.
+- Se rechazan `2.0`, `2e0` y `0x2`, además de cero, negativos, fracciones y valores fuera del rango seguro. La sección afectada vuelve al modo de una columna y produce una advertencia.
+- La prueba de regresión se amplió y ahora verifica que la definición de anchuras desiguales asociada al recuento inválido no llega al modelo.
+- Commits: `973e7d4` (parser inicial), `b4ca7df` (pruebas) y `aa682c5` (matcher decimal estricto corregido).
+- CI de la punta actual pendiente; no se declara validada esta tanda hasta que termine la matriz y la validación PDF/A.
