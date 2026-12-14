@@ -249,14 +249,21 @@ try {
     let data = columnSource.read(name);
     if (name === "word/document.xml") {
       let xml = data.toString("utf8");
-      const cols = xml.match(/<w:cols\b[^>]*\/>/);
-      assert.ok(cols, "El fixture de columnas debe contener una definición w:cols");
-      xml = xml.replace(cols[0], '<w:cols w:num="2" w:space="720"><w:col w:w="1800"/><w:col w:w="3600"/></w:cols>');
+      const explicitCols = '<w:cols w:num="2" w:space="720"><w:col w:w="1800"/><w:col w:w="3600"/></w:cols>';
+      const colsPattern = /<w:cols\b[^>]*(?:\/>|>[\s\S]*?<\/w:cols>)/g;
+      assert.match(xml, /<w:sectPr\b/, "El fixture debe incluir propiedades de sección");
+      if (colsPattern.test(xml)) {
+        colsPattern.lastIndex = 0;
+        xml = xml.replace(colsPattern, explicitCols);
+      } else {
+        xml = xml.replace(/<\/w:sectPr>/g, explicitCols + '</w:sectPr>');
+      }
       data = Buffer.from(xml);
     }
     return [name, data];
   });
   const explicitColumnModel = readDocx(makeZip(explicitColumnEntries));
+  console.log("DOCX explicit column sections:", JSON.stringify(explicitColumnModel.sections));
   assert.deepEqual(explicitColumnModel.sections.find((section) => section.cols?.widths)?.cols?.widths, [90, 180],
     "Las columnas DOCX de 1800 y 3600 twips deben convertirse a 90 y 180 puntos");
   const explicitColumnPdf = convertDocx(makeZip(explicitColumnEntries), { fontCatalog: catalog, profile: "pdf" }).doc.toBuffer();
