@@ -706,8 +706,10 @@ class Reader {
     let rowIdx = 0;
     for (const tr of kids(t, "w:tr")) {
       const trp = kid(tr, "w:trPr");
-      const header = !!kid(trp, "w:tblHeader");
-      const cantSplit = !!kid(trp, "w:cantSplit");
+      // Ambos son elementos on/off OOXML: la mera presencia no basta,
+      // porque w:val="0"/"false"/"off" desactiva expresamente la propiedad.
+      const header = tog(kid(trp, "w:tblHeader")) === true;
+      const cantSplit = tog(kid(trp, "w:cantSplit")) === true;
       const rh = kid(trp, "w:trHeight");
       const minH = rh ? tw(attr(rh, "w:val")) : undefined;
       const dataIdx = rowIdx - (firstRow ? 1 : 0);

@@ -1205,6 +1205,40 @@ try {
     }
     return [name, data];
   });
+  // w:tblHeader y w:cantSplit son tipos OOXML on/off. La presencia con
+  // w:val="0" debe desactivar ambas propiedades; la ausencia de w:val las activa.
+  const withRowFlags = (headerValue, splitValue) => sourceZip.names().map((name) => {
+    if (name !== "word/document.xml") return [name, sourceZip.read(name)];
+    let xml = sourceZip.read(name).toString("utf8");
+    const firstRow = xml.match(/<w:tr(?=[\\s>])[^>]*>/);
+    assert.ok(firstRow, "El fixture de banderas de fila debe contener una fila");
+    const rowStart = firstRow.index + firstRow[0].length;
+    const rowEnd = xml.indexOf("</w:tr>", rowStart);
+    assert.ok(rowEnd > rowStart, "La fila de banderas debe cerrar correctamente");
+    const rowBody = xml.slice(rowStart, rowEnd);
+    const trPr = rowBody.match(/<w:trPr(?:\\s[^>]*)?>/);
+    const flags = `<w:tblHeader${headerValue === null ? "" : ` w:val="${headerValue}"`}/><w:cantSplit${splitValue === null ? "" : ` w:val="${splitValue}"`}/>`;
+    if (trPr) {
+      const at = rowStart + trPr.index + trPr[0].length;
+      xml = xml.slice(0, at) + flags + xml.slice(at);
+    } else {
+      xml = xml.slice(0, rowStart) + `<w:trPr>${flags}</w:trPr>` + xml.slice(rowStart);
+    }
+    return [name, Buffer.from(xml)];
+  });
+  const disabledRowFlags = readDocx(makeZip(withRowFlags("0", "false")));
+  const disabledFlagsTable = disabledRowFlags.blocks.find((block) => block.t === "tbl")?.tbl;
+  assert.equal(disabledFlagsTable?.rows[0].header, false,
+    'w:tblHeader w:val="0" debe desactivar la repetición de cabecera');
+  assert.equal(disabledFlagsTable?.rows[0].cantSplit, false,
+    'w:cantSplit w:val="false" debe permitir dividir la fila');
+  const enabledRowFlags = readDocx(makeZip(withRowFlags(null, null)));
+  const enabledFlagsTable = enabledRowFlags.blocks.find((block) => block.t === "tbl")?.tbl;
+  assert.equal(enabledFlagsTable?.rows[0].header, true,
+    "w:tblHeader sin w:val debe activar la cabecera por defecto");
+  assert.equal(enabledFlagsTable?.rows[0].cantSplit, true,
+    "w:cantSplit sin w:val debe activar la indivisibilidad por defecto");
+
   const cantSplitModel = readDocx(makeZip(cantSplitEntries));
   const cantSplitTable = cantSplitModel.blocks.find((block) => block.t === "tbl")?.tbl;
   assert.ok(cantSplitTable?.rows.some((row) => row.cantSplit === true),
