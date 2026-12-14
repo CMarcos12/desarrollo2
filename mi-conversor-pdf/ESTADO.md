@@ -82,7 +82,7 @@
 - Las separaciones negativas o no numéricas también se sustituyen por el valor predeterminado de 720 twips y generan advertencia.
 - La matriz CI `49227310393` terminó correctamente en Node.js 18, 20, 22 y 24; en Node.js 24 pasó veraPDF para el fixture PDF/A-2b. La matriz `49227938193` también terminó correctamente en Node.js 18, 20, 22 y 24 y valida las variantes léxicas de `w:equalWidth` (`1/true/on`, `0/false/off` y atributo ausente).
 - Las ejecuciones `49228077317` y `49228280500` fueron canceladas al llegar commits posteriores, antes de completar su validación.
-- La matriz actual de validación defensiva y atomicidad está en cola/en ejecución: `49228518080`, SHA `42e40f5a`. No se declara validado el código más reciente hasta que finalice.
+- La matriz actual `49228518080` terminó correctamente en Node.js 18, 20, 22 y 24; en Node.js 24 pasó veraPDF para el fixture PDF/A-2b. La compilación, las pruebas de integración y la sincronización de `dist/` terminaron correctamente. Esta ejecución valida el código y las pruebas hasta el commit `42e40f5a`.
 - No se ha implementado todavía el equilibrado automático de contenido entre columnas en secciones continuas.
 
 
@@ -96,3 +96,5 @@
 - La sincronización de `dist/` se ejecuta automáticamente en el workflow cuando la matriz termina con éxito.
 
 - Se añadió también un caso de regresión para `w:space` no numérico; debe usar 720 twips y emitir advertencia. Esta prueba queda incluida en la próxima ejecución CI que valida el último commit de pruebas.
+
+- La distribución compilada está publicada en la rama; el archivo `dist/docx.js` fue verificado después de la ejecución CI.
