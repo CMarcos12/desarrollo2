@@ -31,6 +31,20 @@ for (const [label, input, expected] of malformedXmlCases) {
   assert.throws(() => parseXml(input), expected, "XML malformado (" + label + ") debe rechazarse");
 }
 
+// Las columnas desiguales deben conservar sus proporciones al avanzar y al
+// restaurar el flujo de una sola columna.
+const unequalColumns = new PdfDocument();
+unequalColumns.setColumns(2, 20, [1, 2]);
+const fullWidth = unequalColumns.pageWidth - unequalColumns.pageMargins.left - unequalColumns.pageMargins.right - 20;
+const firstColumnWidth = unequalColumns.pageWidth - unequalColumns.margins.left - unequalColumns.margins.right;
+assert.ok(Math.abs(firstColumnWidth / fullWidth - 1 / 3) < 0.001, "La primera columna debe ocupar un tercio del ancho disponible");
+unequalColumns.columnBreak();
+const secondColumnWidth = unequalColumns.pageWidth - unequalColumns.margins.left - unequalColumns.margins.right;
+assert.ok(Math.abs(secondColumnWidth / fullWidth - 2 / 3) < 0.001, "La segunda columna debe ocupar dos tercios del ancho disponible");
+unequalColumns.setColumns(1);
+assert.equal(unequalColumns.margins.left, unequalColumns.pageMargins.left, "Al volver a una columna deben restaurarse los márgenes originales");
+assert.throws(() => unequalColumns.setColumns(2, -1), /Configuración de columnas inválida/, "Los espacios de columna negativos deben rechazarse");
+
 
 function checkPdf(buffer, label) {
   assert.ok(buffer.length > 500, label + ": PDF demasiado pequeño");
