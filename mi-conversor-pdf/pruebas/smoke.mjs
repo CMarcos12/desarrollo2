@@ -733,10 +733,18 @@ try {
   const firstExtraLength = overlappingZip.readUInt16LE(overlappingCentral + 30);
   const secondCentral = overlappingCentral + 46 + firstNameLength + firstExtraLength +
     overlappingZip.readUInt16LE(overlappingCentral + 32);
-  const aliasedLocal = Buffer.from(overlappingZip);
-  aliasedLocal.writeUInt32LE(firstLocalOffset, secondCentral + 42);
-  assert.throws(() => new ZipReader(aliasedLocal), /Registros locales ZIP solapados/,
-    "El lector debe rechazar dos entradas centrales que apuntan al mismo registro local");
+  const partialOverlap = Buffer.from(overlappingZip);
+  const firstDataStart = firstLocalOffset + 30 + firstNameLength + firstExtraLength;
+  const overlappingCentralOffset = partialOverlap.readUInt32LE(overlappingEocd + 16);
+  const expandedFirstSize = overlappingCentralOffset - firstDataStart;
+  // Mantener coherentes los tamaños locales/centrales del primer registro hace
+  // que ambas cabeceras y ambos nombres sean válidos, pero su intervalo se solapa.
+  partialOverlap.writeUInt32LE(expandedFirstSize, firstLocalOffset + 18);
+  partialOverlap.writeUInt32LE(expandedFirstSize, firstLocalOffset + 22);
+  partialOverlap.writeUInt32LE(expandedFirstSize, overlappingCentral + 20);
+  partialOverlap.writeUInt32LE(expandedFirstSize, overlappingCentral + 24);
+  assert.throws(() => new ZipReader(partialOverlap), /Registros locales ZIP solapados/,
+    "El lector debe rechazar intervalos locales parcialmente solapados con cabeceras válidas");
 
   const badDescriptor = Buffer.from(descriptorZipBytes);
   const descriptorEocd = badDescriptor.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
