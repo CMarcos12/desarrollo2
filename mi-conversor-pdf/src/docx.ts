@@ -145,7 +145,7 @@ function resolveInternalPartPath(sourcePart: string, target: string): string | u
   // Los destinos OPC son URI relativas. Decodificar una sola vez antes de
   // normalizar segmentos evita que %2e%2e o separadores codificados eludan
   // la comprobación de que la ruta permanece dentro del paquete.
-  if (!target || /[\\\\?#\\u0000-\\u001f\\u007f]/.test(target) || target.startsWith("//")) return undefined;
+  if (!target || /[\\?#\u0000-\u001f\u007f]/.test(target) || target.startsWith("//")) return undefined;
   let decoded: string;
   try {
     decoded = decodeURIComponent(target);
@@ -153,7 +153,7 @@ function resolveInternalPartPath(sourcePart: string, target: string): string | u
     // Una secuencia % incompleta o UTF-8 porcentual inválido no es una URI OPC válida.
     return undefined;
   }
-  if (!decoded || /[\\\\?#\\u0000-\\u001f\\u007f]/.test(decoded) || decoded.startsWith("//")) return undefined;
+  if (!decoded || /[\\?#\u0000-\u001f\u007f]/.test(decoded) || decoded.startsWith("//")) return undefined;
   const absolute = decoded.startsWith("/");
   const parts = absolute ? [] : sourcePart.split("/").slice(0, -1);
   const segments = (absolute ? decoded.slice(1) : decoded).split("/");
