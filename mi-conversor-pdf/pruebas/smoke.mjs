@@ -235,6 +235,72 @@ try {
   assert.equal(blockText(sectionRefsModel.sections[0].footerBlocks), "FOOTER_REF_ONE");
   assert.equal(blockText(sectionRefsModel.sections[1].footerBlocks), "FOOTER_REF_TWO");
   assert.equal(blockText(sectionRefsModel.sections[2].footerBlocks), "FOOTER_REF_TWO", "La tercera sección debe heredar el pie omitido");
+  // Las variantes first/even se leen por separado y respetan la activación OOXML.
+  const specialHeadersZip = makeZip([
+    ["word/document.xml", Buffer.from('<w:document><w:body><w:p><w:r><w:t>VARIANTES</w:t></w:r></w:p><w:sectPr><w:titlePg/><w:headerReference w:type="default" r:id="rD"/><w:headerReference w:type="first" r:id="rF"/><w:headerReference w:type="even" r:id="rE"/><w:footerReference w:type="default" r:id="fD"/><w:footerReference w:type="first" r:id="fF"/><w:footerReference w:type="even" r:id="fE"/></w:sectPr></w:body></w:document>')],
+    ["word/settings.xml", Buffer.from('<w:settings><w:evenAndOddHeaders/></w:settings>')],
+    ["word/_rels/document.xml.rels", Buffer.from('<Relationships><Relationship Id="rD" Target="header-default.xml"/><Relationship Id="rF" Target="header-first.xml"/><Relationship Id="rE" Target="header-even.xml"/><Relationship Id="fD" Target="footer-default.xml"/><Relationship Id="fF" Target="footer-first.xml"/><Relationship Id="fE" Target="footer-even.xml"/></Relationships>')],
+    ["word/header-default.xml", Buffer.from('<w:hdr><w:p><w:r><w:t>H_DEFAULT</w:t></w:r></w:p></w:hdr>')],
+    ["word/header-first.xml", Buffer.from('<w:hdr><w:p><w:r><w:t>H_FIRST</w:t></w:r></w:p></w:hdr>')],
+    ["word/header-even.xml", Buffer.from('<w:hdr><w:p><w:r><w:t>H_EVEN</w:t></w:r></w:p></w:hdr>')],
+    ["word/footer-default.xml", Buffer.from('<w:ftr><w:p><w:r><w:t>F_DEFAULT</w:t></w:r></w:p></w:ftr>')],
+    ["word/footer-first.xml", Buffer.from('<w:ftr><w:p><w:r><w:t>F_FIRST</w:t></w:r></w:p></w:ftr>')],
+    ["word/footer-even.xml", Buffer.from('<w:ftr><w:p><w:r><w:t>F_EVEN</w:t></w:r></w:p></w:ftr>')],
+  ]);
+  const specialHeadersModel = readDocx(specialHeadersZip);
+  assert.equal(specialHeadersModel.evenAndOddHeaders, true, "settings debe activar encabezados y pies pares");
+  assert.equal(specialHeadersModel.sections[0].titlePage, true, "titlePg debe activar la variante first");
+  assert.equal(blockText(specialHeadersModel.sections[0].headerFirstBlocks), "H_FIRST");
+  assert.equal(blockText(specialHeadersModel.sections[0].headerEvenBlocks), "H_EVEN");
+  assert.equal(blockText(specialHeadersModel.sections[0].footerFirstBlocks), "F_FIRST");
+  assert.equal(blockText(specialHeadersModel.sections[0].footerEvenBlocks), "F_EVEN");
+
+  const specialVariantDoc = new PdfDocument({ pageSize: [400, 500], margin: 40, fontCatalog: catalog });
+  renderDocx(specialVariantDoc, {
+    blocks: [
+      { t: "p", spans: [{ text: "CUERPO_PAGINA_UNO" }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
+      { t: "pb" },
+      { t: "p", spans: [{ text: "CUERPO_PAGINA_DOS" }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
+      { t: "pb" },
+      { t: "p", spans: [{ text: "CUERPO_PAGINA_TRES" }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
+    ],
+    sections: [{
+      w: 400, h: 500, top: 40, right: 40, bottom: 40, left: 40, header: 18, footer: 18,
+      titlePage: true, headerBlocks: [{ t: "p", spans: [{ text: "H_DEFAULT" }], st: { size: 9, lineHeight: 1.1, spaceAfter: 0 } }],
+      footerBlocks: [{ t: "p", spans: [{ text: "F_DEFAULT" }], st: { size: 9, lineHeight: 1.1, spaceAfter: 0 } }],
+      headerFirstBlocks: [{ t: "p", spans: [{ text: "H_FIRST" }], st: { size: 9, lineHeight: 1.1, spaceAfter: 0 } }],
+      footerFirstBlocks: [{ t: "p", spans: [{ text: "F_FIRST" }], st: { size: 9, lineHeight: 1.1, spaceAfter: 0 } }],
+      headerEvenBlocks: [{ t: "p", spans: [{ text: "H_EVEN" }], st: { size: 9, lineHeight: 1.1, spaceAfter: 0 } }],
+      footerEvenBlocks: [{ t: "p", spans: [{ text: "F_EVEN" }], st: { size: 9, lineHeight: 1.1, spaceAfter: 0 } }],
+    }],
+    header: [], footer: [], evenAndOddHeaders: true, warnings: [],
+  });
+  assert.equal(specialVariantDoc.pageCount, 3);
+  const specialVariantPath = join(temp, "docx-special-header-variants.pdf");
+  writeFileSync(specialVariantPath, specialVariantDoc.toBuffer());
+  verifyPdfFile(specialVariantPath, "Variantes first/even de encabezados y pies", [
+    "H_FIRST", "F_FIRST", "H_EVEN", "F_EVEN", "H_DEFAULT", "F_DEFAULT",
+    "CUERPO_PAGINA_UNO", "CUERPO_PAGINA_DOS", "CUERPO_PAGINA_TRES",
+  ]);
+
+  const disabledVariantsDoc = new PdfDocument({ pageSize: [400, 500], margin: 40, fontCatalog: catalog });
+  renderDocx(disabledVariantsDoc, {
+    blocks: [{ t: "p", spans: [{ text: "SIN_TITLE_PAGE" }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } }],
+    sections: [{
+      w: 400, h: 500, top: 40, right: 40, bottom: 40, left: 40, header: 18, footer: 18,
+      titlePage: false, headerBlocks: [{ t: "p", spans: [{ text: "H_DEFAULT_ONLY" }], st: { size: 9, lineHeight: 1.1, spaceAfter: 0 } }],
+      headerFirstBlocks: [{ t: "p", spans: [{ text: "H_FIRST_DISABLED" }], st: { size: 9, lineHeight: 1.1, spaceAfter: 0 } }],
+      headerEvenBlocks: [{ t: "p", spans: [{ text: "H_EVEN_DISABLED" }], st: { size: 9, lineHeight: 1.1, spaceAfter: 0 } }],
+    }],
+    header: [], footer: [], evenAndOddHeaders: false, warnings: [],
+  });
+  const disabledVariantsPath = join(temp, "docx-disabled-header-variants.pdf");
+  writeFileSync(disabledVariantsPath, disabledVariantsDoc.toBuffer());
+  verifyPdfFile(disabledVariantsPath, "Variantes first/even desactivadas", ["H_DEFAULT_ONLY", "SIN_TITLE_PAGE"]);
+  const disabledVariantsText = execFileSync("pdftotext", [disabledVariantsPath, "-"], { encoding: "utf8" });
+  assert.ok(!disabledVariantsText.includes("H_FIRST_DISABLED") && !disabledVariantsText.includes("H_EVEN_DISABLED"),
+    "Las variantes first/even no deben aplicarse cuando están desactivadas");
+
 
   const sectionHeadersDoc = new PdfDocument({ pageSize: [400, 500], margin: 40, fontCatalog: catalog });
   renderDocx(sectionHeadersDoc, {
