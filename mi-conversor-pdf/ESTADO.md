@@ -4,7 +4,7 @@
 - `TableOptions.valign` admite alineación vertical por columna (`top`, `center`, `bottom`), validada en ejecución y aplicada dentro de cada fragmento de fila.
 - `TableOptions.keepRows: true` traslada a una página nueva una fila que cabe en el espacio imprimible disponible bajo la cabecera, pero no en el espacio restante de la página actual. Las filas que superan la altura útil de página siguen dividiéndose por líneas. La reserva de altura para la cabecera repetida está validada en GitHub Actions run `49107885093` (success).
 - Las filas de `PdfDocument.table()` admiten descriptores `TableCell` con `text`, `fill`, `color`, `bold`, `fontSize`, `align`, `valign` y `colSpan` (combinación horizontal de columnas), también admitidos en `headers` (que acepta cadenas u objetos `TableCell`); las filas mantienen compatibilidad con cadenas y números. Los tipos `TableCell` y `TableCellValue` se exportan desde la entrada pública.
-- Hay pruebas de generación PDF que verifican rellenos, color de texto y tamaño tipográfico por celda (incluida la adaptación de altura), más pruebas de rechazo de opciones inválidas. La API de combinación horizontal incluye una prueba de geometría de celdas y validación de spans. La suite del head actual sigue en GitHub Actions; no se da por aprobada hasta que termine.
+- Hay pruebas de generación PDF que verifican rellenos, color de texto y tamaño tipográfico por celda (incluida la adaptación de altura), más pruebas de rechazo de opciones inválidas. La API de combinación horizontal incluye una prueba de geometría de celdas y validación de spans. La última matriz completa (run #922) aprobó 165/165 pruebas en Node.js 18, 20, 22 y 24.
 
 
 ## Funciones implementadas (pruebas internas; no equivalen a conformidad normativa)
