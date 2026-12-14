@@ -1406,12 +1406,19 @@ function buildTable(doc, t, avail) {
                     doc.line(x + left + gapWidth, y, x + left + gapWidth, y + height, { stroke: verticalRight.color, lineWidth: verticalRight.w });
             };
             const firstInfo = infos[0], lastInfo = infos[infos.length - 1];
-            if (firstInfo && firstInfo.rel > 0)
-                drawGap(0, firstInfo.rel, true, false);
-            if (lastInfo) {
-                const end = lastInfo.rel + lastInfo.w;
-                if (end < width)
-                    drawGap(end, width - end, false, true);
+            if (!infos.length) {
+                // Una fila puede omitir toda la cuadrícula. Aunque no haya celdas que
+                // dibujar, sus bordes de tabla siguen delimitando la fila vacía.
+                drawGap(0, width, true, true);
+            }
+            else {
+                if (firstInfo && firstInfo.rel > 0)
+                    drawGap(0, firstInfo.rel, true, false);
+                if (lastInfo) {
+                    const end = lastInfo.rel + lastInfo.w;
+                    if (end < width)
+                        drawGap(end, width - end, false, true);
+                }
             }
             for (let ci = 0; ci < infos.length; ci++) {
                 const i = infos[ci], cx = x + i.rel;
