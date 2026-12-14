@@ -123,7 +123,10 @@ export function parseXml(src: string, options: XmlParseOptions = {}): XNode {
     if (src.startsWith("<!--", lt)) {
       const end = src.indexOf("-->", lt + 4);
       if (end < 0) fail("comentario sin cierre", lt);
-      if (src.slice(lt + 4, end).includes("--")) fail("secuencia '--' no permitida en comentario", lt);
+      const comment = src.slice(lt + 4, end);
+      if (comment.includes("--") || comment.endsWith("-")) {
+        fail("secuencia '--' o guion final no permitidos en comentario", lt);
+      }
       i = end + 3;
       continue;
     }
