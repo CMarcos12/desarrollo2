@@ -1,6 +1,22 @@
 import { inflateRawSync } from "node:zlib";
 const EOCD = 0x06054b50, CENTRAL = 0x02014b50, LOCAL = 0x04034b50, DESCRIPTOR = 0x08074b50;
-const MAX_ENTRY_SIZE = 512 * 1024 * 1024;
+const MAX_ENTRY_SIZE = 256 * 1024 * 1024;
+function decodeEntryName(bytes, flags) {
+    const utf8 = (flags & 0x0800) !== 0;
+    const name = bytes.toString("utf8");
+    if (utf8 && !Buffer.from(name, "utf8").equals(bytes))
+        throw new Error("Nombre de entrada ZIP con UTF-8 inválido");
+    if (!utf8 && bytes.some((byte) => byte > 0x7f))
+        throw new Error("Nombre ZIP con codificación heredada no soportada");
+    if (!name || name.startsWith("/") || name.includes("\\") || /[\u0000-\u001f\u007f]/.test(name) || /[:?#]/.test(name)) {
+        throw new Error("Nombre de entrada ZIP no válido: " + JSON.stringify(name));
+    }
+    const path = name.endsWith("/") ? name.slice(0, -1) : name;
+    if (!path || path.split("/").some((segment) => !segment || segment === "." || segment === "..")) {
+        throw new Error("Ruta de entrada ZIP no válida: " + JSON.stringify(name));
+    }
+    return name;
+}
 function crc32(data) {
     let crc = 0xffffffff;
     for (const byte of data) {
@@ -19,8 +35,17 @@ export class ZipReader {
     buf;
     entries = new Map();
     centralOffset = 0;
-    constructor(buf) {
+    constructor(buf, options = {}) {
         this.buf = buf;
+        const maxEntrySize = options.maxEntrySize ?? MAX_ENTRY_SIZE;
+        const maxTotalUncompressedSize = options.maxTotalUncompressedSize ?? 512 * 1024 * 1024;
+        const maxEntries = options.maxEntries ?? 100_000;
+        for (const [label, value] of [["maxEntrySize", maxEntrySize], ["maxTotalUncompressedSize", maxTotalUncompressedSize], ["maxEntries", maxEntries]]) {
+            if (!Number.isSafeInteger(value) || value < 0)
+                throw new Error("Límite ZIP inválido: " + label);
+        }
+        if (!Buffer.isBuffer(buf) || buf.length < 22)
+            throw new Error("No es un archivo ZIP/DOCX válido");
         const min = Math.max(0, buf.length - 22 - 0xffff);
         let end = -1;
         // El comentario puede contener la firma EOCD. Exigimos comentario completo
@@ -55,6 +80,9 @@ export class ZipReader {
         if (cdOffset + cdSize !== end)
             throw new Error("ZIP dañado: límites del directorio central inconsistentes");
         this.centralOffset = cdOffset;
+        if (count > maxEntries)
+            throw new Error("El ZIP supera el máximo de entradas permitido (" + maxEntries + ")");
+        let totalUncompressed = 0;
         let p = cdOffset;
         for (let i = 0; i < count; i++) {
             need(buf, p, 46);
@@ -79,9 +107,13 @@ export class ZipReader {
             if (method !== 8 && (flags & 0x0006) !== 0) {
                 throw new Error(`Opciones deflate inválidas para método ZIP ${method}: ${buf.toString("utf8", p + 46, p + 46 + nl)}`);
             }
-            if (usize > MAX_ENTRY_SIZE)
-                throw new Error("ZIP rechazado: entrada demasiado grande");
-            const name = buf.toString("utf8", p + 46, p + 46 + nl);
+            if (usize > maxEntrySize)
+                throw new Error("La entrada ZIP supera el tamaño descomprimido máximo (" + maxEntrySize + " bytes)");
+            totalUncompressed += usize;
+            if (!Number.isSafeInteger(totalUncompressed) || totalUncompressed > maxTotalUncompressedSize) {
+                throw new Error("El ZIP supera el tamaño descomprimido acumulado máximo (" + maxTotalUncompressedSize + " bytes)");
+            }
+            const name = decodeEntryName(buf.subarray(p + 46, p + 46 + nl), flags);
             if (this.entries.has(name))
                 throw new Error("ZIP dañado: nombre duplicado");
             this.entries.set(name, { method, crc, csize, usize, offset, flags, name });
@@ -107,7 +139,7 @@ export class ZipReader {
         if (start + e.csize > this.centralOffset || method !== e.method || flags !== e.flags) {
             throw new Error("ZIP dañado: cabecera local incompatible");
         }
-        if (b.toString("utf8", p + 30, p + 30 + nl) !== e.name) {
+        if (decodeEntryName(b.subarray(p + 30, p + 30 + nl), flags) !== e.name) {
             throw new Error("ZIP dañado: nombre local distinto del directorio central");
         }
         const descriptor = !!(e.flags & 0x08);

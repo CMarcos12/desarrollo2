@@ -149,6 +149,37 @@ function parseBorders(n) {
     return b;
 }
 const merge = (...xs) => Object.assign({}, ...xs.map((x) => Object.fromEntries(Object.entries(x).filter(([, v]) => v !== undefined))));
+/** Resuelve destinos OPC internos sin permitir salir de la raíz del paquete. */
+function resolveInternalPartPath(sourcePart, target) {
+    if (!target || /[\\?#\u0000-\u001f\u007f]/.test(target) || target.startsWith("//"))
+        return undefined;
+    let decoded;
+    try {
+        decoded = decodeURIComponent(target);
+    }
+    catch {
+        return undefined;
+    }
+    if (!decoded || /[\\?#\u0000-\u001f\u007f]/.test(decoded) || decoded.startsWith("//"))
+        return undefined;
+    const absolute = decoded.startsWith("/");
+    const parts = absolute ? [] : sourcePart.split("/").slice(0, -1);
+    const segments = (absolute ? decoded.slice(1) : decoded).split("/");
+    for (const segment of segments) {
+        if (!segment || segment === ".")
+            continue;
+        if (segment === "..") {
+            if (parts.length === 0)
+                return undefined;
+            parts.pop();
+            continue;
+        }
+        if (segment.includes(":"))
+            return undefined;
+        parts.push(segment);
+    }
+    return parts.length ? parts.join("/") : undefined;
+}
 class Reader {
     zip;
     styles = new Map();
@@ -329,10 +360,35 @@ class Reader {
         const xml = this.zip.text(`${part.slice(0, slash)}/_rels/${part.slice(slash + 1)}.rels`);
         if (!xml)
             return m;
+        const seenIds = new Set();
         for (const r of (0, xml_js_1.kids)((0, xml_js_1.parseXml)(xml), "Relationship")) {
-            const id = (0, xml_js_1.attr)(r, "Id"), t = (0, xml_js_1.attr)(r, "Target");
-            if (id && t && (0, xml_js_1.attr)(r, "TargetMode") !== "External")
-                m.set(id, t.startsWith("/") ? t.slice(1) : part.slice(0, slash + 1) + t);
+            const id = (0, xml_js_1.attr)(r, "Id"), target = (0, xml_js_1.attr)(r, "Target"), mode = (0, xml_js_1.attr)(r, "TargetMode");
+            if (!id) {
+                this.warn("Se ignoró una relación sin Id en " + part + ".");
+                continue;
+            }
+            if (seenIds.has(id)) {
+                this.warn("Se ignoraron las relaciones con Id duplicado " + JSON.stringify(id) + " en " + part + ".");
+                m.delete(id);
+                continue;
+            }
+            seenIds.add(id);
+            if (!target) {
+                this.warn("Se ignoró la relación " + JSON.stringify(id) + " sin Target en " + part + ".");
+                continue;
+            }
+            if (mode !== undefined && mode !== "Internal" && mode !== "External") {
+                this.warn("Se ignoró la relación " + JSON.stringify(id) + " con TargetMode no válido " + JSON.stringify(mode) + " en " + part + ".");
+                continue;
+            }
+            if (mode === "External")
+                continue;
+            const resolved = resolveInternalPartPath(part, target);
+            if (!resolved) {
+                this.warn("Se ignoró el destino interno inseguro " + JSON.stringify(target) + " de la relación " + JSON.stringify(id) + " en " + part + ".");
+                continue;
+            }
+            m.set(id, resolved);
         }
         return m;
     }
