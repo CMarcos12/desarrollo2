@@ -389,7 +389,7 @@ export class PdfDocument {
   private finishColumnSeparators(y2: number): void {
     for (const rule of this.columnSeparatorOps) {
       const path = `${num(rule.x)} ${num(this.py(rule.y1))} m ${num(rule.x)} ${num(this.py(Math.max(rule.y1, y2)))} l`;
-      this.page.ops[rule.index] = "q\\n" + this.paint({ stroke: "#000000", lineWidth: 0.5 }).replace("@PATH@", path) + "\\nQ";
+      this.page.ops[rule.index] = "q\n" + this.paint({ stroke: "#000000", lineWidth: 0.5 }).replace("@PATH@", path) + "\nQ";
     }
     this.columnSeparatorOps = [];
   }
