@@ -93,7 +93,6 @@ const normalized = parseXml("<root value='a\t b\r\nc&#x9;d&#xD;e'>x\r\ny\rz<![CD
 assert.equal(normalized.attrs.value, "a  b c\td\re");
 assert.equal(textOf(normalized), "x\ny\nzuno\ndos");
 
-process.stdout.write("XML entity validation: OK\n");
 
 
 assert.throws(() => parseXml("<root/>", { maxInputLength: 4 }), /longitud máxima/,
@@ -132,3 +131,5 @@ for (const [label, source] of [
 ]) {
   assert.throws(() => parseXml(source), /XML malformado/, label);
 }
+
+process.stdout.write("XML entity validation: OK\n");
