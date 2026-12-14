@@ -68,7 +68,7 @@ test("valida curvas ICC paramétricas y rechaza TRC no monótonas", () => {
     /umbral d fuera/i,
   );
   assert.throws(
-    () => new IccProfile(grayProfileWithParametricCurve(1, [32768, 32768, 0])),
+    () => new IccProfile(grayProfileWithParametricCurve(1, [32767, 32767, 0])),
     /no finita o no monótona/i,
   );
 });
