@@ -253,3 +253,12 @@
 ## Ajuste del fixture DOCX vMerge en columnas
 
 La prueba de continuación vertical entre columnas usaba una página de 300 pt de alto y terminaba necesitando una tercera columna física (página 2) para el contenido generado. Se aumentó el alto del fixture a 500 pt para que el caso mida la transición entre las dos columnas de una misma página, sin cambiar la lógica de paginación del motor. La matriz que contiene el ajuste debe confirmar que se conserva el texto y que los marcadores finales aparecen en la segunda columna.
+
+
+## Corrección de geometría de fixtures DOCX multicolumna
+
+- La regresión de `w:vMerge` estaba declarando 300 pt tanto en el documento como en la sección; se ajustaron ambos a 500 pt para que el flujo de 40 marcadores necesite dos columnas de una misma página y no una página adicional.
+- La prueba `w:cantSplit` tenía el caso inverso: el objeto PDF medía 500 pt mientras la sección declaraba 300 pt. Se igualó la geometría a 300 pt para que la fila indivisible de 60 pt realmente deba pasar a la segunda columna.
+- No se modificó la lógica del motor de paginación en esta corrección: se alinearon los fixtures con la geometría que pretenden verificar.
+- `npm test` ejecuta ahora `npm run test:xml` antes del smoke de integración para que los fallos de XML se detecten de forma aislada y temprana.
+- La matriz CI del commit actualizado debe confirmar estas correcciones; las ejecuciones previas fallaron en aserciones de los fixtures DOCX, antes de llegar a las nuevas pruebas XML.
