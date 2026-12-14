@@ -196,14 +196,14 @@ test("conserva texto y formato al fragmentar una fila con dos celdas extensas y 
     const rawRightWordCount = (rawNormalized.match(/derecha_\d{3}/g) ?? []).length;
     const leftWordCount = (normalized.match(/izquierda_\d{3}/g) ?? []).length;
     const rightWordCount = (normalized.match(/derecha_\d{3}/g) ?? []).length;
-    const plainDocument = document.replace(/<w:rPr><w:b\\/><\\/w:rPr>/g, "").replace(/<w:rPr><w:i\\/><\\/w:rPr>/g, "");
+    const plainDocument = document.replace(/<w:rPr><w:b\/><\/w:rPr>/g, "").replace(/<w:rPr><w:i\/><\/w:rPr>/g, "");
     const plainResult = convertDocx(makeStoredZip({ "word/document.xml": plainDocument }), { fonts: { regular: font } });
     const plainPdfPath = join(dir, "multicelda-sin-formato.pdf");
     writeFileSync(plainPdfPath, plainResult.doc.toBuffer());
     const plainExtracted = execFileSync("pdftotext", [plainPdfPath, "-"], { encoding: "utf8" });
-    const plainNormalized = plainExtracted.replace(/\\s+/g, "");
-    const plainLeftWordCount = (plainNormalized.match(/izquierda_\\d{3}/g) ?? []).length;
-    const plainRightWordCount = (plainNormalized.match(/derecha_\\d{3}/g) ?? []).length;
+    const plainNormalized = plainExtracted.replace(/\s+/g, "");
+    const plainLeftWordCount = (plainNormalized.match(/izquierda_\d{3}/g) ?? []).length;
+    const plainRightWordCount = (plainNormalized.match(/derecha_\d{3}/g) ?? []).length;
     const missingLeft = Array.from({ length: 260 }, (_, i) => i).filter((i) => !normalized.includes(`izquierda_${String(i).padStart(3, "0")}`));
     const missingRight = Array.from({ length: 215 }, (_, i) => i).filter((i) => !normalized.includes(`derecha_${String(i).padStart(3, "0")}`));
     assert.equal(leftWordCount, 260,
