@@ -201,3 +201,8 @@ La cobertura de secciones `continuous` comprueba además que la página física 
 
 
 Las secciones `continuous` que comienzan inmediatamente después de un salto de página explícito aplican sus encabezados y pies desde esa misma página nueva. La detección distingue el inicio de una página física del inicio de una columna posterior.
+
+
+### Secciones continuas y cambios de columnas
+
+Las secciones DOCX `continuous` pueden cambiar entre una y varias columnas en la misma página. Al cambiar la distribución, el motor cierra los separadores anteriores y comienza el nuevo flujo debajo de la columna más profunda de la sección previa para evitar solapamientos. La cobertura de integración comprueba transiciones de dos columnas a una y de una a dos con coordenadas extraídas del PDF; no implica equivalencia completa con la composición de Word para todas las combinaciones de saltos y objetos flotantes.

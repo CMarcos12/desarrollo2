@@ -2141,6 +2141,71 @@ try {
     verifyPdfFile(pdfPath, "CLI " + input);
   }
 
+
+  // Las secciones continuous pueden cambiar la distribución de columnas sin
+  // crear una página: el nuevo flujo debe comenzar debajo de la columna más
+  // profunda, no debajo del cursor de la última columna activa.
+  const continuousColumnDoc = new PdfDocument({ pageSize: [420, 520], margin: 40, fontCatalog: diagnosticCatalog });
+  renderDocx(continuousColumnDoc, {
+    blocks: [
+      { t: "p", spans: [{ text: "CONT_COL_LEFT_START" }], st: { size: 12, lineHeight: 1.2, spaceAfter: 0 } },
+      { t: "cb" },
+      { t: "p", spans: [{ text: "CONT_COL_RIGHT_BLOCK\nRIGHT_COLUMN_SECOND_LINE" }], st: { size: 12, lineHeight: 1.2, spaceAfter: 0 } },
+      { t: "section", index: 1 },
+      { t: "p", spans: [{ text: "CONT_COL_SINGLE_AFTER" }], st: { size: 12, lineHeight: 1.2, spaceAfter: 0 } },
+    ],
+    sections: [
+      { w: 420, h: 520, top: 40, right: 40, bottom: 40, left: 40, header: 0, footer: 0, cols: { n: 2, gap: 24 } },
+      { w: 420, h: 520, top: 40, right: 40, bottom: 40, left: 40, header: 0, footer: 0, type: "continuous" },
+    ],
+    header: [], footer: [], warnings: [],
+  });
+  assert.equal(continuousColumnDoc.pageCount, 1,
+    "Una sección continuous que pasa de dos columnas a una debe continuar en la misma página cuando hay espacio");
+  const continuousColumnPath = join(temp, "docx-continuous-two-to-one.pdf");
+  writeFileSync(continuousColumnPath, continuousColumnDoc.toBuffer());
+  const continuousColumnText = verifyPdfFile(continuousColumnPath, "DOCX continuous dos columnas a una", [
+    "CONT_COL_LEFT_START", "CONT_COL_RIGHT_BLOCK", "RIGHT_COLUMN_SECOND_LINE", "CONT_COL_SINGLE_AFTER",
+  ]);
+  const continuousColumnBbox = execFileSync("pdftotext", ["-bbox", continuousColumnPath, "-"], { encoding: "utf8" });
+  const wordY = (token) => {
+    const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const match = continuousColumnBbox.match(new RegExp('<word\\b[^>]*yMin="([0-9.]+)"[^>]*>' + escaped + '<\\/word>'));
+    assert.ok(match, "Debe existir coordenada bbox para " + token);
+    return Number(match[1]);
+  };
+  assert.ok(wordY("CONT_COL_SINGLE_AFTER") > wordY("RIGHT_COLUMN_SECOND_LINE"),
+    "El flujo de una columna debe comenzar debajo del contenido más profundo de la columna derecha");
+
+  // Transición inversa: una sección continuous de una a dos columnas empieza
+  // debajo del párrafo anterior y no reinicia el cursor al inicio de página.
+  const continuousOneToTwoDoc = new PdfDocument({ pageSize: [420, 520], margin: 40, fontCatalog: diagnosticCatalog });
+  renderDocx(continuousOneToTwoDoc, {
+    blocks: [
+      { t: "p", spans: [{ text: "CONT_SINGLE_BEFORE" }], st: { size: 12, lineHeight: 1.2, spaceAfter: 0 } },
+      { t: "section", index: 1 },
+      { t: "p", spans: [{ text: "CONT_TWO_AFTER" }], st: { size: 12, lineHeight: 1.2, spaceAfter: 0 } },
+    ],
+    sections: [
+      { w: 420, h: 520, top: 40, right: 40, bottom: 40, left: 40, header: 0, footer: 0 },
+      { w: 420, h: 520, top: 40, right: 40, bottom: 40, left: 40, header: 0, footer: 0, type: "continuous", cols: { n: 2, gap: 24 } },
+    ],
+    header: [], footer: [], warnings: [],
+  });
+  assert.equal(continuousOneToTwoDoc.pageCount, 1,
+    "Una sección continuous que pasa de una columna a dos debe continuar en la misma página");
+  const continuousOneToTwoPath = join(temp, "docx-continuous-one-to-two.pdf");
+  writeFileSync(continuousOneToTwoPath, continuousOneToTwoDoc.toBuffer());
+  verifyPdfFile(continuousOneToTwoPath, "DOCX continuous una columna a dos", ["CONT_SINGLE_BEFORE", "CONT_TWO_AFTER"]);
+  const oneToTwoBbox = execFileSync("pdftotext", ["-bbox", continuousOneToTwoPath, "-"], { encoding: "utf8" });
+  const yOf = (xml, token) => {
+    const match = xml.match(new RegExp('<word\\b[^>]*yMin="([0-9.]+)"[^>]*>' + token + '<\\/word>'));
+    assert.ok(match, "Debe existir coordenada bbox para " + token);
+    return Number(match[1]);
+  };
+  assert.ok(yOf(oneToTwoBbox, "CONT_TWO_AFTER") > yOf(oneToTwoBbox, "CONT_SINGLE_BEFORE"),
+    "El nuevo flujo multicolumna no debe superponerse al párrafo anterior");
+
   console.log("OK: API, PDF/A-2b, ZIP/CRC/cabeceras, qpdf, Poppler, Unicode/.notdef, 6 fixtures DOCX, paginación de filas DOCX de texto, repetición de cabeceras, 30 idiomas y 12 entradas CLI.");
 } finally {
   rmSync(temp, { recursive: true, force: true });
