@@ -311,11 +311,12 @@ class Reader {
         const strictTwips = (raw: string | undefined): number | undefined => {
           if (raw === undefined || !/^[+-]?[0-9]+$/.test(raw)) return undefined;
           const value = Number(raw);
-          return Number.isSafeInteger(value) ? value / 20 : undefined;
+          return Number.isSafeInteger(value) ? value : undefined;
         };
-        const explicit = colNodes.map((col) => strictTwips(attr(col, "w:w")));
-        const validWidths = explicit.length === count
-          && explicit.every((v): v is number => v !== undefined && Number.isFinite(v) && v > 0);
+        const explicitTwips = colNodes.map((col) => strictTwips(attr(col, "w:w")));
+        const validWidths = explicitTwips.length === count
+          && explicitTwips.every((v): v is number => v !== undefined && v > 0);
+        const explicit = validWidths ? explicitTwips.map((v) => v / 20) : [];
         if (unequal && colNodes.length && !validWidths) {
           this.warn("La sección DOCX declara columnas desiguales, pero la lista w:col no contiene una anchura positiva válida para cada columna; se usarán anchuras uniformes.");
         }
