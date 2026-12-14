@@ -86,8 +86,10 @@ class PdfDocument {
         this.spec = PROFILES[profile];
         if (!this.spec)
             throw new Error(`Perfil desconocido: ${profile}`);
-        if (this.spec.pdfx && !options.iccCmyk && !options.outputConditionIdentifier)
-            throw new Error("PDF/X necesita un perfil ICC CMYK (iccCmyk) o una condición de salida registrada (outputConditionIdentifier, p. ej. 'FOGRA39').");
+        // ISO 15930 exige un OutputIntent con perfil ICC de destino; declarar
+        // únicamente un identificador de condición no convierte el archivo en PDF/X.
+        if (this.spec.pdfx && !options.iccCmyk)
+            throw new Error("PDF/X necesita un perfil ICC CMYK incrustable (iccCmyk) para su OutputIntent.");
         if (options.iccCmyk) {
             const profile = icc_profile_js_1.IccProfile.parse(options.iccCmyk);
             if (profile.space !== "CMYK")
@@ -1336,8 +1338,10 @@ class PdfDocument {
         d += `<rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/"><xmp:CreatorTool>${e(o.creator ?? config_js_1.PRODUCER)}</xmp:CreatorTool><xmp:CreateDate>${iso}</xmp:CreateDate><xmp:ModifyDate>${iso}</xmp:ModifyDate><xmp:MetadataDate>${iso}</xmp:MetadataDate></rdf:Description>`;
         if (this.spec.pdfa)
             d += `<rdf:Description rdf:about="" xmlns:pdfaid="http://www.aiim.org/pdfa/ns/id/"><pdfaid:part>${this.spec.pdfa}</pdfaid:part><pdfaid:conformance>B</pdfaid:conformance></rdf:Description>`;
-        if (this.spec.pdfx === "4")
-            d += `<rdf:Description rdf:about="" xmlns:pdfxid="http://www.npes.org/pdfx/ns/id/"><pdfxid:GTS_PDFXVersion>PDF/X-4</pdfxid:GTS_PDFXVersion></rdf:Description>`;
+        if (this.spec.pdfx) {
+            const version = this.spec.pdfx === "1a" ? "PDF/X-1a:2003" : this.spec.pdfx === "3" ? "PDF/X-3:2003" : "PDF/X-4";
+            d += `<rdf:Description rdf:about="" xmlns:pdfxid="http://www.npes.org/pdfx/ns/id/"><pdfxid:GTS_PDFXVersion>${version}</pdfxid:GTS_PDFXVersion>${this.spec.pdfx === "1a" ? "<pdfxid:GTS_PDFXConformance>PDF/X-1a:2003</pdfxid:GTS_PDFXConformance>" : ""}</rdf:Description>`;
+        }
         return `<?xpacket begin="\uFEFF" id="W5M0MpCehiHzreSzNTczkc9d"?>\n<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">${d}</rdf:RDF></x:xmpmeta>\n<?xpacket end="w"?>`;
     }
     buildFont(en) {
@@ -1433,11 +1437,11 @@ class PdfDocument {
         if (sp.pdfx) {
             const cond = o.outputCondition ?? o.outputConditionIdentifier ?? "Custom";
             const id = o.outputConditionIdentifier ?? "Custom";
-            const icc = o.iccCmyk ? w.addStream("/N 4 /Alternate /DeviceCMYK", o.iccCmyk) : 0;
-            const oi = w.add(`<< /Type /OutputIntent /S /GTS_PDFX /OutputConditionIdentifier ${(0, pdf_js_1.pdfText)(id)} /OutputCondition ${(0, pdf_js_1.pdfText)(cond)} /RegistryName (http://www.color.org) /Info ${(0, pdf_js_1.pdfText)(cond)}${icc ? ` /DestOutputProfile ${icc} 0 R` : ""} >>`);
+            const icc = w.addStream("/N 4 /Alternate /DeviceCMYK", o.iccCmyk);
+            const oi = w.add(`<< /Type /OutputIntent /S /GTS_PDFX /OutputConditionIdentifier ${(0, pdf_js_1.pdfText)(id)} /OutputCondition ${(0, pdf_js_1.pdfText)(cond)} /RegistryName (http://www.color.org) /Info ${(0, pdf_js_1.pdfText)(cond)} /DestOutputProfile ${icc} 0 R >>`);
             outputIntent = `/OutputIntents [${oi} 0 R]`;
         }
-        const xmpObj = sp.pdfa || sp.pdfx === "4" ? w.addStream("/Type /Metadata /Subtype /XML", Buffer.from(this.xmp(title), "utf8"), false) : 0;
+        const xmpObj = sp.pdfa || sp.pdfx ? w.addStream("/Type /Metadata /Subtype /XML", Buffer.from(this.xmp(title), "utf8"), false) : 0;
         w.set(this.catalogObj, `<< /Type /Catalog /Pages ${this.pagesObj} 0 R /Lang ${(0, pdf_js_1.pdfText)(o.lang ?? "en-US")} ${outputIntent} ${xmpObj ? `/Metadata ${xmpObj} 0 R` : ""} >>`);
         const gts = sp.pdfx === "1a" ? "/GTS_PDFXVersion (PDF/X-1a:2003) /GTS_PDFXConformance (PDF/X-1a:2003)"
             : sp.pdfx === "3" ? "/GTS_PDFXVersion (PDF/X-3:2003)"
@@ -1479,8 +1483,6 @@ class PdfDocument {
             warnings.push(`Se encontraron ${rgb} operadores de color RGB en un perfil CMYK.`);
         if ((sp.pdfa || sp.pdfx) && ![...this.entries.values()].every((e) => e.used.size >= 0))
             warnings.push("Fuentes sin incrustar.");
-        if (sp.pdfx && !this.options.iccCmyk)
-            warnings.push("PDF/X sin perfil ICC incrustado: solo se declara la condición de salida.");
         const fonts = [...this.entries.values()].map((e) => ({ name: e.ttf.postScriptName, embedded: true, glyphs: e.used.size }));
         return { profile: this.options.profile ?? "pdf", colorSpace: sp.colorSpace, pages: this.pages.length, fonts, images, colorOperators: { rgb, cmyk, gray }, warnings, ok: warnings.length === 0 };
     }

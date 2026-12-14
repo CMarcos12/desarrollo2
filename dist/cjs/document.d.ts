@@ -52,7 +52,7 @@ export interface DocumentOptions {
      * falten se toman de fuentes adecuadas a su escritura.
      */
     fontCatalog?: FontCatalog;
-    /** Perfil ICC CMYK de la imprenta (FOGRA39, SWOP…). Obligatorio en PDF/X salvo que indiques `outputConditionIdentifier`. */
+    /** Perfil ICC CMYK de destino (FOGRA39, SWOP…). Obligatorio y se incrusta en el OutputIntent PDF/X. */
     iccCmyk?: Buffer;
     outputConditionIdentifier?: string;
     outputCondition?: string;
