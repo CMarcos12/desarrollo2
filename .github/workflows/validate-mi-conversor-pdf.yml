@@ -1,0 +1,63 @@
+name: Validate MiConversorPDF
+
+on:
+  pull_request:
+    paths:
+      - "mi-conversor-pdf.zip"
+      - ".github/workflows/validate-mi-conversor-pdf.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: ""
+
+      - name: Extract project archive
+        run: |
+          test -f mi-conversor-pdf.zip
+          mkdir -p extracted
+          unzip -q mi-conversor-pdf.zip -d extracted
+          PACKAGE_JSON="$(find extracted -name package.json -type f -print -quit)"
+          test -n "$PACKAGE_JSON"
+          echo "PROJECT_DIR=$(dirname "$PACKAGE_JSON")" >> "$GITHUB_ENV"
+          echo "Found package manifest: $PACKAGE_JSON"
+
+      - name: Install dependencies
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
+
+      - name: Build and test
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          node -e 'const p=require("./package.json"); console.log("Package:", p.name || "(unnamed)"); console.log("Scripts:", JSON.stringify(p.scripts || {}, null, 2))'
+          npm run build --if-present
+          npm test --if-present
+          if [ -f tsconfig.json ]; then
+            npx --no-install tsc --noEmit
+          fi
+
+      - name: Preserve extracted project for review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mi-conversor-pdf-validation
+          path: |
+            ${{ env.PROJECT_DIR }}
+          if-no-files-found: warn
+          retention-days: 14
