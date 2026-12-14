@@ -198,3 +198,12 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - Cada parte auxiliar se prueba dentro de un paquete DOCX válido para confirmar que el límite de 128 niveles se aplica también fuera del documento principal.
 - Se conserva una regresión positiva para un DOCX mínimo válido.
 - La validación automatizada de este último cambio queda pendiente de la ejecución CI asociada al commit.
+
+
+## Tablas DOCX: columnas omitidas y combinaciones verticales — 14/12/2026
+
+- Cada celda conserva su posición inicial en la cuadrícula de tabla, calculada a partir de `w:gridBefore` y `w:gridSpan`.
+- La continuidad de `w:vMerge` compara posiciones reales de cuadrícula, evitando falsos huérfanos cuando Word omite celdas iniciales de una fila.
+- `gridBefore` se limita a enteros seguros entre 0 y 1000; valores inválidos generan advertencia y se normalizan a cero.
+- Prueba añadida para una combinación vertical desplazada válida y para un `gridBefore` inválido.
+- CI de esta tanda pendiente.

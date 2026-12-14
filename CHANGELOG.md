@@ -228,3 +228,9 @@
 ## Pruebas de límites XML DOCX
 - Ampliada la regresión de profundidad XML para comprobar el documento principal y partes auxiliares: configuración, estilos, numeración, tema y metadatos.
 - Se mantiene la comprobación de que un DOCX mínimo válido continúa convirtiéndose.
+
+
+## Compatibilidad de combinaciones verticales DOCX
+- El seguimiento de `w:vMerge` ahora respeta el desplazamiento de columnas omitidas indicado por `w:gridBefore`.
+- Se validan los valores de `gridBefore` como enteros seguros no negativos, con advertencia y normalización a cero cuando son inválidos.
+- Añadida una regresión que verifica una continuación vertical válida desplazada y el rechazo de un desplazamiento inválido.
