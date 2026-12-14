@@ -1569,6 +1569,20 @@ try {
   ]);
   assert.ok(cantSplitColumnText.includes("COLUMN_TABLE_SECOND_COLUMN"),
     "La fila indivisible debe continuar en la segunda columna de la misma página");
+
+  const cantSplitColumnBbox = execFileSync("pdftotext", ["-bbox", cantSplitColumnPath, "-"], { encoding: "utf8" });
+  const columnWord = (token) => {
+    const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, "\\  assert.ok(cantSplitColumnText.includes("COLUMN_TABLE_SECOND_COLUMN"),
+    "La fila indivisible debe continuar en la segunda columna de la misma página");
+");
+    const match = cantSplitColumnBbox.match(new RegExp('<word\\b[^>]*xMin="([0-9.]+)"[^>]*>' + escaped + '<\\/word>'));
+    assert.ok(match, "Debe existir coordenada x bbox para " + token);
+    return Number(match[1]);
+  };
+  assert.ok(columnWord("COLUMN_TABLE_SECOND_COLUMN") > columnWord("COLUMN_TABLE_FIRST_COLUMN") + 100,
+    "La fila indivisible debe dibujarse en la segunda columna, no superpuesta en la primera");
+  assert.equal((cantSplitColumnBbox.match(/>COLUMN_TABLE_HEADER<\\/word>/g) ?? []).length, 2,
+    "La cabecera repetible debe aparecer una vez en cada columna");
   // En la primera página la cabecera ya está dibujada: no debe contarse otra vez
   // al decidir si una fila w:cantSplit cabe en el espacio restante.
   const cantSplitFirstPageDoc = new PdfDocument({ fontCatalog: catalog, pageSize: [300, 300], margin: 30 });

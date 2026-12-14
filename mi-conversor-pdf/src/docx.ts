@@ -1270,7 +1270,7 @@ function renderTable(doc: PdfDocument, t: Tbl): void {
   if (headerHeight > pageCapacity + 0.5) {
     throw new Error(`El encabezado de la tabla (${headerHeight.toFixed(1)} pt) supera el alto útil de página (${pageCapacity.toFixed(1)} pt); no es posible paginar esta tabla sin dividir sus filas.`);
   }
-  const drawAt = (r: TRow, forceTop = false): void => { r.draw(m.left + T.off, doc.y, forceTop); doc.y += r.h; };
+  const drawAt = (r: TRow, forceTop = false): void => { r.draw(doc.margins.left + T.off, doc.y, forceTop); doc.y += r.h; };
   for (let rowIndex = 0; rowIndex < T.rows.length; rowIndex++) {
     const r = T.rows[rowIndex];
     // Solo las filas del bloque inicial contiguo son cabeceras repetibles.
@@ -1302,7 +1302,7 @@ function renderTable(doc: PdfDocument, t: Tbl): void {
           for (const hr of headers) drawAt(hr);
           forceTop = true;
         }
-        fragment.draw(m.left + T.off, doc.y, forceTop);
+        fragment.draw(doc.margins.left + T.off, doc.y, forceTop);
         doc.y += fragment.h;
       }
       continue;
