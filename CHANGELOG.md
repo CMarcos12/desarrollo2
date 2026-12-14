@@ -223,3 +223,8 @@
 - Validación de secuencias ICC APP2, orden, duplicados y tamaño máximo de perfil.
 - Pruebas de regresión de cabeceras, segmentos truncados y dimensiones abusivas.
 - CI #49369309447: Node.js 18/20/22/24, veraPDF y qpdf aprobados.
+
+
+## Pruebas de límites XML DOCX
+- Ampliada la regresión de profundidad XML para comprobar el documento principal y partes auxiliares: configuración, estilos, numeración, tema y metadatos.
+- Se mantiene la comprobación de que un DOCX mínimo válido continúa convirtiéndose.

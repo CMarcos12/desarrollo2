@@ -190,3 +190,11 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - El decodificador comprueba que cada segmento no salga de los límites del archivo antes de procesarlo.
 - Regresiones para cabeceras JPEG sintéticas, segmentos truncados y dimensiones excesivas.
 - CI #49369309447 terminó en `success`: Node.js 18/20/22/24, veraPDF PDF/A-1b/2b/3b y qpdf PDF/X aprobados.
+
+
+## Cobertura OOXML adicional — 14/12/2026
+
+- La prueba de profundidad XML ahora verifica `word/document.xml`, `word/settings.xml`, `word/styles.xml`, `word/numbering.xml`, `word/theme/theme1.xml` y `docProps/core.xml` de forma independiente.
+- Cada parte auxiliar se prueba dentro de un paquete DOCX válido para confirmar que el límite de 128 niveles se aplica también fuera del documento principal.
+- Se conserva una regresión positiva para un DOCX mínimo válido.
+- La validación automatizada de este último cambio queda pendiente de la ejecución CI asociada al commit.
