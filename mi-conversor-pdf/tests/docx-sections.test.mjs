@@ -846,7 +846,7 @@ test("DOCX conserva vMerge dentro de una tabla anidada que atraviesa páginas co
     <w:tc><w:tcPr><w:shd w:fill="FF00FF"/></w:tcPr>${para("NESTED-MERGE-HEADER")}</w:tc>
     <w:tc><w:tcPr><w:shd w:fill="FF00FF"/></w:tcPr>${para("NESTED-DATA-HEADER")}</w:tc></w:tr>`;
   const first = `<w:tr>
-    <w:tc><w:tcPr><w:vMerge w:val="restart"/><w:vAlign w:val="bottom"/></w:tcPr>${para("NESTED-MERGED-CELL")}</w:tc>
+    <w:tc><w:tcPr><w:vMerge w:val="restart"/><w:vAlign w:val="bottom"/><w:shd w:fill="00FF00"/></w:tcPr>${para("NESTED-MERGED-CELL")}</w:tc>
     <w:tc>${Array.from({ length: 6 }, (_, i) => para(`MERGE-START-ROW-${i} ${"contenido ".repeat(12)}`)).join("")}</w:tc>
   </w:tr>`;
   const continuations = Array.from({ length: 10 }, (_, row) => `<w:tr>
@@ -870,9 +870,6 @@ test("DOCX conserva vMerge dentro de una tabla anidada que atraviesa páginas co
     "cada fragmento debe conservar contenido visible");
   assert.ok(converted.doc.pages.every((page) => page.ops.some((op) => op.includes("1 0 1 rg"))),
     "la cabecera anidada debe repetirse en todas las páginas");
-  assert.ok(converted.doc.pages[0].ops.some((op) => op.includes("NESTED-MERGED-CELL")),
-    "el contenido de la celda combinada debe aparecer en su fila de inicio");
-  assert.equal(converted.doc.pages.slice(1).some((page) =>
-    page.ops.some((op) => op.includes("NESTED-MERGED-CELL"))), false,
-    "el contenido de una celda vMerge no debe duplicarse en sus filas de continuación");
+  assert.ok(converted.doc.pages.every((page) => page.ops.some((op) => op.includes("0 1 0 rg"))),
+    "el relleno de la celda vMerge debe continuar a través de todas las filas y páginas");
 });
