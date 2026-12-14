@@ -31,7 +31,7 @@ concurrency:
 jobs:
   recover-and-check:
     name: Build and test (Node ${{ matrix.node-version }})
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       max-parallel: 4
@@ -73,9 +73,6 @@ jobs:
           npm --version
           npm ci
           npm run build
-          echo "Installed font files:"
-          find /usr/share/fonts -maxdepth 4 -type f
-          node --input-type=module -e 'import { FontCatalog } from "./dist/fontcatalog.js"; const c = new FontCatalog(); console.log("FontCatalog diagnostics:", JSON.stringify({ files: c.files, families: c.families.slice(0, 30), latinFallbacks: c.fallbackFor("latin", undefined, "regular").length }));'
           npm test
 
       - name: Validate PDF/A-2b with veraPDF
@@ -90,65 +87,7 @@ jobs:
   sync-dist:
     name: Synchronize compiled distribution
     needs: recover-and-check
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Checkout latest validated branch
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.sha }}
-          fetch-depth: 0
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-
-      - name: Build and publish dist after the full matrix succeeds
-        shell: bash
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          for attempt in 1 2 3 4 5; do
-            echo "Distribution sync attempt ${attempt}/5"
-            git fetch origin work/unpack-miconversor-pdf
-            git checkout -B sync-dist origin/work/unpack-miconversor-pdf
-            npm --prefix mi-conversor-pdf ci
-            npm --prefix mi-conversor-pdf run build
-            git add mi-conversor-pdf/dist
-
-            if git diff --cached --quiet; then
-              echo "Compiled distribution is already up to date."
-              exit 0
-            fi
-
-            git commit -m "build: refresh compiled MiConversorPDF distribution"
-            if git push origin HEAD:work/unpack-miconversor-pdf; then
-              exit 0
-            fi
-            echo "Remote branch moved during push; retrying from its newest commit."
-          done
-
-          echo "Could not publish compiled files after five concurrent updates."
-          exit 1
- | sed -n '1,20p'
-          node --input-type=module -e 'import { FontCatalog } from "./dist/fontcatalog.js"; const c = new FontCatalog(); console.log("FontCatalog diagnostics:", JSON.stringify({ files: c.files, families: c.families.slice(0, 30), latinFallbacks: c.fallbackFor("latin", undefined, "regular").length }));'
-          npm test
-
-      - name: Validate PDF/A-2b with veraPDF
-        if: matrix.node-version == 24
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/verapdf"
-          node mi-conversor-pdf/pruebas/verapdf-fixture.mjs "$RUNNER_TEMP/verapdf/fixture.pdf"
-          docker run --rm -v "$RUNNER_TEMP/verapdf:/data" verapdf/cli:v1.30.2 -f 2b /data/fixture.pdf
-
-  sync-dist:
-    name: Synchronize compiled distribution
-    needs: recover-and-check
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout latest validated branch
         uses: actions/checkout@v4
