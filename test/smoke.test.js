@@ -436,8 +436,8 @@ test("DOCX: closes and reopens vertical-merge borders across page breaks",()=>{
 
 
 test("DOCX: keeps table headings with the following paragraph when they fit",()=>{
- const filler=Array.from({length:80},(_,i)=>"RELLENO"+i).join(" ");
- const body=Array.from({length:20},(_,i)=>(i===0?"CUERPO_INICIAL":"contenido")+i).join(" ");
+ const filler=Array.from({length:26},(_,i)=>"RELLENO"+i).join(" ");
+ const body=Array.from({length:16},(_,i)=>(i===0?"CUERPO_INICIAL":"contenido")+i).join(" ");
  const para=(text,props="")=>'<w:p>'+props+'<w:r><w:t>'+text+'</w:t></w:r></w:p>';
  const xml='<w:document><w:body><w:tbl><w:tblPr><w:tblW w:w="3000" w:type="dxa"/></w:tblPr><w:tblGrid><w:gridCol w:w="3000"/></w:tblGrid><w:tr><w:tc>'+para(filler)+para("TITULO_KEEP_NEXT",'<w:pPr><w:keepNext/></w:pPr>')+para(body)+'</w:tc></w:tr></w:tbl></w:body></w:document>';
  const model=readDocx(zipPackage([["word/document.xml",xml]]));
