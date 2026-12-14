@@ -1,0 +1,158 @@
+name: Recover and validate MiConversorPDF sources
+
+on:
+  push:
+    branches:
+      - work/unpack-miconversor-pdf
+    paths:
+      - mi-conversor-pdf.zip
+      - mi-conversor-pdf/src/**
+      - mi-conversor-pdf/dist/**
+      - mi-conversor-pdf/pruebas/**
+      - mi-conversor-pdf/ejemplos/**
+      - mi-conversor-pdf/package.json
+      - mi-conversor-pdf/README.md
+      - mi-conversor-pdf/API-COMPATIBILIDAD.md
+      - mi-conversor-pdf/package-lock.json
+      - mi-conversor-pdf/tsconfig.json
+      - mi-conversor-pdf/tsconfig.cjs.json
+      - mi-conversor-pdf/AVANCE-2026-12-14.md
+      - mi-conversor-pdf/CHANGELOG.md
+      - mi-conversor-pdf/tsconfig.api.json
+      - mi-conversor-pdf/scripts/**
+      - .github/workflows/recover-miconversor-pdf.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: recover-miconversor-pdf
+  cancel-in-progress: true
+
+jobs:
+  recover-and-check:
+    name: Build and test (Node ${{ matrix.node-version }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        node-version: [18, 20, 22, 24]
+    steps:
+      - name: Checkout working branch
+        uses: actions/checkout@v4
+        with:
+          # Keep all matrix jobs on the exact commit that triggered this run.
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+
+      - name: Set up Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Verify original archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s mi-conversor-pdf.zip
+          unzip -t mi-conversor-pdf.zip
+
+      - name: Install system fonts and PDF inspection tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          # GitHub-hosted runners may contain the Microsoft apt feed, which can
+          # intermittently return 403 and block unrelated Ubuntu packages.
+          # This workflow does not consume packages from that feed.
+          shopt -s nullglob
+          for source in /etc/apt/sources.list.d/*; do
+            if grep -q "packages.microsoft.com" "$source"; then
+              echo "Disabling unrelated, unavailable apt source: $source"
+              sudo rm -f "$source"
+            fi
+          done
+          # Ubuntu 24.04 hosted runners may expose the regional Azure mirror,
+          # which can stall on updates/backports/security while archive.ubuntu.com
+          # remains reachable. Normalize only the Ubuntu archive host before apt.
+          shopt -s nullglob
+          apt_sources=(/etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources)
+          for source in "${apt_sources[@]}"; do
+            if [[ -f "$source" ]]; then
+              sudo sed -i 's|http://azure.archive.ubuntu.com/ubuntu|https://archive.ubuntu.com/ubuntu|g; s|https://azure.archive.ubuntu.com/ubuntu|https://archive.ubuntu.com/ubuntu|g' "$source"
+            fi
+          done
+          timeout 5m sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=20 update
+          timeout 8m sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=20 install -y fonts-dejavu-core fonts-liberation fonts-crosextra-carlito fonts-crosextra-caladea fonts-noto-core fonts-noto-cjk colord-data qpdf poppler-utils
+
+      - name: Install dependencies and run build and integration tests
+        working-directory: mi-conversor-pdf
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --version
+          npm --version
+          npm ci
+          npm run build
+          npm test
+
+      - name: Validate PDF/A-2b with veraPDF
+        if: matrix.node-version == 24
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/verapdf"
+          for profile in 1b 2b 3b; do
+            name="pdfa-${profile}"
+            node mi-conversor-pdf/pruebas/verapdf-fixture.mjs "$RUNNER_TEMP/verapdf/${name}.pdf" "$name"
+            docker run --rm -v "$RUNNER_TEMP/verapdf:/data" verapdf/cli:v1.30.2 -f "$profile" "/data/${name}.pdf"
+          done
+
+  sync-dist:
+    name: Synchronize compiled distribution
+    needs: recover-and-check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout latest validated branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Build and publish dist after the full matrix succeeds
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          for attempt in 1 2 3 4 5; do
+            echo "Distribution sync attempt ${attempt}/5"
+            git fetch origin work/unpack-miconversor-pdf
+            git checkout -B sync-dist origin/work/unpack-miconversor-pdf
+            npm --prefix mi-conversor-pdf ci
+            npm --prefix mi-conversor-pdf run build
+            git add mi-conversor-pdf/dist
+
+            if git diff --cached --quiet; then
+              echo "Compiled distribution is already up to date."
+              exit 0
+            fi
+
+            git commit -m "build: refresh compiled MiConversorPDF distribution"
+            if git push origin HEAD:work/unpack-miconversor-pdf; then
+              exit 0
+            fi
+            echo "Remote branch moved during push; retrying from its newest commit."
+          done
+
+          echo "Could not publish compiled files after five concurrent updates."
+          exit 1

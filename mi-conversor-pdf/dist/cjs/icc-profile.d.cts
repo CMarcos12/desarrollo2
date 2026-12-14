@@ -1,0 +1,59 @@
+/**
+ * Gestión de color ICC escrita desde cero.
+ * Lee perfiles ICC v2/v4 (matriz/TRC, LUT mft1/mft2 y mAB/mBA) y convierte colores
+ * entre perfiles (p. ej. sRGB → CMYK de imprenta) con intención de renderizado y
+ * compensación de punto negro opcional.
+ */
+export type Intent = "perceptual" | "relative" | "saturation" | "absolute";
+export declare class Clut {
+    readonly grid: number[];
+    readonly outCh: number;
+    readonly data: Float32Array;
+    constructor(grid: number[], outCh: number, data: Float32Array);
+    static fromFunction(n: number, inCh: number, outCh: number, fn: (i: number[], o: number[]) => void): Clut;
+    private tetra;
+    /** Interpolación tetraédrica (3 entradas) o tetraédrica + lineal en la 1.ª entrada (4 entradas). */
+    eval(inp: ArrayLike<number>, out: Float64Array): void;
+}
+export declare class IccProfile {
+    readonly buf: Buffer;
+    readonly space: string;
+    readonly pcs: string;
+    readonly version: number;
+    readonly channels: number;
+    private tags;
+    private matrix;
+    private trc;
+    private cache;
+    constructor(buf: Buffer);
+    static parse(b: Buffer): IccProfile;
+    private lut;
+    /** Valores de dispositivo (0-1) → XYZ D50. */
+    toXyz(v: number[], intent: Intent): [number, number, number];
+    /** XYZ D50 → valores de dispositivo (0-1). */
+    fromXyz(xyz: [number, number, number], intent: Intent): number[];
+    /** Descripción legible del perfil (etiqueta 'desc'). */
+    description(): string;
+    hasLut(dir: "A2B" | "B2A"): boolean;
+}
+export interface TransformOptions {
+    intent?: Intent;
+    blackPointCompensation?: boolean;
+}
+export declare class ColorTransform {
+    readonly src: IccProfile;
+    readonly dst: IccProfile;
+    private readonly opts;
+    private link;
+    private readonly inCh;
+    private readonly outCh;
+    private bpc;
+    constructor(src: IccProfile, dst: IccProfile, opts?: TransformOptions);
+    /** Punto negro del perfil: colorante más oscuro, neutralizado y con L* máximo de 50 (criterio habitual). */
+    private blackOf;
+    private exact;
+    /** Convierte un color (componentes 0-1). */
+    convertColor(v: number[]): number[];
+    /** Convierte un buffer de píxeles de 8 bits (entrelazado). */
+    convertBytes(input: Uint8Array): Uint8Array;
+}

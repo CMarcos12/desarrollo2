@@ -1,0 +1,59 @@
+{
+  "name": "mi-conversor-pdf",
+  "version": "2.1.0",
+  "description": "Conversor DOCX y generador de PDF, PDF/A, CMYK y PDF/X con gestión de color ICC y 30 idiomas, en TypeScript puro sin dependencias en ejecución (ESM y CommonJS nativos)",
+  "type": "module",
+  "main": "./dist/cjs/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.cts",
+        "default": "./dist/cjs/index.cjs"
+      }
+    }
+  },
+  "bin": {
+    "conversor-pdf": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "ESTADO.md",
+    "FUENTES.md",
+    "API-COMPATIBILIDAD.md",
+    "CHANGELOG.md",
+    "LICENSE.txt",
+    "AVANCE-2026-12-14.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json && tsc -p tsconfig.cjs.json && node scripts/finalize-cjs.mjs",
+    "test": "node pruebas/interop-cjs.mjs && tsc -p tsconfig.api.json && node pruebas/package-check.mjs && npm run test:xml && node pruebas/smoke.mjs",
+    "ejemplo": "node dist/cli.js pruebas/prueba.docx -f pdfa-2b --font RUTA/A/TU_FUENTE.ttf -o salida",
+    "test:xml": "node pruebas/xml-entities.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.4.0"
+  },
+  "keywords": [
+    "pdf",
+    "pdfa",
+    "pdfx",
+    "docx",
+    "icc",
+    "cmyk",
+    "typescript",
+    "javascript",
+    "esm",
+    "commonjs"
+  ]
+}

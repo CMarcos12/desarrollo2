@@ -1,0 +1,61 @@
+import { deflateSync } from "node:zlib";
+/** Redondea números para el flujo de contenido PDF (sin notación científica). */
+export function num(v) {
+    const r = Math.round(v * 1000) / 1000;
+    return Object.is(r, -0) ? "0" : String(r);
+}
+/** Cadena de texto PDF: ASCII entre paréntesis, o UTF-16BE en hexadecimal. */
+export function pdfText(s) {
+    if (/^[\x20-\x7e]*$/.test(s))
+        return "(" + s.replace(/[\\()]/g, (m) => "\\" + m) + ")";
+    const b = Buffer.concat([Buffer.from([0xfe, 0xff]), Buffer.from(s, "utf16le").swap16()]);
+    return "<" + b.toString("hex") + ">";
+}
+/** Escritor de bajo nivel: numera objetos, comprime flujos y genera la tabla xref. */
+export class PdfWriter {
+    version = "1.7";
+    objs = [];
+    alloc() {
+        this.objs.push(null);
+        return this.objs.length;
+    }
+    set(n, body) {
+        this.objs[n - 1] = typeof body === "string" ? Buffer.from(body, "latin1") : body;
+    }
+    add(body) {
+        const n = this.alloc();
+        this.set(n, body);
+        return n;
+    }
+    /** `entries` son pares clave/valor ya serializados, p. ej. "/Type /XObject". */
+    addStream(entries, data, compress = true) {
+        let d = data;
+        let filter = "";
+        if (compress) {
+            d = deflateSync(data, { level: 9 });
+            filter = "/Filter /FlateDecode ";
+        }
+        const head = Buffer.from(`<< ${entries} ${filter}/Length ${d.length} >>\nstream\n`, "latin1");
+        return this.add(Buffer.concat([head, d, Buffer.from("\nendstream", "latin1")]));
+    }
+    build(root, info, id) {
+        const parts = [Buffer.from(`%PDF-${this.version}\n%\xE2\xE3\xCF\xD3\n`, "latin1")];
+        let pos = parts[0].length;
+        const offsets = [];
+        this.objs.forEach((o, i) => {
+            if (!o)
+                throw new Error(`Objeto ${i + 1} sin definir`);
+            offsets.push(pos);
+            const chunk = Buffer.concat([Buffer.from(`${i + 1} 0 obj\n`, "latin1"), o, Buffer.from("\nendobj\n", "latin1")]);
+            parts.push(chunk);
+            pos += chunk.length;
+        });
+        let xref = `xref\n0 ${this.objs.length + 1}\n0000000000 65535 f \n`;
+        for (const o of offsets)
+            xref += String(o).padStart(10, "0") + " 00000 n \n";
+        const hex = id.toString("hex");
+        xref += `trailer\n<< /Size ${this.objs.length + 1} /Root ${root} 0 R /Info ${info} 0 R /ID [<${hex}> <${hex}>] >>\nstartxref\n${pos}\n%%EOF\n`;
+        parts.push(Buffer.from(xref, "latin1"));
+        return Buffer.concat(parts);
+    }
+}
