@@ -1011,8 +1011,26 @@ class PdfDocument {
         return res;
     }
     image(src, o = {}) {
+        for (const [name, value] of [["x", o.x], ["y", o.y]]) {
+            if (value !== undefined && !Number.isFinite(value))
+                throw new Error(`La coordenada de imagen ${name} debe ser finita.`);
+        }
+        for (const [name, value] of [["width", o.width], ["height", o.height]]) {
+            if (value !== undefined && (!Number.isFinite(value) || value <= 0))
+                throw new Error(`La dimensión de imagen ${name} debe ser finita y positiva.`);
+        }
+        if (o.rotate !== undefined && !Number.isFinite(o.rotate))
+            throw new Error("La rotación de imagen debe ser finita.");
+        if (o.align !== undefined && !["left", "center", "right", "start", "end"].includes(o.align))
+            throw new Error("Alineación de imagen desconocida.");
+        if (o.crop) {
+            const { l, t, r, b } = o.crop;
+            if (![l, t, r, b].every(v => Number.isFinite(v) && v >= 0 && v < 1) || l + r >= 1 || t + b >= 1) {
+                throw new Error("El recorte de imagen debe usar fracciones finitas no negativas y dejar un área visible.");
+            }
+        }
         const im = this.registerImage(typeof src === "string" ? (0, node_fs_1.readFileSync)(src) : src);
-        const cr = o.crop, visFrac = cr ? Math.max(0.01, 1 - cr.l - cr.r) : 1, visFracV = cr ? Math.max(0.01, 1 - cr.t - cr.b) : 1;
+        const cr = o.crop, visFrac = cr ? 1 - cr.l - cr.r : 1, visFracV = cr ? 1 - cr.t - cr.b : 1;
         const ratio = (im.h * visFracV) / (im.w * visFrac);
         let w = o.width, h = o.height;
         if (w === undefined && h === undefined) {
@@ -1026,25 +1044,31 @@ class PdfDocument {
         const flow = o.y === undefined;
         // al girar, el objeto ocupa su caja envolvente
         const th = ((o.rotate ?? 0) * Math.PI) / 180;
-        const bw = o.rotate ? Math.abs(w * Math.cos(th)) + Math.abs(h * Math.sin(th)) : w;
-        const bh = o.rotate ? Math.abs(w * Math.sin(th)) + Math.abs(h * Math.cos(th)) : h;
+        const bounds = () => o.rotate
+            ? { width: Math.abs(w * Math.cos(th)) + Math.abs(h * Math.sin(th)), height: Math.abs(w * Math.sin(th)) + Math.abs(h * Math.cos(th)) }
+            : { width: w, height: h };
+        let { width: bw, height: bh } = bounds();
         if (flow) {
             const avail = this.bottom() - this.top();
             if (bh > avail) {
                 const k = avail / bh;
                 w *= k;
                 h *= k;
+                // La caja envolvente también debe recalcularse: las dimensiones
+                // anteriores corresponden a la imagen sin escalar y desajustan
+                // alineación, desplazamiento vertical y cursor tras una rotación.
+                ({ width: bw, height: bh } = bounds());
             }
             this.ensureSpace(Math.min(bh, avail));
         }
-        let x = o.x ?? (o.align === "center" ? this.m.left + (this.contentWidth - bw) / 2 : o.align === "right" ? this.m.left + this.contentWidth - bw : this.m.left);
+        let x = o.x ?? (o.align === "center" ? this.m.left + (this.contentWidth - bw) / 2 : o.align === "right" || o.align === "end" ? this.m.left + this.contentWidth - bw : this.m.left);
         let y = o.y ?? this.cursor;
         if (flow && o.rotate) {
             x += (bw - w) / 2;
             y += (bh - h) / 2;
         }
         this.page.images.set(im.name, im.obj);
-        im.placements.push({ w: w, h: h });
+        im.placements.push({ w: w, h: h, pixelW: im.w * visFrac, pixelH: im.h * visFracV });
         // matriz de dibujo: imagen completa (más grande si hay recorte) recortada a la caja visible
         const fw = w / visFrac, fh = h / visFracV;
         const fx = x - (cr ? cr.l * fw : 0), fy = y - (cr ? cr.t * fh : 0);
@@ -1437,7 +1461,7 @@ class PdfDocument {
                 gray += (op.match(/ (?:g|G)$/gm) ?? []).length;
             }
         const images = [...this.images.values()].map((im) => {
-            const ppis = im.placements.map((p) => (im.w / p.w) * 72).filter((v) => isFinite(v));
+            const ppis = im.placements.flatMap((p) => [(p.pixelW / p.w) * 72, (p.pixelH / p.h) * 72]).filter((v) => Number.isFinite(v));
             const minPpi = ppis.length ? Math.round(Math.min(...ppis)) : null, maxPpi = ppis.length ? Math.round(Math.max(...ppis)) : null;
             const print = sp.colorSpace === "cmyk";
             if (minPpi !== null && minPpi < (print ? 200 : 100))
