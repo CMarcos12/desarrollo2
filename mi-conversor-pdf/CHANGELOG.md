@@ -24,3 +24,11 @@ All notable changes to MiConversorPDF are documented here.
 - Added CI coverage for embedded FOGRA39 CMYK OutputIntents and color-operator conversion across PDF/X-1a, PDF/X-3, and PDF/X-4.
 - PDF/X generation now requires an actual embedded CMYK ICC output profile. `outputConditionIdentifier` remains descriptive metadata and can no longer be used as a substitute for the profile.
 - Documented that veraPDF validates PDF/A/PDF/UA, not PDF/X; certified print preflight remains an external step using Acrobat Preflight or callas pdfToolbox.
+
+
+## Validación estricta de entidades XML
+
+- El decodificador XML ahora acepta únicamente las cinco entidades predefinidas de XML y referencias numéricas decimales/hexadecimales válidas.
+- Se rechazan entidades desconocidas o sin terminador, referencias a NUL, controles prohibidos, sustitutos Unicode y puntos fuera del rango XML 1.0. Los caracteres inválidos ya no desaparecen silenciosamente del contenido DOCX.
+- Se añadió `pruebas/xml-entities.mjs` a `npm test`, con regresiones positivas para entidades predefinidas, Unicode suplementario y texto multilingüe, y negativas para las referencias malformadas.
+- La ejecución GitHub Actions 49303256632 para el cambio está pendiente; todavía no se declara aprobada la compilación ni la suite de pruebas.
