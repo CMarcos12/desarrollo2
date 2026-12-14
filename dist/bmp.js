@@ -1,46 +1,127 @@
-export const isBmp = (b) => b.length > 30 && b[0] === 0x42 && b[1] === 0x4d;
-/** BMP sin compresión (1, 4, 8, 24 y 32 bits). */
+const MAX_BMP_PIXELS = 12_000_000;
+export const isBmp = (b) => b.length >= 54 && b[0] === 0x42 && b[1] === 0x4d;
+/** BMP sin compresión (1, 4, 8, 16, 24 y 32 bits) y bitfields RGB de 16/32 bits. */
 export function decodeBmp(b) {
-    const off = b.readUInt32LE(10), hdr = b.readUInt32LE(14);
-    const w = b.readInt32LE(18);
-    let h = b.readInt32LE(22);
+    if (!isBmp(b))
+        throw new Error("No es un BMP válido");
+    const declaredSize = b.readUInt32LE(2), off = b.readUInt32LE(10), hdr = b.readUInt32LE(14);
+    if (hdr < 40 || hdr > b.length - 14)
+        throw new Error("BMP dañado: cabecera DIB no compatible o truncada");
+    if (declaredSize !== 0 && (declaredSize > b.length || declaredSize < off))
+        throw new Error("BMP dañado: tamaño de archivo inconsistente");
+    const w = b.readInt32LE(18), signedHeight = b.readInt32LE(22);
+    if (w <= 0 || signedHeight === 0 || signedHeight === -0x80000000)
+        throw new Error("BMP no válido: dimensiones incorrectas");
+    const topDown = signedHeight < 0, h = Math.abs(signedHeight);
+    if (!Number.isSafeInteger(w * h) || w * h > MAX_BMP_PIXELS)
+        throw new Error("BMP no válido: límite de píxeles excedido");
+    if (b.readUInt16LE(26) !== 1)
+        throw new Error("BMP no válido: número de planos distinto de uno");
     const bpp = b.readUInt16LE(28), comp = b.readUInt32LE(30);
+    if (![1, 4, 8, 16, 24, 32].includes(bpp))
+        throw new Error("BMP: profundidad de color no soportada");
     if (comp !== 0 && comp !== 3)
         throw new Error("BMP comprimido no soportado");
-    const topDown = h < 0;
-    h = Math.abs(h);
+    if (comp === 3 && bpp !== 16 && bpp !== 32)
+        throw new Error("BMP bitfields solo admite 16 o 32 bits");
+    if (off < 14 + hdr)
+        throw new Error("BMP dañado: offset de píxeles dentro de la cabecera");
+    const stride = Math.ceil((w * bpp) / 32) * 4, pixelBytes = stride * h;
+    if (!Number.isSafeInteger(stride) || !Number.isSafeInteger(pixelBytes) || pixelBytes > b.length - off) {
+        throw new Error("BMP dañado: datos de píxeles truncados o fuera de límites");
+    }
+    if (declaredSize !== 0 && off + pixelBytes > declaredSize)
+        throw new Error("BMP dañado: píxeles fuera del tamaño declarado");
+    let redMask = 0, greenMask = 0, blueMask = 0, alphaMask = 0;
+    if (bpp === 16 && comp === 0) {
+        redMask = 0x7c00;
+        greenMask = 0x03e0;
+        blueMask = 0x001f;
+    }
+    else if (comp === 3) {
+        if (hdr >= 52) {
+            redMask = b.readUInt32LE(54);
+            greenMask = b.readUInt32LE(58);
+            blueMask = b.readUInt32LE(62);
+            if (hdr >= 56)
+                alphaMask = b.readUInt32LE(66);
+        }
+        else {
+            if (off < 66)
+                throw new Error("BMP dañado: faltan máscaras de color");
+            redMask = b.readUInt32LE(54);
+            greenMask = b.readUInt32LE(58);
+            blueMask = b.readUInt32LE(62);
+            if (off >= 70)
+                alphaMask = b.readUInt32LE(66);
+        }
+    }
+    const hasMasks = bpp === 16 || comp === 3;
+    if (hasMasks) {
+        const masks = [redMask, greenMask, blueMask, alphaMask].filter((m) => m !== 0);
+        const maxMask = bpp === 16 ? 0xffff : 0xffffffff;
+        const validMask = (mask) => {
+            if (!mask || (mask & ~maxMask) !== 0)
+                return false;
+            let shift = 0;
+            while (((mask >>> shift) & 1) === 0 && shift < 32)
+                shift++;
+            const normalized = mask >>> shift;
+            return normalized !== 0 && (normalized & (normalized + 1)) === 0;
+        };
+        if (!redMask || !greenMask || !blueMask || masks.some((m) => !validMask(m)) ||
+            (redMask & greenMask) || (redMask & blueMask) || (greenMask & blueMask) ||
+            (alphaMask & (redMask | greenMask | blueMask))) {
+            throw new Error("BMP dañado: máscaras superpuestas o no contiguas");
+        }
+    }
+    const channel = (value, mask) => {
+        let shift = 0;
+        while (((mask >>> shift) & 1) === 0 && shift < 32)
+            shift++;
+        const max = mask >>> shift;
+        return Math.round((((value & mask) >>> shift) * 255) / max);
+    };
     const nPal = b.readUInt32LE(46) || (bpp <= 8 ? 1 << bpp : 0);
-    const palOff = 14 + hdr;
-    const stride = Math.ceil((w * bpp) / 32) * 4;
+    const palOff = 14 + hdr, paletteBytes = nPal * 4;
+    if (bpp <= 8 && (!nPal || nPal > (1 << bpp) || paletteBytes > b.length - palOff || palOff + paletteBytes > off)) {
+        throw new Error("BMP dañado: paleta truncada o fuera de límites");
+    }
     const rgb = new Uint8Array(w * h * 3);
-    let alpha = null;
-    if (bpp === 32)
-        alpha = new Uint8Array(w * h);
+    let alpha = bpp === 32 || alphaMask ? new Uint8Array(w * h) : null;
     for (let y = 0; y < h; y++) {
         const row = off + (topDown ? y : h - 1 - y) * stride;
         for (let x = 0; x < w; x++) {
-            const o = (y * w + x) * 3;
-            if (bpp === 24 || bpp === 32) {
+            const pixel = y * w + x, out = pixel * 3;
+            if (bpp === 24 || bpp === 32 && comp === 0) {
                 const q = row + x * (bpp >> 3);
-                rgb[o] = b[q + 2];
-                rgb[o + 1] = b[q + 1];
-                rgb[o + 2] = b[q];
+                rgb[out] = b[q + 2];
+                rgb[out + 1] = b[q + 1];
+                rgb[out + 2] = b[q];
                 if (alpha)
-                    alpha[y * w + x] = b[q + 3];
+                    alpha[pixel] = bpp === 32 ? b[q + 3] : 255;
+            }
+            else if (bpp === 16 || bpp === 32 && comp === 3) {
+                const q = row + x * (bpp >> 3), value = bpp === 16 ? b.readUInt16LE(q) : b.readUInt32LE(q);
+                rgb[out] = channel(value, redMask);
+                rgb[out + 1] = channel(value, greenMask);
+                rgb[out + 2] = channel(value, blueMask);
+                if (alpha)
+                    alpha[pixel] = alphaMask ? channel(value, alphaMask) : 255;
             }
             else {
                 const bit = x * bpp;
-                const idx = (b[row + (bit >> 3)] >> (8 - bpp - (bit & 7))) & ((1 << bpp) - 1);
-                if (idx >= nPal)
-                    continue;
-                const q = palOff + idx * 4;
-                rgb[o] = b[q + 2];
-                rgb[o + 1] = b[q + 1];
-                rgb[o + 2] = b[q];
+                const index = (b[row + (bit >> 3)] >> (8 - bpp - (bit & 7))) & ((1 << bpp) - 1);
+                if (index >= nPal)
+                    throw new Error("BMP dañado: índice de paleta fuera de rango");
+                const q = palOff + index * 4;
+                rgb[out] = b[q + 2];
+                rgb[out + 1] = b[q + 1];
+                rgb[out + 2] = b[q];
             }
         }
     }
-    if (alpha && alpha.every((a) => a === 0))
-        alpha = null; // muchos BMP de 32 bits no usan alfa
+    if (alpha && bpp === 32 && comp === 0 && alpha.every((a) => a === 0))
+        alpha = null;
     return { width: w, height: h, channels: 3, data: rgb, alpha };
 }
