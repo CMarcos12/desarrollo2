@@ -976,7 +976,13 @@ class Reader {
             const cells = [];
             for (const tc of (0, xml_js_1.kids)(tr, "w:tc")) {
                 const tp = (0, xml_js_1.kid)(tc, "w:tcPr");
-                const span = num((0, xml_js_1.attr)((0, xml_js_1.kid)(tp, "w:gridSpan"), "w:val")) ?? 1;
+                const rawSpan = (0, xml_js_1.attr)((0, xml_js_1.kid)(tp, "w:gridSpan"), "w:val");
+                const parsedSpan = rawSpan === undefined ? 1 : num(rawSpan);
+                // Un gridSpan inválido no debe crear geometrías negativas, infinitas
+                // ni reservar una cantidad desproporcionada de columnas en el PDF.
+                const span = parsedSpan !== undefined && parsedSpan >= 1 && parsedSpan <= 1000
+                    ? parsedSpan
+                    : (rawSpan === undefined ? 1 : (this.warn(`gridSpan inválido (${rawSpan}); se usa 1`), 1));
                 const vm = (0, xml_js_1.kid)(tp, "w:vMerge");
                 const vmerge = vm ? ((0, xml_js_1.attr)(vm, "w:val") === "restart" ? "restart" : "cont") : null;
                 const fill = (0, xml_js_1.attr)((0, xml_js_1.kid)(tp, "w:shd"), "w:fill");
