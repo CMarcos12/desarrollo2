@@ -828,12 +828,30 @@ test("rotated flow images recalculate their bounding box after vertical fitting"
  assert.ok(doc.y<=bottom+8.1,"image must not leave an oversized blank area after fitting");
 });
 
+test("image alignment end is right-aligned and justify is rejected",()=>{
+ const doc=new PdfDocument({pageSize:"A4",margin:36});
+ const placed=doc.image(tinyPng(),{width:100,height:50,align:"end"});
+ assert.ok(Math.abs(placed.x-(doc.margins.left+doc.contentWidth-100))<0.01);
+ const before=doc.y;
+ assert.throws(()=>doc.image(tinyPng(),{width:10,height:10,align:"justify"}),/Alineación de imagen/);
+ assert.equal(doc.y,before);
+});
+
+test("image preflight reports both axes and visible cropped pixel resolution",()=>{
+ const doc=new PdfDocument({pageSize:"A4",margin:36});
+ doc.image(tinyPng(),{width:72,height:36,crop:{l:0.5,t:0,r:0,b:0}});
+ const image=doc.report().images[0];
+ assert.equal(image.minPpi,1,"the cropped visible width must be used for horizontal PPI");
+ assert.equal(image.maxPpi,2,"vertical PPI must also be included when placement is distorted");
+ assert.equal(image.uses,1);
+});
+
 test("image placement rejects invalid geometry before writing PDF operations",()=>{
  const doc=new PdfDocument({pageSize:"A4"});
  for(const options of [
   {width:0},{height:-1},{width:Infinity},{x:NaN},{y:Infinity},{rotate:NaN},
   {crop:{l:1,t:0,r:0,b:0}},{crop:{l:-0.1,t:0,r:0,b:0}},
-  {crop:{l:0.8,t:0,r:0.2,b:0}},{align:"diagonal"}
+  {crop:{l:0.8,t:0,r:0.2,b:0}},{align:"diagonal"},{align:"justify"}
  ]) assert.throws(()=>doc.image(tinyPng(),options),/imagen|imagen|Recorte|Alineación/);
  assert.equal(doc.y,doc.margins.top,"invalid placement must not move the document cursor");
 });
