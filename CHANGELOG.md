@@ -197,3 +197,11 @@
 - Validación LZW de códigos, cadenas, diccionario y longitud de salida; se exige EOI.
 - Corrección de transparencia GCE y de alfa para cuadros desplazados/parciales.
 - El alcance sigue siendo el primer cuadro; la composición de animaciones multicuadro no está implementada.
+
+
+## Endurecimiento del decodificador BMP
+- Validación de cabecera DIB, tamaño declarado, planos, dimensiones, offset, stride y bytes de píxeles.
+- Límite de 12 millones de píxeles, validación de paletas e índices.
+- Soporte de RGB555 de 16 bits y bitfields de 16/32 bits con máscaras contiguas y no superpuestas.
+- Regresiones para imágenes RGB, truncamiento, dimensiones abusivas y profundidades inválidas.
+- CI #49368457205: Node.js 18/20/22/24, veraPDF y qpdf aprobados.

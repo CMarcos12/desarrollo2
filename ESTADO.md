@@ -164,3 +164,9 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - GIF: CI #49367391191 aprobó compilación, pruebas Node 18/20/22/24, veraPDF PDF/A y qpdf PDF/X. Su estado global quedó cancelado por una ejecución posterior, pero los cinco jobs de validación terminaron con éxito.
 - Documentación y distribución de la punta: CI #49367618581 terminó `success`, con los cuatro Node, veraPDF y qpdf en éxito.
 - Últimos cambios publicados: endurecimiento de PNG/GIF, transparencia tRNS/GCE, límites de memoria y documentación. No se ha fusionado PR #3 ni PR #5.
+
+
+## Verificación BMP — 14/12/2026
+
+- CI #49368457205 terminó en `success`: matriz Node.js 18/20/22/24, compilación, pruebas automatizadas, veraPDF PDF/A-1b/2b/3b y comprobación qpdf PDF/X.
+- La verificación normativa corresponde a los fixtures generados por el workflow; no certifica automáticamente cualquier documento o imagen que procese la biblioteca.
