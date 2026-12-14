@@ -207,3 +207,9 @@
 - La premedición de títulos `w:keepNext` seguidos de tablas utiliza la capacidad completa disponible en una página nueva para medir el primer fragmento, sin confundirla con el espacio restante tras el título. Si el conjunto no cabe en una página, el título no se fuerza a permanecer con una fila indivisible más alta que el espacio disponible.
 - Se añadió una regresión DOCX→PDF con dos celdas de alturas distintas, un párrafo `keepLines`, un título `keepNext` y una fila que continúa en varias páginas.
 - Cambios en `src/docx.ts` y `tests/docx-sections.test.mjs`. La ejecución de `npm test` y GitHub Actions para estos cambios todavía debe confirmarse; no se considera validado hasta que el workflow termine correctamente.
+
+## Validación de `w:vMerge` y CI completa (13-12-2026)
+- El lector DOCX valida `w:vMerge` según OOXML: `restart`, `continue` y `w:vMerge` sin `w:val` (continuación predeterminada). Los valores desconocidos generan advertencia y se ignoran; no se interpretan como `continue`.
+- La prueba `tests/docx-row-fragmentation.test.mjs` cubre un valor desconocido entre una celda de origen y una continuación posterior, además de las variantes válidas. Se verifica que una combinación interrumpida no se reactive accidentalmente.
+- GitHub Actions run `49185795203` (#933) terminó **success en los cinco jobs**. Suite completa: **166/166 pruebas en Node.js 18, 20, 22 y 24**, y **166/166** en integración extendida Node.js 22.
+- ESM y CommonJS se recompilaron y publicaron. veraPDF validó 12 muestras concretas; las siete comparaciones DOCX con LibreOffice mantuvieron el mismo número de páginas. No es certificación universal PDF/A, equivalencia visual con Word ni validación PDF/X.
