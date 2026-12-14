@@ -410,12 +410,18 @@ export class IccProfile {
   private whitePoint: [number, number, number] = [...D50];
   private cache = new Map<string, Lut | null>();
 
-  constructor(readonly buf: Buffer) {
+  readonly buf: Buffer;
+
+  constructor(buf: Buffer) {
     if (!Buffer.isBuffer(buf) || buf.length < 132 || buf.toString("latin1", 36, 40) !== "acsp")
       throw new Error("Perfil ICC no válido");
     const declaredSize = buf.readUInt32BE(0);
     if (declaredSize < 132 || declaredSize > buf.length)
       throw new Error("Perfil ICC dañado: tamaño declarado fuera de los límites");
+    // Congela una instantánea del perfil: el llamador no puede cambiar las
+    // etiquetas después de validar offsets, tamaños y curvas.
+    buf = Buffer.from(buf.subarray(0, declaredSize));
+    this.buf = buf;
     this.version = buf[8];
     this.space = buf.toString("latin1", 16, 20);
     this.pcs = buf.toString("latin1", 20, 24);

@@ -346,3 +346,9 @@ La ejecución del head `95e99e2` confirmó que el PDF generado tiene 59 páginas
 - `IccProfile.description()` valida ahora el contenido de `desc` y `mluc` contra el límite real de su etiqueta, evitando que una longitud/desplazamiento malformado lea datos de etiquetas adyacentes.
 - Se incorporaron pruebas negativas de truncamiento/rango y una prueba positiva de texto UTF-16.
 - La matriz CI del nuevo commit queda pendiente; no se declara todavía como validada.
+
+
+## Aislamiento del buffer de entrada ICC (14-12-2026)
+- El constructor de `IccProfile` conserva una copia del rango declarado del perfil en vez de mantener una referencia al buffer del llamador.
+- Una prueba de regresión comprueba que la conversión no cambia si el buffer original se sobrescribe después de parsearlo.
+- El nuevo cambio necesita su propia ejecución completa de CI.

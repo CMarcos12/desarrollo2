@@ -222,3 +222,9 @@ La ejecución del head `95e99e2` confirmó que el PDF generado tiene 59 páginas
 - El lector de metadatos `desc` y `mluc` ahora limita las lecturas al tamaño declarado de su etiqueta; valida longitud, cantidad/tamaño de registros, alineación UTF-16 y desplazamiento del texto antes de decodificar.
 - Se añadieron regresiones para descripciones ASCII truncadas, registros `mluc` fuera de rango y una descripción UTF-16 válida.
 - La conformidad ICC/PDF-A no se deduce de estas pruebas; se limita el alcance a la seguridad del lector de metadatos.
+
+
+## Instantánea inmutable de perfiles ICC (14-12-2026)
+- `IccProfile` copia el tamaño declarado del perfil al construir la instancia. Las validaciones de cabecera, tabla de etiquetas, offsets y curvas se realizan sobre esa instantánea, evitando que cambios posteriores al buffer entregado alteren el perfil ya validado.
+- Se añadió una regresión que modifica el buffer original después del parseo y verifica que la conversión conserva el resultado.
+- Esta protección cubre mutaciones del buffer de entrada; no equivale a validar la conformidad completa de un perfil ICC.

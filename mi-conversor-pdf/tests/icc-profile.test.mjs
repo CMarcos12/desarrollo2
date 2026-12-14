@@ -96,6 +96,15 @@ test("rechaza TRC ICC muestreadas no monótonas y gamma cero", () => {
   assert.throws(() => new IccProfile(zeroGamma), /gamma debe ser positivo/i);
 });
 
+test("conserva una instantánea del perfil aunque el buffer original cambie", () => {
+  const original = grayProfile();
+  const parsed = new IccProfile(original);
+  const expected = parsed.toXyz([0.5], "relative");
+  assert.notEqual(parsed.buf, original);
+  original.fill(0);
+  assert.deepEqual(parsed.toXyz([0.5], "relative"), expected);
+});
+
 test("convierte ICC gris a RGB y RGB a ICC gris", () => {
   const gray = new IccProfile(grayProfile());
   const rgb = new IccProfile(buildSrgbProfile());
