@@ -146,8 +146,17 @@ interface Sect {
     footer: number;
     headerRef?: string;
     footerRef?: string;
+    headerFirstRef?: string;
+    footerFirstRef?: string;
+    headerEvenRef?: string;
+    footerEvenRef?: string;
     headerBlocks?: Block[];
     footerBlocks?: Block[];
+    headerFirstBlocks?: Block[];
+    footerFirstBlocks?: Block[];
+    headerEvenBlocks?: Block[];
+    footerEvenBlocks?: Block[];
+    titlePage?: boolean;
     type?: string;
 }
 export interface DocxModel {
@@ -157,6 +166,7 @@ export interface DocxModel {
     author?: string;
     header: Block[];
     footer: Block[];
+    evenAndOddHeaders?: boolean;
     warnings: string[];
 }
 export declare function readDocx(data: Buffer, zipOptions?: ZipReaderOptions): DocxModel;
