@@ -2126,7 +2126,7 @@ try {
   // La misma combinación vertical debe sobrevivir al cambio de columna:
   // la continuación larga se fragmenta en la segunda columna, se repite la
   // cabecera y se restaura el borde superior sin perder ni duplicar marcadores.
-  const mergedColumnDoc = new PdfDocument({ fontCatalog: catalog, pageSize: [520, 300], margin: 30 });
+  const mergedColumnDoc = new PdfDocument({ fontCatalog: catalog, pageSize: [520, 500], margin: 30 });
   const mergedColumnTokens = Array.from({ length: 40 }, (_, i) => `VMERGE_COLUMN_${String(i).padStart(4, "0")}`).join(" ");
   renderDocx(mergedColumnDoc, {
     blocks: [{
@@ -2141,7 +2141,7 @@ try {
         borders: {}, padX: 5, padY: 2,
       },
     }],
-    sections: [{ w: 520, h: 300, top: 30, right: 30, bottom: 30, left: 30, header: 0, footer: 0, cols: { n: 2, gap: 18 } }],
+    sections: [{ w: 520, h: 500, top: 30, right: 30, bottom: 30, left: 30, header: 0, footer: 0, cols: { n: 2, gap: 18 } }],
     header: [], footer: [], warnings: [],
   });
   assert.equal(mergedColumnDoc.pageCount, 1,
@@ -2161,7 +2161,7 @@ try {
     assert.ok(match, "Debe existir coordenada bbox para " + token);
     return Number(match[1]);
   };
-  assert.ok(mergedColumnX("VMERGE_COLUMN_0025") > mergedColumnX("VMERGE_COLUMN_0000") + 100,
+  assert.ok(mergedColumnX("VMERGE_COLUMN_0039") > mergedColumnX("VMERGE_COLUMN_0000") + 100,
     "Los marcadores de la continuación deben ocupar la segunda columna");
   const mergedColumnQdf = execFileSync("qpdf", ["--qdf", "--object-streams=disable", mergedColumnPath, "-"], { encoding: "latin1" });
   assert.ok((mergedColumnQdf.match(/1\.5 w/g) ?? []).length >= 1,
