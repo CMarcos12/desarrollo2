@@ -4,6 +4,7 @@ All notable changes in the audit branch are documented here.
 
 ## Unreleased — ongoing technical audit
 - ICC/CLUT: `Clut.fromFunction()` valida resolución y canales antes de reservar memoria, limita la tabla generada a 64 MiB (igual que el lector de CLUT ICC) y rechaza callbacks que no rellenen todos los canales con valores finitos. Evita asignaciones descontroladas y resultados contaminados por valores de iteraciones anteriores. Incluye regresiones de límites, dimensiones inválidas y muestras incompletas.
+- ICC API: `IccProfile.toXyz()` y `fromXyz()` ahora validan la intención de renderizado y la forma/validez numérica de sus componentes antes de procesar perfiles. `toXyz()` normaliza componentes de dispositivo al intervalo documentado 0–1; `fromXyz()` conserva XYZ finitos fuera de ese intervalo para no recortar prematuramente colores fuera de gamut. Se añadieron pruebas de entradas truncadas, no finitas, intención desconocida y límites de dispositivo.
 
 ## Unreleased — ongoing technical audit
 - DOCX/tablas: las celdas con `w:vMerge` aplican `w:vAlign` sobre la altura combinada total. El cálculo se optimizó a una pasada inversa lineal respecto del número de celdas y la regresión geométrica ahora incluye dos filas de continuación; pendiente de CI.
