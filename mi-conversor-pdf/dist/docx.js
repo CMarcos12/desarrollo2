@@ -346,6 +346,14 @@ class Reader {
             const r = kids(n, name).find((x) => (attr(x, "w:type") ?? "default") === type);
             return r ? attr(r, "r:id") : undefined;
         };
+        const rawSectionType = attr(kid(n, "w:type"), "w:val");
+        const allowedSectionTypes = ["nextPage", "nextColumn", "continuous", "evenPage", "oddPage"];
+        const sectionType = rawSectionType === undefined || rawSectionType === "nextPage"
+            ? "nextPage"
+            : allowedSectionTypes.includes(rawSectionType) ? rawSectionType : "nextPage";
+        if (rawSectionType !== undefined && !allowedSectionTypes.includes(rawSectionType)) {
+            this.warn("El tipo de salto de sección DOCX w:type=\"" + rawSectionType + "\" no es válido; se usará nextPage.");
+        }
         return {
             w: pageW, h: pageH, landscape,
             top: Math.abs(tw(attr(mg, "w:top")) ?? 72), right: tw(attr(mg, "w:right")) ?? 72, bottom: Math.abs(tw(attr(mg, "w:bottom")) ?? 72), left: tw(attr(mg, "w:left")) ?? 72,
@@ -399,7 +407,7 @@ class Reader {
             headerRef: pick("w:headerReference", "default"), footerRef: pick("w:footerReference", "default"),
             headerFirstRef: pick("w:headerReference", "first"), footerFirstRef: pick("w:footerReference", "first"),
             headerEvenRef: pick("w:headerReference", "even"), footerEvenRef: pick("w:footerReference", "even"),
-            titlePage: tog(kid(n, "w:titlePg")) ?? false, type: attr(kid(n, "w:type"), "w:val"),
+            titlePage: tog(kid(n, "w:titlePg")) ?? false, type: sectionType,
         };
     }
     // ---------- párrafos
