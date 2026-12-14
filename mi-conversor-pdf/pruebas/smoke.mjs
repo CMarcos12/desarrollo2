@@ -555,12 +555,15 @@ try {
     outputConditionIdentifier: "FOGRA39L_coated",
     outputCondition: "FOGRA39L coated",
     iccCmyk: fogra39Profile,
+    overprintBlackText: false,
     fontCatalog: catalog,
     date: new Date("2026-01-02T03:04:05Z"),
   });
-  pdfxIccDoc.paragraph("FOGRA39 ICC color-management test.");
+  pdfxIccDoc.paragraph("FOGRA39 ICC color-management test.", { color: "#336699" });
   const pdfxIccReport = pdfxIccDoc.report();
   assert.equal(pdfxIccReport.colorSpace, "cmyk");
+  assert.ok(pdfxIccReport.colorOperators.cmyk > 0, "Los colores RGB del texto deben transformarse en operadores CMYK");
+  assert.equal(pdfxIccReport.colorOperators.rgb, 0, "PDF/X-4 con FOGRA39 no debe conservar operadores RGB");
   assert.ok(!pdfxIccReport.warnings.some((warning) => warning.includes("sin perfil ICC incrustado")),
     "PDF/X-4 debe reconocer el perfil ICC CMYK incrustado");
   const pdfxIccBytes = pdfxIccDoc.toBuffer();
