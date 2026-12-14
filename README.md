@@ -124,6 +124,8 @@ Decodificadores de imagen: JPEG (baseline y progresivo), PNG, GIF y BMP coincide
 
 El texto de los PDF se puede copiar y buscar en los 30 idiomas (se comprobó con `pdftotext`).
 
+El ajuste de línea de palabras que no caben en el ancho disponible respeta los límites de grafema Unicode, para no separar marcas combinantes ni secuencias de caracteres que forman un único símbolo.
+
 ## Antes de comercializar
 
 1. Cambia el nombre: `src/config.ts` (`PRODUCER`), `package.json` y `LICENSE.txt` (es una plantilla; tú decides las condiciones).
