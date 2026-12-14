@@ -402,8 +402,12 @@ test("DOCX: splits a single long table paragraph at line boundaries",()=>{
  const model=readDocx(zipPackage([["word/document.xml",xml]]));
  const fonts={regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),bold:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")};
  const doc=new PdfDocument({pageSize:[260,220],margin:24,fonts});
+ const linePages=[]; const originalDrawLine=doc.drawLayoutLine.bind(doc);
+ doc.drawLayoutLine=(line,x,y,width,align)=>{linePages.push(doc.pageCount);return originalDrawLine(line,x,y,width,align);};
  renderDocx(doc,model);
  assert.ok(doc.pageCount>=2,"a single paragraph taller than a page must split across pages");
+ const linesPerPage=new Map(); for(const page of linePages) linesPerPage.set(page,(linesPerPage.get(page)??0)+1);
+ assert.ok([...linesPerPage.values()].every(count=>count>=2),"widow control must avoid a one-line page fragment: "+JSON.stringify([...linesPerPage]));
  assert.ok(doc.toBuffer().length>1000);
 });
 
