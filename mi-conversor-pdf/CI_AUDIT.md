@@ -1,3 +1,11 @@
+# Validación incremental — 13-12-2026 (GitHub Actions run 49184394133 / #922)
+
+La matriz de compatibilidad terminó correctamente en Node.js 18, 20, 22 y 24. En cada runtime se ejecutó `npm test`, que recompila ESM y CommonJS y ejecuta la suite `tests/*.test.mjs`. Incluye la regresión de ajuste por grafemas combinantes y la comparación de fragmentos entre ESM y CommonJS, además de la nueva prueba DOCX de una fila extensa con dos celdas y cabecera repetible.
+
+La prueba `tests/docx-row-fragmentation.test.mjs` pasó en los cuatro runtimes. La compilación de tipos, empaquetado npm, subida del artefacto, pruebas ZIP/ICC, detección de fuentes y conversiones de humo TXT/CSV/JSON/DOCX también completaron correctamente en el job de integración.
+
+**Estado al registrar:** el job de integración continúa en curso en la validación veraPDF y aún no ha completado las pruebas DOCX de comparación con LibreOffice ni la publicación final de las distribuciones. No se declara éxito global del workflow hasta que termine.
+
 # Automated CI checks
 
 ## Última validación — 13-12-2026
