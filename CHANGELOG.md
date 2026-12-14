@@ -66,3 +66,8 @@
 - Se detectan registros truncados, descriptores incompatibles y solapamientos entre registros locales, incluso en entradas que la conversión no solicite.
 - Se añade una regresión que daña una entrada no solicitada.
 - GitHub Actions #49343052155: build, tipos y 21 pruebas correctas en Node.js 18, 20, 22 y 24 (84 ejecuciones).
+
+### Validación de medidas numéricas OOXML
+- Los atributos numéricos ahora aceptan enteros decimales seguros, no Infinity, exponentes, hexadecimales ni valores fuera del rango seguro.
+- Las columnas y sus separaciones se validan; valores inválidos generan advertencias y usan valores predeterminados seguros.
+- Se añade una regresión de geometría no finita y columnas malformadas; CI pendiente.

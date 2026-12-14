@@ -161,3 +161,13 @@ test("ZIP: validates every local record and rejects a damaged unused entry",()=>
  damaged.writeUInt32LE(0,secondLocal);
  assert.throws(()=>new ZipReader(damaged),/Cabecera local ZIP dañada/);
 });
+
+test("DOCX: rejects non-decimal and non-finite numeric geometry",()=>{
+ const xml='<w:document><w:body><w:p/><w:sectPr><w:pgSz w:w="Infinity" w:h="1e309"/><w:cols w:num="0x2" w:space="-10"/></w:sectPr></w:body></w:document>';
+ const model=readDocx(zip("word/document.xml",xml));
+ assert.equal(model.sections[0].w,595.3);
+ assert.equal(model.sections[0].h,841.9);
+ assert.equal(model.sections[0].cols,undefined);
+ assert.ok(model.warnings.some(w=>w.includes("entero positivo seguro")));
+ assert.ok(model.warnings.some(w=>w.includes("entero no negativo válido")));
+});
