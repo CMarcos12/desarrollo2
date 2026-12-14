@@ -18,8 +18,18 @@ interface CondFmt { r: RP; p: PP; fill?: string }
 interface StyleDef { id: string; type: string; basedOn?: string; p: PP; r: RP; borders: Borders; cond: Record<string, CondFmt>; fill?: string }
 interface Lvl { fmt: string; text: string; start: number; p: PP; r: RP }
 
-const tw = (v: string | undefined): number | undefined => (v === undefined || v === "" || isNaN(Number(v)) ? undefined : Number(v) / 20);
-const num = (v: string | undefined): number | undefined => (v === undefined || isNaN(Number(v)) ? undefined : Number(v));
+// Los atributos numéricos OOXML usan literales decimales, no la gramática
+// permisiva de Number() (que también acepta hex, exponentes e Infinity).
+const DECIMAL_VALUE = /^[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)$/;
+const num = (v: string | undefined): number | undefined => {
+  if (v === undefined || !DECIMAL_VALUE.test(v)) return undefined;
+  const parsed = Number(v);
+  return Number.isFinite(parsed) ? parsed : undefined;
+};
+const tw = (v: string | undefined): number | undefined => {
+  const parsed = num(v);
+  return parsed === undefined ? undefined : parsed / 20;
+};
 const tog = (n: XNode | undefined): boolean | undefined => {
   if (!n) return undefined;
   const v = attr(n, "w:val");

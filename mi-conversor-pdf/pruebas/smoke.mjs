@@ -126,6 +126,23 @@ for (const [label, input, expected] of malformedXmlCases) {
 assert.equal(textOf(parseXml("<raíz><東京>válido</東京></raíz>")), "válido",
   "Los nombres XML válidos deben conservar letras Unicode");
 
+// Los atributos numéricos OOXML deben ser decimales finitos: Number() acepta
+// Infinity, hexadecimales y exponentes que pueden contaminar la geometría PDF.
+const invalidNumericDocx = readDocx(makeZip([
+  ["word/document.xml", Buffer.from('<w:document><w:body><w:p><w:r><w:t>NUMERIC_GUARD</w:t></w:r></w:p><w:sectPr><w:pgSz w:w="Infinity" w:h="1e309"/></w:sectPr></w:body></w:document>')],
+]));
+assert.equal(invalidNumericDocx.sections[0].w, 595.3,
+  "Una anchura de página OOXML no finita debe usar el valor seguro predeterminado");
+assert.equal(invalidNumericDocx.sections[0].h, 841.9,
+  "Una altura de página OOXML en notación exponencial debe usar el valor seguro predeterminado");
+const invalidColumnNumberDocx = readDocx(makeZip([
+  ["word/document.xml", Buffer.from('<w:document><w:body><w:p><w:r><w:t>NUMERIC_COLUMNS</w:t></w:r></w:p><w:sectPr><w:cols w:num="0x2"/></w:sectPr></w:body></w:document>')],
+]));
+assert.equal(invalidColumnNumberDocx.sections[0].cols, undefined,
+  "Un número de columnas hexadecimal debe rechazarse y dejar una sola columna");
+assert.ok(invalidColumnNumberDocx.warnings.some((warning) => warning.includes("entero positivo seguro")),
+  "El atributo de columnas inválido debe generar un warning claro");
+
 // Las columnas desiguales deben conservar sus proporciones al avanzar y al
 // restaurar el flujo de una sola columna.
 const unequalColumns = new PdfDocument();

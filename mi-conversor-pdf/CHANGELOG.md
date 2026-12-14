@@ -88,3 +88,6 @@ La prueba de continuación vertical entre columnas usaba una página de 300 pt d
 
 
 - ICC: se ajusta la firma interna del cálculo directo para admitir buffers tipados usados por la API pública; detectado por TypeScript en Node 20/22.
+
+
+- DOCX: valida atributos numéricos OOXML como decimales finitos; evita Infinity, exponentes fuera de rango y literales hexadecimales en la geometría y los estilos.
