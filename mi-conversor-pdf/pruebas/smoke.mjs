@@ -546,6 +546,29 @@ try {
     checkPdf(pdfxBytes, profile + " estructura PDF/X");
   }
 
+  // Validación real del camino CMYK con el perfil FOGRA39 instalado en CI.
+  const fogra39Profile = readFileSync("/usr/share/color/icc/colord/FOGRA39L_coated.icc");
+  const parsedFogra39 = IccProfile.parse(fogra39Profile);
+  assert.equal(parsedFogra39.space, "CMYK", "FOGRA39 debe ser un perfil CMYK");
+  const pdfxIccDoc = new PdfDocument({
+    profile: "pdfx-4",
+    title: "PDF/X-4 con FOGRA39",
+    outputConditionIdentifier: "FOGRA39L_coated",
+    outputCondition: "FOGRA39L coated",
+    iccCmyk: fogra39Profile,
+    fontCatalog: catalog,
+    date: new Date("2026-01-02T03:04:05Z"),
+  });
+  pdfxIccDoc.paragraph("FOGRA39 ICC color-management test.");
+  const pdfxIccReport = pdfxIccDoc.report();
+  assert.equal(pdfxIccReport.colorSpace, "cmyk");
+  assert.ok(!pdfxIccReport.warnings.some((warning) => warning.includes("sin perfil ICC incrustado")),
+    "PDF/X-4 debe reconocer el perfil ICC CMYK incrustado");
+  const pdfxIccBytes = pdfxIccDoc.toBuffer();
+  assert.ok(pdfxIccBytes.includes(Buffer.from("/DestOutputProfile")), "PDF/X-4 debe incrustar el OutputIntent ICC");
+  assert.ok(pdfxIccBytes.includes(Buffer.from("/N 4 /Alternate /DeviceCMYK")), "El OutputIntent debe declarar cuatro canales CMYK");
+  checkPdf(pdfxIccBytes, "PDF/X-4 con perfil FOGRA39");
+
   // Un glifo ausente debe producir un diagnóstico preciso, nunca emitirse silenciosamente como .notdef.
   const primaryFont = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
   const unsupported = new PdfDocument({ fonts: { regular: primaryFont } });
