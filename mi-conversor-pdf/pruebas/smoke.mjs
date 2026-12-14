@@ -65,6 +65,23 @@ while (jpegMarker + 4 <= oversizedJpeg.length) {
 }
 assert.throws(() => decodeJpeg(oversizedJpeg), /Dimensiones JPEG fuera de los límites/,
   "El decodificador JPEG debe rechazar imágenes que excedan el límite de memoria");
+const invalidSamplingJpeg = Buffer.from(jpegFixture);
+let samplingMarker = 2;
+while (samplingMarker + 4 <= invalidSamplingJpeg.length) {
+  if (invalidSamplingJpeg[samplingMarker] !== 0xff) { samplingMarker++; continue; }
+  const marker = invalidSamplingJpeg[samplingMarker + 1];
+  if (marker === 0xd8 || marker === 0xd9 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) { samplingMarker += 2; continue; }
+  const segmentLength = invalidSamplingJpeg.readUInt16BE(samplingMarker + 2);
+  if (segmentLength < 2 || samplingMarker + 2 + segmentLength > invalidSamplingJpeg.length) break;
+  if ([0xc0, 0xc1, 0xc2].includes(marker)) {
+    invalidSamplingJpeg[samplingMarker + 11] = 0x50;
+    break;
+  }
+  samplingMarker += 2 + segmentLength;
+}
+assert.throws(() => decodeJpeg(invalidSamplingJpeg), /Factores de muestreo JPEG inválidos/,
+  "El decodificador JPEG debe rechazar factores de muestreo que amplían las asignaciones");
+
 
 assert.ok(decodePng(pngFixture).width > 0, "El PNG válido de ejemplo debe decodificarse");
 assert.ok(pngInfo(pngFixture).height > 0, "La lectura de metadatos PNG debe aceptar la fixture");

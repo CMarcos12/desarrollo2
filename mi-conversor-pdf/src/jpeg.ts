@@ -160,7 +160,9 @@ export function decodeJpeg(buf: Buffer): DecodedJpeg {
       comps = [];
       for (let i = 0; i < nc; i++) {
         const o = s + 6 + i * 3;
-        comps.push({ id: buf[o], h: buf[o + 1] >> 4, v: buf[o + 1] & 15, tq: buf[o + 2], coef: new Int16Array(0), bw: 0, bh: 0, pw: 0, ph: 0, pred: 0, plane: new Uint8Array(0) });
+        const h = buf[o + 1] >> 4, v = buf[o + 1] & 15, tq = buf[o + 2];
+        if (!h || !v || h > 4 || v > 4 || tq > 3) throw new Error("Factores de muestreo JPEG inválidos");
+        comps.push({ id: buf[o], h, v, tq, coef: new Int16Array(0), bw: 0, bh: 0, pw: 0, ph: 0, pred: 0, plane: new Uint8Array(0) });
       }
       hmax = Math.max(...comps.map((c) => c.h));
       vmax = Math.max(...comps.map((c) => c.v));

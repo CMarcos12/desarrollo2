@@ -71,3 +71,5 @@ La prueba de continuación vertical entre columnas usaba una página de 300 pt d
 - GIF now validates logical-screen/frame dimensions, palette and sub-block boundaries, LZW input completeness and invalid codes before allocation.
 - JPEG now validates segment bounds and SOF structure; decoded pixel dimensions are checked before coefficient and output-plane allocation.
 - Added regression coverage using real BMP/GIF/JPEG fixtures with mutated oversized dimensions.
+
+- JPEG: se validan los factores de muestreo de cada componente (1..4) y el índice de tabla de cuantización (0..3) antes de reservar los coeficientes.
