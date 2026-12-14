@@ -102,7 +102,7 @@ export function parseXml(src: string, options: XmlParseOptions = {}): XNode {
     throw new Error(`XML malformado: ${message} (posición ${at})`);
   };
   const appendText = (value: string, at: number): void => {
-    if (stack.length === 1 && value.trim()) fail("texto fuera del elemento raíz", at);
+    if (stack.length === 1 && value.replace(/[ \\t\\n]/g, "") !== "") fail("texto fuera del elemento raíz", at);
     if (value.includes("]]>")) fail("secuencia ']]>' no permitida fuera de CDATA", at + value.indexOf("]]>"));
     if (value) stack[stack.length - 1].children.push(decode(value));
   };
