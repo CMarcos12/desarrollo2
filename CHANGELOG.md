@@ -1,3 +1,9 @@
+## Validación CI y regresión de bordes DOCX — 2026-12-14
+- La regresión de continuidad de bordes ahora agrupa segmentos horizontales contiguos y verifica cobertura completa de la tabla, sin exigir que cada borde entre celdas sea una única operación gráfica.
+- GitHub Actions #49394510391: 60/60 pruebas y compilación correctas en Node.js 18, 20, 22 y 24.
+- veraPDF: PASS para los fixtures PDF/A-1b, PDF/A-2b y PDF/A-3b generados en esa ejecución.
+- qpdf --check: correcto para los fixtures PDF/X-1a, PDF/X-3 y PDF/X-4. Es una comprobación sintáctica/estructural y no certifica conformidad normativa PDF/X.
+
 ### Límites específicos de XML para paquetes DOCX
 - La lectura de cada parte OOXML utiliza límites explícitos: profundidad 128, hasta 500.000 elementos y 64 MiB de XML por parte.
 - Se aplica el mismo parser acotado a documento, estilos, tema, numeración, relaciones, configuración, metadatos y encabezados/pies.
