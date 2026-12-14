@@ -827,3 +827,13 @@ test("rotated flow images recalculate their bounding box after vertical fitting"
  assert.ok(Math.abs(doc.y-(top+envelope+8))<0.1,"flow cursor must advance by the fitted rotated height");
  assert.ok(doc.y<=bottom+8.1,"image must not leave an oversized blank area after fitting");
 });
+
+test("image placement rejects invalid geometry before writing PDF operations",()=>{
+ const doc=new PdfDocument({pageSize:"A4"});
+ for(const options of [
+  {width:0},{height:-1},{width:Infinity},{x:NaN},{y:Infinity},{rotate:NaN},
+  {crop:{l:1,t:0,r:0,b:0}},{crop:{l:-0.1,t:0,r:0,b:0}},
+  {crop:{l:0.8,t:0,r:0.2,b:0}},{align:"diagonal"}
+ ]) assert.throws(()=>doc.image(tinyPng(),options),/imagen|imagen|Recorte|Alineación/);
+ assert.equal(doc.y,doc.margins.top,"invalid placement must not move the document cursor");
+});
