@@ -293,9 +293,19 @@ class Reader {
         // solo son significativas cuando Word declara explícitamente columnas desiguales.
         const equalWidth = attr(c, "w:equalWidth");
         const unequal = equalWidth === "0" || equalWidth === "false" || equalWidth === "off";
-        const explicit = unequal ? kids(c, "w:col").map((col) => tw(attr(col, "w:w")) ?? 0) : [];
-        return { n: count, gap: (num(attr(c, "w:space")) ?? 720) / 20,
-          widths: explicit.length === count && explicit.every((v) => v > 0) ? explicit : undefined };
+        const colNodes = unequal ? kids(c, "w:col") : [];
+        const explicit = colNodes.map((col) => tw(attr(col, "w:w")));
+        const validWidths = explicit.length === count
+          && explicit.every((v): v is number => v !== undefined && Number.isFinite(v) && v > 0);
+        if (unequal && colNodes.length && !validWidths) {
+          this.warn("La sección DOCX declara columnas desiguales, pero la lista w:col no contiene una anchura positiva válida para cada columna; se usarán anchuras uniformes.");
+        }
+        const rawGap = attr(c, "w:space");
+        const parsedGap = num(rawGap);
+        const validGap = parsedGap === undefined || (Number.isFinite(parsedGap) && parsedGap >= 0);
+        if (!validGap) this.warn("La separación w:space de una sección DOCX no es válida; se usará el valor predeterminado de 720 twips.");
+        return { n: count, gap: validGap ? (parsedGap ?? 720) / 20 : 36,
+          widths: validWidths ? explicit as number[] : undefined };
       })(),
       headerRef: pick("w:headerReference"), footerRef: pick("w:footerReference"), type: attr(kid(n, "w:type"), "w:val"),
     };
