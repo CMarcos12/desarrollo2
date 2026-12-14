@@ -416,6 +416,60 @@ try {
   assert.equal((unevenText.match(/UNEQUAL_B_/g) ?? []).length, 520,
     "La celda de fuente grande debe conservar todos sus marcadores");
 
+  // Una fila de continuación w:vMerge también debe poder dividirse sin perder texto.
+  // El borde superior de la celda combinada debe reaparecer al comenzar cada página.
+  const mergedDoc = new PdfDocument({ fontCatalog: catalog });
+  const mergedTokens = Array.from({ length: 480 }, (_, i) => `VMERGE_CONT_${String(i).padStart(4, "0")}`).join(" ");
+  const mergedParagraph = (text) => ({
+    t: "p",
+    spans: [{ text }],
+    st: { size: 10 },
+    pageBreakBefore: false,
+  });
+  renderDocx(mergedDoc, {
+    blocks: [{
+      t: "tbl",
+      tbl: {
+        cols: [200, 200],
+        rows: [
+          {
+            header: false,
+            cells: [
+              { span: 1, vmerge: "restart", blocks: [mergedParagraph("VMERGE_START")] },
+              { span: 1, vmerge: null, blocks: [mergedParagraph("VMERGE_ADJACENT")] },
+            ],
+          },
+          {
+            header: false,
+            cells: [
+              { span: 1, vmerge: "cont", blocks: [mergedParagraph(mergedTokens)] },
+              { span: 1, vmerge: null, blocks: [mergedParagraph("VMERGE_RIGHT_CELL")] },
+            ],
+          },
+        ],
+        borders: {},
+        padX: 5,
+        padY: 2,
+      },
+    }],
+    sections: [{ w: 612, h: 792, top: 72, right: 72, bottom: 72, left: 72, header: 30, footer: 30 }],
+    header: [],
+    footer: [],
+    warnings: [],
+  });
+  assert.ok(mergedDoc.pageCount >= 2, "La continuación vertical extensa debe fragmentarse entre páginas");
+  const mergedPath = join(temp, "docx-vmerge-fragmentado.pdf");
+  writeFileSync(mergedPath, mergedDoc.toBuffer());
+  const mergedText = verifyPdfFile(mergedPath, "DOCX con continuación vertical", [
+    "VMERGE_START",
+    "VMERGE_ADJACENT",
+    "VMERGE_CONT_0000",
+    "VMERGE_CONT_0479",
+    "VMERGE_RIGHT_CELL",
+  ]);
+  assert.equal((mergedText.match(/VMERGE_CONT_/g) ?? []).length, 480,
+    "La celda de continuación vertical debe conservar todos sus marcadores al fragmentarse");
+
   const noto = "/usr/share/fonts/truetype/noto";
   const cjk = "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc";
   const fallback = [
