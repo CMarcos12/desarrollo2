@@ -8,6 +8,7 @@ import { ZipReader } from "../dist/zip.js";
 import { decodePng, pngInfo } from "../dist/png.js";
 import { decodeGif, isGif } from "../dist/gif.js";
 import { decodeBmp, isBmp } from "../dist/bmp.js";
+import { jpegInfo } from "../dist/jpeg.js";
 import { parseXml, textOf } from "../dist/xml.js";
 const require = createRequire(import.meta.url);
 function crc32(data){let c=0xffffffff;for(const b of data){c^=b;for(let i=0;i<8;i++)c=(c>>>1)^(c&1?0xedb88320:0);}return(c^0xffffffff)>>>0;}
@@ -52,6 +53,18 @@ function tinyBmp() {
  b.writeInt32LE(1,18);b.writeInt32LE(1,22);b.writeUInt16LE(1,26);b.writeUInt16LE(24,28);b.writeUInt32LE(0,30);b.writeUInt32LE(4,34);
  b[54]=0;b[55]=0;b[56]=255;return b;
 }
+function tinyJpegHeader(width=1,height=1) {
+ const sof=Buffer.from([0xff,0xc0,0,11,8,(height>>8)&255,height&255,(width>>8)&255,width&255,1,1,0x11,0]);
+ const sos=Buffer.from([0xff,0xda,0,8,1,1,0,0,63,0]);
+ return Buffer.concat([Buffer.from([0xff,0xd8]),sof,sos]);
+}
+test("JPEG: valida segmentos, SOF, SOS y límites de dimensiones",()=>{
+ const info=jpegInfo(tinyJpegHeader());
+ assert.equal(info.width,1);assert.equal(info.height,1);assert.equal(info.components,1);
+ assert.throws(()=>jpegInfo(Buffer.concat([Buffer.from([0xff,0xd8,0xff,0xe1,0xff,0xff])])),/segmento fuera de los límites/);
+ assert.throws(()=>jpegInfo(tinyJpegHeader(0xffff,0xffff)),/dimensiones|límite/);
+ assert.throws(()=>jpegInfo(tinyJpegHeader().subarray(0,-3)),/segmento fuera de los límites|SOS/);
+});
 test("BMP: decodifica una imagen RGB y rechaza datos truncados",()=>{
  const bmp=tinyBmp();assert.equal(isBmp(bmp),true);
  assert.deepEqual([...decodeBmp(bmp).data],[255,0,0]);
