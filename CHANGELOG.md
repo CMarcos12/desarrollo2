@@ -135,3 +135,8 @@
 - Prueba OOXML de secciones independientes e herencia; CI pendiente.
 
 - La asociación sección/página se conserva hasta la serialización PDF para evitar aplicar globalmente el encabezado/pie de la última sección.
+
+
+### DOCX: encabezados y pies de primera página y páginas pares
+- Se soportan referencias `first` y `even`, `w:titlePg` y `w:evenAndOddHeaders`, con herencia de variantes por sección.
+- Selección de encabezados/pies según página inicial de sección y paridad física. Pruebas OOXML añadidas; CI pendiente.
