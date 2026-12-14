@@ -60,7 +60,7 @@ export class PdfDocument {
     /** Espacio posterior del último párrafo: se funde (máximo) con el espacio previo del siguiente, como en Word. */
     pendingAfter = 0;
     /** Columnas de texto: n columnas con separación `gap`; márgenes de página en `baseM`. */
-    cols = { n: 1, gap: 0, idx: 0, top: 0 };
+    cols = { n: 1, gap: 0, idx: 0, top: 0, ends: [] };
     /** Operaciones de separadores verticales de la sección activa en la página actual. */
     columnSeparatorOps = [];
     baseM = null;
@@ -220,6 +220,7 @@ export class PdfDocument {
         if (this.cols.n > 1) {
             this.cols.idx = 0;
             this.cols.top = this.m.top;
+            this.cols.ends = Array(this.cols.n).fill(this.cols.top);
             this.applyColumn();
             if (this.cols.separator)
                 this.drawColumnSeparators(this.m.top);
@@ -270,6 +271,7 @@ export class PdfDocument {
     /** Salto automático: pasa a la columna siguiente o, si no hay, a una página nueva. */
     breakPage() {
         if (this.cols.n > 1 && this.cols.idx < this.cols.n - 1) {
+            this.cols.ends[this.cols.idx] = Math.max(this.cols.ends[this.cols.idx] ?? this.cols.top, this.cursor);
             this.cols.idx++;
             this.applyColumn();
             this.cursor = this.cols.top;
@@ -282,6 +284,7 @@ export class PdfDocument {
     /** Salto de columna explícito. */
     columnBreak() {
         if (this.cols.n > 1 && this.cols.idx < this.cols.n - 1) {
+            this.cols.ends[this.cols.idx] = Math.max(this.cols.ends[this.cols.idx] ?? this.cols.top, this.cursor);
             this.cols.idx++;
             this.applyColumn();
             this.cursor = this.cols.top;
@@ -314,11 +317,20 @@ export class PdfDocument {
         }
         // Validar toda la configuración antes de alterar márgenes, cursor o estado de columnas.
         this.flushSpace();
-        this.finishColumnSeparators(this.cursor);
+        const previousTop = this.cols.top;
+        const previousEnds = this.cols.n > 1 ? [...this.cols.ends] : [];
+        if (this.cols.n > 1) {
+            previousEnds[this.cols.idx] = Math.max(previousEnds[this.cols.idx] ?? previousTop, this.cursor);
+        }
+        // Una sección continua empieza después de la columna más profunda de la sección
+        // anterior. Usar solo el cursor activo puede superponer texto de columnas previas.
+        const sectionY = Math.max(this.cursor, ...previousEnds);
+        this.finishColumnSeparators(sectionY);
         if (!this.baseM)
             this.baseM = { ...this.m };
         const validWidths = widths ? [...widths] : undefined;
-        this.cols = { n: count, gap, idx: 0, top: this.cursor, widths: validWidths, separator };
+        this.cols = { n: count, gap, idx: 0, top: sectionY, ends: Array(count).fill(sectionY), widths: validWidths, separator };
+        this.cursor = sectionY;
         if (count <= 1) {
             this.m = { ...this.baseM };
             this.baseM = null;
@@ -326,7 +338,7 @@ export class PdfDocument {
         else {
             this.applyColumn();
             if (separator)
-                this.drawColumnSeparators(this.cursor);
+                this.drawColumnSeparators(sectionY);
         }
         return this;
     }
@@ -337,8 +349,15 @@ export class PdfDocument {
         if (o.pageSize)
             this.defaultSize = o.pageSize;
         this.defaultLandscape = o.landscape;
+        this.flushSpace();
+        if (this.cols.n > 1)
+            this.finishColumnSeparators(Math.max(this.cursor, ...this.cols.ends));
+        // Una sección de página completa no debe heredar los márgenes estrechos
+        // de la última columna de la sección anterior.
+        if (this.baseM)
+            this.m = { ...this.baseM };
         this.baseM = null;
-        this.cols = { n: 1, gap: 0, idx: 0, top: 0 };
+        this.cols = { n: 1, gap: 0, idx: 0, top: 0, ends: [] };
         if (o.margin !== undefined)
             this.m = typeof o.margin === "number" ? { top: o.margin, right: o.margin, bottom: o.margin, left: o.margin } : o.margin;
         // si la página actual sigue vacía se reutiliza
