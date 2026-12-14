@@ -713,7 +713,13 @@ class Reader {
       const cells: Cell[] = [];
       for (const tc of kids(tr, "w:tc")) {
         const tp = kid(tc, "w:tcPr");
-        const span = num(attr(kid(tp, "w:gridSpan"), "w:val")) ?? 1;
+        const rawSpan = attr(kid(tp, "w:gridSpan"), "w:val");
+        const parsedSpan = rawSpan === undefined ? 1 : num(rawSpan);
+        // Un gridSpan inválido no debe crear geometrías negativas, infinitas
+        // ni reservar una cantidad desproporcionada de columnas en el PDF.
+        const span = parsedSpan !== undefined && parsedSpan >= 1 && parsedSpan <= 1000
+          ? parsedSpan
+          : (rawSpan === undefined ? 1 : (this.warn(`gridSpan inválido (${rawSpan}); se usa 1`), 1));
         const vm = kid(tp, "w:vMerge");
         const vmerge = vm ? (attr(vm, "w:val") === "restart" ? "restart" : "cont") : null;
         const fill = attr(kid(tp, "w:shd"), "w:fill");
