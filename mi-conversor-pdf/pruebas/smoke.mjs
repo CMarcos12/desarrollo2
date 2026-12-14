@@ -985,6 +985,35 @@ try {
   assert.ok(!firstCantSplitPage.includes("CANT_SPLIT_WHOLE_ROW_ON_NEXT_PAGE"), "La fila indivisible no debe comenzar al final de la primera página");
   assert.ok(secondCantSplitPage.includes("CANT_SPLIT_REPEAT_HEADER"), "La cabecera DOCX debe repetirse antes de la fila indivisible");
   assert.ok(secondCantSplitPage.includes("CANT_SPLIT_WHOLE_ROW_ON_NEXT_PAGE"), "La fila indivisible debe aparecer completa en la segunda página");
+  // En la primera página la cabecera ya está dibujada: no debe contarse otra vez
+  // al decidir si una fila w:cantSplit cabe en el espacio restante.
+  const cantSplitFirstPageDoc = new PdfDocument({ fontCatalog: catalog, pageSize: [300, 300], margin: 30 });
+  renderDocx(cantSplitFirstPageDoc, {
+    blocks: [{
+      t: "tbl",
+      tbl: {
+        cols: [240],
+        rows: [
+          { header: true, minH: 20, cells: [{ span: 1, vmerge: null, blocks: [cantSplitParagraph("CANT_SPLIT_FIRST_PAGE_HEADER")] }] },
+          { header: false, cantSplit: true, minH: 195, cells: [{ span: 1, vmerge: null, blocks: [cantSplitParagraph("CANT_SPLIT_FIRST_PAGE_ROW")] }] },
+        ],
+        borders: {}, padX: 5, padY: 2,
+      },
+    }],
+    sections: [{ w: 300, h: 300, top: 30, right: 30, bottom: 30, left: 30, header: 20, footer: 20 }],
+    header: [], footer: [], warnings: [],
+  });
+  assert.equal(cantSplitFirstPageDoc.pageCount, 1,
+    "Una fila w:cantSplit que cabe bajo la cabecera ya dibujada debe permanecer en la primera página");
+  const cantSplitFirstPagePath = join(temp, "docx-cantSplit-primera-pagina.pdf");
+  writeFileSync(cantSplitFirstPagePath, cantSplitFirstPageDoc.toBuffer());
+  const cantSplitFirstPageText = verifyPdfFile(cantSplitFirstPagePath, "DOCX w:cantSplit bajo cabecera inicial", [
+    "CANT_SPLIT_FIRST_PAGE_HEADER",
+    "CANT_SPLIT_FIRST_PAGE_ROW",
+  ]);
+  assert.ok(cantSplitFirstPageText.includes("CANT_SPLIT_FIRST_PAGE_ROW"),
+    "La fila indivisible debe conservarse en la página que ya contiene su cabecera");
+
   // Una altura mínima explícita (w:trHeight exact) mayor que una página no puede
   // reducirse al fragmentar el texto: la conversión debe rechazarla sin recortar contenido.
   const oversizedEntries = sourceZip.names().map((name) => {
