@@ -248,3 +248,8 @@
 - Los tabuladores y saltos de línea literales dentro de atributos se convierten en espacios antes de expandir referencias; las referencias numéricas como `&#x9;` y `&#xD;` conservan el carácter referenciado.
 - Se añadió una regresión que comprueba simultáneamente finales de línea CRLF/CR, CDATA y espacios de atributos con referencias de caracteres.
 - Build y suite completa de esta punta aún pendientes en CI.
+
+
+## Ajuste del fixture DOCX vMerge en columnas
+
+La prueba de continuación vertical entre columnas usaba una página de 300 pt de alto y terminaba necesitando una tercera columna física (página 2) para el contenido generado. Se aumentó el alto del fixture a 340 pt para que el caso mida la transición entre las dos columnas de una misma página, sin cambiar la lógica de paginación del motor. La matriz que contiene el ajuste debe confirmar que se conserva el texto y que los marcadores finales aparecen en la segunda columna.
