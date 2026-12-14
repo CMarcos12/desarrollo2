@@ -110,6 +110,9 @@ jobs:
             qpdf --check "$file"
           done
 
+      - name: Run PDF/X structural preflight (not normative certification)
+        run: node scripts/preflight-pdfx-structure.mjs
+
       - name: Upload generated validation fixtures
         if: always()
         uses: actions/upload-artifact@v4
