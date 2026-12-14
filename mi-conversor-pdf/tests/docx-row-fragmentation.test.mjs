@@ -1,0 +1,94 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { convertDocx } from "../dist/docx.js";
+
+function crc32(data) {
+  let value = 0xffffffff;
+  for (const byte of data) {
+    value ^= byte;
+    for (let bit = 0; bit < 8; bit++) value = (value & 1) ? (0xedb88320 ^ (value >>> 1)) : (value >>> 1);
+  }
+  return (value ^ 0xffffffff) >>> 0;
+}
+
+function makeStoredZip(entries) {
+  const localParts = [];
+  const centralParts = [];
+  let offset = 0;
+  for (const [name, value] of Object.entries(entries)) {
+    const filename = Buffer.from(name, "utf8");
+    const data = Buffer.from(value, "utf8");
+    const crc = crc32(data);
+    const local = Buffer.alloc(30 + filename.length);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(20, 4);
+    local.writeUInt16LE(0x0800, 6);
+    local.writeUInt32LE(crc, 14);
+    local.writeUInt32LE(data.length, 18);
+    local.writeUInt32LE(data.length, 22);
+    local.writeUInt16LE(filename.length, 26);
+    filename.copy(local, 30);
+    localParts.push(local, data);
+
+    const central = Buffer.alloc(46 + filename.length);
+    central.writeUInt32LE(0x02014b50, 0);
+    central.writeUInt16LE(20, 4);
+    central.writeUInt16LE(20, 6);
+    central.writeUInt16LE(0x0800, 8);
+    central.writeUInt32LE(crc, 16);
+    central.writeUInt32LE(data.length, 20);
+    central.writeUInt32LE(data.length, 24);
+    central.writeUInt16LE(filename.length, 28);
+    filename.copy(central, 46);
+    central.writeUInt32LE(offset, 42);
+    centralParts.push(central);
+    offset += local.length + data.length;
+  }
+  const central = Buffer.concat(centralParts);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(Object.keys(entries).length, 8);
+  end.writeUInt16LE(Object.keys(entries).length, 10);
+  end.writeUInt32LE(central.length, 12);
+  end.writeUInt32LE(offset, 16);
+  return Buffer.concat([...localParts, central, end]);
+}
+
+const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+const paragraph = (text) => `<w:p><w:r><w:t xml:space="preserve">${text}</w:t></w:r></w:p>`;
+
+test("fragmenta filas DOCX de varias celdas y repite cabeceras sin perder el avance", () => {
+  const font = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+  const repeatedHeader = "CABECERA_UNICA";
+  const longText = Array.from({ length: 420 }, (_, index) => `segmento${String(index).padStart(4, "0")} `).join("");
+  const document = `<?xml version="1.0" encoding="UTF-8"?>
+  <w:document xmlns:w="${W}"><w:body>
+    <w:tbl>
+      <w:tblPr><w:tblW w:w="5000" w:type="dxa"/></w:tblPr>
+      <w:tblGrid><w:gridCol w:w="2500"/><w:gridCol w:w="2500"/></w:tblGrid>
+      <w:tr><w:trPr><w:tblHeader/></w:trPr>
+        <w:tc>${paragraph(repeatedHeader)}</w:tc><w:tc>${paragraph("COLUMNA_B")}</w:tc>
+      </w:tr>
+      <w:tr>
+        <w:tc>${paragraph(longText)}</w:tc><w:tc>${paragraph("CELDA_CORTA")}</w:tc>
+      </w:tr>
+    </w:tbl>
+    <w:sectPr><w:pgSz w:w="3600" w:h="3600"/><w:pgMar w:top="200" w:right="200" w:bottom="200" w:left="200"/></w:sectPr>
+  </w:body></w:document>`;
+  const data = makeStoredZip({ "word/document.xml": document });
+  const result = convertDocx(data, { fonts: { regular: font } });
+  const pages = result.doc.pages;
+
+  assert.ok(pages.length >= 3, `la fila debe continuar en varias páginas; páginas obtenidas: ${pages.length}`);
+  const headerOps = pages[0].ops.filter((op) => op.includes("TJ"));
+  const repeatedHeaderOp = headerOps.find((op) => op.length > 20);
+  assert.ok(repeatedHeaderOp, "la fila de cabecera debe generar una operación de texto");
+  for (let page = 1; page < pages.length; page++) {
+    assert.ok(
+      pages[page].ops.includes(repeatedHeaderOp),
+      `la cabecera debe repetirse en la página de continuación ${page + 1}`,
+    );
+  }
+  assert.doesNotThrow(() => result.doc.toBuffer());
+});
