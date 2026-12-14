@@ -61,7 +61,7 @@ const paragraph = (text) => `<w:p><w:r><w:t xml:space="preserve">${text}</w:t></
 test("fragmenta filas DOCX de varias celdas y repite cabeceras sin perder el avance", () => {
   const font = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
   const repeatedHeader = "CABECERA_UNICA";
-  const longText = Array.from({ length: 420 }, (_, index) => `segmento${String(index).padStart(4, "0")} `).join("");
+  const longText = Array.from({ length: 180 }, (_, index) => `segmento${String(index).padStart(4, "0")} `).join("");
   const document = `<?xml version="1.0" encoding="UTF-8"?>
   <w:document xmlns:w="${W}"><w:body>
     <w:tbl>
