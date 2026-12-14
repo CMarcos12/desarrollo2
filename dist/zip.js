@@ -121,6 +121,70 @@ export class ZipReader {
         }
         if (p !== cdOffset + cdSize)
             throw new Error("ZIP dañado: tamaño del directorio central incorrecto");
+        // Validar todos los registros locales al abrir el paquete, incluso si el
+        // consumidor nunca solicita una entrada concreta.
+        const localRanges = [];
+        for (const entry of this.entries.values()) {
+            const local = entry.offset;
+            if (!Number.isSafeInteger(local) || local < 0 || local + 30 > cdOffset || buf.readUInt32LE(local) !== LOCAL) {
+                throw new Error("Cabecera local ZIP dañada: " + entry.name);
+            }
+            const localFlags = buf.readUInt16LE(local + 6);
+            const localMethod = buf.readUInt16LE(local + 8);
+            const localCrc = buf.readUInt32LE(local + 14);
+            const localCsize = buf.readUInt32LE(local + 18);
+            const localUsize = buf.readUInt32LE(local + 22);
+            const nameLength = buf.readUInt16LE(local + 26);
+            const extraLength = buf.readUInt16LE(local + 28);
+            const nameStart = local + 30;
+            const dataStart = nameStart + nameLength + extraLength;
+            if (localFlags !== entry.flags || localMethod !== entry.method) {
+                throw new Error("Cabecera local ZIP incompatible: " + entry.name);
+            }
+            if (nameLength === 0 || dataStart > cdOffset ||
+                decodeEntryName(buf.subarray(nameStart, nameStart + nameLength), localFlags) !== entry.name) {
+                throw new Error("Nombre o campos de cabecera local ZIP inconsistentes: " + entry.name);
+            }
+            const descriptor = (entry.flags & 0x0008) !== 0;
+            if (!descriptor && (localCrc !== entry.crc || localCsize !== entry.csize || localUsize !== entry.usize)) {
+                throw new Error("CRC o tamaños de cabecera local ZIP incompatibles: " + entry.name);
+            }
+            if (descriptor && ((localCrc !== 0 && localCrc !== entry.crc) ||
+                (localCsize !== 0 && localCsize !== entry.csize) || (localUsize !== 0 && localUsize !== entry.usize))) {
+                throw new Error("Descriptor local ZIP inconsistente: " + entry.name);
+            }
+            const dataEnd = dataStart + entry.csize;
+            if (!Number.isSafeInteger(dataEnd) || dataEnd < dataStart || dataEnd > cdOffset) {
+                throw new Error("Datos ZIP fuera de los límites del archivo: " + entry.name);
+            }
+            let recordEnd = dataEnd;
+            if (descriptor) {
+                const unsignedMatches = dataEnd + 12 <= cdOffset &&
+                    buf.readUInt32LE(dataEnd) === entry.crc &&
+                    buf.readUInt32LE(dataEnd + 4) === entry.csize &&
+                    buf.readUInt32LE(dataEnd + 8) === entry.usize;
+                const signedMatches = dataEnd + 16 <= cdOffset &&
+                    buf.readUInt32LE(dataEnd) === DESCRIPTOR &&
+                    buf.readUInt32LE(dataEnd + 4) === entry.crc &&
+                    buf.readUInt32LE(dataEnd + 8) === entry.csize &&
+                    buf.readUInt32LE(dataEnd + 12) === entry.usize;
+                if (unsignedMatches)
+                    recordEnd += 12;
+                else if (signedMatches)
+                    recordEnd += 16;
+                else
+                    throw new Error("Descriptor de datos ZIP incompatible: " + entry.name);
+            }
+            localRanges.push({ start: local, end: recordEnd, name: entry.name });
+        }
+        localRanges.sort((left, right) => left.start - right.start || left.end - right.end);
+        for (let i = 1; i < localRanges.length; i++) {
+            const previous = localRanges[i - 1];
+            const current = localRanges[i];
+            if (current.start < previous.end) {
+                throw new Error("Registros locales ZIP solapados: " + previous.name + " y " + current.name);
+            }
+        }
     }
     has(name) { return this.entries.has(name); }
     names() { return [...this.entries.keys()]; }
