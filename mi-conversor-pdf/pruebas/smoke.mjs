@@ -117,7 +117,7 @@ const keepLinesPath = join(temp, "keep-lines-seccion-continua.pdf");
 const keepLinesBytes = keepLinesContinuous.toBuffer();
 writeFileSync(keepLinesPath, keepLinesBytes);
 const keepLinesExtracted = verifyPdfFile(keepLinesPath, "keepLines en sección continua", ["KEEP_LINES_CONTINUOUS_000", "KEEP_LINES_CONTINUOUS_023"]);
-assert.equal((keepLinesExtracted.match(/KEEP_LINES_CONTINUOUS_/g) ?? []).length, 260,
+assert.equal((keepLinesExtracted.match(/KEEP_LINES_CONTINUOUS_/g) ?? []).length, 24,
   "keepLines debe conservar los 24 marcadores del párrafo al saltar de página");
 
 
