@@ -234,3 +234,8 @@
 - El seguimiento de `w:vMerge` ahora respeta el desplazamiento de columnas omitidas indicado por `w:gridBefore`.
 - Se validan los valores de `gridBefore` como enteros seguros no negativos, con advertencia y normalización a cero cuando son inválidos.
 - Añadida una regresión que verifica una continuación vertical válida desplazada y el rechazo de un desplazamiento inválido.
+
+### Renderizado de tablas DOCX con columnas omitidas
+- La posición real de cuadrícula derivada de `w:gridBefore` ahora se utiliza también en la geometría PDF: desplazamiento horizontal, ancho de celda y bordes.
+- La detección de continuidad vertical consulta la posición real, evitando que el análisis OOXML y el renderizado discrepen.
+- Se amplía la regresión para comprobar las posiciones `gridStart`. CI pendiente.

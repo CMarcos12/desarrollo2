@@ -574,6 +574,9 @@ test("DOCX: matches vertical merges using gridBefore column offsets",()=>{
  const model=readDocx(zipPackage([["word/document.xml",xml]]));
  const rows=model.blocks.find(b=>b.t==="tbl").tbl.rows;
  assert.equal(rows[0].cells[1].vmerge,"restart");
+ assert.equal(rows[0].cells[0].gridStart,0);
+ assert.equal(rows[0].cells[1].gridStart,1);
+ assert.equal(rows[1].cells[0].gridStart,1,"gridBefore must be retained as the cell's actual grid position");
  assert.equal(rows[1].cells[0].vmerge,"cont","gridBefore must shift the continuation to the second grid column");
  const invalid=xml.replace('w:val="1"','w:val="-1"');
  const normalized=readDocx(zipPackage([["word/document.xml",invalid]]));

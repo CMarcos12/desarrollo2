@@ -207,3 +207,9 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - `gridBefore` se limita a enteros seguros entre 0 y 1000; valores inválidos generan advertencia y se normalizan a cero.
 - Prueba añadida para una combinación vertical desplazada válida y para un `gridBefore` inválido.
 - CI de esta tanda pendiente.
+
+## Renderizado DOCX: respetar columnas omitidas — 14/12/2026
+
+- El cálculo geométrico de las celdas ahora utiliza la posición `gridStart` derivada de `w:gridBefore`, no un contador que siempre comienza en cero.
+- Se conserva el hueco inicial al calcular ancho, desplazamiento horizontal y bordes de celdas; la detección de continuación vertical también consulta la posición real.
+- La regresión existente verifica explícitamente las posiciones de cuadrícula de ambas filas. La validación CI de esta corrección queda pendiente.
