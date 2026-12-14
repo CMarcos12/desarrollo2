@@ -11,51 +11,105 @@ function jpegInfo(buf) {
         throw new Error("No es un JPEG válido");
     const info = { width: 0, height: 0, components: 0, bits: 8, progressive: false, adobe: false, adobeTransform: -1, icc: null, dpi: null };
     const iccParts = new Map();
-    let p = 2;
-    while (p + 4 <= buf.length) {
+    let iccCount = 0, iccInvalid = false, p = 2, sawSos = false;
+    while (p + 2 <= buf.length) {
         if (buf[p] !== 0xff) {
             p++;
             continue;
         }
-        const m = buf[p + 1];
-        if (m === 0xff) {
+        const marker = buf[p + 1];
+        if (marker === 0xff) {
             p++;
             continue;
         }
-        if (m === 0xd8 || m === 0x01 || m === 0x00 || (m >= 0xd0 && m <= 0xd7)) {
+        if (marker === 0xd8 || marker === 0x01 || marker === 0x00 || (marker >= 0xd0 && marker <= 0xd7)) {
             p += 2;
             continue;
         }
+        if (marker === 0xd9)
+            break;
+        if (p + 4 > buf.length)
+            throw new Error("JPEG dañado: marcador truncado");
         const len = buf.readUInt16BE(p + 2);
-        if (m === 0xee && len >= 14 && buf.toString("latin1", p + 4, p + 9) === "Adobe") {
+        if (len < 2 || len > buf.length - p - 2)
+            throw new Error("JPEG dañado: segmento fuera de los límites");
+        const segmentEnd = p + 2 + len;
+        if (marker === 0xee && len >= 14 && buf.toString("latin1", p + 4, p + 9) === "Adobe") {
             info.adobe = true;
             info.adobeTransform = buf[p + 15];
         }
-        if (m === 0xe0 && len >= 16 && buf.toString("latin1", p + 4, p + 8) === "JFIF") {
-            const u = buf[p + 11], dx = buf.readUInt16BE(p + 12);
-            if (dx > 0)
-                info.dpi = u === 1 ? dx : u === 2 ? Math.round(dx * 2.54) : null;
+        if (marker === 0xe0 && len >= 16 && buf.toString("latin1", p + 4, p + 8) === "JFIF") {
+            const unit = buf[p + 11], density = buf.readUInt16BE(p + 12);
+            if (density > 0)
+                info.dpi = unit === 1 ? density : unit === 2 ? Math.round(density * 2.54) : null;
         }
-        if (m === 0xe2 && len > 16 && buf.toString("latin1", p + 4, p + 15) === "ICC_PROFILE") {
-            iccParts.set(buf[p + 16], Buffer.from(buf.subarray(p + 18, p + 2 + len)));
+        if (marker === 0xe2 && len > 16 && buf.toString("latin1", p + 4, p + 15) === "ICC_PROFILE") {
+            const sequence = buf[p + 16], count = buf[p + 17];
+            if (!sequence || !count || sequence > count || (iccCount && iccCount !== count) || iccParts.has(sequence)) {
+                iccInvalid = true;
+            }
+            else {
+                iccCount = count;
+                const part = Buffer.from(buf.subarray(p + 18, segmentEnd));
+                if (part.length > 16 * 1024 * 1024 || [...iccParts.values()].reduce((n, v) => n + v.length, 0) > 16 * 1024 * 1024 - part.length) {
+                    iccInvalid = true;
+                }
+                else
+                    iccParts.set(sequence, part);
+            }
         }
-        if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) {
-            if (m > 0xc2)
+        if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+            if (marker > 0xc2)
                 throw new Error("JPEG aritmético/sin pérdida no soportado");
-            info.progressive = m === 0xc2;
+            if (len < 11)
+                throw new Error("JPEG dañado: segmento SOF truncado");
+            const components = buf[p + 9];
+            if (!components || len !== 8 + 3 * components)
+                throw new Error("JPEG dañado: longitud SOF inconsistente");
+            const height = buf.readUInt16BE(p + 5), width = buf.readUInt16BE(p + 7);
+            if (!width || !height || width * height > 12_000_000)
+                throw new Error("JPEG no válido: dimensiones nulas o límite de píxeles excedido");
+            if (info.width || info.height)
+                throw new Error("JPEG dañado: múltiples segmentos SOF");
+            for (let i = 0; i < components; i++) {
+                const offset = p + 10 + i * 3, sampling = buf[offset + 1], h = sampling >> 4, v = sampling & 15, tq = buf[offset + 2];
+                if (!h || !v || h > 4 || v > 4 || tq > 3)
+                    throw new Error("JPEG dañado: muestreo o tabla de cuantización no válida");
+            }
+            info.progressive = marker === 0xc2;
             info.bits = buf[p + 4];
-            info.height = buf.readUInt16BE(p + 5);
-            info.width = buf.readUInt16BE(p + 7);
-            info.components = buf[p + 9];
+            info.height = height;
+            info.width = width;
+            info.components = components;
         }
-        if (m === 0xda)
+        if (marker === 0xda) {
+            if (!info.width || len < 8)
+                throw new Error("JPEG dañado: SOS sin SOF o truncado");
+            const scans = buf[p + 4];
+            if (!scans || len !== 6 + 2 * scans)
+                throw new Error("JPEG dañado: longitud SOS inconsistente");
+            sawSos = true;
             break;
-        p += 2 + len;
+        }
+        p = segmentEnd;
     }
     if (!info.width || !info.height)
         throw new Error("JPEG sin cabecera SOF");
-    if (iccParts.size)
-        info.icc = Buffer.concat([...iccParts.entries()].sort((a, b) => a[0] - b[0]).map((e) => e[1]));
+    if (!sawSos)
+        throw new Error("JPEG sin inicio de scan SOS");
+    if (!iccInvalid && iccCount > 0 && iccParts.size === iccCount) {
+        const parts = [];
+        for (let sequence = 1; sequence <= iccCount; sequence++) {
+            const part = iccParts.get(sequence);
+            if (!part) {
+                iccInvalid = true;
+                break;
+            }
+            parts.push(part);
+        }
+        if (!iccInvalid)
+            info.icc = Buffer.concat(parts);
+    }
     return info;
 }
 const ZZ = [0, 1, 8, 16, 9, 2, 3, 10, 17, 24, 32, 25, 18, 11, 4, 5, 12, 19, 26, 33, 40, 48, 41, 34, 27, 20, 13, 6, 7, 14, 21, 28,
@@ -139,7 +193,11 @@ function decodeJpeg(buf) {
             continue;
         if (m === 0xd9)
             break;
+        if (p + 2 > len)
+            throw new Error("JPEG dañado: longitud de segmento truncada");
         const segLen = buf.readUInt16BE(p);
+        if (segLen < 2 || segLen > len - p)
+            throw new Error("JPEG dañado: segmento fuera de los límites");
         let s = p + 2;
         const end = p + segLen;
         if (m === 0xdb) {
