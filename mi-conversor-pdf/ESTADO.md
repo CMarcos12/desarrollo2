@@ -205,3 +205,6 @@
 - Se añadió una prueba de integración que cambia de 400×500 pt a 500×400 pt, comprueba márgenes, recuento de páginas, advertencia y texto del PDF.
 - Commits de esta tanda: `3aec69e` (fallback de geometría), `b479c63` (regresión) y `cca7f0a` (README).
 - La CI de la punta actual todavía debe confirmar compilación, pruebas Node.js y validación veraPDF; no se declara validada hasta conocer ese resultado.
+
+- Se amplió el fixture OOXML para incluir una segunda sección sin referencias y comprobar que `default`, `first` y `even` se heredan de forma independiente. Prueba publicada en `3154c9a`.
+- El conector de GitHub no devolvió ejecuciones ni estados de CI asociados a la punta `3154c9a`; la validación automatizada de esta tanda permanece pendiente y no se afirma que la compilación o las pruebas hayan pasado.
