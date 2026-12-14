@@ -73,6 +73,29 @@ test("valida curvas ICC paramétricas y rechaza TRC no monótonas", () => {
   );
 });
 
+function grayProfileWithSampledCurve(values) {
+  const base = grayProfile();
+  const curve = Buffer.alloc(12 + values.length * 2);
+  curve.write("curv", 0, "latin1");
+  curve.writeUInt32BE(values.length, 8);
+  values.forEach((value, i) => curve.writeUInt16BE(value, 12 + i * 2));
+  const curveOffset = base.length - 14;
+  const out = Buffer.concat([base.subarray(0, curveOffset), curve]);
+  out.writeUInt32BE(out.length, 0);
+  out.writeUInt32BE(curve.length, 152);
+  return out;
+}
+
+test("rechaza TRC ICC muestreadas no monótonas y gamma cero", () => {
+  assert.throws(
+    () => new IccProfile(grayProfileWithSampledCurve([0, 50000, 40000])),
+    /tabla de transferencia no monótona/i,
+  );
+  const zeroGamma = grayProfile();
+  zeroGamma.writeUInt16BE(0, 188);
+  assert.throws(() => new IccProfile(zeroGamma), /gamma debe ser positivo/i);
+});
+
 test("convierte ICC gris a RGB y RGB a ICC gris", () => {
   const gray = new IccProfile(grayProfile());
   const rgb = new IccProfile(buildSrgbProfile());
