@@ -182,7 +182,7 @@ export interface TableOptions {
 interface FontEntry { ttf: TtfFont; used: Set<number>; texts: Map<number, string>; res: string; alloc: Map<string, number>; dups: Map<number, number>; nextDup: number }
 interface Excl { x: number; y: number; w: number; h: number; mode: "square" | "topbottom"; dt: number; db: number; dl: number; dr: number }
 interface PageData { floats: Excl[]; ops: string[]; fonts: Set<FontEntry>; images: Map<string, number>; w: number; h: number }
-interface ImgRes { name: string; obj: number; w: number; h: number; cs: string; dpi: number | null; hasAlpha: boolean; converted: boolean; profile: string; tac: number | null; placements: { w: number; h: number }[] }
+interface ImgRes { name: string; obj: number; w: number; h: number; cs: string; dpi: number | null; hasAlpha: boolean; converted: boolean; profile: string; tac: number | null; placements: { w: number; h: number; pixelW: number; pixelH: number }[] }
 
 function niceNum(x: number, round: boolean): number {
   const exp = Math.floor(Math.log10(x));
@@ -977,7 +977,7 @@ export class PdfDocument {
       if (value !== undefined && (!Number.isFinite(value) || value <= 0)) throw new Error(`La dimensión de imagen ${name} debe ser finita y positiva.`);
     }
     if (o.rotate !== undefined && !Number.isFinite(o.rotate)) throw new Error("La rotación de imagen debe ser finita.");
-    if (o.align !== undefined && !["left", "center", "right", "start", "end", "justify"].includes(o.align)) throw new Error("Alineación de imagen desconocida.");
+    if (o.align !== undefined && !["left", "center", "right", "start", "end"].includes(o.align)) throw new Error("Alineación de imagen desconocida.");
     if (o.crop) {
       const { l, t, r, b } = o.crop;
       if (![l, t, r, b].every(v => Number.isFinite(v) && v >= 0 && v < 1) || l + r >= 1 || t + b >= 1) {
@@ -1011,11 +1011,11 @@ export class PdfDocument {
       }
       this.ensureSpace(Math.min(bh, avail));
     }
-    let x = o.x ?? (o.align === "center" ? this.m.left + (this.contentWidth - bw) / 2 : o.align === "right" ? this.m.left + this.contentWidth - bw : this.m.left);
+    let x = o.x ?? (o.align === "center" ? this.m.left + (this.contentWidth - bw) / 2 : o.align === "right" || o.align === "end" ? this.m.left + this.contentWidth - bw : this.m.left);
     let y = o.y ?? this.cursor;
     if (flow && o.rotate) { x += (bw - w!) / 2; y += (bh - h!) / 2; }
     this.page.images.set(im.name, im.obj);
-    im.placements.push({ w: w!, h: h! });
+    im.placements.push({ w: w!, h: h!, pixelW: im.w * visFrac, pixelH: im.h * visFracV });
     // matriz de dibujo: imagen completa (más grande si hay recorte) recortada a la caja visible
     const fw = w! / visFrac, fh = h! / visFracV;
     const fx = x - (cr ? cr.l * fw : 0), fy = y - (cr ? cr.t * fh : 0);
@@ -1356,7 +1356,7 @@ export class PdfDocument {
       gray += (op.match(/ (?:g|G)$/gm) ?? []).length;
     }
     const images = [...this.images.values()].map((im) => {
-      const ppis = im.placements.map((p) => (im.w / p.w) * 72).filter((v) => isFinite(v));
+      const ppis = im.placements.flatMap((p) => [(p.pixelW / p.w) * 72, (p.pixelH / p.h) * 72]).filter((v) => Number.isFinite(v));
       const minPpi = ppis.length ? Math.round(Math.min(...ppis)) : null, maxPpi = ppis.length ? Math.round(Math.max(...ppis)) : null;
       const print = sp.colorSpace === "cmyk";
       if (minPpi !== null && minPpi < (print ? 200 : 100)) warnings.push(`Imagen ${im.name} (${im.w}×${im.h} px): resolución efectiva baja (${minPpi} ppp).`);
