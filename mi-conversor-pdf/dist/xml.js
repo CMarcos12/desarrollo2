@@ -1,19 +1,71 @@
 const ENT = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
-function decode(s) {
-    return s.replace(/&(#x[0-9a-fA-F]+|#\d+|[a-z]+);/g, (m, e) => {
-        if (e[0] === "#") {
-            const cp = e[1] === "x" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
-            try {
-                return String.fromCodePoint(cp);
-            }
-            catch {
-                return "";
-            }
-        }
-        return ENT[e] ?? m;
+// XML 1.0 NameStartChar/NameChar, con la restricción QName de un único
+// separador de prefijo. Los nombres se validan por puntos de código Unicode.
+const XML_NAME_START = /^[:A-Z_a-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u02FF\u0370-\u037D\u037F-\u1FFF\u200C-\u200D\u2070-\u218F\u2C00-\u2FEF\u3001-\uD7FF\uF900-\uFDCF\uFDF0-\uFFFD\u{10000}-\u{EFFFF}]$/u;
+const XML_NAME_CHAR = /^[-.0-9:A-Z_a-z\u00B7\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u02FF\u0300-\u036F\u0370-\u037D\u037F-\u1FFF\u200C-\u200D\u203F-\u2040\u2070-\u218F\u2C00-\u2FEF\u3001-\uD7FF\uF900-\uFDCF\uFDF0-\uFFFD\u{10000}-\u{EFFFF}]$/u;
+function isXmlName(name) {
+    const parts = name.split(":");
+    if (parts.length > 2 || parts.some((part) => part.length === 0))
+        return false;
+    return parts.every((part) => {
+        const chars = Array.from(part);
+        return XML_NAME_START.test(chars[0]) && chars.slice(1).every((ch) => XML_NAME_CHAR.test(ch));
     });
 }
+/** XML 1.0 Char production (Fifth Edition). */
+function isXmlChar(cp) {
+    return cp === 0x09 || cp === 0x0a || cp === 0x0d ||
+        (cp >= 0x20 && cp <= 0xd7ff) ||
+        (cp >= 0xe000 && cp <= 0xfffd) ||
+        (cp >= 0x10000 && cp <= 0x10ffff);
+}
+/** Validate literal source characters, including those inside comments, PI and CDATA. */
+function validateXmlSource(src) {
+    for (let i = 0; i < src.length;) {
+        const cp = src.codePointAt(i);
+        if (!isXmlChar(cp)) {
+            throw new Error(`XML malformado: carácter no permitido U+${cp.toString(16).toUpperCase().padStart(4, "0")} (posición ${i})`);
+        }
+        i += cp > 0xffff ? 2 : 1;
+    }
+}
+/** Decode the five predefined and numeric XML entities without silently losing data. */
+function decode(s) {
+    let out = "";
+    for (let i = 0; i < s.length;) {
+        const cp = s.codePointAt(i);
+        if (cp !== 0x26) {
+            if (!isXmlChar(cp))
+                throw new Error(`XML malformado: carácter no permitido U+${cp.toString(16).toUpperCase().padStart(4, "0")}`);
+            out += String.fromCodePoint(cp);
+            i += cp > 0xffff ? 2 : 1;
+            continue;
+        }
+        const end = s.indexOf(";", i + 1);
+        if (end < 0)
+            throw new Error("XML malformado: entidad sin punto y coma");
+        const entity = s.slice(i + 1, end);
+        let value = ENT[entity];
+        if (value === undefined && /^#(?:[0-9]+|x[0-9a-fA-F]+)$/.test(entity)) {
+            const hex = entity[1] === "x";
+            const digits = entity.slice(hex ? 2 : 1);
+            const codePoint = Number.parseInt(digits, hex ? 16 : 10);
+            if (!Number.isSafeInteger(codePoint) || !isXmlChar(codePoint)) {
+                throw new Error(`XML malformado: referencia de carácter inválida &${entity};`);
+            }
+            value = String.fromCodePoint(codePoint);
+        }
+        if (value === undefined)
+            throw new Error(`XML malformado: entidad desconocida &${entity};`);
+        out += value;
+        i = end + 1;
+    }
+    return out;
+}
 export function parseXml(src) {
+    // XML 1.0 end-of-line handling happens before tokenization and entity expansion.
+    src = src.replace(/\r\n?/g, "\n");
+    validateXmlSource(src);
     const root = { name: "#root", attrs: {}, children: [] };
     const stack = [root];
     const n = src.length;
@@ -24,6 +76,8 @@ export function parseXml(src) {
     const appendText = (value, at) => {
         if (stack.length === 1 && value.trim())
             fail("texto fuera del elemento raíz", at);
+        if (value.includes("]]>"))
+            fail("secuencia ']]>' no permitida fuera de CDATA", at + value.indexOf("]]>"));
         if (value)
             stack[stack.length - 1].children.push(decode(value));
     };
@@ -93,8 +147,8 @@ export function parseXml(src) {
             fail("etiqueta sin cierre '>'", lt);
         if (src.startsWith("</", lt)) {
             const closing = src.slice(lt + 2, gt).trim();
-            if (!/^[^\s/>=]+$/.test(closing))
-                fail("etiqueta de cierre inválida", lt);
+            if (!isXmlName(closing))
+                fail("nombre de etiqueta de cierre inválido", lt);
             if (stack.length === 1)
                 fail(`cierre inesperado </${closing}>`, lt);
             const current = stack[stack.length - 1];
@@ -112,6 +166,8 @@ export function parseXml(src) {
         if (!nameMatch)
             throw new Error(`XML malformado: nombre de elemento ausente (posición ${lt})`);
         const name = nameMatch[1];
+        if (!isXmlName(name))
+            fail(`nombre de elemento inválido: ${name}`, lt);
         const attrs = {};
         let p = name.length;
         while (p < inner.length) {
@@ -123,6 +179,8 @@ export function parseXml(src) {
             if (!attrMatch)
                 throw new Error(`XML malformado: atributo inválido en <${name}> (posición ${lt + 1 + p})`);
             const attrName = attrMatch[1];
+            if (!isXmlName(attrName))
+                fail(`nombre de atributo inválido: ${attrName}`, lt + 1 + p);
             p += attrName.length;
             while (/\s/.test(inner[p] ?? ""))
                 p++;
@@ -143,7 +201,9 @@ export function parseXml(src) {
                 fail(`carácter '<' no permitido en el atributo ${attrName}`, lt + 1 + valueStart);
             if (Object.prototype.hasOwnProperty.call(attrs, attrName))
                 fail(`atributo duplicado ${attrName}`, lt + 1 + p);
-            attrs[attrName] = decode(value);
+            // Normalize literal XML attribute whitespace before expanding references:
+            // a referenced tab/CR remains the referenced character, as XML requires.
+            attrs[attrName] = decode(value.replace(/[\t\n]/g, " "));
             p = valueEnd + 1;
         }
         if (stack.length === 1 && root.children.some((child) => typeof child !== "string")) {

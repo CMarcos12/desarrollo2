@@ -11,7 +11,6 @@ export interface DecodedImage {
     dpi?: number | null;
 }
 export declare function isPng(b: Buffer): boolean;
-/** Datos mínimos de un PNG sin decodificarlo (dimensiones, ICC, ppp). */
 export declare function pngInfo(buf: Buffer): {
     width: number;
     height: number;
