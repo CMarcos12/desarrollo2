@@ -219,7 +219,9 @@ export class PdfDocument {
   /** Espacio posterior del último párrafo: se funde (máximo) con el espacio previo del siguiente, como en Word. */
   private pendingAfter = 0;
   /** Columnas de texto: n columnas con separación `gap`; márgenes de página en `baseM`. */
-  private cols: { n: number; gap: number; idx: number; top: number; widths?: number[] } = { n: 1, gap: 0, idx: 0, top: 0 };
+  private cols: { n: number; gap: number; idx: number; top: number; widths?: number[]; separator?: boolean } = { n: 1, gap: 0, idx: 0, top: 0 };
+  /** Operaciones de separadores verticales de la sección activa en la página actual. */
+  private columnSeparatorOps: { index: number; x: number; y1: number }[] = [];
   private baseM: { top: number; right: number; bottom: number; left: number } | null = null;
   private m: { top: number; right: number; bottom: number; left: number };
   private defaultSize: PageSize;
@@ -345,7 +347,11 @@ export class PdfDocument {
     this.cursor = this.m.top;
     this.naturalTop = false;
     this.pendingAfter = 0;
-    if (this.cols.n > 1) { this.cols.idx = 0; this.cols.top = this.m.top; this.applyColumn(); }
+    this.columnSeparatorOps = [];
+    if (this.cols.n > 1) {
+      this.cols.idx = 0; this.cols.top = this.m.top; this.applyColumn();
+      if (this.cols.separator) this.drawColumnSeparators(this.m.top);
+    }
     return this;
   }
   pageBreak(): this { return this.addPage(); }
@@ -365,6 +371,28 @@ export class PdfDocument {
     const left = this.baseM.left + widths.slice(0, this.cols.idx).reduce((sum, v) => sum + v, 0) + this.cols.idx * this.cols.gap;
     this.m = { ...this.baseM, left, right: this.page.w - (left + this.colWidth) };
   }
+  /** Dibuja una línea por cada separación entre columnas, desde y hasta el límite inferior. */
+  private drawColumnSeparators(y1: number): void {
+    if (!this.baseM || this.cols.n < 2 || !this.cols.separator) return;
+    const widths = this.columnWidths;
+    let used = 0;
+    for (let i = 0; i < this.cols.n - 1; i++) {
+      used += widths[i];
+      const x = this.baseM.left + used + this.cols.gap * (i + 0.5);
+      const index = this.page.ops.length;
+      this.line(x, y1, x, this.page.h - this.baseM.bottom, { stroke: "#000000", lineWidth: 0.5 });
+      this.columnSeparatorOps.push({ index, x, y1 });
+      used += this.cols.gap;
+    }
+  }
+  /** Cierra los separadores de una sección continua en su punto de transición. */
+  private finishColumnSeparators(y2: number): void {
+    for (const rule of this.columnSeparatorOps) {
+      const path = `${num(rule.x)} ${num(this.py(rule.y1))} m ${num(rule.x)} ${num(this.py(Math.max(rule.y1, y2)))} l`;
+      this.page.ops[rule.index] = "q\\n" + this.paint({ stroke: "#000000", lineWidth: 0.5 }).replace("@PATH@", path) + "\\nQ";
+    }
+    this.columnSeparatorOps = [];
+  }
   /** Salto automático: pasa a la columna siguiente o, si no hay, a una página nueva. */
   private breakPage(): void {
     if (this.cols.n > 1 && this.cols.idx < this.cols.n - 1) {
@@ -379,7 +407,7 @@ export class PdfDocument {
     return this;
   }
   /** Reparte el texto en `n` columnas a partir de la posición actual (n = 1 vuelve a una sola columna). */
-  setColumns(n: number, gap = 18, widths?: number[]): this {
+  setColumns(n: number, gap = 18, widths?: number[], separator = false): this {
     if (!Number.isSafeInteger(n) || n < 1 || !Number.isFinite(gap) || gap < 0) throw new Error("Configuración de columnas inválida");
     const count = n;
     if (widths && (widths.length !== count || widths.some((v) => !Number.isFinite(v) || v <= 0))) {
@@ -400,18 +428,22 @@ export class PdfDocument {
     }
     // Validar toda la configuración antes de alterar márgenes, cursor o estado de columnas.
     this.flushSpace();
+    this.finishColumnSeparators(this.cursor);
     if (!this.baseM) this.baseM = { ...this.m };
     const validWidths = widths ? [...widths] : undefined;
-    this.cols = { n: count, gap, idx: 0, top: this.cursor, widths: validWidths };
+    this.cols = { n: count, gap, idx: 0, top: this.cursor, widths: validWidths, separator };
     if (count <= 1) { this.m = { ...this.baseM }; this.baseM = null; }
-    else this.applyColumn();
+    else {
+      this.applyColumn();
+      if (separator) this.drawColumnSeparators(this.cursor);
+    }
     return this;
   }
   /** Márgenes de la página completa (sin tener en cuenta las columnas). */
   get pageMargins(): { top: number; right: number; bottom: number; left: number } { return this.baseM ?? this.m; }
 
   /** Inicia una sección nueva (en página nueva) con tamaño y márgenes propios. */
-  section(o: { pageSize?: PageSize; landscape?: boolean; margin?: number | { top: number; right: number; bottom: number; left: number }; columns?: { n: number; gap?: number; widths?: number[] } } = {}): this {
+  section(o: { pageSize?: PageSize; landscape?: boolean; margin?: number | { top: number; right: number; bottom: number; left: number }; columns?: { n: number; gap?: number; widths?: number[]; separator?: boolean } } = {}): this {
     if (o.pageSize) this.defaultSize = o.pageSize;
     this.defaultLandscape = o.landscape;
     this.baseM = null; this.cols = { n: 1, gap: 0, idx: 0, top: 0 };
@@ -419,7 +451,7 @@ export class PdfDocument {
     // si la página actual sigue vacía se reutiliza
     if (!this.page.ops.length && this.pages.length === 1) { this.pages.pop(); }
     this.addPage();
-    if (o.columns && o.columns.n > 1) this.setColumns(o.columns.n, o.columns.gap, o.columns.widths);
+    if (o.columns && o.columns.n > 1) this.setColumns(o.columns.n, o.columns.gap, o.columns.widths, o.columns.separator);
     return this;
   }
 
