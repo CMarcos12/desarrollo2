@@ -1349,21 +1349,19 @@ function buildTable(doc, t, avail) {
         const nr = t.rows[ri + 1];
         if (!nr)
             return false;
-        let c = 0;
-        for (const cell of nr.cells) {
-            if (c === startCol)
-                return cell.vmerge === "cont";
-            c += cell.span;
-        }
-        return false;
+        const next = nr.cells.find((cell) => cell.gridStart === startCol);
+        return next?.vmerge === "cont";
     };
     const rows = t.rows.map((row, ri) => {
-        let col = 0;
+        let fallbackCol = 0;
         const infos = row.cells.map((c) => {
+            // gridBefore crea un hueco real al inicio de la fila. El renderizador
+            // debe conservarlo tanto al calcular el ancho como al ubicar la celda.
+            const col = c.gridStart ?? fallbackCol;
             const w = cols.slice(col, col + c.span).reduce((a, b) => a + b, 0);
             const rel = cols.slice(0, col).reduce((a, b) => a + b, 0);
             const info = { c, w, rel, c0: col, c1: col + c.span - 1, p: prepBlocks(doc, c.blocks, Math.max(w - 2 * t.padX, 4)) };
-            col += c.span;
+            fallbackCol = col + c.span;
             return info;
         });
         // como Word: contenido + márgenes de celda (0 por defecto) + grosor del borde horizontal
