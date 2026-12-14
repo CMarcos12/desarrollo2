@@ -229,3 +229,10 @@
 - Se eliminó el uso repetido de `Array.shift()` al repartir líneas y bloques de celda entre fragmentos. Los elementos se consumen mediante cursores monotónicos sobre las listas originales, evitando desplazar el resto del arreglo en cada línea.
 - La política de fragmentación se mantiene: `keepLines` sigue siendo indivisible, los bloques mayores que la altura imprimible producen un error explícito y cada fragmento conserva su geometría y cabeceras.
 - Se añadió una conversión multipágina de regresión con 1.800 líneas en una sola fila. La nueva revisión queda pendiente de CI.
+
+
+## Cobertura de combinaciones DOCX horizontales y verticales simultáneas (14-12-2026)
+
+- Se añadió una regresión que combina `w:gridSpan` de dos columnas con `w:vMerge` a través de tres filas.
+- La prueba genera PDF y compara las coordenadas de `w:vAlign` superior, centrada e inferior, verificando que el cálculo de altura combinada también funciona con celdas de extensión horizontal.
+- Validación automatizada pendiente para esta revisión.

@@ -730,3 +730,46 @@ test("DOCX construye tablas anchas con combinaciones verticales sin perder celda
   assert.equal(converted.doc.pageCount, 1);
   assert.ok(converted.doc.toBuffer().length > 0);
 });
+
+
+test("DOCX combina gridSpan horizontal y vMerge vertical al calcular la alineación", () => {
+  const font = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+  const firstMergedTextY = (valign) => {
+    const firstRow = `<w:tr>
+      <w:tc><w:tcPr><w:gridSpan w:val="2"/><w:vMerge w:val="restart"/><w:vAlign w:val="${valign}"/></w:tcPr>${para("HORIZONTAL-AND-VERTICAL-MERGE")}</w:tc>
+      <w:tc>${para("FIRST-ROW-THIRD-COLUMN")}</w:tc>
+    </w:tr>`;
+    const secondContent = Array.from({ length: 10 }, (_, index) => para(`SECOND-ROW-CONTENT-${index + 1}`)).join("");
+    const secondRow = `<w:tr>
+      <w:tc><w:tcPr><w:gridSpan w:val="2"/><w:vMerge/></w:tcPr></w:tc>
+      <w:tc>${secondContent}</w:tc>
+    </w:tr>`;
+    const thirdContent = Array.from({ length: 6 }, (_, index) => para(`THIRD-ROW-CONTENT-${index + 1}`)).join("");
+    const thirdRow = `<w:tr>
+      <w:tc><w:tcPr><w:gridSpan w:val="2"/><w:vMerge w:val="continue"/></w:tcPr></w:tc>
+      <w:tc>${thirdContent}</w:tc>
+    </w:tr>`;
+    const document = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:tbl>
+      <w:tblGrid><w:gridCol w:w="1600"/><w:gridCol w:w="1600"/><w:gridCol w:w="1600"/></w:tblGrid>
+      ${firstRow}${secondRow}${thirdRow}
+    </w:tbl><w:sectPr/></w:body></w:document>`;
+    const converted = convertDocx(makeZip({ "word/document.xml": document }), { fonts: { regular: font } });
+    assert.equal(converted.doc.pageCount, 1);
+    assert.equal(converted.warnings.some((warning) => /w:vMerge|w:gridSpan/.test(warning)), false);
+    const pdf = converted.doc.toBuffer();
+    for (const match of pdf.toString("latin1").matchAll(/<<[^>]*\/Filter \/FlateDecode \/Length (\d+) >>\nstream\n/g)) {
+      const start = match.index + match[0].length;
+      const compressed = pdf.subarray(start, start + Number(match[1]));
+      let decoded;
+      try { decoded = inflateSync(compressed).toString("latin1"); } catch { continue; }
+      const hit = /1 0 0 1 [\d.-]+ ([\d.-]+) Tm/.exec(decoded);
+      if (hit) return Number(hit[1]);
+    }
+    throw new Error("no se encontró la coordenada vertical de la celda combinada");
+  };
+  const top = firstMergedTextY("top");
+  const center = firstMergedTextY("center");
+  const bottom = firstMergedTextY("bottom");
+  assert.ok(Math.abs(center - top) > 15, "center debe considerar la altura de las filas combinadas");
+  assert.ok(Math.abs(bottom - center) > 15, "bottom debe diferenciarse de center en la celda gridSpan");
+});

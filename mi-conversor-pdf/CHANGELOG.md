@@ -140,3 +140,6 @@ This audit does not claim universal or official PDF/A or PDF/X conformance. The 
 
 
 - DOCX/tablas: la fragmentación de filas extensas consume líneas con cursores monotónicos en lugar de `Array.shift()`, evitando el coste cuadrático de desplazar elementos restantes. Se añade una regresión multipágina con 1.800 líneas.
+
+
+- DOCX/tablas: se añade cobertura de una celda que combina `w:gridSpan` horizontal con `w:vMerge` vertical y comprueba las tres modalidades de `w:vAlign`.
