@@ -8,7 +8,7 @@ export class ZipReader{
  if(end<0)throw new Error("No es un archivo ZIP/DOCX válido");need(buf,end,22);
  const disk=buf.readUInt16LE(end+4),cdDisk=buf.readUInt16LE(end+6),diskCount=buf.readUInt16LE(end+8),count=buf.readUInt16LE(end+10),cdSize=buf.readUInt32LE(end+12),cdOffset=buf.readUInt32LE(end+16),comment=buf.readUInt16LE(end+20);
  need(buf,end+22,comment);if(end+22+comment!==buf.length||disk!==0||cdDisk!==0||diskCount!==count)throw new Error("ZIP dañado: directorio final inconsistente o ZIP multidisco");
- if(count===0xffff||cdSize===0xffffffff||cdOffset===0xffffffff)throw new Error("ZIP64 no está soportado");need(buf,cdOffset,cdSize);if(cdOffset+cdSize>end)throw new Error("ZIP dañado: directorio central fuera de límites");
+ if(count===0xffff||cdSize===0xffffffff||cdOffset===0xffffffff)throw new Error("ZIP64 no está soportado");need(buf,cdOffset,cdSize);if(cdOffset+cdSize!==end)throw new Error("ZIP dañado: límites del directorio central inconsistentes");
  this.centralOffset=cdOffset;let p=cdOffset;for(let i=0;i<count;i++){need(buf,p,46);if(buf.readUInt32LE(p)!==CENTRAL)throw new Error("ZIP dañado: entrada central inválida");
  const flags=buf.readUInt16LE(p+8),method=buf.readUInt16LE(p+10),crc=buf.readUInt32LE(p+16),csize=buf.readUInt32LE(p+20),usize=buf.readUInt32LE(p+24),nl=buf.readUInt16LE(p+28),el=buf.readUInt16LE(p+30),cl=buf.readUInt16LE(p+32),diskNo=buf.readUInt16LE(p+34),offset=buf.readUInt32LE(p+42),size=46+nl+el+cl;
  need(buf,p,size);if(diskNo!==0||csize===0xffffffff||usize===0xffffffff||offset===0xffffffff)throw new Error("ZIP64 o entrada multidisco no está soportado");if(flags&0x41)throw new Error("ZIP cifrado no está soportado");if(usize>MAX_ENTRY_SIZE)throw new Error("ZIP rechazado: entrada demasiado grande");
