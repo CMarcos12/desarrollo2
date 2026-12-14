@@ -564,12 +564,24 @@ test("DOCX: rejects orphaned and geometry-mismatched vertical merges",()=>{
  assert.equal(rows[1].cells[0].vmerge,null,"a continuation with a different gridSpan must not extend the merge");
 });
 
-test("DOCX: applies bounded XML depth to every OOXML part",()=>{
- const deep="<x>".repeat(130)+"<w:p/>"+"</x>".repeat(130);
- const xml="<w:document><w:body>"+deep+"</w:body></w:document>";
- assert.throws(()=>readDocx(zipPackage([["word/document.xml",xml]])),/profundidad máxima/);
+test("DOCX: applies bounded XML depth to document and auxiliary OOXML parts",()=>{
+ const deep="<x>".repeat(130)+"</x>".repeat(130);
  const valid="<w:document><w:body><w:p><w:r><w:t>válido</w:t></w:r></w:p></w:body></w:document>";
- const model=readDocx(zipPackage([["word/document.xml",valid]]));
+ const base=[["word/document.xml",valid]];
+ const parts=[
+  "word/document.xml",
+  "word/settings.xml",
+  "word/styles.xml",
+  "word/numbering.xml",
+  "word/theme/theme1.xml",
+  "docProps/core.xml"
+ ];
+ for(const part of parts){
+  const entries=base.filter(([name])=>name!==part);
+  entries.push([part,part==="word/document.xml"?"<w:document><w:body>"+deep+"</w:body></w:document>":deep]);
+  assert.throws(()=>readDocx(zipPackage(entries)),/profundidad máxima/,"XML depth limit was not applied to "+part);
+ }
+ const model=readDocx(zipPackage(base));
  assert.equal(model.blocks.length,1);
 });
 
