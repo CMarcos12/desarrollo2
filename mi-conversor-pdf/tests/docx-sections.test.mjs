@@ -674,7 +674,7 @@ test("w:vAlign de una celda combinada verticalmente usa la altura de todas sus f
     </w:tr>`;
     const tallContent = Array.from({ length: 10 }, (_, index) => para(`TALL-CONTENT-LINE-${index + 1}`)).join("");
     const secondRow = `<w:tr>
-      <w:tc><w:tcPr><w:vMerge/><w:gridSpan w:val="2"/></w:tcPr></w:tc>
+      <w:tc><w:tcPr><w:vMerge/></w:tcPr></w:tc>
       <w:tc>${tallContent}</w:tc>
     </w:tr>`;
     const thirdRow = `<w:tr>
