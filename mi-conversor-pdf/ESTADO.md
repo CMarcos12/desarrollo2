@@ -98,3 +98,13 @@
 - Se añadió también un caso de regresión para `w:space` no numérico; debe usar 720 twips y emitir advertencia. Esta prueba queda incluida en la próxima ejecución CI que valida el último commit de pruebas.
 
 - La distribución compilada está publicada en la rama; el archivo `dist/docx.js` fue verificado después de la ejecución CI.
+
+
+## Nueva tanda: separadores verticales de columnas DOCX (`w:sep`)
+
+- El parser DOCX ahora conserva el indicador `w:sep` dentro de `w:cols`.
+- `PdfDocument.setColumns(n, gap, widths, separator)` dibuja una línea vertical entre cada par de columnas. La línea se repite en páginas nuevas y se cierra en el punto correcto cuando cambia una sección continua o se vuelve a una columna.
+- La API `section({ columns })` también acepta `separator`, para que la opción se mantenga al crear secciones.
+- Se añadió una regresión DOCX que verifica que `w:sep` llega al modelo y una prueba PDF que inspecciona el contenido QDF para comprobar que hay una línea separadora en cada una de dos páginas.
+- La corrección de los operadores PDF del separador quedó en el commit `8f6608a`; la prueba de paginación está en `709a0b80`.
+- CI `49229468865` está pendiente/en cola para validar el código y la prueba integrados. No se declara esta funcionalidad validada hasta que termine.
