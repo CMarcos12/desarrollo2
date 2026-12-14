@@ -32,3 +32,8 @@
 - Se añaden consumidores de tipo `.mts` y `.cts` para verificar la resolución condicional de declaraciones.
 - `npm test` incorpora una compilación de tipos sin emitir archivos.
 - GitHub Actions #49340897969: compilación, resolución ESM/CommonJS, 16 pruebas de ejecución y contratos de tipos `.mts`/`.cts` correctos en Node.js 18, 20, 22 y 24.
+
+### Validación de flags y métodos ZIP
+- Se limita la máscara de flags a las opciones DEFLATE, descriptor de datos y UTF-8 que el lector implementa.
+- Se rechazan flags reservados, opciones DEFLATE en entradas almacenadas y métodos de compresión no implementados antes de intentar leer el contenido.
+- Se añaden regresiones para las tres clases de entrada inválida; CI pendiente.

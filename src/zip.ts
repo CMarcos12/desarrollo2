@@ -69,6 +69,14 @@ export class ZipReader {
         throw new Error("ZIP64 o entrada multidisco no está soportado");
       }
       if (flags & 0x41) throw new Error("ZIP cifrado no está soportado");
+      const unsupportedFlags = flags & ~0x080e; // deflate options, descriptor and UTF-8 are supported.
+      if (unsupportedFlags !== 0) {
+        throw new Error(`Indicadores ZIP no soportados (0x${unsupportedFlags.toString(16)}): ${buf.toString("utf8", p + 46, p + 46 + nl)}`);
+      }
+      if (method !== 0 && method !== 8) throw new Error(`Método de compresión ZIP no soportado: ${method}`);
+      if (method !== 8 && (flags & 0x0006) !== 0) {
+        throw new Error(`Opciones deflate inválidas para método ZIP ${method}: ${buf.toString("utf8", p + 46, p + 46 + nl)}`);
+      }
       if (usize > MAX_ENTRY_SIZE) throw new Error("ZIP rechazado: entrada demasiado grande");
       const name = buf.toString("utf8", p + 46, p + 46 + nl);
       if (this.entries.has(name)) throw new Error("ZIP dañado: nombre duplicado");

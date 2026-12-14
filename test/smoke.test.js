@@ -62,3 +62,20 @@ test("package exports route ESM and CommonJS consumers to the correct builds",as
   assert.equal(typeof cjs[name],"function",`missing CommonJS export: ${name}`);
  }
 });
+
+test("ZIP: rejects reserved flags, deflate-only flags on stored entries and unknown methods",()=>{
+ const base=zip("a.txt","x");
+ const central=30+Buffer.byteLength("a.txt")+1;
+ const storedDeflateOption=Buffer.from(base);
+ storedDeflateOption.writeUInt16LE(0x0002,6);
+ storedDeflateOption.writeUInt16LE(0x0002,central+8);
+ assert.throws(()=>new ZipReader(storedDeflateOption),/Opciones deflate inválidas/);
+ const reserved=Buffer.from(base);
+ reserved.writeUInt16LE(0x0020,6);
+ reserved.writeUInt16LE(0x0020,central+8);
+ assert.throws(()=>new ZipReader(reserved),/Indicadores ZIP no soportados/);
+ const unknownMethod=Buffer.from(base);
+ unknownMethod.writeUInt16LE(12,8);
+ unknownMethod.writeUInt16LE(12,central+10);
+ assert.throws(()=>new ZipReader(unknownMethod),/Método de compresión ZIP no soportado/);
+});
