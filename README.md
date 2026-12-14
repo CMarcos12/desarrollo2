@@ -134,7 +134,7 @@ El ajuste de línea de palabras que no caben en el ancho disponible respeta los 
 
 ## Validación normativa en CI
 
-La tarea `PDF/A conformance (veraPDF)` genera un PDF de prueba con texto Unicode y DejaVu Sans incrustada por perfil y ejecuta el CLI oficial con `-f 1b`, `-f 2b` y `-f 3b`. La ejecución #49394510391 pasó los tres perfiles. En esa misma ejecución, la suite pasó 60/60 pruebas en Node.js 18, 20, 22 y 24. Un código de salida distinto de cero hace fallar el job. La validación de PDF/X incluye fixtures con FOGRA39 CMYK, LUT A2B/B2A y texto Unicode; qpdf comprueba su estructura sintáctica. Esto no certifica conformidad PDF/X: sigue pendiente una validación normativa con Acrobat Preflight o callas pdfToolbox.
+La tarea `PDF/A conformance (veraPDF)` genera un PDF de prueba con texto Unicode y DejaVu Sans incrustada por perfil y ejecuta el CLI oficial con `-f 1b`, `-f 2b` y `-f 3b`. La ejecución #49394510391 pasó los tres perfiles. En esa misma ejecución, la suite pasó 60/60 pruebas en Node.js 18, 20, 22 y 24. Un código de salida distinto de cero hace fallar el job. La validación de PDF/X incluye fixtures con FOGRA39 CMYK, LUT A2B/B2A y texto Unicode. Además de `qpdf --check`, CI ejecuta `scripts/preflight-pdfx-structure.mjs` sobre los tres fixtures: comprueba versión PDF, OutputIntent/ICC CMYK, identificadores XMP e Info, cajas de página, fuentes incrustadas y ausencia de transparencia en PDF/X-1a/3; también verifica que un fixture negativo con `/Trapped` inválido sea rechazado. Este preflight propio es estructural y no sustituye un validador normativo: sigue pendiente Acrobat Preflight o callas pdfToolbox. No se declara certificación PDF/X.
 
 ## Validación PDF/X e ICC en CI
 
