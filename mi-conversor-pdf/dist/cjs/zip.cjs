@@ -1,0 +1,158 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.ZipReader = void 0;
+const node_zlib_1 = require("node:zlib");
+const CRC_TABLE = new Uint32Array(256);
+for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++)
+        c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+    CRC_TABLE[n] = c >>> 0;
+}
+function crc32(data) {
+    let crc = 0xffffffff;
+    for (const byte of data)
+        crc = CRC_TABLE[(crc ^ byte) & 0xff] ^ (crc >>> 8);
+    return (crc ^ 0xffffffff) >>> 0;
+}
+/** Lector ZIP acotado y validado para paquetes OOXML/DOCX (almacenado y deflate). */
+class ZipReader {
+    buf;
+    entries = new Map();
+    constructor(buf, options = {}) {
+        this.buf = buf;
+        const maxEntrySize = options.maxEntrySize ?? 256 * 1024 * 1024;
+        const maxTotalUncompressedSize = options.maxTotalUncompressedSize ?? 512 * 1024 * 1024;
+        const maxEntries = options.maxEntries ?? 100_000;
+        for (const [label, value] of [["maxEntrySize", maxEntrySize], ["maxTotalUncompressedSize", maxTotalUncompressedSize], ["maxEntries", maxEntries]]) {
+            if (!Number.isSafeInteger(value) || value < 0)
+                throw new Error(`Límite ZIP inválido: ${label}`);
+        }
+        if (!Buffer.isBuffer(buf) || buf.length < 22)
+            throw new Error("No es un archivo ZIP/DOCX válido");
+        // El EOCD solo puede estar dentro de los últimos 65.535 bytes de comentario + 22 bytes fijos.
+        let eocd = -1;
+        const min = Math.max(0, buf.length - 22 - 0xffff);
+        for (let p = buf.length - 22; p >= min; p--) {
+            if (buf.readUInt32LE(p) !== 0x06054b50)
+                continue;
+            const commentLength = buf.readUInt16LE(p + 20);
+            if (p + 22 + commentLength <= buf.length) {
+                eocd = p;
+                break;
+            }
+        }
+        if (eocd < 0)
+            throw new Error("No es un archivo ZIP/DOCX válido");
+        const disk = buf.readUInt16LE(eocd + 4);
+        const centralDisk = buf.readUInt16LE(eocd + 6);
+        const diskEntries = buf.readUInt16LE(eocd + 8);
+        const totalEntries = buf.readUInt16LE(eocd + 10);
+        const centralSize = buf.readUInt32LE(eocd + 12);
+        const centralOffset = buf.readUInt32LE(eocd + 16);
+        if (disk !== 0 || centralDisk !== 0 || diskEntries !== totalEntries) {
+            throw new Error("ZIP multidisco no soportado");
+        }
+        if (totalEntries === 0xffff || centralSize === 0xffffffff || centralOffset === 0xffffffff) {
+            throw new Error("ZIP64 no soportado");
+        }
+        const centralEnd = centralOffset + centralSize;
+        if (!Number.isSafeInteger(centralEnd) || centralOffset < 0 || centralEnd > eocd) {
+            throw new Error("Directorio central ZIP fuera de los límites del archivo");
+        }
+        if (totalEntries > maxEntries)
+            throw new Error(`El ZIP supera el máximo de entradas permitido (${maxEntries})`);
+        let totalUncompressed = 0;
+        let p = centralOffset;
+        for (let i = 0; i < totalEntries; i++) {
+            if (p + 46 > centralEnd || buf.readUInt32LE(p) !== 0x02014b50) {
+                throw new Error("Directorio central ZIP dañado");
+            }
+            const flags = buf.readUInt16LE(p + 8);
+            const method = buf.readUInt16LE(p + 10);
+            const crc = buf.readUInt32LE(p + 16);
+            const csize = buf.readUInt32LE(p + 20);
+            const usize = buf.readUInt32LE(p + 24);
+            const nameLength = buf.readUInt16LE(p + 28);
+            const extraLength = buf.readUInt16LE(p + 30);
+            const commentLength = buf.readUInt16LE(p + 32);
+            const startDisk = buf.readUInt16LE(p + 34);
+            const offset = buf.readUInt32LE(p + 42);
+            const end = p + 46 + nameLength + extraLength + commentLength;
+            if (end > centralEnd || nameLength === 0)
+                throw new Error("Entrada ZIP truncada");
+            if (startDisk !== 0)
+                throw new Error("Entrada ZIP multidisco no soportada");
+            if (csize === 0xffffffff || usize === 0xffffffff || offset === 0xffffffff) {
+                throw new Error("ZIP64 no soportado");
+            }
+            if ((flags & 0x0001) !== 0)
+                throw new Error("Entradas ZIP cifradas no soportadas");
+            if (method !== 0 && method !== 8)
+                throw new Error(`Método de compresión ZIP no soportado: ${method}`);
+            if (usize > maxEntrySize)
+                throw new Error(`La entrada ZIP ${buf.toString("utf8", p + 46, p + 46 + nameLength)} supera el tamaño descomprimido máximo (${maxEntrySize} bytes)`);
+            totalUncompressed += usize;
+            if (!Number.isSafeInteger(totalUncompressed) || totalUncompressed > maxTotalUncompressedSize) {
+                throw new Error(`El ZIP supera el tamaño descomprimido acumulado máximo (${maxTotalUncompressedSize} bytes)`);
+            }
+            const name = buf.toString("utf8", p + 46, p + 46 + nameLength);
+            if (this.entries.has(name))
+                throw new Error(`Entrada ZIP duplicada: ${name}`);
+            this.entries.set(name, { method, flags, crc, csize, usize, offset, name });
+            p = end;
+        }
+        if (p !== centralEnd)
+            throw new Error("Tamaño del directorio central ZIP inconsistente");
+    }
+    has(name) { return this.entries.has(name); }
+    names() { return [...this.entries.keys()]; }
+    read(name) {
+        const entry = this.entries.get(name);
+        if (!entry)
+            return null;
+        const b = this.buf;
+        const p = entry.offset;
+        if (p < 0 || p + 30 > b.length || b.readUInt32LE(p) !== 0x04034b50) {
+            throw new Error(`Cabecera local ZIP dañada: ${name}`);
+        }
+        const localFlags = b.readUInt16LE(p + 6);
+        const localMethod = b.readUInt16LE(p + 8);
+        const localNameLength = b.readUInt16LE(p + 26);
+        const localExtraLength = b.readUInt16LE(p + 28);
+        const nameStart = p + 30;
+        const dataStart = nameStart + localNameLength + localExtraLength;
+        const dataEnd = dataStart + entry.csize;
+        if (localFlags !== entry.flags || localMethod !== entry.method) {
+            throw new Error(`Cabecera local ZIP incompatible: ${name}`);
+        }
+        if (dataStart > b.length || dataEnd > b.length || dataEnd < dataStart) {
+            throw new Error(`Datos ZIP fuera de los límites del archivo: ${name}`);
+        }
+        const localName = b.toString("utf8", nameStart, nameStart + localNameLength);
+        if (localName !== entry.name)
+            throw new Error(`Nombre de entrada ZIP inconsistente: ${name}`);
+        const compressed = b.subarray(dataStart, dataEnd);
+        let data;
+        if (entry.method === 0) {
+            data = Buffer.from(compressed);
+        }
+        else {
+            try {
+                data = (0, node_zlib_1.inflateRawSync)(compressed, { maxOutputLength: Math.max(1, entry.usize) });
+            }
+            catch (error) {
+                const reason = error instanceof Error ? error.message : String(error);
+                throw new Error(`No se pudo descomprimir la entrada ZIP ${name}: ${reason}`);
+            }
+        }
+        if (data.length !== entry.usize) {
+            throw new Error(`Tamaño descomprimido ZIP incorrecto: ${name}`);
+        }
+        if (crc32(data) !== entry.crc)
+            throw new Error(`CRC-32 ZIP incorrecto: ${name}`);
+        return data;
+    }
+    text(name) { return this.read(name)?.toString("utf8") ?? null; }
+}
+exports.ZipReader = ZipReader;
