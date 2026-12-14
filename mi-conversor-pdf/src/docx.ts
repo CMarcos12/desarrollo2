@@ -1427,30 +1427,24 @@ function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; wid
     };
     return { header: row.header, h, draw, split: row.cantSplit ? undefined : split };
   });
-  // Medir la altura completa de cada combinación vertical para aplicar w:vAlign
-  // sobre el bloque unido. Solo se asigna a la celda de origen (w:vMerge restart).
-  for (let ri = 0; ri < t.rows.length; ri++) {
+  // Calcular alturas combinadas en una pasada inversa O(celdas). Cada fila
+  // conserva únicamente las continuaciones activas para la fila siguiente.
+  // Así evitamos volver a recorrer todas las filas futuras por cada restart.
+  let nextMergeHeights = new Map<string, number>();
+  for (let ri = t.rows.length - 1; ri >= 0; ri--) {
+    const currentMergeHeights = new Map<string, number>();
     let startCol = 0;
     for (const cell of t.rows[ri].cells) {
-      if (cell.vmerge === "restart") {
-        let mergedHeight = rows[ri].h;
-        for (let nextRi = ri + 1; nextRi < t.rows.length; nextRi++) {
-          let nextStart = 0;
-          let continuation: Cell | undefined;
-          for (const nextCell of t.rows[nextRi].cells) {
-            if (nextStart === startCol && nextCell.span === cell.span) {
-              continuation = nextCell;
-              break;
-            }
-            nextStart += nextCell.span;
-          }
-          if (continuation?.vmerge !== "cont") break;
-          mergedHeight += rows[nextRi].h;
-        }
-        cell.mergeHeight = mergedHeight;
+      const key = `${startCol}:${cell.span}`;
+      const followingHeight = nextMergeHeights.get(key) ?? 0;
+      if (cell.vmerge === "cont") {
+        currentMergeHeights.set(key, rows[ri].h + followingHeight);
+      } else if (cell.vmerge === "restart") {
+        cell.mergeHeight = rows[ri].h + followingHeight;
       }
       startCol += cell.span;
     }
+    nextMergeHeights = currentMergeHeights;
   }
   return { off, width, rows };
 }
