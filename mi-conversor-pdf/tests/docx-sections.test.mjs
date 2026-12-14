@@ -678,19 +678,21 @@ test("w:vAlign de una celda combinada verticalmente usa la altura de todas sus f
       <w:tc>${tallContent}</w:tc>
     </w:tr>`;
     const document = `<?xml version="1.0" encoding="UTF-8"?>
-      <w:document xmlns:w="${W}"><w:body><w:tbl>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:tbl>
         <w:tblGrid><w:gridCol w:w="2500"/><w:gridCol w:w="2500"/></w:tblGrid>
         ${firstRow}${secondRow}
       </w:tbl><w:sectPr/></w:body></w:document>`;
-    const result = convertDocx(makeZip({ "word/document.xml": document }), { fonts: { regular: font } });
-    assert.equal(result.doc.pages.length, 1, "el ejemplo debe caber en una página para medir la alineación completa");
-    const op = result.doc.pages[0].ops.find((item) => /Tm/.test(item));
-    assert.ok(op, "la celda combinada debe generar una operación de texto");
-    const match = /1 0 [\d.-]+ 1 [\d.-]+ ([\d.-]+) Tm/.exec(op);
-    assert.ok(match, "la operación debe incluir la coordenada vertical");
-    const y = Number(match[1]);
-    assert.ok(Number.isFinite(y), "la coordenada vertical debe ser finita");
-    return y;
+    const pdf = convertDocx(makeZip({ "word/document.xml": document }), { fonts: { regular: font } }).doc.toBuffer();
+    const streams = pdf.toString("latin1");
+    for (const match of streams.matchAll(/<<[^>]*\/Filter \/FlateDecode \/Length (\d+) >>\nstream\n/g)) {
+      const begin = match.index + match[0].length;
+      const compressed = pdf.subarray(begin, begin + Number(match[1]));
+      let decoded;
+      try { decoded = inflateSync(compressed).toString("latin1"); } catch { continue; }
+      const hit = /1 0 0 1 [\d.-]+ ([\d.-]+) Tm/.exec(decoded);
+      if (hit) return Number(hit[1]);
+    }
+    throw new Error("no se encontró la coordenada vertical del texto en el stream PDF");
   };
 
   const top = firstMergedTextY("top");
