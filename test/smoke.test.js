@@ -436,11 +436,13 @@ test("DOCX: closes and reopens vertical-merge borders across page breaks",()=>{
 
 
 test("DOCX: keeps table headings with the following paragraph when they fit",()=>{
- const filler=Array.from({length:32},(_,i)=>"RELLENO"+i).join(" ");
- const body=Array.from({length:36},(_,i)=>(i===0?"CUERPO_INICIAL":"contenido")+i).join(" ");
+ const filler=Array.from({length:22},(_,i)=>"RELLENO"+i).join(" ");
+ const body=Array.from({length:18},(_,i)=>(i===0?"CUERPO_INICIAL":"contenido")+i).join(" ");
  const para=(text,props="")=>'<w:p>'+props+'<w:r><w:t>'+text+'</w:t></w:r></w:p>';
  const xml='<w:document><w:body><w:tbl><w:tblPr><w:tblW w:w="3000" w:type="dxa"/></w:tblPr><w:tblGrid><w:gridCol w:w="3000"/></w:tblGrid><w:tr><w:tc>'+para(filler)+para("TITULO_KEEP_NEXT",'<w:pPr><w:keepNext/></w:pPr>')+para(body)+'</w:tc></w:tr></w:tbl></w:body></w:document>';
  const model=readDocx(zipPackage([["word/document.xml",xml]]));
+ const table=model.blocks.find(b=>b.t==="tbl");
+ assert.ok(table&&table.tbl.rows[0].cells[0].blocks[1].st.keepNext,"the heading keepNext property must be parsed");
  const fonts={regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),bold:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")};
  const doc=new PdfDocument({pageSize:[260,220],margin:24,fonts});
  const drawn=[]; const original=doc.drawLayoutLine.bind(doc);
