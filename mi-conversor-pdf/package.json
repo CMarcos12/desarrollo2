@@ -28,7 +28,8 @@
     "FUENTES.md",
     "API-COMPATIBILIDAD.md",
     "CHANGELOG.md",
-    "LICENSE.txt"
+    "LICENSE.txt",
+    "AVANCE-2026-12-14.md"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json && tsc -p tsconfig.cjs.json && node scripts/finalize-cjs.mjs",
