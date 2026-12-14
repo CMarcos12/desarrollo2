@@ -668,29 +668,38 @@ try {
 
   const badLocalHeader = Buffer.from(docxBytes);
   badLocalHeader.writeUInt16LE(badLocalHeader.readUInt16LE(localOffset + 6) ^ 1, localOffset + 6);
-  const localZip = new ZipReader(badLocalHeader);
   assert.throws(
-    () => localZip.read("word/document.xml"),
+    () => new ZipReader(badLocalHeader),
     /Cabecera local ZIP incompatible/,
-    "El lector debe rechazar banderas locales distintas de las centrales",
+    "El lector debe rechazar banderas locales distintas de las centrales al abrir el paquete",
   );
+
+  const badLocalName = Buffer.from(docxBytes);
+  badLocalName[localOffset + 30] ^= 1;
+  assert.throws(() => new ZipReader(badLocalName),
+    /Nombre o campos de cabecera local ZIP inconsistentes/,
+    "El lector debe rechazar nombres locales distintos del directorio central al abrir el paquete");
+
+  const badLocalOffset = Buffer.from(docxBytes);
+  badLocalOffset.writeUInt32LE(badLocalOffset.length, documentEntry + 42);
+  assert.throws(() => new ZipReader(badLocalOffset),
+    /Cabecera local ZIP dañada/,
+    "El lector debe rechazar offsets locales fuera del área de registros al abrir el paquete");
 
   const badLocalCrc = Buffer.from(docxBytes);
   badLocalCrc.writeUInt32LE((badLocalCrc.readUInt32LE(localOffset + 14) ^ 1) >>> 0, localOffset + 14);
-  const localCrcZip = new ZipReader(badLocalCrc);
   assert.throws(
-    () => localCrcZip.read("word/document.xml"),
+    () => new ZipReader(badLocalCrc),
     /CRC o tamaños de cabecera local ZIP incompatibles/,
-    "El lector debe rechazar CRC local distinto del directorio central cuando no hay descriptor",
+    "El lector debe rechazar CRC local distinto del directorio central al abrir el paquete",
   );
 
   const badLocalSize = Buffer.from(docxBytes);
   badLocalSize.writeUInt32LE((badLocalSize.readUInt32LE(localOffset + 22) + 1) >>> 0, localOffset + 22);
-  const localSizeZip = new ZipReader(badLocalSize);
   assert.throws(
-    () => localSizeZip.read("word/document.xml"),
+    () => new ZipReader(badLocalSize),
     /CRC o tamaños de cabecera local ZIP incompatibles/,
-    "El lector debe rechazar tamaños locales distintos del directorio central cuando no hay descriptor",
+    "El lector debe rechazar tamaños locales distintos del directorio central al abrir el paquete",
   );
 
   badCrc.writeUInt32LE((badCrc.readUInt32LE(documentEntry + 16) ^ 1) >>> 0, documentEntry + 16);
@@ -739,9 +748,9 @@ try {
   const descriptorDataEnd = descriptorLocal + 30 + descriptorNameLength + descriptorExtraLength +
     badDescriptor.readUInt32LE(descriptorCentral + 20);
   badDescriptor.writeUInt32LE((badDescriptor.readUInt32LE(descriptorDataEnd + 4) ^ 1) >>> 0, descriptorDataEnd + 4);
-  assert.throws(() => new ZipReader(badDescriptor).read("word/document.xml"),
+  assert.throws(() => new ZipReader(badDescriptor),
     /Descriptor de datos ZIP incompatible/,
-    "El lector debe rechazar CRC de descriptor distinto del directorio central");
+    "El lector debe rechazar CRC de descriptor distinto del directorio central al abrir el paquete");
 
   const converted = convertDocx(docxBytes, { fontCatalog: catalog, profile: "pdf" });
   assert.ok(Array.isArray(converted.warnings));
