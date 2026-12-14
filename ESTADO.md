@@ -13,7 +13,7 @@ Desarrollo activo. La biblioteca compila y la suite automatizada pasa en Node.js
 
 ## Formatos PDF/A y PDF/X
 - Se amplía CI con FOGRA39 CMYK real: parsing de LUT A2B/B2A, conversión de color y generación de PDF/X-1a/3/4 con ICC incrustado y texto Unicode.
-- qpdf --check se usará como comprobación sintáctica de los PDF/X; la certificación normativa externa sigue pendiente.
+- CI #49347004417 pasó el parseo/conversión del perfil FOGRA39 y qpdf --check para PDF/X-1a/3/4. La certificación normativa externa PDF/X sigue pendiente.
 - CI #49345778457 pasó veraPDF para PDF/A-1b, PDF/A-2b y PDF/A-3b con texto Unicode español/griego y DejaVu Sans TrueType incrustada; los tres fixtures quedaron archivados.
 - PDF/X conserva pruebas estructurales; falta integrar un validador normativo externo.
 - Regresiones estructurales para PDF/A-1b/2b/3b y PDF/X-1a/3/4: cabecera, OutputIntent, ICC, XMP y conformance identifiers. CI #49344844261 pasó con 26 pruebas por entorno.

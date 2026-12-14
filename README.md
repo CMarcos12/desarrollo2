@@ -138,7 +138,7 @@ La tarea `PDF/A conformance (veraPDF)` genera un PDF de prueba con texto Unicode
 
 ## Validación PDF/X e ICC en CI
 
-La tarea instala `colord-data`, analiza el perfil CMYK FOGRA39, ejecuta conversiones ICC y genera PDF/X-1a, PDF/X-3 y PDF/X-4 con OutputIntent e ICC incrustado. `qpdf --check` comprueba la estructura PDF, no sustituye un preflight normativo PDF/X.
+La tarea instala `colord-data`, analiza el perfil CMYK FOGRA39, ejecuta conversiones ICC y genera PDF/X-1a, PDF/X-3 y PDF/X-4 con OutputIntent e ICC incrustado. `qpdf --check` pasó para los tres fixtures PDF/X en CI #49347004417. Comprueba la estructura PDF, no sustituye un preflight normativo PDF/X.
 
 ## Limitaciones conocidas
 

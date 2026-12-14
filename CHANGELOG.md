@@ -114,5 +114,5 @@
 ### Pruebas con perfil CMYK real y PDF/X
 - Se incorpora FOGRA39L CMYK del paquete colord-data; se parsean sus LUT A2B/B2A y se ejecuta una conversión CMYK→XYZ→RGB.
 - Se generan fixtures PDF/X-1a, PDF/X-3 y PDF/X-4 con FOGRA39 incrustado, fuentes TrueType y texto Unicode.
-- qpdf --check valida la estructura de los tres archivos; no es una certificación PDF/X.
-- CI pendiente.
+- qpdf --check pasó para los tres archivos. CI #49347004417 también validó los LUT A2B/B2A de FOGRA39 y la conversión CMYK→XYZ→RGB.
+- La validación normativa PDF/X sigue pendiente; qpdf no certifica PDF/X.
