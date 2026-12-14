@@ -709,14 +709,25 @@ test("DOCX: validates trailing omitted table grid columns",()=>{
 
  
 test("DOCX: honors cantSplit rows during pagination",()=>{
- const paragraphs=Array.from({length:20},(_,i)=>'<w:p><w:r><w:t>Fila indivisible '+i+'</w:t></w:r></w:p>').join('');
- const xml='<w:document><w:body><w:tbl><w:tblGrid><w:gridCol w:w="3000"/></w:tblGrid><w:tr><w:trPr><w:cantSplit/></w:trPr><w:tc>'+paragraphs+'</w:tc></w:tr></w:tbl></w:body></w:document>';
+ const para=(text)=>'<w:p><w:r><w:t>'+text+'</w:t></w:r></w:p>';
+ const filler=Array.from({length:9},(_,i)=>para("RELLENO_CANTSPLIT_"+i)).join('');
+ const rowText=Array.from({length:6},(_,i)=>"FILA_CANTSPLIT_"+i);
+ const cells=rowText.map(para).join('');
+ const table='<w:tbl><w:tblGrid><w:gridCol w:w="3000"/></w:tblGrid><w:tr><w:trPr><w:cantSplit/></w:trPr><w:tc>'+cells+'</w:tc></w:tr></w:tbl>';
+ const xml='<w:document><w:body>'+filler+table+'</w:body></w:document>';
  const model=readDocx(zipPackage([["word/document.xml",xml]]));
- const table=model.blocks.find(b=>b.t==="tbl");
- assert.ok(table);
- assert.equal(table.tbl.rows[0].cantSplit,true);
+ const row=model.blocks.find(b=>b.t==="tbl").tbl.rows[0];
+ assert.equal(row.cantSplit,true);
  const fonts={regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),bold:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")};
  const doc=new PdfDocument({pageSize:[260,220],margin:24,fonts});
+ const drawn=[]; const original=doc.drawLayoutLine.bind(doc);
+ doc.drawLayoutLine=(line,x,y,width,align)=>{drawn.push({page:doc.pageCount,text:line.tokens.map(t=>t.text).join("")});return original(line,x,y,width,align);};
  renderDocx(doc,model);
+ const fillerLines=drawn.filter(x=>x.text.includes("RELLENO_CANTSPLIT_"));
+ const rowLines=drawn.filter(x=>x.text.includes("FILA_CANTSPLIT_"));
+ assert.equal(fillerLines.length,9,"all preceding paragraphs must render");
+ assert.equal(rowLines.length,6,"all row paragraphs must render");
+ assert.ok(Math.max(...fillerLines.map(x=>x.page))<Math.min(...rowLines.map(x=>x.page)),"the complete row must move to the next page when it cannot fit in the remaining space");
+ assert.equal(new Set(rowLines.map(x=>x.page)).size,1,"a cantSplit row that fits on a fresh page must remain on one page");
  assert.ok(doc.toBuffer().length>500);
 });
