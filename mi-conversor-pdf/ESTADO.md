@@ -163,3 +163,13 @@
 - Al comenzar una sección de página nueva, se cierran los separadores y se restauran los márgenes de página antes de descartar el estado multicolumna.
 - Se añadieron regresiones del motor para ambas columnas, cambios multicolumna, reinicio tras salto de página y restauración de márgenes; también una prueba de renderizado DOCX con transición continua de dos a una columna.
 - La CI que debe validar estos cambios es la ejecución más reciente de la rama; los resultados anteriores corresponden a commits previos y no se consideran validación de esta tanda.
+
+
+## Orientación de página en secciones DOCX
+
+- `Reader.parseSect` conserva `w:pgSz/@w:orient` y corrige dimensiones incoherentes: `landscape` fuerza ancho mayor que alto y `portrait` fuerza alto mayor que ancho.
+- `sectOpts` transmite la orientación al motor tanto al crear el primer PDF como al iniciar secciones posteriores de página.
+- Se añadieron regresiones sobre un DOCX real modificado: orientación apaisada con dimensiones invertidas y orientación vertical con dimensiones apaisadas. Se comprueban el modelo de sección y las dimensiones de la página PDF.
+- CI `49233629300` pasó compilación y pruebas de integración en Node.js 18, 20, 22 y 24; veraPDF aprobó PDF/A-2b en Node.js 24 y la sincronización de `dist/` terminó correctamente.
+- La misma ejecución detectó una prueba de integración que no proporcionaba fuentes al renderizador; se corrigió añadiendo `FontCatalog` antes de repetir la matriz.
+- Pendiente de otra tanda: paridad de saltos `evenPage`/`oddPage` y selección de encabezados/pies específicos por sección. No se declara implementado en este cambio.

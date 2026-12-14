@@ -103,7 +103,7 @@ La conformidad formal de PDF/A y PDF/X sigue requiriendo validación con herrami
 Estilos con herencia, negrita/cursiva/subrayado/tachado/color/tamaño/superíndice/subíndice/mayúsculas, alineación y justificado, sangrías (incluida francesa),
 interlineado (múltiple, exacto, mínimo), espaciado entre párrafos (y contextual), listas con viñetas y numeradas, tabulaciones, saltos de página y de sección
 con **tamaño y orientación propios**, encabezados y pies con **PAGE / NUMPAGES**, párrafos de derecha a izquierda (con la regla de Word por la que «izquierda» = «inicio»),
-idioma por fragmento y título/autor.
+idioma por fragmento y título/autor. El lector aplica `w:pgSz/@w:orient` y normaliza dimensiones incoherentes; se comprueban ambas orientaciones con un DOCX de regresión.
 
 **No convierte (se avisa por consola):** SmartArt y objetos incrustados, efectos de forma (sombras, degradados), imágenes EMF/WMF/SVG/TIFF/WebP, notas al pie,
 encabezados distintos para primera página o páginas pares, enlaces pulsables, control de cambios (se muestra el texto vigente), campos distintos de PAGE/NUMPAGES.
