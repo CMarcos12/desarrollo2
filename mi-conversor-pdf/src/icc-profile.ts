@@ -281,7 +281,6 @@ function readMft(b: Buffer, o: number, is16: boolean, pcsIsXyz: boolean, limit: 
   const bytes = is16 ? 2 : 1;
   const inputBytes = inCh * nIn * bytes;
   if (!Number.isSafeInteger(inputBytes) || inputBytes > limit - p) throw new Error("LUT ICC: tablas de entrada truncadas");
-  const rd = (off: number, i: number): number => (is16 ? b.readUInt16BE(off + i * 2) / 65535 : b[off + i] / 255);
   const inCurves: Fn[] = [];
   for (let c = 0; c < inCh; c++)
     inCurves.push(readSampledCurve(b, p + c * nIn * bytes, nIn, bytes as 1 | 2, limit));
