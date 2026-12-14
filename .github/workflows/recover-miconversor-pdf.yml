@@ -16,6 +16,8 @@ on:
       - mi-conversor-pdf/package-lock.json
       - mi-conversor-pdf/tsconfig.json
       - mi-conversor-pdf/tsconfig.cjs.json
+      - mi-conversor-pdf/AVANCE-2026-12-14.md
+      - mi-conversor-pdf/CHANGELOG.md
       - mi-conversor-pdf/tsconfig.api.json
       - mi-conversor-pdf/scripts/**
       - .github/workflows/recover-miconversor-pdf.yml
