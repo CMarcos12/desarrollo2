@@ -121,6 +121,36 @@ assert.equal((keepLinesExtracted.match(/KLC_/g) ?? []).length, 24,
   "keepLines debe conservar los 24 marcadores del párrafo al saltar de página");
 
 
+// keepNext debe mantener un párrafo y su siguiente párrafo como unidad cuando
+// ambos caben en una columna/página, incluso si el segundo ocupa muchas líneas.
+const keepNextDoc = new PdfDocument({ pageSize: [300, 300], margin: 30, fontCatalog: diagnosticCatalog });
+keepNextDoc.spacer(175);
+const keepNextBody = Array.from({ length: 100 }, () => "BODY").join(" ");
+renderDocx(keepNextDoc, {
+  blocks: [
+    { t: "p", spans: [{ text: "KEEP_NEXT_HEADING" }], st: { size: 14, keepNext: true, spaceAfter: 0 }, pageBreakBefore: false },
+    { t: "p", spans: [{ text: keepNextBody }], st: { size: 10, spaceAfter: 0 }, pageBreakBefore: false },
+  ],
+  sections: [{ w: 300, h: 300, top: 30, right: 30, bottom: 30, left: 30, header: 0, footer: 0 }],
+  header: [], footer: [], warnings: [],
+});
+assert.equal(keepNextDoc.pageCount, 2,
+  "keepNext debe trasladar el encabezado junto al párrafo siguiente cuando la cadena no cabe en el espacio restante");
+const keepNextPath = join(temp, "keep-next-chain.pdf");
+writeFileSync(keepNextPath, keepNextDoc.toBuffer());
+const keepNextExtracted = verifyPdfFile(keepNextPath, "keepNext de varias líneas", ["KEEP_NEXT_HEADING", "BODY"]);
+const keepNextPages = keepNextExtracted.split("\f");
+assert.ok(keepNextPages.some((page) => page.includes("KEEP_NEXT_HEADING") && page.includes("BODY")),
+  "El encabezado keepNext y el cuerpo completo deben comenzar en la misma página");
+
+// El parser debe conservar keepNext, widowControl y pageBreakBefore del XML.
+const paragraphFlagsModel = readDocx(makeZip([
+  ["word/document.xml", Buffer.from('<w:document><w:body><w:p><w:pPr><w:keepNext/><w:widowControl w:val="0"/></w:pPr><w:r><w:t>FLAGS_ONE</w:t></w:r></w:p><w:p><w:pPr><w:pageBreakBefore/></w:pPr><w:r><w:t>FLAGS_TWO</w:t></w:r></w:p><w:sectPr/></w:body></w:document>')],
+]));
+assert.equal(paragraphFlagsModel.blocks[0].st.keepNext, true, "w:keepNext debe conservarse en el estilo del párrafo");
+assert.equal(paragraphFlagsModel.blocks[0].st.widowControl, false, "w:widowControl w:val=0 debe desactivar el control de viudas");
+assert.equal(paragraphFlagsModel.blocks[1].pageBreakBefore, true, "w:pageBreakBefore debe conservarse en el modelo del párrafo");
+
 // Un salto de sección nextColumn debe usar la columna siguiente sin reiniciar
 // el flujo debajo de la columna más profunda ni crear una página innecesaria.
 const nextColumnDoc = new PdfDocument({ pageSize: [400, 500], margin: 40, fontCatalog: diagnosticCatalog });
