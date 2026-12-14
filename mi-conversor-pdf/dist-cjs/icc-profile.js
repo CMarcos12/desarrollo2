@@ -25,6 +25,23 @@ function tableCurve(t) {
         return t[i] + (t[i + 1] - t[i]) * r;
     };
 }
+/** Lee y valida una tabla de transferencia de 8 o 16 bits. */
+function readSampledCurve(b, o, count, bytes, limit) {
+    const length = count * bytes;
+    if (!Number.isInteger(count) || count < 2 || !Number.isSafeInteger(length) ||
+        o < 0 || o > limit || length > limit - o)
+        throw new Error("Curva ICC: tabla muestreada truncada");
+    const values = new Float64Array(count);
+    let previous = -1;
+    for (let i = 0; i < count; i++) {
+        const value = bytes === 1 ? b[o + i] / 255 : b.readUInt16BE(o + i * 2) / 65535;
+        if (value < previous)
+            throw new Error("Curva ICC: tabla de transferencia no monótona");
+        values[i] = value;
+        previous = value;
+    }
+    return tableCurve(values);
+}
 /** Lee una curva 'curv' o 'para' y devuelve la función y su tamaño en bytes. */
 function readCurve(b, o, limit = b.length) {
     if (!Number.isInteger(o) || o < 0 || o + 12 > limit || limit > b.length)
@@ -39,14 +56,13 @@ function readCurve(b, o, limit = b.length) {
             return { fn: (x) => x, size: 12 };
         if (n === 1) {
             const g = b.readUInt16BE(o + 12) / 256;
+            if (!(g > 0))
+                throw new Error("Curva ICC: gamma debe ser positivo");
             return { fn: (x) => Math.pow(x, g), size: 14 };
         }
         if (n > 1_000_000)
             throw new Error("Curva ICC demasiado grande");
-        const t = new Float64Array(n);
-        for (let i = 0; i < n; i++)
-            t[i] = b.readUInt16BE(o + 12 + i * 2) / 65535;
-        return { fn: tableCurve(t), size };
+        return { fn: readSampledCurve(b, o + 12, n, 2, limit), size };
     }
     if (sig === "para") {
         const type = b.readUInt16BE(o + 8);
@@ -56,7 +72,24 @@ function readCurve(b, o, limit = b.length) {
         const p = [];
         for (let i = 0; i < cnt; i++)
             p.push(s15(b, o + 12 + i * 4));
-        return { fn: parametric(type, p), size: 12 + cnt * 4 };
+        const [gamma, a] = p;
+        if (!p.every(Number.isFinite) || gamma <= 0 || (type > 0 && a <= 0))
+            throw new Error("Curva ICC paramétrica: parámetros gamma/a no válidos");
+        if (type >= 3 && (p[4] < 0 || p[4] > 1))
+            throw new Error("Curva ICC paramétrica: umbral d fuera del intervalo 0–1");
+        const fn = parametric(type, p);
+        // Las TRC ICC representan transferencias monótonas. Muestrear el dominio
+        // evita aceptar coeficientes que desbordan a Infinity/NaN al convertir.
+        let previous = fn(0);
+        if (!Number.isFinite(previous))
+            throw new Error("Curva ICC paramétrica: resultado no finito");
+        for (let i = 1; i <= 256; i++) {
+            const value = fn(i / 256);
+            if (!Number.isFinite(value) || value + 1e-10 < previous)
+                throw new Error("Curva ICC paramétrica: función no finita o no monótona");
+            previous = value;
+        }
+        return { fn, size: 12 + cnt * 4 };
     }
     throw new Error(`Curva ICC desconocida: ${sig}`);
 }
@@ -133,8 +166,8 @@ class Clut {
         }
         return new Clut(new Array(inCh).fill(n), outCh, data);
     }
-    tetra(base, strides, x, y, z, out) {
-        const [g0, g1, g2] = [this.grid.length - 3, this.grid.length - 2, this.grid.length - 1].map((i) => this.grid[i]);
+    tetra(base, strides, x, y, z, out, grid = this.grid) {
+        const [g0, g1, g2] = [grid.length - 3, grid.length - 2, grid.length - 1].map((i) => grid[i]);
         const fx = x * (g0 - 1), fy = y * (g1 - 1), fz = z * (g2 - 1);
         const x0 = Math.min(Math.floor(fx), g0 - 2 < 0 ? 0 : g0 - 2), y0 = Math.min(Math.floor(fy), g1 - 2 < 0 ? 0 : g1 - 2), z0 = Math.min(Math.floor(fz), g2 - 2 < 0 ? 0 : g2 - 2);
         const rx = fx - x0, ry = fy - y0, rz = fz - z0;
@@ -211,11 +244,9 @@ class Clut {
             const f0 = clamp(inp[0]) * (g0 - 1), i0 = Math.min(Math.floor(f0), g0 - 2), r0 = f0 - i0;
             const a = new Float64Array(o), b = new Float64Array(o);
             const sub = [cell[1], cell[2], cell[3]];
-            const saved = this.grid;
-            this.grid = saved.slice(1);
-            this.tetra(i0 * cell[0], sub, clamp(inp[1]), clamp(inp[2]), clamp(inp[3]), a);
-            this.tetra((i0 + 1) * cell[0], sub, clamp(inp[1]), clamp(inp[2]), clamp(inp[3]), b);
-            this.grid = saved;
+            const subGrid = this.grid.slice(1);
+            this.tetra(i0 * cell[0], sub, clamp(inp[1]), clamp(inp[2]), clamp(inp[3]), a, subGrid);
+            this.tetra((i0 + 1) * cell[0], sub, clamp(inp[1]), clamp(inp[2]), clamp(inp[3]), b, subGrid);
             for (let c = 0; c < o; c++)
                 out[c] = a[c] + (b[c] - a[c]) * r0;
             return;
@@ -260,14 +291,9 @@ function readMft(b, o, is16, pcsIsXyz, limit) {
     const inputBytes = inCh * nIn * bytes;
     if (!Number.isSafeInteger(inputBytes) || inputBytes > limit - p)
         throw new Error("LUT ICC: tablas de entrada truncadas");
-    const rd = (off, i) => (is16 ? b.readUInt16BE(off + i * 2) / 65535 : b[off + i] / 255);
     const inCurves = [];
-    for (let c = 0; c < inCh; c++) {
-        const t = new Float64Array(nIn);
-        for (let i = 0; i < nIn; i++)
-            t[i] = rd(p + c * nIn * bytes, i);
-        inCurves.push(tableCurve(t));
-    }
+    for (let c = 0; c < inCh; c++)
+        inCurves.push(readSampledCurve(b, p + c * nIn * bytes, nIn, bytes, limit));
     p += inputBytes;
     const clut = readClutData(b, p, new Array(inCh).fill(g), outCh, bytes, limit);
     p += Math.pow(g, inCh) * outCh * bytes;
@@ -275,12 +301,8 @@ function readMft(b, o, is16, pcsIsXyz, limit) {
     if (outputBytes > limit - p)
         throw new Error("LUT ICC: tablas de salida truncadas");
     const outCurves = [];
-    for (let c = 0; c < outCh; c++) {
-        const t = new Float64Array(nOut);
-        for (let i = 0; i < nOut; i++)
-            t[i] = rd(p + c * nOut * bytes, i);
-        outCurves.push(tableCurve(t));
-    }
+    for (let c = 0; c < outCh; c++)
+        outCurves.push(readSampledCurve(b, p + c * nOut * bytes, nOut, bytes, limit));
     const tmp = new Float64Array(outCh);
     return {
         inCh, outCh, pcsEnc: is16 ? (pcsIsXyz ? "xyz16" : "lab16legacy") : "lab8",
@@ -294,19 +316,26 @@ function readMabba(b, o, isBtoA, pcsIsXyz, limit) {
     if (isBtoA ? (inCh !== 3 || ![1, 3, 4].includes(outCh)) : (![1, 3, 4].includes(inCh) || outCh !== 3))
         throw new Error("LUT ICC mAB/mBA: canales incompatibles con el PCS");
     const offB = b.readUInt32BE(o + 12), offMat = b.readUInt32BE(o + 16), offM = b.readUInt32BE(o + 20), offC = b.readUInt32BE(o + 24), offA = b.readUInt32BE(o + 28);
+    const offsets = [offB, offMat, offM, offC, offA].filter((off) => off !== 0);
+    if (offsets.some((off) => off < 32 || off % 4 !== 0 || off > limit - o) ||
+        new Set(offsets).size !== offsets.length)
+        throw new Error("LUT ICC: desplazamientos de secciones inválidos o duplicados");
+    const sectionLimit = (off) => {
+        const next = offsets.filter((candidate) => candidate > off).sort((a, b) => a - b)[0];
+        return next === undefined ? limit : o + next;
+    };
     const curves = (off, n) => {
         if (!off)
             return null;
         let p = o + off;
-        if (off < 32 || p > limit)
-            throw new Error("LUT ICC: desplazamiento de curva fuera de los límites");
+        const end = sectionLimit(off);
         const out = [];
         for (let i = 0; i < n; i++) {
-            const c = readCurve(b, p, limit);
+            const c = readCurve(b, p, end);
             out.push(c.fn);
             p += (c.size + 3) & ~3;
-            if (p > limit)
-                throw new Error("LUT ICC: curvas truncadas");
+            if (p > end)
+                throw new Error("LUT ICC: curvas truncadas o solapadas con otra sección");
         }
         return out;
     };
@@ -316,8 +345,9 @@ function readMabba(b, o, isBtoA, pcsIsXyz, limit) {
     let mat = null;
     if (offMat) {
         const p = o + offMat;
-        if (offMat < 32 || p > limit || 48 > limit - p)
-            throw new Error("LUT ICC: matriz truncada");
+        const end = sectionLimit(offMat);
+        if (p > end || 48 > end - p)
+            throw new Error("LUT ICC: matriz truncada o solapada con otra sección");
         mat = [];
         for (let i = 0; i < 12; i++)
             mat.push(s15(b, p + i * 4));
@@ -325,12 +355,13 @@ function readMabba(b, o, isBtoA, pcsIsXyz, limit) {
     let clut = null;
     if (offC) {
         const gp = o + offC, clutInCh = isBtoA ? 3 : inCh;
-        if (offC < 32 || gp > limit || 20 > limit - gp)
+        const end = sectionLimit(offC);
+        if (gp > end || 20 > end - gp)
             throw new Error("LUT ICC: cabecera CLUT truncada");
         const grid = [];
         for (let i = 0; i < clutInCh; i++)
             grid.push(b[gp + i]);
-        clut = readClutData(b, gp + 20, grid, isBtoA ? outCh : 3, b[gp + 16], limit);
+        clut = readClutData(b, gp + 20, grid, isBtoA ? outCh : 3, b[gp + 16], end);
     }
     const applyC = (cs, v) => (cs ? v.map((x, i) => cs[i](x)) : v);
     const applyMat = (v) => mat ? [0, 1, 2].map((r) => mat[r * 3] * v[0] + mat[r * 3 + 1] * v[1] + mat[r * 3 + 2] * v[2] + mat[9 + r]) : v;
@@ -439,7 +470,10 @@ class IccProfile {
             const t = this.tags.get(name);
             if (!t || t.size < 20 || buf.toString("latin1", t.o, t.o + 4) !== "XYZ ")
                 throw new Error(`Perfil ICC incompleto: etiqueta ${name} inválida`);
-            return [s15(buf, t.o + 8), s15(buf, t.o + 12), s15(buf, t.o + 16)];
+            const xyz = [s15(buf, t.o + 8), s15(buf, t.o + 12), s15(buf, t.o + 16)];
+            if (xyz.some((value) => !Number.isFinite(value)))
+                throw new Error(`Perfil ICC inválido: etiqueta ${name} contiene valores XYZ no finitos`);
+            return xyz;
         };
         if (this.space === "RGB " && ["rXYZ", "gXYZ", "bXYZ", "rTRC", "gTRC", "bTRC"].every((t) => this.tags.has(t))) {
             const r = readXyzTag("rXYZ"), g = readXyzTag("gXYZ"), b = readXyzTag("bXYZ");
@@ -456,8 +490,11 @@ class IccProfile {
         else if (this.space === "GRAY" && this.tags.has("kTRC")) {
             const t = this.tags.get("kTRC");
             this.trc = [readCurve(buf, t.o, t.o + t.size).fn];
-            if (this.tags.has("wtpt"))
+            if (this.tags.has("wtpt")) {
                 this.whitePoint = readXyzTag("wtpt");
+                if (this.whitePoint.some((value) => value <= 0))
+                    throw new Error("Perfil ICC inválido: punto blanco XYZ debe ser positivo");
+            }
         }
     }
     static parse(b) { return new IccProfile(b); }
