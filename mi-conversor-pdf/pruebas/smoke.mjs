@@ -79,13 +79,9 @@ assert.equal(continuousLongSecond.y, longSecondEnd,
   "La transición continua debe conservar el extremo de la columna activa cuando esta es la más profunda");
 
 const diagnosticCatalog = new FontCatalog();
-console.log("FontCatalog diagnostics:", JSON.stringify({
-  files: diagnosticCatalog.files,
-  families: diagnosticCatalog.families.slice(0, 30),
-  arial: Boolean(diagnosticCatalog.font("Arial", "regular")),
-  dejavu: Boolean(diagnosticCatalog.font("DejaVu Sans", "regular")),
-  latinFallbacks: diagnosticCatalog.fallbackFor("latin", undefined, "regular").length,
-}));
+assert.ok(diagnosticCatalog.files > 0, "La CI debe instalar fuentes TrueType para las pruebas DOCX");
+assert.ok(diagnosticCatalog.font("Arial", "regular"), "El catálogo debe resolver Arial mediante una fuente sustituta");
+assert.ok(diagnosticCatalog.fallbackFor("latin", undefined, "regular").length > 0, "El catálogo debe ofrecer fuentes latinas de respaldo");
 const continuousDocxLayout = new PdfDocument({ pageSize: [400, 500], margin: 40, fontCatalog: diagnosticCatalog });
 const continuousDocxText = "Contenido extenso de la primera columna para comprobar el cambio continuo de sección sin superposición. ".repeat(6);
 renderDocx(continuousDocxLayout, {
@@ -108,7 +104,7 @@ checkPdf(continuousDocxLayout.toBuffer(), "DOCX sección continua de dos a una c
 
 // Un salto de sección nextColumn debe usar la columna siguiente sin reiniciar
 // el flujo debajo de la columna más profunda ni crear una página innecesaria.
-const nextColumnDoc = new PdfDocument({ pageSize: [400, 500], margin: 40 });
+const nextColumnDoc = new PdfDocument({ pageSize: [400, 500], margin: 40, fontCatalog: diagnosticCatalog });
 renderDocx(nextColumnDoc, {
   blocks: [
     { t: "p", spans: [{ text: "NEXT_COLUMN_FIRST_COLUMN" }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
@@ -131,7 +127,7 @@ const secondColumnX = Number(nextColumnBbox.match(/<word xMin="([0-9.]+)"[^>]*>N
 assert.ok(Number.isFinite(firstColumnX) && Number.isFinite(secondColumnX) && secondColumnX > firstColumnX + 100,
   "El contenido de nextColumn debe aparecer físicamente en la columna derecha");
 
-const nextColumnExhausted = new PdfDocument({ pageSize: [400, 500], margin: 40 });
+const nextColumnExhausted = new PdfDocument({ pageSize: [400, 500], margin: 40, fontCatalog: diagnosticCatalog });
 renderDocx(nextColumnExhausted, {
   blocks: [
     { t: "p", spans: [{ text: "NEXT_COLUMN_EXHAUSTED_FIRST" }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
@@ -146,7 +142,7 @@ renderDocx(nextColumnExhausted, {
 });
 assert.equal(nextColumnExhausted.pageCount, 2, "nextColumn debe crear página nueva cuando no existe una columna siguiente");
 
-const nextColumnLayoutChange = new PdfDocument({ pageSize: [400, 500], margin: 40 });
+const nextColumnLayoutChange = new PdfDocument({ pageSize: [400, 500], margin: 40, fontCatalog: diagnosticCatalog });
 const nextColumnLayoutModel = {
   blocks: [
     { t: "p", spans: [{ text: "NEXT_COLUMN_LAYOUT_OLD" }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
@@ -285,7 +281,7 @@ function verifyPdfFile(path, label, expectedText = []) {
 }
 
 try {
-  const catalog = new FontCatalog();
+  const catalog = diagnosticCatalog;
   // Las referencias predeterminadas se resuelven por sección y se heredan.
   const sectionRefsZip = makeZip([
     ["word/document.xml", Buffer.from('<w:document><w:body><w:p><w:pPr><w:sectPr><w:headerReference w:type="default" r:id="rId1"/><w:footerReference w:type="default" r:id="rId3"/></w:sectPr></w:pPr><w:r><w:t>UNO</w:t></w:r></w:p><w:p><w:pPr><w:sectPr><w:headerReference w:type="default" r:id="rId2"/><w:footerReference w:type="default" r:id="rId4"/></w:sectPr></w:pPr><w:r><w:t>DOS</w:t></w:r></w:p><w:sectPr/></w:body></w:document>')],
