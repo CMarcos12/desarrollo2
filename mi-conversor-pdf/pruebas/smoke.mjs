@@ -2150,8 +2150,7 @@ try {
     blocks: [
       { t: "p", spans: [{ text: "CONT_COL_LEFT_START" }], st: { size: 12, lineHeight: 1.2, spaceAfter: 0 } },
       { t: "cb" },
-      { t: "p", spans: [{ text: "CONT_COL_RIGHT_BLOCK" }], st: { size: 12, lineHeight: 1.2, spaceAfter: 0 } },
-      { t: "p", spans: [{ text: "RIGHT_COLUMN_SECOND_LINE" }], st: { size: 12, lineHeight: 1.2, spaceAfter: 0 } },
+      { t: "p", spans: [{ text: "CONT_COL_RIGHT_BLOCK RIGHT_COLUMN_LINE_A RIGHT_COLUMN_LINE_B RIGHT_COLUMN_BOTTOM" }], st: { size: 12, lineHeight: 1.2, spaceAfter: 0 } },
       { t: "section", index: 1 },
       { t: "p", spans: [{ text: "CONT_COL_SINGLE_AFTER" }], st: { size: 12, lineHeight: 1.2, spaceAfter: 0 } },
     ],
@@ -2166,7 +2165,7 @@ try {
   const continuousColumnPath = join(temp, "docx-continuous-two-to-one.pdf");
   writeFileSync(continuousColumnPath, continuousColumnDoc.toBuffer());
   const continuousColumnText = verifyPdfFile(continuousColumnPath, "DOCX continuous dos columnas a una", [
-    "CONT_COL_LEFT_START", "CONT_COL_RIGHT_BLOCK", "RIGHT_COLUMN_SECOND_LINE", "CONT_COL_SINGLE_AFTER",
+    "CONT_COL_LEFT_START", "CONT_COL_RIGHT_BLOCK", "RIGHT_COLUMN_BOTTOM", "CONT_COL_SINGLE_AFTER",
   ]);
   const continuousColumnBbox = execFileSync("pdftotext", ["-bbox", continuousColumnPath, "-"], { encoding: "utf8" });
   const wordY = (token) => {
@@ -2175,7 +2174,7 @@ try {
     assert.ok(match, "Debe existir coordenada bbox para " + token);
     return Number(match[1]);
   };
-  assert.ok(wordY("CONT_COL_SINGLE_AFTER") > wordY("RIGHT_COLUMN_SECOND_LINE"),
+  assert.ok(wordY("CONT_COL_SINGLE_AFTER") > wordY("RIGHT_COLUMN_BOTTOM"),
     "El flujo de una columna debe comenzar debajo del contenido más profundo de la columna derecha");
 
   // Transición inversa: una sección continuous de una a dos columnas empieza
