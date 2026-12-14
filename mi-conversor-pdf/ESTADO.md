@@ -50,9 +50,9 @@
 
 - `PdfDocument.setColumns(n, gap, widths?)` admite proporciones positivas para calcular anchuras distintas; el espacio disponible se reparte proporcionalmente y el hueco entre columnas se descuenta antes del cálculo.
 - Se valida el número de columnas, el espacio entre ellas y que quede anchura útil para cada columna. Si se omiten proporciones o no coinciden con el número de columnas, se usa el reparto uniforme.
-- El lector DOCX interpreta `w:cols/@w:num`, `w:cols/@w:space` y la lista completa `w:col/@w:w`; las anchuras se pasan al motor tanto para la primera sección como para cambios de sección continua.
-- Se añadieron pruebas de proporciones 1:2, salto a la segunda columna, restauración a una columna y rechazo de separación negativa.
-- La ejecución CI `49225642587` quedó en estado `pending` sin jobs publicados; por ello, esta tanda no se declara validada todavía. La prueba de anchuras DOCX con un archivo real y el equilibrado automático de secciones continuas siguen pendientes.
+- El lector DOCX interpreta `w:cols/@w:num`, `w:cols/@w:space` y `w:col/@w:w`. Solo aplica anchuras individuales cuando `w:equalWidth` está explícitamente desactivado; con el atributo activo o ausente, reparte las columnas uniformemente según OOXML.
+- Se añadieron pruebas de proporciones 1:2, salto a la segunda columna, restauración a una columna, rechazo de separación negativa y regresión OOXML que comprueba tanto `w:equalWidth=0` como `w:equalWidth=1`.
+- La matriz CI `49226278281` pasó en Node.js 18, 20, 22 y 24; veraPDF pasó en Node.js 24 para el fixture PDF/A-2b. El workflow también completó la sincronización de `dist/`. Esto valida las regresiones incorporadas y el fixture PDF/A-2b, no la conformidad universal de documentos arbitrarios.
 
 
 ## Seguimiento de CI de columnas desiguales
@@ -61,3 +61,12 @@
 - La ejecución `49226138945` pasó en Node.js 18, 20, 22 y 24; veraPDF pasó en Node.js 24 para el fixture PDF/A-2b. Esa ejecución validó la versión previa de la regresión de fixture.
 - La ejecución `49226278281` valida el último ajuste del fixture (`91d6642`). Node.js 18 ya pasó; Node.js 20 está en ejecución y Node.js 22/24 están en cola al actualizar este estado. No se declara todavía verde la última revisión.
 - El workflow sincronizó `dist/` en la rama tras la ejecución anterior; la última ejecución volverá a sincronizar los artefactos si detecta diferencias.
+
+
+## Nueva tanda: semántica OOXML de columnas iguales y desiguales
+
+- Se corrigió la lectura de `w:cols/@w:equalWidth`: el valor por defecto OOXML es columnas uniformes, incluso si el XML conserva elementos `w:col`; las anchuras explícitas solo se aplican cuando el atributo declara falso (`0`, `false` u `off`).
+- La prueba DOCX sintética ahora declara `w:equalWidth="0"` para validar las anchuras 90/180 pt, y añade una variante `w:equalWidth="1"` con los mismos nodos `w:col` para comprobar que se ignoran y se usa reparto uniforme.
+- Se retiró el registro temporal de diagnóstico de secciones del smoke test.
+- La ejecución CI `49226278281` terminó correctamente en Node.js 18, 20, 22 y 24; veraPDF pasó en Node.js 24 para el fixture PDF/A-2b. La sincronización de `dist/` también finalizó correctamente.
+- Sigue pendiente el equilibrado automático de contenido entre columnas en secciones continuas; esta tanda no lo declara implementado.
