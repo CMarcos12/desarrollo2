@@ -869,7 +869,7 @@ test("image placement rejects invalid geometry before writing PDF operations",()
 test("text layout never splits a grapheme when wrapping an overlong word",()=>{
  const font=new TtfFont(readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"));
  const provider={pick:()=>({ttf:font,fauxBold:false,fauxItalic:false})};
- const style={font:"regular",size:11,color:"#000000"};
+ const style={font:"regular",size:11,color:"#000000",lang:"en_US"};
  const source="a\u0301".repeat(90);
  const layout=prepareLayout([{text:source,style}],provider,{width:28});
  const lines=[];
