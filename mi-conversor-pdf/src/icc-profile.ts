@@ -162,31 +162,67 @@ interface Lut {
   pcsEnc: "lab8" | "lab16legacy" | "lab16" | "xyz16";
 }
 
-function readClutData(b: Buffer, o: number, grid: number[], outCh: number, prec: number): Clut {
-  const total = grid.reduce((a, c) => a * c, 1) * outCh;
+function readClutData(b: Buffer, o: number, grid: number[], outCh: number, prec: number, limit = b.length): Clut {
+  if (grid.length < 1 || grid.length > 15 || grid.some((v) => !Number.isInteger(v) || v < 2 || v > 255)) {
+    throw new Error("Perfil ICC corrupto: dimensiones CLUT no válidas");
+  }
+  if (!Number.isInteger(outCh) || outCh < 1 || outCh > 15 || (prec !== 1 && prec !== 2)) {
+    throw new Error("Perfil ICC corrupto: canales o precisión CLUT no válidos");
+  }
+  let cells = 1;
+  for (const dimension of grid) {
+    cells *= dimension;
+    if (!Number.isSafeInteger(cells)) throw new Error("Perfil ICC corrupto: CLUT demasiado grande");
+  }
+  const total = cells * outCh;
+  const bytes = total * prec;
+  if (!Number.isSafeInteger(total) || !Number.isSafeInteger(bytes)) {
+    throw new Error("Perfil ICC corrupto: CLUT demasiado grande");
+  }
+  requireIccRange(b, o, bytes, limit, "datos CLUT");
   const data = new Float32Array(total);
   for (let i = 0; i < total; i++) data[i] = prec === 1 ? b[o + i] / 255 : b.readUInt16BE(o + i * 2) / 65535;
   return new Clut(grid, outCh, data);
 }
 
-function readMft(b: Buffer, o: number, is16: boolean): Lut {
+function readMft(b: Buffer, o: number, is16: boolean, tagSize: number): Lut {
+  const limit = o + tagSize;
+  requireIccRange(b, o, is16 ? 52 : 48, limit, "cabecera LUT");
   const inCh = b[o + 8], outCh = b[o + 9], g = b[o + 10];
+  if (inCh < 1 || inCh > 15 || outCh < 1 || outCh > 15 || g < 2) {
+    throw new Error("Perfil ICC corrupto: dimensiones mft no válidas");
+  }
   let p = o + 48, nIn = 256, nOut = 256;
-  if (is16) { nIn = b.readUInt16BE(p); nOut = b.readUInt16BE(p + 2); p += 4; }
+  if (is16) {
+    nIn = b.readUInt16BE(p); nOut = b.readUInt16BE(p + 2); p += 4;
+    if (nIn < 2 || nOut < 2) throw new Error("Perfil ICC corrupto: cantidad de muestras mft2 no válida");
+  }
+  const bytesPerSample = is16 ? 2 : 1;
+  const inputBytes = inCh * nIn * bytesPerSample;
+  const clutCells = Math.pow(g, inCh);
+  const clutSamples = clutCells * outCh;
+  const clutBytes = clutSamples * bytesPerSample;
+  const outputBytes = outCh * nOut * bytesPerSample;
+  if (![inputBytes, clutCells, clutSamples, clutBytes, outputBytes].every(Number.isSafeInteger)) {
+    throw new Error("Perfil ICC corrupto: LUT mft demasiado grande");
+  }
+  requireIccRange(b, p, inputBytes, limit, "curvas de entrada mft");
   const rd = (off: number, i: number): number => (is16 ? b.readUInt16BE(off + i * 2) / 65535 : b[off + i] / 255);
   const inCurves: Fn[] = [];
   for (let c = 0; c < inCh; c++) {
     const t = new Float64Array(nIn);
-    for (let i = 0; i < nIn; i++) t[i] = rd(p + c * nIn * (is16 ? 2 : 1), i);
+    for (let i = 0; i < nIn; i++) t[i] = rd(p + c * nIn * bytesPerSample, i);
     inCurves.push(tableCurve(t));
   }
-  p += inCh * nIn * (is16 ? 2 : 1);
-  const clut = readClutData(b, p, new Array(inCh).fill(g), outCh, is16 ? 2 : 1);
-  p += Math.pow(g, inCh) * outCh * (is16 ? 2 : 1);
+  p += inputBytes;
+  requireIccRange(b, p, clutBytes, limit, "CLUT mft");
+  const clut = readClutData(b, p, new Array(inCh).fill(g), outCh, bytesPerSample, limit);
+  p += clutBytes;
+  requireIccRange(b, p, outputBytes, limit, "curvas de salida mft");
   const outCurves: Fn[] = [];
   for (let c = 0; c < outCh; c++) {
     const t = new Float64Array(nOut);
-    for (let i = 0; i < nOut; i++) t[i] = rd(p + c * nOut * (is16 ? 2 : 1), i);
+    for (let i = 0; i < nOut; i++) t[i] = rd(p + c * nOut * bytesPerSample, i);
     outCurves.push(tableCurve(t));
   }
   const tmp = new Float64Array(outCh);
@@ -196,27 +232,56 @@ function readMft(b: Buffer, o: number, is16: boolean): Lut {
   };
 }
 
-function readMabba(b: Buffer, o: number, isBtoA: boolean, pcsIsXyz: boolean): Lut {
+function readMabba(b: Buffer, o: number, isBtoA: boolean, pcsIsXyz: boolean, tagSize: number): Lut {
+  const limit = o + tagSize;
+  requireIccRange(b, o, 32, limit, "cabecera mAB/mBA");
   const inCh = b[o + 8], outCh = b[o + 9];
-  const offB = b.readUInt32BE(o + 12), offMat = b.readUInt32BE(o + 16), offM = b.readUInt32BE(o + 20), offC = b.readUInt32BE(o + 24), offA = b.readUInt32BE(o + 28);
+  if (inCh < 1 || inCh > 15 || outCh < 1 || outCh > 15) {
+    throw new Error("Perfil ICC corrupto: canales mAB/mBA no válidos");
+  }
+  const offsets = [
+    b.readUInt32BE(o + 12), b.readUInt32BE(o + 16), b.readUInt32BE(o + 20),
+    b.readUInt32BE(o + 24), b.readUInt32BE(o + 28),
+  ];
+  for (const off of offsets) {
+    if (off !== 0 && (off < 32 || off >= tagSize)) {
+      throw new Error("Perfil ICC corrupto: offset mAB/mBA fuera de la etiqueta");
+    }
+  }
+  const blockLimit = (off: number): number => {
+    const next = offsets.filter((candidate) => candidate > off).sort((a, b) => a - b)[0];
+    return o + (next ?? tagSize);
+  };
   const curves = (off: number, n: number): Fn[] | null => {
     if (!off) return null;
-    const out: Fn[] = []; let p = o + off;
-    for (let i = 0; i < n; i++) { const c = readCurve(b, p); out.push(c.fn); p += (c.size + 3) & ~3; }
+    const end = blockLimit(off), out: Fn[] = [];
+    let p = o + off;
+    for (let i = 0; i < n; i++) {
+      const c = readCurve(b, p, end);
+      out.push(c.fn);
+      const padded = (c.size + 3) & ~3;
+      requireIccRange(b, p, padded, end, "bloque de curvas mAB/mBA");
+      p += padded;
+    }
     return out;
   };
-  const chB = curves(offB, isBtoA ? inCh : outCh), chM = curves(offM, isBtoA ? outCh : outCh);
+  const offB = offsets[0], offMat = offsets[1], offM = offsets[2], offC = offsets[3], offA = offsets[4];
+  const chB = curves(offB, isBtoA ? inCh : outCh);
+  const chM = curves(offM, outCh);
   const chA = curves(offA, isBtoA ? outCh : inCh);
   let mat: number[] | null = null;
-  if (offMat) { mat = []; for (let i = 0; i < 12; i++) mat.push(s15(b, o + offMat + i * 4)); }
+  if (offMat) {
+    requireIccRange(b, o + offMat, 48, blockLimit(offMat), "matriz mAB/mBA");
+    mat = [];
+    for (let i = 0; i < 12; i++) mat.push(s15(b, o + offMat + i * 4));
+  }
   let clut: Clut | null = null;
   if (offC) {
-    const gp = o + offC, grid: number[] = [];
-    const nin = isBtoA ? outCh : inCh, nout = isBtoA ? inCh : outCh;
-    void nout;
-    for (let i = 0; i < (isBtoA ? inCh : inCh); i++) grid.push(b[gp + i]);
-    clut = readClutData(b, gp + 20, grid, isBtoA ? outCh : outCh, b[gp + 16]);
-    void nin;
+    const gp = o + offC, end = blockLimit(offC);
+    requireIccRange(b, gp, 20, end, "cabecera CLUT mAB/mBA");
+    const grid: number[] = [];
+    for (let i = 0; i < inCh; i++) grid.push(b[gp + i]);
+    clut = readClutData(b, gp + 20, grid, outCh, b[gp + 16], end);
   }
   const applyC = (cs: Fn[] | null, v: number[]): number[] => (cs ? v.map((x, i) => cs[i](x)) : v);
   const applyMat = (v: number[]): number[] =>
@@ -335,9 +400,9 @@ export class IccProfile {
       if (!t) { this.cache.set(key, null); continue; }
       const sig = this.buf.toString("latin1", t.o, t.o + 4);
       let l: Lut;
-      if (sig === "mft1") l = readMft(this.buf, t.o, false);
-      else if (sig === "mft2") l = readMft(this.buf, t.o, true);
-      else if (sig === "mAB " || sig === "mBA ") l = readMabba(this.buf, t.o, sig === "mBA ", this.pcs === "XYZ ");
+      if (sig === "mft1") l = readMft(this.buf, t.o, false, t.size);
+      else if (sig === "mft2") l = readMft(this.buf, t.o, true, t.size);
+      else if (sig === "mAB " || sig === "mBA ") l = readMabba(this.buf, t.o, sig === "mBA ", this.pcs === "XYZ ", t.size);
       else { this.cache.set(key, null); continue; }
       this.cache.set(key, l);
       return l;

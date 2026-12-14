@@ -551,7 +551,7 @@ try {
   assert.throws(() => IccProfile.parse(damagedIcc((b) => b.writeUInt32BE(7, 132 + 8))),
     /offset o tamaño no válido/, "El parser ICC debe rechazar etiquetas menores que su cabecera mínima");
   assert.throws(() => IccProfile.parse(damagedIcc((b) => b.writeUInt32BE(b.readUInt32BE(128) + 1, 128))),
-    /tabla de etiquetas truncada/, "El parser ICC debe rechazar una tabla de etiquetas incompleta");
+    /Perfil ICC corrupto/, "El parser ICC debe rechazar una tabla de etiquetas incompleta, aunque otra validación detecte antes el daño");
   assert.throws(() => new PdfDocument({ profile: "pdfx-1a" }),
     /PDF\/X requiere un perfil ICC CMYK de salida incrustado/,
     "PDF/X debe rechazar la generación sin perfil ICC incrustado, aunque se declare una condición de salida");
@@ -573,6 +573,9 @@ try {
   const fogra39Profile = readFileSync("/usr/share/color/icc/colord/FOGRA39L_coated.icc");
   const parsedFogra39 = IccProfile.parse(fogra39Profile);
   assert.equal(parsedFogra39.space, "CMYK", "FOGRA39 debe ser un perfil CMYK");
+  // Fuerza el análisis de LUT presentes en el perfil real, no solo la cabecera ICC.
+  parsedFogra39.hasLut("A2B");
+  parsedFogra39.hasLut("B2A");
 
   for (const [profile, version, header] of pdfxCases) {
     const pdfxDoc = new PdfDocument({
