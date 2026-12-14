@@ -243,4 +243,4 @@
 ### Validación de `w:gridAfter` en tablas DOCX
 - Se valida el número de columnas omitidas al final de cada fila (entero entre 0 y 1000).
 - Se advierte ante valores inválidos o filas cuya extensión total supera la cuadrícula `w:tblGrid` declarada.
-- Se agregan pruebas para casos válidos, negativos, fuera de rango y desbordamiento. CI pendiente.
+- Se agregan pruebas para casos válidos, negativos, decimales, fuera de rango y desbordamientos combinados con `w:gridBefore`. CI pendiente.

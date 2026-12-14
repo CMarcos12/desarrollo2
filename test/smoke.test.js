@@ -698,5 +698,11 @@ test("DOCX: validates trailing omitted table grid columns",()=>{
  assert.ok(overflow.warnings.some(w=>w.includes("excede la cuadrícula declarada")));
  const badNumber=read(make('<w:gridAfter w:val="1001"/>'));
  assert.ok(badNumber.warnings.some(w=>w.includes("gridAfter inválido")));
+ const fractional=read(make('<w:gridAfter w:val="1.5"/>'));
+ assert.ok(fractional.warnings.some(w=>w.includes("gridAfter inválido")));
+ const exactGrid=read(make('<w:gridBefore w:val="1"/><w:gridAfter w:val="0"/>'));
+ assert.ok(!exactGrid.warnings.some(w=>w.includes("excede la cuadrícula declarada")),"leading omission plus cell span must fit the declared grid");
+ const combinedOverflow=read(make('<w:gridBefore w:val="1"/><w:gridAfter w:val="1"/>'));
+ assert.ok(combinedOverflow.warnings.some(w=>w.includes("excede la cuadrícula declarada")),"leading and trailing omissions must both count toward row width");
 });
 

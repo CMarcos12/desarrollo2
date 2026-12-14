@@ -219,4 +219,4 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - Se interpreta `w:gridAfter` como el número de columnas omitidas al final de una fila, con rango entero permitido de 0 a 1000.
 - Los valores inválidos generan advertencia y se normalizan a cero.
 - Se advierte cuando la suma de columnas iniciales omitidas, spans de celdas y columnas finales omitidas excede las columnas declaradas en `w:tblGrid`.
-- Añadidas regresiones para valor válido, negativo, excesivo y desbordamiento de cuadrícula. CI pendiente.
+- Añadidas regresiones para valor válido, negativo, decimal, excesivo, combinación de huecos iniciales/finales y desbordamiento de cuadrícula. CI pendiente.
