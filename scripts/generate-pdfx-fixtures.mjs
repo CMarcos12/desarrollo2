@@ -32,7 +32,16 @@ for (const profile of ["pdfx-1a", "pdfx-3", "pdfx-4"]) {
   document.heading("MiConversorPDF · " + profile, 1);
   document.paragraph("Prueba PDF/X con ICC FOGRA39 y texto Unicode: áéíóú, ñ, ü, € y Ω.", { size: 11 });
   const pdf = document.toBuffer();
-  if (!pdf.toString("latin1").includes("/DestOutputProfile")) throw new Error(profile + " omitted the embedded ICC output profile");
+  const raw = pdf.toString("latin1");
+  if (!raw.includes("/DestOutputProfile")) throw new Error(profile + " omitted the embedded ICC output profile");
+  if (!raw.includes("/Metadata")) throw new Error(profile + " omitted its XMP metadata stream");
+  const xmpVersion = profile === "pdfx-1a" ? "PDF/X-1a:2003" : profile === "pdfx-3" ? "PDF/X-3:2003" : "PDF/X-4";
+  if (!raw.includes("<pdfxid:GTS_PDFXVersion>" + xmpVersion + "</pdfxid:GTS_PDFXVersion>"))
+    throw new Error(profile + " omitted its XMP PDF/X identification");
+  if (!raw.includes("/GTS_PDFXVersion (" + xmpVersion + ")"))
+    throw new Error(profile + " omitted its document-info PDF/X identification");
+  if (profile === "pdfx-1a" && !raw.includes("<pdfxid:GTS_PDFXConformance>PDF/X-1a:2003</pdfxid:GTS_PDFXConformance>"))
+    throw new Error("pdfx-1a omitted its XMP conformance identifier");
   writeFileSync(output + "/" + profile + ".pdf", pdf);
   process.stdout.write("Generated " + profile + " with FOGRA39 ICC: " + pdf.length + " bytes\n");
 }
