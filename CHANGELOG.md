@@ -205,3 +205,11 @@
 - Soporte de RGB555 de 16 bits y bitfields de 16/32 bits con máscaras contiguas y no superpuestas.
 - Regresiones para imágenes RGB, truncamiento, dimensiones abusivas y profundidades inválidas.
 - CI #49368457205: Node.js 18/20/22/24, veraPDF y qpdf aprobados.
+
+
+## Endurecimiento del lector JPEG
+- Validación de límites y longitudes de segmentos, estructuras SOF/SOS, dimensiones y factores de muestreo.
+- Límite de 12 millones de píxeles para el decodificador.
+- Validación de secuencias ICC APP2, orden, duplicados y tamaño máximo de perfil.
+- Pruebas de regresión de cabeceras, segmentos truncados y dimensiones abusivas.
+- CI #49369309447: Node.js 18/20/22/24, veraPDF y qpdf aprobados.

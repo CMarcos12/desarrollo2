@@ -170,3 +170,13 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 
 - CI #49368457205 terminó en `success`: matriz Node.js 18/20/22/24, compilación, pruebas automatizadas, veraPDF PDF/A-1b/2b/3b y comprobación qpdf PDF/X.
 - La verificación normativa corresponde a los fixtures generados por el workflow; no certifica automáticamente cualquier documento o imagen que procese la biblioteca.
+
+
+## JPEG: límites de segmentos y perfiles ICC
+
+- `jpegInfo` valida longitud y límites de todos los segmentos antes de leer campos, comprueba las longitudes SOF/SOS, dimensiones y factores de muestreo.
+- Se limita la imagen a 12 millones de píxeles para acotar las asignaciones del decodificador.
+- Los segmentos ICC APP2 se reconstruyen solo si la secuencia está completa, sin duplicados y con un máximo de 16 MiB; secuencias incompletas o inconsistentes no se exponen como perfil válido.
+- El decodificador comprueba que cada segmento no salga de los límites del archivo antes de procesarlo.
+- Regresiones para cabeceras JPEG sintéticas, segmentos truncados y dimensiones excesivas.
+- CI #49369309447 terminó en `success`: Node.js 18/20/22/24, veraPDF PDF/A-1b/2b/3b y qpdf PDF/X aprobados.
