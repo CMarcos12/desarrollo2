@@ -965,8 +965,9 @@ function prepBox(doc: PdfDocument, b: Extract<Block, { t: "box" }>, maxW: number
           draw: (x, y) => {
             if (b.fill) doc.rect(x, y, w, height, { fill: b.fill });
             if (b.stroke && b.strokeW > 0) {
-              const line = (x1: number, y1: number, x2: number, y2: number): void =>
+              const line = (x1: number, y1: number, x2: number, y2: number): void => {
                 doc.line(x1, y1, x2, y2, { stroke: b.stroke!, lineWidth: b.strokeW });
+              };
               line(x, y, x, y + height);
               line(x + w, y, x + w, y + height);
               if (first) line(x, y, x + w, y);
