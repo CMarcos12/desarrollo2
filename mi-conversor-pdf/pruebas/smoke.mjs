@@ -98,6 +98,47 @@ assert.ok(continuousDocxLayout.y > 250,
   "renderDocx debe conservar la altura ocupada por la primera columna al pasar a una sección continua de una columna");
 checkPdf(continuousDocxLayout.toBuffer(), "DOCX sección continua de dos a una columna");
 
+// Un salto de sección nextColumn debe usar la columna siguiente sin reiniciar
+// el flujo debajo de la columna más profunda ni crear una página innecesaria.
+const nextColumnDoc = new PdfDocument({ pageSize: [400, 500], margin: 40 });
+renderDocx(nextColumnDoc, {
+  blocks: [
+    { t: "p", spans: [{ text: "NEXT_COLUMN_FIRST_COLUMN" }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
+    { t: "section", index: 1 },
+    { t: "p", spans: [{ text: "NEXT_COLUMN_SECOND_COLUMN" }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
+  ],
+  sections: [
+    { w: 400, h: 500, top: 40, right: 40, bottom: 40, left: 40, header: 0, footer: 0, cols: { n: 2, gap: 20 } },
+    { w: 400, h: 500, top: 40, right: 40, bottom: 40, left: 40, header: 0, footer: 0, type: "nextColumn", cols: { n: 2, gap: 20 } },
+  ],
+  header: [], footer: [], warnings: [],
+});
+assert.equal(nextColumnDoc.pageCount, 1, "nextColumn debe conservar la página si hay otra columna disponible");
+const nextColumnPath = join(temp, "docx-next-column.pdf");
+writeFileSync(nextColumnPath, nextColumnDoc.toBuffer());
+checkPdf(nextColumnDoc.toBuffer(), "DOCX salto de sección nextColumn");
+const nextColumnBbox = execFileSync("pdftotext", ["-bbox", nextColumnPath, "-"], { encoding: "utf8" });
+const firstColumnX = Number(nextColumnBbox.match(/<word xMin="([0-9.]+)"[^>]*>NEXT_COLUMN_FIRST_COLUMN<\\/word>/)?.[1]);
+const secondColumnX = Number(nextColumnBbox.match(/<word xMin="([0-9.]+)"[^>]*>NEXT_COLUMN_SECOND_COLUMN<\\/word>/)?.[1]);
+assert.ok(Number.isFinite(firstColumnX) && Number.isFinite(secondColumnX) && secondColumnX > firstColumnX + 100,
+  "El contenido de nextColumn debe aparecer físicamente en la columna derecha");
+
+const nextColumnExhausted = new PdfDocument({ pageSize: [400, 500], margin: 40 });
+renderDocx(nextColumnExhausted, {
+  blocks: [
+    { t: "p", spans: [{ text: "NEXT_COLUMN_EXHAUSTED_FIRST" }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
+    { t: "section", index: 1 },
+    { t: "p", spans: [{ text: "NEXT_COLUMN_EXHAUSTED_SECOND" }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
+  ],
+  sections: [
+    { w: 400, h: 500, top: 40, right: 40, bottom: 40, left: 40, header: 0, footer: 0, cols: { n: 1, gap: 0 } },
+    { w: 400, h: 500, top: 40, right: 40, bottom: 40, left: 40, header: 0, footer: 0, type: "nextColumn", cols: { n: 1, gap: 0 } },
+  ],
+  header: [], footer: [], warnings: [],
+});
+assert.equal(nextColumnExhausted.pageCount, 2, "nextColumn debe crear página nueva cuando no existe una columna siguiente");
+
+
 const continuousMultiToMulti = new PdfDocument();
 continuousMultiToMulti.setColumns(2, 18);
 continuousMultiToMulti.spacer(100);
