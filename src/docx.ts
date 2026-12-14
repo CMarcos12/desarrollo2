@@ -1060,6 +1060,27 @@ function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; wid
     const h = Math.max(...infos.map((i) => i.p.h), 10, row.minH ?? 0) + 2 * t.padY + (t.borders.insideH?.w ?? t.borders.top?.w ?? 0);
     const edge = (own: Edge | undefined, tbl: Edge | undefined): Edge | undefined => (own !== undefined ? own : tbl);
     const drawPart = (x: number, y: number, height: number, chunks: Item[][], first: boolean, last: boolean): void => {
+      // gridBefore/gridAfter representan celdas omitidas, no un recorte de la
+      // tabla. Sus segmentos deben conservar los bordes exteriores y las
+      // líneas horizontales para que la cuadrícula siga cerrada visualmente.
+      const tableEdge = (own: Edge | undefined, fallback: Edge | undefined): Edge | undefined => own !== undefined ? own : fallback;
+      const drawGap = (left: number, gapWidth: number, outerLeft: boolean, outerRight: boolean): void => {
+        if (gapWidth <= 0) return;
+        const top = first ? tableEdge(undefined, ri === 0 ? t.borders.top : t.borders.insideH) : undefined;
+        const bottom = last ? tableEdge(undefined, ri === nrows - 1 ? t.borders.bottom : t.borders.insideH) : undefined;
+        const verticalLeft = outerLeft ? t.borders.left : undefined;
+        const verticalRight = outerRight ? t.borders.right : undefined;
+        if (top) doc.line(x + left, y, x + left + gapWidth, y, { stroke: top.color, lineWidth: top.w });
+        if (bottom) doc.line(x + left, y + height, x + left + gapWidth, y + height, { stroke: bottom.color, lineWidth: bottom.w });
+        if (verticalLeft) doc.line(x + left, y, x + left, y + height, { stroke: verticalLeft.color, lineWidth: verticalLeft.w });
+        if (verticalRight) doc.line(x + left + gapWidth, y, x + left + gapWidth, y + height, { stroke: verticalRight.color, lineWidth: verticalRight.w });
+      };
+      const firstInfo = infos[0], lastInfo = infos[infos.length - 1];
+      if (firstInfo && firstInfo.rel > 0) drawGap(0, firstInfo.rel, true, false);
+      if (lastInfo) {
+        const end = lastInfo.rel + lastInfo.w;
+        if (end < width) drawGap(end, width - end, false, true);
+      }
       for (let ci = 0; ci < infos.length; ci++) {
         const i = infos[ci], cx = x + i.rel;
         if (i.c.fill) doc.rect(cx, y, i.w, height, { fill: i.c.fill });

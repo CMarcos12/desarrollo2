@@ -1,3 +1,8 @@
+## Bordes de cuadrícula DOCX con celdas omitidas — 14/12/2026
+- Las celdas omitidas por `w:gridBefore` y `w:gridAfter` conservan los segmentos de bordes exteriores y horizontales.
+- Se añadió una regresión que comprueba los bordes izquierdo/derecho y los segmentos superior/inferior a ambos lados de una celda central.
+- Validación de esta tanda pendiente de CI.
+
 ## Filas DOCX `w:cantSplit` que superan una página — 14/12/2026
 - `w:cantSplit` mantiene la fila indivisible cuando cabe completa en una página nueva.
 - Si la fila supera el área imprimible completa, el conversor permite fragmentarla entre bloques de celda para evitar desbordamiento; los objetos atómicos y las combinaciones verticales siguen sujetos a sus límites.

@@ -752,3 +752,21 @@ test("DOCX: splits cantSplit rows only when the complete row exceeds a fresh pag
  assert.ok(new Set(rowLines.map(x=>x.page)).size>1,"an oversized cantSplit row must split when it cannot fit on a fresh page");
  assert.ok(rowLines.every(x=>x.y<doc.bottomLimit),"no row paragraph may be drawn below the printable area");
 });
+
+
+test("DOCX: draws table outer borders through gridBefore and gridAfter gaps",()=>{
+ const xml='<w:document><w:body><w:tbl><w:tblPr><w:tblBorders><w:top w:val="single"/><w:left w:val="single"/><w:bottom w:val="single"/><w:right w:val="single"/></w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w="1000"/><w:gridCol w:w="1000"/><w:gridCol w:w="1000"/></w:tblGrid><w:tr><w:trPr><w:gridBefore w:val="1"/><w:gridAfter w:val="1"/></w:trPr><w:tc><w:p><w:r><w:t>Celda central</w:t></w:r></w:p></w:tc></w:tr></w:tbl></w:body></w:document>';
+ const model=readDocx(zipPackage([["word/document.xml",xml]]));
+ const row=model.blocks.find(b=>b.t==="tbl").tbl.rows[0];
+ assert.equal(row.cells[0].gridStart,1);
+ const doc=new PdfDocument({pageSize:[320,240],margin:24});
+ const lines=[]; const original=doc.line.bind(doc);
+ doc.line=(x1,y1,x2,y2,style)=>{lines.push({x1,y1,x2,y2});return original(x1,y1,x2,y2,style);};
+ renderDocx(doc,model);
+ const vertical=(x)=>lines.some(l=>Math.abs(l.x1-x)<0.1&&Math.abs(l.x2-x)<0.1&&l.y2>l.y1);
+ const horizontal=(x1,x2)=>lines.some(l=>Math.abs(l.y1-l.y2)<0.1&&Math.abs(l.x1-x1)<0.1&&Math.abs(l.x2-x2)<0.1);
+ assert.ok(vertical(24),"gridBefore gap must retain the table's left outer border");
+ assert.ok(vertical(272),"gridAfter gap must retain the table's right outer border");
+ assert.ok(horizontal(24,106.6666666667),"top and bottom borders must span the leading omitted grid cell");
+ assert.ok(horizontal(189.3333333333,272),"top and bottom borders must span the trailing omitted grid cell");
+});
