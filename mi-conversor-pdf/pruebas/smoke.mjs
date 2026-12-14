@@ -321,6 +321,17 @@ try {
     "Una lista de anchuras explícitas inválida debe producir una advertencia");
   assert.ok(malformedColumnModel.warnings.some((warning) => warning.includes("w:space")),
     "Una separación de columnas negativa debe producir una advertencia");
+  const malformedSpacingEntries = explicitColumnEntries.map(([name, data]) => [
+    name,
+    name === "word/document.xml"
+      ? Buffer.from(data.toString("utf8").replaceAll('w:space="720"', 'w:space="invalid"'))
+      : data,
+  ]);
+  const malformedSpacingModel = readDocx(makeZip(malformedSpacingEntries));
+  assert.equal(malformedSpacingModel.sections.find((section) => section.cols?.n === 2)?.cols?.gap, 36,
+    "Una separación no numérica debe sustituirse por el valor predeterminado");
+  assert.ok(malformedSpacingModel.warnings.some((warning) => warning.includes("w:space")),
+    "Una separación no numérica debe producir una advertencia");
 
   const explicitColumnPdf = convertDocx(makeZip(explicitColumnEntries), { fontCatalog: catalog, profile: "pdf" }).doc.toBuffer();
   checkPdf(explicitColumnPdf, "DOCX con anchuras explícitas w:col");
