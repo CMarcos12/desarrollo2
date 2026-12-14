@@ -107,9 +107,9 @@ checkPdf(continuousDocxLayout.toBuffer(), "DOCX sección continua de dos a una c
 const nextColumnDoc = new PdfDocument({ pageSize: [400, 500], margin: 40, fontCatalog: diagnosticCatalog });
 renderDocx(nextColumnDoc, {
   blocks: [
-    { t: "p", spans: [{ text: "NEXT_COLUMN_FIRST_COLUMN" }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
+    { t: "p", spans: [{ text: "FIRSTMARKER" }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
     { t: "section", index: 1 },
-    { t: "p", spans: [{ text: "NEXT_COLUMN_SECOND_COLUMN" }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
+    { t: "p", spans: [{ text: "SECONDMARKER" }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
   ],
   sections: [
     { w: 400, h: 500, top: 40, right: 40, bottom: 40, left: 40, header: 0, footer: 0, cols: { n: 2, gap: 20 } },
@@ -123,8 +123,9 @@ const nextColumnBytes = nextColumnDoc.toBuffer();
 writeFileSync(nextColumnPath, nextColumnBytes);
 checkPdf(nextColumnBytes, "DOCX salto de sección nextColumn");
 const nextColumnBbox = execFileSync("pdftotext", ["-bbox", nextColumnPath, "-"], { encoding: "utf8" });
-const firstColumnX = Number(nextColumnBbox.match(/<word xMin="([0-9.]+)"[^>]*>NEXT_COLUMN_FIRST_COLUMN<\/word>/)?.[1]);
-const secondColumnX = Number(nextColumnBbox.match(/<word xMin="([0-9.]+)"[^>]*>NEXT_COLUMN_SECOND_COLUMN<\/word>/)?.[1]);
+const firstColumnX = Number(nextColumnBbox.match(/<word xMin="([0-9.]+)"[^>]*>FIRSTMARKER<\/word>/)?.[1]);
+const secondColumnX = Number(nextColumnBbox.match(/<word xMin="([0-9.]+)"[^>]*>SECONDMARKER<\/word>/)?.[1]);
+console.log("nextColumn physical coordinates:", JSON.stringify({ firstColumnX, secondColumnX, bbox: nextColumnBbox.slice(0, 1800) }));
 assert.ok(Number.isFinite(firstColumnX) && Number.isFinite(secondColumnX) && secondColumnX > firstColumnX + 100,
   "El contenido de nextColumn debe aparecer físicamente en la columna derecha");
 
