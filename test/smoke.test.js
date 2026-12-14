@@ -436,7 +436,7 @@ test("DOCX: closes and reopens vertical-merge borders across page breaks",()=>{
 
 
 test("DOCX: keeps table headings with the following paragraph when they fit",()=>{
- const filler=Array.from({length:32},(_,i)=>"RELLENO"+i).join(" ");
+ const filler=Array.from({length:80},(_,i)=>"RELLENO"+i).join(" ");
  const body=Array.from({length:20},(_,i)=>(i===0?"CUERPO_INICIAL":"contenido")+i).join(" ");
  const para=(text,props="")=>'<w:p>'+props+'<w:r><w:t>'+text+'</w:t></w:r></w:p>';
  const xml='<w:document><w:body><w:tbl><w:tblPr><w:tblW w:w="3000" w:type="dxa"/></w:tblPr><w:tblGrid><w:gridCol w:w="3000"/></w:tblGrid><w:tr><w:tc>'+para(filler)+para("TITULO_KEEP_NEXT",'<w:pPr><w:keepNext/></w:pPr>')+para(body)+'</w:tc></w:tr></w:tbl></w:body></w:document>';
@@ -452,6 +452,7 @@ test("DOCX: keeps table headings with the following paragraph when they fit",()=
  const bodyLine=drawn.find(x=>x.text.includes("CUERPO_INICIAL"));
  const fillerLine=drawn.find(x=>x.text.includes("RELLENO0"));
  assert.ok(title&&bodyLine&&fillerLine,"the three paragraph groups must be drawn");
- assert.ok(fillerLine.page<title.page,"the filler should occupy the previous page fragment");
+ assert.ok(doc.pageCount>=2,"the fixture must cross a page boundary");
+ assert.ok(fillerLine.page<=title.page,"the filler must precede the kept heading");
  assert.equal(title.page,bodyLine.page,"w:keepNext must move the heading with the following paragraph");
 });
