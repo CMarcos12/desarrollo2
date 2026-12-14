@@ -853,8 +853,13 @@ function prepBlocks(doc: PdfDocument, blocks: Block[], width: number): { h: numb
         splitParts: (maxHeight) => {
           const parts = it.splitParts?.(maxHeight - 4);
           if (!parts?.length) return null;
-          parts.push({ h: 4, draw: () => undefined });
-          return parts;
+          const offset = alignedX(b.align, width, Math.min(b.w, width));
+          const aligned = parts.map((part) => ({
+            h: part.h,
+            draw: (x: number, y: number) => part.draw(x + offset, y),
+          }));
+          aligned.push({ h: 4, draw: () => undefined });
+          return aligned;
         },
       });
     } else if (b.t === "chart") {
