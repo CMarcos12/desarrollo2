@@ -107,4 +107,6 @@
 - La API `section({ columns })` también acepta `separator`, para que la opción se mantenga al crear secciones.
 - Se añadió una regresión DOCX que verifica que `w:sep` llega al modelo y una prueba PDF que inspecciona el contenido QDF para comprobar que hay una línea separadora en cada una de dos páginas.
 - La corrección de los operadores PDF del separador quedó en el commit `8f6608a`; la prueba de paginación está en `709a0b80`.
-- CI `49229468865` está pendiente/en cola para validar el código y la prueba integrados. No se declara esta funcionalidad validada hasta que termine.
+- CI `49229468865` terminó correctamente en Node.js 18, 20, 22 y 24. En Node.js 24 también pasó veraPDF para el fixture PDF/A-2b. La regresión QDF confirmó el separador en dos páginas; la sincronización de `dist/` finalizó correctamente.
+
+- La implementación inicial del separador también compiló y pasó integración en la matriz `49229239082` (Node.js 18/20/22/24); la matriz `49229468865` valida además el cierre de separadores y la regresión PDF/QDF en dos páginas.
