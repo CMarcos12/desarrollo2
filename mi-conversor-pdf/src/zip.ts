@@ -134,6 +134,12 @@ export class ZipReader {
       const unsupportedFlags = flags & ~0x080e;
       if (unsupportedFlags !== 0) throw new Error(`Indicadores ZIP no soportados (0x${unsupportedFlags.toString(16)}): ${buf.toString("utf8", p + 46, p + 46 + nameLength)}`);
       if (method !== 0 && method !== 8) throw new Error(`Método de compresión ZIP no soportado: ${method}`);
+      // En ZIP almacenado, los tamaños comprimido y original son idénticos.
+      // Validarlo aquí evita copiar un bloque potencialmente enorme antes de
+      // detectar la inconsistencia al leer la entrada.
+      if (method === 0 && csize !== usize) {
+        throw new Error(`Tamaños comprimido y descomprimido incompatibles para entrada ZIP almacenada: ${buf.toString("utf8", p + 46, p + 46 + nameLength)}`);
+      }
       if (method !== 8 && (flags & 0x0006) !== 0) {
         throw new Error(`Opciones deflate inválidas para método ZIP ${method}: ${buf.toString("utf8", p + 46, p + 46 + nameLength)}`);
       }
