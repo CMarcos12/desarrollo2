@@ -165,8 +165,11 @@ export class Clut {
     return new Clut(new Array(inCh).fill(n), outCh, data);
   }
 
-  private tetra(base: number, strides: number[], x: number, y: number, z: number, out: Float64Array): void {
-    const [g0, g1, g2] = [this.grid.length - 3, this.grid.length - 2, this.grid.length - 1].map((i) => this.grid[i]);
+  private tetra(
+    base: number, strides: number[], x: number, y: number, z: number,
+    out: Float64Array, grid: readonly number[] = this.grid,
+  ): void {
+    const [g0, g1, g2] = [grid.length - 3, grid.length - 2, grid.length - 1].map((i) => grid[i]);
     const fx = x * (g0 - 1), fy = y * (g1 - 1), fz = z * (g2 - 1);
     const x0 = Math.min(Math.floor(fx), g0 - 2 < 0 ? 0 : g0 - 2), y0 = Math.min(Math.floor(fy), g1 - 2 < 0 ? 0 : g1 - 2), z0 = Math.min(Math.floor(fz), g2 - 2 < 0 ? 0 : g2 - 2);
     const rx = fx - x0, ry = fy - y0, rz = fz - z0;
@@ -230,11 +233,9 @@ export class Clut {
       const f0 = clamp(inp[0]) * (g0 - 1), i0 = Math.min(Math.floor(f0), g0 - 2), r0 = f0 - i0;
       const a = new Float64Array(o), b = new Float64Array(o);
       const sub = [cell[1], cell[2], cell[3]];
-      const saved = this.grid;
-      (this as { grid: number[] }).grid = saved.slice(1);
-      this.tetra(i0 * cell[0], sub, clamp(inp[1]), clamp(inp[2]), clamp(inp[3]), a);
-      this.tetra((i0 + 1) * cell[0], sub, clamp(inp[1]), clamp(inp[2]), clamp(inp[3]), b);
-      (this as { grid: number[] }).grid = saved;
+      const subGrid = this.grid.slice(1);
+      this.tetra(i0 * cell[0], sub, clamp(inp[1]), clamp(inp[2]), clamp(inp[3]), a, subGrid);
+      this.tetra((i0 + 1) * cell[0], sub, clamp(inp[1]), clamp(inp[2]), clamp(inp[3]), b, subGrid);
       for (let c = 0; c < o; c++) out[c] = a[c] + (b[c] - a[c]) * r0;
       return;
     }
