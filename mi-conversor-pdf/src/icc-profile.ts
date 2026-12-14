@@ -317,6 +317,11 @@ const lab2xyz = (L: number, a: number, b: number): [number, number, number] => {
   return [fi(fx) * D50[0], fi(fy) * D50[1], fi(fz) * D50[2]];
 };
 
+function assertIntent(intent: Intent): void {
+  if (intent !== "perceptual" && intent !== "relative" && intent !== "saturation" && intent !== "absolute")
+    throw new RangeError(`Intención de renderizado ICC no válida: ${String(intent)}`);
+}
+
 function decodePcs(enc: Lut["pcsEnc"], v: number[]): [number, number, number] {
   switch (enc) {
     case "lab8": return lab2xyz(v[0] * 100, v[1] * 255 - 128, v[2] * 255 - 128);
@@ -437,18 +442,25 @@ export class IccProfile {
 
   /** Valores de dispositivo (0-1) → XYZ D50. */
   toXyz(v: number[], intent: Intent): [number, number, number] {
+    assertIntent(intent);
+    if (!Array.isArray(v) || v.length !== this.channels || v.some((x) => !Number.isFinite(x)))
+      throw new Error(`Se esperaban ${this.channels} componentes ICC finitos`);
+    const input = v.map((x) => Math.min(1, Math.max(0, x)));
     const l = this.lut("A2B", intent);
-    if (l) return decodePcs(l.pcsEnc, l.run(v));
+    if (l) return decodePcs(l.pcsEnc, l.run(input));
     if (this.matrix && this.trc) {
-      const lin = v.map((x, i) => this.trc![i](x)), m = this.matrix;
+      const lin = input.map((x, i) => this.trc![i](x)), m = this.matrix;
       return [m[0] * lin[0] + m[1] * lin[1] + m[2] * lin[2], m[3] * lin[0] + m[4] * lin[1] + m[5] * lin[2], m[6] * lin[0] + m[7] * lin[1] + m[8] * lin[2]];
     }
-    if (this.trc && this.space === "GRAY") { const y = this.trc[0](v[0]); return [this.whitePoint[0] * y, this.whitePoint[1] * y, this.whitePoint[2] * y]; }
+    if (this.trc && this.space === "GRAY") { const y = this.trc[0](input[0]); return [this.whitePoint[0] * y, this.whitePoint[1] * y, this.whitePoint[2] * y]; }
     throw new Error("El perfil ICC no permite convertir desde el dispositivo");
   }
 
   /** XYZ D50 → valores de dispositivo (0-1). */
   fromXyz(xyz: [number, number, number], intent: Intent): number[] {
+    assertIntent(intent);
+    if (!Array.isArray(xyz) || xyz.length !== 3 || xyz.some((x) => !Number.isFinite(x)))
+      throw new Error("Se esperaban tres componentes XYZ finitos");
     const l = this.lut("B2A", intent);
     if (l) return l.run(encodePcs(l.pcsEnc, xyz[0], xyz[1], xyz[2]));
     if (this.matrix && this.trc) {
