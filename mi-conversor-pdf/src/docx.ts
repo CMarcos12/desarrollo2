@@ -1352,12 +1352,28 @@ export function renderDocx(doc: PdfDocument, model: DocxModel, opts: { continueD
       case "section": {
         const next = model.sections[b.index];
         if (next?.type === "nextColumn") {
-          // El salto nextColumn conserva la página física y avanza dentro del
-          // diseño de columnas actual. Después se aplica el diseño de la sección
-          // entrante; si no existe otra columna disponible, columnBreak crea página.
-          doc.columnBreak();
-          doc.setColumns(next.cols?.n ?? 1, next.cols?.gap, next.cols?.widths, next.cols?.separator);
-          sectionStarts.push({ page: doc.pageCount - 1, index: b.index });
+          const previous = model.sections[b.index - 1] ?? s0;
+          const geometryKeys: (keyof Sect)[] = ["w", "h", "top", "right", "bottom", "left", "header", "footer"];
+          const geometryChanged = geometryKeys.some((key) => {
+            const a = previous[key], z = next[key];
+            return typeof a === "number" && typeof z === "number" && Math.abs(a - z) > 0.01;
+          }) || previous.landscape !== next.landscape;
+          const previousCols = previous.cols;
+          const nextCols = next.cols;
+          const columnsChanged = !!previousCols !== !!nextCols || (!!previousCols && !!nextCols &&
+            (previousCols.n !== nextCols.n || previousCols.gap !== nextCols.gap ||
+             previousCols.separator !== nextCols.separator ||
+             JSON.stringify(previousCols.widths ?? null) !== JSON.stringify(nextCols.widths ?? null)));
+          if (geometryChanged || columnsChanged) {
+            model.warnings.push("La sección DOCX " + (b.index + 1) + " usa nextColumn pero cambia la geometría o la distribución de columnas; se inicia una página nueva para aplicar la configuración sin alterar columnas ya ocupadas.");
+            doc.section({ ...sectOpts(next), columns: next.cols });
+            sectionStarts.push({ page: doc.pageCount - 1, index: b.index });
+          } else {
+            // No reiniciar setColumns aquí: eso iniciaría una distribución nueva
+            // debajo de la columna más profunda, en vez de ocupar la siguiente.
+            doc.columnBreak();
+            sectionStarts.push({ page: doc.pageCount - 1, index: b.index });
+          }
         } else if (next && next.type !== "continuous") {
           const nextPageNumber = doc.pageCount + 1;
           const wantsEven = next.type === "evenPage";
