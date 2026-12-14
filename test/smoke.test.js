@@ -406,3 +406,23 @@ test("DOCX: splits a single long table paragraph at line boundaries",()=>{
  assert.ok(doc.pageCount>=2,"a single paragraph taller than a page must split across pages");
  assert.ok(doc.toBuffer().length>1000);
 });
+
+
+test("DOCX: closes and reopens vertical-merge borders across page breaks",()=>{
+ const border='<w:tblBorders><w:top w:val="single"/><w:bottom w:val="single"/><w:insideH w:val="single"/></w:tblBorders>';
+ const row=(merge,text)=>'<w:tr><w:trPr><w:trHeight w:val="1800" w:hRule="atLeast"/></w:trPr><w:tc><w:tcPr>'+merge+'</w:tcPr><w:p><w:r><w:t>'+text+'</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Celda lateral</w:t></w:r></w:p></w:tc></w:tr>';
+ const xml='<w:document><w:body><w:tbl><w:tblPr>'+border+'</w:tblPr><w:tblGrid><w:gridCol w:w="3000"/><w:gridCol w:w="3000"/></w:tblGrid>'+row('<w:vMerge w:val="restart"/>','Inicio combinado')+row('<w:vMerge/>','Continuación combinada')+'</w:tbl></w:body></w:document>';
+ const model=readDocx(zipPackage([["word/document.xml",xml]]));
+ const table=model.blocks.find(b=>b.t==="tbl");
+ assert.ok(table);
+ assert.equal(table.tbl.rows[0].cells[0].vmerge,"restart");
+ assert.equal(table.tbl.rows[1].cells[0].vmerge,"cont");
+ const fonts={regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),bold:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")};
+ const doc=new PdfDocument({pageSize:[260,220],margin:24,fonts});
+ const lines=[]; const originalLine=doc.line.bind(doc);
+ doc.line=(x1,y1,x2,y2,style)=>{lines.push({x1,y1,x2,y2});return originalLine(x1,y1,x2,y2,style);};
+ renderDocx(doc,model);
+ assert.ok(doc.pageCount>=2,"the vertical merge must cross a page break");
+ assert.ok(lines.some(l=>Math.abs(l.y1-114)<0.1&&Math.abs(l.y2-114)<0.1),"the merged cell bottom border must close on the previous page");
+ assert.ok(lines.filter(l=>Math.abs(l.y1-24)<0.1&&Math.abs(l.y2-24)<0.1).length>=2,"the merged cell top border must reopen on the next page");
+});

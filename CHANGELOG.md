@@ -2,6 +2,12 @@
 
 ## Trabajo en curso — 2026-12-14
 
+### Continuidad de bordes de celdas combinadas verticalmente
+- Al producirse un salto de página entre filas enlazadas mediante `w:vMerge`, el renderizador cierra el borde horizontal de la celda combinada en la página anterior y lo vuelve a abrir en la siguiente.
+- No se fragmentan las filas que contienen celdas combinadas verticales; se conserva su estructura y solo se corrige el límite visual entre páginas.
+- Se añade una prueba sintética que fuerza el salto entre una fila `restart` y otra `continue` y verifica ambos bordes. CI pendiente.
+
+
 ### División de párrafos largos en filas de tablas DOCX
 - El motor de texto expone dibujo por rangos de líneas para permitir que un párrafo largo continúe entre páginas conservando su diseño de línea y sangría inicial.
 - El paginador de filas aprovecha ese corte cuando un párrafo supera el espacio imprimible; los bloques no textuales permanecen atómicos.
