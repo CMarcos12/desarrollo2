@@ -123,7 +123,7 @@ type Block =
 interface FloatSpec { relH: string; alignH?: string; offH: number; relV: string; alignV?: string; offV: number; wrap: "none" | "square" | "topbottom"; behind: boolean; dist: { t: number; b: number; l: number; r: number } }
 interface Cell { span: number; vmerge: "restart" | "cont" | null; fill?: string; blocks: Block[]; borders?: Borders; valign?: string }
 interface Tbl { float?: FloatSpec; cols: number[]; rows: { header: boolean; minH?: number; cells: Cell[] }[]; borders: Borders; jc?: string; padX: number; padY: number }
-interface Sect { cols?: { n: number; gap: number; widths?: number[] }; w: number; h: number; top: number; right: number; bottom: number; left: number; header: number; footer: number; headerRef?: string; footerRef?: string; type?: string }
+interface Sect { cols?: { n: number; gap: number; widths?: number[]; separator?: boolean }; w: number; h: number; top: number; right: number; bottom: number; left: number; header: number; footer: number; headerRef?: string; footerRef?: string; type?: string }
 
 export interface DocxModel {
   blocks: Block[]; sections: Sect[]; title?: string; author?: string;
@@ -305,7 +305,7 @@ class Reader {
         const validGap = rawGap === undefined || (parsedGap !== undefined && Number.isFinite(parsedGap) && parsedGap >= 0);
         if (!validGap) this.warn("La separación w:space de una sección DOCX no es válida; se usará el valor predeterminado de 720 twips.");
         return { n: count, gap: validGap ? (parsedGap ?? 720) / 20 : 36,
-          widths: validWidths ? explicit as number[] : undefined };
+          widths: validWidths ? explicit as number[] : undefined, separator: tog(kid(c, "w:sep")) ?? false };
       })(),
       headerRef: pick("w:headerReference"), footerRef: pick("w:footerReference"), type: attr(kid(n, "w:type"), "w:val"),
     };
@@ -1243,7 +1243,7 @@ function drawHeaderFooter(doc: PdfDocument, model: DocxModel, s: Sect, pageIndex
 export function renderDocx(doc: PdfDocument, model: DocxModel, opts: { continueDoc?: boolean } = {}): void {
   const s0 = model.sections[0];
   if (opts.continueDoc) doc.section({ ...sectOpts(s0), columns: s0.cols });
-  else if (s0.cols) doc.setColumns(s0.cols.n, s0.cols.gap, s0.cols.widths);
+  else if (s0.cols) doc.setColumns(s0.cols.n, s0.cols.gap, s0.cols.widths, s0.cols.separator);
   let curSect = 0;
   doc.setHeaderFooter(model.header.length || model.footer.length ? (d, pi, total) => drawHeaderFooter(d, model, model.sections[Math.min(curSect, model.sections.length - 1)] ?? s0, pi, total) : null);
   const flowItem = (b: Block): void => {
@@ -1284,7 +1284,7 @@ export function renderDocx(doc: PdfDocument, model: DocxModel, opts: { continueD
       case "section": {
         const next = model.sections[b.index];
         if (next && next.type !== "continuous") { curSect = b.index; doc.section({ ...sectOpts(next), columns: next.cols }); }
-        else if (next) { curSect = b.index; doc.setColumns(next.cols?.n ?? 1, next.cols?.gap, next.cols?.widths); } // sección continua: solo cambian las columnas
+        else if (next) { curSect = b.index; doc.setColumns(next.cols?.n ?? 1, next.cols?.gap, next.cols?.widths, next.cols?.separator); } // sección continua: solo cambian las columnas
         break;
       }
     }
