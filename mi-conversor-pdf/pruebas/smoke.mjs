@@ -2151,7 +2151,7 @@ try {
   const mergedColumnText = verifyPdfFile(mergedColumnPath, "DOCX vMerge en columnas", [
     "VMERGE_COLUMN_HEADER", "VMERGE_COLUMN_ORIGIN", "VMERGE_COLUMN_0000", "VMERGE_COLUMN_0059",
   ]);
-  assert.equal((mergedColumnText.match(/VMERGE_COLUMN_\\d{4}/g) ?? []).length, 60,
+  assert.equal((mergedColumnText.match(/VMERGE_COLUMN_\d{4}/g) ?? []).length, 60,
     "La continuación vMerge en columnas debe conservar exactamente sus 60 marcadores");
   assert.equal((mergedColumnText.match(/VMERGE_COLUMN_HEADER/g) ?? []).length, 2,
     "La cabecera debe repetirse exactamente una vez al pasar a la segunda columna");
