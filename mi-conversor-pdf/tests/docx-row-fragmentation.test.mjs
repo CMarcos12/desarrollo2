@@ -186,7 +186,7 @@ test("conserva texto y formato al fragmentar una fila con dos celdas extensas y 
     const pdfPath = join(dir, "multicelda.pdf");
     writeFileSync(pdfPath, result.doc.toBuffer());
     const extracted = execFileSync("pdftotext", [pdfPath, "-"], { encoding: "utf8" });
-    assert.ok(extracted.includes("MARCADOR_FINAL_IZQUIERDA"), "no debe perderse el final de la primera celda");
+    assert.ok(extracted.includes("MARCADOR_FINAL_IZQUIERDA"), `no debe perderse el final de la primera celda; texto final extraído: ${extracted.slice(-1200)}`);
     assert.ok(extracted.includes("MARCADOR_FINAL_DERECHA"), "no debe perderse el final de la segunda celda");
     assert.equal((extracted.match(/CABECERA_DOBLE_CELDA/g) ?? []).length, result.doc.pageCount,
       "la cabecera debe repetirse exactamente una vez por página");
