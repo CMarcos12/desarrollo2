@@ -1754,7 +1754,9 @@ function buildTable(doc, t, avail) {
                     ln(cb.tr2bl, cx + i.w, y, cx, y + rowHeight);
                 }
                 const contentHeight = parts[ci].reduce((sum, item) => sum + item.h, 0);
-                const free = Math.max(0, rowHeight - i.mt - i.mb - contentHeight);
+                // En una celda w:vMerge, Word alinea el contenido respecto de toda la celda combinada, no solo de su primera fila.
+                const alignHeight = i.c.mergeHeight ?? rowHeight;
+                const free = Math.max(0, alignHeight - i.mt - i.mb - contentHeight);
                 const valignOffset = first && last
                     ? i.c.valign === "center" ? free / 2 : i.c.valign === "bottom" ? free : 0
                     : 0;
@@ -1810,6 +1812,32 @@ function buildTable(doc, t, avail) {
         };
         return { header: row.header, h, draw, split: row.cantSplit ? undefined : split };
     });
+    // Medir la altura completa de cada combinación vertical para aplicar w:vAlign
+    // sobre el bloque unido. Solo se asigna a la celda de origen (w:vMerge restart).
+    for (let ri = 0; ri < t.rows.length; ri++) {
+        let startCol = 0;
+        for (const cell of t.rows[ri].cells) {
+            if (cell.vmerge === "restart") {
+                let mergedHeight = rows[ri].h;
+                for (let nextRi = ri + 1; nextRi < t.rows.length; nextRi++) {
+                    let nextStart = 0;
+                    let continuation;
+                    for (const nextCell of t.rows[nextRi].cells) {
+                        if (nextStart === startCol && nextCell.span === cell.span) {
+                            continuation = nextCell;
+                            break;
+                        }
+                        nextStart += nextCell.span;
+                    }
+                    if (continuation?.vmerge !== "cont")
+                        break;
+                    mergedHeight += rows[nextRi].h;
+                }
+                cell.mergeHeight = mergedHeight;
+            }
+            startCol += cell.span;
+        }
+    }
     return { off, width, rows };
 }
 function renderTable(doc, t) {

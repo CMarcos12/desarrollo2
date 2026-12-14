@@ -131,6 +131,7 @@ interface Cell {
     blocks: Block[];
     borders?: Borders;
     valign?: string;
+    mergeHeight?: number;
     margins?: {
         top?: number;
         right?: number;
