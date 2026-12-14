@@ -150,6 +150,22 @@ storedWithDeflateFlags.writeUInt16LE(0, storedCentralOffset + 10);
 assert.throws(() => new ZipReader(storedWithDeflateFlags), /Opciones deflate inválidas/,
   "Las opciones deflate no deben aceptarse con el método almacenado");
 
+// Los nombres ZIP no deben introducir rutas ambiguas ni secuencias UTF-8 inválidas.
+for (const unsafeName of ["../outside.xml", "/absolute.xml", "word\\\\escape.xml", "word/./document.xml", "word//document.xml", "word/../outside.xml"]) {
+  assert.throws(() => new ZipReader(makeZip([[unsafeName, Buffer.from("x")]])),
+    /Nombre de entrada ZIP no válido|Ruta de entrada ZIP no válida/,
+    "Debe rechazarse el nombre ZIP inseguro " + JSON.stringify(unsafeName));
+}
+const invalidUtf8Zip = makeZip([["word/a.xml", Buffer.from("x")]]);
+const invalidUtf8LocalName = invalidUtf8Zip.indexOf(Buffer.from("word/a.xml"));
+const invalidUtf8CentralName = invalidUtf8Zip.lastIndexOf(Buffer.from("word/a.xml"));
+invalidUtf8Zip[invalidUtf8LocalName + 5] = 0xff;
+invalidUtf8Zip[invalidUtf8CentralName + 5] = 0xff;
+invalidUtf8Zip.writeUInt16LE(0x0800, 6);
+invalidUtf8Zip.writeUInt16LE(0x0800, invalidUtf8Zip.lastIndexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02])) + 8);
+assert.throws(() => new ZipReader(invalidUtf8Zip), /UTF-8 inválido/,
+  "Debe rechazarse un nombre marcado UTF-8 con bytes malformados");
+
 // No interpretar como ZIP convencional variantes cifradas o con datos parcheados.
 for (const [flag, label] of [
   [0x0001, "cifrado"], [0x0010, "deflate mejorado"], [0x0020, "datos parcheados"],

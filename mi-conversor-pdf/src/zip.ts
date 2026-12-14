@@ -23,6 +23,26 @@ function crc32(data: Buffer): number {
   return (crc ^ 0xffffffff) >>> 0;
 }
 
+/** Decodifica nombres sin aceptar UTF-8 roto ni rutas ZIP ambiguas. */
+function decodeEntryName(bytes: Buffer, flags: number): string {
+  const utf8 = (flags & 0x0800) !== 0;
+  const name = bytes.toString("utf8");
+  if (utf8 && !Buffer.from(name, "utf8").equals(bytes)) {
+    throw new Error("Nombre de entrada ZIP con UTF-8 inválido");
+  }
+  if (!utf8 && bytes.some((byte) => byte > 0x7f)) {
+    throw new Error("Nombre ZIP con codificación heredada no soportada");
+  }
+  if (!name || name.startsWith("/") || name.includes("\\\\") || /[\\u0000-\\u001f\\u007f]/.test(name)) {
+    throw new Error(`Nombre de entrada ZIP no válido: ${JSON.stringify(name)}`);
+  }
+  const path = name.endsWith("/") ? name.slice(0, -1) : name;
+  if (!path || path.split("/").some((segment) => !segment || segment === "." || segment === "..")) {
+    throw new Error(`Ruta de entrada ZIP no válida: ${JSON.stringify(name)}`);
+  }
+  return name;
+}
+
 /** Límites defensivos de lectura para paquetes OOXML/DOCX. */
 export interface ZipReaderOptions {
   /** Máximo de bytes descomprimidos por entrada (predeterminado: 256 MiB). */
@@ -123,7 +143,7 @@ export class ZipReader {
         throw new Error(`El ZIP supera el tamaño descomprimido acumulado máximo (${maxTotalUncompressedSize} bytes)`);
       }
 
-      const name = buf.toString("utf8", p + 46, p + 46 + nameLength);
+      const name = decodeEntryName(buf.subarray(p + 46, p + 46 + nameLength), flags);
       if (this.entries.has(name)) throw new Error(`Entrada ZIP duplicada: ${name}`);
       this.entries.set(name, { method, flags, crc, csize, usize, offset, name });
       p = end;
@@ -152,7 +172,7 @@ export class ZipReader {
         throw new Error(`Cabecera local ZIP incompatible: ${entry.name}`);
       }
       if (nameLength === 0 || dataStart > centralOffset ||
-          buf.toString("utf8", nameStart, nameStart + nameLength) !== entry.name) {
+          decodeEntryName(buf.subarray(nameStart, nameStart + nameLength), localFlags) !== entry.name) {
         throw new Error(`Nombre o campos de cabecera local ZIP inconsistentes: ${entry.name}`);
       }
       if ((entry.flags & 0x0008) === 0 &&
@@ -225,7 +245,7 @@ export class ZipReader {
     if (dataStart > b.length || dataEnd > b.length || dataEnd < dataStart || dataEnd > this.centralOffset) {
       throw new Error(`Datos ZIP fuera de los límites del archivo: ${name}`);
     }
-    const localName = b.toString("utf8", nameStart, nameStart + localNameLength);
+    const localName = decodeEntryName(b.subarray(nameStart, nameStart + localNameLength), localFlags);
     if (localName !== entry.name) throw new Error(`Nombre de entrada ZIP inconsistente: ${name}`);
 
     // El descriptor de datos (bit 3) va inmediatamente después del flujo comprimido.

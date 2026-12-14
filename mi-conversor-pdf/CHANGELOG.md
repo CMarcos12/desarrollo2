@@ -108,3 +108,9 @@ La prueba de continuación vertical entre columnas usaba una página de 300 pt d
 ### Strict XML markup declarations
 - Reject unsupported generic markup declarations instead of silently skipping them; DTD/DOCTYPE remains forbidden.
 - Added regressions for ENTITY/unknown declarations and a valid XML prolog/comment control case.
+
+
+### ZIP entry-name validation
+- Validate ZIP names in central and local headers, reject traversal/absolute/backslash/control/empty path segments.
+- Reject malformed UTF-8 when the UTF-8 flag is set and unsupported non-ASCII legacy encodings instead of silently replacing bytes.
+- Added regression coverage for unsafe paths and malformed UTF-8.
