@@ -1357,9 +1357,12 @@ export class PdfDocument {
     }
     const images = [...this.images.values()].map((im) => {
       const ppis = im.placements.flatMap((p) => [(p.pixelW / p.w) * 72, (p.pixelH / p.h) * 72]).filter((v) => Number.isFinite(v));
-      const minPpi = ppis.length ? Math.round(Math.min(...ppis)) : null, maxPpi = ppis.length ? Math.round(Math.max(...ppis)) : null;
+      const exactMinPpi = ppis.length ? Math.min(...ppis) : null;
+      const minPpi = exactMinPpi === null ? null : Math.round(exactMinPpi), maxPpi = ppis.length ? Math.round(Math.max(...ppis)) : null;
       const print = sp.colorSpace === "cmyk";
-      if (minPpi !== null && minPpi < (print ? 200 : 100)) warnings.push(`Imagen ${im.name} (${im.w}×${im.h} px): resolución efectiva baja (${minPpi} ppp).`);
+      // El aviso compara el valor sin redondear: 99,6 ppp no debe pasar
+      // inadvertido solo porque el informe lo presenta como 100 ppp.
+      if (exactMinPpi !== null && exactMinPpi < (print ? 200 : 100)) warnings.push(`Imagen ${im.name} (${im.w}×${im.h} px): resolución efectiva baja (${minPpi} ppp).`);
       if (print && im.cs === "DeviceRGB") warnings.push(`Imagen ${im.name}: contiene RGB en un perfil CMYK.`);
       if (im.tac !== null && im.tac > 330) warnings.push(`Imagen ${im.name}: tinta total hasta ${im.tac} % (suele recomendarse ≤ 300–330 %).`);
       return { name: im.name, pixels: `${im.w}×${im.h}`, colorSpace: im.cs.replace("Device", ""), profile: im.profile, converted: im.converted, hasAlpha: im.hasAlpha, minPpi, maxPpi, tac: im.tac, uses: im.placements.length };
