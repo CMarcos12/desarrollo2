@@ -890,6 +890,13 @@ try {
     "La conversión ICC debe rechazar canales no finitos");
   assert.throws(() => srgb.fromXyz([Number.NaN, 0, 0], "relative"), /Entrada ICC XYZ inválida/,
     "La conversión ICC debe rechazar coordenadas XYZ no finitas");
+  assert.throws(() => IccProfile.parse(Buffer.from("no es un perfil ICC")),
+    undefined, "El parser ICC debe rechazar cabeceras inválidas");
+  const damagedIcc = (mutate) => {
+    const copy = Buffer.from(srgbBytes);
+    mutate(copy);
+    return copy;
+  };
   const singularSrgb = damagedIcc((b) => {
     const count = b.readUInt32BE(128);
     for (let i = 0; i < count; i++) {
@@ -903,13 +910,6 @@ try {
   assert.throws(() => IccProfile.parse(singularSrgb).fromXyz([0.2, 0.3, 0.4], "relative"),
     /matriz XYZ singular/, "El conversor ICC debe rechazar matrices de primarios no invertibles");
 
-  assert.throws(() => IccProfile.parse(Buffer.from("no es un perfil ICC")),
-    undefined, "El parser ICC debe rechazar cabeceras inválidas");
-  const damagedIcc = (mutate) => {
-    const copy = Buffer.from(srgbBytes);
-    mutate(copy);
-    return copy;
-  };
   assert.throws(() => IccProfile.parse(damagedIcc((b) => b.writeUInt32BE(b.length + 1, 0))),
     /tamaño declarado/, "El parser ICC debe rechazar un tamaño declarado mayor que el archivo");
   assert.throws(() => IccProfile.parse(damagedIcc((b) => b.writeUInt32BE(0xffffffff, 128))),
