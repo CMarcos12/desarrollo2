@@ -735,7 +735,7 @@ test("DOCX: honors cantSplit rows during pagination",()=>{
 
 test("DOCX: splits cantSplit rows only when the complete row exceeds a fresh page",()=>{
  const para=(text)=>'<w:p><w:r><w:t>'+text+'</w:t></w:r></w:p>';
- const labels=Array.from({length:24},(_,i)=>"CANTSPLIT_OVERSIZE_"+i);
+ const labels=Array.from({length:24},(_,i)=>"ROW"+String(i).padStart(2,"0"));
  const cells=labels.map(para).join('');
  const table='<w:tbl><w:tblGrid><w:gridCol w:w="3000"/></w:tblGrid><w:tr><w:trPr><w:cantSplit/></w:trPr><w:tc>'+cells+'</w:tc></w:tr></w:tbl>';
  const xml='<w:document><w:body>'+table+'</w:body></w:document>';
@@ -746,9 +746,9 @@ test("DOCX: splits cantSplit rows only when the complete row exceeds a fresh pag
  const drawn=[]; const original=doc.drawLayoutLine.bind(doc);
  doc.drawLayoutLine=(line,x,y,width,align)=>{drawn.push({page:doc.pageCount,y,text:line.tokens.map(t=>t.text).join("")});return original(line,x,y,width,align);};
  renderDocx(doc,model);
- const rowLines=drawn.filter(x=>x.text.includes("CANTSPLIT_OVERSIZE_"));
+ const rowLines=drawn.filter(x=>x.text.includes("ROW"));
  assert.equal(rowLines.length,labels.length,"all paragraphs in the oversized row must render");
- assert.deepEqual(rowLines.map(x=>x.text.match(/CANTSPLIT_OVERSIZE_\d+/)?.[0]).sort(),labels.slice().sort(),"no row content may be lost");
+ assert.deepEqual(rowLines.flatMap(x=>[...x.text.matchAll(/ROW\d{2}/g)].map(m=>m[0])).sort(),labels.slice().sort(),"no row content may be lost");
  assert.ok(new Set(rowLines.map(x=>x.page)).size>1,"an oversized cantSplit row must split when it cannot fit on a fresh page");
  assert.ok(rowLines.every(x=>x.y<doc.bottomLimit),"no row paragraph may be drawn below the printable area");
 });
