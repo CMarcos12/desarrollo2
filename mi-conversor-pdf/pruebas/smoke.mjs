@@ -901,26 +901,19 @@ try {
     let data = sourceZip.read(name);
     if (name === "word/document.xml") {
       let xml = data.toString("utf8");
-      const tcOpen = xml.match(/<w:tc(?:\s[^>]*)?>/);
-      assert.ok(tcOpen, "El fixture debe contener una celda para probar w:gridSpan");
-      const tcStart = tcOpen.index + tcOpen[0].length;
-      const tcEnd = xml.indexOf("</w:tc>", tcStart);
-      assert.ok(tcEnd > tcStart, "La primera celda debe tener cierre XML");
-      const tcXml = xml.slice(tcStart, tcEnd);
-      const tcPrSelfClosing = tcXml.match(/<w:tcPr(?:\s[^>]*)?\/>/);
-      const tcPrOpen = tcXml.match(/<w:tcPr(?:\s[^>]*)?>/);
-      if (tcPrSelfClosing) {
-        const replacement = tcPrSelfClosing[0].replace(/\/>$/, `><w:gridSpan w:val="${value}"/></w:tcPr>`);
-        const insertAt = tcStart + tcPrSelfClosing.index;
-        xml = xml.slice(0, insertAt) + replacement + xml.slice(insertAt + tcPrSelfClosing[0].length);
-      } else if (tcPrOpen) {
-        const tcPrEnd = tcXml.indexOf("</w:tcPr>", tcPrOpen.index + tcPrOpen[0].length);
-        assert.ok(tcPrEnd >= 0, "Las propiedades de celda deben tener cierre XML");
-        const insertAt = tcStart + tcPrEnd;
-        xml = xml.slice(0, insertAt) + `<w:gridSpan w:val="${value}"/>` + xml.slice(insertAt);
-      } else {
-        xml = xml.slice(0, tcStart) + `<w:tcPr><w:gridSpan w:val="${value}"/></w:tcPr>` + xml.slice(tcStart);
+      // La primera celda física del paquete puede pertenecer a una tabla
+      // anidada que no sea la primera tabla expuesta como bloque. Aplicamos
+      // el valor a todas las propiedades de celda para cubrir cualquier tabla.
+      const selfClosing = [...xml.matchAll(/<w:tcPr(\\s[^>]*)?\\/>/g)];
+      for (const match of selfClosing.reverse()) {
+        const at = match.index;
+        const converted = match[0].replace(/\\/>$/, `><w:gridSpan w:val="${value}"/></w:tcPr>`);
+        xml = xml.slice(0, at) + converted + xml.slice(at + match[0].length);
       }
+      xml = xml.replace(/<w:tcPr(\\s[^>]*)?>/g,
+        (openTag) => openTag + `<w:gridSpan w:val="${value}"/>`);
+      assert.ok(xml.includes(`<w:gridSpan w:val="${value}"/>`),
+        "La fixture debe contener el w:gridSpan solicitado");
       data = Buffer.from(xml);
     }
     return [name, data];
