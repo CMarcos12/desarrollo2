@@ -1,7 +1,8 @@
 ## Filas DOCX `w:cantSplit` que superan una página — 14/12/2026
 - `w:cantSplit` mantiene la fila indivisible cuando cabe completa en una página nueva.
 - Si la fila supera el área imprimible completa, el conversor permite fragmentarla entre bloques de celda para evitar desbordamiento; los objetos atómicos y las combinaciones verticales siguen sujetos a sus límites.
-- Se añadió una regresión con 24 párrafos en una sola fila, comprobando que todo el texto se conserva y se distribuye en varias páginas. CI pendiente para esta revisión.
+- Regresión con 24 párrafos en una sola fila: conserva los 24 identificadores y los distribuye en más de una página.
+- GitHub Actions #49387318883: 57/57 pruebas correctas en Node.js 18, 20, 22 y 24; veraPDF aprobó los fixtures PDF/A-1b/2b/3b y qpdf --check aprobó los fixtures PDF/X.
 
 ## Límites de análisis XML OOXML
 - Todas las partes XML cargadas desde DOCX pasan por un parser con profundidad máxima de 128, 500.000 elementos y 64 MiB de entrada por parte.
@@ -227,4 +228,4 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - Añadidas regresiones para valor válido, negativo, decimal, excesivo, combinación de huecos iniciales/finales y desbordamiento de cuadrícula. CI pendiente.
 
 
-- DOCX: se conserva `w:cantSplit` por fila y se evita fragmentar filas marcadas durante la paginación. Regresión de parseo y renderizado añadida; CI pendiente.
+- DOCX: `w:cantSplit` se respeta cuando la fila cabe en una página; las filas más altas que el área imprimible se fragmentan entre bloques. La regresión de 24 párrafos pasó en CI #49387318883 (57/57 en Node.js 18/20/22/24).

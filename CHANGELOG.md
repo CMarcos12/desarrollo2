@@ -252,4 +252,4 @@
 ### Filas DOCX `w:cantSplit` más altas que una página
 - Se conserva la indivisibilidad de una fila marcada cuando su contenido cabe en el área imprimible de una página nueva.
 - Cuando la fila completa supera esa área, se permite el fraccionamiento seguro entre bloques de celda para evitar que el contenido desborde la página.
-- Regresión con 24 párrafos en una fila; CI pendiente.
+- Regresión con 24 párrafos en una fila: se conserva todo el contenido y la fila se distribuye entre páginas. GitHub Actions #49387318883 pasó 57/57 pruebas en Node.js 18, 20, 22 y 24.
