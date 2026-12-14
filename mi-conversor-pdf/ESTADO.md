@@ -245,3 +245,24 @@
 - La integración también terminó correctamente: compilación TypeScript y declaraciones, empaquetado npm ESM/CommonJS, pruebas ZIP/ICC, conversión de los DOCX de muestra, paginación `keepNext`/`keepLines`, comprobación PDF con qpdf, muestras PDF/A verificadas por veraPDF y comparaciones de maquetación con LibreOffice.
 - Commit de distribución generado por CI: `d29dbbe567de5685e05c575a7bbe0a57a34856ad`. El PR #1 sigue abierto; no se ha integrado en `main`.
 - Las verificaciones de muestras no constituyen certificación universal PDF/A/PDF/X ni equivalencia visual total con Microsoft Word.
+
+
+## Alineación vertical de celdas combinadas que cruzan páginas (14-12-2026)
+
+- Se evita aplicar w:vAlign=center/bottom usando la altura total de una combinación vertical cuando esta rebasa el espacio disponible desde la fila inicial hasta el margen inferior. Como el contenido de la celda de origen se dibuja una sola vez, desplazarlo según la altura completa podía colocarlo fuera del área de página y hacerlo desaparecer.
+- En combinaciones que cruzan páginas se conserva alineación superior en la celda de origen; la alineación vertical completa se mantiene cuando la combinación cabe en el espacio restante de la página.
+- Se añade una regresión DOCX→PDF con una combinación vertical de diez filas y una comprobación geométrica de la coordenada del texto dentro de la primera página. Validación CI pendiente.
+
+
+## Fragmentación de tablas anidadas en celdas DOCX (14-12-2026)
+
+- Las filas de una tabla anidada dejan de empaquetarse como un único bloque indivisible: se incorporan al flujo de elementos de la celda contenedora, conservando el desplazamiento horizontal y el dibujo de cada fila.
+- Cuando una fila anidada individual excede la altura del fragmento disponible, el algoritmo delega en el fragmentador de esa fila y consume sus fragmentos mediante cursores locales. Las listas se copian por invocación para que las mediciones previas de keepNext no muten el modelo ni afecten al render posterior.
+- Se añade una prueba DOCX→PDF con una tabla anidada de ocho filas y contenido multilínea que debe continuar en al menos tres páginas. Validación CI pendiente.
+
+
+## Cabeceras repetidas en tablas DOCX anidadas (14-12-2026)
+
+- La tabla anidada se mantiene como un elemento lógico fragmentable dentro de la celda padre. Su bloque inicial de filas w:tblHeader se reserva en cada fragmento de continuación, antes de las filas de datos.
+- Las filas de datos que exceden el espacio restante pueden fragmentarse usando el fragmentador propio de la fila; cada fragmento de esa fila vuelve a incluir las cabeceras. Se evita emitir fragmentos vacíos que solo contengan encabezados.
+- La regresión multipágina marca una cabecera anidada con relleno magenta y comprueba que el relleno aparece en todas las páginas, además de verificar que todas contienen texto. Validación CI pendiente.
