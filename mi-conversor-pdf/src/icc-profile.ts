@@ -9,6 +9,9 @@ export type Intent = "perceptual" | "relative" | "saturation" | "absolute";
 const D50: [number, number, number] = [0.9642, 1.0, 0.8249];
 type Fn = (x: number) => number;
 
+/** Límite de muestras para impedir perfiles ICC hostiles con CLUT desproporcionadas. */
+const MAX_ICC_CLUT_SAMPLES = 16_000_000;
+
 // ---------------------------------------------------------------- curvas
 function s15(b: Buffer, o: number): number { return b.readInt32BE(o) / 65536; }
 
@@ -176,7 +179,7 @@ function readClutData(b: Buffer, o: number, grid: number[], outCh: number, prec:
   }
   const total = cells * outCh;
   const bytes = total * prec;
-  if (!Number.isSafeInteger(total) || !Number.isSafeInteger(bytes)) {
+  if (!Number.isSafeInteger(total) || !Number.isSafeInteger(bytes) || total > MAX_ICC_CLUT_SAMPLES) {
     throw new Error("Perfil ICC corrupto: CLUT demasiado grande");
   }
   requireIccRange(b, o, bytes, limit, "datos CLUT");
@@ -202,6 +205,9 @@ function readMft(b: Buffer, o: number, is16: boolean, tagSize: number): Lut {
   const clutCells = Math.pow(g, inCh);
   const clutSamples = clutCells * outCh;
   const clutBytes = clutSamples * bytesPerSample;
+  if (!Number.isSafeInteger(clutSamples) || clutSamples > MAX_ICC_CLUT_SAMPLES) {
+    throw new Error("Perfil ICC corrupto: CLUT mft supera el límite de memoria");
+  }
   const outputBytes = outCh * nOut * bytesPerSample;
   if (![inputBytes, clutCells, clutSamples, clutBytes, outputBytes].every(Number.isSafeInteger)) {
     throw new Error("Perfil ICC corrupto: LUT mft demasiado grande");
@@ -330,6 +336,9 @@ function encodePcs(enc: Lut["pcsEnc"], X: number, Y: number, Z: number): number[
 const inv3 = (m: number[]): number[] => {
   const [a, b, c, d, e, f, g, h, i] = m;
   const det = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
+  if (!Number.isFinite(det) || Math.abs(det) < 1e-12) {
+    throw new Error("Perfil ICC corrupto: matriz XYZ singular o no invertible");
+  }
   return [(e * i - f * h) / det, (c * h - b * i) / det, (b * f - c * e) / det, (f * g - d * i) / det, (a * i - c * g) / det, (c * d - a * f) / det, (d * h - e * g) / det, (b * g - a * h) / det, (a * e - b * d) / det];
 };
 
@@ -417,6 +426,9 @@ export class IccProfile {
 
   /** Valores de dispositivo (0-1) → XYZ D50. */
   toXyz(v: number[], intent: Intent): [number, number, number] {
+    if (v.length !== this.channels || v.some((x) => !Number.isFinite(x) || x < 0 || x > 1)) {
+      throw new RangeError(`Entrada ICC inválida: se esperan ${this.channels} canales finitos entre 0 y 1`);
+    }
     const l = this.lut("A2B", intent);
     if (l) return decodePcs(l.pcsEnc, l.run(v));
     if (this.matrix && this.trc) {
@@ -429,6 +441,9 @@ export class IccProfile {
 
   /** XYZ D50 → valores de dispositivo (0-1). */
   fromXyz(xyz: [number, number, number], intent: Intent): number[] {
+    if (xyz.length !== 3 || xyz.some((x) => !Number.isFinite(x))) {
+      throw new RangeError("Entrada ICC XYZ inválida: se esperan tres componentes finitos");
+    }
     const l = this.lut("B2A", intent);
     if (l) return l.run(encodePcs(l.pcsEnc, xyz[0], xyz[1], xyz[2]));
     if (this.matrix && this.trc) {

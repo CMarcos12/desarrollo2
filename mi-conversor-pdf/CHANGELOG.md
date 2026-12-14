@@ -77,3 +77,5 @@ La prueba de continuación vertical entre columnas usaba una página de 300 pt d
 - CI: se amplió la validación veraPDF a PDF/A-1b, PDF/A-2b y PDF/A-3b mediante fixtures generadas por separado.
 
 - CI: se normaliza el mirror regional de Ubuntu y se agregan reintentos/timeouts de APT para evitar bloqueos de instalación ajenos al proyecto.
+
+- ICC: límite de 16 millones de muestras para CLUT, rechazo de matrices XYZ singulares y validación de entradas de dispositivo/PCS antes de convertir.

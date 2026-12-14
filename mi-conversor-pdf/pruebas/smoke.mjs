@@ -884,6 +884,25 @@ try {
   const roundTripRgb = srgb.fromXyz(srgb.toXyz(sampleRgb, "relative"), "relative");
   assert.ok(roundTripRgb.every((value, index) => Math.abs(value - sampleRgb[index]) < 0.02),
     "La conversión ICC sRGB → XYZ → sRGB debe conservar los canales dentro de tolerancia");
+  assert.throws(() => srgb.toXyz([0.2], "relative"), /Entrada ICC inválida/,
+    "La conversión ICC debe rechazar vectores con un número incorrecto de canales");
+  assert.throws(() => srgb.toXyz([0.2, Number.NaN, 0.6], "relative"), /Entrada ICC inválida/,
+    "La conversión ICC debe rechazar canales no finitos");
+  assert.throws(() => srgb.fromXyz([Number.NaN, 0, 0], "relative"), /Entrada ICC XYZ inválida/,
+    "La conversión ICC debe rechazar coordenadas XYZ no finitas");
+  const singularSrgb = damagedIcc((b) => {
+    const count = b.readUInt32BE(128);
+    for (let i = 0; i < count; i++) {
+      const p = 132 + i * 12, sig = b.toString("latin1", p, p + 4);
+      if (["rXYZ", "gXYZ", "bXYZ"].includes(sig)) {
+        const offset = b.readUInt32BE(p + 4);
+        b.fill(0, offset + 8, offset + 20);
+      }
+    }
+  });
+  assert.throws(() => IccProfile.parse(singularSrgb).fromXyz([0.2, 0.3, 0.4], "relative"),
+    /matriz XYZ singular/, "El conversor ICC debe rechazar matrices de primarios no invertibles");
+
   assert.throws(() => IccProfile.parse(Buffer.from("no es un perfil ICC")),
     undefined, "El parser ICC debe rechazar cabeceras inválidas");
   const damagedIcc = (mutate) => {
@@ -931,6 +950,31 @@ try {
   // Exige LUT bidireccionales reales y fuerza su análisis, no solo la cabecera ICC.
   assert.equal(parsedFogra39.hasLut("A2B"), true, "FOGRA39 debe exponer una LUT A2B utilizable");
   assert.equal(parsedFogra39.hasLut("B2A"), true, "FOGRA39 debe exponer una LUT B2A utilizable");
+  const oversizedClut = Buffer.from(fogra39Profile);
+  const profileTagCount = oversizedClut.readUInt32BE(128);
+  let a2bOffset = -1;
+  for (let i = 0; i < profileTagCount; i++) {
+    const p = 132 + i * 12;
+    if (oversizedClut.toString("latin1", p, p + 4) === "A2B0") {
+      a2bOffset = oversizedClut.readUInt32BE(p + 4);
+      break;
+    }
+  }
+  assert.ok(a2bOffset >= 0, "FOGRA39 debe contener una etiqueta A2B0");
+  const a2bSignature = oversizedClut.toString("latin1", a2bOffset, a2bOffset + 4);
+  if (a2bSignature === "mft1" || a2bSignature === "mft2") {
+    oversizedClut[a2bOffset + 10] = 255;
+  } else if (a2bSignature === "mAB ") {
+    const clutOffset = oversizedClut.readUInt32BE(a2bOffset + 24);
+    assert.ok(clutOffset > 0, "La LUT mAB debe contener bloque CLUT");
+    oversizedClut.fill(255, a2bOffset + clutOffset, a2bOffset + clutOffset + 4);
+  } else {
+    throw new Error("Formato A2B0 de FOGRA39 no cubierto por la prueba de límite CLUT: " + a2bSignature);
+  }
+  assert.throws(() => IccProfile.parse(oversizedClut).hasLut("A2B"),
+    /CLUT .*límite de memoria|CLUT demasiado grande/,
+    "El parser ICC debe rechazar CLUT desproporcionadas antes de reservar memoria");
+
 
   for (const [profile, version, header] of pdfxCases) {
     const pdfxDoc = new PdfDocument({
