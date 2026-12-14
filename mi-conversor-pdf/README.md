@@ -107,7 +107,7 @@ idioma por fragmento y título/autor.
 
 **No convierte (se avisa por consola):** SmartArt y objetos incrustados, efectos de forma (sombras, degradados), imágenes EMF/WMF/SVG/TIFF/WebP, notas al pie,
 encabezados distintos para primera página o páginas pares, enlaces pulsables, control de cambios (se muestra el texto vigente), campos distintos de PAGE/NUMPAGES.
-Los gráficos de barras horizontales se dibujan con columnas; no se dibujan títulos de ejes ni etiquetas de datos. El equilibrado automático de columnas en secciones continuas aún tiene limitaciones.
+Los gráficos de barras horizontales se dibujan con columnas; no se dibujan títulos de ejes ni etiquetas de datos. Las anchuras explícitas `w:col` de las columnas DOCX se interpretan proporcionalmente y se conservan al cambiar de columna. El equilibrado automático de columnas en secciones continuas aún tiene limitaciones.
 
 ## Idiomas (30)
 
