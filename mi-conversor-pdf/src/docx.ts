@@ -967,27 +967,27 @@ function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; wid
       // fuentes/tamaños diferentes esa intersección puede no existir.
       const streamHeights = streams.map((stream) => stream.at(-1)?.end ?? 0);
       const positions = streams.map(() => 0);
-      // Los cursores evitan volver a recorrer desde el inicio cada línea en
-      // cada fragmento: el coste de planificar la fila queda lineal en líneas.
-      const cursors = streams.map(() => 0);
       const ranges: { cells: { start: number; end: number; firstPart: number; lastPart: number }[]; contentHeight: number; last: boolean }[] = [];
       while (positions.some((position, index) => position < streamHeights[index] - 0.1)) {
         const cells = streams.map((stream, index) => {
           const start = positions[index];
-          let cursor = cursors[index];
           if (start >= streamHeights[index] - 0.1) {
-            return { start: streamHeights[index], end: streamHeights[index], firstPart: cursor, lastPart: cursor };
+            return { start: streamHeights[index], end: streamHeights[index], firstPart: stream.length, lastPart: stream.length };
           }
-          while (cursor < stream.length && stream[cursor].start < start - 0.1) cursor++;
-          const firstPart = cursor;
+          let firstPart = -1;
+          let lastPart = -1;
           let end: number | undefined;
-          while (cursor < stream.length && stream[cursor].end <= start + maxContent + 0.1) {
-            end = stream[cursor].end;
-            cursor++;
+          for (let partIndex = 0; partIndex < stream.length; partIndex++) {
+            const part = stream[partIndex];
+            if (part.start < start - 0.1) continue;
+            if (part.end <= start + maxContent + 0.1) {
+              if (firstPart < 0) firstPart = partIndex;
+              lastPart = partIndex + 1;
+              end = part.end;
+            } else break;
           }
           if (end === undefined) return null;
-          cursors[index] = cursor;
-          return { start, end, firstPart, lastPart: cursor };
+          return { start, end, firstPart, lastPart };
         });
         if (cells.some((cell) => cell === null)) return null;
         const segments = cells as { start: number; end: number; firstPart: number; lastPart: number }[];
