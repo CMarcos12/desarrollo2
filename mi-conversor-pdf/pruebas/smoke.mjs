@@ -380,6 +380,26 @@ try {
   assert.equal(blockText(sectionRefsModel.sections[1].footerBlocks), "FOOTER_REF_TWO");
   assert.equal(blockText(sectionRefsModel.sections[2].footerBlocks), "FOOTER_REF_TWO", "La tercera sección debe heredar el pie omitido");
 
+  // Una relación de encabezado/pie rota no debe pasar inadvertida: se conserva
+  // la variante como definida (sin fallback visual) y se informa el problema.
+  const brokenHeaderModel = readDocx(makeZip([
+    ["word/document.xml", Buffer.from('<w:document><w:body><w:p><w:pPr><w:sectPr><w:headerReference w:type="first" r:id="missingHeader"/></w:sectPr></w:pPr><w:r><w:t>DOC_BROKEN_HF</w:t></w:r></w:p><w:sectPr/></w:body></w:document>')],
+    ["word/_rels/document.xml.rels", Buffer.from('<Relationships/>')],
+  ]));
+  assert.equal(brokenHeaderModel.sections[0].headerFirstDefined, true,
+    "Una referencia first explícita debe seguir marcada aunque su relación esté rota");
+  assert.equal(brokenHeaderModel.sections[0].headerFirstBlocks.length, 0,
+    "Una relación first rota debe producir una variante vacía segura");
+  assert.ok(brokenHeaderModel.warnings.some((warning) => warning.includes("missingHeader") && warning.includes("no existe")),
+    "Una relación de encabezado inexistente debe generar una advertencia identificable");
+
+  const missingHeaderPartModel = readDocx(makeZip([
+    ["word/document.xml", Buffer.from('<w:document><w:body><w:p><w:pPr><w:sectPr><w:headerReference w:type="default" r:id="missingPart"/></w:sectPr></w:pPr><w:r><w:t>DOC_MISSING_HF_PART</w:t></w:r></w:p><w:sectPr/></w:body></w:document>')],
+    ["word/_rels/document.xml.rels", Buffer.from('<Relationships><Relationship Id="missingPart" Target="header-missing.xml"/></Relationships>')],
+  ]));
+  assert.ok(missingHeaderPartModel.warnings.some((warning) => warning.includes("missingPart") && warning.includes("header-missing.xml")),
+    "Una relación cuyo archivo destino no está empaquetado debe generar una advertencia");
+
   const sectionTypeXml = (value) => makeZip([
     ["word/document.xml", Buffer.from('<w:document><w:body><w:p><w:pPr><w:sectPr><w:type w:val="' + value + '"/></w:sectPr></w:pPr><w:r><w:t>TIPO_SECCION</w:t></w:r></w:p><w:sectPr/></w:body></w:document>')],
   ]);
