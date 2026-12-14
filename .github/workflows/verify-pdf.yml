@@ -77,7 +77,12 @@ jobs:
       - name: Build the library
         run: npm run build
 
-      - name: Generate PDF/A fixtures
+      - name: Install a Unicode TrueType font for embedded-font validation
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fonts-dejavu-core
+
+      - name: Generate PDF/A fixtures with embedded Unicode text
         run: node scripts/generate-pdfa-fixtures.mjs
 
       - name: Validate PDF/A-1b, PDF/A-2b and PDF/A-3b with veraPDF

@@ -98,3 +98,8 @@
 - Se publican los PDF de prueba como artefactos de CI para poder inspeccionar fallos.
 - GitHub Actions #49345207793: veraPDF devolvió PASS para PDF/A-1b, PDF/A-2b y PDF/A-3b. Los tres fixtures se conservaron como artefactos de la ejecución.
 - El job no certifica documentos arbitrarios ni PDF/X; la validación externa PDF/X permanece pendiente.
+
+### Cobertura PDF/A con fuentes y texto Unicode
+- Los fixtures veraPDF ahora contienen texto español y griego, con DejaVu Sans TrueType incrustada (regular/negrita), además de XMP y OutputIntent.
+- CI instala la fuente reproducible en el runner antes de generar los documentos; la matriz veraPDF verifica así también las reglas de incrustación y mapeo de fuentes.
+- Nueva ejecución normativa pendiente.

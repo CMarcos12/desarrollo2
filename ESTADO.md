@@ -12,7 +12,7 @@ Desarrollo activo. La biblioteca compila y la suite automatizada pasa en Node.js
 - Regresiones para rutas inseguras, UTF-8, límites y relaciones OOXML. CI #49342663679 pasó en Node.js 18/20/22/24 con 20 pruebas por entorno.
 
 ## Formatos PDF/A y PDF/X
-- CI #49345207793 pasó veraPDF para PDF/A-1b, PDF/A-2b y PDF/A-3b; los tres fixtures fueron generados y archivados.
+- CI #49345207793 pasó veraPDF para PDF/A-1b, PDF/A-2b y PDF/A-3b en fixtures mínimos. Se amplían ahora con texto Unicode y fuentes TrueType incrustadas; la nueva validación normativa está pendiente.
 - PDF/X conserva pruebas estructurales; falta integrar un validador normativo externo.
 - Regresiones estructurales para PDF/A-1b/2b/3b y PDF/X-1a/3/4: cabecera, OutputIntent, ICC, XMP y conformance identifiers. CI #49344844261 pasó con 26 pruebas por entorno.
 - La validación externa normativa con veraPDF sigue pendiente; las pruebas actuales verifican estructura, no certifican conformidad.
