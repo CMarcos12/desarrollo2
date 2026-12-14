@@ -241,8 +241,10 @@ export class PdfDocument {
     const profile = options.profile ?? "pdf";
     this.spec = PROFILES[profile];
     if (!this.spec) throw new Error(`Perfil desconocido: ${profile}`);
-    if (this.spec.pdfx && !options.iccCmyk && !options.outputConditionIdentifier)
-      throw new Error("PDF/X necesita un perfil ICC CMYK (iccCmyk) o una condición de salida registrada (outputConditionIdentifier, p. ej. 'FOGRA39').");
+    // ISO 15930 exige un OutputIntent con perfil ICC de destino; declarar
+    // únicamente un identificador de condición no convierte el archivo en PDF/X.
+    if (this.spec.pdfx && !options.iccCmyk)
+      throw new Error("PDF/X necesita un perfil ICC CMYK incrustable (iccCmyk) para su OutputIntent.");
     if (options.iccCmyk) {
       const profile = IccProfile.parse(options.iccCmyk);
       if (profile.space !== "CMYK") throw new Error("El archivo ICC indicado no es un perfil CMYK válido.");
@@ -1242,7 +1244,10 @@ export class PdfDocument {
     d += `<rdf:Description rdf:about="" xmlns:pdf="http://ns.adobe.com/pdf/1.3/"><pdf:Producer>${e(PRODUCER)}</pdf:Producer>${o.keywords ? `<pdf:Keywords>${e(o.keywords)}</pdf:Keywords>` : ""}</rdf:Description>`;
     d += `<rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/"><xmp:CreatorTool>${e(o.creator ?? PRODUCER)}</xmp:CreatorTool><xmp:CreateDate>${iso}</xmp:CreateDate><xmp:ModifyDate>${iso}</xmp:ModifyDate><xmp:MetadataDate>${iso}</xmp:MetadataDate></rdf:Description>`;
     if (this.spec.pdfa) d += `<rdf:Description rdf:about="" xmlns:pdfaid="http://www.aiim.org/pdfa/ns/id/"><pdfaid:part>${this.spec.pdfa}</pdfaid:part><pdfaid:conformance>B</pdfaid:conformance></rdf:Description>`;
-    if (this.spec.pdfx === "4") d += `<rdf:Description rdf:about="" xmlns:pdfxid="http://www.npes.org/pdfx/ns/id/"><pdfxid:GTS_PDFXVersion>PDF/X-4</pdfxid:GTS_PDFXVersion></rdf:Description>`;
+    if (this.spec.pdfx) {
+      const version = this.spec.pdfx === "1a" ? "PDF/X-1a:2003" : this.spec.pdfx === "3" ? "PDF/X-3:2003" : "PDF/X-4";
+      d += `<rdf:Description rdf:about="" xmlns:pdfxid="http://www.npes.org/pdfx/ns/id/"><pdfxid:GTS_PDFXVersion>${version}</pdfxid:GTS_PDFXVersion>${this.spec.pdfx === "1a" ? "<pdfxid:GTS_PDFXConformance>PDF/X-1a:2003</pdfxid:GTS_PDFXConformance>" : ""}</rdf:Description>`;
+    }
     return `<?xpacket begin="\uFEFF" id="W5M0MpCehiHzreSzNTczkc9d"?>\n<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">${d}</rdf:RDF></x:xmpmeta>\n<?xpacket end="w"?>`;
   }
 
@@ -1331,7 +1336,7 @@ export class PdfDocument {
       const oi = w.add(`<< /Type /OutputIntent /S /GTS_PDFX /OutputConditionIdentifier ${pdfText(id)} /OutputCondition ${pdfText(cond)} /RegistryName (http://www.color.org) /Info ${pdfText(cond)}${icc ? ` /DestOutputProfile ${icc} 0 R` : ""} >>`);
       outputIntent = `/OutputIntents [${oi} 0 R]`;
     }
-    const xmpObj = sp.pdfa || sp.pdfx === "4" ? w.addStream("/Type /Metadata /Subtype /XML", Buffer.from(this.xmp(title), "utf8"), false) : 0;
+    const xmpObj = sp.pdfa || sp.pdfx ? w.addStream("/Type /Metadata /Subtype /XML", Buffer.from(this.xmp(title), "utf8"), false) : 0;
     w.set(this.catalogObj, `<< /Type /Catalog /Pages ${this.pagesObj} 0 R /Lang ${pdfText(o.lang ?? "en-US")} ${outputIntent} ${xmpObj ? `/Metadata ${xmpObj} 0 R` : ""} >>`);
 
     const gts = sp.pdfx === "1a" ? "/GTS_PDFXVersion (PDF/X-1a:2003) /GTS_PDFXConformance (PDF/X-1a:2003)"
