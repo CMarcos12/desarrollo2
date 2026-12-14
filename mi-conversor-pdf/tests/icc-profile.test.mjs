@@ -41,6 +41,29 @@ function grayProfile() {
   return profile;
 }
 
+test("valida curvas ICC paramétricas y rechaza TRC no monótonas", () => {
+  const valid = new IccProfile(grayProfileWithParametricCurve(0, [2.2]));
+  const xyz = valid.toXyz([0.5], "relative");
+  assert.ok(xyz.every(Number.isFinite));
+
+  assert.throws(
+    () => new IccProfile(grayProfileWithParametricCurve(0, [0])),
+    /gamma\/a no válidos/i,
+  );
+  assert.throws(
+    () => new IccProfile(grayProfileWithParametricCurve(1, [2.2, 0, 0])),
+    /gamma\/a no válidos/i,
+  );
+  assert.throws(
+    () => new IccProfile(grayProfileWithParametricCurve(3, [2.2, 1, 0, 0.5, 2])),
+    /umbral d fuera/i,
+  );
+  assert.throws(
+    () => new IccProfile(grayProfileWithParametricCurve(0, [32768])),
+    /no finita o no monótona/i,
+  );
+});
+
 test("convierte ICC gris a RGB y RGB a ICC gris", () => {
   const gray = new IccProfile(grayProfile());
   const rgb = new IccProfile(buildSrgbProfile());
@@ -64,6 +87,19 @@ test("convierte ICC gris a RGB y RGB a ICC gris", () => {
   assert.equal(grayBytes.length, 3);
   assert.ok(grayBytes[0] < grayBytes[1] && grayBytes[1] < grayBytes[2]);
 });
+
+function grayProfileWithParametricCurve(type, params) {
+  const base = grayProfile();
+  const curveOffset = base.length - 14;
+  const curve = Buffer.alloc(12 + params.length * 4);
+  curve.write("para", 0, "latin1");
+  curve.writeUInt16BE(type, 8);
+  params.forEach((value, i) => curve.writeInt32BE(Math.round(value * 65536), 12 + i * 4));
+  const out = Buffer.concat([base.subarray(0, curveOffset), curve]);
+  out.writeUInt32BE(out.length, 0);
+  out.writeUInt32BE(curve.length, 152);
+  return out;
+}
 
 test("rechaza buffers ICC con longitud declarada o tabla de etiquetas inválidas", () => {
   const tooLarge = grayProfile();
