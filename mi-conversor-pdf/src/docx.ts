@@ -1525,6 +1525,11 @@ function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; wid
         if (parts.every((part) => part.length === 0)) throw new Error("No fue posible avanzar al fragmentar una fila de tabla DOCX.");
         fragments.push({ parts, h: fragmentHeight });
       }
+      for (let ci = 0; ci < itemLists.length; ci++) {
+        if (itemIndexes[ci] !== itemLists[ci].length) {
+          throw new Error(`La fragmentación DOCX dejó elementos sin consumir en la celda ${ci}: ${itemIndexes[ci]} de ${itemLists[ci].length}.`);
+        }
+      }
       return fragments.map((fragment, index) => ({
         header: row.header,
         h: fragment.h,
