@@ -4,13 +4,15 @@ on:
   push:
     branches:
       - work/continue-pdf-library
+    paths-ignore:
+      - dist/**
   pull_request:
     branches:
       - main
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: pdf-verification-${{ github.ref }}
@@ -39,3 +41,18 @@ jobs:
 
       - name: Compile TypeScript and run JavaScript tests
         run: npm test
+
+      - name: Commit generated ESM and CommonJS distribution
+        if: github.event_name == 'push'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dist
+          if git diff --cached --quiet; then
+            echo "Compiled distribution is already synchronized."
+          else
+            git commit -m "build: refresh ESM and CommonJS distribution"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi

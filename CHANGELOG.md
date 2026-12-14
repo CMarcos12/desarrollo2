@@ -19,3 +19,9 @@
 - El lector ya no confunde un CRC cuyo valor coincide con la firma opcional del descriptor con la presencia obligatoria de esa firma.
 - Se comprueban ambas representaciones (descriptor con firma y sin firma) contra CRC y tamaños del directorio central.
 - Se añadió un fixture DEFLATE cuyo CRC es exactamente `0x08074b50`; la prueba nueva queda pendiente de la matriz CI de este commit.
+
+### Distribución CommonJS y declaraciones duales
+- Se incorpora una compilación CommonJS separada en `dist/cjs/`, aislada mediante `package.json` con `type: commonjs`.
+- El campo `exports` selecciona ESM o CommonJS según el consumidor y proporciona declaraciones TypeScript específicas por condición.
+- La compilación normal genera las dos distribuciones; CI sincroniza los artefactos compilados tras pasar la suite.
+- La validación de esta tanda queda pendiente de CI.

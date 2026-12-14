@@ -12,7 +12,7 @@ Desarrollo activo. La biblioteca compila y la suite automatizada pasa en Node.js
 
 ## Pruebas automatizadas verificadas
 - GitHub Actions #49338623944: build y suite npm correctos en Node.js 18, 20, 22 y 24.
-- 14 pruebas en cada entorno (56 ejecuciones) en la última matriz verificada. La nueva regresión de CRC coincidente con la firma opcional eleva la suite a 15 pruebas y queda pendiente de CI.
+- GitHub Actions #49339961940: 15 pruebas en cada entorno (60 ejecuciones), incluyendo CRC igual a la firma opcional del descriptor ZIP.
 - Casos ZIP: almacenamiento simple, DEFLATE con y sin descriptor de datos, descriptor sin firma con CRC igual a 0x08074b50, CRC alterado, firma EOCD falsa en comentario, metadatos locales inconsistentes, truncamiento, offsets inválidos, multidisco y contenedor no ZIP.
 - API pública y generación de PDF mínimo.
 - DOCX mínimo OOXML con preservación de texto Unicode (incluye acentos y caracteres CJK).
@@ -25,7 +25,7 @@ Desarrollo activo. La biblioteca compila y la suite automatizada pasa en Node.js
 3. PDF/A y PDF/X no están certificados; ejecutar veraPDF y Acrobat Preflight/callas con una batería de documentos.
 4. Hay casos PDF/A con glifos ausentes que deben resolverse antes de afirmar conformidad.
 5. No se incluye un perfil ICC CMYK; para CMYK/PDF/X el usuario debe proporcionar uno.
-6. CommonJS y declaraciones TypeScript condicionales requieren trabajo.
+6. La nueva distribución CommonJS y las declaraciones condicionales se añadieron en el commit siguiente; falta verificar la matriz CI y el empaquetado resultante.
 7. El README general necesita revisión de coherencia y ejemplos reproducibles.
 8. Faltan pruebas de estrés, memoria y rendimiento.
 

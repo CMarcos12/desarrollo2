@@ -41,7 +41,27 @@ Opciones de color: `--intencion perceptual|relative|saturation`, `--sin-bpc`, `-
 | `pdfa-1b` / `pdfa-2b` / `pdfa-3b` | PDF/A con fuentes incrustadas, XMP y Output Intent sRGB |
 | `pdfx-1a` / `pdfx-3` / `pdfx-4` | PDF/X en CMYK con Output Intent, TrimBox/BleedBox y marcas GTS_PDFX |
 
-Como librería: mira `ejemplos/usar-como-libreria.mjs` (`PdfDocument`, `convertDocx`).
+## API para JavaScript y TypeScript
+
+El paquete ofrece entradas ESM y CommonJS con declaraciones TypeScript específicas para cada sistema de módulos.
+
+**ESM (JavaScript/TypeScript):**
+```js
+import { PdfDocument, convertDocx } from "mi-conversor-pdf";
+const doc = new PdfDocument({ title: "Informe" });
+doc.heading("Hola", 1);
+doc.save("informe.pdf");
+```
+
+**CommonJS:**
+```js
+const { PdfDocument, convertDocx } = require("mi-conversor-pdf");
+const doc = new PdfDocument({ title: "Informe" });
+doc.heading("Hola", 1);
+doc.save("informe.pdf");
+```
+
+Ejemplo adicional: `ejemplos/usar-como-libreria.mjs`. `npm run build` genera ambas distribuciones y sus declaraciones.
 
 ## Imágenes, cuadros y tablas
 

@@ -1,8 +1,10 @@
 import { deflateRawSync } from "node:zlib";
+import { createRequire } from "node:module";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { PdfDocument, buildSrgbProfile, FontCatalog, convertDocx, appendDocx, readDocx, renderDocx } from "../dist/index.js";
 import { ZipReader } from "../dist/zip.js";
+const require = createRequire(import.meta.url);
 function crc32(data){let c=0xffffffff;for(const b of data){c^=b;for(let i=0;i<8;i++)c=(c>>>1)^(c&1?0xedb88320:0);}return(c^0xffffffff)>>>0;}
 function zipDeflated(name,text,withDescriptor=false,descriptorSignature=true,dataOverride=null){
  const n=Buffer.from(name),d=dataOverride??Buffer.from(text),compressed=deflateRawSync(d),crc=crc32(d),flags=withDescriptor?8:0;
@@ -50,4 +52,10 @@ test("ZIP: accepts an unsigned data descriptor when its CRC equals the optional 
  assert.equal(crc32(payload),0x08074b50);
  const z=new ZipReader(zipDeflated("payload.bin","",true,false,payload));
  assert.deepEqual(z.read("payload.bin"),payload);
+});
+
+test("CommonJS entry point exposes the same public API",()=>{
+ const cjs=require("../dist/cjs/index.js");
+ for(const name of ["PdfDocument","buildSrgbProfile","IccProfile","ColorTransform","convertDocx","appendDocx","readDocx","renderDocx","FontCatalog"])
+  assert.equal(typeof cjs[name],"function",`missing CommonJS export: ${name}`);
 });
