@@ -1347,9 +1347,22 @@ function buildTable(doc, t, avail) {
             }
         };
         const fullChunks = infos.map((i) => i.p.items);
+        const drawMergeEdge = (x, y, side) => {
+            for (const i of infos) {
+                const applies = side === "top" ? i.c.vmerge === "cont" : nextCont(ri, i.c0);
+                if (!applies)
+                    continue;
+                const cb = i.c.borders ?? {}, own = side === "top" ? cb.top : cb.bottom;
+                const tableEdge = side === "top" ? (ri === 0 ? t.borders.top : t.borders.insideH) : (ri === nrows - 1 ? t.borders.bottom : t.borders.insideH);
+                const e = edge(own, tableEdge);
+                if (e)
+                    doc.line(x + i.rel, y, x + i.rel + i.w, y, { stroke: e.color, lineWidth: e.w });
+            }
+        };
         return {
             header: row.header,
             h,
+            drawMergeEdge,
             draw: (x, y) => drawPart(x, y, h, fullChunks, true, true),
             split: (maxHeight) => {
                 // Solo se divide entre bloques completos de celda. No se corta un párrafo,
@@ -1415,19 +1428,31 @@ function renderTable(doc, t) {
     }
     const headerHeight = headers.reduce((sum, row) => sum + row.h, 0);
     const pageRoom = doc.bottomLimit - m.top;
-    const drawAt = (r) => { r.draw(m.left + T.off, doc.y); doc.y += r.h; };
+    const drawAt = (r) => {
+        const y = doc.y;
+        r.draw(m.left + T.off, y);
+        doc.y += r.h;
+        return y;
+    };
+    let previous;
     for (const row of T.rows) {
-        let fragments = row.split(pageRoom);
+        const fragments = row.split(pageRoom);
         for (const r of fragments) {
-            if (doc.y + r.h > doc.bottomLimit && doc.y > m.top + 0.5) {
+            const mustBreak = doc.y + r.h > doc.bottomLimit && doc.y > m.top + 0.5;
+            if (mustBreak) {
+                // Una combinación vertical que atraviesa el salto necesita cerrar
+                // el borde en la página anterior y volver a abrirlo en la siguiente.
+                if (previous)
+                    previous.row.drawMergeEdge?.(m.left + T.off, previous.y + previous.row.h, "bottom");
                 doc.pageBreak();
-                // Repetir encabezados solo cuando caben junto al siguiente fragmento.
                 if (!r.header && headers.length && headerHeight + r.h <= pageRoom) {
                     for (const hr of headers)
                         drawAt(hr);
                 }
+                r.drawMergeEdge?.(m.left + T.off, doc.y, "top");
             }
-            drawAt(r);
+            const y = drawAt(r);
+            previous = { row: r, y };
         }
     }
 }
