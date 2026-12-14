@@ -14,3 +14,8 @@
 - GitHub Actions #49338623944: compilación y 14 pruebas correctas en Node.js 18, 20, 22 y 24.
 - 56 ejecuciones de prueba correctas en la matriz (14 por versión).
 - No se afirma cobertura OOXML completa ni certificación PDF/A/PDF/X.
+
+### Regresión de descriptor ZIP sin firma
+- El lector ya no confunde un CRC cuyo valor coincide con la firma opcional del descriptor con la presencia obligatoria de esa firma.
+- Se comprueban ambas representaciones (descriptor con firma y sin firma) contra CRC y tamaños del directorio central.
+- Se añadió un fixture DEFLATE cuyo CRC es exactamente `0x08074b50`; la prueba nueva queda pendiente de la matriz CI de este commit.

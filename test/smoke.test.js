@@ -4,12 +4,12 @@ import assert from "node:assert/strict";
 import { PdfDocument, buildSrgbProfile, FontCatalog, convertDocx, appendDocx, readDocx, renderDocx } from "../dist/index.js";
 import { ZipReader } from "../dist/zip.js";
 function crc32(data){let c=0xffffffff;for(const b of data){c^=b;for(let i=0;i<8;i++)c=(c>>>1)^(c&1?0xedb88320:0);}return(c^0xffffffff)>>>0;}
-function zipDeflated(name,text,withDescriptor=false){
- const n=Buffer.from(name),d=Buffer.from(text),compressed=deflateRawSync(d),crc=crc32(d),flags=withDescriptor?8:0;
+function zipDeflated(name,text,withDescriptor=false,descriptorSignature=true,dataOverride=null){
+ const n=Buffer.from(name),d=dataOverride??Buffer.from(text),compressed=deflateRawSync(d),crc=crc32(d),flags=withDescriptor?8:0;
  const l=Buffer.alloc(30+n.length);l.writeUInt32LE(0x04034b50);l.writeUInt16LE(20,4);l.writeUInt16LE(flags,6);l.writeUInt16LE(8,8);
  if(!withDescriptor){l.writeUInt32LE(crc,14);l.writeUInt32LE(compressed.length,18);l.writeUInt32LE(d.length,22);}
  l.writeUInt16LE(n.length,26);n.copy(l,30);
- const descriptor=withDescriptor?(()=>{const b=Buffer.alloc(16);b.writeUInt32LE(0x08074b50);b.writeUInt32LE(crc,4);b.writeUInt32LE(compressed.length,8);b.writeUInt32LE(d.length,12);return b;})():Buffer.alloc(0);
+ const descriptor=withDescriptor?(()=>{const offset=descriptorSignature?4:0,b=Buffer.alloc(offset+12);if(descriptorSignature)b.writeUInt32LE(0x08074b50);b.writeUInt32LE(crc,offset);b.writeUInt32LE(compressed.length,offset+4);b.writeUInt32LE(d.length,offset+8);return b;})():Buffer.alloc(0);
  const local=Buffer.concat([l,compressed,descriptor]),c=Buffer.alloc(46+n.length);c.writeUInt32LE(0x02014b50);c.writeUInt16LE(20,4);c.writeUInt16LE(20,6);c.writeUInt16LE(flags,8);c.writeUInt16LE(8,10);c.writeUInt32LE(crc,16);c.writeUInt32LE(compressed.length,20);c.writeUInt32LE(d.length,24);c.writeUInt16LE(n.length,28);n.copy(c,46);
  const e=Buffer.alloc(22);e.writeUInt32LE(0x06054b50);e.writeUInt16LE(1,8);e.writeUInt16LE(1,10);e.writeUInt32LE(c.length,12);e.writeUInt32LE(local.length,16);
  return Buffer.concat([local,c,e]);
@@ -43,4 +43,11 @@ test("ZIP: descomprime DEFLATE con y sin descriptor de datos",()=>{
   const z=new ZipReader(zipDeflated("word/document.xml",expected,descriptor));
   assert.equal(z.text("word/document.xml"),expected);
  }
+});
+
+test("ZIP: accepts an unsigned data descriptor when its CRC equals the optional signature",()=>{
+ const payload=Buffer.from([0xac,0x0a,0x7a,0xd5]);
+ assert.equal(crc32(payload),0x08074b50);
+ const z=new ZipReader(zipDeflated("payload.bin","",true,false,payload));
+ assert.deepEqual(z.read("payload.bin"),payload);
 });

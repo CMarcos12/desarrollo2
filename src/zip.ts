@@ -109,11 +109,18 @@ export class ZipReader {
     }
 
     if (descriptor) {
-      let dp = start + e.csize;
+      const dp = start + e.csize;
       need(b, dp, 12);
-      if (b.readUInt32LE(dp) === DESCRIPTOR) { dp += 4; need(b, dp, 12); }
-      if (dp + 12 > this.centralOffset || b.readUInt32LE(dp) !== e.crc ||
-          b.readUInt32LE(dp + 4) !== e.csize || b.readUInt32LE(dp + 8) !== e.usize) {
+      // La firma del descriptor es opcional. El CRC puede coincidir legítimamente
+      // con esos mismos cuatro bytes, por lo que se prueban ambas disposiciones.
+      const matchesDescriptor = (offset: number): boolean =>
+        offset + 12 <= this.centralOffset &&
+        b.readUInt32LE(offset) === e.crc &&
+        b.readUInt32LE(offset + 4) === e.csize &&
+        b.readUInt32LE(offset + 8) === e.usize;
+      const withoutSignature = matchesDescriptor(dp);
+      const withSignature = b.readUInt32LE(dp) === DESCRIPTOR && matchesDescriptor(dp + 4);
+      if (!withoutSignature && !withSignature) {
         throw new Error("ZIP dañado: descriptor de datos no coincide con el directorio central");
       }
     }

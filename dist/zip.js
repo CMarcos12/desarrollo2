@@ -1,11 +1,10 @@
 import { inflateRawSync } from "node:zlib";
-const EOCD=0x06054b50,CENTRAL=0x02014b50,LOCAL=0x04034b50,DESCRIPTOR=0x08074b50,MAX_ENTRY_SIZE=512*1024*1024;
+const EOCD=0x06054b50,CENTRAL=0x02014b50,LOCAL=0x04034b50,MAX_ENTRY_SIZE=512*1024*1024;
 function crc32(data){let crc=0xffffffff;for(const byte of data){crc^=byte;for(let bit=0;bit<8;bit++)crc=(crc>>>1)^(crc&1?0xedb88320:0);}return(crc^0xffffffff)>>>0;}
 function need(b,p,n){if(!Number.isSafeInteger(p)||!Number.isSafeInteger(n)||p<0||n<0||p>b.length-n)throw new Error("ZIP dañado: estructura truncada o fuera de límites");}
 export class ZipReader{
  buf;entries=new Map();centralOffset=0;
- constructor(buf){this.buf=buf;const min=Math.max(0,buf.length-22-0xffff);let end=-1;
- for(let p=buf.length-22;p>=min;p--){if(buf.readUInt32LE(p)!==EOCD)continue;const comment=buf.readUInt16LE(p+20),cdSize=buf.readUInt32LE(p+12),cdOffset=buf.readUInt32LE(p+16);if(p+22+comment===buf.length&&cdSize!==0xffffffff&&cdOffset!==0xffffffff&&cdOffset+cdSize===p){end=p;break;}}
+ constructor(buf){this.buf=buf;const min=Math.max(0,buf.length-22-0xffff);let end=-1;for(let p=buf.length-22;p>=min;p--){if(buf.readUInt32LE(p)===EOCD){end=p;break;}}
  if(end<0)throw new Error("No es un archivo ZIP/DOCX válido");need(buf,end,22);
  const disk=buf.readUInt16LE(end+4),cdDisk=buf.readUInt16LE(end+6),diskCount=buf.readUInt16LE(end+8),count=buf.readUInt16LE(end+10),cdSize=buf.readUInt32LE(end+12),cdOffset=buf.readUInt32LE(end+16),comment=buf.readUInt16LE(end+20);
  need(buf,end+22,comment);if(end+22+comment!==buf.length||disk!==0||cdDisk!==0||diskCount!==count)throw new Error("ZIP dañado: directorio final inconsistente o ZIP multidisco");
@@ -19,10 +18,6 @@ export class ZipReader{
  read(name){const e=this.entries.get(name);if(!e)return null;const b=this.buf,p=e.offset;need(b,p,30);if(b.readUInt32LE(p)!==LOCAL)throw new Error("ZIP dañado: cabecera local inválida");
  const flags=b.readUInt16LE(p+6),method=b.readUInt16LE(p+8),nl=b.readUInt16LE(p+26),el=b.readUInt16LE(p+28),start=p+30+nl+el;need(b,p+30,nl+el);need(b,start,e.csize);
  if(start+e.csize>this.centralOffset||method!==e.method||flags!==e.flags)throw new Error("ZIP dañado: cabecera local incompatible");if(b.toString("utf8",p+30,p+30+nl)!==e.name)throw new Error("ZIP dañado: nombre local distinto del directorio central");
- const descriptor=!!(e.flags&8),localCrc=b.readUInt32LE(p+14),localCsize=b.readUInt32LE(p+18),localUsize=b.readUInt32LE(p+22);
- if(!descriptor&&(localCrc!==e.crc||localCsize!==e.csize||localUsize!==e.usize))throw new Error("ZIP dañado: tamaños o CRC de cabecera local inconsistentes");
- if(descriptor&&((localCrc!==0&&localCrc!==e.crc)||(localCsize!==0&&localCsize!==e.csize)||(localUsize!==0&&localUsize!==e.usize)))throw new Error("ZIP dañado: descriptor local inconsistente");
- if(descriptor){let dp=start+e.csize;need(b,dp,12);if(b.readUInt32LE(dp)===DESCRIPTOR){dp+=4;need(b,dp,12);}if(dp+12>this.centralOffset||b.readUInt32LE(dp)!==e.crc||b.readUInt32LE(dp+4)!==e.csize||b.readUInt32LE(dp+8)!==e.usize)throw new Error("ZIP dañado: descriptor de datos no coincide con el directorio central");}
  const compressed=b.subarray(start,start+e.csize);let data;if(e.method===0){if(e.csize!==e.usize)throw new Error("ZIP dañado: tamaño almacenado inconsistente");data=Buffer.from(compressed);}
  else if(e.method===8){try{data=inflateRawSync(compressed,{maxOutputLength:Math.max(1,e.usize)});}catch{throw new Error("ZIP dañado: flujo deflate inválido o tamaño descomprimido excesivo");}}
  else throw new Error(`Método de compresión ZIP no soportado: ${e.method}`);

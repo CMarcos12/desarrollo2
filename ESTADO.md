@@ -12,8 +12,8 @@ Desarrollo activo. La biblioteca compila y la suite automatizada pasa en Node.js
 
 ## Pruebas automatizadas verificadas
 - GitHub Actions #49338623944: build y suite npm correctos en Node.js 18, 20, 22 y 24.
-- 14 pruebas en cada entorno (56 ejecuciones de prueba en la matriz).
-- Casos ZIP: almacenamiento simple, DEFLATE con y sin descriptor de datos, CRC alterado, firma EOCD falsa en comentario, metadatos locales inconsistentes, truncamiento, offsets inválidos, multidisco y contenedor no ZIP.
+- 14 pruebas en cada entorno (56 ejecuciones) en la última matriz verificada. La nueva regresión de CRC coincidente con la firma opcional eleva la suite a 15 pruebas y queda pendiente de CI.
+- Casos ZIP: almacenamiento simple, DEFLATE con y sin descriptor de datos, descriptor sin firma con CRC igual a 0x08074b50, CRC alterado, firma EOCD falsa en comentario, metadatos locales inconsistentes, truncamiento, offsets inválidos, multidisco y contenedor no ZIP.
 - API pública y generación de PDF mínimo.
 - DOCX mínimo OOXML con preservación de texto Unicode (incluye acentos y caracteres CJK).
 - Esta suite es de humo/regresión: no representa cobertura completa de OOXML, pruebas de carga ni validación PDF/A/PDF/X.
