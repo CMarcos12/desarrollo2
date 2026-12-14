@@ -119,3 +119,11 @@
 - Se añadieron regresiones para `0`, `2.5`, `-2` y `9007199254740992` para impedir que configuraciones inválidas lleguen a `PdfDocument.setColumns` y fallen durante el renderizado.
 - Cambios de código y pruebas publicados en commits `01e9126` y `5a1fd40`.
 - La última matriz completa confirmada antes de esta tanda es CI `49229468865` (Node.js 18/20/22/24 y veraPDF para el fixture PDF/A-2b). Esta nueva validación todavía necesita su propia ejecución CI; no se declara probada hasta que finalice.
+
+
+## Tanda adicional: valores booleanos OOXML inválidos en columnas
+
+- `w:equalWidth` acepta únicamente los valores OOXML `0/1`, `false/true` y `off/on` (además del atributo ausente, que conserva el valor predeterminado de columnas iguales).
+- Un valor desconocido no habilita anchuras individuales: se mantiene el comportamiento seguro de columnas uniformes y se añade una advertencia diagnóstica.
+- Se añadió una prueba de regresión con `w:equalWidth="sometimes"` que comprueba tanto el reparto uniforme como la advertencia.
+- Código y prueba publicados en `50dc05d` y `2f2ea59`. Las ejecuciones de CI para commits previos fueron canceladas por la llegada de commits posteriores; falta validar la punta actual de la rama.
