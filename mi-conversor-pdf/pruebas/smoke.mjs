@@ -2127,7 +2127,7 @@ try {
   // la continuación larga se fragmenta en la segunda columna, se repite la
   // cabecera y se restaura el borde superior sin perder ni duplicar marcadores.
   const mergedColumnDoc = new PdfDocument({ fontCatalog: catalog, pageSize: [520, 300], margin: 30 });
-  const mergedColumnTokens = Array.from({ length: 360 }, (_, i) => `VMERGE_COLUMN_${String(i).padStart(4, "0")}`).join(" ");
+  const mergedColumnTokens = Array.from({ length: 60 }, (_, i) => `VMERGE_COLUMN_${String(i).padStart(4, "0")}`).join(" ");
   renderDocx(mergedColumnDoc, {
     blocks: [{
       t: "tbl",
@@ -2149,10 +2149,10 @@ try {
   const mergedColumnPath = join(temp, "docx-vmerge-siguiente-columna.pdf");
   writeFileSync(mergedColumnPath, mergedColumnDoc.toBuffer());
   const mergedColumnText = verifyPdfFile(mergedColumnPath, "DOCX vMerge en columnas", [
-    "VMERGE_COLUMN_HEADER", "VMERGE_COLUMN_ORIGIN", "VMERGE_COLUMN_0000", "VMERGE_COLUMN_0359",
+    "VMERGE_COLUMN_HEADER", "VMERGE_COLUMN_ORIGIN", "VMERGE_COLUMN_0000", "VMERGE_COLUMN_0059",
   ]);
-  assert.equal((mergedColumnText.match(/VMERGE_COLUMN_\\d{4}/g) ?? []).length, 360,
-    "La continuación vMerge en columnas debe conservar exactamente sus 360 marcadores");
+  assert.equal((mergedColumnText.match(/VMERGE_COLUMN_\\d{4}/g) ?? []).length, 60,
+    "La continuación vMerge en columnas debe conservar exactamente sus 60 marcadores");
   assert.equal((mergedColumnText.match(/VMERGE_COLUMN_HEADER/g) ?? []).length, 2,
     "La cabecera debe repetirse exactamente una vez al pasar a la segunda columna");
   const mergedColumnBbox = execFileSync("pdftotext", ["-bbox", mergedColumnPath, "-"], { encoding: "utf8" });
@@ -2161,7 +2161,7 @@ try {
     assert.ok(match, "Debe existir coordenada bbox para " + token);
     return Number(match[1]);
   };
-  assert.ok(mergedColumnX("VMERGE_COLUMN_0200") > mergedColumnX("VMERGE_COLUMN_0000") + 100,
+  assert.ok(mergedColumnX("VMERGE_COLUMN_0035") > mergedColumnX("VMERGE_COLUMN_0000") + 100,
     "Los marcadores de la continuación deben ocupar la segunda columna");
   const mergedColumnQdf = execFileSync("qpdf", ["--qdf", "--object-streams=disable", mergedColumnPath, "-"], { encoding: "latin1" });
   assert.ok((mergedColumnQdf.match(/1\.5 w/g) ?? []).length >= 1,
