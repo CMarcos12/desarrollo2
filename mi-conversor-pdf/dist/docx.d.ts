@@ -133,6 +133,7 @@ interface Sect {
         n: number;
         gap: number;
         widths?: number[];
+        separator?: boolean;
     };
     w: number;
     h: number;

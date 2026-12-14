@@ -362,7 +362,7 @@ class Reader {
                 if (!validGap)
                     this.warn("La separación w:space de una sección DOCX no es válida; se usará el valor predeterminado de 720 twips.");
                 return { n: count, gap: validGap ? (parsedGap ?? 720) / 20 : 36,
-                    widths: validWidths ? explicit : undefined };
+                    widths: validWidths ? explicit : undefined, separator: tog(kid(c, "w:sep")) ?? false };
             })(),
             headerRef: pick("w:headerReference"), footerRef: pick("w:footerReference"), type: attr(kid(n, "w:type"), "w:val"),
         };
@@ -1615,7 +1615,7 @@ export function renderDocx(doc, model, opts = {}) {
     if (opts.continueDoc)
         doc.section({ ...sectOpts(s0), columns: s0.cols });
     else if (s0.cols)
-        doc.setColumns(s0.cols.n, s0.cols.gap, s0.cols.widths);
+        doc.setColumns(s0.cols.n, s0.cols.gap, s0.cols.widths, s0.cols.separator);
     let curSect = 0;
     doc.setHeaderFooter(model.header.length || model.footer.length ? (d, pi, total) => drawHeaderFooter(d, model, model.sections[Math.min(curSect, model.sections.length - 1)] ?? s0, pi, total) : null);
     const flowItem = (b) => {
@@ -1679,7 +1679,7 @@ export function renderDocx(doc, model, opts = {}) {
                 }
                 else if (next) {
                     curSect = b.index;
-                    doc.setColumns(next.cols?.n ?? 1, next.cols?.gap, next.cols?.widths);
+                    doc.setColumns(next.cols?.n ?? 1, next.cols?.gap, next.cols?.widths, next.cols?.separator);
                 } // sección continua: solo cambian las columnas
                 break;
             }

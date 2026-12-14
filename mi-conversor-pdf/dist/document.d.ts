@@ -222,6 +222,8 @@ export declare class PdfDocument {
     private pendingAfter;
     /** Columnas de texto: n columnas con separación `gap`; márgenes de página en `baseM`. */
     private cols;
+    /** Operaciones de separadores verticales de la sección activa en la página actual. */
+    private columnSeparatorOps;
     private baseM;
     private m;
     private defaultSize;
@@ -252,12 +254,16 @@ export declare class PdfDocument {
     private get columnWidths();
     private get colWidth();
     private applyColumn;
+    /** Dibuja una línea por cada separación entre columnas, desde y hasta el límite inferior. */
+    private drawColumnSeparators;
+    /** Cierra los separadores de una sección continua en su punto de transición. */
+    private finishColumnSeparators;
     /** Salto automático: pasa a la columna siguiente o, si no hay, a una página nueva. */
     private breakPage;
     /** Salto de columna explícito. */
     columnBreak(): this;
     /** Reparte el texto en `n` columnas a partir de la posición actual (n = 1 vuelve a una sola columna). */
-    setColumns(n: number, gap?: number, widths?: number[]): this;
+    setColumns(n: number, gap?: number, widths?: number[], separator?: boolean): this;
     /** Márgenes de la página completa (sin tener en cuenta las columnas). */
     get pageMargins(): {
         top: number;
@@ -279,6 +285,7 @@ export declare class PdfDocument {
             n: number;
             gap?: number;
             widths?: number[];
+            separator?: boolean;
         };
     }): this;
     /** Función que dibuja encabezados y pies en cada página (se ejecuta al generar el PDF). */
