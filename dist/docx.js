@@ -1290,33 +1290,78 @@ function buildTable(doc, t, avail) {
         // como Word: contenido + márgenes de celda (0 por defecto) + grosor del borde horizontal
         const h = Math.max(...infos.map((i) => i.p.h), 10, row.minH ?? 0) + 2 * t.padY + (t.borders.insideH?.w ?? t.borders.top?.w ?? 0);
         const edge = (own, tbl) => (own !== undefined ? own : tbl);
+        const drawPart = (x, y, height, chunks, first, last) => {
+            for (let ci = 0; ci < infos.length; ci++) {
+                const i = infos[ci], cx = x + i.rel;
+                if (i.c.fill)
+                    doc.rect(cx, y, i.w, height, { fill: i.c.fill });
+                const b = t.borders, cb = i.c.borders ?? {};
+                const top = !first || i.c.vmerge === "cont" ? null : edge(cb.top, ri === 0 ? b.top : b.insideH);
+                const bottom = !last || nextCont(ri, i.c0) ? null : edge(cb.bottom, ri === nrows - 1 ? b.bottom : b.insideH);
+                const left = edge(cb.left, i.c0 === 0 ? b.left : b.insideV), right = edge(cb.right, i.c1 === ncols - 1 ? b.right : b.insideV);
+                const ln = (e, x1, y1, x2, y2) => { if (e)
+                    doc.line(x1, y1, x2, y2, { stroke: e.color, lineWidth: e.w }); };
+                ln(top, cx, y, cx + i.w, y);
+                ln(bottom, cx, y + height, cx + i.w, y + height);
+                ln(left, cx, y, cx, y + height);
+                ln(right, cx + i.w, y, cx + i.w, y + height);
+                const items = chunks[ci] ?? [];
+                let yy = y + t.padY;
+                for (const it of items) {
+                    it.draw(cx + t.padX, yy);
+                    yy += it.h;
+                }
+            }
+        };
+        const fullChunks = infos.map((i) => i.p.items);
         return {
             header: row.header,
             h,
-            draw: (x, y) => {
-                for (const i of infos) {
-                    const cx = x + i.rel;
-                    if (i.c.fill)
-                        doc.rect(cx, y, i.w, h, { fill: i.c.fill });
-                    const b = t.borders, cb = i.c.borders ?? {};
-                    const top = i.c.vmerge === "cont" ? null : edge(cb.top, ri === 0 ? b.top : b.insideH);
-                    const bottom = nextCont(ri, i.c0) ? null : edge(cb.bottom, ri === nrows - 1 ? b.bottom : b.insideH);
-                    const left = edge(cb.left, i.c0 === 0 ? b.left : b.insideV), right = edge(cb.right, i.c1 === ncols - 1 ? b.right : b.insideV);
-                    const ln = (e, x1, y1, x2, y2) => { if (e)
-                        doc.line(x1, y1, x2, y2, { stroke: e.color, lineWidth: e.w }); };
-                    ln(top, cx, y, cx + i.w, y);
-                    ln(bottom, cx, y + h, cx + i.w, y + h);
-                    ln(left, cx, y, cx, y + h);
-                    ln(right, cx + i.w, y, cx + i.w, y + h);
-                    const inner = h - 2 * t.padY, free = inner - i.p.h;
-                    let yy = y + t.padY + (i.c.valign === "center" ? free / 2 : i.c.valign === "bottom" ? free : 0);
-                    for (const it of i.p.items) {
-                        it.draw(cx + t.padX, yy);
-                        yy += it.h;
+            draw: (x, y) => drawPart(x, y, h, fullChunks, true, true),
+            split: (maxHeight) => {
+                // Solo se divide entre bloques completos de celda. No se corta un párrafo,
+                // imagen, cuadro ni celda combinada por la mitad.
+                if (h <= maxHeight || row.minH && row.minH > maxHeight || infos.some((i) => i.c.vmerge !== null))
+                    return [{
+                            header: row.header, h, draw: (x, y) => drawPart(x, y, h, fullChunks, true, true),
+                            split: () => []
+                        }];
+                const innerLimit = maxHeight - 2 * t.padY - 2;
+                if (innerLimit <= 0)
+                    return [{ header: row.header, h, draw: (x, y) => drawPart(x, y, h, fullChunks, true, true), split: () => [] }];
+                const cellChunks = infos.map((info) => {
+                    const chunks = [];
+                    let current = [], used = 0;
+                    for (const item of info.p.items) {
+                        if (current.length && used + item.h > innerLimit) {
+                            chunks.push(current);
+                            current = [];
+                            used = 0;
+                        }
+                        current.push(item);
+                        used += item.h;
                     }
-                }
-            },
+                    if (current.length)
+                        chunks.push(current);
+                    return chunks;
+                });
+                const count = Math.max(1, ...cellChunks.map((chunks) => chunks.length));
+                const heights = Array.from({ length: count }, (_, index) => Math.max(10, ...cellChunks.map((chunks) => (chunks[index] ?? []).reduce((sum, item) => sum + item.h, 0))) + 2 * t.padY + (t.borders.insideH?.w ?? t.borders.top?.w ?? 0));
+                // Si un bloque individual supera el espacio imprimible, sigue siendo atómico:
+                // no generar fragmentos que también desbordarían.
+                if (heights.some((height) => height > maxHeight))
+                    return [{ header: row.header, h, draw: (x, y) => drawPart(x, y, h, fullChunks, true, true), split: () => [] }];
+                return heights.map((height, index) => {
+                    const chunks = cellChunks.map((parts) => parts[index] ?? []);
+                    return {
+                        header: row.header, h: height,
+                        draw: (x, y) => drawPart(x, y, height, chunks, index === 0, index === count - 1),
+                        split: () => []
+                    };
+                });
+            }
         };
+        ;
     });
     return { off, width, rows };
 }
@@ -1336,17 +1381,19 @@ function renderTable(doc, t) {
     const headerHeight = headers.reduce((sum, row) => sum + row.h, 0);
     const pageRoom = doc.bottomLimit - m.top;
     const drawAt = (r) => { r.draw(m.left + T.off, doc.y); doc.y += r.h; };
-    for (const r of T.rows) {
-        if (doc.y + r.h > doc.bottomLimit && doc.y > m.top + 0.5) {
-            doc.pageBreak();
-            // No repetir si el encabezado más la fila no caben juntos en una página
-            // nueva; se prioriza que la fila de datos no desborde el área imprimible.
-            if (!r.header && headers.length && headerHeight + r.h <= pageRoom) {
-                for (const hr of headers)
-                    drawAt(hr);
+    for (const row of T.rows) {
+        let fragments = row.split(pageRoom);
+        for (const r of fragments) {
+            if (doc.y + r.h > doc.bottomLimit && doc.y > m.top + 0.5) {
+                doc.pageBreak();
+                // Repetir encabezados solo cuando caben junto al siguiente fragmento.
+                if (!r.header && headers.length && headerHeight + r.h <= pageRoom) {
+                    for (const hr of headers)
+                        drawAt(hr);
+                }
             }
+            drawAt(r);
         }
-        drawAt(r);
     }
 }
 function drawHeaderFooter(doc, model, s, pageIndex, total, sectionPageIndex = 0) {
