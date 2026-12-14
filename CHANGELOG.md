@@ -47,4 +47,5 @@
 - Se rechaza DOCTYPE y cualquier declaración de marcado no admitida; no se procesan DTD ni entidades externas.
 - Se imponen límites configurables de profundidad, número de nodos y longitud de entrada.
 - Se normalizan finales de línea XML y se validan caracteres XML 1.0.
-- Se incorporan regresiones para XML truncado/malformado, Unicode, entidades y límites; CI pendiente.
+- Se incorporan regresiones para XML truncado/malformado, Unicode, entidades y límites.
+- GitHub Actions #49341597595: build, contratos de tipos y 18 pruebas correctas en Node.js 18, 20, 22 y 24 (72 ejecuciones).

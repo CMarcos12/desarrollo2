@@ -6,7 +6,7 @@ Desarrollo activo. La biblioteca compila y la suite automatizada pasa en Node.js
 ## Parser XML/OOXML
 - El parser valida estructura, nombres, atributos, entidades y caracteres XML 1.0; rechaza DOCTYPE y declaraciones de marcado no admitidas.
 - Límites predeterminados: 256 niveles, 1.000.000 elementos y 64 MiB de texto XML; se pueden configurar por llamada.
-- Regresiones XML añadidas para truncamiento, cierres cruzados, entidades inválidas, Unicode y agotamiento de recursos; CI pendiente.
+- Regresiones XML para truncamiento, cierres cruzados, entidades inválidas, Unicode y agotamiento de recursos. CI #49341597595 pasó en Node.js 18/20/22/24 con 18 pruebas por entorno.
 
 ## Verificación del contenedor ZIP/DOCX
 - EOCD: se seleccionan candidatos cuyo comentario termina exactamente al final del archivo y cuyo directorio central termina en el EOCD, evitando firmas EOCD falsas dentro del comentario.
