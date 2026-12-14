@@ -907,8 +907,13 @@ try {
       const tcEnd = xml.indexOf("</w:tc>", tcStart);
       assert.ok(tcEnd > tcStart, "La primera celda debe tener cierre XML");
       const tcXml = xml.slice(tcStart, tcEnd);
+      const tcPrSelfClosing = tcXml.match(/<w:tcPr(?:\\s[^>]*)?\\/>/);
       const tcPrOpen = tcXml.match(/<w:tcPr(?:\\s[^>]*)?>/);
-      if (tcPrOpen) {
+      if (tcPrSelfClosing) {
+        const replacement = tcPrSelfClosing[0].replace(/\\/>$/, `><w:gridSpan w:val="${value}"/></w:tcPr>`);
+        const insertAt = tcStart + tcPrSelfClosing.index;
+        xml = xml.slice(0, insertAt) + replacement + xml.slice(insertAt + tcPrSelfClosing[0].length);
+      } else if (tcPrOpen) {
         const tcPrEnd = tcXml.indexOf("</w:tcPr>", tcPrOpen.index + tcPrOpen[0].length);
         assert.ok(tcPrEnd >= 0, "Las propiedades de celda deben tener cierre XML");
         const insertAt = tcStart + tcPrEnd;
