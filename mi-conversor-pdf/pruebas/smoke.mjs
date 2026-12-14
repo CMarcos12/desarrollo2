@@ -907,12 +907,12 @@ try {
       const selfClosing = [...xml.matchAll(/<w:tcPr(\s[^>]*)?\/>/g)];
       for (const match of selfClosing.reverse()) {
         const at = match.index;
-        const converted = match[0].replace(/\/>$/, \`><w:gridSpan w:val="\${value}"/></w:tcPr>\`);
+        const converted = match[0].replace(/\/>$/, '><w:gridSpan w:val="' + value + '"/></w:tcPr>');
         xml = xml.slice(0, at) + converted + xml.slice(at + match[0].length);
       }
       xml = xml.replace(/<w:tcPr(\s[^>]*)?>/g,
-        (openTag) => openTag + \`<w:gridSpan w:val="\${value}"/>\`);
-      assert.ok(xml.includes(\`<w:gridSpan w:val="\${value}"/>\`),
+        (openTag) => openTag + '<w:gridSpan w:val="' + value + '"/>');
+      assert.ok(xml.includes('<w:gridSpan w:val="' + value + '"/>'),
         "La fixture debe contener el w:gridSpan solicitado");
       data = Buffer.from(xml);
     }
