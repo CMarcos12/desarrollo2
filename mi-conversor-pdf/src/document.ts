@@ -219,7 +219,7 @@ export class PdfDocument {
   /** Espacio posterior del último párrafo: se funde (máximo) con el espacio previo del siguiente, como en Word. */
   private pendingAfter = 0;
   /** Columnas de texto: n columnas con separación `gap`; márgenes de página en `baseM`. */
-  private cols = { n: 1, gap: 0, idx: 0, top: 0 };
+  private cols: { n: number; gap: number; idx: number; top: number; widths?: number[] } = { n: 1, gap: 0, idx: 0, top: 0 };
   private baseM: { top: number; right: number; bottom: number; left: number } | null = null;
   private m: { top: number; right: number; bottom: number; left: number };
   private defaultSize: PageSize;
@@ -350,13 +350,19 @@ export class PdfDocument {
   }
   pageBreak(): this { return this.addPage(); }
 
-  private get colWidth(): number {
-    const b = this.baseM ?? this.m, pw = this.page.w;
-    return (pw - b.left - b.right - this.cols.gap * (this.cols.n - 1)) / this.cols.n;
+  private get columnWidths(): number[] {
+    const b = this.baseM ?? this.m;
+    const available = this.page.w - b.left - b.right - this.cols.gap * (this.cols.n - 1);
+    const requested = this.cols.widths;
+    if (!requested || requested.length !== this.cols.n || requested.some((v) => !Number.isFinite(v) || v <= 0)) return Array(this.cols.n).fill(available / this.cols.n);
+    const total = requested.reduce((sum, v) => sum + v, 0);
+    return requested.map((v) => available * v / total);
   }
+  private get colWidth(): number { return this.columnWidths[this.cols.idx] ?? 0; }
   private applyColumn(): void {
     if (this.cols.n <= 1 || !this.baseM) return;
-    const left = this.baseM.left + this.cols.idx * (this.colWidth + this.cols.gap);
+    const widths = this.columnWidths;
+    const left = this.baseM.left + widths.slice(0, this.cols.idx).reduce((sum, v) => sum + v, 0) + this.cols.idx * this.cols.gap;
     this.m = { ...this.baseM, left, right: this.page.w - (left + this.colWidth) };
   }
   /** Salto automático: pasa a la columna siguiente o, si no hay, a una página nueva. */
@@ -373,18 +379,26 @@ export class PdfDocument {
     return this;
   }
   /** Reparte el texto en `n` columnas a partir de la posición actual (n = 1 vuelve a una sola columna). */
-  setColumns(n: number, gap = 18): this {
+  setColumns(n: number, gap = 18, widths?: number[]): this {
+    if (!Number.isFinite(n) || n < 1 || !Number.isFinite(gap) || gap < 0) throw new Error("Configuración de columnas inválida");
     if (!this.baseM) this.baseM = { ...this.m };
     this.flushSpace();
-    this.cols = { n: Math.max(1, n), gap, idx: 0, top: this.cursor };
-    if (n <= 1) { this.m = { ...this.baseM }; this.baseM = null; } else this.applyColumn();
+    const count = Math.max(1, Math.floor(n));
+    const validWidths = widths && widths.length === count && widths.every((v) => Number.isFinite(v) && v > 0) ? [...widths] : undefined;
+    this.cols = { n: count, gap, idx: 0, top: this.cursor, widths: validWidths };
+    if (count <= 1) { this.m = { ...this.baseM }; this.baseM = null; }
+    else {
+      const available = this.page.w - this.baseM.left - this.baseM.right - gap * (count - 1);
+      if (available <= count) throw new Error("El espacio disponible no alcanza para las columnas solicitadas");
+      this.applyColumn();
+    }
     return this;
   }
   /** Márgenes de la página completa (sin tener en cuenta las columnas). */
   get pageMargins(): { top: number; right: number; bottom: number; left: number } { return this.baseM ?? this.m; }
 
   /** Inicia una sección nueva (en página nueva) con tamaño y márgenes propios. */
-  section(o: { pageSize?: PageSize; landscape?: boolean; margin?: number | { top: number; right: number; bottom: number; left: number }; columns?: { n: number; gap?: number } } = {}): this {
+  section(o: { pageSize?: PageSize; landscape?: boolean; margin?: number | { top: number; right: number; bottom: number; left: number }; columns?: { n: number; gap?: number; widths?: number[] } } = {}): this {
     if (o.pageSize) this.defaultSize = o.pageSize;
     this.defaultLandscape = o.landscape;
     this.baseM = null; this.cols = { n: 1, gap: 0, idx: 0, top: 0 };
@@ -392,7 +406,7 @@ export class PdfDocument {
     // si la página actual sigue vacía se reutiliza
     if (!this.page.ops.length && this.pages.length === 1) { this.pages.pop(); }
     this.addPage();
-    if (o.columns && o.columns.n > 1) this.setColumns(o.columns.n, o.columns.gap);
+    if (o.columns && o.columns.n > 1) this.setColumns(o.columns.n, o.columns.gap, o.columns.widths);
     return this;
   }
 
