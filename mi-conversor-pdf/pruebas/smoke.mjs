@@ -1271,6 +1271,11 @@ try {
   assert.equal(minimumHeightTable?.rows[0].minH, 600,
     'w:trHeight con w:hRule="atLeast" debe conservar la altura mínima en puntos');
 
+  const exactHeight = readDocx(makeZip(withFirstRowHeight("exact")));
+  const exactHeightTable = exactHeight.blocks.find((block) => block.t === "tbl")?.tbl;
+  assert.equal(exactHeightTable?.rows[0].minH, 600,
+    'w:hRule="exact" se conserva como mínimo conservador para evitar recortar contenido');
+
   const cantSplitModel = readDocx(makeZip(cantSplitEntries));
   const cantSplitTable = cantSplitModel.blocks.find((block) => block.t === "tbl")?.tbl;
   assert.ok(cantSplitTable?.rows.some((row) => row.cantSplit === true),
