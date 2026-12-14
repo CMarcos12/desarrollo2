@@ -153,3 +153,13 @@
 - Se ampliaron regresiones con `1.5`, `7e2`, `0x2d`, `1800.5`, `1.8e3` y `0x708`.
 - La primera ejecución del parser léxico detectó dos problemas de prueba/implementación: la aserción de `w:num` debía identificar la sección modificada (el fixture contiene varias secciones) y la conversión de `w:space` debía conservar twips hasta el paso final. Ambos ajustes están publicados en `d9375d4` y `71519c3`.
 - CI `49231291996` pasó Node.js 18/20/22/24 para la corrección anterior de la aserción. CI `49231587871` expuso la aserción demasiado amplia en Node 18; la corrección específica está en `71519c3`. CI `49231987455` está pendiente para validar la punta actual.
+
+
+## Transiciones de secciones continuas y columnas
+
+- El motor registra la altura alcanzada por cada columna antes de cambiar a la siguiente y reinicia ese registro al crear una página.
+- En una transición continua, la sección nueva comienza a partir de la mayor altura registrada, evitando que una sección de una columna se dibuje sobre texto de la primera columna anterior.
+- Los cambios entre dos y tres columnas también conservan el punto vertical más profundo.
+- Al comenzar una sección de página nueva, se cierran los separadores y se restauran los márgenes de página antes de descartar el estado multicolumna.
+- Se añadieron regresiones del motor para ambas columnas, cambios multicolumna, reinicio tras salto de página y restauración de márgenes; también una prueba de renderizado DOCX con transición continua de dos a una columna.
+- La CI que debe validar estos cambios es la ejecución más reciente de la rama; los resultados anteriores corresponden a commits previos y no se consideran validación de esta tanda.
