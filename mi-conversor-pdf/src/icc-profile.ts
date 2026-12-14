@@ -305,16 +305,24 @@ function readMabba(b: Buffer, o: number, isBtoA: boolean, pcsIsXyz: boolean, lim
   if (isBtoA ? (inCh !== 3 || ![1, 3, 4].includes(outCh)) : (![1, 3, 4].includes(inCh) || outCh !== 3))
     throw new Error("LUT ICC mAB/mBA: canales incompatibles con el PCS");
   const offB = b.readUInt32BE(o + 12), offMat = b.readUInt32BE(o + 16), offM = b.readUInt32BE(o + 20), offC = b.readUInt32BE(o + 24), offA = b.readUInt32BE(o + 28);
+  const offsets = [offB, offMat, offM, offC, offA].filter((off) => off !== 0);
+  if (offsets.some((off) => off < 32 || off % 4 !== 0 || off > limit - o) ||
+      new Set(offsets).size !== offsets.length)
+    throw new Error("LUT ICC: desplazamientos de secciones inválidos o duplicados");
+  const sectionLimit = (off: number): number => {
+    const next = offsets.filter((candidate) => candidate > off).sort((a, b) => a - b)[0];
+    return next === undefined ? limit : o + next;
+  };
   const curves = (off: number, n: number): Fn[] | null => {
     if (!off) return null;
     let p = o + off;
-    if (off < 32 || p > limit) throw new Error("LUT ICC: desplazamiento de curva fuera de los límites");
+    const end = sectionLimit(off);
     const out: Fn[] = [];
     for (let i = 0; i < n; i++) {
-      const c = readCurve(b, p, limit);
+      const c = readCurve(b, p, end);
       out.push(c.fn);
       p += (c.size + 3) & ~3;
-      if (p > limit) throw new Error("LUT ICC: curvas truncadas");
+      if (p > end) throw new Error("LUT ICC: curvas truncadas o solapadas con otra sección");
     }
     return out;
   };
@@ -324,17 +332,20 @@ function readMabba(b: Buffer, o: number, isBtoA: boolean, pcsIsXyz: boolean, lim
   let mat: number[] | null = null;
   if (offMat) {
     const p = o + offMat;
-    if (offMat < 32 || p > limit || 48 > limit - p) throw new Error("LUT ICC: matriz truncada");
+    const end = sectionLimit(offMat);
+    if (p > end || 48 > end - p) throw new Error("LUT ICC: matriz truncada o solapada con otra sección");
     mat = [];
     for (let i = 0; i < 12; i++) mat.push(s15(b, p + i * 4));
   }
   let clut: Clut | null = null;
   if (offC) {
     const gp = o + offC, clutInCh = isBtoA ? 3 : inCh;
-    if (offC < 32 || gp > limit || 20 > limit - gp) throw new Error("LUT ICC: cabecera CLUT truncada");
+    const end = sectionLimit(offC);
+    if (gp > end || 20 > end - gp) throw new Error("LUT ICC: cabecera CLUT truncada");
+
     const grid: number[] = [];
     for (let i = 0; i < clutInCh; i++) grid.push(b[gp + i]);
-    clut = readClutData(b, gp + 20, grid, isBtoA ? outCh : 3, b[gp + 16], limit);
+    clut = readClutData(b, gp + 20, grid, isBtoA ? outCh : 3, b[gp + 16], end);
   }
   const applyC = (cs: Fn[] | null, v: number[]): number[] => (cs ? v.map((x, i) => cs[i](x)) : v);
   const applyMat = (v: number[]): number[] =>
