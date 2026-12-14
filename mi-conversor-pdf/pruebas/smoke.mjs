@@ -118,8 +118,8 @@ const nextColumnPath = join(temp, "docx-next-column.pdf");
 writeFileSync(nextColumnPath, nextColumnDoc.toBuffer());
 checkPdf(nextColumnDoc.toBuffer(), "DOCX salto de sección nextColumn");
 const nextColumnBbox = execFileSync("pdftotext", ["-bbox", nextColumnPath, "-"], { encoding: "utf8" });
-const firstColumnX = Number(nextColumnBbox.match(/<word xMin="([0-9.]+)"[^>]*>NEXT_COLUMN_FIRST_COLUMN<\\/word>/)?.[1]);
-const secondColumnX = Number(nextColumnBbox.match(/<word xMin="([0-9.]+)"[^>]*>NEXT_COLUMN_SECOND_COLUMN<\\/word>/)?.[1]);
+const firstColumnX = Number(nextColumnBbox.match(/<word xMin="([0-9.]+)"[^>]*>NEXT_COLUMN_FIRST_COLUMN<\/word>/)?.[1]);
+const secondColumnX = Number(nextColumnBbox.match(/<word xMin="([0-9.]+)"[^>]*>NEXT_COLUMN_SECOND_COLUMN<\/word>/)?.[1]);
 assert.ok(Number.isFinite(firstColumnX) && Number.isFinite(secondColumnX) && secondColumnX > firstColumnX + 100,
   "El contenido de nextColumn debe aparecer físicamente en la columna derecha");
 
