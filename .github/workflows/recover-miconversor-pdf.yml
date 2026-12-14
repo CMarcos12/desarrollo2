@@ -94,8 +94,11 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/verapdf"
-          node mi-conversor-pdf/pruebas/verapdf-fixture.mjs "$RUNNER_TEMP/verapdf/fixture.pdf"
-          docker run --rm -v "$RUNNER_TEMP/verapdf:/data" verapdf/cli:v1.30.2 -f 2b /data/fixture.pdf
+          for profile in 1b 2b 3b; do
+            name="pdfa-${profile}"
+            node mi-conversor-pdf/pruebas/verapdf-fixture.mjs "$RUNNER_TEMP/verapdf/${name}.pdf" "$name"
+            docker run --rm -v "$RUNNER_TEMP/verapdf:/data" verapdf/cli:v1.30.2 -f "$profile" "/data/${name}.pdf"
+          done
 
   sync-dist:
     name: Synchronize compiled distribution
