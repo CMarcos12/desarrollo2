@@ -249,7 +249,7 @@ try {
     let data = columnSource.read(name);
     if (name === "word/document.xml") {
       let xml = data.toString("utf8");
-      const explicitCols = '<w:cols w:num="2" w:space="720"><w:col w:w="1800"/><w:col w:w="3600"/></w:cols>';
+      const explicitCols = '<w:cols w:num="2" w:equalWidth="0" w:space="720"><w:col w:w="1800"/><w:col w:w="3600"/></w:cols>';
       const colsPattern = /<w:cols\b[^>]*(?:\/>|>[\s\S]*?<\/w:cols>)/g;
       assert.match(xml, /<w:sectPr\b/, "El fixture debe incluir propiedades de sección");
       if (colsPattern.test(xml)) {
@@ -263,9 +263,23 @@ try {
     return [name, data];
   });
   const explicitColumnModel = readDocx(makeZip(explicitColumnEntries));
-  console.log("DOCX explicit column sections:", JSON.stringify(explicitColumnModel.sections));
   assert.deepEqual(explicitColumnModel.sections.find((section) => section.cols?.widths)?.cols?.widths, [90, 180],
-    "Las columnas DOCX de 1800 y 3600 twips deben convertirse a 90 y 180 puntos");
+    "Las columnas DOCX desiguales de 1800 y 3600 twips deben convertirse a 90 y 180 puntos");
+
+  // Con equalWidth ausente o verdadero, OOXML exige columnas uniformes aunque
+  // existan nodos w:col residuales; no deben interpretarse como anchuras desiguales.
+  const equalWidthEntries = explicitColumnEntries.map(([name, data]) => [
+    name,
+    name === "word/document.xml"
+      ? Buffer.from(data.toString("utf8").replaceAll('w:equalWidth="0"', 'w:equalWidth="1"'))
+      : data,
+  ]);
+  const equalWidthModel = readDocx(makeZip(equalWidthEntries));
+  assert.ok(equalWidthModel.sections.some((section) => section.cols?.n === 2),
+    "La sección debe conservar la cantidad de columnas con equalWidth activado");
+  assert.equal(equalWidthModel.sections.find((section) => section.cols?.n === 2)?.cols?.widths, undefined,
+    "equalWidth=1 debe ignorar las anchuras individuales w:col");
+
   const explicitColumnPdf = convertDocx(makeZip(explicitColumnEntries), { fontCatalog: catalog, profile: "pdf" }).doc.toBuffer();
   checkPdf(explicitColumnPdf, "DOCX con anchuras explícitas w:col");
 
