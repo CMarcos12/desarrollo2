@@ -1,7 +1,7 @@
 ## Bordes de cuadrícula DOCX con celdas omitidas — 14/12/2026
 - Las celdas omitidas por `w:gridBefore` y `w:gridAfter` conservan los segmentos de bordes exteriores y horizontales.
-- Se añadió una regresión que comprueba los bordes izquierdo/derecho y los segmentos superior/inferior a ambos lados de una celda central.
-- Validación de esta tanda pendiente de CI.
+- Regresión con una celda central y huecos a ambos lados: verifica los bordes izquierdo/derecho y los segmentos superior/inferior.
+- GitHub Actions #49389552668: 58/58 pruebas aprobadas en Node.js 18, 20, 22 y 24; veraPDF aprobó PDF/A-1b/2b/3b y qpdf validó sintácticamente los fixtures PDF/X.
 
 ## Filas DOCX `w:cantSplit` que superan una página — 14/12/2026
 - `w:cantSplit` mantiene la fila indivisible cuando cabe completa en una página nueva.
