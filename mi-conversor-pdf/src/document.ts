@@ -887,14 +887,14 @@ export class PdfDocument {
       if (k < n) {
         const columnCapacity = this.bottom() - this.top();
         const pageCapacity = this.bottom() - this.pageMargins.top;
-        if (st.keepLines && total <= columnCapacity) brk = 0;
-        else if (st.keepLines && this.cols.n > 1 && total <= pageCapacity) {
-          // Una sección continua puede empezar muy abajo. Si el párrafo cabe
-          // en una página normal pero no en la altura reducida de sus columnas,
-          // no debe enviarse a otra columna con la misma limitación vertical.
+        if (st.keepLines && this.cols.n > 1 && total <= pageCapacity) {
+          // keepLines conserva el párrafo como unidad: en documentos a varias
+          // columnas no basta con pasar a la columna siguiente, porque eso lo
+          // dividiría entre columnas. Si cabe en el área útil de una página,
+          // debe comenzar completo en una página nueva.
           brk = 0;
           keepLinesNeedsFreshPage = true;
-        } else if (widow && n >= 2) brk = k <= 1 ? 0 : n - k === 1 ? (k - 1 >= 2 ? k - 1 : 0) : k;
+        } else if (st.keepLines && total <= columnCapacity) brk = 0; else if (widow && n >= 2) brk = k <= 1 ? 0 : n - k === 1 ? (k - 1 >= 2 ? k - 1 : 0) : k;
       } else if (st.keepNext && total + 2 * hEst > room) brk = 0;
       lines.forEach((line, i) => {
         const l = line!;
