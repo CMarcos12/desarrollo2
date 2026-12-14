@@ -138,6 +138,26 @@ renderDocx(nextColumnExhausted, {
 });
 assert.equal(nextColumnExhausted.pageCount, 2, "nextColumn debe crear página nueva cuando no existe una columna siguiente");
 
+const nextColumnLayoutChange = new PdfDocument({ pageSize: [400, 500], margin: 40 });
+const nextColumnLayoutModel = {
+  blocks: [
+    { t: "p", spans: [{ text: "NEXT_COLUMN_LAYOUT_OLD" }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
+    { t: "section", index: 1 },
+    { t: "p", spans: [{ text: "NEXT_COLUMN_LAYOUT_NEW" }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
+  ],
+  sections: [
+    { w: 400, h: 500, top: 40, right: 40, bottom: 40, left: 40, header: 0, footer: 0, cols: { n: 2, gap: 20 } },
+    { w: 400, h: 500, top: 40, right: 40, bottom: 40, left: 40, header: 0, footer: 0, type: "nextColumn", cols: { n: 3, gap: 16 } },
+  ],
+  header: [], footer: [], warnings: [],
+};
+renderDocx(nextColumnLayoutChange, nextColumnLayoutModel);
+assert.equal(nextColumnLayoutChange.pageCount, 2,
+  "Un nextColumn que cambia la distribución de columnas debe comenzar una página nueva");
+assert.ok(nextColumnLayoutModel.warnings.some((warning) => warning.includes("configuración de columnas")),
+  "El fallback por cambio de columnas debe quedar documentado en warnings");
+
+
 
 const continuousMultiToMulti = new PdfDocument();
 continuousMultiToMulti.setColumns(2, 18);
