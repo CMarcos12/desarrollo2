@@ -70,3 +70,6 @@ Desarrollo activo. La biblioteca compila y la suite automatizada pasa en Node.js
 3. Resolver empaquetado CommonJS y tipos públicos.
 4. Ejecutar validadores externos PDF/A y PDF/X; documentar resultados por fixture.
 5. Estrés, memoria, rendimiento, documentación y publicación estable.
+
+## Saltos de sección DOCX
+- Se corrige el tratamiento de `w:type="nextColumn"`: avanza a la columna siguiente de la página actual y aplica la configuración de columnas de la sección entrante sin forzar un salto de página. Se añade una prueba OOXML sintética que verifica que la salida permanece en una sola página.

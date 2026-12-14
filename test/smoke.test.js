@@ -275,3 +275,14 @@ test("DOCX: renders every committed real-world regression fixture",()=>{
   assert.ok(pdf.length>500,path+": unexpectedly small PDF output");
  }
 });
+
+
+test("DOCX: nextColumn section break advances within the current page",()=>{
+ const xml='<w:document><w:body><w:p><w:r><w:t>Primera columna</w:t></w:r><w:pPr><w:sectPr><w:cols w:num="2" w:space="360"/></w:sectPr></w:pPr></w:p><w:p><w:r><w:t>Segunda columna</w:t></w:r><w:pPr><w:sectPr><w:type w:val="nextColumn"/><w:cols w:num="2" w:space="360"/></w:sectPr></w:pPr></w:p><w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/></w:sectPr></w:body></w:document>';
+ const model=readDocx(zipPackage([["word/document.xml",xml]]));
+ assert.equal(model.sections.length,2);
+ assert.equal(model.sections[1].type,"nextColumn");
+ const doc=new PdfDocument({pageSize:[595.3,841.9],margin:72});
+ renderDocx(doc,model);
+ assert.equal(doc.pageCount,1,"nextColumn must not force a new page");
+});

@@ -119,3 +119,7 @@
 
 ### Integración DOCX con fixtures reales
 - Se añade una regresión de extremo a extremo para los ocho documentos DOCX de `pruebas/` y `ejemplos/`: lectura OOXML, construcción del modelo, renderizado PDF y comprobación estructural básica. La fuente DejaVu Sans se instala explícitamente en la matriz de CI.
+
+### DOCX: saltos de sección a columna siguiente
+- Implementación de `nextColumn` conforme a OOXML: salto explícito de columna y actualización de columnas, sin crear una página adicional.
+- Regresión automatizada con documento OOXML mínimo; CI pendiente.

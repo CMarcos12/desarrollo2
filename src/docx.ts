@@ -1049,8 +1049,19 @@ export function renderDocx(doc: PdfDocument, model: DocxModel, opts: { continueD
       case "cb": doc.columnBreak(); break;
       case "section": {
         const next = model.sections[b.index];
-        if (next && next.type !== "continuous") { curSect = b.index; doc.section({ ...sectOpts(next), columns: next.cols }); }
-        else if (next) { curSect = b.index; doc.setColumns(next.cols?.n ?? 1, next.cols?.gap); } // sección continua: solo cambian las columnas
+        if (next?.type === "nextColumn") {
+          // OOXML nextColumn continúa en la columna siguiente de la página actual.
+          // Cambia después la geometría de columnas sin forzar una página nueva.
+          doc.columnBreak();
+          curSect = b.index;
+          doc.setColumns(next.cols?.n ?? 1, next.cols?.gap);
+        } else if (next && next.type !== "continuous") {
+          curSect = b.index;
+          doc.section({ ...sectOpts(next), columns: next.cols });
+        } else if (next) {
+          curSect = b.index;
+          doc.setColumns(next.cols?.n ?? 1, next.cols?.gap);
+        } // sección continua: solo cambian las columnas
         break;
       }
     }
