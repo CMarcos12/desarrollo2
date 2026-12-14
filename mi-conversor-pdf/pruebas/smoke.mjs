@@ -78,7 +78,7 @@ continuousLongSecond.setColumns(1);
 assert.equal(continuousLongSecond.y, longSecondEnd,
   "La transición continua debe conservar el extremo de la columna activa cuando esta es la más profunda");
 
-const continuousDocxLayout = new PdfDocument({ pageSize: [400, 500], margin: 40 });
+const continuousDocxLayout = new PdfDocument({ pageSize: [400, 500], margin: 40, fontCatalog: new FontCatalog() });
 const continuousDocxText = "Contenido extenso de la primera columna para comprobar el cambio continuo de sección sin superposición. ".repeat(6);
 renderDocx(continuousDocxLayout, {
   blocks: [
