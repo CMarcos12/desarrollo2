@@ -18,7 +18,7 @@ Opciones:
       --fuentes <carpeta>  Carpeta(s) con fuentes (separadas por coma). Se usan además de las del sistema
       --sin-sistema        No usar las fuentes instaladas en el sistema
       --fallback <lista>   Fuentes de respaldo separadas por coma (otros idiomas), p. ej. arab.ttf,cjk.ttc#2@zh,cjk.ttc#0@ja
-      --icc-cmyk <icc>     Perfil ICC CMYK de imprenta (obligatorio en PDF/X, salvo --condicion)
+      --icc-cmyk <icc>     Perfil ICC CMYK de imprenta (obligatorio en PDF/X)
       --condicion <id>     Condición de salida registrada, p. ej. FOGRA39
       --intencion <i>      Gestión de color: perceptual | relative | saturation (def. relative)
       --sin-bpc            Desactiva la compensación de punto negro

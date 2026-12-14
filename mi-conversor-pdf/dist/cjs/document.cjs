@@ -88,8 +88,8 @@ class PdfDocument {
         this.spec = PROFILES[profile];
         if (!this.spec)
             throw new Error(`Perfil desconocido: ${profile}`);
-        if (this.spec.pdfx && !options.iccCmyk && !options.outputConditionIdentifier)
-            throw new Error("PDF/X necesita un perfil ICC CMYK (iccCmyk) o una condición de salida registrada (outputConditionIdentifier, p. ej. 'FOGRA39').");
+        if (this.spec.pdfx && !options.iccCmyk)
+            throw new Error("PDF/X requiere un perfil ICC CMYK de salida incrustado (iccCmyk); outputConditionIdentifier no sustituye al perfil.");
         if (options.iccCmyk) {
             const p = options.iccCmyk;
             if (p.length < 132 || p.toString("latin1", 36, 40) !== "acsp" || p.toString("latin1", 16, 20) !== "CMYK")
