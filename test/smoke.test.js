@@ -278,7 +278,7 @@ test("DOCX: renders every committed real-world regression fixture",()=>{
 
 
 test("DOCX: nextColumn section break advances within the current page",()=>{
- const xml='<w:document><w:body><w:p><w:r><w:t>Primera columna</w:t></w:r><w:pPr><w:sectPr><w:cols w:num="2" w:space="360"/></w:sectPr></w:pPr></w:p><w:p><w:r><w:t>Segunda columna</w:t></w:r><w:pPr><w:sectPr><w:type w:val="nextColumn"/><w:cols w:num="2" w:space="360"/></w:sectPr></w:pPr></w:p><w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/></w:sectPr></w:body></w:document>';
+ const xml='<w:document><w:body><w:p><w:pPr><w:sectPr><w:cols w:num="2" w:space="360"/></w:sectPr></w:pPr><w:r><w:t>Primera columna</w:t></w:r></w:p><w:p><w:pPr><w:sectPr><w:type w:val="nextColumn"/><w:cols w:num="2" w:space="360"/></w:sectPr></w:pPr><w:r><w:t>Segunda columna</w:t></w:r></w:p></w:body></w:document>';
  const model=readDocx(zipPackage([["word/document.xml",xml]]));
  assert.equal(model.sections.length,2);
  assert.equal(model.sections[1].type,"nextColumn");
