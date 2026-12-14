@@ -3,12 +3,23 @@ export interface XNode { name: string; attrs: Record<string, string>; children: 
 
 const ENT: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
 
-/** XML 1.0 Char production. Rejects NUL, controls, surrogate halves and noncharacters. */
+/** XML 1.0 Char production (Fifth Edition). */
 function isXmlChar(cp: number): boolean {
   return cp === 0x09 || cp === 0x0a || cp === 0x0d ||
     (cp >= 0x20 && cp <= 0xd7ff) ||
     (cp >= 0xe000 && cp <= 0xfffd) ||
     (cp >= 0x10000 && cp <= 0x10ffff);
+}
+
+/** Validate literal source characters, including those inside comments, PI and CDATA. */
+function validateXmlSource(src: string): void {
+  for (let i = 0; i < src.length;) {
+    const cp = src.codePointAt(i)!;
+    if (!isXmlChar(cp)) {
+      throw new Error(`XML malformado: carácter no permitido U+${cp.toString(16).toUpperCase().padStart(4, "0")} (posición ${i})`);
+    }
+    i += cp > 0xffff ? 2 : 1;
+  }
 }
 
 /** Decode the five predefined and numeric XML entities without silently losing data. */
@@ -44,6 +55,7 @@ function decode(s: string): string {
 }
 
 export function parseXml(src: string): XNode {
+  validateXmlSource(src);
   const root: XNode = { name: "#root", attrs: {}, children: [] };
   const stack: XNode[] = [root];
   const n = src.length;
@@ -54,6 +66,7 @@ export function parseXml(src: string): XNode {
   };
   const appendText = (value: string, at: number): void => {
     if (stack.length === 1 && value.trim()) fail("texto fuera del elemento raíz", at);
+    if (value.includes("]]>")) fail("secuencia ']]>' no permitida fuera de CDATA", at + value.indexOf("]]>"));
     if (value) stack[stack.length - 1].children.push(decode(value));
   };
   // El carácter ">" puede aparecer dentro de un valor entrecomillado.
