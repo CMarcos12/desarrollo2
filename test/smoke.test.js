@@ -1,3 +1,4 @@
+import { deflateRawSync } from "node:zlib";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { PdfDocument, buildSrgbProfile, FontCatalog, convertDocx, appendDocx, readDocx, renderDocx } from "../dist/index.js";
@@ -22,4 +23,12 @@ test("DOCX: parses a minimal OOXML document and preserves Unicode text",()=>{
  assert.equal(model.blocks[0].t,"p");
  assert.equal(model.blocks[0].spans.map(x=>x.text).join(""),"Hola, acción — 東京");
  assert.equal(model.sections.length,1);
+});
+
+test("ZIP: descomprime DEFLATE con y sin descriptor de datos",()=>{
+ const expected="Contenido OOXML comprimido — acción 東京";
+ for(const descriptor of [false,true]){
+  const z=new ZipReader(zipDeflated("word/document.xml",expected,descriptor));
+  assert.equal(z.text("word/document.xml"),expected);
+ }
 });
