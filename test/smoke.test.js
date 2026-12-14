@@ -564,6 +564,23 @@ test("DOCX: rejects orphaned and geometry-mismatched vertical merges",()=>{
  assert.equal(rows[1].cells[0].vmerge,null,"a continuation with a different gridSpan must not extend the merge");
 });
 
+test("DOCX: matches vertical merges using gridBefore column offsets",()=>{
+ const row=(cells,props="")=>'<w:tr>'+props+cells+'</w:tr>';
+ const cell=(merge="")=>'<w:tc><w:tcPr>'+merge+'</w:tcPr><w:p><w:r><w:t>celda</w:t></w:r></w:p></w:tc>';
+ const xml='<w:document><w:body><w:tbl><w:tblGrid><w:gridCol w:w="1000"/><w:gridCol w:w="1000"/></w:tblGrid>'+
+  row(cell()+cell('<w:vMerge w:val="restart"/>'))+
+  row(cell('<w:vMerge/>'),'<w:trPr><w:gridBefore w:val="1"/></w:trPr>')+
+  '</w:tbl></w:body></w:document>';
+ const model=readDocx(zipPackage([["word/document.xml",xml]]));
+ const rows=model.blocks.find(b=>b.t==="tbl").tbl.rows;
+ assert.equal(rows[0].cells[1].vmerge,"restart");
+ assert.equal(rows[1].cells[0].vmerge,"cont","gridBefore must shift the continuation to the second grid column");
+ const invalid=xml.replace('w:val="1"','w:val="-1"');
+ const normalized=readDocx(zipPackage([["word/document.xml",invalid]]));
+ assert.equal(normalized.blocks.find(b=>b.t==="tbl").tbl.rows[1].cells[0].vmerge,null);
+ assert.ok(normalized.warnings.some(w=>w.includes("gridBefore inválido")));
+});
+
 test("DOCX: applies bounded XML depth to document and auxiliary OOXML parts",()=>{
  const deep="<x>".repeat(130)+"</x>".repeat(130);
  const valid="<w:document><w:body><w:p><w:r><w:t>válido</w:t></w:r></w:p></w:body></w:document>";
