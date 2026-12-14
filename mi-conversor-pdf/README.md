@@ -160,3 +160,6 @@ El atributo `w:equalWidth` se valida contra los valores booleanos OOXML admitido
 
 
 El atributo `w:cols/@w:num` se valida además como entero decimal OOXML estricto: no se aceptan literales que JavaScript pueda convertir a número pero que no sean enteros decimales (`2.0`, `2e0`, `0x2`). Los valores inválidos se descartan con advertencia.
+
+
+En la lectura de columnas DOCX, `w:cols/@w:num`, `w:cols/@w:space` y `w:col/@w:w` se validan con sintaxis de entero decimal OOXML antes de convertir twips a puntos. No se aceptan fracciones, notación exponencial ni literales hexadecimales; los valores inválidos generan advertencias y se aplica una distribución segura de columnas.
