@@ -241,10 +241,10 @@ try {
     "Una fila DOCX imposible de alojar en una página debe producir un error explícito, no contenido recortado",
   );
 
-  // Una tabla anidada dentro de una celda no es fragmentable por el paginador
-  // exterior. Debe fallar explícitamente antes de dibujar una fila recortada.
+  // Una tabla anidada larga dentro de una celda exterior debe poder
+  // fragmentarse por filas/líneas sin perder texto ni recortar la celda vecina.
   const nestedDoc = new PdfDocument({ fontCatalog: catalog });
-  const nestedText = Array.from({ length: 1200 }, (_, i) => "NESTED_CONTENT_" + i).join(" ");
+  const nestedText = Array.from({ length: 1200 }, (_, i) => "NESTED_CONTENT_" + String(i).padStart(4, "0")).join(" ");
   const nestedParagraph = {
     t: "p",
     spans: [{ text: nestedText }],
@@ -264,32 +264,41 @@ try {
       padY: 2,
     },
   };
-  assert.throws(
-    () => renderDocx(nestedDoc, {
-      blocks: [{
-        t: "tbl",
-        tbl: {
-          cols: [200, 200],
-          rows: [{
-            header: false,
-            cells: [
-              { span: 1, vmerge: null, blocks: [nestedTableBlock] },
-              { span: 1, vmerge: null, blocks: [{ t: "p", spans: [{ text: "CELDA_ADYACENTE" }], st: { size: 10 }, pageBreakBefore: false }] },
-            ],
-          }],
-          borders: {},
-          padX: 5,
-          padY: 2,
-        },
-      }],
-      sections: [{ w: 612, h: 792, top: 72, right: 72, bottom: 72, left: 72, header: 30, footer: 30 }],
-      header: [],
-      footer: [],
-      warnings: [],
-    }),
-    /Solo se pueden dividir filas compuestas por párrafos de texto/,
-    "Una fila exterior con una tabla anidada demasiado alta debe rechazarse explícitamente, no recortarse",
-  );
+  const nestedModel = {
+    blocks: [{
+      t: "tbl",
+      tbl: {
+        cols: [200, 200],
+        rows: [{
+          header: false,
+          cells: [
+            { span: 1, vmerge: null, blocks: [nestedTableBlock] },
+            { span: 1, vmerge: null, blocks: [{ t: "p", spans: [{ text: "CELDA_ADYACENTE" }], st: { size: 10 }, pageBreakBefore: false }] },
+          ],
+        }],
+        borders: {},
+        padX: 5,
+        padY: 2,
+      },
+    }],
+    sections: [{ w: 612, h: 792, top: 72, right: 72, bottom: 72, left: 72, header: 30, footer: 30 }],
+    header: [],
+    footer: [],
+    warnings: [],
+  };
+  renderDocx(nestedDoc, nestedModel);
+  assert.ok(nestedDoc.pageCount >= 2, "La tabla anidada larga debe continuar en más de una página");
+  const nestedPath = join(temp, "docx-tabla-anidada-fragmentada.pdf");
+  writeFileSync(nestedPath, nestedDoc.toBuffer());
+  const nestedExtracted = verifyPdfFile(nestedPath, "DOCX con tabla anidada fragmentada", [
+    "NESTED_CONTENT_0000",
+    "NESTED_CONTENT_1199",
+    "CELDA_ADYACENTE",
+  ]);
+  assert.equal((nestedExtracted.match(/NESTED_CONTENT_/g) ?? []).length, 1200,
+    "La tabla anidada debe conservar exactamente los 1.200 marcadores tras fragmentarse");
+  assert.equal((nestedExtracted.match(/CELDA_ADYACENTE/g) ?? []).length, 1,
+    "La celda contigua de la tabla exterior no debe duplicarse al fragmentar la tabla anidada");
 
   // Una fila DOCX con texto real de muchas líneas se fragmenta entre páginas.
   // Los marcadores extremos permiten comprobar que no se pierde texto al cortar/reanudar.
