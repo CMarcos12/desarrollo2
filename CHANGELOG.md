@@ -103,3 +103,9 @@
 - Los fixtures veraPDF ahora contienen texto español y griego, con DejaVu Sans TrueType incrustada (regular/negrita), además de XMP y OutputIntent.
 - CI instala la fuente reproducible en el runner antes de generar los documentos; la matriz veraPDF verifica así también las reglas de incrustación y mapeo de fuentes.
 - GitHub Actions #49345778457: PASS en veraPDF para PDF/A-1b/2b/3b con texto español/griego y DejaVu Sans TrueType incrustada.
+
+### Límites de memoria en LUT ICC
+- Las curvas se leen dentro del rango del tag, no solo dentro del buffer completo.
+- Se acotan canales, rejillas, tablas y cantidad total de valores CLUT antes de reservar memoria.
+- Los LUT mft1/mft2 y mAB/mBA comprueban offsets y tamaños contra el tag contenedor y validan compatibilidad de canales.
+- Se añade una regresión de curva truncada y recuento hostil; CI pendiente.

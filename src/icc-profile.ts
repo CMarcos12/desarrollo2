@@ -34,18 +34,18 @@ function tableCurve(t: Float64Array): Fn {
 }
 
 /** Lee una curva 'curv' o 'para' y devuelve la función y su tamaño en bytes. */
-function readCurve(b: Buffer, o: number): { fn: Fn; size: number } {
-  if (!Number.isSafeInteger(o) || o < 0 || o > b.length - 12) throw new Error("Curva ICC truncada");
+function readCurve(b: Buffer, o: number, limit = b.length): { fn: Fn; size: number } {
+  if (!Number.isSafeInteger(o) || o < 0 || limit > b.length || o > limit - 12) throw new Error("Curva ICC truncada");
   const sig = b.toString("latin1", o, o + 4);
   if (sig === "curv") {
     const n = b.readUInt32BE(o + 8);
     if (n === 0) return { fn: (x) => x, size: 12 };
     if (n === 1) {
-      if (o > b.length - 14) throw new Error("Curva ICC truncada");
+      if (o > limit - 14) throw new Error("Curva ICC truncada");
       const g = b.readUInt16BE(o + 12) / 256;
       return { fn: (x) => Math.pow(x, g), size: 14 };
     }
-    if (n > Math.floor((b.length - o - 12) / 2)) throw new Error("Tabla de curva ICC fuera de los límites del perfil");
+    if (n > Math.floor((limit - o - 12) / 2)) throw new Error("Tabla de curva ICC fuera de los límites del perfil");
     const t = new Float64Array(n);
     for (let i = 0; i < n; i++) t[i] = b.readUInt16BE(o + 12 + i * 2) / 65535;
     return { fn: tableCurve(t), size: 12 + n * 2 };
@@ -53,7 +53,7 @@ function readCurve(b: Buffer, o: number): { fn: Fn; size: number } {
   if (sig === "para") {
     const type = b.readUInt16BE(o + 8);
     const cnt = [1, 3, 4, 5, 7][type];
-    if (cnt === undefined || o > b.length - 12 - cnt * 4) throw new Error("Curva paramétrica ICC truncada o no válida");
+    if (cnt === undefined || o > limit - 12 - cnt * 4) throw new Error("Curva paramétrica ICC truncada o no válida");
     const p: number[] = [];
     for (let i = 0; i < cnt; i++) p.push(s15(b, o + 12 + i * 4));
     return { fn: parametric(type, p), size: 12 + cnt * 4 };
@@ -154,31 +154,55 @@ interface Lut {
   pcsEnc: "lab8" | "lab16legacy" | "lab16" | "xyz16";
 }
 
-function readClutData(b: Buffer, o: number, grid: number[], outCh: number, prec: number): Clut {
+function readClutData(b: Buffer, o: number, grid: number[], outCh: number, prec: number, limit = b.length): Clut {
+  if (grid.length < 1 || grid.length > 4 || grid.some((n) => !Number.isInteger(n) || n < 2 || n > 33) ||
+      !Number.isInteger(outCh) || outCh < 1 || outCh > 4 || (prec !== 1 && prec !== 2)) {
+    throw new Error("CLUT ICC con dimensiones o precisión no soportadas");
+  }
   const total = grid.reduce((a, c) => a * c, 1) * outCh;
+  const bytes = total * prec;
+  if (!Number.isSafeInteger(total) || total > 8_000_000 || !Number.isSafeInteger(bytes) ||
+      o < 0 || limit > b.length || o > limit - bytes) {
+    throw new Error("CLUT ICC truncada o excesiva");
+  }
   const data = new Float32Array(total);
   for (let i = 0; i < total; i++) data[i] = prec === 1 ? b[o + i] / 255 : b.readUInt16BE(o + i * 2) / 65535;
   return new Clut(grid, outCh, data);
 }
 
-function readMft(b: Buffer, o: number, is16: boolean): Lut {
+function readMft(b: Buffer, o: number, is16: boolean, tagSize: number): Lut {
+  const limit = o + tagSize;
+  if (tagSize < 48 || limit > b.length) throw new Error("LUT ICC truncada");
   const inCh = b[o + 8], outCh = b[o + 9], g = b[o + 10];
+  if (inCh < 1 || inCh > 4 || outCh < 1 || outCh > 4 || g < 2 || g > 33) throw new Error("LUT ICC con canales o rejilla no soportados");
   let p = o + 48, nIn = 256, nOut = 256;
-  if (is16) { nIn = b.readUInt16BE(p); nOut = b.readUInt16BE(p + 2); p += 4; }
+  if (is16) {
+    if (p > limit - 4) throw new Error("LUT ICC mft2 truncada");
+    nIn = b.readUInt16BE(p); nOut = b.readUInt16BE(p + 2); p += 4;
+  }
+  if (nIn < 2 || nOut < 2 || nIn > 4096 || nOut > 4096) throw new Error("LUT ICC con tablas de curva excesivas");
+  const bytesPer = is16 ? 2 : 1;
+  const inBytes = inCh * nIn * bytesPer;
+  const clutValues = Math.pow(g, inCh) * outCh;
+  const clutBytes = clutValues * bytesPer;
+  const outBytes = outCh * nOut * bytesPer;
+  if (!Number.isSafeInteger(clutValues) || clutValues > 8_000_000 || p > limit - inBytes - clutBytes - outBytes) {
+    throw new Error("LUT ICC mft truncada o excesiva");
+  }
   const rd = (off: number, i: number): number => (is16 ? b.readUInt16BE(off + i * 2) / 65535 : b[off + i] / 255);
   const inCurves: Fn[] = [];
   for (let c = 0; c < inCh; c++) {
     const t = new Float64Array(nIn);
-    for (let i = 0; i < nIn; i++) t[i] = rd(p + c * nIn * (is16 ? 2 : 1), i);
+    for (let i = 0; i < nIn; i++) t[i] = rd(p + c * nIn * bytesPer, i);
     inCurves.push(tableCurve(t));
   }
-  p += inCh * nIn * (is16 ? 2 : 1);
-  const clut = readClutData(b, p, new Array(inCh).fill(g), outCh, is16 ? 2 : 1);
-  p += Math.pow(g, inCh) * outCh * (is16 ? 2 : 1);
+  p += inBytes;
+  const clut = readClutData(b, p, new Array(inCh).fill(g), outCh, bytesPer, limit);
+  p += clutBytes;
   const outCurves: Fn[] = [];
   for (let c = 0; c < outCh; c++) {
     const t = new Float64Array(nOut);
-    for (let i = 0; i < nOut; i++) t[i] = rd(p + c * nOut * (is16 ? 2 : 1), i);
+    for (let i = 0; i < nOut; i++) t[i] = rd(p + c * nOut * bytesPer, i);
     outCurves.push(tableCurve(t));
   }
   const tmp = new Float64Array(outCh);
@@ -188,27 +212,40 @@ function readMft(b: Buffer, o: number, is16: boolean): Lut {
   };
 }
 
-function readMabba(b: Buffer, o: number, isBtoA: boolean, pcsIsXyz: boolean): Lut {
+function readMabba(b: Buffer, o: number, isBtoA: boolean, pcsIsXyz: boolean, tagSize: number): Lut {
+  const limit = o + tagSize;
+  if (tagSize < 32 || limit > b.length) throw new Error("LUT ICC mAB/mBA truncada");
   const inCh = b[o + 8], outCh = b[o + 9];
+  if (inCh < 1 || inCh > 4 || outCh < 1 || outCh > 4) throw new Error("LUT ICC mAB/mBA con canales no soportados");
   const offB = b.readUInt32BE(o + 12), offMat = b.readUInt32BE(o + 16), offM = b.readUInt32BE(o + 20), offC = b.readUInt32BE(o + 24), offA = b.readUInt32BE(o + 28);
   const curves = (off: number, n: number): Fn[] | null => {
     if (!off) return null;
-    const out: Fn[] = []; let p = o + off;
-    for (let i = 0; i < n; i++) { const c = readCurve(b, p); out.push(c.fn); p += (c.size + 3) & ~3; }
+    let p = o + off;
+    if (off < 32 || p > limit - 12) throw new Error("Offset de curva ICC fuera de los límites del tag");
+    const out: Fn[] = [];
+    for (let i = 0; i < n; i++) {
+      const c = readCurve(b, p, limit);
+      out.push(c.fn);
+      p += (c.size + 3) & ~3;
+      if (p > limit) throw new Error("Curvas ICC fuera de los límites del tag");
+    }
     return out;
   };
-  const chB = curves(offB, isBtoA ? inCh : outCh), chM = curves(offM, isBtoA ? outCh : outCh);
+  const chB = curves(offB, isBtoA ? inCh : outCh), chM = curves(offM, outCh);
   const chA = curves(offA, isBtoA ? outCh : inCh);
   let mat: number[] | null = null;
-  if (offMat) { mat = []; for (let i = 0; i < 12; i++) mat.push(s15(b, o + offMat + i * 4)); }
+  if (offMat) {
+    const p = o + offMat;
+    if (offMat < 32 || inCh !== 3 || outCh !== 3 || p > limit - 48) throw new Error("Matriz ICC fuera de los límites del tag");
+    mat = [];
+    for (let i = 0; i < 12; i++) mat.push(s15(b, p + i * 4));
+  }
   let clut: Clut | null = null;
   if (offC) {
     const gp = o + offC, grid: number[] = [];
-    const nin = isBtoA ? outCh : inCh, nout = isBtoA ? inCh : outCh;
-    void nout;
-    for (let i = 0; i < (isBtoA ? inCh : inCh); i++) grid.push(b[gp + i]);
-    clut = readClutData(b, gp + 20, grid, isBtoA ? outCh : outCh, b[gp + 16]);
-    void nin;
+    if (offC < 32 || gp > limit - 20) throw new Error("CLUT ICC fuera de los límites del tag");
+    for (let i = 0; i < inCh; i++) grid.push(b[gp + i]);
+    clut = readClutData(b, gp + 20, grid, outCh, b[gp + 16], limit);
   }
   const applyC = (cs: Fn[] | null, v: number[]): number[] => (cs ? v.map((x, i) => cs[i](x)) : v);
   const applyMat = (v: number[]): number[] =>
@@ -293,9 +330,9 @@ export class IccProfile {
       const col = (t: string): number[] => { const o = this.tags.get(t)!.o + 8; return [s15(buf, o), s15(buf, o + 4), s15(buf, o + 8)]; };
       const r = col("rXYZ"), g = col("gXYZ"), b = col("bXYZ");
       this.matrix = [r[0], g[0], b[0], r[1], g[1], b[1], r[2], g[2], b[2]];
-      this.trc = ["rTRC", "gTRC", "bTRC"].map((t) => readCurve(buf, this.tags.get(t)!.o).fn);
+      this.trc = ["rTRC", "gTRC", "bTRC"].map((t) => { const tag = this.tags.get(t)!; return readCurve(buf, tag.o, tag.o + tag.size).fn; });
     } else if (this.space === "GRAY" && this.tags.has("kTRC")) {
-      this.trc = [readCurve(buf, this.tags.get("kTRC")!.o).fn];
+      { const tag = this.tags.get("kTRC")!; this.trc = [readCurve(buf, tag.o, tag.o + tag.size).fn]; }
     }
   }
 
@@ -310,10 +347,13 @@ export class IccProfile {
       if (!t) { this.cache.set(key, null); continue; }
       const sig = this.buf.toString("latin1", t.o, t.o + 4);
       let l: Lut;
-      if (sig === "mft1") l = readMft(this.buf, t.o, false);
-      else if (sig === "mft2") l = readMft(this.buf, t.o, true);
-      else if (sig === "mAB " || sig === "mBA ") l = readMabba(this.buf, t.o, sig === "mBA ", this.pcs === "XYZ ");
+      if (sig === "mft1") l = readMft(this.buf, t.o, false, t.size);
+      else if (sig === "mft2") l = readMft(this.buf, t.o, true, t.size);
+      else if (sig === "mAB " || sig === "mBA ") l = readMabba(this.buf, t.o, sig === "mBA ", this.pcs === "XYZ ", t.size);
       else { this.cache.set(key, null); continue; }
+      const expectedIn = dir === "A2B" ? this.channels : 3;
+      const expectedOut = dir === "A2B" ? 3 : this.channels;
+      if (l.inCh !== expectedIn || l.outCh !== expectedOut) throw new Error("Canales LUT ICC incompatibles con el perfil");
       this.cache.set(key, l);
       return l;
     }

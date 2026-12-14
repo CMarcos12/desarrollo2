@@ -234,3 +234,16 @@ test("PDF/X: emits output conditions and conformance identifiers for each suppor
   }
  }
 });
+
+test("ICC: curve parsing respects tag boundaries and rejects hostile curve counts",()=>{
+ const profile=buildSrgbProfile();
+ const tag=profile.indexOf(Buffer.from("rTRC"),132);
+ assert.ok(tag>=132);
+ const short=Buffer.from(profile);
+ short.writeUInt32BE(4,tag+8);
+ assert.throws(()=>IccProfile.parse(short),/Curva ICC truncada/);
+ const huge=Buffer.from(profile);
+ const offset=huge.readUInt32BE(tag+4);
+ huge.writeUInt32BE(0xffffffff,offset+8);
+ assert.throws(()=>IccProfile.parse(huge),/Tabla de curva ICC fuera de los límites/);
+});
