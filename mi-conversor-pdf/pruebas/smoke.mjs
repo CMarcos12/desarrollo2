@@ -216,6 +216,30 @@ for (const [label, target] of [
     "La relación DOCX debe rechazar destino peligroso: " + label);
 }
 
+// Los Id de relaciones OOXML son únicos y TargetMode solo admite
+// los valores definidos por OPC. No aceptar duplicados evita que el último
+// nodo XML sobrescriba silenciosamente una relación anterior.
+const duplicateRelationshipDocx = readDocx(makeZip([
+  ["word/document.xml", Buffer.from('<w:document><w:body><w:p/><w:sectPr><w:headerReference w:type="default" r:id="rIdDuplicate"/></w:sectPr></w:body></w:document>')],
+  ["word/_rels/document.xml.rels", Buffer.from('<Relationships><Relationship Id="rIdDuplicate" Target="header1.xml" Type="header"/><Relationship Id="rIdDuplicate" Target="header2.xml" Type="header"/></Relationships>')],
+  ["word/header1.xml", Buffer.from('<w:hdr><w:p><w:r><w:t>HEADER_ONE</w:t></w:r></w:p></w:hdr>')],
+  ["word/header2.xml", Buffer.from('<w:hdr><w:p><w:r><w:t>HEADER_TWO</w:t></w:r></w:p></w:hdr>')],
+]));
+assert.ok(duplicateRelationshipDocx.warnings.some((warning) => warning.includes("Id duplicado")),
+  "Las relaciones con Id duplicado deben invalidarse y advertirse");
+assert.ok(duplicateRelationshipDocx.warnings.some((warning) => warning.includes("no existe")),
+  "Una referencia a un Id de relación duplicado debe quedar sin resolver");
+
+const invalidRelationshipModeDocx = readDocx(makeZip([
+  ["word/document.xml", Buffer.from('<w:document><w:body><w:p/><w:sectPr><w:headerReference w:type="default" r:id="rIdMode"/></w:sectPr></w:body></w:document>')],
+  ["word/_rels/document.xml.rels", Buffer.from('<Relationships><Relationship Id="rIdMode" Target="header.xml" TargetMode="external" Type="header"/></Relationships>')],
+  ["word/header.xml", Buffer.from('<w:hdr><w:p><w:r><w:t>SHOULD_NOT_LOAD</w:t></w:r></w:p></w:hdr>')],
+]));
+assert.ok(invalidRelationshipModeDocx.warnings.some((warning) => warning.includes("TargetMode no válido")),
+  "TargetMode con capitalización o valor no definido por OPC debe rechazarse");
+assert.ok(invalidRelationshipModeDocx.warnings.some((warning) => warning.includes("no existe")),
+  "Una relación con TargetMode inválido no debe proporcionar un encabezado");
+
 // Las columnas desiguales deben conservar sus proporciones al avanzar y al
 // restaurar el flujo de una sola columna.
 const unequalColumns = new PdfDocument();
