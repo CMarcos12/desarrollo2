@@ -33,8 +33,9 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json && tsc -p tsconfig.cjs.json && node scripts/finalize-cjs.mjs",
-    "test": "node pruebas/interop-cjs.mjs && tsc -p tsconfig.api.json && node pruebas/package-check.mjs && node pruebas/smoke.mjs && node pruebas/xml-entities.mjs",
-    "ejemplo": "node dist/cli.js pruebas/prueba.docx -f pdfa-2b --font RUTA/A/TU_FUENTE.ttf -o salida"
+    "test": "node pruebas/interop-cjs.mjs && tsc -p tsconfig.api.json && node pruebas/package-check.mjs && node pruebas/smoke.mjs && npm run test:xml",
+    "ejemplo": "node dist/cli.js pruebas/prueba.docx -f pdfa-2b --font RUTA/A/TU_FUENTE.ttf -o salida",
+    "test:xml": "node pruebas/xml-entities.mjs"
   },
   "engines": {
     "node": ">=18"
