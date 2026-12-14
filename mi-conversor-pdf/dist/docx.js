@@ -1121,8 +1121,19 @@ export function readDocx(data, zipOptions = {}) {
         rd.rels = saved;
         return out;
     };
-    const s0 = sections[0];
-    return { blocks, sections, title, author, header: loadHF(s0.headerRef), footer: loadHF(s0.footerRef), warnings: rd.warnings };
+    // Los encabezados y pies predeterminados son propiedades de cada sección.
+    // Las referencias omitidas en secciones posteriores heredan la definición anterior.
+    const sectionsWithHeaders = [];
+    sections.forEach((section, index) => {
+        const previous = sectionsWithHeaders[index - 1];
+        sectionsWithHeaders.push({
+            ...section,
+            headerBlocks: section.headerRef ? loadHF(section.headerRef) : previous?.headerBlocks ?? [],
+            footerBlocks: section.footerRef ? loadHF(section.footerRef) : previous?.footerBlocks ?? [],
+        });
+    });
+    const s0 = sectionsWithHeaders[0];
+    return { blocks, sections: sectionsWithHeaders, title, author, header: s0.headerBlocks ?? [], footer: s0.footerBlocks ?? [], warnings: rd.warnings };
 }
 // ------------------------------------------------------------------ dibujo
 const sectOpts = (s) => ({ pageSize: [s.w, s.h], landscape: s.landscape, margin: { top: s.top, right: s.right, bottom: s.bottom, left: s.left } });
@@ -1607,12 +1618,14 @@ function renderTable(doc, t) {
 }
 function drawHeaderFooter(doc, model, s, pageIndex, total) {
     const sub = (spans) => spans.map((r) => ({ ...r, text: r.text.replace(/\uE000/g, String(pageIndex + 1)).replace(/\uE001/g, String(total)) }));
-    const pm = doc.pageMargins;
-    const w = doc.pageWidth - pm.left - pm.right;
-    const L = pm.left;
+    // Usa la geometría de la sección a la que pertenece esta página.
+    const w = doc.pageWidth - s.left - s.right;
+    const L = s.left;
+    const header = s.headerBlocks ?? model.header;
+    const footer = s.footerBlocks ?? model.footer;
     const imgSize = (b) => { const iw = Math.min(b.w || w, w); return { w: iw, h: b.w ? (b.h * iw) / b.w : 30 }; };
     let y = s.header;
-    for (const b of model.header) {
+    for (const b of header) {
         if (b.t === "p")
             y += doc.text(sub(b.spans), L, y, { ...b.st, width: w }) + (b.st.spaceAfter ?? 0);
         else if (b.t === "float")
@@ -1623,11 +1636,11 @@ function drawHeaderFooter(doc, model, s, pageIndex, total) {
             y += z.h;
         }
     }
-    if (model.footer.length) {
-        const prep = model.footer.map((b) => (b.t === "p" ? doc.prepareParagraph(sub(b.spans), b.st, w) : null));
-        const h = model.footer.reduce((a, b, i) => a + (b.t === "p" ? prep[i].height : b.t === "img" ? imgSize(b).h : 0), 0);
+    if (footer.length) {
+        const prep = footer.map((b) => (b.t === "p" ? doc.prepareParagraph(sub(b.spans), b.st, w) : null));
+        const h = footer.reduce((a, b, i) => a + (b.t === "p" ? prep[i].height : b.t === "img" ? imgSize(b).h : 0), 0);
         let fy = doc.pageHeight - s.footer - h;
-        model.footer.forEach((b, i) => {
+        footer.forEach((b, i) => {
             if (b.t === "p") {
                 prep[i].draw(L, fy);
                 fy += prep[i].height;
@@ -1648,8 +1661,18 @@ export function renderDocx(doc, model, opts = {}) {
         doc.section({ ...sectOpts(s0), columns: s0.cols });
     else if (s0.cols)
         doc.setColumns(s0.cols.n, s0.cols.gap, s0.cols.widths, s0.cols.separator);
-    let curSect = 0;
-    doc.setHeaderFooter(model.header.length || model.footer.length ? (d, pi, total) => drawHeaderFooter(d, model, model.sections[Math.min(curSect, model.sections.length - 1)] ?? s0, pi, total) : null);
+    const sectionStarts = [{ page: 0, index: 0 }];
+    const hasSectionHeaders = model.sections.some((section) => section.headerBlocks?.length || section.footerBlocks?.length);
+    const hasHeaderFooter = hasSectionHeaders || model.header.length > 0 || model.footer.length > 0;
+    doc.setHeaderFooter(hasHeaderFooter ? (d, pi, total) => {
+        let index = 0;
+        for (const start of sectionStarts) {
+            if (start.page > pi)
+                break;
+            index = start.index;
+        }
+        drawHeaderFooter(d, model, model.sections[index] ?? s0, pi, total);
+    } : null);
     const flowItem = (b) => {
         const m = doc.margins, avail = doc.pageWidth - m.left - m.right;
         const { h, items } = prepBlocks(doc, [b], avail);
@@ -1706,13 +1729,18 @@ export function renderDocx(doc, model, opts = {}) {
             case "section": {
                 const next = model.sections[b.index];
                 if (next && next.type !== "continuous") {
-                    curSect = b.index;
+                    const nextPageNumber = doc.pageCount + 1;
+                    const wantsEven = next.type === "evenPage";
+                    const wantsOdd = next.type === "oddPage";
+                    if ((wantsEven && nextPageNumber % 2 !== 0) || (wantsOdd && nextPageNumber % 2 !== 1))
+                        doc.pageBreak();
                     doc.section({ ...sectOpts(next), columns: next.cols });
+                    sectionStarts.push({ page: doc.pageCount - 1, index: b.index });
                 }
                 else if (next) {
-                    curSect = b.index;
                     doc.setColumns(next.cols?.n ?? 1, next.cols?.gap, next.cols?.widths, next.cols?.separator);
-                } // sección continua: solo cambian las columnas
+                    sectionStarts.push({ page: doc.pageCount, index: b.index });
+                }
                 break;
             }
         }
