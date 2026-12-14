@@ -53,3 +53,11 @@
 - El lector DOCX interpreta `w:cols/@w:num`, `w:cols/@w:space` y la lista completa `w:col/@w:w`; las anchuras se pasan al motor tanto para la primera sección como para cambios de sección continua.
 - Se añadieron pruebas de proporciones 1:2, salto a la segunda columna, restauración a una columna y rechazo de separación negativa.
 - La ejecución CI `49225642587` quedó en estado `pending` sin jobs publicados; por ello, esta tanda no se declara validada todavía. La prueba de anchuras DOCX con un archivo real y el equilibrado automático de secciones continuas siguen pendientes.
+
+
+## Seguimiento de CI de columnas desiguales
+
+- La primera prueba de integración falló porque el fixture conservaba el valor predeterminado `w:num=1`; se corrigió para declarar dos columnas y anchuras explícitas. La prueba también se reforzó para sustituir todas las definiciones de columnas de las propiedades de sección del DOCX.
+- La ejecución `49226138945` pasó en Node.js 18, 20, 22 y 24; veraPDF pasó en Node.js 24 para el fixture PDF/A-2b. Esa ejecución validó la versión previa de la regresión de fixture.
+- La ejecución `49226278281` valida el último ajuste del fixture (`91d6642`). Node.js 18 ya pasó; Node.js 20 está en ejecución y Node.js 22/24 están en cola al actualizar este estado. No se declara todavía verde la última revisión.
+- El workflow sincronizó `dist/` en la rama tras la ejecución anterior; la última ejecución volverá a sincronizar los artefactos si detecta diferencias.
