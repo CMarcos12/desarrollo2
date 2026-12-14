@@ -149,3 +149,6 @@ El texto de los PDF se puede copiar y buscar en los 30 idiomas (se comprueba med
   Con fuentes TrueType (.ttf) el recorte es completo.
 - Solo PDF/A nivel **B**. No hay justificado con kashida (árabe), guionización, texto vertical, ni emojis en color. El corte de línea sigue reglas básicas de Unicode
   (prohibición de empezar con signos de cierre / terminar con signos de apertura).
+
+
+La API `PdfDocument.setColumns(n, gap, widths?)` valida la geometría completa antes de cambiar el estado del documento; las configuraciones con separaciones o sumas de proporciones fuera del rango numérico se rechazan sin alterar los márgenes.
