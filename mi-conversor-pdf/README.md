@@ -229,3 +229,6 @@ En tablas DOCX que se distribuyen dentro de secciones multicolumna, la paginaci�
 ### Validación XML de paquetes DOCX
 
 El lector valida los caracteres literales de todo el XML OOXML, también dentro de comentarios, instrucciones de procesamiento y CDATA. Rechaza entidades desconocidas, referencias numéricas inválidas y la secuencia de cierre CDATA cuando aparece en texto normal; no elimina silenciosamente caracteres de control que podrían alterar el contenido del documento.
+
+
+El analizador XML aplica la normalización de finales de línea de XML 1.0 (CRLF/CR a LF) y la normalización de espacios literales en atributos antes de expandir referencias de caracteres. Las referencias numéricas de tabulador o retorno de carro conservan su valor.
