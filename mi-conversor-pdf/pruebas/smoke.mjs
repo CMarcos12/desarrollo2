@@ -569,6 +569,43 @@ try {
 
 
 
+  // Una sección continuous comparte el encabezado/pie de la página donde empieza,
+  // pero pasa a controlar las páginas físicas posteriores.
+  const continuousHeaderDoc = new PdfDocument({ pageSize: [400, 500], margin: 40, fontCatalog: catalog });
+  const continuousHeaderBlocks = [
+    { t: "p", spans: [{ text: "CONTINUOUS_SECTION_INITIAL_BODY" }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
+    { t: "section", index: 1 },
+    ...Array.from({ length: 48 }, (_, i) => ({
+      t: "p", spans: [{ text: `CONTINUOUS_SECTION_BODY_${i + 1} con contenido para forzar la paginación del documento y comprobar la cabecera física.` }],
+      st: { size: 11, lineHeight: 1.2, spaceAfter: 0 },
+    })),
+  ];
+  renderDocx(continuousHeaderDoc, {
+    blocks: continuousHeaderBlocks,
+    sections: [
+      { w: 400, h: 500, top: 40, right: 40, bottom: 40, left: 40, header: 18, footer: 18,
+        headerBlocks: [{ t: "p", spans: [{ text: "CONTINUOUS_HEADER_ONE" }], st: { size: 9, lineHeight: 1.1, spaceAfter: 0 } }],
+        footerBlocks: [{ t: "p", spans: [{ text: "CONTINUOUS_FOOTER_ONE" }], st: { size: 9, lineHeight: 1.1, spaceAfter: 0 } }] },
+      { w: 400, h: 500, top: 40, right: 40, bottom: 40, left: 40, header: 18, footer: 18, type: "continuous",
+        headerBlocks: [{ t: "p", spans: [{ text: "CONTINUOUS_HEADER_TWO" }], st: { size: 9, lineHeight: 1.1, spaceAfter: 0 } }],
+        footerBlocks: [{ t: "p", spans: [{ text: "CONTINUOUS_FOOTER_TWO" }], st: { size: 9, lineHeight: 1.1, spaceAfter: 0 } }] },
+    ],
+    header: [], footer: [], warnings: [],
+  });
+  assert.ok(continuousHeaderDoc.pageCount >= 2, "La prueba continuous debe generar al menos dos páginas");
+  const continuousHeaderPath = join(temp, "docx-continuous-headers.pdf");
+  writeFileSync(continuousHeaderPath, continuousHeaderDoc.toBuffer());
+  const continuousHeaderPages = Array.from({ length: continuousHeaderDoc.pageCount }, (_, i) => execFileSync(
+    "pdftotext", ["-f", String(i + 1), "-l", String(i + 1), continuousHeaderPath, "-"], { encoding: "utf8" },
+  ));
+  assert.ok(continuousHeaderPages[0].includes("CONTINUOUS_HEADER_ONE") && !continuousHeaderPages[0].includes("CONTINUOUS_HEADER_TWO"),
+    "La página en la que empieza una sección continuous conserva el encabezado de la sección que inició la página");
+  assert.ok(continuousHeaderPages[0].includes("CONTINUOUS_FOOTER_ONE") && !continuousHeaderPages[0].includes("CONTINUOUS_FOOTER_TWO"),
+    "El pie de la página compartida debe permanecer asociado a la sección anterior");
+  assert.ok(continuousHeaderPages.slice(1).every((page) => page.includes("CONTINUOUS_HEADER_TWO") && !page.includes("CONTINUOUS_HEADER_ONE")),
+    "Las páginas posteriores deben utilizar el encabezado de la sección continuous");
+  assert.ok(continuousHeaderPages.slice(1).every((page) => page.includes("CONTINUOUS_FOOTER_TWO") && !page.includes("CONTINUOUS_FOOTER_ONE")),
+    "Las páginas posteriores deben utilizar el pie de la sección continuous");
   const sectionHeadersDoc = new PdfDocument({ pageSize: [400, 500], margin: 40, fontCatalog: catalog });
   renderDocx(sectionHeadersDoc, {
     blocks: [

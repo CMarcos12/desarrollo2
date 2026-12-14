@@ -195,3 +195,6 @@ La compilación genera ESM y declaraciones `.d.ts` en `dist/`, además de Common
 Los encabezados y pies se aplican por página física. Cuando una sección `nextColumn` comienza en otra columna de una página ya iniciada, la cabecera de esa página permanece asociada a la sección que la inició; la nueva sección pasa a controlar las páginas físicas posteriores. Si el salto de columna necesita crear una página, la nueva cabecera se aplica desde esa página.
 
 La cobertura de `nextColumn` también comprueba el caso límite en que la sección empieza desde la última columna disponible: el salto crea una página y el encabezado de la nueva sección debe aparecer desde esa misma página, sin generar una página adicional.
+
+
+La cobertura de secciones `continuous` comprueba además que la página física en la que comienza la sección conserva encabezado y pie de la sección que la inició, mientras que las páginas posteriores adoptan las variantes de la sección continua.
