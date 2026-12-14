@@ -292,3 +292,11 @@ La prueba de continuación vertical entre columnas usaba una página de 300 pt d
 - En Node.js 24, veraPDF validó tres fixtures generados por el proyecto: PDF/A-1b (129 reglas y 2.068 comprobaciones aprobadas), PDF/A-2b (144 reglas y 2.206 comprobaciones) y PDF/A-3b (146 reglas y 2.206 comprobaciones); cada perfil informó 1 documento conforme, 0 no conformes y 0 trabajos fallidos. Esto demuestra conformidad de esos tres fixtures concretos, no de todos los documentos que pueda generar la biblioteca.
 - El job `Synchronize compiled distribution` recompiló el proyecto con Node.js 24 y publicó `dist/` en el commit `3b5bce8d79e11adbb2882948450f0c44b2405cb1`. La comparación Git confirma que ese commit posterior solo modifica `dist/xml.js` y `dist/cjs/xml.cjs`; el código fuente probado permanece idéntico.
 - El PR #3 continúa abierto y en borrador, sin fusionar. La siguiente matriz debe validar cualquier cambio posterior a `829017c`; no se extrapolan estos resultados a futuras modificaciones.
+
+
+## Endurecimiento adicional del lector ZIP — 14/12/2026
+
+- El método ZIP almacenado (método 0) exige que el tamaño comprimido y el tamaño descomprimido coincidan. Antes, una entrada malformada podía provocar la copia de los bytes declarados antes de que el lector detectara el tamaño final incorrecto.
+- `src/zip.ts` ahora rechaza esa inconsistencia al procesar el directorio central, antes de acceder o copiar el contenido de la entrada.
+- `pruebas/smoke.mjs` incorpora una regresión que modifica de forma coherente los métodos de las cabeceras local y central y declara tamaños distintos; la expectativa es que `ZipReader` rechace el paquete al construirlo.
+- La validación de este cambio y de su regresión queda pendiente de la nueva ejecución CI sobre la punta actual de la rama. No se atribuyen a este cambio los resultados de ejecuciones anteriores.
