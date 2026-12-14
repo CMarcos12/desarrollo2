@@ -564,6 +564,20 @@ test("DOCX: rejects orphaned and geometry-mismatched vertical merges",()=>{
  assert.equal(rows[1].cells[0].vmerge,null,"a continuation with a different gridSpan must not extend the merge");
 });
 
+test("DOCX: normalizes unsafe gridSpan values before table layout",()=>{
+ const values=["0","-2","1001","1.5","999999999999999999999"];
+ for(const value of values){
+  const xml='<w:document><w:body><w:tbl><w:tblGrid><w:gridCol w:w="1000"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:gridSpan w:val="'+value+'"/></w:tcPr><w:p><w:r><w:t>seguro</w:t></w:r></w:p></w:tc></w:tr></w:tbl></w:body></w:document>';
+  const model=readDocx(zipPackage([["word/document.xml",xml]]));
+  const cell=model.blocks.find(b=>b.t==="tbl").tbl.rows[0].cells[0];
+  assert.equal(cell.span,1,"invalid gridSpan "+value+" must fall back to one column");
+  assert.ok(model.warnings.some(w=>w.includes("gridSpan inválido")),"invalid gridSpan must be reported");
+ }
+ const valid='<w:document><w:body><w:tbl><w:tblGrid><w:gridCol w:w="1000"/><w:gridCol w:w="1000"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:gridSpan w:val="2"/></w:tcPr><w:p/></w:tc></w:tr></w:tbl></w:body></w:document>';
+ assert.equal(readDocx(zipPackage([["word/document.xml",valid]])).blocks.find(b=>b.t==="tbl").tbl.rows[0].cells[0].span,2);
+});
+
+
 test("DOCX: keeps table headings with the following paragraph when they fit",()=>{
  const filler=Array.from({length:26},(_,i)=>"RELLENO"+i).join(" ");
  const body=Array.from({length:16},(_,i)=>(i===0?"CUERPO_INICIAL":"contenido")+i).join(" ");
