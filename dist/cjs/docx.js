@@ -1126,8 +1126,15 @@ function readDocx(data) {
         rd.rels = saved;
         return out;
     };
+    // Cada sección conserva sus propios encabezados y pies. En OOXML, la ausencia
+    // de una referencia en una sección posterior significa "vinculado al anterior".
+    for (let i = 0; i < sections.length; i++) {
+        const current = sections[i], previous = sections[i - 1];
+        current.headerBlocks = current.headerRef ? loadHF(current.headerRef) : (previous?.headerBlocks ?? []);
+        current.footerBlocks = current.footerRef ? loadHF(current.footerRef) : (previous?.footerBlocks ?? []);
+    }
     const s0 = sections[0];
-    return { blocks, sections, title, author, header: loadHF(s0.headerRef), footer: loadHF(s0.footerRef), warnings: rd.warnings };
+    return { blocks, sections, title, author, header: s0.headerBlocks ?? [], footer: s0.footerBlocks ?? [], warnings: rd.warnings };
 }
 // ------------------------------------------------------------------ dibujo
 const sectOpts = (s) => ({ pageSize: [s.w, s.h], margin: { top: s.top, right: s.right, bottom: s.bottom, left: s.left } });
@@ -1330,8 +1337,10 @@ function drawHeaderFooter(doc, model, s, pageIndex, total) {
     const w = doc.pageWidth - pm.left - pm.right;
     const L = pm.left;
     const imgSize = (b) => { const iw = Math.min(b.w || w, w); return { w: iw, h: b.w ? (b.h * iw) / b.w : 30 }; };
+    const header = s.headerBlocks ?? model.header;
+    const footer = s.footerBlocks ?? model.footer;
     let y = s.header;
-    for (const b of model.header) {
+    for (const b of header) {
         if (b.t === "p")
             y += doc.text(sub(b.spans), L, y, { ...b.st, width: w }) + (b.st.spaceAfter ?? 0);
         else if (b.t === "float")
@@ -1342,11 +1351,11 @@ function drawHeaderFooter(doc, model, s, pageIndex, total) {
             y += z.h;
         }
     }
-    if (model.footer.length) {
-        const prep = model.footer.map((b) => (b.t === "p" ? doc.prepareParagraph(sub(b.spans), b.st, w) : null));
-        const h = model.footer.reduce((a, b, i) => a + (b.t === "p" ? prep[i].height : b.t === "img" ? imgSize(b).h : 0), 0);
+    if (footer.length) {
+        const prep = footer.map((b) => (b.t === "p" ? doc.prepareParagraph(sub(b.spans), b.st, w) : null));
+        const h = footer.reduce((a, b, i) => a + (b.t === "p" ? prep[i].height : b.t === "img" ? imgSize(b).h : 0), 0);
         let fy = doc.pageHeight - s.footer - h;
-        model.footer.forEach((b, i) => {
+        footer.forEach((b, i) => {
             if (b.t === "p") {
                 prep[i].draw(L, fy);
                 fy += prep[i].height;
@@ -1368,7 +1377,8 @@ function renderDocx(doc, model, opts = {}) {
     else if (s0.cols)
         doc.setColumns(s0.cols.n, s0.cols.gap);
     let curSect = 0;
-    doc.setHeaderFooter(model.header.length || model.footer.length ? (d, pi, total) => drawHeaderFooter(d, model, model.sections[Math.min(curSect, model.sections.length - 1)] ?? s0, pi, total) : null);
+    const hasHeaderFooter = model.sections.some((s) => (s.headerBlocks?.length ?? 0) > 0 || (s.footerBlocks?.length ?? 0) > 0);
+    doc.setHeaderFooter(hasHeaderFooter ? (d, pi, total) => drawHeaderFooter(d, model, model.sections[Math.min(curSect, model.sections.length - 1)] ?? s0, pi, total) : null);
     const flowItem = (b) => {
         const m = doc.margins, avail = doc.pageWidth - m.left - m.right;
         const { h, items } = prepBlocks(doc, [b], avail);
