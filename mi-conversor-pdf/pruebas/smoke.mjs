@@ -684,7 +684,7 @@ try {
   const corruptZip = new ZipReader(badCrc);
   assert.throws(
     () => corruptZip.read("word/document.xml"),
-    /CRC-32 ZIP incorrecto/,
+    /CRC o tamaños de cabecera local ZIP incompatibles|CRC-32 ZIP incorrecto/,
     "El lector debe rechazar entradas cuyo CRC no coincide",
   );
 
