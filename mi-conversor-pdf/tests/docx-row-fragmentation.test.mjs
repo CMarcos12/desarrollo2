@@ -186,13 +186,19 @@ test("conserva texto y formato al fragmentar una fila con dos celdas extensas y 
     const pdfPath = join(dir, "multicelda.pdf");
     writeFileSync(pdfPath, result.doc.toBuffer());
     const extracted = execFileSync("pdftotext", [pdfPath, "-"], { encoding: "utf8" });
-    assert.ok(extracted.includes("MARCADOR_FINAL_IZQUIERDA"), `no debe perderse el final de la primera celda; páginas=${result.doc.pageCount}, ops=${result.doc.pages.map((page) => page.ops.length).join(",")}, caracteres=${extracted.length}, ultimosOps=${result.doc.pages.at(-1).ops.slice(-12).join(" | ")}, texto final=${extracted.slice(-1200)}`);
-    assert.ok(extracted.includes("MARCADOR_FINAL_DERECHA"), "no debe perderse el final de la segunda celda");
-    assert.equal((extracted.match(/CABECERA_DOBLE_CELDA/g) ?? []).length, result.doc.pageCount,
+    // Poppler puede insertar saltos de línea dentro de una palabra que excede
+    // el ancho de la celda. Se normalizan los espacios para comprobar el flujo
+    // de caracteres sin confundir el ajuste visual con pérdida de contenido.
+    const normalized = extracted.replace(/\\s+/g, "");
+    assert.ok(normalized.includes("MARCADOR_FINAL_IZQUIERDA"),
+      `no debe perderse el final de la primera celda; páginas=${result.doc.pageCount}, caracteres=${extracted.length}, texto final=${extracted.slice(-1200)}`);
+    assert.ok(normalized.includes("MARCADOR_FINAL_DERECHA"),
+      "no debe perderse el final de la segunda celda");
+    assert.equal((normalized.match(/CABECERA_DOBLE_CELDA/g) ?? []).length, result.doc.pageCount,
       "la cabecera debe repetirse exactamente una vez por página");
-    assert.ok(extracted.includes("izquierda_000") && extracted.includes("izquierda_259"),
+    assert.ok(normalized.includes("izquierda_000") && normalized.includes("izquierda_259"),
       "debe conservarse el rango completo de texto de la primera celda");
-    assert.ok(extracted.includes("derecha_000") && extracted.includes("derecha_214"),
+    assert.ok(normalized.includes("derecha_000") && normalized.includes("derecha_214"),
       "debe conservarse el rango completo de texto de la segunda celda");
   } finally {
     rmSync(dir, { recursive: true, force: true });
