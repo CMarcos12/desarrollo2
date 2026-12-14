@@ -11,6 +11,8 @@ on:
       - mi-conversor-pdf/pruebas/**
       - mi-conversor-pdf/ejemplos/**
       - mi-conversor-pdf/package.json
+      - mi-conversor-pdf/README.md
+      - mi-conversor-pdf/API-COMPATIBILIDAD.md
       - mi-conversor-pdf/package-lock.json
       - mi-conversor-pdf/tsconfig.json
       - mi-conversor-pdf/tsconfig.cjs.json
