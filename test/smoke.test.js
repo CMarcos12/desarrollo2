@@ -433,3 +433,23 @@ test("DOCX: closes and reopens vertical-merge borders across page breaks",()=>{
  assert.ok(lines.some(l=>Math.abs(l.y1-breaks[0])<0.1&&Math.abs(l.y2-breaks[0])<0.1),"the merged cell bottom border must close on the previous page: "+JSON.stringify({breaks,lines}));
  assert.ok(lines.filter(l=>Math.abs(l.y1-24)<0.1&&Math.abs(l.y2-24)<0.1).length>=2,"the merged cell top border must reopen on the next page: "+JSON.stringify({breaks,lines}));
 });
+
+
+test("DOCX: keeps table headings with the following paragraph when they fit",()=>{
+ const filler=Array.from({length:32},(_,i)=>"RELLENO"+i).join(" ");
+ const body=Array.from({length:36},(_,i)=>(i===0?"CUERPO_INICIAL":"contenido")+i).join(" ");
+ const para=(text,props="")=>'<w:p>'+props+'<w:r><w:t>'+text+'</w:t></w:r></w:p>';
+ const xml='<w:document><w:body><w:tbl><w:tblPr><w:tblW w:w="3000" w:type="dxa"/></w:tblPr><w:tblGrid><w:gridCol w:w="3000"/></w:tblGrid><w:tr><w:tc>'+para(filler)+para("TITULO_KEEP_NEXT",'<w:pPr><w:keepNext/></w:pPr>')+para(body)+'</w:tc></w:tr></w:tbl></w:body></w:document>';
+ const model=readDocx(zipPackage([["word/document.xml",xml]]));
+ const fonts={regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),bold:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")};
+ const doc=new PdfDocument({pageSize:[260,220],margin:24,fonts});
+ const drawn=[]; const original=doc.drawLayoutLine.bind(doc);
+ doc.drawLayoutLine=(line,x,y,width,align)=>{drawn.push({page:doc.pageCount,text:line.tokens.map(t=>t.text).join("")});return original(line,x,y,width,align);};
+ renderDocx(doc,model);
+ const title=drawn.find(x=>x.text.includes("TITULO_KEEP_NEXT"));
+ const bodyLine=drawn.find(x=>x.text.includes("CUERPO_INICIAL"));
+ const fillerLine=drawn.find(x=>x.text.includes("RELLENO0"));
+ assert.ok(title&&bodyLine&&fillerLine,"the three paragraph groups must be drawn");
+ assert.ok(fillerLine.page<title.page,"the filler should occupy the previous page fragment");
+ assert.equal(title.page,bodyLine.page,"w:keepNext must move the heading with the following paragraph");
+});
