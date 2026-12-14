@@ -63,3 +63,11 @@ La prueba de continuación vertical entre columnas usaba una página de 300 pt d
 - No se modificó la lógica del motor de paginación en esta corrección: se alinearon los fixtures con la geometría que pretenden verificar.
 - `npm test` ejecuta ahora `npm run test:xml` antes del smoke de integración para que los fallos de XML se detecten de forma aislada y temprana.
 - La matriz CI del commit actualizado debe confirmar estas correcciones; las ejecuciones previas fallaron en aserciones de los fixtures DOCX, antes de llegar a las nuevas pruebas XML.
+
+
+### Image decoding hardening
+- Added a shared 20-megapixel allocation ceiling to BMP, GIF, JPEG decoding and PNG decoding.
+- BMP now validates DIB headers, supported bit depths, palette bounds, row stride and pixel-data ranges before allocation.
+- GIF now validates logical-screen/frame dimensions, palette and sub-block boundaries, LZW input completeness and invalid codes before allocation.
+- JPEG now validates segment bounds and SOF structure; decoded pixel dimensions are checked before coefficient and output-plane allocation.
+- Added regression coverage using real BMP/GIF/JPEG fixtures with mutated oversized dimensions.

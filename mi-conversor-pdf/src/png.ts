@@ -34,7 +34,7 @@ function validatePngChunkCrc(buf: Buffer, offset: number, length: number): void 
   if (crc !== buf.readUInt32BE(offset + 8 + length)) throw new Error("CRC de chunk PNG inválido");
 }
 
-const MAX_PNG_PIXELS = 20_000_000;
+export const MAX_DECODED_IMAGE_PIXELS = 20_000_000;
 const MAX_PNG_ICC_BYTES = 16 * 1024 * 1024;
 
 function expectedInflatedLength(width: number, height: number, bitsPerPixel: number, interlace: number): number {
@@ -59,7 +59,7 @@ export function pngInfo(buf: Buffer): { width: number; height: number; icc: Buff
     if (type === "IHDR") {
       if (len !== 13 || p !== 8) throw new Error("Cabecera IHDR PNG inválida");
       width = body.readUInt32BE(0); height = body.readUInt32BE(4);
-      if (!width || !height || width * height > MAX_PNG_PIXELS) throw new Error("Dimensiones PNG fuera de los límites admitidos");
+      if (!width || !height || width * height > MAX_DECODED_IMAGE_PIXELS) throw new Error("Dimensiones PNG fuera de los límites admitidos");
     } else if (type === "iCCP") {
       const z = body.indexOf(0);
       try {
@@ -125,7 +125,7 @@ export function decodePng(buf: Buffer): DecodedImage {
       seenIhdr = true;
       width = body.readUInt32BE(0); height = body.readUInt32BE(4);
       depth = body[8]; ctype = body[9]; interlace = body[12];
-      if (!width || !height || width * height > MAX_PNG_PIXELS) throw new Error("Dimensiones PNG fuera de los límites admitidos");
+      if (!width || !height || width * height > MAX_DECODED_IMAGE_PIXELS) throw new Error("Dimensiones PNG fuera de los límites admitidos");
       if (body[10] !== 0 || body[11] !== 0 || (interlace !== 0 && interlace !== 1)) throw new Error("Método PNG no soportado");
       const validDepths: Record<number, number[]> = { 0: [1, 2, 4, 8, 16], 2: [8, 16], 3: [1, 2, 4, 8], 4: [8, 16], 6: [8, 16] };
       if (!validDepths[ctype]?.includes(depth)) throw new Error("Profundidad PNG incompatible con el tipo de color");

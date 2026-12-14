@@ -9,6 +9,9 @@ import { FontCatalog, PdfDocument, IccProfile, buildSrgbProfile, appendDocx, con
 import { ZipReader } from "../dist/zip.js";
 import { parseXml, textOf } from "../dist/xml.js";
 import { decodePng, pngInfo } from "../dist/png.js";
+import { decodeBmp } from "../dist/bmp.js";
+import { decodeGif } from "../dist/gif.js";
+import { decodeJpeg, jpegInfo } from "../dist/jpeg.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const temp = mkdtempSync(join(tmpdir(), "mi-conversor-pdf-"));
@@ -27,6 +30,42 @@ function updatePngChunkCrc(buf, offset) {
 
 
 const pngFixture = readFileSync(join(root, "ejemplos", "logo.png"));
+const bmpFixture = readFileSync(join(root, "pruebas", "img", "foto.bmp"));
+assert.ok(decodeBmp(bmpFixture).width > 0, "El BMP válido debe decodificarse");
+const oversizedBmp = Buffer.from(bmpFixture);
+oversizedBmp.writeInt32LE(100_000, 18);
+oversizedBmp.writeInt32LE(100_000, 22);
+assert.throws(() => decodeBmp(oversizedBmp), /Dimensiones BMP fuera de los límites/,
+  "El decodificador BMP debe limitar las asignaciones por dimensiones");
+
+const gifFixture = readFileSync(join(root, "pruebas", "img", "paleta.gif"));
+assert.ok(decodeGif(gifFixture).width > 0, "El GIF válido debe decodificarse");
+const oversizedGif = Buffer.from(gifFixture);
+oversizedGif.writeUInt16LE(65535, 6);
+oversizedGif.writeUInt16LE(65535, 8);
+assert.throws(() => decodeGif(oversizedGif), /Dimensiones GIF fuera de los límites/,
+  "El decodificador GIF debe limitar las asignaciones por dimensiones");
+
+const jpegFixture = readFileSync(join(root, "pruebas", "img", "srgb.jpg"));
+assert.ok(jpegInfo(jpegFixture).width > 0, "La cabecera JPEG válida debe analizarse");
+const oversizedJpeg = Buffer.from(jpegFixture);
+let jpegMarker = 2;
+while (jpegMarker + 4 <= oversizedJpeg.length) {
+  if (oversizedJpeg[jpegMarker] !== 0xff) { jpegMarker++; continue; }
+  const marker = oversizedJpeg[jpegMarker + 1];
+  if (marker === 0xd8 || marker === 0xd9 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) { jpegMarker += 2; continue; }
+  const segmentLength = oversizedJpeg.readUInt16BE(jpegMarker + 2);
+  if (segmentLength < 2 || jpegMarker + 2 + segmentLength > oversizedJpeg.length) break;
+  if ([0xc0, 0xc1, 0xc2].includes(marker)) {
+    oversizedJpeg.writeUInt16BE(65535, jpegMarker + 5);
+    oversizedJpeg.writeUInt16BE(65535, jpegMarker + 7);
+    break;
+  }
+  jpegMarker += 2 + segmentLength;
+}
+assert.throws(() => decodeJpeg(oversizedJpeg), /Dimensiones JPEG fuera de los límites/,
+  "El decodificador JPEG debe rechazar imágenes que excedan el límite de memoria");
+
 assert.ok(decodePng(pngFixture).width > 0, "El PNG válido de ejemplo debe decodificarse");
 assert.ok(pngInfo(pngFixture).height > 0, "La lectura de metadatos PNG debe aceptar la fixture");
 const corruptPngCrc = Buffer.from(pngFixture);
