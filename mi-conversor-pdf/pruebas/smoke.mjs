@@ -548,7 +548,7 @@ try {
   })), /offset o tamaño no válido/, "El parser ICC debe rechazar etiquetas que exceden el tamaño declarado");
   assert.throws(() => IccProfile.parse(damagedIcc((b) => b.writeUInt32BE(b.readUInt32BE(132 + 4) + 1, 132 + 4))),
     /offset o tamaño no válido/, "El parser ICC debe rechazar offsets de etiqueta no alineados");
-  assert.throws(() => IccProfile.parse(damagedIcc((b) => b.writeUInt32BE(b.readUInt32BE(132 + 8) - 1, 132 + 8))),
+  assert.throws(() => IccProfile.parse(damagedIcc((b) => b.writeUInt32BE(7, 132 + 8))),
     /offset o tamaño no válido/, "El parser ICC debe rechazar etiquetas menores que su cabecera mínima");
   assert.throws(() => IccProfile.parse(damagedIcc((b) => b.writeUInt32BE(b.readUInt32BE(128) + 1, 128))),
     /tabla de etiquetas truncada/, "El parser ICC debe rechazar una tabla de etiquetas incompleta");
