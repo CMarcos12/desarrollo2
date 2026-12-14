@@ -1,19 +1,17 @@
 # Estado actual (versión intermedia, NO final)
 
-## Verificación previa
-- La rama contiene biblioteca TypeScript/JavaScript ESM, CLI, fuentes compiladas en dist/, ejemplos y fixtures DOCX.
-- La matriz de GitHub Actions de la rama de recuperación registró build e integración correctos en Node.js 18, 20, 22 y 24; veraPDF se ejecutó correctamente en Node.js 24 para el fixture PDF/A-2b. Esto valida el fixture concreto, no cualquier archivo generado.
-- La rama work/continue-pdf-library dispone de una suite de humo de API y generación PDF.
+## Funciona (verificado en mis pruebas)
+- Word (.docx) → PDF, PDF/A-1b/2b/3b, CMYK, PDF/X-1a/3/4, con texto, imágenes, cuadros de texto, gráficos y tablas.
+- Objetos anclados (posición y ajuste de texto), tablas flotantes, grupos de formas, encabezados con imágenes.
+- Fuentes por fragmento con sustitutas de medidas equivalentes, interlineado de Word, tabulaciones, bordes, columnas.
+- PDF/A: el validador independiente da "pass" en los documentos probados (salvo lo de abajo).
 
-## Nueva tanda: lector ZIP defensivo
-- Se añadieron comprobaciones de integridad y límites para EOCD y directorio central.
-- Se comprueban cabeceras locales, método, nombre, tamaños y CRC-32.
-- Se rechazan ZIP64, multidisco, cifrado, nombres duplicados y entradas superiores a 512 MiB.
-- Se añadieron pruebas deterministas para ZIP almacenado válido, CRC incorrecto, truncamiento y offsets fuera de límites.
-
-## Pendiente
-1. Ejecutar la nueva matriz CI tras publicar estos cambios; no se declara aprobada antes de su resultado.
-2. Ejecutar veraPDF en más fixtures y validar PDF/X mediante Preflight externo.
-3. Ampliar cobertura con documentos DOCX reales de distintas versiones de Word, tablas/objetos complejos y casos tipográficos.
-4. Resolver compatibilidad CommonJS y publicar declaraciones TypeScript específicas para ESM/CommonJS.
-5. Mejorar disponibilidad de fuentes y glifos, y documentar las limitaciones restantes.
+## Fallos conocidos y SIN corregir
+1. Convertir pruebas/idiomas.json sin indicar fuentes falla: -> idiomas.json ... ERROR    No hay fuente disponible: indica options.fonts.regular, options.fontCatalog o instala fuentes en el sistema  
+   (Con --font y --fallback como en FUENTES.md sí funciona.)
+2. Tres PDF/A fallan la regla "codes select the .notdef glyph" cuando un carácter no tiene glifo en la fuente elegida.
+3. No se incluye perfil ICC CMYK: para CMYK/PDF/X hay que indicar uno con --icc-cmyk.
+4. Las filas de tabla no se parten entre páginas; las columnas no se equilibran en secciones continuas.
+5. PDF/A y PDF/X NO están certificados (no pude ejecutar veraPDF ni Preflight).
+6. Probado solo con documentos que yo generé (python-docx y XML manual), no con archivos de Microsoft Word reales.
+7. README.md está desactualizado respecto a las funciones nuevas (fuentes automáticas, anclajes, columnas, --verificar).
