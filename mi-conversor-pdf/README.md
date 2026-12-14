@@ -166,7 +166,7 @@ Lo que se verificó, comparando con HarfBuzz (el motor de referencia usado por n
 
 Decodificadores de imagen: JPEG (baseline y progresivo), PNG, GIF y BMP coinciden con Pillow (diferencia máxima 0 en PNG/GIF/BMP; ≤ 3 sobre 255 en JPEG).
 
-El texto de los PDF se puede copiar y buscar en los 30 idiomas (se comprobó con `pdftotext`).
+El texto de los PDF se puede copiar y buscar en los 30 idiomas (se comprobó con `pdftotext`). Al ajustar palabras excepcionalmente largas, el motor corta en límites de grafema Unicode mediante `Intl.Segmenter`, para no separar marcas combinantes ni secuencias que forman un carácter visible. El proyecto requiere Node.js 18+ con ICU completo.
 
 ## Antes de comercializar
 
