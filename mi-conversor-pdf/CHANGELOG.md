@@ -13,3 +13,7 @@ All notable changes to MiConversorPDF are documented here.
 ### API validation
 - Added compile-time NodeNext fixtures for ESM (.mts) and CommonJS (.cts), verifying the conditional declaration paths.
 - Added an npm pack dry-run check for both runtime formats, both declaration formats, and the public documentation files.
+
+### Verification
+- Confirmed the dual ESM/CommonJS build and package interoperability across Node.js 18, 20, 22, and 24.
+- Confirmed the PDF/A-2b validation fixture passes veraPDF 1.30.2.
