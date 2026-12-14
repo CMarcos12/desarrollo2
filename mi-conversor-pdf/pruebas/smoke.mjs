@@ -43,6 +43,60 @@ const secondColumnWidth = unequalColumns.pageWidth - unequalColumns.margins.left
 assert.ok(Math.abs(secondColumnWidth / fullWidth - 2 / 3) < 0.001, "La segunda columna debe ocupar dos tercios del ancho disponible");
 unequalColumns.setColumns(1);
 assert.equal(unequalColumns.margins.left, unequalColumns.pageMargins.left, "Al volver a una columna deben restaurarse los márgenes originales");
+
+const continuousShortSecond = new PdfDocument();
+continuousShortSecond.setColumns(2, 18);
+continuousShortSecond.spacer(120);
+const firstColumnEnd = continuousShortSecond.y;
+continuousShortSecond.columnBreak();
+continuousShortSecond.spacer(24);
+const secondColumnEnd = continuousShortSecond.y;
+assert.ok(firstColumnEnd > secondColumnEnd, "La primera columna del caso de regresión debe terminar más abajo");
+continuousShortSecond.setColumns(1);
+assert.equal(continuousShortSecond.y, firstColumnEnd,
+  "Una sección continua de dos a una columna debe empezar debajo del contenido más profundo, no del cursor de la última columna");
+
+const continuousLongSecond = new PdfDocument();
+continuousLongSecond.setColumns(2, 18);
+continuousLongSecond.spacer(24);
+continuousLongSecond.columnBreak();
+continuousLongSecond.spacer(120);
+const longSecondEnd = continuousLongSecond.y;
+continuousLongSecond.setColumns(1);
+assert.equal(continuousLongSecond.y, longSecondEnd,
+  "La transición continua debe conservar el extremo de la columna activa cuando esta es la más profunda");
+
+const continuousMultiToMulti = new PdfDocument();
+continuousMultiToMulti.setColumns(2, 18);
+continuousMultiToMulti.spacer(100);
+continuousMultiToMulti.columnBreak();
+continuousMultiToMulti.spacer(20);
+continuousMultiToMulti.setColumns(3, 12);
+assert.equal(continuousMultiToMulti.y, continuousMultiToMulti.pageMargins.top + 100,
+  "El cambio entre secciones multicolumna debe comenzar después de la columna previa más profunda");
+
+const resetColumnTracking = new PdfDocument();
+resetColumnTracking.setColumns(2, 18);
+resetColumnTracking.spacer(100);
+resetColumnTracking.columnBreak();
+resetColumnTracking.spacer(100);
+resetColumnTracking.columnBreak();
+assert.equal(resetColumnTracking.y, resetColumnTracking.margins.top,
+  "Al saltar a otra página debe reiniciarse la altura registrada de las columnas");
+resetColumnTracking.setColumns(1);
+assert.equal(resetColumnTracking.y, resetColumnTracking.margins.top,
+  "Una transición en la página nueva no debe heredar alturas de la página anterior");
+
+const sectionAfterColumns = new PdfDocument();
+const pageMarginsBeforeColumns = { ...sectionAfterColumns.margins };
+sectionAfterColumns.setColumns(2, 18);
+sectionAfterColumns.columnBreak();
+sectionAfterColumns.section();
+assert.deepEqual(sectionAfterColumns.margins, pageMarginsBeforeColumns,
+  "Una sección nueva de página debe restaurar los márgenes completos, no heredar los de la última columna");
+assert.equal(sectionAfterColumns.contentWidth,
+  sectionAfterColumns.pageWidth - pageMarginsBeforeColumns.left - pageMarginsBeforeColumns.right,
+  "El ancho de contenido de la nueva sección debe usar el ancho de página completo");
 assert.throws(() => unequalColumns.setColumns(2, -1), /Configuración de columnas inválida/, "Los espacios de columna negativos deben rechazarse");
 assert.throws(() => unequalColumns.setColumns(2, 20, [1]), /anchuras de columna deben ser positivas/, "La cantidad de proporciones debe coincidir con el número de columnas");
 assert.throws(() => unequalColumns.setColumns(2, 20, [1, 0]), /anchuras de columna deben ser positivas/, "Las proporciones de anchura deben ser estrictamente positivas");
