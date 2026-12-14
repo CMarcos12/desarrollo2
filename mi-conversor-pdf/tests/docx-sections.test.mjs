@@ -663,3 +663,40 @@ test("DOCX aplica alineación vertical superior, centrada e inferior y advierte 
   assert.ok(Math.abs(firstTextY("middle") - top) < 0.1, "un valor inválido debe usar alineación superior de forma determinista");
 });
 
+
+
+test("w:vAlign de una celda combinada verticalmente usa la altura de todas sus filas", () => {
+  const font = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+  const firstMergedTextY = (valign) => {
+    const firstRow = `<w:tr>
+      <w:tc><w:tcPr><w:vMerge w:val="restart"/><w:vAlign w:val="${valign}"/></w:tcPr>${para("MERGED-CELL-MARKER")}</w:tc>
+      <w:tc>${para("FIRST-ROW-CELL")}</w:tc>
+    </w:tr>`;
+    const tallContent = Array.from({ length: 10 }, (_, index) => para(`TALL-CONTENT-LINE-${index + 1}`)).join("");
+    const secondRow = `<w:tr>
+      <w:tc><w:tcPr><w:vMerge/></w:tcPr></w:tc>
+      <w:tc>${tallContent}</w:tc>
+    </w:tr>`;
+    const document = `<?xml version="1.0" encoding="UTF-8"?>
+      <w:document xmlns:w="${W}"><w:body><w:tbl>
+        <w:tblGrid><w:gridCol w:w="2500"/><w:gridCol w:w="2500"/></w:tblGrid>
+        ${firstRow}${secondRow}
+      </w:tbl><w:sectPr/></w:body></w:document>`;
+    const result = convertDocx(makeZip({ "word/document.xml": document }), { fonts: { regular: font } });
+    assert.equal(result.doc.pages.length, 1, "el ejemplo debe caber en una página para medir la alineación completa");
+    const op = result.doc.pages[0].ops.find((item) => /Tm/.test(item));
+    assert.ok(op, "la celda combinada debe generar una operación de texto");
+    const match = /1 0 [\d.-]+ 1 [\d.-]+ ([\d.-]+) Tm/.exec(op);
+    assert.ok(match, "la operación debe incluir la coordenada vertical");
+    const y = Number(match[1]);
+    assert.ok(Number.isFinite(y), "la coordenada vertical debe ser finita");
+    return y;
+  };
+
+  const top = firstMergedTextY("top");
+  const center = firstMergedTextY("center");
+  const bottom = firstMergedTextY("bottom");
+  assert.ok(Math.abs(bottom - top) > 40, `bottom debe considerar la segunda fila combinada (top=${top}, bottom=${bottom})`);
+  assert.ok(Math.abs(center - top) > 15, "center debe considerar el espacio de la segunda fila combinada");
+  assert.ok(Math.abs(bottom - center) > 15, "bottom y center deben producir posiciones distintas");
+});
