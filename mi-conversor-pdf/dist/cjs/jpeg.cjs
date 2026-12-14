@@ -3,6 +3,12 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.isJpeg = isJpeg;
 exports.jpegInfo = jpegInfo;
 exports.decodeJpeg = decodeJpeg;
+/**
+ * Lectura de cabecera JPEG y decodificador JPEG (baseline y progresivo, Huffman, 8 bits)
+ * escrito desde cero. Se usa solo cuando hay que convertir de espacio de color (RGB↔CMYK);
+ * si no, el JPEG se incrusta tal cual (DCTDecode).
+ */
+const png_js_1 = require("./png.cjs");
 function isJpeg(b) {
     return b.length > 3 && b[0] === 0xff && b[1] === 0xd8;
 }
@@ -26,7 +32,11 @@ function jpegInfo(buf) {
             p += 2;
             continue;
         }
+        if (m === 0xd9)
+            break;
         const len = buf.readUInt16BE(p + 2);
+        if (len < 2 || p + 2 + len > buf.length)
+            throw new Error("Segmento JPEG truncado o inválido");
         if (m === 0xee && len >= 14 && buf.toString("latin1", p + 4, p + 9) === "Adobe") {
             info.adobe = true;
             info.adobeTransform = buf[p + 15];
@@ -47,6 +57,9 @@ function jpegInfo(buf) {
             info.height = buf.readUInt16BE(p + 5);
             info.width = buf.readUInt16BE(p + 7);
             info.components = buf[p + 9];
+            if (len < 8 + 3 * info.components || ![1, 3, 4].includes(info.components) || !info.width || !info.height) {
+                throw new Error("Cabecera SOF JPEG inválida");
+            }
         }
         if (m === 0xda)
             break;
@@ -82,6 +95,8 @@ function decodeJpeg(buf) {
     const info = jpegInfo(buf);
     if (info.bits !== 8)
         throw new Error("Solo JPEG de 8 bits");
+    if (info.width * info.height > png_js_1.MAX_DECODED_IMAGE_PIXELS)
+        throw new Error("Dimensiones JPEG fuera de los límites admitidos");
     const qt = [];
     const dcT = [], acT = [];
     let comps = [];
@@ -140,6 +155,8 @@ function decodeJpeg(buf) {
         if (m === 0xd9)
             break;
         const segLen = buf.readUInt16BE(p);
+        if (segLen < 2 || p + segLen > len)
+            throw new Error("Segmento JPEG truncado o inválido");
         let s = p + 2;
         const end = p + segLen;
         if (m === 0xdb) {

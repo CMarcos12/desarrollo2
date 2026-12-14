@@ -11,6 +11,7 @@ export interface DecodedImage {
     dpi?: number | null;
 }
 export declare function isPng(b: Buffer): boolean;
+export declare const MAX_DECODED_IMAGE_PIXELS = 20000000;
 export declare function pngInfo(buf: Buffer): {
     width: number;
     height: number;

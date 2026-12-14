@@ -1,8 +1,3 @@
-/**
- * Lectura de cabecera JPEG y decodificador JPEG (baseline y progresivo, Huffman, 8 bits)
- * escrito desde cero. Se usa solo cuando hay que convertir de espacio de color (RGB↔CMYK);
- * si no, el JPEG se incrusta tal cual (DCTDecode).
- */
 export interface JpegInfo {
     width: number;
     height: number;
