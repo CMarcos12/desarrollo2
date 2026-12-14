@@ -163,3 +163,6 @@ El atributo `w:cols/@w:num` se valida además como entero decimal OOXML estricto
 
 
 En la lectura de columnas DOCX, `w:cols/@w:num`, `w:cols/@w:space` y `w:col/@w:w` se validan con sintaxis de entero decimal OOXML antes de convertir twips a puntos. No se aceptan fracciones, notación exponencial ni literales hexadecimales; los valores inválidos generan advertencias y se aplica una distribución segura de columnas.
+
+
+En los cambios de sección continua, el motor conserva la altura final de cada columna y comienza la sección siguiente debajo de la columna más profunda. Al iniciar una sección de página nueva, restaura los márgenes completos para evitar heredar el ancho reducido de la última columna.
