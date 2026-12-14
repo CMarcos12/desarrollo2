@@ -362,6 +362,33 @@ try {
     "Una separación no numérica debe sustituirse por el valor predeterminado");
   assert.ok(malformedSpacingModel.warnings.some((warning) => warning.includes("w:space")),
     "Una separación no numérica debe producir una advertencia");
+  for (const value of ["1.5", "7e2", "0x2d"]) {
+    const entries = explicitColumnEntries.map(([name, data]) => [
+      name,
+      name === "word/document.xml"
+        ? Buffer.from(data.toString("utf8").replaceAll('w:space="720"', `w:space="${value}"`))
+        : data,
+    ]);
+    const model = readDocx(makeZip(entries));
+    assert.equal(model.sections.find((section) => section.cols?.n === 2)?.cols?.gap, 36,
+      "w:space=" + value + " debe descartarse por no ser un entero decimal");
+    assert.ok(model.warnings.some((warning) => warning.includes("w:space")),
+      "w:space=" + value + " debe producir una advertencia");
+  }
+  for (const value of ["1800.5", "1.8e3", "0x708"]) {
+    const entries = explicitColumnEntries.map(([name, data]) => [
+      name,
+      name === "word/document.xml"
+        ? Buffer.from(data.toString("utf8").replace('w:w="1800"', `w:w="${value}"`))
+        : data,
+    ]);
+    const model = readDocx(makeZip(entries));
+    const section = model.sections.find((item) => item.cols?.n === 2);
+    assert.equal(section?.cols?.widths, undefined,
+      "w:col/@w:w=" + value + " debe activar el reparto uniforme seguro");
+    assert.ok(model.warnings.some((warning) => warning.includes("w:col")),
+      "w:col/@w:w=" + value + " debe producir una advertencia");
+  }
 
   const explicitColumnPdf = convertDocx(makeZip(explicitColumnEntries), { fontCatalog: catalog, profile: "pdf" }).doc.toBuffer();
   checkPdf(explicitColumnPdf, "DOCX con anchuras explícitas w:col y separador w:sep");
