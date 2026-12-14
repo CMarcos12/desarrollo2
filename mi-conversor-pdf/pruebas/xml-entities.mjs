@@ -33,6 +33,16 @@ for (const [label, source] of [
 assert.equal(textOf(parseXml('<root a="1"\tb="2"\n/>')), "",
   "TAB y LF son separadores XML válidos en etiquetas y atributos");
 
+// XML requiere al menos un carácter S entre atributos y no permite S tras </.
+assert.throws(() => parseXml('<root a="1"b="2"/>'), /falta espacio XML/,
+  "Los atributos consecutivos deben estar separados por espacio XML");
+assert.throws(() => parseXml('<root></ root>'), /espacio no permitido antes del nombre/,
+  "Una etiqueta de cierre no puede contener espacio entre </ y el nombre");
+assert.throws(() => parseXml('<root></\troot>'), /espacio no permitido antes del nombre/,
+  "Una etiqueta de cierre tampoco puede comenzar con TAB");
+assert.equal(textOf(parseXml('<root a="1" b="2"></root \t>')), "",
+  "Los espacios XML entre atributos y al final del nombre de cierre siguen permitidos");
+
 assert.throws(() => parseXml("\u00A0<root/>"), /texto fuera del elemento raíz/,
   "NBSP fuera del elemento raíz no es espacio XML");
 assert.throws(() => parseXml("<root/>\u2003"), /texto fuera del elemento raíz/,
