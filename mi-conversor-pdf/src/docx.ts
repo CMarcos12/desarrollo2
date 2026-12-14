@@ -317,7 +317,6 @@ class Reader {
         this.warn(`Se ignoró una relación sin Id en ${part}.`);
         continue;
       }
-      if (invalidIds.has(id)) continue;
       if (seenIds.has(id)) {
         // La unicidad también se aplica a relaciones externas e inválidas:
         // no permitir que el orden de los nodos cambie el destino efectivo.
