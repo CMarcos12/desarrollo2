@@ -1,3 +1,23 @@
+# Validación completa — 13-12-2026 (GitHub Actions run 49184394133 / #922)
+
+El workflow terminó con **success** en los cinco jobs: matriz Node.js 18, 20, 22 y 24, más integración completa en Node.js 22.
+
+- `npm test`: **165 pruebas aprobadas, 0 fallidas** en la integración y en cada runtime de la matriz.
+- La nueva regresión de grafemas combinantes y su equivalencia ESM/CommonJS pasó en los cuatro runtimes.
+- La nueva prueba DOCX de fila extensa con dos celdas y cabecera repetible pasó en los cuatro runtimes.
+- Compilación ESM/CommonJS y declaraciones TypeScript, empaquetado npm y publicación de las distribuciones: correctos.
+- Conversión de TXT, CSV, JSON y los siete DOCX incluidos; comprobaciones estructurales con qpdf y extracción multilingüe: correctas.
+- veraPDF devolvió `isCompliant="true"` para 12 muestras: PDF/A-1b, PDF/A-2b, PDF/A-3b, siete DOCX convertidos a PDF/A-2b, JSON multilingüe en PDF/A-2b y PDF/A-2b con enlaces URI.
+- Las pruebas ampliadas de fragmentación de filas, alineación vertical, `keepNext` y `keepLines` pasaron.
+- Los siete DOCX se compararon con referencias PDF de LibreOffice. Todos conservaron el mismo número de páginas que sus referencias. La fidelidad de palabras a nivel de documento fue 100 % en `anclados`, `columnas` y `realista`; 96,2 % en `cuadros_tablas`, 96,0 % en `imagenes_omitidas`, 95,8 % en `prueba` y 95,6 % en `tabulaciones`.
+
+Artefactos publicados en la ejecución:
+- `mi-conversor-pdf-package`: paquete npm distribuible.
+- `verapdf-diagnostic-reports`: informes XML de validación.
+- `docx-layout-comparison-reports`: informes JSON y comparaciones DOCX.
+
+La conformidad veraPDF se limita a estas 12 muestras y perfiles concretos; no certifica universalmente todos los documentos. La comparación de maquetación usa LibreOffice como referencia, no Microsoft Word, y no implica equivalencia visual exacta.
+
 # Validación incremental — 13-12-2026 (GitHub Actions run 49184394133 / #922)
 
 La matriz de compatibilidad terminó correctamente en Node.js 18, 20, 22 y 24. En cada runtime se ejecutó `npm test`, que recompila ESM y CommonJS y ejecuta la suite `tests/*.test.mjs`. Incluye la regresión de ajuste por grafemas combinantes y la comparación de fragmentos entre ESM y CommonJS, además de la nueva prueba DOCX de una fila extensa con dos celdas y cabecera repetible.
