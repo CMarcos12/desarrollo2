@@ -276,6 +276,17 @@ try {
   assert.equal(blockText(sectionRefsModel.sections[0].footerBlocks), "FOOTER_REF_ONE");
   assert.equal(blockText(sectionRefsModel.sections[1].footerBlocks), "FOOTER_REF_TWO");
   assert.equal(blockText(sectionRefsModel.sections[2].footerBlocks), "FOOTER_REF_TWO", "La tercera sección debe heredar el pie omitido");
+
+  const sectionTypeXml = (value) => makeZip([
+    ["word/document.xml", Buffer.from('<w:document><w:body><w:p><w:pPr><w:sectPr><w:type w:val="' + value + '"/></w:sectPr></w:pPr><w:r><w:t>TIPO_SECCION</w:t></w:r></w:p><w:sectPr/></w:body></w:document>')],
+  ]);
+  const validNextColumnType = readDocx(sectionTypeXml("nextColumn"));
+  assert.equal(validNextColumnType.sections[0].type, "nextColumn", "El parser debe conservar el tipo nextColumn");
+  const invalidSectionType = readDocx(sectionTypeXml("unknownBreak"));
+  assert.equal(invalidSectionType.sections[0].type, "nextPage", "Un tipo de sección desconocido debe usar el fallback seguro nextPage");
+  assert.ok(invalidSectionType.warnings.some((warning) => warning.includes("w:type")),
+    "Un tipo de sección desconocido debe generar una advertencia");
+
   // Las variantes first/even se leen por separado y respetan la activación OOXML.
   const specialHeadersZip = makeZip([
     ["word/document.xml", Buffer.from('<w:document><w:body><w:p><w:pPr><w:sectPr><w:titlePg/><w:headerReference w:type="default" r:id="rD"/><w:headerReference w:type="first" r:id="rF"/><w:headerReference w:type="even" r:id="rE"/><w:footerReference w:type="default" r:id="fD"/><w:footerReference w:type="first" r:id="fF"/><w:footerReference w:type="even" r:id="fE"/></w:sectPr></w:pPr><w:r><w:t>VARIANTES</w:t></w:r></w:p><w:sectPr/></w:body></w:document>')],
