@@ -110,3 +110,12 @@
 - CI `49229468865` terminó correctamente en Node.js 18, 20, 22 y 24. En Node.js 24 también pasó veraPDF para el fixture PDF/A-2b. La regresión QDF confirmó el separador en dos páginas; la sincronización de `dist/` finalizó correctamente.
 
 - La implementación inicial del separador también compiló y pasó integración en la matriz `49229239082` (Node.js 18/20/22/24); la matriz `49229468865` valida además el cierre de separadores y la regresión PDF/QDF en dos páginas.
+
+
+## Nueva tanda: validación de la cantidad de columnas DOCX
+
+- `Reader.parseSect` valida `w:cols/@w:num` antes de crear el modelo: acepta únicamente enteros positivos dentro del rango seguro de JavaScript.
+- Los valores ausentes conservan el valor OOXML predeterminado de una columna; valores fraccionarios, cero, negativos y mayores que `Number.MAX_SAFE_INTEGER` producen una advertencia y la sección vuelve a una columna.
+- Se añadieron regresiones para `0`, `2.5`, `-2` y `9007199254740992` para impedir que configuraciones inválidas lleguen a `PdfDocument.setColumns` y fallen durante el renderizado.
+- Cambios de código y pruebas publicados en commits `01e9126` y `5a1fd40`.
+- La última matriz completa confirmada antes de esta tanda es CI `49229468865` (Node.js 18/20/22/24 y veraPDF para el fixture PDF/A-2b). Esta nueva validación todavía necesita su propia ejecución CI; no se declara probada hasta que finalice.
