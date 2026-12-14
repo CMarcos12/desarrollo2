@@ -1,3 +1,8 @@
+## Geometría segura de tablas DOCX
+- `w:gridSpan` se valida como entero decimal seguro entre 1 y 1000 antes de incorporarlo al modelo de tabla.
+- Valores inválidos se degradan a una columna y generan una advertencia visible en el modelo; los valores válidos se conservan.
+- Se añadieron pruebas sintéticas para cero, negativos, decimales, desbordamiento y una extensión válida de dos columnas. La CI de esta punta debe ejecutarse antes de considerar la regresión validada.
+
 # Estado del proyecto MiConversorPDF
 
 ## Estado general
