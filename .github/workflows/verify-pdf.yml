@@ -85,6 +85,9 @@ jobs:
       - name: Generate PDF/A fixtures with embedded Unicode text
         run: node scripts/generate-pdfa-fixtures.mjs
 
+      - name: Validate real CMYK ICC LUTs and generate PDF/X fixtures
+        run: node scripts/generate-pdfx-fixtures.mjs
+
       - name: Validate PDF/A-1b, PDF/A-2b and PDF/A-3b with veraPDF
         shell: bash
         run: |
@@ -94,10 +97,20 @@ jobs:
             docker run --rm -v "$PWD/.tmp/verapdf:/data" ghcr.io/verapdf/cli:latest -f "$flavour" --format text "/data/pdfa-$flavour.pdf"
           done
 
+      - name: Check PDF/X syntax with qpdf
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in .tmp/pdfx/*.pdf; do
+            qpdf --check "$file"
+          done
+
       - name: Upload generated validation fixtures
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: pdfa-verapdf-fixtures
-          path: .tmp/verapdf/*.pdf
+          name: pdf-conformance-fixtures
+          path: |
+            .tmp/verapdf/*.pdf
+            .tmp/pdfx/*.pdf
           if-no-files-found: ignore
