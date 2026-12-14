@@ -274,7 +274,9 @@ try {
     return [name, data];
   });
   const explicitColumnModel = readDocx(makeZip(explicitColumnEntries));
-  assert.deepEqual(explicitColumnModel.sections.find((section) => section.cols?.widths)?.cols?.widths, [90, 180],
+  const explicitColumnSectionIndex = explicitColumnModel.sections.findIndex((section) => section.cols?.widths);
+  assert.ok(explicitColumnSectionIndex >= 0, "El fixture debe conservar una sección con anchuras individuales");
+  assert.deepEqual(explicitColumnModel.sections[explicitColumnSectionIndex].cols?.widths, [90, 180],
     "Las columnas DOCX desiguales de 1800 y 3600 twips deben convertirse a 90 y 180 puntos");
 
   // OOXML usa columnas iguales por defecto. Los nodos w:col solo definen
@@ -323,8 +325,8 @@ try {
         : data,
     ]);
     const model = readDocx(makeZip(entries));
-    assert.equal(model.sections.some((item) => item.cols?.widths?.[0] === 90 && item.cols.widths?.[1] === 180), false,
-      "w:num=" + value + " no debe conservar las anchuras de la definición de columnas inválida");
+    assert.equal(model.sections[explicitColumnSectionIndex]?.cols, undefined,
+      "w:num=" + value + " debe descartar las columnas de la sección modificada, sin afectar otras secciones");
     assert.ok(model.warnings.some((warning) => warning.includes("w:num")),
       "w:num=" + value + " debe generar una advertencia explícita");
   }
