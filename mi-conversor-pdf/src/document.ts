@@ -460,7 +460,13 @@ export class PdfDocument {
   section(o: { pageSize?: PageSize; landscape?: boolean; margin?: number | { top: number; right: number; bottom: number; left: number }; columns?: { n: number; gap?: number; widths?: number[]; separator?: boolean } } = {}): this {
     if (o.pageSize) this.defaultSize = o.pageSize;
     this.defaultLandscape = o.landscape;
-    this.baseM = null; this.cols = { n: 1, gap: 0, idx: 0, top: 0 };
+    this.flushSpace();
+    if (this.cols.n > 1) this.finishColumnSeparators(Math.max(this.cursor, ...this.cols.ends));
+    // Una sección de página completa no debe heredar los márgenes estrechos
+    // de la última columna de la sección anterior.
+    if (this.baseM) this.m = { ...this.baseM };
+    this.baseM = null;
+    this.cols = { n: 1, gap: 0, idx: 0, top: 0, ends: [] };
     if (o.margin !== undefined) this.m = typeof o.margin === "number" ? { top: o.margin, right: o.margin, bottom: o.margin, left: o.margin } : o.margin;
     // si la página actual sigue vacía se reutiliza
     if (!this.page.ops.length && this.pages.length === 1) { this.pages.pop(); }
