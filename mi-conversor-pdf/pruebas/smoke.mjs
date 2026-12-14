@@ -368,6 +368,54 @@ try {
     "La segunda fila contigua de cabecera también debe repetirse");
   assert.equal((docxTableText.match(/LATE_HEADER_ONLY/g) ?? []).length, 1,
     "Una fila marcada como cabecera fuera del bloque inicial no debe repetirse");
+  // Filas multicolumna con tipografías y alturas de línea distintas.
+  // La fragmentación debe avanzar cada celda en sus propias fronteras, sin
+  // exigir coincidencias verticales entre las líneas de columnas diferentes.
+  const unevenDoc = new PdfDocument({ fontCatalog: catalog });
+  const tokensA = Array.from({ length: 360 }, (_, i) => `UNEQUAL_A_${String(i).padStart(4, "0")}`).join(" ");
+  const tokensB = Array.from({ length: 520 }, (_, i) => `UNEQUAL_B_${String(i).padStart(4, "0")}`).join(" ");
+  const unevenParagraph = (text, size) => ({
+    t: "p",
+    spans: [{ text }],
+    st: { size },
+    pageBreakBefore: false,
+  });
+  renderDocx(unevenDoc, {
+    blocks: [{
+      t: "tbl",
+      tbl: {
+        cols: [200, 200],
+        rows: [{
+          header: false,
+          cells: [
+            { span: 1, vmerge: null, blocks: [unevenParagraph(tokensA, 7.3)] },
+            { span: 1, vmerge: null, blocks: [unevenParagraph(tokensB, 12.7)] },
+          ],
+        }],
+        borders: {},
+        padX: 5,
+        padY: 2,
+      },
+    }],
+    sections: [{ w: 612, h: 792, top: 72, right: 72, bottom: 72, left: 72, header: 30, footer: 30 }],
+    header: [],
+    footer: [],
+    warnings: [],
+  });
+  assert.ok(unevenDoc.pageCount >= 2, "La fila con alturas de línea distintas debe fragmentarse en varias páginas");
+  const unevenPath = join(temp, "docx-fila-alturas-desiguales.pdf");
+  writeFileSync(unevenPath, unevenDoc.toBuffer());
+  const unevenText = verifyPdfFile(unevenPath, "DOCX con alturas de línea desiguales", [
+    "UNEQUAL_A_0000",
+    "UNEQUAL_A_0359",
+    "UNEQUAL_B_0000",
+    "UNEQUAL_B_0519",
+  ]);
+  assert.equal((unevenText.match(/UNEQUAL_A_/g) ?? []).length, 360,
+    "La celda de fuente pequeña debe conservar todos sus marcadores");
+  assert.equal((unevenText.match(/UNEQUAL_B_/g) ?? []).length, 520,
+    "La celda de fuente grande debe conservar todos sus marcadores");
+
   const noto = "/usr/share/fonts/truetype/noto";
   const cjk = "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc";
   const fallback = [
