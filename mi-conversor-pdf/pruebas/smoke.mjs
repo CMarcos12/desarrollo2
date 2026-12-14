@@ -2216,7 +2216,7 @@ try {
       { t: "cb" },
       { t: "p", spans: [{ text: "M3_START " + columnText("THREE_MIDDLE", 14) }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
       { t: "cb" },
-      { t: "p", spans: [{ text: "R3_START " + columnText("THREE_RIGHT", 18) }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
+      { t: "p", spans: [{ text: "R3_START " + columnText("R3", 18) }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
       { t: "section", index: 1 },
       { t: "p", spans: [{ text: "SINGLE_AFTER" }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
     ],
