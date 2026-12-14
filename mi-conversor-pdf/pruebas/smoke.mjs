@@ -56,6 +56,18 @@ continuousShortSecond.setColumns(1);
 assert.equal(continuousShortSecond.y, firstColumnEnd,
   "Una sección continua de dos a una columna debe empezar debajo del contenido más profundo, no del cursor de la última columna");
 
+const automaticColumnFlow = new PdfDocument();
+automaticColumnFlow.setColumns(2, 18);
+automaticColumnFlow.spacer(110);
+const automaticFirstEnd = automaticColumnFlow.y;
+automaticColumnFlow.ensureRoom(1000);
+assert.equal(automaticColumnFlow.y, automaticColumnFlow.pageMargins.top,
+  "El salto automático debe colocar el flujo en el inicio de la segunda columna");
+automaticColumnFlow.spacer(20);
+automaticColumnFlow.setColumns(1);
+assert.equal(automaticColumnFlow.y, automaticFirstEnd,
+  "El cambio de sección debe incluir la altura de las columnas avanzadas automáticamente");
+
 const continuousLongSecond = new PdfDocument();
 continuousLongSecond.setColumns(2, 18);
 continuousLongSecond.spacer(24);
