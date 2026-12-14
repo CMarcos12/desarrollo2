@@ -1544,7 +1544,7 @@ try {
 
   // En una sección multicolumna, una tabla debe continuar en la columna siguiente
   // antes de crear una página nueva; las cabeceras repetibles acompañan el salto.
-  const cantSplitColumnDoc = new PdfDocument({ fontCatalog: catalog, pageSize: [520, 300], margin: 30 });
+  const cantSplitColumnDoc = new PdfDocument({ fontCatalog: catalog, pageSize: [520, 340], margin: 30 });
   renderDocx(cantSplitColumnDoc, {
     blocks: [{
       t: "tbl",
