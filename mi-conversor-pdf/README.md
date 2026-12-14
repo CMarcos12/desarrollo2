@@ -155,3 +155,5 @@ La API `PdfDocument.setColumns(n, gap, widths?)` valida la geometría completa a
 
 
 El lector DOCX valida `w:cols/@w:num` como entero positivo seguro; valores fraccionarios, cero, negativos o fuera del rango entero seguro se descartan y generan una advertencia, evitando errores tardíos en el motor PDF.
+
+El atributo `w:equalWidth` se valida contra los valores booleanos OOXML admitidos; ante un valor desconocido se conserva el reparto uniforme y se emite una advertencia.
