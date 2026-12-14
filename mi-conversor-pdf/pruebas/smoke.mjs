@@ -662,6 +662,24 @@ try {
     "El lector debe rechazar banderas locales distintas de las centrales",
   );
 
+  const badLocalCrc = Buffer.from(docxBytes);
+  badLocalCrc.writeUInt32LE((badLocalCrc.readUInt32LE(localOffset + 14) ^ 1) >>> 0, localOffset + 14);
+  const localCrcZip = new ZipReader(badLocalCrc);
+  assert.throws(
+    () => localCrcZip.read("word/document.xml"),
+    /CRC o tamaños de cabecera local ZIP incompatibles/,
+    "El lector debe rechazar CRC local distinto del directorio central cuando no hay descriptor",
+  );
+
+  const badLocalSize = Buffer.from(docxBytes);
+  badLocalSize.writeUInt32LE((badLocalSize.readUInt32LE(localOffset + 22) + 1) >>> 0, localOffset + 22);
+  const localSizeZip = new ZipReader(badLocalSize);
+  assert.throws(
+    () => localSizeZip.read("word/document.xml"),
+    /CRC o tamaños de cabecera local ZIP incompatibles/,
+    "El lector debe rechazar tamaños locales distintos del directorio central cuando no hay descriptor",
+  );
+
   badCrc.writeUInt32LE((badCrc.readUInt32LE(documentEntry + 16) ^ 1) >>> 0, documentEntry + 16);
   const corruptZip = new ZipReader(badCrc);
   assert.throws(
