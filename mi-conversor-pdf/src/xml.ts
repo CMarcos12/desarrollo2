@@ -64,7 +64,7 @@ function decode(s: string): string {
     const end = s.indexOf(";", i + 1);
     if (end < 0) throw new Error("XML malformado: entidad sin punto y coma");
     const entity = s.slice(i + 1, end);
-    let value: string | undefined = ENT[entity];
+    let value: string | undefined = Object.prototype.hasOwnProperty.call(ENT, entity) ? ENT[entity] : undefined;
     if (value === undefined && /^#(?:[0-9]+|x[0-9a-fA-F]+)$/.test(entity)) {
       const hex = entity[1] === "x";
       const digits = entity.slice(hex ? 2 : 1);

@@ -7,6 +7,9 @@ assert.equal(textOf(valid), '& < > " \' A 🙂');
 
 for (const [label, source] of [
   ["entidad desconocida", "<root>&nbsp;</root>"],
+  ["entidad con nombre heredado constructor", "<root>&constructor;</root>"],
+  ["entidad con nombre heredado toString", "<root>&toString;</root>"],
+  ["entidad con nombre heredado __proto__", "<root>&__proto__;</root>"],
   ["entidad sin punto y coma", "<root>&amp</root>"],
   ["referencia decimal cero", "<root>&#0;</root>"],
   ["referencia hexadecimal surrogate", "<root>&#xD800;</root>"],
