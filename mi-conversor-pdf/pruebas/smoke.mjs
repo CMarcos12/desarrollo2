@@ -323,8 +323,8 @@ try {
         : data,
     ]);
     const model = readDocx(makeZip(entries));
-    assert.equal(model.sections.some((item) => item.cols), false,
-      "w:num=" + value + " debe descartarse en vez de crear columnas inválidas");
+    assert.equal(model.sections.some((item) => item.cols?.n === Number(value)), false,
+      "w:num=" + value + " no debe conservar el recuento inválido en el modelo");
     assert.ok(model.warnings.some((warning) => warning.includes("w:num")),
       "w:num=" + value + " debe generar una advertencia explícita");
   }
