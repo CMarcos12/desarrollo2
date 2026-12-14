@@ -123,7 +123,7 @@ type Block =
 interface FloatSpec { relH: string; alignH?: string; offH: number; relV: string; alignV?: string; offV: number; wrap: "none" | "square" | "topbottom"; behind: boolean; dist: { t: number; b: number; l: number; r: number } }
 interface Cell { span: number; vmerge: "restart" | "cont" | null; fill?: string; blocks: Block[]; borders?: Borders; valign?: string }
 interface Tbl { float?: FloatSpec; cols: number[]; rows: { header: boolean; minH?: number; cells: Cell[] }[]; borders: Borders; jc?: string; padX: number; padY: number }
-interface Sect { cols?: { n: number; gap: number }; w: number; h: number; top: number; right: number; bottom: number; left: number; header: number; footer: number; headerRef?: string; footerRef?: string; type?: string }
+interface Sect { cols?: { n: number; gap: number; widths?: number[] }; w: number; h: number; top: number; right: number; bottom: number; left: number; header: number; footer: number; headerRef?: string; footerRef?: string; type?: string }
 
 export interface DocxModel {
   blocks: Block[]; sections: Sect[]; title?: string; author?: string;
@@ -285,7 +285,14 @@ class Reader {
       w: tw(attr(sz, "w:w")) ?? 595.3, h: tw(attr(sz, "w:h")) ?? 841.9,
       top: Math.abs(tw(attr(mg, "w:top")) ?? 72), right: tw(attr(mg, "w:right")) ?? 72, bottom: Math.abs(tw(attr(mg, "w:bottom")) ?? 72), left: tw(attr(mg, "w:left")) ?? 72,
       header: tw(attr(mg, "w:header")) ?? 36, footer: tw(attr(mg, "w:footer")) ?? 36,
-      cols: (num(attr(kid(n, "w:cols"), "w:num")) ?? 1) > 1 ? { n: num(attr(kid(n, "w:cols"), "w:num")) ?? 1, gap: (num(attr(kid(n, "w:cols"), "w:space")) ?? 720) / 20 } : undefined,
+      cols: (() => {
+        const c = kid(n, "w:cols");
+        const count = num(attr(c, "w:num")) ?? 1;
+        if (count <= 1) return undefined;
+        const explicit = kids(c, "w:col").map((col) => tw(attr(col, "w:w")) ?? 0);
+        return { n: count, gap: (num(attr(c, "w:space")) ?? 720) / 20,
+          widths: explicit.length === count && explicit.every((v) => v > 0) ? explicit : undefined };
+      })(),
       headerRef: pick("w:headerReference"), footerRef: pick("w:footerReference"), type: attr(kid(n, "w:type"), "w:val"),
     };
   }
@@ -1222,7 +1229,7 @@ function drawHeaderFooter(doc: PdfDocument, model: DocxModel, s: Sect, pageIndex
 export function renderDocx(doc: PdfDocument, model: DocxModel, opts: { continueDoc?: boolean } = {}): void {
   const s0 = model.sections[0];
   if (opts.continueDoc) doc.section({ ...sectOpts(s0), columns: s0.cols });
-  else if (s0.cols) doc.setColumns(s0.cols.n, s0.cols.gap);
+  else if (s0.cols) doc.setColumns(s0.cols.n, s0.cols.gap, s0.cols.widths);
   let curSect = 0;
   doc.setHeaderFooter(model.header.length || model.footer.length ? (d, pi, total) => drawHeaderFooter(d, model, model.sections[Math.min(curSect, model.sections.length - 1)] ?? s0, pi, total) : null);
   const flowItem = (b: Block): void => {
@@ -1263,7 +1270,7 @@ export function renderDocx(doc: PdfDocument, model: DocxModel, opts: { continueD
       case "section": {
         const next = model.sections[b.index];
         if (next && next.type !== "continuous") { curSect = b.index; doc.section({ ...sectOpts(next), columns: next.cols }); }
-        else if (next) { curSect = b.index; doc.setColumns(next.cols?.n ?? 1, next.cols?.gap); } // sección continua: solo cambian las columnas
+        else if (next) { curSect = b.index; doc.setColumns(next.cols?.n ?? 1, next.cols?.gap, next.cols?.widths); } // sección continua: solo cambian las columnas
         break;
       }
     }
