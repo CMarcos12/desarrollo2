@@ -158,3 +158,10 @@ This audit does not claim universal or official PDF/A or PDF/X conformance. The 
 - DOCX/tablas: se añade cobertura de w:vMerge dentro de tablas anidadas que atraviesan varias páginas con w:tblHeader repetido; se comprueba la continuidad del relleno de la celda combinada y la presencia de contenido en cada página. CI completa aprobada (173 pruebas en Node.js 18/20/22/24 y build-and-smoke).
 
 - DOCX/tablas: se cubre w:gridSpan=2 combinado con w:vMerge multipágina en tabla anidada; el intervalo de cuadrícula se mantiene igual en restart y continuaciones, con tercera columna independiente y cabecera repetida. Se restaura el fixture de alineación vertical que había recibido accidentalmente una extensión desigual. CI: 173/173 pruebas en Node.js 18/20/22/24 y build-and-smoke aprobados.
+
+
+## 2026-12-13 — Ampliación de regresión DOCX multicolumna de tabla
+
+- Se añadió un caso de integración con una fila que contiene dos celdas extensas, longitudes de texto distintas, estilos de énfasis diferentes y una cabecera repetible.
+- La prueba genera el PDF, comprueba la conservación de los marcadores de inicio y final de ambas celdas mediante pdftotext y exige que la cabecera aparezca una vez por página.
+- La prueba queda **pendiente de CI**; no se considera aprobada hasta completar la matriz de Node.js y el job de integración.
