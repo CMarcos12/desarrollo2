@@ -380,11 +380,14 @@ export class PdfDocument {
   }
   /** Reparte el texto en `n` columnas a partir de la posición actual (n = 1 vuelve a una sola columna). */
   setColumns(n: number, gap = 18, widths?: number[]): this {
-    if (!Number.isFinite(n) || n < 1 || !Number.isFinite(gap) || gap < 0) throw new Error("Configuración de columnas inválida");
+    if (!Number.isSafeInteger(n) || n < 1 || !Number.isFinite(gap) || gap < 0) throw new Error("Configuración de columnas inválida");
+    const count = n;
+    if (widths && (widths.length !== count || widths.some((v) => !Number.isFinite(v) || v <= 0))) {
+      throw new Error("Las anchuras de columna deben ser positivas, finitas y coincidir con el número de columnas");
+    }
     if (!this.baseM) this.baseM = { ...this.m };
     this.flushSpace();
-    const count = Math.max(1, Math.floor(n));
-    const validWidths = widths && widths.length === count && widths.every((v) => Number.isFinite(v) && v > 0) ? [...widths] : undefined;
+    const validWidths = widths ? [...widths] : undefined;
     this.cols = { n: count, gap, idx: 0, top: this.cursor, widths: validWidths };
     if (count <= 1) { this.m = { ...this.baseM }; this.baseM = null; }
     else {
