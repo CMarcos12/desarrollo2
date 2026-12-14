@@ -221,15 +221,16 @@ export function decodePng(buf) {
         }
     }
     const maxv = (1 << depth) - 1;
-    const sample = (row, idx) => {
+    const sampleRaw = (row, idx) => {
         const base = row * stride;
         if (depth === 8)
             return img[base + idx];
         if (depth === 16)
-            return img[base + idx * 2];
+            return img.readUInt16BE(base + idx * 2);
         const bit = idx * depth;
         return (img[base + (bit >> 3)] >> (8 - depth - (bit & 7))) & maxv;
     };
+    const sample = (row, idx) => depth === 16 ? sampleRaw(row, idx) >>> 8 : sampleRaw(row, idx);
     const scale = (v) => (depth === 8 || depth === 16 ? v : Math.round((v * 255) / maxv));
     const n = width * height;
     let channels = 1;
@@ -254,28 +255,35 @@ export function decodePng(buf) {
     }
     else if (ctype === 0 || ctype === 4) {
         data = new Uint8Array(n);
-        if (ctype === 4)
+        if (ctype === 4 || trns)
             alpha = new Uint8Array(n);
+        const transparentGray = ctype === 0 && trns ? trns.readUInt16BE(0) : -1;
         for (let y = 0; y < height; y++)
             for (let x = 0; x < width; x++) {
-                const o = y * width + x;
-                data[o] = scale(sample(y, x * chPerPx));
-                if (alpha)
-                    alpha[o] = sample(y, x * chPerPx + 1);
+                const o = y * width + x, grayIndex = x * chPerPx;
+                data[o] = scale(sample(y, grayIndex));
+                if (ctype === 4)
+                    alpha[o] = sample(y, grayIndex + 1);
+                else if (alpha)
+                    alpha[o] = sampleRaw(y, grayIndex) === transparentGray ? 0 : 255;
             }
     }
     else {
         channels = 3;
         data = new Uint8Array(n * 3);
-        if (ctype === 6)
+        if (ctype === 6 || trns)
             alpha = new Uint8Array(n);
+        const transparentRgb = ctype === 2 && trns ? [trns.readUInt16BE(0), trns.readUInt16BE(2), trns.readUInt16BE(4)] : null;
         for (let y = 0; y < height; y++)
             for (let x = 0; x < width; x++) {
-                const o = y * width + x;
+                const o = y * width + x, pixel = x * chPerPx;
                 for (let k = 0; k < 3; k++)
-                    data[o * 3 + k] = sample(y, x * chPerPx + k);
-                if (alpha)
-                    alpha[o] = sample(y, x * chPerPx + 3);
+                    data[o * 3 + k] = sample(y, pixel + k);
+                if (ctype === 6)
+                    alpha[o] = sample(y, pixel + 3);
+                else if (alpha && transparentRgb) {
+                    alpha[o] = transparentRgb.every((v, k) => sampleRaw(y, pixel + k) === v) ? 0 : 255;
+                }
             }
     }
     return { width, height, channels, data, alpha, icc, dpi };
