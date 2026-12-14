@@ -1470,7 +1470,7 @@ export function renderDocx(doc: PdfDocument, model: DocxModel, opts: { continueD
           const wantsEven = next.type === "evenPage";
           const wantsOdd = next.type === "oddPage";
           if ((wantsEven && nextPageNumber % 2 !== 0) || (wantsOdd && nextPageNumber % 2 !== 1)) doc.pageBreak();
-          doc.section({ ...sectOpts(next), columns: next.cols });
+          doc.section({ ...sectOpts(next), columns: next.cols, reuseEmptyPage: model.blocks[bi - 1]?.t === "pb" });
           sectionStarts.push({ page: doc.pageCount - 1, index: b.index });
         } else if (next) {
           const previous = model.sections[b.index - 1] ?? s0;

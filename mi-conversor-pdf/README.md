@@ -209,3 +209,6 @@ Las secciones DOCX `continuous` pueden cambiar entre una y varias columnas en la
 
 
 **Saltos de sección sobre páginas vacías:** cuando un salto de página explícito deja preparada una página vacía y a continuación comienza una sección con nueva geometría, el motor reutiliza esa página en lugar de insertar otra página en blanco. La regresión comprueba el recuento y las dimensiones físicas de la página resultante.
+
+
+**Reutilización controlada de páginas vacías:** una sección puede reutilizar una página vacía pendiente mediante `reuseEmptyPage`. El conversor DOCX solo activa esta opción cuando el límite de sección sigue inmediatamente a un salto explícito `pageBreak`; los rellenos de paridad `oddPage/evenPage` se conservan y no se absorben accidentalmente.

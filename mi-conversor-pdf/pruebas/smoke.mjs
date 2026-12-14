@@ -2150,7 +2150,8 @@ try {
     blocks: [
       { t: "p", spans: [{ text: "CONT_COL_LEFT_START" }], st: { size: 12, lineHeight: 1.2, spaceAfter: 0 } },
       { t: "cb" },
-      { t: "p", spans: [{ text: "CONT_COL_RIGHT_BLOCK\nRIGHT_COLUMN_SECOND_LINE" }], st: { size: 12, lineHeight: 1.2, spaceAfter: 0 } },
+      { t: "p", spans: [{ text: "CONT_COL_RIGHT_BLOCK" }], st: { size: 12, lineHeight: 1.2, spaceAfter: 0 } },
+      { t: "p", spans: [{ text: "RIGHT_COLUMN_SECOND_LINE" }], st: { size: 12, lineHeight: 1.2, spaceAfter: 0 } },
       { t: "section", index: 1 },
       { t: "p", spans: [{ text: "CONT_COL_SINGLE_AFTER" }], st: { size: 12, lineHeight: 1.2, spaceAfter: 0 } },
     ],
@@ -2212,7 +2213,7 @@ try {
   const blankSectionDoc = new PdfDocument({ pageSize: [300, 300], margin: 30, fontCatalog: diagnosticCatalog });
   blankSectionDoc.paragraph("BEFORE_EXPLICIT_PAGE_BREAK");
   blankSectionDoc.pageBreak();
-  blankSectionDoc.section({ pageSize: [420, 520], margin: 40 });
+  blankSectionDoc.section({ pageSize: [420, 520], margin: 40, reuseEmptyPage: true });
   assert.equal(blankSectionDoc.pageCount, 2,
     "Una sección iniciada sobre una página vacía después de pageBreak no debe crear una página en blanco adicional");
   assert.equal(blankSectionDoc.pageWidth, 420, "La página vacía debe adoptar el ancho de la nueva sección");

@@ -457,7 +457,7 @@ export class PdfDocument {
   get pageMargins(): { top: number; right: number; bottom: number; left: number } { return this.baseM ?? this.m; }
 
   /** Inicia una sección nueva (en página nueva) con tamaño y márgenes propios. */
-  section(o: { pageSize?: PageSize; landscape?: boolean; margin?: number | { top: number; right: number; bottom: number; left: number }; columns?: { n: number; gap?: number; widths?: number[]; separator?: boolean } } = {}): this {
+  section(o: { pageSize?: PageSize; landscape?: boolean; margin?: number | { top: number; right: number; bottom: number; left: number }; columns?: { n: number; gap?: number; widths?: number[]; separator?: boolean }; reuseEmptyPage?: boolean } = {}): this {
     if (o.pageSize) this.defaultSize = o.pageSize;
     this.defaultLandscape = o.landscape;
     this.flushSpace();
@@ -469,7 +469,7 @@ export class PdfDocument {
     this.cols = { n: 1, gap: 0, idx: 0, top: 0, ends: [] };
     if (o.margin !== undefined) this.m = typeof o.margin === "number" ? { top: o.margin, right: o.margin, bottom: o.margin, left: o.margin } : o.margin;
     // si la página actual sigue vacía se reutiliza
-    if (!this.page.ops.length) this.pages.pop();
+    if (!this.page.ops.length && (this.pages.length === 1 || o.reuseEmptyPage)) this.pages.pop();
     this.addPage();
     if (o.columns && o.columns.n > 1) this.setColumns(o.columns.n, o.columns.gap, o.columns.widths, o.columns.separator);
     return this;
