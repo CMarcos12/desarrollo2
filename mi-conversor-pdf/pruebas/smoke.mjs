@@ -151,7 +151,7 @@ assert.throws(() => new ZipReader(storedWithDeflateFlags), /Opciones deflate inv
   "Las opciones deflate no deben aceptarse con el método almacenado");
 
 // Los nombres ZIP no deben introducir rutas ambiguas ni secuencias UTF-8 inválidas.
-for (const unsafeName of ["../outside.xml", "/absolute.xml", "word\\\\escape.xml", "word/./document.xml", "word//document.xml", "word/../outside.xml"]) {
+for (const unsafeName of ["../outside.xml", "/absolute.xml", "word\\escape.xml", "word/./document.xml", "word//document.xml", "word/../outside.xml"]) {
   assert.throws(() => new ZipReader(makeZip([[unsafeName, Buffer.from("x")]])),
     /Nombre de entrada ZIP no válido|Ruta de entrada ZIP no válida/,
     "Debe rechazarse el nombre ZIP inseguro " + JSON.stringify(unsafeName));
