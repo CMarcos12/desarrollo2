@@ -9,3 +9,7 @@ All notable changes to MiConversorPDF are documented here.
 - Added a separate CommonJS compilation target with .cjs runtime files and .d.cts declarations, avoiding Node.js interpretation ambiguity in packages whose default type is ESM.
 - Added an interoperability smoke test that loads the package through its own conditional exports and checks representative PDF, DOCX, and ICC exports in both module systems.
 - The ESM build remains the canonical TypeScript output in dist/; the CommonJS build is emitted under dist/cjs/.
+
+### API validation
+- Added compile-time NodeNext fixtures for ESM (.mts) and CommonJS (.cts), verifying the conditional declaration paths.
+- Added an npm pack dry-run check for both runtime formats, both declaration formats, and the public documentation files.
