@@ -44,10 +44,21 @@ function readCurve(b: Buffer, o: number, limit = b.length): { fn: Fn; size: numb
     if (!Number.isSafeInteger(size) || size > limit - o)
       throw new Error("Curva ICC: tabla fuera de los límites");
     if (n === 0) return { fn: (x) => x, size: 12 };
-    if (n === 1) { const g = b.readUInt16BE(o + 12) / 256; return { fn: (x) => Math.pow(x, g), size: 14 }; }
+    if (n === 1) {
+      const g = b.readUInt16BE(o + 12) / 256;
+      if (!(g > 0)) throw new Error("Curva ICC: gamma debe ser positivo");
+      return { fn: (x) => Math.pow(x, g), size: 14 };
+    }
     if (n > 1_000_000) throw new Error("Curva ICC demasiado grande");
     const t = new Float64Array(n);
-    for (let i = 0; i < n; i++) t[i] = b.readUInt16BE(o + 12 + i * 2) / 65535;
+    let previous = -1;
+    for (let i = 0; i < n; i++) {
+      const value = b.readUInt16BE(o + 12 + i * 2) / 65535;
+      if (value < previous)
+        throw new Error("Curva ICC: tabla de transferencia no monótona");
+      t[i] = value;
+      previous = value;
+    }
     return { fn: tableCurve(t), size };
   }
   if (sig === "para") {
@@ -423,7 +434,10 @@ export class IccProfile {
       const t = this.tags.get(name);
       if (!t || t.size < 20 || buf.toString("latin1", t.o, t.o + 4) !== "XYZ ")
         throw new Error(`Perfil ICC incompleto: etiqueta ${name} inválida`);
-      return [s15(buf, t.o + 8), s15(buf, t.o + 12), s15(buf, t.o + 16)];
+      const xyz: [number, number, number] = [s15(buf, t.o + 8), s15(buf, t.o + 12), s15(buf, t.o + 16)];
+      if (xyz.some((value) => !Number.isFinite(value) || value <= 0))
+        throw new Error(`Perfil ICC inválido: etiqueta ${name} contiene un punto blanco/color XYZ no positivo`);
+      return xyz;
     };
     if (this.space === "RGB " && ["rXYZ", "gXYZ", "bXYZ", "rTRC", "gTRC", "bTRC"].every((t) => this.tags.has(t))) {
       const r = readXyzTag("rXYZ"), g = readXyzTag("gXYZ"), b = readXyzTag("bXYZ");
