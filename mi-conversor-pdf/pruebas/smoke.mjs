@@ -955,6 +955,33 @@ try {
     "Una fila w:cantSplit demasiado alta debe producir un error explícito, nunca fragmentarse",
   );
 
+  // Una fila w:cantSplit que cabe en una página, pero no en el espacio residual,
+  // debe empezar completa en la página siguiente (no basta con conservar el XML).
+  const cantSplitPageDoc = new PdfDocument({ fontCatalog: catalog, pageSize: [300, 300], margin: 30 });
+  const cantSplitParagraph = (text) => ({ t: "p", spans: [{ text }], st: { size: 10 }, pageBreakBefore: false });
+  renderDocx(cantSplitPageDoc, {
+    blocks: [{
+      t: "tbl",
+      tbl: {
+        cols: [240],
+        rows: [
+          { header: false, minH: 190, cells: [{ span: 1, vmerge: null, blocks: [cantSplitParagraph("CANT_SPLIT_PRECEDING_ROW")] }] },
+          { header: false, cantSplit: true, minH: 60, cells: [{ span: 1, vmerge: null, blocks: [cantSplitParagraph("CANT_SPLIT_WHOLE_ROW_ON_NEXT_PAGE")] }] },
+        ],
+        borders: {}, padX: 5, padY: 2,
+      },
+    }],
+    sections: [{ w: 300, h: 300, top: 30, right: 30, bottom: 30, left: 30, header: 20, footer: 20 }],
+    header: [], footer: [], warnings: [],
+  });
+  assert.equal(cantSplitPageDoc.pageCount, 2, "La fila w:cantSplit debe provocar una segunda página cuando no cabe en el espacio restante");
+  const cantSplitPagePath = join(temp, "docx-cantSplit-pagina-completa.pdf");
+  writeFileSync(cantSplitPagePath, cantSplitPageDoc.toBuffer());
+  const firstCantSplitPage = execFileSync("pdftotext", ["-f", "1", "-l", "1", cantSplitPagePath, "-"], { encoding: "utf8" });
+  const secondCantSplitPage = execFileSync("pdftotext", ["-f", "2", "-l", "2", cantSplitPagePath, "-"], { encoding: "utf8" });
+  assert.ok(firstCantSplitPage.includes("CANT_SPLIT_PRECEDING_ROW"), "La fila anterior debe permanecer en la primera página");
+  assert.ok(!firstCantSplitPage.includes("CANT_SPLIT_WHOLE_ROW_ON_NEXT_PAGE"), "La fila indivisible no debe comenzar al final de la primera página");
+  assert.ok(secondCantSplitPage.includes("CANT_SPLIT_WHOLE_ROW_ON_NEXT_PAGE"), "La fila indivisible debe aparecer completa en la segunda página");
   // Una altura mínima explícita (w:trHeight exact) mayor que una página no puede
   // reducirse al fragmentar el texto: la conversión debe rechazarla sin recortar contenido.
   const oversizedEntries = sourceZip.names().map((name) => {
