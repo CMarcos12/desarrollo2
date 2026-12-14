@@ -2211,16 +2211,26 @@ try {
   // Una sección nextPage que sigue a un pageBreak explícito debe reutilizar
   // la página vacía recién creada, incluso si el documento ya tiene páginas.
   const blankSectionDoc = new PdfDocument({ pageSize: [300, 300], margin: 30, fontCatalog: diagnosticCatalog });
-  blankSectionDoc.paragraph("BEFORE_EXPLICIT_PAGE_BREAK");
-  blankSectionDoc.pageBreak();
-  blankSectionDoc.section({ pageSize: [420, 520], margin: 40, reuseEmptyPage: true });
+  renderDocx(blankSectionDoc, {
+    blocks: [
+      { t: "p", spans: [{ text: "BEFORE_EXPLICIT_PAGE_BREAK" }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
+      { t: "pb" },
+      { t: "section", index: 1 },
+      { t: "p", spans: [{ text: "AFTER_EXPLICIT_PAGE_BREAK_SECTION" }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
+    ],
+    sections: [
+      { w: 300, h: 300, top: 30, right: 30, bottom: 30, left: 30, header: 0, footer: 0 },
+      { w: 420, h: 520, top: 40, right: 40, bottom: 40, left: 40, header: 0, footer: 0, type: "nextPage" },
+    ],
+    header: [], footer: [], warnings: [],
+  });
   assert.equal(blankSectionDoc.pageCount, 2,
     "Una sección iniciada sobre una página vacía después de pageBreak no debe crear una página en blanco adicional");
   assert.equal(blankSectionDoc.pageWidth, 420, "La página vacía debe adoptar el ancho de la nueva sección");
   assert.equal(blankSectionDoc.pageHeight, 520, "La página vacía debe adoptar el alto de la nueva sección");
   const blankSectionPath = join(temp, "section-reuses-explicit-blank-page.pdf");
   writeFileSync(blankSectionPath, blankSectionDoc.toBuffer());
-  verifyPdfFile(blankSectionPath, "sección reutiliza página explícita", ["BEFORE_EXPLICIT_PAGE_BREAK"]);
+  verifyPdfFile(blankSectionPath, "sección reutiliza página explícita", ["BEFORE_EXPLICIT_PAGE_BREAK", "AFTER_EXPLICIT_PAGE_BREAK_SECTION"]);
 
   console.log("OK: API, PDF/A-2b, ZIP/CRC/cabeceras, qpdf, Poppler, Unicode/.notdef, 6 fixtures DOCX, paginación de filas DOCX de texto, repetición de cabeceras, 30 idiomas y 12 entradas CLI.");
 } finally {
