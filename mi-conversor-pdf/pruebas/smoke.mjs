@@ -502,8 +502,8 @@ try {
     let data = sourceZip.read(name);
     if (name === "word/document.xml") {
       const xml = data.toString("utf8");
-      assert.match(xml, /<w:pgSz\\b[^>]*\\/>/, "El fixture debe contener w:pgSz autocerrado");
-      data = Buffer.from(xml.replace(/<w:pgSz\\b[^>]*\\/>/,
+      assert.match(xml, /<w:pgSz\b[^>]*\/>/, "El fixture debe contener w:pgSz autocerrado");
+      data = Buffer.from(xml.replace(/<w:pgSz\b[^>]*\/>/,
         '<w:pgSz w:w="12240" w:h="15840" w:orient="landscape"/>'));
     }
     return [name, data];
@@ -522,7 +522,7 @@ try {
     let data = sourceZip.read(name);
     if (name === "word/document.xml") {
       const xml = data.toString("utf8");
-      data = Buffer.from(xml.replace(/<w:pgSz\\b[^>]*\\/>/,
+      data = Buffer.from(xml.replace(/<w:pgSz\b[^>]*\/>/,
         '<w:pgSz w:w="15840" w:h="12240" w:orient="portrait"/>'));
     }
     return [name, data];
