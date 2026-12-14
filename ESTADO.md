@@ -1,3 +1,8 @@
+## Límites de análisis XML OOXML
+- Todas las partes XML cargadas desde DOCX pasan por un parser con profundidad máxima de 128, 500.000 elementos y 64 MiB de entrada por parte.
+- Se aplica de forma uniforme a contenido principal, estilos, tema, numeración, relaciones, configuración, metadatos y encabezados/pies.
+- Prueba sintética añadida para anidamiento excesivo y documento mínimo válido. CI de esta revisión pendiente.
+
 ## Geometría segura de tablas DOCX
 - `w:gridSpan` se valida como entero decimal seguro entre 1 y 1000 antes de incorporarlo al modelo de tabla.
 - Valores inválidos se degradan a una columna y generan una advertencia visible en el modelo; los valores válidos se conservan.
