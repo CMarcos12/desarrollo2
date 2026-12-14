@@ -33,6 +33,26 @@ function tableCurve(t: Float64Array): Fn {
   };
 }
 
+/** Lee y valida una tabla de transferencia de 8 o 16 bits. */
+function readSampledCurve(
+  b: Buffer, o: number, count: number, bytes: 1 | 2, limit: number,
+): Fn {
+  const length = count * bytes;
+  if (!Number.isInteger(count) || count < 2 || !Number.isSafeInteger(length) ||
+      o < 0 || o > limit || length > limit - o)
+    throw new Error("Curva ICC: tabla muestreada truncada");
+  const values = new Float64Array(count);
+  let previous = -1;
+  for (let i = 0; i < count; i++) {
+    const value = bytes === 1 ? b[o + i] / 255 : b.readUInt16BE(o + i * 2) / 65535;
+    if (value < previous)
+      throw new Error("Curva ICC: tabla de transferencia no monótona");
+    values[i] = value;
+    previous = value;
+  }
+  return tableCurve(values);
+}
+
 /** Lee una curva 'curv' o 'para' y devuelve la función y su tamaño en bytes. */
 function readCurve(b: Buffer, o: number, limit = b.length): { fn: Fn; size: number } {
   if (!Number.isInteger(o) || o < 0 || o + 12 > limit || limit > b.length)
@@ -50,16 +70,7 @@ function readCurve(b: Buffer, o: number, limit = b.length): { fn: Fn; size: numb
       return { fn: (x) => Math.pow(x, g), size: 14 };
     }
     if (n > 1_000_000) throw new Error("Curva ICC demasiado grande");
-    const t = new Float64Array(n);
-    let previous = -1;
-    for (let i = 0; i < n; i++) {
-      const value = b.readUInt16BE(o + 12 + i * 2) / 65535;
-      if (value < previous)
-        throw new Error("Curva ICC: tabla de transferencia no monótona");
-      t[i] = value;
-      previous = value;
-    }
-    return { fn: tableCurve(t), size };
+    return { fn: readSampledCurve(b, o + 12, n, 2, limit), size };
   }
   if (sig === "para") {
     const type = b.readUInt16BE(o + 8);
@@ -272,22 +283,16 @@ function readMft(b: Buffer, o: number, is16: boolean, pcsIsXyz: boolean, limit: 
   if (!Number.isSafeInteger(inputBytes) || inputBytes > limit - p) throw new Error("LUT ICC: tablas de entrada truncadas");
   const rd = (off: number, i: number): number => (is16 ? b.readUInt16BE(off + i * 2) / 65535 : b[off + i] / 255);
   const inCurves: Fn[] = [];
-  for (let c = 0; c < inCh; c++) {
-    const t = new Float64Array(nIn);
-    for (let i = 0; i < nIn; i++) t[i] = rd(p + c * nIn * bytes, i);
-    inCurves.push(tableCurve(t));
-  }
+  for (let c = 0; c < inCh; c++)
+    inCurves.push(readSampledCurve(b, p + c * nIn * bytes, nIn, bytes as 1 | 2, limit));
   p += inputBytes;
   const clut = readClutData(b, p, new Array(inCh).fill(g), outCh, bytes, limit);
   p += Math.pow(g, inCh) * outCh * bytes;
   const outputBytes = outCh * nOut * bytes;
   if (outputBytes > limit - p) throw new Error("LUT ICC: tablas de salida truncadas");
   const outCurves: Fn[] = [];
-  for (let c = 0; c < outCh; c++) {
-    const t = new Float64Array(nOut);
-    for (let i = 0; i < nOut; i++) t[i] = rd(p + c * nOut * bytes, i);
-    outCurves.push(tableCurve(t));
-  }
+  for (let c = 0; c < outCh; c++)
+    outCurves.push(readSampledCurve(b, p + c * nOut * bytes, nOut, bytes as 1 | 2, limit));
   const tmp = new Float64Array(outCh);
   return {
     inCh, outCh, pcsEnc: is16 ? (pcsIsXyz ? "xyz16" : "lab16legacy") : "lab8",
