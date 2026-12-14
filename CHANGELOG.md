@@ -37,3 +37,7 @@
 - Se limita la máscara de flags a las opciones DEFLATE, descriptor de datos y UTF-8 que el lector implementa.
 - Se rechazan flags reservados, opciones DEFLATE en entradas almacenadas y métodos de compresión no implementados antes de intentar leer el contenido.
 - Se añaden regresiones para las tres clases de entrada inválida; CI pendiente.
+
+### Endurecimiento de cabeceras ZIP
+- Se rechazan flags reservados, opciones de compresión DEFLATE en entradas almacenadas y métodos no implementados.
+- GitHub Actions #49341220179: build, contratos de tipos y 17 pruebas correctas en Node.js 18, 20, 22 y 24 (68 ejecuciones de prueba).
