@@ -146,6 +146,31 @@ test("interpola CLUT ICC de uno y dos canales", () => {
   assert.ok(Math.abs(twoOut[0] - 1) < 1e-6);
 });
 
+test("limita la generación de CLUT ICC y exige que fn rellene todos los canales", () => {
+  const identity = Clut.fromFunction(2, 2, 2, (input, output) => {
+    output[0] = input[0];
+    output[1] = input[1];
+  });
+  const result = new Float64Array(2);
+  identity.eval([0.25, 0.75], result);
+  assert.ok(Math.abs(result[0] - 0.25) < 1e-6);
+  assert.ok(Math.abs(result[1] - 0.75) < 1e-6);
+
+  assert.throws(() => Clut.fromFunction(1, 3, 3, () => {}), /resolución/i);
+  assert.throws(() => Clut.fromFunction(2, 0, 3, () => {}), /canales de entrada/i);
+  assert.throws(() => Clut.fromFunction(2, 3, 0, () => {}), /canales de salida/i);
+  assert.throws(() => Clut.fromFunction(2, 3, 3, null), /fn debe ser una función/i);
+  assert.throws(() => Clut.fromFunction(255, 4, 4, () => {}), /64 MiB/i);
+  assert.throws(
+    () => Clut.fromFunction(2, 1, 2, (_input, output) => { output[0] = 1; }),
+    /valor finito para el canal 1/i,
+  );
+  assert.throws(
+    () => Clut.fromFunction(2, 1, 1, (_input, output) => { output[0] = Number.NaN; }),
+    /valor finito para el canal 0/i,
+  );
+});
+
 test("interpreta LUT ICC mft2 con PCS XYZ y origen gris", () => {
   const profile = new IccProfile(grayProfileWithXyzMft2());
   const xyz = profile.toXyz([0.5], "relative");
