@@ -184,3 +184,16 @@
 ### DOCX: paginación de tablas
 - La repetición de encabezados respeta el grupo inicial contiguo `w:tblHeader`; no repite filas marcadas más adelante en el cuerpo.
 - Se evita repetir encabezados cuando encabezado + fila no caben en una página nueva. La división interna de filas continúa pendiente.
+
+
+## Endurecimiento del decodificador PNG
+- Validación de firma, límites y CRC de chunks, orden básico y tipos críticos.
+- Límites de dimensiones y memoria, expansión zlib acotada por el tamaño calculado, comprobación de filtros, pasadas Adam7, paletas e índices.
+- Soporte correcto de transparencia tRNS en escala de grises y RGB.
+- Regresiones de corrupción, truncamiento, límites, perfiles iCCP y transparencia.
+
+## Endurecimiento del decodificador GIF
+- Validación de GIF87a/GIF89a, dimensiones, tablas de color y subbloques.
+- Validación LZW de códigos, cadenas, diccionario y longitud de salida; se exige EOI.
+- Corrección de transparencia GCE y de alfa para cuadros desplazados/parciales.
+- El alcance sigue siendo el primer cuadro; la composición de animaciones multicuadro no está implementada.

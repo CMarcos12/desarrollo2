@@ -146,7 +146,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - Se validan profundidad de bits por tipo de color, métodos PNG, dimensiones y máximo de 12 millones de píxeles. La expansión zlib se limita al tamaño calculado de las pasadas (incluido Adam7); también se valida el filtro de cada fila y el tamaño exacto de los datos.
 - Se limita a 16 MiB la expansión de perfiles iCCP; se verifican paletas e índices y se interpreta tRNS en imágenes indexadas, escala de grises y RGB.
 - Las regresiones cubren chunks/CRC corruptos, límites, filtros, profundidades, paletas, tRNS y datos inflados truncados/sobrantes.
-- CI #49365156293 aprobó compilación y pruebas en Node.js 18/20/22/24 y veraPDF. CI #49365540717 aprobó la misma matriz y veraPDF para transparencia tRNS. CI #49365790221 aprobó compilación y pruebas en los cuatro Node; veraPDF estaba en curso al registrar este bloque.
+- CI #49365156293 aprobó compilación y pruebas en Node.js 18/20/22/24 y veraPDF. CI #49365540717 aprobó la misma matriz y veraPDF para transparencia tRNS. CI #49365805971 aprobó compilación y pruebas en Node.js 18/20/22/24, veraPDF PDF/A y qpdf PDF/X para esta revisión.
 
 
 ## GIF: lector de primer cuadro y validación LZW
@@ -155,4 +155,12 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - El decodificador LZW limita el diccionario a 4096 entradas, comprueba códigos y cadenas, exige el código EOI y exactamente los píxeles declarados. Rechaza secuencias truncadas y referencias de paleta fuera de rango.
 - Se corrige la lectura del índice transparente GCE y se conserva el canal alfa cuando el primer cuadro ocupa solo una región desplazada del lienzo.
 - El máximo del lienzo y del cuadro es de 12 millones de píxeles. Se mantiene el alcance declarado: se decodifica el primer cuadro; no se implementa composición/animación de todos los cuadros.
-- CI #49367378211: compilación y pruebas en Node.js 18/20/22/24 aprobadas; verificación veraPDF en curso al registrar esta nota.
+- CI #49367391191: compilación y pruebas en Node.js 18/20/22/24, veraPDF y qpdf completadas correctamente. El workflow terminó cancelado por una ejecución posterior, pero todos sus jobs de validación terminaron en éxito. La punta documental #49367618581 también pasó los cuatro Node, veraPDF y qpdf.
+
+
+## Verificación consolidada de imágenes y distribución — 14/12/2026
+
+- PNG: CI #49365805971 aprobó compilación, pruebas Node 18/20/22/24, veraPDF PDF/A y qpdf PDF/X.
+- GIF: CI #49367391191 aprobó compilación, pruebas Node 18/20/22/24, veraPDF PDF/A y qpdf PDF/X. Su estado global quedó cancelado por una ejecución posterior, pero los cinco jobs de validación terminaron con éxito.
+- Documentación y distribución de la punta: CI #49367618581 terminó `success`, con los cuatro Node, veraPDF y qpdf en éxito.
+- Últimos cambios publicados: endurecimiento de PNG/GIF, transparencia tRNS/GCE, límites de memoria y documentación. No se ha fusionado PR #3 ni PR #5.
