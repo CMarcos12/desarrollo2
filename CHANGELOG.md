@@ -90,4 +90,5 @@
 ### Pruebas estructurales PDF/A y PDF/X
 - Se comprueban las revisiones PDF/A-1b, PDF/A-2b y PDF/A-3b: versión PDF, output intent sRGB, perfil ICC incrustado, XMP y parte/conformidad.
 - Se comprueban PDF/X-1a, PDF/X-3 y PDF/X-4: versión, OutputIntent, condición FOGRA39 y los metadatos XMP específicos de PDF/X-4.
-- Son comprobaciones estructurales del archivo generado; no sustituyen una validación normativa externa veraPDF. CI pendiente.
+- Son comprobaciones estructurales del archivo generado; no sustituyen una validación normativa externa veraPDF.
+- GitHub Actions #49344844261: build, tipos y 26 pruebas correctas en Node.js 18, 20, 22 y 24 (104 ejecuciones).
