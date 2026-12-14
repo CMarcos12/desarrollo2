@@ -1595,6 +1595,14 @@ function renderDocx(doc, model, opts = {}) {
                             previousAfter = style.spaceAfter ?? (style.size ?? 11) * 0.6;
                         }
                         groupHeight += previousAfter;
+                        // Un título keepNext seguido directamente de una tabla debe
+                        // permanecer con la primera fila de esa tabla cuando ambas caben.
+                        const following = model.blocks[bi + group.length];
+                        if (group[group.length - 1].st.keepNext && following?.t === "tbl") {
+                            const firstRow = buildTable(doc, following.tbl, doc.contentWidth).rows[0];
+                            if (firstRow)
+                                groupHeight += firstRow.h;
+                        }
                         const pageCapacity = doc.bottomLimit - doc.margins.top;
                         if (groupHeight <= pageCapacity && doc.y > doc.margins.top + 0.5 && doc.y + groupHeight > doc.bottomLimit)
                             doc.pageBreak();
