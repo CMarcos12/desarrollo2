@@ -173,3 +173,13 @@
 - CI `49233629300` pasó compilación y pruebas de integración en Node.js 18, 20, 22 y 24; veraPDF aprobó PDF/A-2b en Node.js 24 y la sincronización de `dist/` terminó correctamente.
 - La misma ejecución detectó una prueba de integración que no proporcionaba fuentes al renderizador; se corrigió añadiendo `FontCatalog` antes de repetir la matriz.
 - Pendiente de otra tanda: paridad de saltos `evenPage`/`oddPage` y selección de encabezados/pies específicos por sección. No se declara implementado en este cambio.
+
+
+## Saltos pares/impares y encabezados/pies por sección
+
+- `evenPage` y `oddPage` insertan una página vacía cuando la siguiente página física no tiene la paridad solicitada; la sección comienza en la página correcta.
+- Los encabezados y pies predeterminados se resuelven por sección. Si una sección posterior omite su referencia, hereda la definición anterior.
+- La selección de encabezado/pie se basa en el índice de página de inicio de cada sección, no en la última sección procesada al serializar el PDF.
+- El dibujo usa los márgenes de la sección correspondiente a cada página, evitando heredar la geometría de la última sección.
+- Regresiones añadidas: lectura de relaciones header/footer e herencia, encabezados/pies distintos en dos secciones, saltos `oddPage` y `evenPage`; inspección con qpdf, pdfinfo y pdftotext.
+- Las variantes `first` y `even` de `w:headerReference`/`w:footerReference` siguen sin implementarse y permanecen documentadas como limitación.

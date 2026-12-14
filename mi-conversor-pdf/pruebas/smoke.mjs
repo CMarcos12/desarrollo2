@@ -217,6 +217,86 @@ function verifyPdfFile(path, label, expectedText = []) {
 
 try {
   const catalog = new FontCatalog();
+  // Las referencias predeterminadas se resuelven por sección y se heredan.
+  const sectionRefsZip = makeZip([
+    ["word/document.xml", Buffer.from('<w:document><w:body><w:p><w:pPr><w:sectPr><w:headerReference w:type="default" r:id="rId1"/><w:footerReference w:type="default" r:id="rId3"/></w:sectPr></w:pPr><w:r><w:t>UNO</w:t></w:r></w:p><w:p><w:pPr><w:sectPr><w:headerReference w:type="default" r:id="rId2"/><w:footerReference w:type="default" r:id="rId4"/></w:sectPr></w:pPr><w:r><w:t>DOS</w:t></w:r></w:p><w:sectPr/></w:body></w:document>')],
+    ["word/_rels/document.xml.rels", Buffer.from('<Relationships><Relationship Id="rId1" Target="header1.xml"/><Relationship Id="rId2" Target="header2.xml"/><Relationship Id="rId3" Target="footer1.xml"/><Relationship Id="rId4" Target="footer2.xml"/></Relationships>')],
+    ["word/header1.xml", Buffer.from('<w:hdr><w:p><w:r><w:t>HEADER_REF_ONE</w:t></w:r></w:p></w:hdr>')],
+    ["word/header2.xml", Buffer.from('<w:hdr><w:p><w:r><w:t>HEADER_REF_TWO</w:t></w:r></w:p></w:hdr>')],
+    ["word/footer1.xml", Buffer.from('<w:ftr><w:p><w:r><w:t>FOOTER_REF_ONE</w:t></w:r></w:p></w:ftr>')],
+    ["word/footer2.xml", Buffer.from('<w:ftr><w:p><w:r><w:t>FOOTER_REF_TWO</w:t></w:r></w:p></w:ftr>')],
+  ]);
+  const sectionRefsModel = readDocx(sectionRefsZip);
+  const blockText = (blocks) => blocks.map((b) => b.t === "p" ? b.spans.map((span) => span.text).join("") : "").join("");
+  assert.equal(sectionRefsModel.sections.length, 3, "El DOCX sintético debe producir tres secciones");
+  assert.equal(blockText(sectionRefsModel.sections[0].headerBlocks), "HEADER_REF_ONE");
+  assert.equal(blockText(sectionRefsModel.sections[1].headerBlocks), "HEADER_REF_TWO");
+  assert.equal(blockText(sectionRefsModel.sections[2].headerBlocks), "HEADER_REF_TWO", "La tercera sección debe heredar el encabezado omitido");
+  assert.equal(blockText(sectionRefsModel.sections[0].footerBlocks), "FOOTER_REF_ONE");
+  assert.equal(blockText(sectionRefsModel.sections[1].footerBlocks), "FOOTER_REF_TWO");
+  assert.equal(blockText(sectionRefsModel.sections[2].footerBlocks), "FOOTER_REF_TWO", "La tercera sección debe heredar el pie omitido");
+
+  const sectionHeadersDoc = new PdfDocument({ pageSize: [400, 500], margin: 40, fontCatalog: catalog });
+  renderDocx(sectionHeadersDoc, {
+    blocks: [
+      { t: "p", spans: [{ text: "CUERPO_SECCION_UNO" }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
+      { t: "section", index: 1 },
+      { t: "p", spans: [{ text: "CUERPO_SECCION_DOS" }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
+    ],
+    sections: [
+      { w: 400, h: 500, top: 40, right: 40, bottom: 40, left: 40, header: 18, footer: 18,
+        headerBlocks: [{ t: "p", spans: [{ text: "CABECERA_SECCION_UNO" }], st: { size: 9, lineHeight: 1.1, spaceAfter: 0 } }],
+        footerBlocks: [{ t: "p", spans: [{ text: "PIE_SECCION_UNO" }], st: { size: 9, lineHeight: 1.1, spaceAfter: 0 } }] },
+      { w: 400, h: 500, top: 55, right: 30, bottom: 45, left: 30, header: 22, footer: 22, type: "nextPage",
+        headerBlocks: [{ t: "p", spans: [{ text: "CABECERA_SECCION_DOS" }], st: { size: 9, lineHeight: 1.1, spaceAfter: 0 } }],
+        footerBlocks: [{ t: "p", spans: [{ text: "PIE_SECCION_DOS" }], st: { size: 9, lineHeight: 1.1, spaceAfter: 0 } }] },
+    ],
+    header: [], footer: [], warnings: [],
+  });
+  assert.equal(sectionHeadersDoc.pageCount, 2);
+  const sectionHeadersPath = join(temp, "docx-section-headers.pdf");
+  writeFileSync(sectionHeadersPath, sectionHeadersDoc.toBuffer());
+  verifyPdfFile(sectionHeadersPath, "Encabezados y pies por sección DOCX", [
+    "CABECERA_SECCION_UNO", "PIE_SECCION_UNO", "CABECERA_SECCION_DOS", "PIE_SECCION_DOS",
+  ]);
+
+  const oddSectionDoc = new PdfDocument({ pageSize: [400, 500], margin: 40, fontCatalog: catalog });
+  renderDocx(oddSectionDoc, {
+    blocks: [
+      { t: "p", spans: [{ text: "ANTES_DEL_SALTO_ODD" }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
+      { t: "section", index: 1 },
+      { t: "p", spans: [{ text: "INICIO_SECCION_IMPAR" }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
+    ],
+    sections: [
+      { w: 400, h: 500, top: 40, right: 40, bottom: 40, left: 40, header: 0, footer: 0 },
+      { w: 400, h: 500, top: 40, right: 40, bottom: 40, left: 40, header: 0, footer: 0, type: "oddPage" },
+    ],
+    header: [], footer: [], warnings: [],
+  });
+  assert.equal(oddSectionDoc.pageCount, 3, "oddPage debe insertar una página par en blanco");
+  const oddSectionPath = join(temp, "docx-odd-section.pdf");
+  writeFileSync(oddSectionPath, oddSectionDoc.toBuffer());
+  verifyPdfFile(oddSectionPath, "Salto DOCX oddPage", ["ANTES_DEL_SALTO_ODD", "INICIO_SECCION_IMPAR"]);
+
+  const evenSectionDoc = new PdfDocument({ pageSize: [400, 500], margin: 40, fontCatalog: catalog });
+  evenSectionDoc.pageBreak();
+  renderDocx(evenSectionDoc, {
+    blocks: [
+      { t: "p", spans: [{ text: "ANTES_DEL_SALTO_EVEN" }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
+      { t: "section", index: 1 },
+      { t: "p", spans: [{ text: "INICIO_SECCION_PAR" }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
+    ],
+    sections: [
+      { w: 400, h: 500, top: 40, right: 40, bottom: 40, left: 40, header: 0, footer: 0 },
+      { w: 400, h: 500, top: 40, right: 40, bottom: 40, left: 40, header: 0, footer: 0, type: "evenPage" },
+    ],
+    header: [], footer: [], warnings: [],
+  });
+  assert.equal(evenSectionDoc.pageCount, 4, "evenPage debe insertar una página impar en blanco");
+  const evenSectionPath = join(temp, "docx-even-section.pdf");
+  writeFileSync(evenSectionPath, evenSectionDoc.toBuffer());
+  verifyPdfFile(evenSectionPath, "Salto DOCX evenPage", ["ANTES_DEL_SALTO_EVEN", "INICIO_SECCION_PAR"]);
+
   assert.ok(catalog.files > 0, "El entorno de prueba debe disponer de al menos una fuente del sistema");
   const doc = new PdfDocument({
     profile: "pdfa-2b",
