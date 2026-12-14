@@ -904,15 +904,15 @@ try {
       // La primera celda física del paquete puede pertenecer a una tabla
       // anidada que no sea la primera tabla expuesta como bloque. Aplicamos
       // el valor a todas las propiedades de celda para cubrir cualquier tabla.
-      const selfClosing = [...xml.matchAll(/<w:tcPr(\\s[^>]*)?\\/>/g)];
+      const selfClosing = [...xml.matchAll(/<w:tcPr(\s[^>]*)?\/>/g)];
       for (const match of selfClosing.reverse()) {
         const at = match.index;
-        const converted = match[0].replace(/\\/>$/, `><w:gridSpan w:val="${value}"/></w:tcPr>`);
+        const converted = match[0].replace(/\/>$/, \`><w:gridSpan w:val="\${value}"/></w:tcPr>\`);
         xml = xml.slice(0, at) + converted + xml.slice(at + match[0].length);
       }
-      xml = xml.replace(/<w:tcPr(\\s[^>]*)?>/g,
-        (openTag) => openTag + `<w:gridSpan w:val="${value}"/>`);
-      assert.ok(xml.includes(`<w:gridSpan w:val="${value}"/>`),
+      xml = xml.replace(/<w:tcPr(\s[^>]*)?>/g,
+        (openTag) => openTag + \`<w:gridSpan w:val="\${value}"/>\`);
+      assert.ok(xml.includes(\`<w:gridSpan w:val="\${value}"/>\`),
         "La fixture debe contener el w:gridSpan solicitado");
       data = Buffer.from(xml);
     }
