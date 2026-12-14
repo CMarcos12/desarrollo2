@@ -1155,6 +1155,7 @@ function prepBlocks(doc, blocks, width) {
             const item = {
                 h: p.height + after,
                 draw: p.draw,
+                keepWithNext: b.st.keepNext ?? false,
                 split: (maxHeight) => {
                     // Respeta keepLines si el párrafo cabe completo en una página; si
                     // supera una página, se permite el único corte posible por líneas.
@@ -1393,17 +1394,32 @@ function buildTable(doc, t, avail) {
                 const cellChunks = infos.map((info) => {
                     const chunks = [];
                     let current = [], used = 0;
-                    for (const original of info.p.items) {
-                        const parts = original.h > innerLimit && original.split ? original.split(innerLimit) : [original];
-                        for (const item of parts) {
-                            if (current.length && used + item.h > innerLimit) {
-                                chunks.push(current);
-                                current = [];
-                                used = 0;
-                            }
-                            current.push(item);
-                            used += item.h;
+                    const items = info.p.items;
+                    for (let index = 0; index < items.length;) {
+                        // Mantener juntos títulos y el siguiente párrafo cuando el grupo
+                        // completo cabe en una página (w:keepNext).
+                        const group = [items[index]];
+                        while (group[group.length - 1].keepWithNext && index + group.length < items.length)
+                            group.push(items[index + group.length]);
+                        const groupHeight = group.reduce((sum, item) => sum + item.h, 0);
+                        if (groupHeight <= innerLimit && current.length && used + groupHeight > innerLimit) {
+                            chunks.push(current);
+                            current = [];
+                            used = 0;
                         }
+                        for (const original of group) {
+                            const parts = original.h > innerLimit && original.split ? original.split(innerLimit) : [original];
+                            for (const item of parts) {
+                                if (current.length && used + item.h > innerLimit) {
+                                    chunks.push(current);
+                                    current = [];
+                                    used = 0;
+                                }
+                                current.push(item);
+                                used += item.h;
+                            }
+                        }
+                        index += group.length;
                     }
                     if (current.length)
                         chunks.push(current);
