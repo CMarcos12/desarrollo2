@@ -92,13 +92,34 @@ export class Clut {
   }
 
   static fromFunction(n: number, inCh: number, outCh: number, fn: (i: number[], o: number[]) => void): Clut {
-    const total = Math.pow(n, inCh), data = new Float32Array(total * outCh);
-    const idx = new Array(inCh).fill(0), inp = new Array(inCh).fill(0), out = new Array(outCh).fill(0);
+    if (!Number.isInteger(n) || n < 2 || n > 255)
+      throw new RangeError("CLUT: resolución por dimensión debe ser un entero entre 2 y 255");
+    if (!Number.isInteger(inCh) || inCh < 1 || inCh > 4)
+      throw new RangeError("CLUT: número de canales de entrada debe estar entre 1 y 4");
+    if (!Number.isInteger(outCh) || outCh < 1 || outCh > 4)
+      throw new RangeError("CLUT: número de canales de salida debe estar entre 1 y 4");
+    if (typeof fn !== "function")
+      throw new TypeError("CLUT: fn debe ser una función");
+
+    const total = Math.pow(n, inCh);
+    const valueCount = total * outCh;
+    // Mantener el mismo límite de 64 MiB que el lector de CLUT ICC evita
+    // reservar arrays gigantes antes de que el constructor pueda validarlos.
+    if (!Number.isSafeInteger(valueCount) || valueCount * Float32Array.BYTES_PER_ELEMENT > 64 * 1024 * 1024)
+      throw new RangeError("CLUT: tabla generada supera el límite de 64 MiB");
+
+    const data = new Float32Array(valueCount);
+    const idx = new Array(inCh).fill(0), inp = new Array(inCh).fill(0), out = new Array(outCh);
     for (let k = 0; k < total; k++) {
       let r = k;
       for (let d = inCh - 1; d >= 0; d--) { idx[d] = r % n; r = Math.floor(r / n); inp[d] = idx[d] / (n - 1); }
+      out.fill(Number.NaN);
       fn(inp, out);
-      for (let c = 0; c < outCh; c++) data[k * outCh + c] = out[c];
+      for (let channel = 0; channel < outCh; channel++) {
+        if (!Number.isFinite(out[channel]))
+          throw new Error(`CLUT: fn debe producir un valor finito para el canal ${channel}`);
+        data[k * outCh + channel] = out[channel];
+      }
     }
     return new Clut(new Array(inCh).fill(n), outCh, data);
   }
