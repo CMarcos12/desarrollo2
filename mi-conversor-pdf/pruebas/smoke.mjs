@@ -458,6 +458,13 @@ try {
               { span: 1, vmerge: null, blocks: [mergedParagraph("VMERGE_RIGHT_CELL")] },
             ],
           },
+          {
+            header: false,
+            cells: [
+              { span: 1, vmerge: "cont", blocks: [mergedParagraph("VMERGE_FINAL_CONTINUATION")] },
+              { span: 1, vmerge: null, blocks: [mergedParagraph("VMERGE_FINAL_RIGHT")] },
+            ],
+          },
         ],
         borders: {},
         padX: 5,
@@ -480,6 +487,8 @@ try {
     "VMERGE_CONT_0000",
     "VMERGE_CONT_0479",
     "VMERGE_RIGHT_CELL",
+    "VMERGE_FINAL_CONTINUATION",
+    "VMERGE_FINAL_RIGHT",
   ]);
   assert.equal((mergedText.match(/VMERGE_CONT_/g) ?? []).length, 480,
     "La celda de continuación vertical debe conservar todos sus marcadores al fragmentarse");
