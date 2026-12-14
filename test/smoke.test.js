@@ -282,7 +282,8 @@ test("DOCX: nextColumn section break advances within the current page",()=>{
  const model=readDocx(zipPackage([["word/document.xml",xml]]));
  assert.ok(model.sections.length>=2);
  assert.equal(model.sections[1].type,"nextColumn");
- const doc=new PdfDocument({pageSize:[595.3,841.9],margin:72});
+ const fonts={regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),bold:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")};
+ const doc=new PdfDocument({pageSize:[595.3,841.9],margin:72,fonts});
  renderDocx(doc,model);
  assert.equal(doc.pageCount,1,"nextColumn must not force a new page");
 });
