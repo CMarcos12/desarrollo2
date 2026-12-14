@@ -291,7 +291,7 @@ test("DOCX: nextColumn section break advances within the current page",()=>{
 
 test("DOCX: oddPage and evenPage section breaks honor page parity",()=>{
  const renderAt=(kind)=>{
-  const xml='<w:document><w:body><w:p><w:r><w:t>Contenido previo</w:t></w:r><w:pPr><w:sectPr/></w:pPr></w:p><w:p><w:r><w:t>Inicio sección</w:t></w:r><w:pPr><w:sectPr><w:type w:val="'+kind+'"/></w:sectPr></w:pPr></w:p><w:sectPr/></w:body></w:document>';
+  const xml='<w:document><w:body><w:p><w:r><w:t>Contenido previo</w:t></w:r><w:pPr><w:sectPr/></w:pPr></w:p><w:p><w:pPr><w:sectPr><w:type w:val="'+kind+'"/></w:sectPr></w:pPr><w:r><w:t>Inicio sección</w:t></w:r></w:p></w:body></w:document>';
   const model=readDocx(zipPackage([["word/document.xml",xml]]));
   const fonts={regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),bold:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")};
   const doc=new PdfDocument({fonts});
