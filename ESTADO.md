@@ -1,32 +1,37 @@
-# Estado actual (versión intermedia, NO final)
+# Estado del proyecto MiConversorPDF
 
-## Funciona (verificado en mis pruebas)
-- Word (.docx) → PDF, PDF/A-1b/2b/3b, CMYK, PDF/X-1a/3/4, con texto, imágenes, cuadros de texto, gráficos y tablas.
-- Objetos anclados (posición y ajuste de texto), tablas flotantes, grupos de formas, encabezados con imágenes.
-- Fuentes por fragmento con sustitutas de medidas equivalentes, interlineado de Word, tabulaciones, bordes, columnas.
-- PDF/A: el validador independiente da "pass" en los documentos probados (salvo lo de abajo).
+## Estado general
+Desarrollo activo. La biblioteca compila y la suite automatizada pasa en Node.js 18, 20, 22 y 24. No declarar el proyecto listo para producción ni la conformidad normativa de PDF/A o PDF/X sin validadores externos.
 
-## Fallos conocidos y SIN corregir
-1. Convertir pruebas/idiomas.json sin indicar fuentes falla: -> idiomas.json ... ERROR    No hay fuente disponible: indica options.fonts.regular, options.fontCatalog o instala fuentes en el sistema  
-   (Con --font y --fallback como en FUENTES.md sí funciona.)
-2. Tres PDF/A fallan la regla "codes select the .notdef glyph" cuando un carácter no tiene glifo en la fuente elegida.
-3. No se incluye perfil ICC CMYK: para CMYK/PDF/X hay que indicar uno con --icc-cmyk.
-4. Las filas de tabla no se parten entre páginas; las columnas no se equilibran en secciones continuas.
-5. PDF/A y PDF/X NO están certificados (no pude ejecutar veraPDF ni Preflight).
-6. Probado solo con documentos que yo generé (python-docx y XML manual), no con archivos de Microsoft Word reales.
-7. README.md está desactualizado respecto a las funciones nuevas (fuentes automáticas, anclajes, columnas, --verificar).
+## Verificación del contenedor ZIP/DOCX
+- EOCD: se seleccionan candidatos cuyo comentario termina exactamente al final del archivo y cuyo directorio central termina en el EOCD, evitando firmas EOCD falsas dentro del comentario.
+- Directorio central: límites, número de entradas, ZIP64, multidisco, cifrado y nombres duplicados.
+- Cabeceras locales: nombre, método, flags, CRC y tamaños contrastados con el directorio central; admite los campos diferidos del bit de descriptor de datos.
+- Contenido: tamaños descomprimidos y CRC-32 verificados; expansión DEFLATE limitada al tamaño declarado.
+- Límites actuales: entradas individuales de hasta 512 MiB; ZIP64 y multidisco no soportados.
 
-## Verificación añadida — 2026-12-14
-- Se endureció el lector ZIP usado por DOCX: límites de EOCD/directorio central, comprobación de cabeceras locales, CRC-32 y tamaños descomprimidos.
-- Se rechazan ZIP64, archivos multidisco/cifrados, nombres duplicados y entradas superiores a 512 MiB.
-- La expansión DEFLATE se limita al tamaño declarado.
-- GitHub Actions ejecutó correctamente `npm run build` y `npm test` en Node.js 22: **10 pruebas aprobadas, 0 fallidas**.
-- `npm install` informó 0 vulnerabilidades en las 4 dependencias auditadas en esa ejecución.
-- La ejecución cubre la compilación y las 10 pruebas de humo/regresión; no demuestra compatibilidad total OOXML ni certificación general PDF/A/PDF/X.
+## Pruebas automatizadas verificadas
+- GitHub Actions #49337794086: build y suite npm correctos en Node.js 18, 20, 22 y 24.
+- 13 pruebas en cada entorno (52 ejecuciones de prueba en la matriz).
+- Casos de ZIP: archivo válido, CRC alterado, comentario con firma EOCD falsa, metadatos locales inconsistentes, truncamiento, offsets inválidos, multidisco y contenedor no ZIP.
+- API pública y generación de PDF mínimo.
+- DOCX mínimo OOXML con preservación de texto Unicode (incluye acentos y caracteres CJK).
+- Esta suite es de humo/regresión: no representa cobertura completa de OOXML, pruebas de carga ni validación PDF/A/PDF/X.
+- La auditoría npm de la tanda anterior informó 0 vulnerabilidades en las 4 dependencias auditadas; no se volvió a ejecutar como parte de esta última matriz.
 
-## Pendiente
-- Ejecutar la matriz en Node.js 18, 20 y 24 para esta última tanda.
-- Añadir fixtures de ZIP DEFLATE y DOCX reales de distintas versiones de Microsoft Word.
-- Completar pruebas de estrés/memoria y ampliar validación externa PDF/A y Preflight PDF/X.
-- Resolver CommonJS y declaraciones TypeScript condicionales.
-- Revisar y actualizar la documentación funcional general, incluyendo las limitaciones vigentes.
+## Limitaciones conocidas que siguen abiertas
+1. Faltan fixtures DOCX reales exportados por distintas versiones de Microsoft Word y LibreOffice.
+2. Las filas de tabla no se parten entre páginas; las columnas no se equilibran en secciones continuas.
+3. PDF/A y PDF/X no están certificados; ejecutar veraPDF y Acrobat Preflight/callas con una batería de documentos.
+4. Hay casos PDF/A con glifos ausentes que deben resolverse antes de afirmar conformidad.
+5. No se incluye un perfil ICC CMYK; para CMYK/PDF/X el usuario debe proporcionar uno.
+6. CommonJS y declaraciones TypeScript condicionales requieren trabajo.
+7. El README general necesita revisión de coherencia y ejemplos reproducibles.
+8. Faltan pruebas de estrés, memoria y rendimiento.
+
+## Siguiente orden de trabajo
+1. Ampliar fixtures DOCX (relaciones, estilos, imágenes, tablas, secciones y encabezados/pies).
+2. Corregir paginación de tablas y validar saltos de sección.
+3. Resolver empaquetado CommonJS y tipos públicos.
+4. Ejecutar validadores externos PDF/A y PDF/X; documentar resultados por fixture.
+5. Estrés, memoria, rendimiento, documentación y publicación estable.
