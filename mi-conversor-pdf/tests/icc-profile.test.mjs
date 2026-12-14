@@ -161,6 +161,19 @@ test("interpola CLUT ICC de uno y dos canales", () => {
   assert.ok(Math.abs(twoOut[0] - 1) < 1e-6);
 });
 
+test("valida datos y buffers públicos de CLUT antes de interpolar", () => {
+  assert.throws(() => new Clut([2], 1, Float32Array.from([0, Number.NaN])), /valores finitos/i);
+  assert.throws(() => new Clut([2], 1, Float32Array.from([0, Number.POSITIVE_INFINITY])), /valores finitos/i);
+
+  const clut = new Clut([2, 2], 1, Float32Array.from([0, 1, 1, 2]));
+  assert.throws(() => clut.eval([0.5], new Float64Array(1)), /componentes de entrada/i);
+  assert.throws(() => clut.eval([0.5, Number.NaN], new Float64Array(1)), /no finito/i);
+  assert.throws(() => clut.eval([0.5, 0.5], new Float64Array(0)), /buffer de salida/i);
+  const out = new Float64Array(1);
+  clut.eval([-1, 2], out);
+  assert.ok(Math.abs(out[0] - 1) < 1e-6);
+});
+
 test("limita la generación de CLUT ICC y exige que fn rellene todos los canales", () => {
   const identity = Clut.fromFunction(2, 2, 2, (input, output) => {
     output[0] = input[0];
