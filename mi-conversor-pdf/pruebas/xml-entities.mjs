@@ -65,3 +65,12 @@ assert.throws(() => parseXml("<root/>", { maxInputLength: 4 }), /longitud máxim
   "Debe rechazar documentos que superen el tamaño de entrada configurado");
 assert.throws(() => parseXml("<root/>", { maxInputLength: 0 }), /Límite XML inválido/,
   "Debe rechazar límites de entrada inválidos");
+
+
+// No aceptar declaraciones de marcado desconocidas ni declaraciones ENTITY.
+assert.throws(() => parseXml("<root><!ENTITY x 'y'></root>"), /declaración de marcado no admitida/,
+  "Las declaraciones ENTITY deben rechazarse explícitamente");
+assert.throws(() => parseXml("<!BOGUS value><root/>"), /declaración de marcado no admitida/,
+  "Las declaraciones de marcado desconocidas no deben ignorarse");
+assert.equal(textOf(parseXml("<?xml version='1.0'?><!-- comentario --><root>válido</root>")), "válido",
+  "La declaración XML, comentarios y contenido válido deben seguir funcionando");

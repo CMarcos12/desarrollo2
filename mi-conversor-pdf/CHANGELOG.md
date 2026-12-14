@@ -103,3 +103,8 @@ La prueba de continuación vertical entre columnas usaba una página de 300 pt d
 - Added a configurable XML source-length ceiling (default 64 Mi UTF-16 code units) before tokenization.
 - Reject deflate-specific general-purpose flags when the ZIP entry uses the stored method.
 - Added regression tests for both boundaries.
+
+
+### Strict XML markup declarations
+- Reject unsupported generic markup declarations instead of silently skipping them; DTD/DOCTYPE remains forbidden.
+- Added regressions for ENTITY/unknown declarations and a valid XML prolog/comment control case.

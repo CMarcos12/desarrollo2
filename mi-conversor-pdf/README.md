@@ -69,6 +69,8 @@ appendDocx(existingPdfDocument, bytes, { maxEntries: 20_000 });
 
 Los valores predeterminados son 256 MiB por entrada, 512 MiB acumulados y 100.000 entradas. Los límites deben ser enteros no negativos; ajústalos al tamaño y la confianza de los DOCX que procesa tu aplicación.
 
+El analizador XML también aplica límites defensivos: 256 niveles de anidamiento, 1.000.000 de elementos y 64 Mi unidades UTF-16 de entrada por documento. Se pueden ajustar al llamar a `parseXml(xml, { maxDepth, maxNodes, maxInputLength })`; los tres valores deben ser enteros positivos. El parser rechaza DTD/DOCTYPE, declaraciones de marcado no admitidas y entidades externas.
+
 ## Imágenes, cuadros y tablas
 
 **Imágenes** — JPG (baseline y progresivo, RGB / gris / CMYK), PNG (normal, entrelazado, con transparencia y paleta), GIF y BMP.

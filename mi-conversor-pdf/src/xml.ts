@@ -145,10 +145,10 @@ export function parseXml(src: string, options: XmlParseOptions = {}): XNode {
       fail("DOCTYPE no está admitido en documentos OOXML", lt);
     }
     if (src.startsWith("<!", lt)) {
-      const end = tagEnd(lt + 2);
-      if (end < 0) fail("declaración sin cierre", lt);
-      i = end + 1;
-      continue;
+      // OOXML no necesita declaraciones DTD ni declaraciones de marcado
+      // genéricas. No ignorarlas silenciosamente evita aceptar XML inválido
+      // y mantiene cerrado el conjunto de construcciones admitidas.
+      fail("declaración de marcado no admitida", lt);
     }
 
     const gt = tagEnd(lt + 1);
