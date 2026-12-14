@@ -160,7 +160,9 @@ export function parseXml(src: string, options: XmlParseOptions = {}): XNode {
     const gt = tagEnd(lt + 1);
     if (gt < 0) fail("etiqueta sin cierre '>'", lt);
     if (src.startsWith("</", lt)) {
-      const closing = src.slice(lt + 2, gt).replace(/^[ \t\n]+|[ \t\n]+$/g, "");
+      const closingSource = src.slice(lt + 2, gt);
+      if (XML_S.test(closingSource[0] ?? "")) fail("espacio no permitido antes del nombre de cierre", lt);
+      const closing = closingSource.replace(/[ \t\n]+$/, "");
       if (!isXmlName(closing)) fail("nombre de etiqueta de cierre inválido", lt);
       if (stack.length === 1) fail(`cierre inesperado </${closing}>`, lt);
       const current = stack[stack.length - 1];
@@ -180,8 +182,10 @@ export function parseXml(src: string, options: XmlParseOptions = {}): XNode {
     const attrs: Record<string, string> = {};
     let p = name.length;
     while (p < inner.length) {
+      const separatorStart = p;
       while (XML_S.test(inner[p] ?? "")) p++;
       if (p >= inner.length) break;
+      if (p === separatorStart) fail("falta espacio XML entre el nombre y el atributo o entre atributos", lt + 1 + p);
       const attrMatch = /^([^ \t\n=/>]+)/.exec(inner.slice(p));
       if (!attrMatch) throw new Error(`XML malformado: atributo inválido en <${name}> (posición ${lt + 1 + p})`);
       const attrName = attrMatch[1];
