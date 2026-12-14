@@ -677,10 +677,14 @@ test("w:vAlign de una celda combinada verticalmente usa la altura de todas sus f
       <w:tc><w:tcPr><w:vMerge/></w:tcPr></w:tc>
       <w:tc>${tallContent}</w:tc>
     </w:tr>`;
+    const thirdRow = `<w:tr>
+      <w:tc><w:tcPr><w:vMerge w:val="continue"/></w:tcPr></w:tc>
+      <w:tc>${Array.from({ length: 6 }, (_, index) => para(`THIRD-ROW-LINE-${index + 1}`)).join("")}</w:tc>
+    </w:tr>`;
     const document = `<?xml version="1.0" encoding="UTF-8"?>
       <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:tbl>
         <w:tblGrid><w:gridCol w:w="2500"/><w:gridCol w:w="2500"/></w:tblGrid>
-        ${firstRow}${secondRow}
+        ${firstRow}${secondRow}${thirdRow}
       </w:tbl><w:sectPr/></w:body></w:document>`;
     const pdf = convertDocx(makeZip({ "word/document.xml": document }), { fonts: { regular: font } }).doc.toBuffer();
     const streams = pdf.toString("latin1");
@@ -698,7 +702,7 @@ test("w:vAlign de una celda combinada verticalmente usa la altura de todas sus f
   const top = firstMergedTextY("top");
   const center = firstMergedTextY("center");
   const bottom = firstMergedTextY("bottom");
-  assert.ok(Math.abs(bottom - top) > 40, `bottom debe considerar la segunda fila combinada (top=${top}, bottom=${bottom})`);
+  assert.ok(Math.abs(bottom - top) > 80, `bottom debe considerar las dos filas de continuación combinadas (top=${top}, bottom=${bottom})`);
   assert.ok(Math.abs(center - top) > 15, "center debe considerar el espacio de la segunda fila combinada");
   assert.ok(Math.abs(bottom - center) > 15, "bottom y center deben producir posiciones distintas");
 });
