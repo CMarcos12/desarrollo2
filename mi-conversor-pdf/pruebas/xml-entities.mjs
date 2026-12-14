@@ -33,6 +33,14 @@ for (const [label, source] of [
 assert.equal(textOf(parseXml('<root a="1"\tb="2"\n/>')), "",
   "TAB y LF son separadores XML válidos en etiquetas y atributos");
 
+assert.throws(() => parseXml("\\u00A0<root/>"), /texto fuera del elemento raíz/,
+  "NBSP fuera del elemento raíz no es espacio XML");
+assert.throws(() => parseXml("<root/>\\u2003"), /texto fuera del elemento raíz/,
+  "El espacio em fuera del elemento raíz no es espacio XML");
+assert.equal(textOf(parseXml(" \\t\\n<root/>\\n ")), "",
+  "Los espacios XML válidos fuera del elemento raíz siguen permitidos");
+
+
 
 // Los límites del parser protegen contra documentos XML profundamente anidados
 // o con cantidades desproporcionadas de nodos.
