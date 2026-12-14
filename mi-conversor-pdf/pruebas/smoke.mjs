@@ -2207,6 +2207,36 @@ try {
     "El nuevo flujo multicolumna no debe superponerse al párrafo anterior");
 
 
+  // La transición continuous de tres columnas a una debe respetar la columna más profunda.
+  const continuousThreeToOneDoc = new PdfDocument({ pageSize: [520, 620], margin: 40, fontCatalog: diagnosticCatalog });
+  const columnText = (prefix, count) => Array.from({ length: count }, (_, i) => prefix + "_" + String(i).padStart(3, "0")).join(" ");
+  renderDocx(continuousThreeToOneDoc, {
+    blocks: [
+      { t: "p", spans: [{ text: "THREE_COL_LEFT_START " + columnText("THREE_LEFT", 8) }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
+      { t: "cb" },
+      { t: "p", spans: [{ text: "THREE_COL_MIDDLE_START " + columnText("THREE_MIDDLE", 30) }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
+      { t: "cb" },
+      { t: "p", spans: [{ text: "THREE_COL_RIGHT_START " + columnText("THREE_RIGHT", 42) }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
+      { t: "section", index: 1 },
+      { t: "p", spans: [{ text: "THREE_COL_SINGLE_AFTER" }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
+    ],
+    sections: [
+      { w: 520, h: 620, top: 40, right: 40, bottom: 40, left: 40, header: 0, footer: 0, cols: { n: 3, gap: 18 } },
+      { w: 520, h: 620, top: 40, right: 40, bottom: 40, left: 40, header: 0, footer: 0, type: "continuous" },
+    ],
+    header: [], footer: [], warnings: [],
+  });
+  assert.equal(continuousThreeToOneDoc.pageCount, 1, "La transición de tres columnas a una debe continuar en la misma página si hay espacio");
+  const continuousThreeToOnePath = join(temp, "docx-continuous-three-to-one.pdf");
+  writeFileSync(continuousThreeToOnePath, continuousThreeToOneDoc.toBuffer());
+  verifyPdfFile(continuousThreeToOnePath, "DOCX continuous tres columnas a una", ["THREE_COL_LEFT_START", "THREE_COL_MIDDLE_START", "THREE_COL_RIGHT_START", "THREE_RIGHT_041", "THREE_COL_SINGLE_AFTER"]);
+  const threeToOneBbox = execFileSync("pdftotext", ["-bbox", continuousThreeToOnePath, "-"], { encoding: "utf8" });
+  const threeToOneY = (token) => {
+    const match = threeToOneBbox.match(new RegExp('<word\\b[^>]*yMin="([0-9.]+)"[^>]*>' + token + '<\\/word>'));
+    assert.ok(match, "Debe existir coordenada bbox para " + token);
+    return Number(match[1]);
+  };
+  assert.ok(threeToOneY("THREE_COL_SINGLE_AFTER") > threeToOneY("THREE_RIGHT_041"), "La sección de una columna debe comenzar debajo de la tercera columna, la más profunda");
   // Una sección nextPage que sigue a un pageBreak explícito debe reutilizar
   // la página vacía recién creada, incluso si el documento ya tiene páginas.
   const blankSectionDoc = new PdfDocument({ pageSize: [300, 300], margin: 30, fontCatalog: diagnosticCatalog });

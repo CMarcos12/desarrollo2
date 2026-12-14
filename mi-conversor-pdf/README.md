@@ -205,6 +205,9 @@ Las secciones `continuous` que comienzan inmediatamente después de un salto de 
 
 ### Secciones continuas y cambios de columnas
 
+La integración también cubre una transición de tres columnas a una: las columnas intermedia y derecha tienen profundidades distintas y se comprueba mediante coordenadas bbox que la sección siguiente comienza debajo del contenido más profundo. Esta prueba complementa las transiciones de dos columnas a una y de una a dos.
+
+
 Las secciones DOCX `continuous` pueden cambiar entre una y varias columnas en la misma página. Al cambiar la distribución, el motor cierra los separadores anteriores y comienza el nuevo flujo debajo de la columna más profunda de la sección previa para evitar solapamientos. La cobertura de integración comprueba transiciones de dos columnas a una y de una a dos con coordenadas extraídas del PDF; no implica equivalencia completa con la composición de Word para todas las combinaciones de saltos y objetos flotantes.
 
 
