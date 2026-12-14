@@ -48,6 +48,17 @@ assert.throws(() => unequalColumns.setColumns(2, 20, [1]), /anchuras de columna 
 assert.throws(() => unequalColumns.setColumns(2, 20, [1, 0]), /anchuras de columna deben ser positivas/, "Las proporciones de anchura deben ser estrictamente positivas");
 assert.throws(() => unequalColumns.setColumns(2.5), /Configuración de columnas inválida/, "El número de columnas debe ser entero");
 
+const atomicColumns = new PdfDocument();
+const originalColumnMargins = { ...atomicColumns.margins };
+assert.throws(() => atomicColumns.setColumns(2, 1e308), /espacio disponible no alcanza/,
+  "Un espacio entre columnas que desborda el ancho de página debe rechazarse");
+assert.deepEqual(atomicColumns.margins, originalColumnMargins,
+  "Una configuración de columnas inválida no debe modificar los márgenes");
+assert.throws(() => atomicColumns.setColumns(2, 18, [1e308, 1e308]), /suma de las anchuras/,
+  "La suma de proporciones que desborda el rango numérico debe rechazarse");
+assert.deepEqual(atomicColumns.margins, originalColumnMargins,
+  "Una suma de proporciones inválida tampoco debe dejar el documento en estado parcial");
+
 
 function checkPdf(buffer, label) {
   assert.ok(buffer.length > 500, label + ": PDF demasiado pequeño");
