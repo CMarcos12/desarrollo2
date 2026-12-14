@@ -313,8 +313,8 @@ class Reader {
     const invalidIds = new Set<string>();
     for (const r of kids(parseXml(xml), "Relationship")) {
       const id = attr(r, "Id"), t = attr(r, "Target"), mode = attr(r, "TargetMode");
-      if (!id || !t) {
-        this.warn(`Se ignoró una relación sin Id o Target en ${part}.`);
+      if (!id) {
+        this.warn(`Se ignoró una relación sin Id en ${part}.`);
         continue;
       }
       if (invalidIds.has(id)) continue;
@@ -327,6 +327,11 @@ class Reader {
         continue;
       }
       seenIds.add(id);
+      if (!t) {
+        this.warn(`Se ignoró la relación "${id}" sin Target en ${part}.`);
+        invalidIds.add(id);
+        continue;
+      }
       if (mode !== undefined && mode !== "Internal" && mode !== "External") {
         this.warn(`Se ignoró la relación "${id}" con TargetMode no válido "${mode}" en ${part}.`);
         invalidIds.add(id);
