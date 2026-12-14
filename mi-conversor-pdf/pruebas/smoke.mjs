@@ -1239,6 +1239,38 @@ try {
   assert.equal(enabledFlagsTable?.rows[0].cantSplit, true,
     "w:cantSplit sin w:val debe activar la indivisibilidad por defecto");
 
+  const withFirstRowHeight = (rule) => sourceZip.names().map((name) => {
+    if (name !== "word/document.xml") return [name, sourceZip.read(name)];
+    let xml = sourceZip.read(name).toString("utf8");
+    const firstRow = xml.match(/<w:tr(?=[\\s>])[^>]*>/);
+    assert.ok(firstRow, "La fixture de altura debe contener una fila");
+    const rowStart = firstRow.index + firstRow[0].length;
+    const rowEnd = xml.indexOf("</w:tr>", rowStart);
+    assert.ok(rowEnd > rowStart, "La fila de altura debe cerrar correctamente");
+    const rowBody = xml.slice(rowStart, rowEnd);
+    const trPr = rowBody.match(/<w:trPr(?:\\s[^>]*)?>/);
+    const height = `<w:trHeight w:val="12000"${rule === undefined ? "" : ` w:hRule="${rule}"`}/>`;
+    if (trPr) {
+      const at = rowStart + trPr.index + trPr[0].length;
+      xml = xml.slice(0, at) + height + xml.slice(at);
+    } else {
+      xml = xml.slice(0, rowStart) + `<w:trPr>${height}</w:trPr>` + xml.slice(rowStart);
+    }
+    return [name, Buffer.from(xml)];
+  });
+  const autoHeight = readDocx(makeZip(withFirstRowHeight("auto")));
+  const autoHeightTable = autoHeight.blocks.find((block) => block.t === "tbl")?.tbl;
+  assert.equal(autoHeightTable?.rows[0].minH, undefined,
+    'w:trHeight con w:hRule="auto" no debe imponer una altura mínima');
+  const defaultHeight = readDocx(makeZip(withFirstRowHeight(undefined)));
+  const defaultHeightTable = defaultHeight.blocks.find((block) => block.t === "tbl")?.tbl;
+  assert.equal(defaultHeightTable?.rows[0].minH, undefined,
+    "Sin w:hRule, el comportamiento auto predeterminado debe ignorar w:val");
+  const minimumHeight = readDocx(makeZip(withFirstRowHeight("atLeast")));
+  const minimumHeightTable = minimumHeight.blocks.find((block) => block.t === "tbl")?.tbl;
+  assert.equal(minimumHeightTable?.rows[0].minH, 600,
+    'w:trHeight con w:hRule="atLeast" debe conservar la altura mínima en puntos');
+
   const cantSplitModel = readDocx(makeZip(cantSplitEntries));
   const cantSplitTable = cantSplitModel.blocks.find((block) => block.t === "tbl")?.tbl;
   assert.ok(cantSplitTable?.rows.some((row) => row.cantSplit === true),

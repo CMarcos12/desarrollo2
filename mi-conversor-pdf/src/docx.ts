@@ -711,7 +711,11 @@ class Reader {
       const header = tog(kid(trp, "w:tblHeader")) === true;
       const cantSplit = tog(kid(trp, "w:cantSplit")) === true;
       const rh = kid(trp, "w:trHeight");
-      const minH = rh ? tw(attr(rh, "w:val")) : undefined;
+      // Con hRule=auto (valor predeterminado), w:val no fija ni limita la
+      // altura de fila. atLeast y exact sí aportan una altura explícita;
+      // exact se conserva como mínimo para no recortar contenido más alto.
+      const heightRule = attr(rh, "w:hRule") ?? "auto";
+      const minH = rh && heightRule !== "auto" ? tw(attr(rh, "w:val")) : undefined;
       const dataIdx = rowIdx - (firstRow ? 1 : 0);
       const cf: CondFmt | undefined = firstRow && rowIdx === 0 ? condMerged["firstRow"] : banded && dataIdx >= 0 ? condMerged[dataIdx % 2 === 0 ? "band1Horz" : "band2Horz"] : undefined;
       this.cellP = merge<PP>(baseP, cf?.p ?? {});
