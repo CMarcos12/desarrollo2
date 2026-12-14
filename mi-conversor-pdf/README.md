@@ -152,3 +152,6 @@ El texto de los PDF se puede copiar y buscar en los 30 idiomas (se comprueba med
 
 
 La API `PdfDocument.setColumns(n, gap, widths?)` valida la geometría completa antes de cambiar el estado del documento; las configuraciones con separaciones o sumas de proporciones fuera del rango numérico se rechazan sin alterar los márgenes.
+
+
+El lector DOCX valida `w:cols/@w:num` como entero positivo seguro; valores fraccionarios, cero, negativos o fuera del rango entero seguro se descartan y generan una advertencia, evitando errores tardíos en el motor PDF.
