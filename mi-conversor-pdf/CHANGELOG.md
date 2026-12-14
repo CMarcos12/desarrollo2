@@ -3,6 +3,11 @@
 All notable changes in the audit branch are documented here.
 
 ## Unreleased — ongoing technical audit
+- DOCX/tablas: `w:vMerge` ahora valida estrictamente el enumerado OOXML. Acepta `restart`, `continue` y el valor omitido (continuación predeterminada); valores desconocidos generan advertencia y no crean ni prolongan combinaciones verticales.
+- Regresión: se comprueban valores inválidos, continuación huérfana después de una combinación interrumpida y las formas válidas de continuación.
+- GitHub Actions run `49185795203` (#933): **success en los cinco jobs**. `npm test` aprobó **166/166 pruebas** en Node.js 18, 20, 22 y 24, y 166/166 en la integración extendida.
+- La integración volvió a validar 12 muestras PDF/A con veraPDF (`isCompliant=true`), conversión de los siete DOCX, qpdf y comparación de maquetación con LibreOffice. Los siete documentos conservaron la misma cantidad de páginas que sus referencias; la comparación sigue siendo diagnóstica, no una garantía de equivalencia visual con Word.
+- Las distribuciones ESM y CommonJS se reconstruyeron y publicaron con la corrección de `w:vMerge`.
 - DOCX/secciones continuas: se expone `PdfDocument.columnTop` para medir la altura real de la columna activa sin confundirla con el margen superior de página. Las cadenas `w:keepNext` y las filas de tabla se preevalúan con esa capacidad; si caben en una página completa pero no en la retícula continua reducida, pasan a una página nueva.
 - Regresiones de paginación: cadena keepNext completa en página nueva, fila alta de tabla en sección continua, y reinicio de `columnTop` al crear página. GitHub Actions run `49120859960` (head `1dd3bf52`) aprobó cinco jobs: 163/163 pruebas en Node 18/20/22/24 e integración extendida.
 - La integración extendida mantuvo las siete comparaciones DOCX; `columnas.docx` siguió en 2/2 páginas (line F1 89,6 %, page-word F1 89,1 %, document-word F1 100 %). Las doce muestras PDF/A pasaron veraPDF; qpdf y los checks de conversión/keepNext también aprobaron.
