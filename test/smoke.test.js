@@ -456,3 +456,25 @@ test("DOCX: keeps table headings with the following paragraph when they fit",()=
  assert.ok(fillerLine.page<=title.page,"the filler must precede the kept heading");
  assert.equal(title.page,bodyLine.page,"w:keepNext must move the heading with the following paragraph");
 });
+
+
+test("DOCX: keeps document headings with the following paragraph", () => {
+ const filler = Array.from({length: 58}, (_, i) => "RELLENO" + i).join(" ");
+ const body = Array.from({length: 18}, (_, i) => (i === 0 ? "CUERPO_INICIAL" : "contenido") + i).join(" ");
+ const para = (text, props = "") => '<w:p>' + props + '<w:r><w:t>' + text + '</w:t></w:r></w:p>';
+ const xml = '<w:document><w:body>' + para(filler) + para("TITULO_KEEP_NEXT_GLOBAL", '<w:pPr><w:keepNext/></w:pPr>') + para(body) + '</w:body></w:document>';
+ const model = readDocx(zipPackage([["word/document.xml", xml]]));
+ assert.equal(model.blocks[1].st.keepNext, true, "keepNext must be parsed on document paragraphs");
+ const fonts = {regular: readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"), bold: readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")};
+ const doc = new PdfDocument({pageSize: [260, 220], margin: 24, fonts});
+ const drawn = []; const original = doc.drawLayoutLine.bind(doc);
+ doc.drawLayoutLine = (line, x, y, width, align) => { drawn.push({page: doc.pageCount, text: line.tokens.map(t => t.text).join("")}); return original(line, x, y, width, align); };
+ renderDocx(doc, model);
+ const fillerLine = drawn.find(x => x.text.includes("RELLENO0"));
+ const titleLine = drawn.find(x => x.text.includes("TITULO_KEEP_NEXT_GLOBAL"));
+ const bodyLine = drawn.find(x => x.text.includes("CUERPO_INICIAL"));
+ assert.ok(fillerLine && titleLine && bodyLine, "all paragraphs must be rendered");
+ assert.ok(doc.pageCount >= 2, "fixture must cross a page boundary");
+ assert.ok(fillerLine.page < titleLine.page, "filler must remain on the previous page");
+ assert.equal(titleLine.page, bodyLine.page, "keepNext must move the heading with the following paragraph");
+});
