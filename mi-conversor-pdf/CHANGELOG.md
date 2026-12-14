@@ -183,3 +183,10 @@ This audit does not claim universal or official PDF/A or PDF/X conformance. The 
 ## Ajuste de la prueba de fragmentación multipágina (14-12-2026)
 - La inspección del registro de `pdftotext` mostró que Poppler introduce saltos de línea dentro de tokens que exceden el ancho de una celda; la comparación literal de marcadores largos podía reportar una pérdida falsa aunque sus caracteres estuvieran presentes.
 - La prueba ahora normaliza espacios antes de comprobar los marcadores finales, los extremos de ambas celdas y la cantidad de cabeceras. Esto corrige el método de verificación, no modifica el motor DOCX ni constituye por sí solo una validación de la conversión.
+
+
+## Diagnóstico reforzado de fragmentación DOCX (14-12-2026)
+
+- La ejecución del head `413a28d` confirmó que, aun normalizando los saltos de línea de Poppler, no aparece el marcador final de la primera celda en una fila multipágina de dos celdas. La suite quedó en 175/176; no se considera un falso positivo resuelto.
+- Se añadió una invariancia en el fragmentador para detectar si alguna celda termina con elementos de texto sin consumir. La prueba registra cuántas palabras de cada celda aparecen en el texto extraído y si se conserva el último marcador de la celda larga.
+- Esta instrumentación todavía requiere CI. No se declara corregida la pérdida observada hasta identificar si ocurre al preparar, consumir o dibujar los bloques de celda.
