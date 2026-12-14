@@ -2206,6 +2206,21 @@ try {
   assert.ok(yOf(oneToTwoBbox, "CONT_TWO_AFTER") > yOf(oneToTwoBbox, "CONT_SINGLE_BEFORE"),
     "El nuevo flujo multicolumna no debe superponerse al párrafo anterior");
 
+
+  // Una sección nextPage que sigue a un pageBreak explícito debe reutilizar
+  // la página vacía recién creada, incluso si el documento ya tiene páginas.
+  const blankSectionDoc = new PdfDocument({ pageSize: [300, 300], margin: 30, fontCatalog: diagnosticCatalog });
+  blankSectionDoc.paragraph("BEFORE_EXPLICIT_PAGE_BREAK");
+  blankSectionDoc.pageBreak();
+  blankSectionDoc.section({ pageSize: [420, 520], margin: 40 });
+  assert.equal(blankSectionDoc.pageCount, 2,
+    "Una sección iniciada sobre una página vacía después de pageBreak no debe crear una página en blanco adicional");
+  assert.equal(blankSectionDoc.pageWidth, 420, "La página vacía debe adoptar el ancho de la nueva sección");
+  assert.equal(blankSectionDoc.pageHeight, 520, "La página vacía debe adoptar el alto de la nueva sección");
+  const blankSectionPath = join(temp, "section-reuses-explicit-blank-page.pdf");
+  writeFileSync(blankSectionPath, blankSectionDoc.toBuffer());
+  verifyPdfFile(blankSectionPath, "sección reutiliza página explícita", ["BEFORE_EXPLICIT_PAGE_BREAK"]);
+
   console.log("OK: API, PDF/A-2b, ZIP/CRC/cabeceras, qpdf, Poppler, Unicode/.notdef, 6 fixtures DOCX, paginación de filas DOCX de texto, repetición de cabeceras, 30 idiomas y 12 entradas CLI.");
 } finally {
   rmSync(temp, { recursive: true, force: true });

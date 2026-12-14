@@ -206,3 +206,6 @@ Las secciones `continuous` que comienzan inmediatamente después de un salto de 
 ### Secciones continuas y cambios de columnas
 
 Las secciones DOCX `continuous` pueden cambiar entre una y varias columnas en la misma página. Al cambiar la distribución, el motor cierra los separadores anteriores y comienza el nuevo flujo debajo de la columna más profunda de la sección previa para evitar solapamientos. La cobertura de integración comprueba transiciones de dos columnas a una y de una a dos con coordenadas extraídas del PDF; no implica equivalencia completa con la composición de Word para todas las combinaciones de saltos y objetos flotantes.
+
+
+**Saltos de sección sobre páginas vacías:** cuando un salto de página explícito deja preparada una página vacía y a continuación comienza una sección con nueva geometría, el motor reutiliza esa página en lugar de insertar otra página en blanco. La regresión comprueba el recuento y las dimensiones físicas de la página resultante.

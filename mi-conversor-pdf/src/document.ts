@@ -469,7 +469,7 @@ export class PdfDocument {
     this.cols = { n: 1, gap: 0, idx: 0, top: 0, ends: [] };
     if (o.margin !== undefined) this.m = typeof o.margin === "number" ? { top: o.margin, right: o.margin, bottom: o.margin, left: o.margin } : o.margin;
     // si la página actual sigue vacía se reutiliza
-    if (!this.page.ops.length && this.pages.length === 1) { this.pages.pop(); }
+    if (!this.page.ops.length) this.pages.pop();
     this.addPage();
     if (o.columns && o.columns.n > 1) this.setColumns(o.columns.n, o.columns.gap, o.columns.widths, o.columns.separator);
     return this;
