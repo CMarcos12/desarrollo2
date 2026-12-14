@@ -281,3 +281,10 @@
 - La prueba multipágina verifica una celda de inicio con w:gridSpan=2, diez continuaciones w:vMerge con el mismo intervalo de dos columnas, una tercera columna independiente y una cabecera repetida que también abarca dos columnas.
 - Se corrigió el fixture de una prueba preexistente de w:vAlign: una modificación demasiado amplia había añadido w:gridSpan solo a una fila de continuación, haciendo que el intervalo ya no coincidiera con la celda restart. La prueba original vuelve a usar intervalos idénticos; el caso gridSpan ampliado permanece aislado en su nueva regresión.
 - Validación confirmada en el commit 6076e692e043839bd7599abc6e264724f0e25911: 173/173 pruebas en Node.js 18, 20, 22 y 24. build-and-smoke aprobado, incluyendo ZIP/ICC, paquete npm, conversión DOCX, paginación, veraPDF y comparación con LibreOffice.
+
+
+## Regresión añadida — 2026-12-13
+
+- Nueva prueba en tests/docx-row-fragmentation.test.mjs: una misma fila contiene dos celdas extensas de distinta longitud, párrafos con negrita/cursiva y una cabecera repetible.
+- La prueba extrae el PDF con Poppler/pdftotext y verifica los marcadores finales de ambas celdas, los extremos de sus rangos de texto y la presencia exacta de la cabecera en cada página.
+- Estado: **pendiente de CI**. La prueba no se declara aprobada hasta revisar matriz Node.js 18/20/22/24 e integración extendida.
