@@ -1330,14 +1330,27 @@ function renderTable(doc, t) {
     const m = doc.margins;
     const avail = doc.pageWidth - m.left - m.right;
     const T = buildTable(doc, t, avail);
-    const headers = T.rows.filter((r) => r.header);
+    // En OOXML solo las filas de encabezado iniciales forman el bloque que
+    // debe repetirse. Una fila marcada más abajo no debe reaparecer en páginas
+    // posteriores como si fuera el encabezado de toda la tabla.
+    const headers = [];
+    for (const row of T.rows) {
+        if (!row.header)
+            break;
+        headers.push(row);
+    }
+    const headerHeight = headers.reduce((sum, row) => sum + row.h, 0);
+    const pageRoom = doc.bottomLimit - m.top;
     const drawAt = (r) => { r.draw(m.left + T.off, doc.y); doc.y += r.h; };
     for (const r of T.rows) {
         if (doc.y + r.h > doc.bottomLimit && doc.y > m.top + 0.5) {
             doc.pageBreak();
-            if (!r.header)
+            // No repetir si el encabezado más la fila no caben juntos en una página
+            // nueva; se prioriza que la fila de datos no desborde el área imprimible.
+            if (!r.header && headers.length && headerHeight + r.h <= pageRoom) {
                 for (const hr of headers)
                     drawAt(hr);
+            }
         }
         drawAt(r);
     }
