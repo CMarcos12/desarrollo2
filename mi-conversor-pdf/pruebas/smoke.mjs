@@ -251,6 +251,7 @@ try {
     st: { size: 10 },
     pageBreakBefore: false,
   };
+  const nestedBoxText = Array.from({ length: 1000 }, (_, i) => "NESTED_BOX_" + String(i).padStart(4, "0")).join(" ");
   const nestedTableBlock = {
     t: "tbl",
     tbl: {
@@ -262,7 +263,26 @@ try {
         },
         {
           header: false,
-          cells: [{ span: 1, vmerge: null, blocks: [{ t: "p", spans: [{ text: "NESTED_SECOND_ROW" }], st: { size: 10 }, pageBreakBefore: false }] }],
+          cells: [{
+            span: 1,
+            vmerge: null,
+            blocks: [{
+              t: "box",
+              w: 170,
+              h: 32,
+              kind: "rect",
+              fill: "#F5F5F5",
+              stroke: "#333333",
+              strokeW: 0.5,
+              pad: [4, 4, 4, 4],
+              blocks: [{ t: "p", spans: [{ text: nestedBoxText }], st: { size: 10 }, pageBreakBefore: false }],
+              align: "left",
+            }],
+          }],
+        },
+        {
+          header: false,
+          cells: [{ span: 1, vmerge: null, blocks: [{ t: "p", spans: [{ text: "NESTED_THIRD_ROW" }], st: { size: 10 }, pageBreakBefore: false }] }],
         },
       ],
       borders: {},
@@ -299,13 +319,17 @@ try {
   const nestedExtracted = verifyPdfFile(nestedPath, "DOCX con tabla anidada fragmentada", [
     "NESTED_CONTENT_0000",
     "NESTED_CONTENT_1199",
-    "NESTED_SECOND_ROW",
+    "NESTED_BOX_0000",
+    "NESTED_BOX_0999",
+    "NESTED_THIRD_ROW",
     "CELDA_ADYACENTE",
   ]);
   assert.equal((nestedExtracted.match(/NESTED_CONTENT_/g) ?? []).length, 1200,
     "La tabla anidada debe conservar exactamente los 1.200 marcadores tras fragmentarse");
-  assert.equal((nestedExtracted.match(/NESTED_SECOND_ROW/g) ?? []).length, 1,
-    "La fila posterior de la tabla anidada debe aparecer una sola vez tras los fragmentos");
+  assert.equal((nestedExtracted.match(/NESTED_BOX_/g) ?? []).length, 1000,
+    "El cuadro rectangular anidado debe conservar sus 1.000 marcadores al fragmentarse");
+  assert.equal((nestedExtracted.match(/NESTED_THIRD_ROW/g) ?? []).length, 1,
+    "La fila posterior al cuadro anidado debe aparecer una sola vez");
   assert.equal((nestedExtracted.match(/CELDA_ADYACENTE/g) ?? []).length, 1,
     "La celda contigua de la tabla exterior no debe duplicarse al fragmentar la tabla anidada");
 
