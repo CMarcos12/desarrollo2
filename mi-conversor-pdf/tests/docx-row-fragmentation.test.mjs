@@ -197,7 +197,7 @@ test("conserva texto y formato al fragmentar una fila con dos celdas extensas y 
     const leftWordCount = (normalized.match(/izquierda_\d{3}/g) ?? []).length;
     const rightWordCount = (normalized.match(/derecha_\d{3}/g) ?? []).length;
     assert.equal(leftWordCount, 260,
-      `la primera celda debe conservar sus 260 palabras; páginas=${result.doc.pageCount}, se extrajeron ${leftWordCount}, último izquierda_259=${normalized.includes("izquierda_259")}, texto final=${extracted.slice(-1800)}`);
+      `la primera celda debe conservar sus 260 palabras; páginas=${result.doc.pageCount}, extracción normal=${leftWordCount}/260, extracción -raw=${rawLeftWordCount}/260, celda derecha normal=${rightWordCount}/215, derecha -raw=${rawRightWordCount}/215, último izquierda_259 normal=${normalized.includes("izquierda_259")}, raw=${rawNormalized.includes("izquierda_259")}, texto final normal=${extracted.slice(-1200)}, texto final raw=${rawExtracted.slice(-1200)}`);
     assert.equal(rightWordCount, 215,
       `la segunda celda debe conservar sus 215 palabras; se extrajeron ${rightWordCount}`);
     assert.ok(normalized.includes("MARCADOR_FINAL_IZQUIERDA"),
