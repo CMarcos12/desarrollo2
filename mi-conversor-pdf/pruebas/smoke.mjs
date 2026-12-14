@@ -275,13 +275,13 @@ try {
     let data = sourceZip.read(name);
     if (name === "word/document.xml") {
       let xml = data.toString("utf8");
-      const firstRow = xml.match(/(<w:tr(?=[\\s>])[^>]*>)([\\s\\S]*?)(<\\/w:tr>)/);
+      const firstRow = xml.match(/(<w:tr(?=[\s>])[^>]*>)([\s\S]*?)(<\/w:tr>)/);
       assert.ok(firstRow, "El fixture debe contener una primera fila DOCX");
-      const cellPattern = /<w:tc(?=[\\s>])[^>]*>[\\s\\S]*?<\\/w:tc>/g;
+      const cellPattern = /<w:tc(?=[\s>])[^>]*>[\s\S]*?<\/w:tc>/g;
       const cells = [...firstRow[2].matchAll(cellPattern)];
       assert.ok(cells.length >= 2, "La primera fila del fixture debe tener al menos dos celdas");
       const replaceCellText = (cell, replacement) => {
-        const textNode = /(<w:t(?:\\s[^>]*)?>)[\\s\\S]*?(<\\/w:t>)/;
+        const textNode = /(<w:t(?:\s[^>]*)?>)[\s\S]*?(<\/w:t>)/;
         assert.ok(textNode.test(cell), "Cada celda de la regresión debe contener un nodo de texto");
         return cell.replace(textNode, (_match, open, close) => open + replacement + close);
       };
