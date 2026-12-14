@@ -478,7 +478,7 @@ try {
   ]);
   assert.equal((mergedText.match(/VMERGE_CONT_/g) ?? []).length, 480,
     "La celda de continuación vertical debe conservar todos sus marcadores al fragmentarse");
-  assert.equal((mergedText.match(/VMERGE_REPEAT_HEADER/g) ?? []).length, mergedDoc.pageCount,
+  assert.equal((mergedText.match(/VMERGE_REPEAT_HEADER(?!_B)/g) ?? []).length, mergedDoc.pageCount,
     "La cabecera de la tabla debe repetirse exactamente una vez por página de la fila fragmentada");
 
   const noto = "/usr/share/fonts/truetype/noto";
