@@ -723,7 +723,7 @@ class Reader {
         const span = rawSpanValue === undefined ? 1 :
           rawSpan !== undefined && /^[0-9]+$/.test(rawSpanValue) && Number.isSafeInteger(rawSpan) && rawSpan > 0 ? rawSpan : 1;
         if (rawSpanValue !== undefined && (rawSpan === undefined || !/^[0-9]+$/.test(rawSpanValue) || span !== rawSpan)) {
-          this.warn(`Tabla DOCX: w:gridSpan=\"${rawSpanValue}\" no es un entero decimal positivo seguro; se tratará como una celda de una columna.`);
+          this.warn(`Tabla DOCX: w:gridSpan (valor ${rawSpanValue}) no es un entero decimal positivo seguro; se tratará como una celda de una columna.`);
         }
         const vm = kid(tp, "w:vMerge");
         const vmerge = vm ? (attr(vm, "w:val") === "restart" ? "restart" : "cont") : null;
