@@ -1271,6 +1271,7 @@ function prepBlocks(doc: PdfDocument, blocks: Block[], width: number): { h: numb
             const selected = [...headerRows];
             let used = headerHeight;
             let dataCount = 0;
+            let emittedSplitRow = false;
             while (rowIndex < dataRows.length) {
               const row = dataRows[rowIndex];
               if (used + row.h <= capacity + 0.01) {
@@ -1292,10 +1293,14 @@ function prepBlocks(doc: PdfDocument, blocks: Block[], width: number): { h: numb
                     });
                   }
                   rowIndex++;
-                  dataCount++;
+                  emittedSplitRow = true;
                 }
               }
               break;
+            }
+            if (emittedSplitRow) {
+              firstFragment = false;
+              continue;
             }
             if (dataCount === 0) {
               throw new Error("Una fila de tabla DOCX anidada no cabe con sus cabeceras repetidas y no se puede fragmentar.");
