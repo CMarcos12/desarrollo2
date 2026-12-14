@@ -56,6 +56,15 @@ test("PNG: valida CRC, límites de chunks, dimensiones y datos descomprimidos",(
  const badFilter=tinyPng({raw:Buffer.from([5,255,0,0])});
  assert.throws(()=>decodePng(badFilter),/filtro de fila/);
 });
+test("PNG: aplica transparencia tRNS a escala de grises y RGB",()=>{
+ const gray=Buffer.alloc(2);gray.writeUInt16BE(128);
+ const grayHeader=Buffer.alloc(13);grayHeader.writeUInt32BE(1,0);grayHeader.writeUInt32BE(1,4);grayHeader[8]=8;grayHeader[9]=0;
+ const grayPng=Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),pngChunk("IHDR",grayHeader),pngChunk("tRNS",gray),pngChunk("IDAT",require("node:zlib").deflateSync(Buffer.from([0,128]))),pngChunk("IEND")]);
+ assert.deepEqual([...decodePng(grayPng).alpha],[0]);
+ const rgbHeader=Buffer.alloc(13);rgbHeader.writeUInt32BE(1,0);rgbHeader.writeUInt32BE(1,4);rgbHeader[8]=8;rgbHeader[9]=2;
+ const rgbPng=Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),pngChunk("IHDR",rgbHeader),pngChunk("tRNS",Buffer.from([0,255,0,0,0,0])),pngChunk("IDAT",require("node:zlib").deflateSync(Buffer.from([0,255,0,0]))),pngChunk("IEND")]);
+ assert.deepEqual([...decodePng(rgbPng).alpha],[0]);
+});
 test("PNG: rechaza profundidades incompatibles y paletas indexadas ausentes",()=>{
  const badDepth=tinyPng({depth:4,colorType:2});
  assert.throws(()=>decodePng(badDepth),/profundidad/);
