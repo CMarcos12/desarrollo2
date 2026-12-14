@@ -674,7 +674,7 @@ test("w:vAlign de una celda combinada verticalmente usa la altura de todas sus f
     </w:tr>`;
     const tallContent = Array.from({ length: 10 }, (_, index) => para(`TALL-CONTENT-LINE-${index + 1}`)).join("");
     const secondRow = `<w:tr>
-      <w:tc><w:tcPr><w:vMerge/></w:tcPr></w:tc>
+      <w:tc><w:tcPr><w:vMerge/><w:gridSpan w:val="2"/></w:tcPr></w:tc>
       <w:tc>${tallContent}</w:tc>
     </w:tr>`;
     const thirdRow = `<w:tr>
@@ -840,13 +840,13 @@ test("DOCX fragmenta las filas de una tabla anidada dentro de una celda entre p�
 });
 
 
-test("DOCX conserva vMerge dentro de una tabla anidada que atraviesa páginas con cabecera repetida", () => {
+test("DOCX conserva vMerge y gridSpan dentro de una tabla anidada multipágina", () => {
   const font = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
   const header = `<w:tr><w:trPr><w:tblHeader w:val="1"/></w:trPr>
     <w:tc><w:tcPr><w:shd w:fill="FF00FF"/></w:tcPr>${para("NESTED-MERGE-HEADER")}</w:tc>
     <w:tc><w:tcPr><w:shd w:fill="FF00FF"/></w:tcPr>${para("NESTED-DATA-HEADER")}</w:tc></w:tr>`;
   const first = `<w:tr>
-    <w:tc><w:tcPr><w:vMerge w:val="restart"/><w:vAlign w:val="bottom"/><w:shd w:fill="00FF00"/></w:tcPr>${para("NESTED-MERGED-CELL")}</w:tc>
+    <w:tc><w:tcPr><w:vMerge w:val="restart"/><w:gridSpan w:val="2"/><w:vAlign w:val="bottom"/><w:shd w:fill="00FF00"/></w:tcPr>${para("NESTED-MERGED-CELL")}</w:tc>
     <w:tc>${Array.from({ length: 6 }, (_, i) => para(`MERGE-START-ROW-${i} ${"contenido ".repeat(12)}`)).join("")}</w:tc>
   </w:tr>`;
   const continuations = Array.from({ length: 10 }, (_, row) => `<w:tr>
@@ -856,7 +856,7 @@ test("DOCX conserva vMerge dentro de una tabla anidada que atraviesa páginas co
   const document = `<?xml version="1.0" encoding="UTF-8"?>
     <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
       <w:tbl><w:tblGrid><w:gridCol w:w="5000"/></w:tblGrid><w:tr><w:tc>
-        <w:tbl><w:tblGrid><w:gridCol w:w="2500"/><w:gridCol w:w="2500"/></w:tblGrid>
+        <w:tbl><w:tblGrid><w:gridCol w:w="1250"/><w:gridCol w:w="1250"/><w:gridCol w:w="2500"/></w:tblGrid>
           ${header}${first}${continuations}
         </w:tbl>
       </w:tc></w:tr></w:tbl>
