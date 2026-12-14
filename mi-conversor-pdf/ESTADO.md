@@ -127,3 +127,11 @@
 - Un valor desconocido no habilita anchuras individuales: se mantiene el comportamiento seguro de columnas uniformes y se añade una advertencia diagnóstica.
 - Se añadió una prueba de regresión con `w:equalWidth="sometimes"` que comprueba tanto el reparto uniforme como la advertencia.
 - Código y prueba publicados en `50dc05d` y `2f2ea59`. Las ejecuciones de CI para commits previos fueron canceladas por la llegada de commits posteriores; falta validar la punta actual de la rama.
+
+
+## Corrección de regresión en la prueba de w:cols/@w:num
+
+- La ejecución 49230591094 detectó un error en la propia aserción de la prueba: el fixture contiene más de una sección y una de ellas conserva legítimamente columnas; por eso exigir que el modelo entero no tuviera ninguna sección con columnas era demasiado amplio.
+- Se ajustó la aserción para comprobar que el recuento inválido concreto (0, 2.5, -2 o 9007199254740992) no se conserva en el modelo, y que el parser emite la advertencia esperada.
+- No se cambió la regla de producción: el parser sigue descartando la definición de columnas inválida de la sección afectada.
+- Corrección de prueba publicada en 15cd48b. La nueva matriz CI debe completarse antes de considerar validado este conjunto.
