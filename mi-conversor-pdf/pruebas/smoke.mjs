@@ -938,6 +938,14 @@ try {
   assert.ok(invalidGridSpanModel.warnings.some((warning) => warning.includes("w:gridSpan") && warning.includes("entero positivo")),
     "Un w:gridSpan inválido debe quedar documentado en las advertencias");
 
+  const malformedGridSpanModel = readDocx(makeZip(withGridSpan("abc")));
+  const malformedGridSpanTable = malformedGridSpanModel.blocks.find((block) => block.t === "tbl");
+  assert.ok(malformedGridSpanTable, "La fixture de gridSpan no numérico debe seguir siendo recuperable");
+  assert.equal(malformedGridSpanTable.tbl.rows[0].cells[0].span, 1,
+    "Un w:gridSpan no numérico debe normalizarse a una columna");
+  assert.ok(malformedGridSpanModel.warnings.some((warning) => warning.includes('w:gridSpan="abc"')),
+    "Un w:gridSpan no numérico debe producir una advertencia que conserve el valor original");
+
   // w:cantSplit debe conservarse en el modelo para que la paginación no
   // fragmente filas que Word marcó explícitamente como indivisibles.
   const cantSplitEntries = sourceZip.names().map((name) => {
