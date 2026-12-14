@@ -218,3 +218,6 @@ Las secciones DOCX `continuous` pueden cambiar entre una y varias columnas en la
 
 
 La fixture de transición de tres columnas limita deliberadamente el texto de cada columna para que las tres permanezcan en la misma página; la profundidad desigual se conserva para comprobar la coordenada del flujo posterior, sin confundir la prueba de geometría con un desbordamiento legítimo de página.
+
+
+En columnas estrechas, las etiquetas de regresión usan tokens cortos para que el ancho de una palabra no exceda la columna; así se prueba el flujo de texto y no un caso artificial de palabra indivisible más ancha que su caja.
