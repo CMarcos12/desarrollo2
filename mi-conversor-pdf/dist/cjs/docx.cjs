@@ -1601,7 +1601,7 @@ function renderTable(doc, t) {
     for (let rowIndex = 0; rowIndex < T.rows.length; rowIndex++) {
         const r = T.rows[rowIndex];
         const required = r.h + (!r.header && headers.length ? headerHeight : 0);
-        if (r.cantSplit && doc.y + required > doc.bottomLimit + 0.5 && doc.y > m.top + 0.5) {
+        if (r.cantSplit && doc.y + r.h > doc.bottomLimit + 0.5 && doc.y > m.top + 0.5) {
             doc.pageBreak();
             if (!r.header)
                 for (const hr of headers)
