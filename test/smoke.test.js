@@ -484,7 +484,7 @@ test("DOCX: keeps headings with the first following table row", () => {
  const filler = Array.from({length: 58}, (_, i) => "RELLENO" + i).join(" ");
  const para = (text, props = "") => '<w:p>' + props + '<w:r><w:t>' + text + '</w:t></w:r></w:p>';
  const row = '<w:tr><w:tc>' + para("TABLA_INICIAL") + '</w:tc></w:tr>';
- const table = '<w:tbl><w:tblPr><w:tblW w:w="3000" w:type="dxa"/></w:tblPr><w:tblGrid><w:gridCol w:w="3000"/>' + row + '</w:tbl>';
+ const table = '<w:tbl><w:tblPr><w:tblW w:w="3000" w:type="dxa"/></w:tblPr><w:tblGrid><w:gridCol w:w="3000"/></w:tblGrid>' + row + '</w:tbl>';
  const xml = '<w:document><w:body>' + para(filler) + para("TITULO_ANTES_TABLA", '<w:pPr><w:keepNext/></w:pPr>') + table + '</w:body></w:document>';
  const model = readDocx(zipPackage([["word/document.xml", xml]]));
  const fonts = {regular: readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"), bold: readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")};
