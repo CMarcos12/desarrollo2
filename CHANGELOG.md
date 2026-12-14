@@ -1,3 +1,8 @@
+## Corte seguro de palabras largas por grafemas — 2026-12-14
+- El ajuste de línea de palabras que exceden el ancho disponible ahora utiliza límites de grafema Unicode, en lugar de separar únicamente por puntos de código.
+- Evita dejar marcas combinantes, selectores de variación o secuencias emoji unidas por ZWJ en líneas distintas.
+- Se incorpora una prueba de regresión que verifica los límites de línea con caracteres combinantes. Validación CI pendiente.
+
 ## Corrección del umbral de resolución efectiva de imágenes — 2026-12-14
 - Los avisos de baja resolución comparan los PPP efectivos sin redondear; el informe mantiene los valores enteros para facilitar su lectura.
 - Evita que imágenes apenas por debajo del umbral (por ejemplo, 99,6 ppp frente al mínimo de 100) queden sin advertencia por redondeo.
