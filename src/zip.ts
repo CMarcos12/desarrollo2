@@ -15,7 +15,7 @@ function decodeEntryName(bytes: Buffer, flags: number): string {
   const name = bytes.toString("utf8");
   if (utf8 && !Buffer.from(name, "utf8").equals(bytes)) throw new Error("Nombre de entrada ZIP con UTF-8 inválido");
   if (!utf8 && bytes.some((byte) => byte > 0x7f)) throw new Error("Nombre ZIP con codificación heredada no soportada");
-  if (!name || name.startsWith("/") || name.includes("\\\\") || /[\\u0000-\\u001f\\u007f]/.test(name) || /[:?#]/.test(name)) {
+  if (!name || name.startsWith("/") || name.includes("\\") || /[\u0000-\u001f\u007f]/.test(name) || /[:?#]/.test(name)) {
     throw new Error("Nombre de entrada ZIP no válido: " + JSON.stringify(name));
   }
   const path = name.endsWith("/") ? name.slice(0, -1) : name;

@@ -124,7 +124,7 @@ test("XML: rejects malformed structures, invalid entities and resource exhaustio
 });
 
 test("ZIP: rejects unsafe entry paths, malformed UTF-8 names and configured resource limits",()=>{
- for(const name of ["../outside.xml","/absolute.xml","C:/outside.xml","word\\\\escape.xml","word/./document.xml","word//document.xml","word/../outside.xml","word/a?.xml","word/a#.xml"])
+ for(const name of ["../outside.xml","/absolute.xml","C:/outside.xml","word\\escape.xml","word/./document.xml","word//document.xml","word/../outside.xml","word/a?.xml","word/a#.xml"])
   assert.throws(()=>new ZipReader(zip(name,"x")),/Nombre de entrada ZIP no válido|Ruta de entrada ZIP no válida/);
  const invalidUtf8=zip("word/a.xml","x");
  const localName=invalidUtf8.indexOf(Buffer.from("word/a.xml"));

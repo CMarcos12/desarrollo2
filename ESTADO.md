@@ -4,6 +4,7 @@
 Desarrollo activo. La biblioteca compila y la suite automatizada pasa en Node.js 18, 20, 22 y 24. No declarar el proyecto listo para producción ni la conformidad normativa de PDF/A o PDF/X sin validadores externos.
 
 ## Límites ZIP y seguridad OPC
+- La primera matriz de la validación detectó y permitió corregir un escape excesivo en los patrones de control/separadores; nueva CI pendiente.
 - Nombres ZIP validados para impedir rutas absolutas, traversal y UTF-8 malformado.
 - Límites configurables: 256 MiB por entrada, 512 MiB descomprimidos acumulados y 100.000 entradas por defecto.
 - Destinos de relaciones DOCX normalizados dentro del paquete; se bloquean traversal codificado, esquemas URI, TargetMode inválido e Id duplicados.

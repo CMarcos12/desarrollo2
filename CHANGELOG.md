@@ -56,3 +56,7 @@
 - Los destinos OPC de relaciones DOCX se decodifican y normalizan dentro de la raíz del paquete; se bloquean traversal literal/codificado, esquemas y destinos ambiguos.
 - Se invalidan relaciones con Id duplicado y TargetMode fuera de la especificación.
 - Regresiones de rutas y límites añadidas; CI pendiente.
+
+### Corrección de expresiones de rutas
+- La primera matriz de la validación de rutas detectó un escape excesivo en los literales de control y separadores; las entradas DOCX válidas con barras normales quedaban rechazadas.
+- Se ajustaron los patrones y el fixture ahora comprueba una sola barra invertida. Nueva matriz pendiente.
