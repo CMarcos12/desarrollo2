@@ -621,6 +621,35 @@ try {
     "La sección nextColumn no debe sustituir el encabezado de la página que ya empezó");
   assert.ok(nextColumnHeaderPages[1].includes("NEXT_COLUMN_HEADER_TWO") && !nextColumnHeaderPages[1].includes("NEXT_COLUMN_HEADER_ONE"),
     "La página siguiente debe usar el encabezado de la sección nextColumn");
+  // Si nextColumn comienza estando ya en la última columna, el salto crea una
+  // página física y la cabecera nueva debe aplicarse desde esa misma página.
+  const nextColumnAtPageEndDoc = new PdfDocument({ pageSize: [400, 500], margin: 40, fontCatalog: catalog });
+  renderDocx(nextColumnAtPageEndDoc, {
+    blocks: [
+      { t: "p", spans: [{ text: "NEXT_COLUMN_PAGE_END_BODY_ONE" }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
+      { t: "cb" },
+      { t: "p", spans: [{ text: "NEXT_COLUMN_PAGE_END_BODY_TWO" }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
+      { t: "section", index: 1 },
+      { t: "p", spans: [{ text: "NEXT_COLUMN_PAGE_END_BODY_THREE" }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
+    ],
+    sections: [
+      { w: 400, h: 500, top: 40, right: 40, bottom: 40, left: 40, header: 18, footer: 18, cols: { n: 2, gap: 20 },
+        headerBlocks: [{ t: "p", spans: [{ text: "NEXT_COLUMN_PAGE_END_HEADER_ONE" }], st: { size: 9, lineHeight: 1.1, spaceAfter: 0 } }] },
+      { w: 400, h: 500, top: 40, right: 40, bottom: 40, left: 40, header: 18, footer: 18, cols: { n: 2, gap: 20 }, type: "nextColumn",
+        headerBlocks: [{ t: "p", spans: [{ text: "NEXT_COLUMN_PAGE_END_HEADER_TWO" }], st: { size: 9, lineHeight: 1.1, spaceAfter: 0 } }] },
+    ],
+    header: [], footer: [], warnings: [],
+  });
+  assert.equal(nextColumnAtPageEndDoc.pageCount, 2, "nextColumn desde la última columna debe iniciar exactamente una página nueva");
+  const nextColumnAtPageEndPath = join(temp, "docx-next-column-page-end.pdf");
+  writeFileSync(nextColumnAtPageEndPath, nextColumnAtPageEndDoc.toBuffer());
+  const nextColumnAtPageEndPages = [1, 2].map((page) => execFileSync(
+    "pdftotext", ["-f", String(page), "-l", String(page), nextColumnAtPageEndPath, "-"], { encoding: "utf8" },
+  ));
+  assert.ok(nextColumnAtPageEndPages[0].includes("NEXT_COLUMN_PAGE_END_HEADER_ONE") && !nextColumnAtPageEndPages[0].includes("NEXT_COLUMN_PAGE_END_HEADER_TWO"),
+    "La página anterior debe conservar el encabezado de su sección");
+  assert.ok(nextColumnAtPageEndPages[1].includes("NEXT_COLUMN_PAGE_END_HEADER_TWO") && !nextColumnAtPageEndPages[1].includes("NEXT_COLUMN_PAGE_END_HEADER_ONE"),
+    "La página creada por el salto de columna debe usar el encabezado de la sección nueva");
   const oddSectionDoc = new PdfDocument({ pageSize: [400, 500], margin: 40, fontCatalog: catalog });
   renderDocx(oddSectionDoc, {
     blocks: [
