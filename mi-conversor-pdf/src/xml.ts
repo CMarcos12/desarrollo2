@@ -90,7 +90,7 @@ export function parseXml(src: string): XNode {
     const selfClose = /\/\s*$/.test(inner);
     if (selfClose) inner = inner.replace(/\/\s*$/, "");
     const nameMatch = /^([^\s/>=]+)/.exec(inner);
-    if (!nameMatch) fail("nombre de elemento ausente", lt);
+    if (!nameMatch) throw new Error(`XML malformado: nombre de elemento ausente (posición ${lt})`);
     const name = nameMatch[1];
     const attrs: Record<string, string> = {};
     let p = name.length;
@@ -98,7 +98,7 @@ export function parseXml(src: string): XNode {
       while (/\s/.test(inner[p] ?? "")) p++;
       if (p >= inner.length) break;
       const attrMatch = /^([^\s=/>]+)/.exec(inner.slice(p));
-      if (!attrMatch) fail(`atributo inválido en <${name}>`, lt + 1 + p);
+      if (!attrMatch) throw new Error(`XML malformado: atributo inválido en <${name}> (posición ${lt + 1 + p})`);
       const attrName = attrMatch[1];
       p += attrName.length;
       while (/\s/.test(inner[p] ?? "")) p++;
