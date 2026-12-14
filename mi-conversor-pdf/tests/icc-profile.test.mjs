@@ -229,6 +229,20 @@ test("interpola CLUT ICC de uno y dos canales", () => {
   assert.ok(Math.abs(twoOut[0] - 1) < 1e-6);
 });
 
+test("interpola CLUT de cuatro dimensiones sin mutar su cuadrícula", () => {
+  const clut = Clut.fromFunction(2, 4, 1, (input, output) => {
+    output[0] = input.reduce((sum, value) => sum + value, 0) / 4;
+  });
+  const originalGrid = clut.grid;
+  const out = new Float64Array(1);
+  clut.eval([0.25, 0.5, 0.75, 1], out);
+  assert.ok(Math.abs(out[0] - 0.625) < 1e-6);
+  clut.eval([1, 0, 1, 0], out);
+  assert.ok(Math.abs(out[0] - 0.5) < 1e-6);
+  assert.equal(clut.grid, originalGrid);
+  assert.deepEqual(clut.grid, [2, 2, 2, 2]);
+});
+
 test("valida datos y buffers públicos de CLUT antes de interpolar", () => {
   assert.throws(() => new Clut([2], 1, Float32Array.from([0, Number.NaN])), /valores finitos/i);
   assert.throws(() => new Clut([2], 1, Float32Array.from([0, Number.POSITIVE_INFINITY])), /valores finitos/i);
