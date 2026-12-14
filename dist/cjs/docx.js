@@ -1428,7 +1428,10 @@ function buildTable(doc, t, avail) {
             split: (maxHeight) => {
                 // Solo se divide entre bloques completos de celda. No se corta un párrafo,
                 // imagen, cuadro ni celda combinada por la mitad.
-                if (h <= maxHeight || row.cantSplit || row.minH && row.minH > maxHeight || infos.some((i) => i.c.vmerge !== null))
+                // w:cantSplit evita dividir la fila cuando cabe en una página. Si la fila
+                // completa supera incluso el área imprimible de una página nueva, se
+                // permite fragmentarla entre bloques para evitar que el PDF desborde.
+                if (h <= maxHeight || row.minH && row.minH > maxHeight || infos.some((i) => i.c.vmerge !== null))
                     return [{
                             header: row.header, h, draw: (x, y) => drawPart(x, y, h, fullChunks, true, true),
                             drawMergeEdge, split: () => []
