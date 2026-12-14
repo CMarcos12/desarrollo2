@@ -337,6 +337,18 @@ try {
 
   const explicitColumnPdf = convertDocx(makeZip(explicitColumnEntries), { fontCatalog: catalog, profile: "pdf" }).doc.toBuffer();
   checkPdf(explicitColumnPdf, "DOCX con anchuras explícitas w:col y separador w:sep");
+  const separatorPath = join(temp, "column-separators.pdf");
+  const separatorDoc = new PdfDocument({ fontCatalog: catalog });
+  separatorDoc.setColumns(2, 24, undefined, true);
+  separatorDoc.paragraph("Contenido de la primera columna.");
+  separatorDoc.pageBreak();
+  separatorDoc.paragraph("Contenido de la segunda página.");
+  const separatorBuffer = separatorDoc.toBuffer();
+  writeFileSync(separatorPath, separatorBuffer);
+  checkPdf(separatorBuffer, "Separadores de columnas en páginas sucesivas");
+  const separatorQdf = execFileSync("qpdf", ["--qdf", "--object-streams=disable", separatorPath, "-"], { encoding: "latin1" });
+  assert.ok((separatorQdf.match(/0\.5 w/g) ?? []).length >= 2,
+    "w:sep debe dibujar una línea vertical en cada página con columnas");
 
   // Un w:vMerge sin celda superior no debe ocultar bordes ni heredar formato
   // silenciosamente: el lector lo normaliza y comunica una advertencia.
