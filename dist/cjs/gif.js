@@ -136,8 +136,8 @@ function decodeGif(b) {
             if (label === 0xf9) {
                 if (p >= b.length || b[p++] !== 4 || p > b.length - 5)
                     throw new Error("GIF dañado: control gráfico truncado");
-                const packed = b[p], index = b[p + 4];
-                p += 5;
+                const packed = b[p], index = b[p + 3];
+                p += 4;
                 if (p >= b.length || b[p++] !== 0)
                     throw new Error("GIF dañado: terminador de control gráfico ausente");
                 transparent = packed & 1 ? index : -1;
@@ -199,7 +199,8 @@ function decodeGif(b) {
                 alpha[offset] = 255;
             }
         }
-        return { width: W, height: H, channels: 3, data: rgb, alpha: transparent >= 0 || w < W || h < H ? alpha : null };
+        const hasTransparentCanvas = x0 > 0 || y0 > 0 || x0 + w < W || y0 + h < H;
+        return { width: W, height: H, channels: 3, data: rgb, alpha: transparent >= 0 || hasTransparentCanvas ? alpha : null };
     }
     throw new Error("GIF sin imágenes");
 }
