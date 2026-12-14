@@ -20,7 +20,7 @@ interface Lvl { fmt: string; text: string; start: number; p: PP; r: RP }
 
 // Los atributos numéricos OOXML usan literales decimales, no la gramática
 // permisiva de Number() (que también acepta hex, exponentes e Infinity).
-const DECIMAL_VALUE = /^[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)$/;
+const DECIMAL_VALUE = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/;
 const num = (v: string | undefined): number | undefined => {
   if (v === undefined || !DECIMAL_VALUE.test(v)) return undefined;
   const parsed = Number(v);
@@ -616,7 +616,7 @@ class Reader {
   vml(x: XNode, out: Block[], align: Align): void {
     if ((function f(n: XNode): boolean { if (n.name === "v:textpath") return true; return elems(n).some(f); })(x)) { this.warn("Texto WordArt / marca de agua de texto: no soportado"); return; }
     const style = attr(x, "style") ?? "";
-    const dim0 = (k: string): number => { const m = new RegExp(k + ":\\s*([\\d.]+)(pt|in|cm|mm|px)?").exec(style); if (!m) return 0; const v = Number(m[1]); const u = m[2] ?? "pt"; return u === "in" ? v * 72 : u === "cm" ? v * 28.35 : u === "mm" ? v * 2.835 : u === "px" ? v * 0.75 : v; };
+    const dim0 = (k: string): number => { const m = new RegExp(k + ":\\s*([\d.]+)(pt|in|cm|mm|px)?").exec(style); if (!m) return 0; const v = Number(m[1]); const u = m[2] ?? "pt"; return u === "in" ? v * 72 : u === "cm" ? v * 28.35 : u === "mm" ? v * 2.835 : u === "px" ? v * 0.75 : v; };
     const imd = (function f(n: XNode): XNode | undefined { if (n.name === "v:imagedata") return n; for (const c of elems(n)) { const r = f(c); if (r) return r; } return undefined; })(x);
     if (imd) {
       const rid = attr(imd, "r:id"), tg = rid ? this.rels.get(rid) : undefined, buf = tg ? this.zip.read(tg) : null;
@@ -624,7 +624,7 @@ class Reader {
       else { this.warn("Imagen VML/objeto incrustado no soportado: se dibuja un marco"); out.push(this.placeholder("[objeto no soportado]", dim0("width"), dim0("height"), align)); }
       return;
     }
-    const dim = (k: string): number => { const m = new RegExp(k + ":\\s*([\\d.]+)(pt|in|cm|mm|px)?").exec(style); if (!m) return 0; const v = Number(m[1]); const u = m[2] ?? "pt"; return u === "in" ? v * 72 : u === "cm" ? v * 28.35 : u === "mm" ? v * 2.835 : u === "px" ? v * 0.75 : v; };
+    const dim = (k: string): number => { const m = new RegExp(k + ":\\s*([\d.]+)(pt|in|cm|mm|px)?").exec(style); if (!m) return 0; const v = Number(m[1]); const u = m[2] ?? "pt"; return u === "in" ? v * 72 : u === "cm" ? v * 28.35 : u === "mm" ? v * 2.835 : u === "px" ? v * 0.75 : v; };
     const tb = (function f(n: XNode): XNode | undefined { if (n.name === "w:txbxContent") return n; for (const c of elems(n)) { const r = f(c); if (r) return r; } return undefined; })(x);
     const fill = attr(x, "fillcolor"), stroke = attr(x, "strokecolor");
     out.push({ t: "box", w: dim("width") || 150, h: dim("height") || 40, kind: x.name === "v:oval" ? "ellipse" : "rect", fill: fill && /^#/.test(fill) ? fill : undefined, stroke: stroke && /^#/.test(stroke) ? stroke : "#000000", strokeW: 0.75, pad: [7.2, 3.6, 7.2, 3.6], blocks: tb ? this.blocksOf(tb) : [], align });
