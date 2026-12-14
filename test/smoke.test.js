@@ -783,3 +783,24 @@ test("DOCX: draws table borders for a row with no explicit cells",()=>{
  assert.ok(lines.some(l=>Math.abs(l.x1-24)<0.1&&Math.abs(l.x2-24)<0.1&&l.y2>l.y1),"empty omitted row must draw its left outer border");
  assert.ok(lines.some(l=>Math.abs(l.x1-124)<0.1&&Math.abs(l.x2-124)<0.1&&l.y2>l.y1),"empty omitted row must draw its right outer border");
 });
+
+
+test("DOCX: keeps outer and inside borders continuous across an empty grid row",()=>{
+ const cell='<w:tc><w:p><w:r><w:t>dato</w:t></w:r></w:p></w:tc>';
+ const borders='<w:tblBorders><w:top w:val="single"/><w:left w:val="single"/><w:bottom w:val="single"/><w:right w:val="single"/><w:insideH w:val="single"/></w:tblBorders>';
+ const xml='<w:document><w:body><w:tbl><w:tblPr>'+borders+'</w:tblPr><w:tblGrid><w:gridCol w:w="1000"/><w:gridCol w:w="1000"/></w:tblGrid>'+
+  '<w:tr>'+cell+cell+'</w:tr>'+
+  '<w:tr><w:trPr><w:gridBefore w:val="2"/></w:trPr></w:tr>'+
+  '<w:tr>'+cell+cell+'</w:tr>'+
+  '</w:tbl></w:body></w:document>';
+ const model=readDocx(zipPackage([["word/document.xml",xml]]));
+ const doc=new PdfDocument({pageSize:[240,220],margin:24});
+ const lines=[]; const original=doc.line.bind(doc);
+ doc.line=(x1,y1,x2,y2,style)=>{lines.push({x1,y1,x2,y2});return original(x1,y1,x2,y2,style);};
+ renderDocx(doc,model);
+ const fullWidth=lines.filter(l=>Math.abs(l.y1-l.y2)<0.1&&Math.abs(l.x1-24)<0.1&&Math.abs(l.x2-124)<0.1);
+ const ys=[...new Set(fullWidth.map(l=>Math.round(l.y1*10)/10))];
+ assert.ok(ys.length>=4,"table perimeter and both sides of the empty middle row must retain horizontal rules: "+JSON.stringify({ys,lines}));
+ assert.ok(lines.some(l=>Math.abs(l.x1-24)<0.1&&Math.abs(l.x2-24)<0.1&&l.y2>l.y1),"left outer border must remain continuous across the empty row");
+ assert.ok(lines.some(l=>Math.abs(l.x1-124)<0.1&&Math.abs(l.x2-124)<0.1&&l.y2>l.y1),"right outer border must remain continuous across the empty row");
+});

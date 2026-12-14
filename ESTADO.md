@@ -239,3 +239,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 ## Filas DOCX sin celdas explícitas — 14/12/2026
 - El renderizador conserva los bordes exteriores y horizontales de una fila cuya cuadrícula completa se representa mediante `w:gridBefore`/`w:gridAfter`, aunque no contenga elementos `w:tc`.
 - Se añade una regresión para la fila vacía y sus cuatro bordes. La primera ejecución detectó una expectativa de coordenadas incorrecta en la prueba (el ancho real de dos columnas de 1000 twips es 100 pt); se ajustó la aserción a la geometría declarada. La nueva ejecución de CI queda pendiente.
+
+
+## Filas omitidas dentro de tablas DOCX — 14/12/2026
+- Se amplía la regresión de `gridBefore`/filas vacías para cubrir una fila completamente omitida entre dos filas con celdas. Se comprueban los bordes horizontales interiores y la continuidad de los bordes exteriores. CI pendiente.
