@@ -1,30 +1,100 @@
 import { inflateSync } from "node:zlib";
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const MAX_PNG_PIXELS = 25_000_000;
+function pngCrc32(data) {
+    let crc = 0xffffffff;
+    for (const byte of data) {
+        crc ^= byte;
+        for (let bit = 0; bit < 8; bit++)
+            crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+    }
+    return (crc ^ 0xffffffff) >>> 0;
+}
+/** Lee los chunks comprobando límites, orden básico y CRC antes de exponer sus datos. */
+function readPngChunks(buf) {
+    if (buf.length < 8 || !buf.subarray(0, 8).equals(PNG_SIGNATURE))
+        throw new Error("No es un PNG válido");
+    const chunks = [];
+    let p = 8, sawHeader = false, sawEnd = false, sawIdat = false, idatEnded = false;
+    while (p < buf.length) {
+        if (p > buf.length - 12)
+            throw new Error("PNG dañado: cabecera de chunk truncada");
+        const len = buf.readUInt32BE(p);
+        if (len > buf.length - p - 12)
+            throw new Error("PNG dañado: chunk fuera de los límites del archivo");
+        const type = buf.toString("ascii", p + 4, p + 8);
+        if (!/^[A-Za-z]{4}$/.test(type))
+            throw new Error("PNG dañado: tipo de chunk no válido");
+        const body = buf.subarray(p + 8, p + 8 + len);
+        const expectedCrc = buf.readUInt32BE(p + 8 + len);
+        if (pngCrc32(buf.subarray(p + 4, p + 8 + len)) !== expectedCrc) {
+            throw new Error(`PNG dañado: CRC incorrecto en ${type}`);
+        }
+        if (!sawHeader && type !== "IHDR")
+            throw new Error("PNG dañado: IHDR debe ser el primer chunk");
+        if (type === "IHDR") {
+            if (sawHeader || len !== 13)
+                throw new Error("PNG dañado: IHDR duplicado o con longitud incorrecta");
+            sawHeader = true;
+        }
+        if (type === "IDAT") {
+            if (idatEnded)
+                throw new Error("PNG dañado: chunks IDAT no contiguos");
+            sawIdat = true;
+        }
+        else if (sawIdat && type !== "IEND")
+            idatEnded = true;
+        if (type === "IEND") {
+            if (len !== 0 || !sawIdat)
+                throw new Error("PNG dañado: IEND inválido o sin datos IDAT");
+            sawEnd = true;
+            p += 12;
+            if (p !== buf.length)
+                throw new Error("PNG dañado: datos posteriores a IEND");
+            break;
+        }
+        chunks.push({ type, body });
+        p += 12 + len;
+    }
+    if (!sawHeader || !sawEnd)
+        throw new Error("PNG dañado: falta IHDR o IEND");
+    return chunks;
+}
+function validatePngHeader(body) {
+    const width = body.readUInt32BE(0), height = body.readUInt32BE(4), depth = body[8], colorType = body[9];
+    const validDepths = { 0: [1, 2, 4, 8, 16], 2: [8, 16], 3: [1, 2, 4, 8], 4: [8, 16], 6: [8, 16] };
+    if (!width || !height || !Number.isSafeInteger(width * height) || width * height > MAX_PNG_PIXELS) {
+        throw new Error("PNG no válido: dimensiones nulas o límite de píxeles excedido");
+    }
+    if (!validDepths[colorType]?.includes(depth) || body[10] !== 0 || body[11] !== 0 || body[12] > 1) {
+        throw new Error("PNG no válido: profundidad, color o método de compresión/filtro/entrelazado no soportado");
+    }
+    return { width, height, depth, colorType, interlace: body[12] };
+}
 export function isPng(b) {
-    return b.length > 8 && b.readUInt32BE(0) === 0x89504e47 && b.readUInt32BE(4) === 0x0d0a1a0a;
+    return b.length >= 8 && b.subarray(0, 8).equals(PNG_SIGNATURE);
 }
 /** Datos mínimos de un PNG sin decodificarlo (dimensiones, ICC, ppp). */
 export function pngInfo(buf) {
-    let p = 8, width = 0, height = 0, icc = null, dpi = null;
-    while (p + 8 <= buf.length) {
-        const len = buf.readUInt32BE(p), type = buf.toString("latin1", p + 4, p + 8), body = buf.subarray(p + 8, p + 8 + len);
-        if (type === "IHDR") {
-            width = body.readUInt32BE(0);
-            height = body.readUInt32BE(4);
-        }
-        else if (type === "iCCP") {
-            const z = body.indexOf(0);
-            try {
-                icc = inflateSync(body.subarray(z + 2));
+    const chunks = readPngChunks(buf);
+    const header = chunks[0];
+    const { width, height } = validatePngHeader(header.body);
+    let icc = null, dpi = null;
+    for (const chunk of chunks) {
+        if (chunk.type === "iCCP") {
+            const z = chunk.body.indexOf(0);
+            if (z > 0 && z + 2 <= chunk.body.length && chunk.body[z + 1] === 0) {
+                try {
+                    icc = inflateSync(chunk.body.subarray(z + 2), { maxOutputLength: 16 * 1024 * 1024 });
+                }
+                catch {
+                    icc = null;
+                }
             }
-            catch {
-                icc = null;
-            }
         }
-        else if (type === "pHYs" && body[8] === 1)
-            dpi = Math.round(body.readUInt32BE(0) * 0.0254);
-        else if (type === "IDAT")
-            break;
-        p += 12 + len;
+        else if (chunk.type === "pHYs" && chunk.body.length === 9 && chunk.body[8] === 1) {
+            dpi = Math.round(chunk.body.readUInt32BE(0) * 0.0254);
+        }
     }
     return { width, height, icc, dpi };
 }
@@ -32,8 +102,13 @@ function unfilter(raw, off, w, h, bitsPerPx) {
     const bpp = Math.max(1, bitsPerPx >> 3);
     const stride = Math.ceil((w * bitsPerPx) / 8);
     const img = Buffer.alloc(stride * h);
+    if (!Number.isSafeInteger(stride * h) || stride * h > raw.length || off < 0 || off > raw.length - (stride + 1) * h) {
+        throw new Error("PNG dañado: pasada de imagen truncada");
+    }
     for (let y = 0; y < h; y++) {
         const f = raw[off + y * (stride + 1)];
+        if (f > 4)
+            throw new Error("PNG dañado: filtro de fila desconocido");
         const src = off + y * (stride + 1) + 1;
         const dst = y * stride;
         for (let x = 0; x < stride; x++) {
@@ -58,52 +133,66 @@ function unfilter(raw, off, w, h, bitsPerPx) {
 }
 const ADAM7 = [[0, 0, 8, 8], [4, 0, 8, 8], [0, 4, 4, 8], [2, 0, 4, 4], [0, 2, 2, 4], [1, 0, 2, 2], [0, 1, 1, 2]];
 export function decodePng(buf) {
-    if (!isPng(buf))
-        throw new Error("No es un PNG válido");
-    let p = 8;
-    let width = 0, height = 0, depth = 0, ctype = 0, interlace = 0;
+    const chunks = readPngChunks(buf);
+    const header = validatePngHeader(chunks[0].body);
+    const { width, height, depth, interlace } = header;
+    const ctype = header.colorType;
     let palette = null;
     let trns = null;
     let icc = null, dpi = null;
     const idat = [];
-    while (p + 8 <= buf.length) {
-        const len = buf.readUInt32BE(p);
-        const type = buf.toString("latin1", p + 4, p + 8);
-        const body = buf.subarray(p + 8, p + 8 + len);
-        if (type === "IHDR") {
-            width = body.readUInt32BE(0);
-            height = body.readUInt32BE(4);
-            depth = body[8];
-            ctype = body[9];
-            interlace = body[12];
-        }
-        else if (type === "PLTE")
+    for (const chunk of chunks) {
+        const body = chunk.body;
+        if (chunk.type === "PLTE")
             palette = body;
-        else if (type === "tRNS")
+        else if (chunk.type === "tRNS")
             trns = body;
-        else if (type === "iCCP") {
+        else if (chunk.type === "iCCP") {
             const z = body.indexOf(0);
-            try {
-                icc = inflateSync(body.subarray(z + 2));
-            }
-            catch {
-                icc = null;
+            if (z > 0 && z + 2 <= body.length && body[z + 1] === 0) {
+                try {
+                    icc = inflateSync(body.subarray(z + 2), { maxOutputLength: 16 * 1024 * 1024 });
+                }
+                catch {
+                    icc = null;
+                }
             }
         }
-        else if (type === "pHYs" && body[8] === 1)
+        else if (chunk.type === "pHYs" && body.length === 9 && body[8] === 1)
             dpi = Math.round(body.readUInt32BE(0) * 0.0254);
-        else if (type === "IDAT")
+        else if (chunk.type === "IDAT")
             idat.push(body);
-        else if (type === "IEND")
-            break;
-        p += 12 + len;
     }
     const chPerPx = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 }[ctype];
     if (!chPerPx)
         throw new Error("Tipo de color PNG no soportado");
-    const raw = inflateSync(Buffer.concat(idat));
+    if (ctype === 3 && (!palette || palette.length === 0 || palette.length % 3 !== 0 || palette.length > 768)) {
+        throw new Error("PNG indexado con paleta no válida");
+    }
+    if (palette && (palette.length === 0 || palette.length % 3 !== 0 || palette.length > 768))
+        throw new Error("Paleta PNG no válida");
+    if (trns && (ctype === 0 && trns.length !== 2 || ctype === 2 && trns.length !== 6 || ctype === 3 && (!palette || trns.length > palette.length / 3) || ctype === 4 || ctype === 6)) {
+        throw new Error("Chunk tRNS no válido para el tipo de color PNG");
+    }
     const bitsPerPx = chPerPx * depth;
     const stride = Math.ceil((width * bitsPerPx) / 8);
+    const passDimensions = interlace ? ADAM7.map(([xs, ys, dx, dy]) => ({
+        width: Math.max(0, Math.ceil((width - xs) / dx)),
+        height: Math.max(0, Math.ceil((height - ys) / dy))
+    })) : [{ width, height }];
+    const expectedRaw = passDimensions.reduce((total, pass) => total + (pass.width && pass.height ? (Math.ceil(pass.width * bitsPerPx / 8) + 1) * pass.height : 0), 0);
+    if (!Number.isSafeInteger(expectedRaw) || expectedRaw <= 0 || expectedRaw > 512 * 1024 * 1024) {
+        throw new Error("PNG no válido: tamaño descomprimido excede el límite permitido");
+    }
+    let raw;
+    try {
+        raw = inflateSync(Buffer.concat(idat), { maxOutputLength: expectedRaw + 1 });
+    }
+    catch {
+        throw new Error("PNG dañado: flujo IDAT inválido o tamaño descomprimido excesivo");
+    }
+    if (raw.length !== expectedRaw)
+        throw new Error("PNG dañado: tamaño de datos descomprimidos incorrecto");
     let img;
     if (!interlace)
         img = unfilter(raw, 0, width, height, bitsPerPx).img;
