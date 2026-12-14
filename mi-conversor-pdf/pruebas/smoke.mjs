@@ -496,6 +496,43 @@ try {
   // Un w:vMerge sin celda superior no debe ocultar bordes ni heredar formato
   // silenciosamente: el lector lo normaliza y comunica una advertencia.
   const sourceZip = new ZipReader(readFileSync(join(root, "pruebas", "cuadros_tablas.docx")));
+  // La orientación de sección OOXML debe controlar las dimensiones físicas del PDF,
+  // incluso si el productor deja w:w/w:h en el orden de orientación contrario.
+  const orientationEntries = sourceZip.names().map((name) => {
+    let data = sourceZip.read(name);
+    if (name === "word/document.xml") {
+      const xml = data.toString("utf8");
+      assert.match(xml, /<w:pgSz\\b[^>]*\\/>/, "El fixture debe contener w:pgSz autocerrado");
+      data = Buffer.from(xml.replace(/<w:pgSz\\b[^>]*\\/>/,
+        '<w:pgSz w:w="12240" w:h="15840" w:orient="landscape"/>'));
+    }
+    return [name, data];
+  });
+  const landscapeModel = readDocx(makeZip(orientationEntries));
+  assert.equal(landscapeModel.sections[0].landscape, true,
+    "w:orient=landscape debe conservarse en el modelo de sección");
+  assert.ok(landscapeModel.sections[0].w > landscapeModel.sections[0].h,
+    "Una sección apaisada debe normalizar ancho y alto aunque el XML los entregue invertidos");
+  const landscapeResult = convertDocx(makeZip(orientationEntries), { fontCatalog: catalog });
+  assert.ok(landscapeResult.doc.pageWidth > landscapeResult.doc.pageHeight,
+    "El PDF inicial debe aplicar la orientación apaisada de la primera sección");
+  checkPdf(landscapeResult.doc.toBuffer(), "DOCX con primera sección apaisada");
+
+  const portraitEntries = sourceZip.names().map((name) => {
+    let data = sourceZip.read(name);
+    if (name === "word/document.xml") {
+      const xml = data.toString("utf8");
+      data = Buffer.from(xml.replace(/<w:pgSz\\b[^>]*\\/>/,
+        '<w:pgSz w:w="15840" w:h="12240" w:orient="portrait"/>'));
+    }
+    return [name, data];
+  });
+  const portraitModel = readDocx(makeZip(portraitEntries));
+  assert.equal(portraitModel.sections[0].landscape, false,
+    "w:orient=portrait debe prevalecer sobre unas dimensiones intercambiadas");
+  assert.ok(portraitModel.sections[0].w < portraitModel.sections[0].h,
+    "Una sección vertical debe normalizar ancho y alto");
+
   const malformedEntries = sourceZip.names().map((name) => {
     let data = sourceZip.read(name);
     if (name === "word/document.xml") {
