@@ -266,19 +266,34 @@ try {
   assert.deepEqual(explicitColumnModel.sections.find((section) => section.cols?.widths)?.cols?.widths, [90, 180],
     "Las columnas DOCX desiguales de 1800 y 3600 twips deben convertirse a 90 y 180 puntos");
 
-  // Con equalWidth ausente o verdadero, OOXML exige columnas uniformes aunque
-  // existan nodos w:col residuales; no deben interpretarse como anchuras desiguales.
-  const equalWidthEntries = explicitColumnEntries.map(([name, data]) => [
+  // OOXML usa columnas iguales por defecto. Los nodos w:col solo definen
+  // anchuras distintas cuando equalWidth se desactiva expresamente.
+  const withEqualWidth = (value) => explicitColumnEntries.map(([name, data]) => [
     name,
     name === "word/document.xml"
-      ? Buffer.from(data.toString("utf8").replaceAll('w:equalWidth="0"', 'w:equalWidth="1"'))
+      ? Buffer.from(value === null
+        ? data.toString("utf8").replaceAll(' w:equalWidth="0"', "")
+        : data.toString("utf8").replaceAll('w:equalWidth="0"', `w:equalWidth="${value}"`))
       : data,
   ]);
-  const equalWidthModel = readDocx(makeZip(equalWidthEntries));
-  assert.ok(equalWidthModel.sections.some((section) => section.cols?.n === 2),
-    "La sección debe conservar la cantidad de columnas con equalWidth activado");
-  assert.equal(equalWidthModel.sections.find((section) => section.cols?.n === 2)?.cols?.widths, undefined,
-    "equalWidth=1 debe ignorar las anchuras individuales w:col");
+  for (const value of ["1", "true", "on", null]) {
+    const model = readDocx(makeZip(withEqualWidth(value)));
+    const section = model.sections.find((item) => item.cols?.n === 2);
+    assert.ok(section, "La sección debe conservar dos columnas con equalWidth=" + String(value));
+    assert.equal(section.cols.widths, undefined,
+      "equalWidth=" + String(value) + " debe ignorar las anchuras individuales w:col");
+  }
+  for (const value of ["0", "false", "off"]) {
+    const model = readDocx(makeZip(withEqualWidth(value)));
+    const section = model.sections.find((item) => item.cols?.n === 2 && item.cols.widths);
+    assert.deepEqual(section?.cols.widths, [90, 180],
+      "equalWidth=" + value + " debe activar las anchuras individuales w:col");
+  }
+  assert.equal(
+    explicitColumnModel.sections.find((section) => section.cols?.n === 2)?.cols?.gap,
+    36,
+    "w:space de 720 twips debe convertirse a una separación de 36 puntos",
+  );
 
   const explicitColumnPdf = convertDocx(makeZip(explicitColumnEntries), { fontCatalog: catalog, profile: "pdf" }).doc.toBuffer();
   checkPdf(explicitColumnPdf, "DOCX con anchuras explícitas w:col");
