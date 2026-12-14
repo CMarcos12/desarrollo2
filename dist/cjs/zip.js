@@ -20,19 +20,13 @@ function decodeEntryName(bytes, flags) {
     }
     return name;
 }
-// Tabla CRC-32/ISO-HDLC compartida: reduce ocho iteraciones por byte a una
-// consulta y una operación XOR, importante al validar entradas ZIP grandes.
-const CRC32_TABLE = new Uint32Array(256);
-for (let value = 0; value < CRC32_TABLE.length; value++) {
-    let crc = value;
-    for (let bit = 0; bit < 8; bit++)
-        crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
-    CRC32_TABLE[value] = crc >>> 0;
-}
 function crc32(data) {
     let crc = 0xffffffff;
-    for (const byte of data)
-        crc = CRC32_TABLE[(crc ^ byte) & 0xff] ^ (crc >>> 8);
+    for (const byte of data) {
+        crc ^= byte;
+        for (let bit = 0; bit < 8; bit++)
+            crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+    }
     return (crc ^ 0xffffffff) >>> 0;
 }
 function need(b, p, n) {

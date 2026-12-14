@@ -5,6 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { PdfDocument, buildSrgbProfile, FontCatalog, IccProfile, convertDocx, appendDocx, readDocx, renderDocx } from "../dist/index.js";
 import { ZipReader } from "../dist/zip.js";
+import { decodePng, pngInfo } from "../dist/png.js";
 import { parseXml, textOf } from "../dist/xml.js";
 const require = createRequire(import.meta.url);
 function crc32(data){let c=0xffffffff;for(const b of data){c^=b;for(let i=0;i<8;i++)c=(c>>>1)^(c&1?0xedb88320:0);}return(c^0xffffffff)>>>0;}
@@ -29,6 +30,39 @@ function zipPackage(entries){
  return Buffer.concat([...locals,central,end]);
 }
 function zip(name,text,bad=false,comment=Buffer.alloc(0)){const n=Buffer.from(name),d=Buffer.from(text),crc=(crc32(d)+(bad?1:0))>>>0,l=Buffer.alloc(30+n.length+d.length);l.writeUInt32LE(0x04034b50);l.writeUInt16LE(20,4);l.writeUInt32LE(crc,14);l.writeUInt32LE(d.length,18);l.writeUInt32LE(d.length,22);l.writeUInt16LE(n.length,26);n.copy(l,30);d.copy(l,30+n.length);const c=Buffer.alloc(46+n.length);c.writeUInt32LE(0x02014b50);c.writeUInt16LE(20,4);c.writeUInt16LE(20,6);c.writeUInt32LE(crc,16);c.writeUInt32LE(d.length,20);c.writeUInt32LE(d.length,24);c.writeUInt16LE(n.length,28);n.copy(c,46);const e=Buffer.alloc(22);e.writeUInt32LE(0x06054b50);e.writeUInt16LE(1,8);e.writeUInt16LE(1,10);e.writeUInt32LE(c.length,12);e.writeUInt32LE(l.length,16);e.writeUInt16LE(comment.length,20);return Buffer.concat([l,c,e,comment]);}
+function pngChunk(type, body=Buffer.alloc(0)) {
+ const name=Buffer.from(type), crcInput=Buffer.concat([name,body]), out=Buffer.alloc(12+body.length);
+ out.writeUInt32BE(body.length,0);name.copy(out,4);body.copy(out,8);out.writeUInt32BE(crc32(crcInput),8+body.length);return out;
+}
+function tinyPng({width=1,height=1,depth=8,colorType=2,raw=Buffer.from([0,255,0,0]),badCrc=false}={}) {
+ const ihdr=Buffer.alloc(13);ihdr.writeUInt32BE(width,0);ihdr.writeUInt32BE(height,4);ihdr[8]=depth;ihdr[9]=colorType;
+ const header=pngChunk("IHDR",ihdr), compressed=pngChunk("IDAT",require("node:zlib").deflateSync(raw)), end=pngChunk("IEND");
+ if(badCrc) header[header.length-1]^=1;
+ return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),header,compressed,end]);
+}
+test("PNG: valida CRC, límites de chunks, dimensiones y datos descomprimidos",()=>{
+ const valid=tinyPng();
+ assert.equal(pngInfo(valid).width,1);
+ const decoded=decodePng(valid);
+ assert.equal(decoded.width,1);assert.deepEqual([...decoded.data],[255,0,0]);
+ const badCrc=tinyPng({badCrc:true});
+ assert.throws(()=>decodePng(badCrc),/CRC incorrecto/);
+ const truncated=valid.subarray(0,valid.length-5);
+ assert.throws(()=>pngInfo(truncated),/truncada|IEND/);
+ const huge=tinyPng({width:0xffffffff,height:0xffffffff});
+ assert.throws(()=>decodePng(huge),/dimensiones|límite/);
+ const wrongSize=tinyPng({raw:Buffer.from([0,255,0,0,0])});
+ assert.throws(()=>decodePng(wrongSize),/tamaño de datos descomprimidos/);
+ const badFilter=tinyPng({raw:Buffer.from([5,255,0,0])});
+ assert.throws(()=>decodePng(badFilter),/filtro de fila/);
+});
+test("PNG: rechaza profundidades incompatibles y paletas indexadas ausentes",()=>{
+ const badDepth=tinyPng({depth:4,colorType:2});
+ assert.throws(()=>decodePng(badDepth),/profundidad/);
+ const indexed=tinyPng({colorType:3,raw:Buffer.from([0,0])});
+ assert.throws(()=>decodePng(indexed),/paleta/);
+});
+
 test("public JavaScript API exports the documented entry points",()=>{for(const value of[PdfDocument,buildSrgbProfile,FontCatalog,convertDocx,appendDocx,readDocx,renderDocx])assert.equal(typeof value,"function");});
 test("generates a structurally complete minimal PDF without requiring a font",()=>{const doc=new PdfDocument({title:"MiConversorPDF smoke test",date:new Date("2026-01-02T03:04:05Z")});const report=doc.report();assert.equal(report.pages,1);assert.equal(report.profile,"pdf");const bytes=doc.toBuffer();const pdf=bytes.toString("latin1");assert.ok(pdf.startsWith("%PDF-1.7"));assert.match(pdf,/xref\n/);assert.match(pdf,/trailer\n/);assert.ok(pdf.trimEnd().endsWith("%%EOF"));assert.ok(bytes.length>200);assert.throws(()=>doc.toBuffer(),/ya fue generado/);});
 test("rejects unknown output profiles instead of silently falling back",()=>{assert.throws(()=>new PdfDocument({profile:"not-a-profile"}),/Perfil desconocido/);});
