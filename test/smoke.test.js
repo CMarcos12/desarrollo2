@@ -799,9 +799,20 @@ test("DOCX: keeps outer and inside borders continuous across an empty grid row",
  const lines=[]; const original=doc.line.bind(doc);
  doc.line=(x1,y1,x2,y2,style)=>{lines.push({x1,y1,x2,y2});return original(x1,y1,x2,y2,style);};
  renderDocx(doc,model);
- const fullWidth=lines.filter(l=>Math.abs(l.y1-l.y2)<0.1&&Math.abs(l.x1-24)<0.1&&Math.abs(l.x2-124)<0.1);
- const ys=[...new Set(fullWidth.map(l=>Math.round(l.y1*10)/10))];
+ const horizontal=lines.filter(l=>Math.abs(l.y1-l.y2)<0.1&&l.x1>=24-0.1&&l.x2<=124+0.1);
+ const ys=[...new Set(horizontal.map(l=>Math.round(l.y1*10)/10))];
+ const spansTableWidth=(y)=>{
+  const segments=horizontal.filter(l=>Math.abs(l.y1-y)<0.1)
+   .map(l=>[Math.min(l.x1,l.x2),Math.max(l.x1,l.x2)]).sort((a,b)=>a[0]-b[0]);
+  let end=24;
+  for(const [start,finish] of segments){
+   if(start>end+0.1) break;
+   end=Math.max(end,finish);
+  }
+  return end>=124-0.1;
+ };
  assert.ok(ys.length>=4,"table perimeter and both sides of the empty middle row must retain horizontal rules: "+JSON.stringify({ys,lines}));
+ assert.ok(ys.every(spansTableWidth),"horizontal rules must form continuous coverage across adjacent cell segments: "+JSON.stringify({ys,lines}));
  assert.ok(lines.some(l=>Math.abs(l.x1-24)<0.1&&Math.abs(l.x2-24)<0.1&&l.y2>l.y1),"left outer border must remain continuous across the empty row");
  assert.ok(lines.some(l=>Math.abs(l.x1-124)<0.1&&Math.abs(l.x2-124)<0.1&&l.y2>l.y1),"right outer border must remain continuous across the empty row");
 });
