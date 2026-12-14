@@ -70,4 +70,5 @@
 ### Validación de medidas numéricas OOXML
 - Los atributos numéricos ahora aceptan enteros decimales seguros, no Infinity, exponentes, hexadecimales ni valores fuera del rango seguro.
 - Las columnas y sus separaciones se validan; valores inválidos generan advertencias y usan valores predeterminados seguros.
-- Se añade una regresión de geometría no finita y columnas malformadas; CI pendiente.
+- Se añade una regresión de geometría no finita y columnas malformadas.
+- GitHub Actions #49343537485: build, tipos y 22 pruebas correctas en Node.js 18, 20, 22 y 24 (88 ejecuciones).

@@ -13,7 +13,7 @@ Desarrollo activo. La biblioteca compila y la suite automatizada pasa en Node.js
 
 ## Validación numérica OOXML
 - Medidas y contadores se analizan como enteros decimales seguros; geometría infinita, exponentes, hexadecimales y separaciones negativas se rechazan con valores predeterminados y advertencias.
-- Regresión añadida; CI pendiente.
+- Regresión de geometría no finita y columnas malformadas verificada en CI #49343537485; 22 pruebas por entorno.
 
 ## Parser XML/OOXML
 - El parser valida estructura, nombres, atributos, entidades y caracteres XML 1.0; rechaza DOCTYPE y declaraciones de marcado no admitidas.
