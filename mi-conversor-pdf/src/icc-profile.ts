@@ -435,8 +435,8 @@ export class IccProfile {
       if (!t || t.size < 20 || buf.toString("latin1", t.o, t.o + 4) !== "XYZ ")
         throw new Error(`Perfil ICC incompleto: etiqueta ${name} inválida`);
       const xyz: [number, number, number] = [s15(buf, t.o + 8), s15(buf, t.o + 12), s15(buf, t.o + 16)];
-      if (xyz.some((value) => !Number.isFinite(value) || value <= 0))
-        throw new Error(`Perfil ICC inválido: etiqueta ${name} contiene un punto blanco/color XYZ no positivo`);
+      if (xyz.some((value) => !Number.isFinite(value)))
+        throw new Error(`Perfil ICC inválido: etiqueta ${name} contiene valores XYZ no finitos`);
       return xyz;
     };
     if (this.space === "RGB " && ["rXYZ", "gXYZ", "bXYZ", "rTRC", "gTRC", "bTRC"].every((t) => this.tags.has(t))) {
@@ -452,7 +452,11 @@ export class IccProfile {
     } else if (this.space === "GRAY" && this.tags.has("kTRC")) {
       const t = this.tags.get("kTRC")!;
       this.trc = [readCurve(buf, t.o, t.o + t.size).fn];
-      if (this.tags.has("wtpt")) this.whitePoint = readXyzTag("wtpt");
+      if (this.tags.has("wtpt")) {
+        this.whitePoint = readXyzTag("wtpt");
+        if (this.whitePoint.some((value) => value <= 0))
+          throw new Error("Perfil ICC inválido: punto blanco XYZ debe ser positivo");
+      }
     }
   }
 
