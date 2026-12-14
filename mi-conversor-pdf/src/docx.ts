@@ -717,10 +717,12 @@ class Reader {
       const cells: Cell[] = [];
       for (const tc of kids(tr, "w:tc")) {
         const tp = kid(tc, "w:tcPr");
-        const rawSpan = num(attr(kid(tp, "w:gridSpan"), "w:val"));
-        const span = rawSpan === undefined ? 1 : Number.isSafeInteger(rawSpan) && rawSpan > 0 ? rawSpan : 1;
-        if (rawSpan !== undefined && span !== rawSpan) {
-          this.warn(`Tabla DOCX: w:gridSpan=\"${rawSpan}\" no es un entero positivo; se tratará como una celda de una columna.`);
+        const gridSpanNode = kid(tp, "w:gridSpan");
+        const rawSpanValue = gridSpanNode ? (attr(gridSpanNode, "w:val") ?? "") : undefined;
+        const rawSpan = rawSpanValue === undefined ? undefined : Number(rawSpanValue);
+        const span = rawSpanValue === undefined ? 1 : Number.isSafeInteger(rawSpan) && rawSpan > 0 ? rawSpan : 1;
+        if (rawSpanValue !== undefined && span !== rawSpan) {
+          this.warn(`Tabla DOCX: w:gridSpan=\"${rawSpanValue}\" no es un entero positivo; se tratará como una celda de una columna.`);
         }
         const vm = kid(tp, "w:vMerge");
         const vmerge = vm ? (attr(vm, "w:val") === "restart" ? "restart" : "cont") : null;
