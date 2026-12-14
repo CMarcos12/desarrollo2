@@ -13,8 +13,17 @@ exports.appendDocx = appendDocx;
 const zip_js_1 = require("./zip.js");
 const xml_js_1 = require("./xml.js");
 const document_js_1 = require("./document.js");
-const tw = (v) => (v === undefined || v === "" || isNaN(Number(v)) ? undefined : Number(v) / 20);
-const num = (v) => (v === undefined || isNaN(Number(v)) ? undefined : Number(v));
+const decimalInteger = (v) => {
+    if (v === undefined || !/^[+-]?[0-9]+$/.test(v))
+        return undefined;
+    const parsed = Number(v);
+    return Number.isSafeInteger(parsed) ? parsed : undefined;
+};
+const tw = (v) => {
+    const parsed = decimalInteger(v);
+    return parsed === undefined ? undefined : parsed / 20;
+};
+const num = (v) => decimalInteger(v);
 const tog = (n) => {
     if (!n)
         return undefined;
@@ -393,7 +402,17 @@ class Reader {
         return m;
     }
     parseSect(n) {
-        const sz = (0, xml_js_1.kid)(n, "w:pgSz"), mg = (0, xml_js_1.kid)(n, "w:pgMar");
+        const sz = (0, xml_js_1.kid)(n, "w:pgSz"), mg = (0, xml_js_1.kid)(n, "w:pgMar"), colsNode = (0, xml_js_1.kid)(n, "w:cols");
+        const rawCount = (0, xml_js_1.attr)(colsNode, "w:num");
+        const parsedCount = rawCount === undefined ? 1 : decimalInteger(rawCount);
+        const validCount = parsedCount !== undefined && parsedCount >= 1;
+        if (!validCount)
+            this.warn("El número w:num de columnas de una sección DOCX no es un entero positivo seguro; se usará una sola columna.");
+        const rawGap = (0, xml_js_1.attr)(colsNode, "w:space");
+        const parsedGap = rawGap === undefined ? 720 : decimalInteger(rawGap);
+        const validGap = parsedGap !== undefined && parsedGap >= 0;
+        if (!validGap)
+            this.warn("La separación w:space de una sección DOCX no es un entero no negativo válido; se usará 720 twips.");
         const pick = (name) => {
             const r = (0, xml_js_1.kids)(n, name).find((x) => ((0, xml_js_1.attr)(x, "w:type") ?? "default") === "default");
             return r ? (0, xml_js_1.attr)(r, "r:id") : undefined;
@@ -402,7 +421,7 @@ class Reader {
             w: tw((0, xml_js_1.attr)(sz, "w:w")) ?? 595.3, h: tw((0, xml_js_1.attr)(sz, "w:h")) ?? 841.9,
             top: Math.abs(tw((0, xml_js_1.attr)(mg, "w:top")) ?? 72), right: tw((0, xml_js_1.attr)(mg, "w:right")) ?? 72, bottom: Math.abs(tw((0, xml_js_1.attr)(mg, "w:bottom")) ?? 72), left: tw((0, xml_js_1.attr)(mg, "w:left")) ?? 72,
             header: tw((0, xml_js_1.attr)(mg, "w:header")) ?? 36, footer: tw((0, xml_js_1.attr)(mg, "w:footer")) ?? 36,
-            cols: (num((0, xml_js_1.attr)((0, xml_js_1.kid)(n, "w:cols"), "w:num")) ?? 1) > 1 ? { n: num((0, xml_js_1.attr)((0, xml_js_1.kid)(n, "w:cols"), "w:num")) ?? 1, gap: (num((0, xml_js_1.attr)((0, xml_js_1.kid)(n, "w:cols"), "w:space")) ?? 720) / 20 } : undefined,
+            cols: validCount && parsedCount > 1 ? { n: parsedCount, gap: (validGap ? parsedGap : 720) / 20 } : undefined,
             headerRef: pick("w:headerReference"), footerRef: pick("w:footerReference"), type: (0, xml_js_1.attr)((0, xml_js_1.kid)(n, "w:type"), "w:val"),
         };
     }

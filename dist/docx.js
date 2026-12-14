@@ -7,8 +7,17 @@
 import { ZipReader } from "./zip.js";
 import { attr, elems, kid, kids, parseXml, textOf } from "./xml.js";
 import { PdfDocument } from "./document.js";
-const tw = (v) => (v === undefined || v === "" || isNaN(Number(v)) ? undefined : Number(v) / 20);
-const num = (v) => (v === undefined || isNaN(Number(v)) ? undefined : Number(v));
+const decimalInteger = (v) => {
+    if (v === undefined || !/^[+-]?[0-9]+$/.test(v))
+        return undefined;
+    const parsed = Number(v);
+    return Number.isSafeInteger(parsed) ? parsed : undefined;
+};
+const tw = (v) => {
+    const parsed = decimalInteger(v);
+    return parsed === undefined ? undefined : parsed / 20;
+};
+const num = (v) => decimalInteger(v);
 const tog = (n) => {
     if (!n)
         return undefined;
@@ -387,7 +396,17 @@ class Reader {
         return m;
     }
     parseSect(n) {
-        const sz = kid(n, "w:pgSz"), mg = kid(n, "w:pgMar");
+        const sz = kid(n, "w:pgSz"), mg = kid(n, "w:pgMar"), colsNode = kid(n, "w:cols");
+        const rawCount = attr(colsNode, "w:num");
+        const parsedCount = rawCount === undefined ? 1 : decimalInteger(rawCount);
+        const validCount = parsedCount !== undefined && parsedCount >= 1;
+        if (!validCount)
+            this.warn("El número w:num de columnas de una sección DOCX no es un entero positivo seguro; se usará una sola columna.");
+        const rawGap = attr(colsNode, "w:space");
+        const parsedGap = rawGap === undefined ? 720 : decimalInteger(rawGap);
+        const validGap = parsedGap !== undefined && parsedGap >= 0;
+        if (!validGap)
+            this.warn("La separación w:space de una sección DOCX no es un entero no negativo válido; se usará 720 twips.");
         const pick = (name) => {
             const r = kids(n, name).find((x) => (attr(x, "w:type") ?? "default") === "default");
             return r ? attr(r, "r:id") : undefined;
@@ -396,7 +415,7 @@ class Reader {
             w: tw(attr(sz, "w:w")) ?? 595.3, h: tw(attr(sz, "w:h")) ?? 841.9,
             top: Math.abs(tw(attr(mg, "w:top")) ?? 72), right: tw(attr(mg, "w:right")) ?? 72, bottom: Math.abs(tw(attr(mg, "w:bottom")) ?? 72), left: tw(attr(mg, "w:left")) ?? 72,
             header: tw(attr(mg, "w:header")) ?? 36, footer: tw(attr(mg, "w:footer")) ?? 36,
-            cols: (num(attr(kid(n, "w:cols"), "w:num")) ?? 1) > 1 ? { n: num(attr(kid(n, "w:cols"), "w:num")) ?? 1, gap: (num(attr(kid(n, "w:cols"), "w:space")) ?? 720) / 20 } : undefined,
+            cols: validCount && parsedCount > 1 ? { n: parsedCount, gap: (validGap ? parsedGap : 720) / 20 } : undefined,
             headerRef: pick("w:headerReference"), footerRef: pick("w:footerReference"), type: attr(kid(n, "w:type"), "w:val"),
         };
     }
