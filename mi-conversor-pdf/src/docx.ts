@@ -1351,7 +1351,14 @@ export function renderDocx(doc: PdfDocument, model: DocxModel, opts: { continueD
       case "cb": doc.columnBreak(); break;
       case "section": {
         const next = model.sections[b.index];
-        if (next && next.type !== "continuous") {
+        if (next?.type === "nextColumn") {
+          // El salto nextColumn conserva la página física y avanza dentro del
+          // diseño de columnas actual. Después se aplica el diseño de la sección
+          // entrante; si no existe otra columna disponible, columnBreak crea página.
+          doc.columnBreak();
+          doc.setColumns(next.cols?.n ?? 1, next.cols?.gap, next.cols?.widths, next.cols?.separator);
+          sectionStarts.push({ page: doc.pageCount - 1, index: b.index });
+        } else if (next && next.type !== "continuous") {
           const nextPageNumber = doc.pageCount + 1;
           const wantsEven = next.type === "evenPage";
           const wantsOdd = next.type === "oddPage";
