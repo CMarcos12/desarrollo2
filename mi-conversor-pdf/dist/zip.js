@@ -115,6 +115,9 @@ export class ZipReader {
         }
         const localFlags = b.readUInt16LE(p + 6);
         const localMethod = b.readUInt16LE(p + 8);
+        const localCrc = b.readUInt32LE(p + 14);
+        const localCsize = b.readUInt32LE(p + 18);
+        const localUsize = b.readUInt32LE(p + 22);
         const localNameLength = b.readUInt16LE(p + 26);
         const localExtraLength = b.readUInt16LE(p + 28);
         const nameStart = p + 30;
@@ -122,6 +125,12 @@ export class ZipReader {
         const dataEnd = dataStart + entry.csize;
         if (localFlags !== entry.flags || localMethod !== entry.method) {
             throw new Error(`Cabecera local ZIP incompatible: ${name}`);
+        }
+        // Sin bit 3, el encabezado local debe repetir CRC y tamaños del directorio central.
+        // Con bit 3 activo, esos valores pueden estar en el descriptor posterior a los datos.
+        if ((entry.flags & 0x0008) === 0 &&
+            (localCrc !== entry.crc || localCsize !== entry.csize || localUsize !== entry.usize)) {
+            throw new Error(`CRC o tamaños de cabecera local ZIP incompatibles: ${name}`);
         }
         if (dataStart > b.length || dataEnd > b.length || dataEnd < dataStart) {
             throw new Error(`Datos ZIP fuera de los límites del archivo: ${name}`);
