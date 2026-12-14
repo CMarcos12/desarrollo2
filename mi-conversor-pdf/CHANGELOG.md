@@ -75,3 +75,5 @@ La prueba de continuación vertical entre columnas usaba una página de 300 pt d
 - JPEG: se validan los factores de muestreo de cada componente (1..4) y el índice de tabla de cuantización (0..3) antes de reservar los coeficientes.
 
 - CI: se amplió la validación veraPDF a PDF/A-1b, PDF/A-2b y PDF/A-3b mediante fixtures generadas por separado.
+
+- CI: se normaliza el mirror regional de Ubuntu y se agregan reintentos/timeouts de APT para evitar bloqueos de instalación ajenos al proyecto.
