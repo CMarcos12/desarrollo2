@@ -946,6 +946,16 @@ try {
   assert.ok(malformedGridSpanModel.warnings.some((warning) => warning.includes('w:gridSpan="abc"')),
     "Un w:gridSpan no numérico debe producir una advertencia que conserve el valor original");
 
+  for (const lexicalValue of ["2.0", "2e0", "0x2", "-1", "1.5", "9007199254740992", ""]) {
+    const model = readDocx(makeZip(withGridSpan(lexicalValue)));
+    const table = model.blocks.find((block) => block.t === "tbl");
+    assert.ok(table, `La fixture gridSpan="${lexicalValue}" debe seguir siendo recuperable`);
+    assert.equal(table.tbl.rows[0].cells[0].span, 1,
+      `w:gridSpan="${lexicalValue}" debe rechazarse por no ser un entero decimal positivo seguro`);
+    assert.ok(model.warnings.some((warning) => warning.includes("w:gridSpan")),
+      `w:gridSpan="${lexicalValue}" debe producir una advertencia`);
+  }
+
   // w:cantSplit debe conservarse en el modelo para que la paginación no
   // fragmente filas que Word marcó explícitamente como indivisibles.
   const cantSplitEntries = sourceZip.names().map((name) => {
