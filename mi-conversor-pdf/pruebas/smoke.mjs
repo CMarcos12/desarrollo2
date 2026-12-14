@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "n
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { FontCatalog, PdfDocument, appendDocx, convertDocx, readDocx, renderDocx } from "../dist/index.js";
+import { FontCatalog, PdfDocument, IccProfile, buildSrgbProfile, appendDocx, convertDocx, readDocx, renderDocx } from "../dist/index.js";
 import { ZipReader } from "../dist/zip.js";
 import { parseXml, textOf } from "../dist/xml.js";
 
@@ -502,6 +502,49 @@ try {
   const directPath = join(temp, "api-pdfa-2b.pdf");
   writeFileSync(directPath, directPdf);
   verifyPdfFile(directPath, "API directa", ["Prueba de generación", "Segunda página"]);
+
+  // El perfil sRGB generado debe poder analizarse y convertirse de ida y vuelta mediante ICC.
+  const srgbBytes = buildSrgbProfile();
+  const srgb = IccProfile.parse(srgbBytes);
+  assert.equal(srgb.space, "RGB ");
+  const sampleRgb = [0.2, 0.4, 0.6];
+  const roundTripRgb = srgb.fromXyz(srgb.toXyz(sampleRgb, "relative"), "relative");
+  assert.ok(roundTripRgb.every((value, index) => Math.abs(value - sampleRgb[index]) < 0.02),
+    "La conversión ICC sRGB → XYZ → sRGB debe conservar los canales dentro de tolerancia");
+  assert.throws(() => IccProfile.parse(Buffer.from("no es un perfil ICC")),
+    undefined, "El parser ICC debe rechazar cabeceras inválidas");
+  assert.throws(() => new PdfDocument({ profile: "pdfx-1a" }),
+    /PDF\/X necesita un perfil ICC CMYK/, "PDF/X debe exigir un ICC CMYK o una condición de salida registrada");
+  assert.throws(() => new PdfDocument({ profile: "pdfx-4", iccCmyk: srgbBytes }),
+    /ICC CMYK válido/, "Un perfil ICC RGB no debe aceptarse como destino CMYK");
+
+  // Los tres perfiles PDF/X deben emitir versión, OutputIntent y diagnóstico
+  // explícito cuando solo se declara la condición de salida y no se incrusta el ICC.
+  const pdfxCases = [
+    ["pdfx-1a", "PDF/X-1a:2003", "%PDF-1.4"],
+    ["pdfx-3", "PDF/X-3:2003", "%PDF-1.4"],
+    ["pdfx-4", "PDF/X-4", "%PDF-1.6"],
+  ];
+  for (const [profile, version, header] of pdfxCases) {
+    const pdfxDoc = new PdfDocument({
+      profile,
+      title: "MiConversorPDF " + version,
+      outputConditionIdentifier: "FOGRA39",
+      outputCondition: "FOGRA39 coated",
+      fontCatalog: catalog,
+      date: new Date("2026-01-02T03:04:05Z"),
+    });
+    pdfxDoc.paragraph("PDF/X structural output test.");
+    const pdfxReport = pdfxDoc.report();
+    assert.equal(pdfxReport.colorSpace, "cmyk");
+    assert.ok(pdfxReport.warnings.some((warning) => warning.includes("PDF/X sin perfil ICC incrustado")),
+      profile + " debe advertir que la condición declarada no sustituye un ICC incrustado");
+    const pdfxBytes = pdfxDoc.toBuffer();
+    assert.equal(pdfxBytes.subarray(0, header.length).toString("ascii"), header);
+    assert.ok(pdfxBytes.includes(Buffer.from("/S /GTS_PDFX")), profile + " debe incluir OutputIntent PDF/X");
+    assert.ok(pdfxBytes.includes(Buffer.from(version)), profile + " debe identificar su versión");
+    checkPdf(pdfxBytes, profile + " estructura PDF/X");
+  }
 
   // Un glifo ausente debe producir un diagnóstico preciso, nunca emitirse silenciosamente como .notdef.
   const primaryFont = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
