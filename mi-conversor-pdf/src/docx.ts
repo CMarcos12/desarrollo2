@@ -1453,8 +1453,17 @@ export function renderDocx(doc: PdfDocument, model: DocxModel, opts: { continueD
           } else {
             // No reiniciar setColumns aquí: eso iniciaría una distribución nueva
             // debajo de la columna más profunda, en vez de ocupar la siguiente.
+            // El encabezado/pie es una propiedad de la página física, no de cada
+            // columna: si la sección empieza en otra columna de la página actual,
+            // la cabecera de esa página sigue perteneciendo a la sección anterior.
+            // Si el salto de columna cae al final de la última columna, addPage()
+            // ya habrá creado la página donde sí debe aplicarse la nueva sección.
+            const pageBeforeColumnBreak = doc.pageCount;
             doc.columnBreak();
-            sectionStarts.push({ page: doc.pageCount - 1, index: b.index });
+            const sectionHeaderPage = doc.pageCount > pageBeforeColumnBreak
+              ? doc.pageCount - 1
+              : doc.pageCount;
+            sectionStarts.push({ page: sectionHeaderPage, index: b.index });
           }
         } else if (next && next.type !== "continuous") {
           const nextPageNumber = doc.pageCount + 1;

@@ -593,6 +593,34 @@ try {
     "CABECERA_SECCION_UNO", "PIE_SECCION_UNO", "CABECERA_SECCION_DOS", "PIE_SECCION_DOS",
   ]);
 
+  // El encabezado se asigna por página física, no por columna.
+  const nextColumnHeadersDoc = new PdfDocument({ pageSize: [400, 500], margin: 40, fontCatalog: catalog });
+  renderDocx(nextColumnHeadersDoc, {
+    blocks: [
+      { t: "p", spans: [{ text: "NEXT_COLUMN_SECTION_ONE_BODY" }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
+      { t: "section", index: 1 },
+      { t: "p", spans: [{ text: "NEXT_COLUMN_SECTION_TWO_BODY" }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
+      { t: "pb" },
+      { t: "p", spans: [{ text: "NEXT_COLUMN_SECTION_TWO_NEXT_PAGE" }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
+    ],
+    sections: [
+      { w: 400, h: 500, top: 40, right: 40, bottom: 40, left: 40, header: 18, footer: 18, cols: { n: 2, gap: 20 },
+        headerBlocks: [{ t: "p", spans: [{ text: "NEXT_COLUMN_HEADER_ONE" }], st: { size: 9, lineHeight: 1.1, spaceAfter: 0 } }] },
+      { w: 400, h: 500, top: 40, right: 40, bottom: 40, left: 40, header: 18, footer: 18, cols: { n: 2, gap: 20 }, type: "nextColumn",
+        headerBlocks: [{ t: "p", spans: [{ text: "NEXT_COLUMN_HEADER_TWO" }], st: { size: 9, lineHeight: 1.1, spaceAfter: 0 } }] },
+    ],
+    header: [], footer: [], warnings: [],
+  });
+  assert.equal(nextColumnHeadersDoc.pageCount, 2, "La sección nextColumn debe continuar en la segunda columna y luego en una nueva página");
+  const nextColumnHeadersPath = join(temp, "docx-next-column-headers.pdf");
+  writeFileSync(nextColumnHeadersPath, nextColumnHeadersDoc.toBuffer());
+  const nextColumnHeaderPages = [1, 2].map((page) => execFileSync(
+    "pdftotext", ["-f", String(page), "-l", String(page), nextColumnHeadersPath, "-"], { encoding: "utf8" },
+  ));
+  assert.ok(nextColumnHeaderPages[0].includes("NEXT_COLUMN_HEADER_ONE") && !nextColumnHeaderPages[0].includes("NEXT_COLUMN_HEADER_TWO"),
+    "La sección nextColumn no debe sustituir el encabezado de la página que ya empezó");
+  assert.ok(nextColumnHeaderPages[1].includes("NEXT_COLUMN_HEADER_TWO") && !nextColumnHeaderPages[1].includes("NEXT_COLUMN_HEADER_ONE"),
+    "La página siguiente debe usar el encabezado de la sección nextColumn");
   const oddSectionDoc = new PdfDocument({ pageSize: [400, 500], margin: 40, fontCatalog: catalog });
   renderDocx(oddSectionDoc, {
     blocks: [

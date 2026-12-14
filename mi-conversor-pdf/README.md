@@ -188,3 +188,8 @@ const { PdfDocument, convertDocx } = require("mi-conversor-pdf");
 La compilación genera ESM y declaraciones `.d.ts` en `dist/`, además de CommonJS y declaraciones `.d.cts` en `dist/cjs/`. El campo `exports` selecciona el formato y los tipos adecuados para `import` o `require`. Consulta [API-COMPATIBILIDAD.md](API-COMPATIBILIDAD.md).
 
 `npm run build` compila ambos formatos. `npm test` incluye una prueba de interoperabilidad que importa el paquete mediante su propio nombre y comprueba los dos puntos de entrada. Validación CI completada correctamente en Node.js 18, 20, 22 y 24. La fixture PDF/A-2b también superó veraPDF 1.30.2. Esta validación acredita la fixture y los casos de regresión ejecutados; no implica que cualquier DOCX o PDF arbitrario sea automáticamente conforme.
+
+
+### Secciones DOCX nextColumn y encabezados/pies
+
+Los encabezados y pies se aplican por página física. Cuando una sección `nextColumn` comienza en otra columna de una página ya iniciada, la cabecera de esa página permanece asociada a la sección que la inició; la nueva sección pasa a controlar las páginas físicas posteriores. Si el salto de columna necesita crear una página, la nueva cabecera se aplica desde esa página.
