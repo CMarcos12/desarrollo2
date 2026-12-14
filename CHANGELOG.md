@@ -24,4 +24,6 @@
 - Se incorpora una compilación CommonJS separada en `dist/cjs/`, aislada mediante `package.json` con `type: commonjs`.
 - El campo `exports` selecciona ESM o CommonJS según el consumidor y proporciona declaraciones TypeScript específicas por condición.
 - La compilación normal genera las dos distribuciones; CI sincroniza los artefactos compilados tras pasar la suite.
-- La validación de esta tanda queda pendiente de CI.
+- El build y las pruebas de la ejecución #49340410673 pasaron en Node.js 18, 20, 22 y 24. La sincronización inicial falló en tres jobs por intentos concurrentes de push; el job Node 20 publicó los artefactos. Se limita la publicación automática al job Node 24.
+
+- La corrección de concurrencia del paso de publicación queda pendiente de una nueva ejecución CI.

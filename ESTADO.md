@@ -25,7 +25,7 @@ Desarrollo activo. La biblioteca compila y la suite automatizada pasa en Node.js
 3. PDF/A y PDF/X no están certificados; ejecutar veraPDF y Acrobat Preflight/callas con una batería de documentos.
 4. Hay casos PDF/A con glifos ausentes que deben resolverse antes de afirmar conformidad.
 5. No se incluye un perfil ICC CMYK; para CMYK/PDF/X el usuario debe proporcionar uno.
-6. La nueva distribución CommonJS y las declaraciones condicionales se añadieron en el commit siguiente; falta verificar la matriz CI y el empaquetado resultante.
+6. La distribución CommonJS y sus declaraciones se compilaron y la prueba de carga CJS pasó en los cuatro entornos. La sincronización de artefactos se ejecutó correctamente en Node 20; se corrigió la carrera de publicación de la matriz para que solo Node 24 escriba en la rama. Falta confirmar la nueva ejecución.
 7. El README general necesita revisión de coherencia y ejemplos reproducibles.
 8. Faltan pruebas de estrés, memoria y rendimiento.
 
