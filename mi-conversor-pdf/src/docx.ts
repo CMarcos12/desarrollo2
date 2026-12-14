@@ -1377,7 +1377,11 @@ export function renderDocx(doc: PdfDocument, model: DocxModel, opts: { continueD
           const columnCapacity = doc.bottomLimit - doc.margins.top;
           if (chainLength > 1 && chainHeight <= columnCapacity) doc.ensureRoom(chainHeight);
         }
-        doc.paragraph(b.spans, b.st);
+        const following = model.blocks[bi + 1];
+        // Un salto de página explícito del párrafo siguiente prevalece sobre
+        // keepNext: no se debe empujar el párrafo actual a una página extra.
+        const keepNextSuperseded = following?.t === "p" && following.pageBreakBefore;
+        doc.paragraph(b.spans, keepNextSuperseded ? { ...b.st, keepNext: false } : b.st);
         break;
       }
       case "img": {

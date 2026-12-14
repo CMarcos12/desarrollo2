@@ -129,6 +129,7 @@ const keepNextBody = Array.from({ length: 100 }, () => "BODY").join(" ");
 renderDocx(keepNextDoc, {
   blocks: [
     { t: "p", spans: [{ text: "KEEP_NEXT_HEADING" }], st: { size: 14, keepNext: true, spaceAfter: 0 }, pageBreakBefore: false },
+    { t: "p", spans: [{ text: "KEEP_NEXT_SUBHEADING" }], st: { size: 11, keepNext: true, spaceAfter: 0 }, pageBreakBefore: false },
     { t: "p", spans: [{ text: keepNextBody }], st: { size: 10, spaceAfter: 0 }, pageBreakBefore: false },
   ],
   sections: [{ w: 300, h: 300, top: 30, right: 30, bottom: 30, left: 30, header: 0, footer: 0 }],
@@ -138,18 +139,33 @@ assert.equal(keepNextDoc.pageCount, 2,
   "keepNext debe trasladar el encabezado junto al párrafo siguiente cuando la cadena no cabe en el espacio restante");
 const keepNextPath = join(temp, "keep-next-chain.pdf");
 writeFileSync(keepNextPath, keepNextDoc.toBuffer());
-const keepNextExtracted = verifyPdfFile(keepNextPath, "keepNext de varias líneas", ["KEEP_NEXT_HEADING", "BODY"]);
+const keepNextExtracted = verifyPdfFile(keepNextPath, "keepNext de varias líneas", ["KEEP_NEXT_HEADING", "KEEP_NEXT_SUBHEADING", "BODY"]);
 const keepNextPages = keepNextExtracted.split("\f");
-assert.ok(keepNextPages.some((page) => page.includes("KEEP_NEXT_HEADING") && page.includes("BODY")),
+assert.ok(keepNextPages.some((page) => page.includes("KEEP_NEXT_HEADING") && page.includes("KEEP_NEXT_SUBHEADING") && page.includes("BODY")),
   "El encabezado keepNext y el cuerpo completo deben comenzar en la misma página");
 
 // El parser debe conservar keepNext, widowControl y pageBreakBefore del XML.
-const paragraphFlagsModel = readDocx(makeZip([
-  ["word/document.xml", Buffer.from('<w:document><w:body><w:p><w:pPr><w:keepNext/><w:widowControl w:val="0"/></w:pPr><w:r><w:t>FLAGS_ONE</w:t></w:r></w:p><w:p><w:pPr><w:pageBreakBefore/></w:pPr><w:r><w:t>FLAGS_TWO</w:t></w:r></w:p><w:sectPr/></w:body></w:document>')],
-]));
+const paragraphFlagsEntries = [
+  ["word/document.xml", Buffer.from('<w:document><w:body><w:p><w:pPr><w:pStyle w:val="KeepHeading"/></w:pPr><w:r><w:t>FLAGS_ONE</w:t></w:r></w:p><w:p><w:pPr><w:pageBreakBefore/></w:pPr><w:r><w:t>FLAGS_TWO</w:t></w:r></w:p><w:sectPr/></w:body></w:document>')],
+  ["word/styles.xml", Buffer.from('<w:styles><w:style w:type="paragraph" w:styleId="KeepHeading"><w:pPr><w:keepNext/><w:widowControl w:val="0"/></w:pPr></w:style></w:styles>')],
+];
+const paragraphFlagsModel = readDocx(makeZip(paragraphFlagsEntries));
 assert.equal(paragraphFlagsModel.blocks[0].st.keepNext, true, "w:keepNext debe conservarse en el estilo del párrafo");
 assert.equal(paragraphFlagsModel.blocks[0].st.widowControl, false, "w:widowControl w:val=0 debe desactivar el control de viudas");
 assert.equal(paragraphFlagsModel.blocks[1].pageBreakBefore, true, "w:pageBreakBefore debe conservarse en el modelo del párrafo");
+const flagsDoc = new PdfDocument({ pageSize: [300, 300], margin: 30, fontCatalog: diagnosticCatalog });
+flagsDoc.spacer(195);
+renderDocx(flagsDoc, paragraphFlagsModel);
+assert.equal(flagsDoc.pageCount, 2,
+  "pageBreakBefore debe prevalecer sobre keepNext y no crear una página adicional");
+const flagsPath = join(temp, "paragraph-flags-precedence.pdf");
+writeFileSync(flagsPath, flagsDoc.toBuffer());
+const flagsExtracted = verifyPdfFile(flagsPath, "precedencia pageBreakBefore/keepNext", ["FLAGS_ONE", "FLAGS_TWO"]);
+const flagsPages = flagsExtracted.split("\\f");
+assert.ok(flagsPages.some((page) => page.includes("FLAGS_ONE")) &&
+  flagsPages.some((page) => page.includes("FLAGS_TWO")) &&
+  !flagsPages.some((page) => page.includes("FLAGS_ONE") && page.includes("FLAGS_TWO")),
+  "pageBreakBefore debe separar el segundo párrafo sin desplazar el primero a una página adicional");
 
 // Un salto de sección nextColumn debe usar la columna siguiente sin reiniciar
 // el flujo debajo de la columna más profunda ni crear una página innecesaria.
