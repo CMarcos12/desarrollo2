@@ -74,7 +74,7 @@ jobs:
           npm ci
           npm run build
           echo "Installed font files:"
-          find /usr/share/fonts -type f | grep -Ei '\\.(ttf|otf|ttc)
+          find /usr/share/fonts -type f | grep -Ei '\\.(ttf|otf|ttc)' | sed -n '1,20p'
           node --input-type=module -e 'import { FontCatalog } from "./dist/fontcatalog.js"; const c = new FontCatalog(); console.log("FontCatalog diagnostics:", JSON.stringify({ files: c.files, families: c.families.slice(0, 30), latinFallbacks: c.fallbackFor("latin", undefined, "regular").length }));'
           npm test
 
