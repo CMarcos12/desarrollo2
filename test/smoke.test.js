@@ -2,43 +2,17 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { PdfDocument, buildSrgbProfile, FontCatalog, convertDocx, appendDocx, readDocx, renderDocx } from "../dist/index.js";
 import { ZipReader } from "../dist/zip.js";
-
-test("public JavaScript API exports the documented entry points", () => {
-  for (const value of [PdfDocument, buildSrgbProfile, FontCatalog, convertDocx, appendDocx, readDocx, renderDocx]) {
-    assert.equal(typeof value, "function");
-  }
-});
-
-test("generates a structurally complete minimal PDF without requiring a font", () => {
-  const doc = new PdfDocument({ title: "MiConversorPDF smoke test", date: new Date("2026-01-02T03:04:05Z") });
-  const report = doc.report();
-  assert.equal(report.pages, 1);
-  assert.equal(report.profile, "pdf");
-  const bytes = doc.toBuffer();
-  const pdf = bytes.toString("latin1");
-  assert.ok(pdf.startsWith("%PDF-1.7"));
-  assert.match(pdf, /xref\n/);
-  assert.match(pdf, /trailer\n/);
-  assert.ok(pdf.trimEnd().endsWith("%%EOF"));
-  assert.ok(bytes.length > 200);
-  assert.throws(() => doc.toBuffer(), /ya fue generado/);
-});
-
-test("rejects unknown output profiles instead of silently falling back", () => {
-  assert.throws(() => new PdfDocument({ profile: "not-a-profile" }), /Perfil desconocido/);
-});
-
-test("requires an ICC destination profile for PDF/X unless an output condition is declared", () => {
-  assert.throws(() => new PdfDocument({ profile: "pdfx-4" }), /PDF\/X necesita un perfil ICC/);
-});
-
-test("builds an sRGB ICC profile with a valid ICC signature", () => {
-  const profile = buildSrgbProfile();
-  assert.ok(Buffer.isBuffer(profile));
-  assert.ok(profile.length >= 132);
-  assert.equal(profile.toString("latin1", 36, 40), "acsp");
-});
-
-test("rejects a malformed ZIP/DOCX container", () => {
-  assert.throws(() => new ZipReader(Buffer.from("not a zip")), /No es un archivo ZIP\/DOCX válido/);
-});
+function crc32(data){let crc=0xffffffff;for(const byte of data){crc^=byte;for(let bit=0;bit<8;bit++)crc=(crc>>>1)^(crc&1?0xedb88320:0);}return(crc^0xffffffff)>>>0;}
+function storedZip(name,contents,corruptCrc=false){const filename=Buffer.from(name),data=Buffer.from(contents),crc=(crc32(data)+(corruptCrc?1:0))>>>0;
+ const local=Buffer.alloc(30+filename.length+data.length);local.writeUInt32LE(0x04034b50,0);local.writeUInt16LE(20,4);local.writeUInt32LE(crc,14);local.writeUInt32LE(data.length,18);local.writeUInt32LE(data.length,22);local.writeUInt16LE(filename.length,26);filename.copy(local,30);data.copy(local,30+filename.length);
+ const central=Buffer.alloc(46+filename.length);central.writeUInt32LE(0x02014b50,0);central.writeUInt16LE(20,4);central.writeUInt16LE(20,6);central.writeUInt32LE(crc,16);central.writeUInt32LE(data.length,20);central.writeUInt32LE(data.length,24);central.writeUInt16LE(filename.length,28);filename.copy(central,46);
+ const end=Buffer.alloc(22);end.writeUInt32LE(0x06054b50,0);end.writeUInt16LE(1,8);end.writeUInt16LE(1,10);end.writeUInt32LE(central.length,12);end.writeUInt32LE(local.length,16);return Buffer.concat([local,central,end]);}
+test("public JavaScript API exports the documented entry points",()=>{for(const value of[PdfDocument,buildSrgbProfile,FontCatalog,convertDocx,appendDocx,readDocx,renderDocx])assert.equal(typeof value,"function");});
+test("generates a structurally complete minimal PDF without requiring a font",()=>{const doc=new PdfDocument({title:"MiConversorPDF smoke test",date:new Date("2026-01-02T03:04:05Z")});const report=doc.report();assert.equal(report.pages,1);assert.equal(report.profile,"pdf");const bytes=doc.toBuffer();const pdf=bytes.toString("latin1");assert.ok(pdf.startsWith("%PDF-1.7"));assert.match(pdf,/xref\n/);assert.match(pdf,/trailer\n/);assert.ok(pdf.trimEnd().endsWith("%%EOF"));assert.ok(bytes.length>200);assert.throws(()=>doc.toBuffer(),/ya fue generado/);});
+test("rejects unknown output profiles instead of silently falling back",()=>{assert.throws(()=>new PdfDocument({profile:"not-a-profile"}),/Perfil desconocido/);});
+test("requires an ICC destination profile for PDF/X unless an output condition is declared",()=>{assert.throws(()=>new PdfDocument({profile:"pdfx-4"}),/PDF\/X necesita un perfil ICC/);});
+test("builds an sRGB ICC profile with a valid ICC signature",()=>{const profile=buildSrgbProfile();assert.ok(Buffer.isBuffer(profile));assert.ok(profile.length>=132);assert.equal(profile.toString("latin1",36,40),"acsp");});
+test("reads valid ZIP entries and verifies their CRC-32 and sizes",()=>{const zip=new ZipReader(storedZip("word/document.xml","<w:document/>"));assert.equal(zip.has("word/document.xml"),true);assert.deepEqual(zip.names(),["word/document.xml"]);assert.equal(zip.text("word/document.xml"),"<w:document/>");assert.equal(zip.read("missing"),null);});
+test("rejects ZIP entries with a mismatched CRC-32",()=>{const zip=new ZipReader(storedZip("word/document.xml","safe",true));assert.throws(()=>zip.read("word/document.xml"),/CRC-32/);});
+test("rejects truncated and structurally inconsistent ZIP containers",()=>{const valid=storedZip("a.txt","x");assert.throws(()=>new ZipReader(valid.subarray(0,valid.length-3)),/ZIP/);const invalid=Buffer.from(valid);invalid.writeUInt32LE(0xffffffff,invalid.length-22+16);assert.throws(()=>new ZipReader(invalid),/ZIP/);});
+test("rejects a malformed ZIP/DOCX container",()=>{assert.throws(()=>new ZipReader(Buffer.from("not a zip")),/No es un archivo ZIP\/DOCX válido/);});

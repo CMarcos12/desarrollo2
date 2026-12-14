@@ -1,25 +1,15 @@
 # Registro de cambios
 
-## Trabajo en curso — 2026-12-13
+## Trabajo en curso — 2026-12-14
 
-- Se conserva el ZIP original y se extrae el código fuente en una rama de trabajo separada.
-- Se añade una suite mínima de pruebas JavaScript nativo con `node:test`, sin dependencias de ejecución adicionales.
-- Se incorpora el comando `npm test`, que compila TypeScript y ejecuta las pruebas de humo de la API pública.
-- Se corrige el metadato PDF `Producer`: ahora refleja la versión `2.1.0` declarada en `package.json`.
-- Se añade automatización de extracción y se verifica que el ZIP puede validarse y extraerse en GitHub Actions.
+### Endurecimiento del lector ZIP/OOXML
+- Se validan los límites del directorio central y del registro EOCD, incluido el comentario final.
+- Se rechazan archivos ZIP multidisco, ZIP64, entradas cifradas, nombres duplicados y tamaños de entrada excesivos.
+- Se contrasta cada cabecera local con su entrada central y se comprueban tamaños descomprimidos y CRC-32.
+- La descompresión DEFLATE queda limitada al tamaño declarado para reducir el riesgo de bombas ZIP.
+- Se amplían las pruebas con contenedores ZIP válidos, CRC alterado, truncamiento y offsets inválidos.
 
-### Pruebas añadidas
-
-- Exportaciones de la API JavaScript.
-- Generación de un PDF mínimo y comprobaciones de cabecera, xref, trailer y EOF.
-- Rechazo de perfiles desconocidos.
-- Requisito ICC para PDF/X.
-- Firma ICC del perfil sRGB generado.
-- Rechazo de contenedores ZIP/DOCX malformados.
-
-### Limitaciones pendientes
-
-- Estas pruebas son humo/regresión inicial; no sustituyen pruebas con DOCX reales de Microsoft Word, validadores PDF independientes ni pruebas de estrés.
-- No se declara certificación PDF/A ni PDF/X.
-- La compatibilidad CommonJS aún debe resolverse y probarse por separado; el paquete actual publica ESM.
-- Siguen pendientes los defectos documentados en `ESTADO.md`, especialmente cobertura de fuentes sin configuración, glifos ausentes, división de filas y equilibrio de columnas.
+### Alcance
+- La suite npm test compila TypeScript y ejecuta pruebas Node.js nativas.
+- Estas comprobaciones endurecen el contenedor; no equivalen a validar todas las variantes ZIP/OOXML.
+- No se declara conformidad PDF/A o PDF/X general por estas pruebas.
