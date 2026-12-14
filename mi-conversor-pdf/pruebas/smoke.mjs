@@ -901,16 +901,16 @@ try {
     let data = sourceZip.read(name);
     if (name === "word/document.xml") {
       let xml = data.toString("utf8");
-      const tcOpen = xml.match(/<w:tc(?:\\s[^>]*)?>/);
+      const tcOpen = xml.match(/<w:tc(?:\s[^>]*)?>/);
       assert.ok(tcOpen, "El fixture debe contener una celda para probar w:gridSpan");
       const tcStart = tcOpen.index + tcOpen[0].length;
       const tcEnd = xml.indexOf("</w:tc>", tcStart);
       assert.ok(tcEnd > tcStart, "La primera celda debe tener cierre XML");
       const tcXml = xml.slice(tcStart, tcEnd);
-      const tcPrSelfClosing = tcXml.match(/<w:tcPr(?:\\s[^>]*)?\\/>/);
-      const tcPrOpen = tcXml.match(/<w:tcPr(?:\\s[^>]*)?>/);
+      const tcPrSelfClosing = tcXml.match(/<w:tcPr(?:\s[^>]*)?\/>/);
+      const tcPrOpen = tcXml.match(/<w:tcPr(?:\s[^>]*)?>/);
       if (tcPrSelfClosing) {
-        const replacement = tcPrSelfClosing[0].replace(/\\/>$/, `><w:gridSpan w:val="${value}"/></w:tcPr>`);
+        const replacement = tcPrSelfClosing[0].replace(/\/>$/, `><w:gridSpan w:val="${value}"/></w:tcPr>`);
         const insertAt = tcStart + tcPrSelfClosing.index;
         xml = xml.slice(0, insertAt) + replacement + xml.slice(insertAt + tcPrSelfClosing[0].length);
       } else if (tcPrOpen) {
