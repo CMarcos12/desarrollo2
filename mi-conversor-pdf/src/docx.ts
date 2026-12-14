@@ -288,7 +288,11 @@ class Reader {
       cols: (() => {
         const c = kid(n, "w:cols");
         const rawCount = attr(c, "w:num");
-        const parsedCount = rawCount === undefined ? 1 : num(rawCount);
+        // ST_DecimalNumber es un entero decimal, no cualquier literal que Number()
+        // pueda interpretar (p. ej. "2.0", "2e0" o "0x2").
+        const parsedCount = rawCount === undefined
+          ? 1
+          : (/^[+-]?\\d+$/.test(rawCount) ? num(rawCount) : undefined);
         if (parsedCount === undefined || !Number.isSafeInteger(parsedCount) || parsedCount < 1) {
           this.warn("El número w:num de columnas de una sección DOCX no es un entero positivo seguro; se usará una sola columna.");
           return undefined;
