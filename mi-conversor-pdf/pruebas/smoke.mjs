@@ -266,6 +266,45 @@ try {
   assert.ok((splitDocxText.match(/DOCXROW/g) ?? []).length >= 1400,
     "La fragmentación DOCX debe conservar todas las líneas del contenido de la celda");
 
+  // Regresión multicolumna de una fila DOCX: las dos celdas se fragmentan en
+  // paralelo, pero la primera termina antes. Su último marcador debe sobrevivir
+  // mientras la segunda celda continúa en fragmentos posteriores.
+  const firstCellSentinels = Array.from({ length: 350 }, (_, i) => `CELL_A_${String(i).padStart(4, "0")}`).join(" ");
+  const secondCellSentinels = Array.from({ length: 520 }, (_, i) => `CELL_B_${String(i).padStart(4, "0")}`).join(" ");
+  const multiCellEntries = sourceZip.names().map((name) => {
+    let data = sourceZip.read(name);
+    if (name === "word/document.xml") {
+      let xml = data.toString("utf8");
+      const rowMatch = xml.match(/<w:tr(?=[\\s>])[^>]*>[\\s\\S]*?<\\/w:tr>/);
+      assert.ok(rowMatch, "El fixture debe contener una fila DOCX");
+      const cells = [...rowMatch[0].matchAll(/<w:tc(?:\\s[^>]*)?>[\\s\\S]*?<\\/w:tc>/g)];
+      assert.ok(cells.length >= 2, "La regresión requiere al menos dos celdas en la misma fila");
+      let cellIndex = 0;
+      const changedRow = rowMatch[0].replace(/<w:tc(?:\\s[^>]*)?>[\\s\\S]*?<\\/w:tc>/g, (cell) => {
+        const replacement = cellIndex++ === 0 ? firstCellSentinels : cellIndex === 2 ? secondCellSentinels : null;
+        if (replacement === null) return cell;
+        return cell.replace(/(<w:t(?:\\s[^>]*)?>)[\\s\\S]*?(<\\/w:t>)/, (_match, open, close) => open + replacement + close);
+      });
+      xml = xml.replace(rowMatch[0], changedRow);
+      data = Buffer.from(xml);
+    }
+    return [name, data];
+  });
+  const multiCellDocx = convertDocx(makeZip(multiCellEntries), { fontCatalog: catalog });
+  assert.ok(multiCellDocx.doc.pageCount >= 2, "La fila con dos celdas extensas debe continuar en varias páginas");
+  const multiCellPath = join(temp, "docx-fila-dos-celdas.pdf");
+  writeFileSync(multiCellPath, multiCellDocx.doc.toBuffer());
+  const multiCellText = verifyPdfFile(multiCellPath, "DOCX con dos celdas fragmentadas", [
+    "CELL_A_0000",
+    "CELL_A_0349",
+    "CELL_B_0000",
+    "CELL_B_0519",
+  ]);
+  assert.equal((multiCellText.match(/CELL_A_/g) ?? []).length, 350,
+    "La primera celda debe conservar sus 350 marcadores aunque termine antes que la segunda");
+  assert.equal((multiCellText.match(/CELL_B_/g) ?? []).length, 520,
+    "La segunda celda debe conservar sus 520 marcadores en todos los fragmentos");
+
   // Una fila más alta que la página debe continuar en páginas siguientes y repetir encabezado.
   const longTable = new PdfDocument({ fontCatalog: catalog });
   const longCell = Array.from({ length: 1800 }, (_, i) =>
