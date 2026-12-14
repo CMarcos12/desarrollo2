@@ -221,18 +221,27 @@
 
 - `buildTable()` ahora precalcula los desplazamientos acumulados de columnas y los intervalos de `w:vMerge` de la fila siguiente. El cálculo de ancho/posición de cada celda deja de crear y recorrer subarreglos repetidamente.
 - La comprobación de continuidad vertical usa claves `columna:span` preconstruidas, manteniendo la validación exacta del intervalo combinado.
-- Se añadió una regresión de conversión real con 128 columnas y una combinación vertical de tres filas. La validación automatizada de esta revisión queda pendiente de GitHub Actions.
+- Se añadió una regresión de conversión real con 128 columnas y una combinación vertical de tres filas. Validada en la suite de 170 pruebas del workflow `49198380850`.
 
 
 ## Fragmentación DOCX lineal para filas extensas (14-12-2026)
 
 - Se eliminó el uso repetido de `Array.shift()` al repartir líneas y bloques de celda entre fragmentos. Los elementos se consumen mediante cursores monotónicos sobre las listas originales, evitando desplazar el resto del arreglo en cada línea.
 - La política de fragmentación se mantiene: `keepLines` sigue siendo indivisible, los bloques mayores que la altura imprimible producen un error explícito y cada fragmento conserva su geometría y cabeceras.
-- Se añadió una conversión multipágina de regresión con 1.800 líneas en una sola fila. La nueva revisión queda pendiente de CI.
+- Se añadió una conversión multipágina de regresión con 1.800 líneas en una sola fila. Validada en Node.js 18, 20, 22 y 24; la prueba pasó en las cuatro versiones.
 
 
 ## Cobertura de combinaciones DOCX horizontales y verticales simultáneas (14-12-2026)
 
 - Se añadió una regresión que combina `w:gridSpan` de dos columnas con `w:vMerge` a través de tres filas.
 - La prueba genera PDF y compara las coordenadas de `w:vAlign` superior, centrada e inferior, verificando que el cálculo de altura combinada también funciona con celdas de extensión horizontal.
-- Validación automatizada pendiente para esta revisión.
+- Validada en GitHub Actions run `49198380850`, con la suite completa aprobada en las cuatro versiones de Node.js.
+
+
+## Validación de la tanda DOCX del 14-12-2026
+
+- GitHub Actions run `49198380850` terminó **success** en los cinco jobs: Node.js 18, 20, 22 y 24, más `build-and-smoke`.
+- Suite completa: **170/170 pruebas aprobadas en cada versión de Node.js**. Incluye la fila DOCX de 1.800 líneas, tablas de 128 columnas y combinación simultánea `w:gridSpan` + `w:vMerge`.
+- La integración también terminó correctamente: compilación TypeScript y declaraciones, empaquetado npm ESM/CommonJS, pruebas ZIP/ICC, conversión de los DOCX de muestra, paginación `keepNext`/`keepLines`, comprobación PDF con qpdf, muestras PDF/A verificadas por veraPDF y comparaciones de maquetación con LibreOffice.
+- Commit de distribución generado por CI: `d29dbbe567de5685e05c575a7bbe0a57a34856ad`. El PR #1 sigue abierto; no se ha integrado en `main`.
+- Las verificaciones de muestras no constituyen certificación universal PDF/A/PDF/X ni equivalencia visual total con Microsoft Word.

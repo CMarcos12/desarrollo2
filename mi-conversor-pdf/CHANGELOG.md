@@ -143,3 +143,6 @@ This audit does not claim universal or official PDF/A or PDF/X conformance. The 
 
 
 - DOCX/tablas: se añade cobertura de una celda que combina `w:gridSpan` horizontal con `w:vMerge` vertical y comprueba las tres modalidades de `w:vAlign`.
+
+
+- CI: GitHub Actions run `49198380850` terminó correctamente en los cinco jobs. Se aprobaron 170 pruebas en cada una de las versiones Node.js 18/20/22/24 y la integración extendida: paquete ESM/CommonJS, PDF/A con veraPDF, estructura PDF, fixtures DOCX y comparación de maquetación con LibreOffice. Las muestras verificadas no representan certificación universal.
