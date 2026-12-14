@@ -108,7 +108,7 @@ checkPdf(continuousDocxLayout.toBuffer(), "DOCX sección continua de dos a una c
 const keepLinesContinuous = new PdfDocument({ pageSize: [400, 500], margin: 40, fontCatalog: diagnosticCatalog });
 keepLinesContinuous.spacer(300);
 keepLinesContinuous.setColumns(2, 18);
-keepLinesContinuous.spacer(100);
+keepLinesContinuous.spacer(115);
 const keepLinesText = Array.from({ length: 24 }, (_, i) => "KLC_" + String(i).padStart(3, "0")).join(" ");
 keepLinesContinuous.paragraph(keepLinesText, { size: 10, lineHeight: 1.2, keepLines: true, widowControl: false, spaceAfter: 0 });
 assert.equal(keepLinesContinuous.pageCount, 2,
