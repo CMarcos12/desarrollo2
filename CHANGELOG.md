@@ -1,3 +1,8 @@
+### Límites específicos de XML para paquetes DOCX
+- La lectura de cada parte OOXML utiliza límites explícitos: profundidad 128, hasta 500.000 elementos y 64 MiB de XML por parte.
+- Se aplica el mismo parser acotado a documento, estilos, tema, numeración, relaciones, configuración, metadatos y encabezados/pies.
+- Se añade una regresión con anidamiento excesivo y una comprobación de que un DOCX mínimo válido sigue leyéndose. CI pendiente.
+
 ### Límites seguros para combinaciones de columnas DOCX (gridSpan)
 - Los valores `w:gridSpan` ausentes conservan el valor predeterminado de una columna.
 - Valores no enteros, menores que 1 o superiores a 1000 se normalizan a una columna y generan una advertencia; no llegan a la geometría del paginador.
