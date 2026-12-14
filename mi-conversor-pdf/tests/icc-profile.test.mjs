@@ -324,6 +324,16 @@ function grayProfileWithXyzMba() {
   return out;
 }
 
+test("rechaza secciones ICC mAB/mBA con desplazamientos duplicados", () => {
+  const malformed = grayProfileWithXyzMba();
+  const tagOffset = malformed.readUInt32BE(160);
+  malformed.writeUInt32BE(32, tagOffset + 12); // offB duplica offC
+  assert.throws(
+    () => new IccProfile(malformed).fromXyz([0.4, 0.5, 0.3], "relative"),
+    /desplazamientos de secciones inválidos o duplicados/i,
+  );
+});
+
 test("interpreta LUT ICC mBA de tres canales PCS a escala de grises", () => {
   const profile = new IccProfile(grayProfileWithXyzMba());
   const dark = profile.fromXyz([0.1, 0.2, 0.1], "relative");
