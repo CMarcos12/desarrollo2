@@ -924,6 +924,35 @@ try {
   assert.ok(!validVerticalMerge.warnings.some((warning) => warning.includes("continuación de combinación vertical")),
     "Una cadena vMerge válida no debe producir advertencias");
 
+  const explicitContinueEntries = withMergeRows(
+    mergeRow(mergeCell(1, "restart", "EXPLICIT_CONTINUE_ORIGIN")) +
+    mergeRow(mergeCell(1, "continue", "EXPLICIT_CONTINUE_VALUE"))
+  ).map(([name, data]) => [
+    name,
+    name === "word/document.xml"
+      ? Buffer.from(data.toString("utf8").replace("<w:vMerge/></w:tcPr>", '<w:vMerge w:val="continue"/></w:tcPr>'))
+      : data,
+  ]);
+  const explicitContinue = readDocx(makeZip(explicitContinueEntries));
+  assert.equal(explicitContinue.blocks.find((block) => block.t === "tbl")?.tbl.rows[1].cells[0].vmerge, "cont",
+    'w:vMerge w:val="continue" debe reconocerse como continuación válida');
+
+  const invalidMergeValueEntries = withMergeRows(
+    mergeRow(mergeCell(1, "restart", "INVALID_MERGE_ORIGIN")) +
+    mergeRow(mergeCell(1, "continue", "INVALID_MERGE_VALUE"))
+  ).map(([name, data]) => [
+    name,
+    name === "word/document.xml"
+      ? Buffer.from(data.toString("utf8").replace("<w:vMerge/></w:tcPr>", '<w:vMerge w:val="unsupported"/></w:tcPr>'))
+      : data,
+  ]);
+  const invalidMergeValue = readDocx(makeZip(invalidMergeValueEntries));
+  const invalidMergeValueTable = invalidMergeValue.blocks.find((block) => block.t === "tbl")?.tbl;
+  assert.equal(invalidMergeValueTable?.rows[1].cells[0].vmerge, null,
+    "Un valor w:vMerge desconocido debe normalizarse como celda independiente");
+  assert.ok(invalidMergeValue.warnings.some((warning) => warning.includes('w:vMerge (valor unsupported)')),
+    "Un valor w:vMerge desconocido debe generar una advertencia explícita");
+
   const mismatchedSpanMerge = readDocx(makeZip(withMergeRows(
     mergeRow(mergeCell(2, "restart", "MERGE_ORIGIN_SPAN_TWO")) +
     mergeRow(mergeCell(1, "continue", "MERGE_CONTINUATION_SPAN_ONE"), mergeCell(1, null, "ADJACENT"))
