@@ -114,3 +114,5 @@ La prueba de continuación vertical entre columnas usaba una página de 300 pt d
 - Validate ZIP names in central and local headers, reject traversal/absolute/backslash/control/empty path segments.
 - Reject malformed UTF-8 when the UTF-8 flag is set and unsupported non-ASCII legacy encodings instead of silently replacing bytes.
 - Added regression coverage for unsafe paths and malformed UTF-8.
+
+- Also reject colon, query and fragment characters in ZIP entry paths to avoid drive/URI-style ambiguity.
