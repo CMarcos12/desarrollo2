@@ -64,4 +64,5 @@
 ### Validación integral de registros locales ZIP
 - El constructor comprueba cada cabecera local, nombre, flags, método, CRC, tamaños y descriptor de datos antes de exponer el paquete.
 - Se detectan registros truncados, descriptores incompatibles y solapamientos entre registros locales, incluso en entradas que la conversión no solicite.
-- Se añade una regresión que daña una entrada no solicitada; CI pendiente.
+- Se añade una regresión que daña una entrada no solicitada.
+- GitHub Actions #49343052155: build, tipos y 21 pruebas correctas en Node.js 18, 20, 22 y 24 (84 ejecuciones).
