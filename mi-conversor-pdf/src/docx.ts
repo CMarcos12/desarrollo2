@@ -967,24 +967,30 @@ function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; wid
       // fuentes/tamaños diferentes esa intersección puede no existir.
       const streamHeights = streams.map((stream) => stream.at(-1)?.end ?? 0);
       const positions = streams.map(() => 0);
-      const ranges: { cells: { start: number; end: number }[]; contentHeight: number; last: boolean }[] = [];
+      // Los cursores evitan volver a recorrer desde el inicio cada línea en
+      // cada fragmento: el coste de planificar la fila queda lineal en líneas.
+      const cursors = streams.map(() => 0);
+      const ranges: { cells: { start: number; end: number; firstPart: number; lastPart: number }[]; contentHeight: number; last: boolean }[] = [];
       while (positions.some((position, index) => position < streamHeights[index] - 0.1)) {
         const cells = streams.map((stream, index) => {
           const start = positions[index];
+          let cursor = cursors[index];
           if (start >= streamHeights[index] - 0.1) {
-            return { start: streamHeights[index], end: streamHeights[index] };
+            return { start: streamHeights[index], end: streamHeights[index], firstPart: cursor, lastPart: cursor };
           }
+          while (cursor < stream.length && stream[cursor].start < start - 0.1) cursor++;
+          const firstPart = cursor;
           let end: number | undefined;
-          for (const part of stream) {
-            if (part.start < start - 0.1) continue;
-            if (part.end <= start + maxContent + 0.1) end = part.end;
-            else break;
+          while (cursor < stream.length && stream[cursor].end <= start + maxContent + 0.1) {
+            end = stream[cursor].end;
+            cursor++;
           }
           if (end === undefined) return null;
-          return { start, end };
+          cursors[index] = cursor;
+          return { start, end, firstPart, lastPart: cursor };
         });
         if (cells.some((cell) => cell === null)) return null;
-        const segments = cells as { start: number; end: number }[];
+        const segments = cells as { start: number; end: number; firstPart: number; lastPart: number }[];
         const contentHeight = Math.max(0, ...segments.map((cell) => cell.end - cell.start));
         if (contentHeight < 0.1) return null;
         segments.forEach((cell, index) => { positions[index] = cell.end; });
@@ -1015,10 +1021,10 @@ function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; wid
               const ln = (e: Edge | undefined, x1: number, y1: number, x2: number, y2: number): void => { if (e) doc.line(x1, y1, x2, y2, { stroke: e.color, lineWidth: e.w }); };
               ln(top, cx, y, cx + info.w, y); ln(bottom, cx, y + fragmentHeight, cx + info.w, y + fragmentHeight);
               ln(left, cx, y, cx, y + fragmentHeight); ln(right, cx + info.w, y, cx + info.w, y + fragmentHeight);
-              for (const part of streams[cellIndex]) {
-                if (part.start >= cellRange.start - 0.1 && part.end <= cellRange.end + 0.1) {
-                  part.item.draw(cx + t.padX, y + t.padY + part.start - cellRange.start);
-                }
+              const stream = streams[cellIndex];
+              for (let partIndex = cellRange.firstPart; partIndex < cellRange.lastPart; partIndex++) {
+                const part = stream[partIndex];
+                part.item.draw(cx + t.padX, y + t.padY + part.start - cellRange.start);
               }
             }
           },
