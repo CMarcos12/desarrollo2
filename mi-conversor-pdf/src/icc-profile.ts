@@ -89,6 +89,8 @@ export class Clut {
     const cells = grid.reduce((a, g) => a * g, 1);
     if (!Number.isSafeInteger(cells) || cells * outCh !== data.length)
       throw new Error("CLUT: tamaño de datos incoherente");
+    if (!(data instanceof Float32Array) || data.some((value) => !Number.isFinite(value)))
+      throw new Error("CLUT: los datos deben ser un Float32Array con valores finitos");
   }
 
   static fromFunction(n: number, inCh: number, outCh: number, fn: (i: number[], o: number[]) => void): Clut {
@@ -150,6 +152,14 @@ export class Clut {
 
   /** Interpolación tetraédrica (3 entradas) o tetraédrica + lineal en la 1.ª entrada (4 entradas). */
   eval(inp: ArrayLike<number>, out: Float64Array): void {
+    if (!inp || inp.length !== this.grid.length)
+      throw new Error(`CLUT: se esperaban ${this.grid.length} componentes de entrada`);
+    for (let i = 0; i < inp.length; i++) {
+      if (!Number.isFinite(inp[i]))
+        throw new Error(`CLUT: componente de entrada ${i} no finito`);
+    }
+    if (!(out instanceof Float64Array) || out.length < this.outCh)
+      throw new Error(`CLUT: el buffer de salida debe contener al menos ${this.outCh} componentes`);
     const n = this.grid.length, o = this.outCh;
     const clamp = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
     const strides: number[] = new Array(n);
