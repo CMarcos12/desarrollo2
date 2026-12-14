@@ -16,7 +16,6 @@ export declare class Clut {
     eval(inp: ArrayLike<number>, out: Float64Array): void;
 }
 export declare class IccProfile {
-    readonly buf: Buffer;
     readonly space: string;
     readonly pcs: string;
     readonly version: number;
@@ -26,6 +25,7 @@ export declare class IccProfile {
     private trc;
     private whitePoint;
     private cache;
+    readonly buf: Buffer;
     constructor(buf: Buffer);
     static parse(b: Buffer): IccProfile;
     private lut;
