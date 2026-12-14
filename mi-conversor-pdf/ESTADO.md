@@ -219,3 +219,5 @@
 - Regresiones añadidas: conservación de una página con dos columnas, coordenada X del segundo bloque en la columna derecha y fallback a página nueva cuando no hay columna siguiente.
 - Commits: `eab416d` (primera implementación), `3218306` (conservar la columna activa y fallback seguro), `9f489f6` (pruebas), `f73cbc3` (regex de inspección bbox) y `ce5bb0a` (README).
 - La punta de la rama debe pasar compilación y suite en CI antes de considerar validada esta funcionalidad; no se afirma ejecución local ni CI verde todavía.
+
+- El parser valida ahora los cinco valores OOXML de `w:type` (`nextPage`, `nextColumn`, `continuous`, `evenPage`, `oddPage`). Los valores desconocidos generan advertencia y se normalizan a `nextPage`, evitando que un valor arbitrario se interprete como salto válido. Pruebas de parser añadidas en `0321741`; documentación en `c94ae18`.
