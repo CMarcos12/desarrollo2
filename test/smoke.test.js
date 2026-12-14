@@ -53,6 +53,15 @@ test("GIF: decodifica un cuadro LZW válido y rechaza bloques truncados",()=>{
  assert.throws(()=>decodeGif(gif.subarray(0,gif.length-2)),/subbloque truncado|terminador de subbloques|LZW incompleto/);
  assert.throws(()=>decodeGif(Buffer.from("GIF89a","ascii")),/GIF válido/);
 });
+test("GIF: conserva transparencia del control gráfico y del lienzo parcial",()=>{
+ const base=tinyGif();
+ const gce=Buffer.from([0x21,0xf9,4,1,0,0,0,0]);
+ const transparent=Buffer.concat([base.subarray(0,19),gce,base.subarray(19)]);
+ assert.deepEqual([...decodeGif(transparent).alpha],[0]);
+ const partial=Buffer.from(base);partial.writeUInt16LE(2,6);partial.writeUInt16LE(1,20);
+ const decoded=decodeGif(partial);
+ assert.deepEqual([...decoded.alpha],[0,255]);
+});
 test("GIF: rechaza dimensiones abusivas y códigos LZW inválidos",()=>{
  const huge=tinyGif();huge.writeUInt16LE(0xffff,6);huge.writeUInt16LE(0xffff,8);
  assert.throws(()=>decodeGif(huge),/dimensiones|límite/);

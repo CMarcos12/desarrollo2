@@ -169,7 +169,8 @@ export function decodeGif(b: Buffer): DecodedImage {
         alpha[offset] = 255;
       }
     }
-    return { width: W, height: H, channels: 3, data: rgb, alpha: transparent >= 0 || w < W || h < H ? alpha : null };
+    const hasTransparentCanvas = x0 > 0 || y0 > 0 || x0 + w < W || y0 + h < H;
+    return { width: W, height: H, channels: 3, data: rgb, alpha: transparent >= 0 || hasTransparentCanvas ? alpha : null };
   }
   throw new Error("GIF sin imágenes");
 }
