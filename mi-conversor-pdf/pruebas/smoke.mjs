@@ -260,7 +260,7 @@ try {
     let data = columnSource.read(name);
     if (name === "word/document.xml") {
       let xml = data.toString("utf8");
-      const explicitCols = '<w:cols w:num="2" w:equalWidth="0" w:space="720"><w:col w:w="1800"/><w:col w:w="3600"/></w:cols>';
+      const explicitCols = '<w:cols w:num="2" w:equalWidth="0" w:space="720"><w:col w:w="1800"/><w:col w:w="3600"/><w:sep/></w:cols>';
       const colsPattern = /<w:cols\b[^>]*(?:\/>|>[\s\S]*?<\/w:cols>)/g;
       assert.match(xml, /<w:sectPr\b/, "El fixture debe incluir propiedades de sección");
       if (colsPattern.test(xml)) {
@@ -305,6 +305,8 @@ try {
     36,
     "w:space de 720 twips debe convertirse a una separación de 36 puntos",
   );
+  assert.equal(explicitColumnModel.sections.find((section) => section.cols?.n === 2)?.cols?.separator, true,
+    "w:sep debe activar el separador vertical entre columnas");
   const malformedColumnEntries = explicitColumnEntries.map(([name, data]) => [
     name,
     name === "word/document.xml"
@@ -334,7 +336,7 @@ try {
     "Una separación no numérica debe producir una advertencia");
 
   const explicitColumnPdf = convertDocx(makeZip(explicitColumnEntries), { fontCatalog: catalog, profile: "pdf" }).doc.toBuffer();
-  checkPdf(explicitColumnPdf, "DOCX con anchuras explícitas w:col");
+  checkPdf(explicitColumnPdf, "DOCX con anchuras explícitas w:col y separador w:sep");
 
   // Un w:vMerge sin celda superior no debe ocultar bordes ni heredar formato
   // silenciosamente: el lector lo normaliza y comunica una advertencia.
