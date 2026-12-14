@@ -729,12 +729,27 @@ class Reader {
       tbl.rows.push({ header, minH, cells });
       rowIdx++;
     }
-    // las celdas combinadas verticalmente heredan el fondo de la celda de origen
+    // Una continuación vertical solo es válida si la fila anterior mantiene
+    // activa una celda con el mismo intervalo de columnas (inicio y gridSpan).
+    // Las continuaciones huérfanas o con geometría distinta no deben prolongar
+    // una combinación ni suprimir/dibujar bordes como si fueran válidas.
     const starts = (cells: Cell[]): number[] => { let c = 0; return cells.map((x) => { const k = c; c += x.span; return k; }); };
     tbl.rows.forEach((row, ri) => {
-      if (ri === 0) return;
+      if (ri === 0) {
+        row.cells.forEach((cell) => { if (cell.vmerge === "cont") cell.vmerge = null; });
+        return;
+      }
       const sc = starts(row.cells), up = tbl.rows[ri - 1], su = starts(up.cells);
-      row.cells.forEach((cell, ci) => { if (cell.vmerge === "cont" && !cell.fill) { const u = up.cells[su.indexOf(sc[ci])]; if (u) cell.fill = u.fill; } });
+      row.cells.forEach((cell, ci) => {
+        if (cell.vmerge !== "cont") return;
+        const previousIndex = su.findIndex((start, index) => start === sc[ci] && up.cells[index].span === cell.span);
+        const previous = previousIndex < 0 ? undefined : up.cells[previousIndex];
+        if (!previous || previous.vmerge === null) {
+          cell.vmerge = null;
+          return;
+        }
+        if (!cell.fill) cell.fill = previous.fill;
+      });
     });
     this.cellP = savedP; this.cellR = savedR;
     if (!tbl.cols.length) tbl.cols = [100];

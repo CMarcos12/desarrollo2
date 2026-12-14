@@ -1,3 +1,8 @@
+### Validación estructural de combinaciones verticales DOCX
+- Se valida cada continuación `w:vMerge` contra la celda activa de la fila anterior, comprobando tanto la columna inicial como `w:gridSpan`.
+- Se neutralizan continuaciones huérfanas y cambios de geometría que no pueden formar una combinación válida.
+- Se añaden pruebas de regresión para continuaciones sin origen y extensiones incompatibles.
+
 # Registro de cambios
 
 ## Trabajo en curso — 2026-12-14

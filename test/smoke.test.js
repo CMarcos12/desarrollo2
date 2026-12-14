@@ -435,6 +435,19 @@ test("DOCX: closes and reopens vertical-merge borders across page breaks",()=>{
 });
 
 
+test("DOCX: rejects orphaned and geometry-mismatched vertical merges",()=>{
+ const row=(cells)=>'<w:tr>'+cells+'</w:tr>';
+ const cell=(merge,span=1)=>'<w:tc><w:tcPr>'+(span>1?'<w:gridSpan w:val="'+span+'"/>':'')+merge+'</w:tcPr><w:p><w:r><w:t>celda</w:t></w:r></w:p></w:tc>';
+ const orphan='<w:document><w:body><w:tbl><w:tblGrid><w:gridCol w:w="1000"/><w:gridCol w:w="1000"/></w:tblGrid>'+row(cell('<w:vMerge/>')+cell(''))+'</w:tbl></w:body></w:document>';
+ const orphanModel=readDocx(zipPackage([["word/document.xml",orphan]]));
+ assert.equal(orphanModel.blocks.find(b=>b.t==="tbl").tbl.rows[0].cells[0].vmerge,null,"a first-row continuation has no origin");
+ const mismatch='<w:document><w:body><w:tbl><w:tblGrid><w:gridCol w:w="1000"/><w:gridCol w:w="1000"/><w:gridCol w:w="1000"/></w:tblGrid>'+row(cell('<w:vMerge w:val="restart"/>',2)+cell(''))+row(cell('<w:vMerge/>')+cell('')+cell(''))+'</w:tbl></w:body></w:document>';
+ const mismatchModel=readDocx(zipPackage([["word/document.xml",mismatch]]));
+ const rows=mismatchModel.blocks.find(b=>b.t==="tbl").tbl.rows;
+ assert.equal(rows[0].cells[0].vmerge,"restart");
+ assert.equal(rows[1].cells[0].vmerge,null,"a continuation with a different gridSpan must not extend the merge");
+});
+
 test("DOCX: keeps table headings with the following paragraph when they fit",()=>{
  const filler=Array.from({length:26},(_,i)=>"RELLENO"+i).join(" ");
  const body=Array.from({length:16},(_,i)=>(i===0?"CUERPO_INICIAL":"contenido")+i).join(" ");

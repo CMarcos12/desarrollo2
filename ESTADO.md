@@ -110,3 +110,9 @@ Desarrollo activo. La biblioteca compila y la suite automatizada pasa en Node.js
 - Fuera de tablas, el renderizador mide la altura real de cadenas de párrafos consecutivos con `w:keepNext` y mueve el grupo a la página siguiente cuando cabe completo, pero no queda espacio suficiente en la página actual.
 - Si el último párrafo de la cadena tiene `w:keepNext` y precede directamente a una tabla, también reserva la primera fila de esa tabla para mantener el título con el contenido que introduce.
 - Regresiones para encabezado seguido de párrafo y encabezado seguido de tabla. GitHub Actions #49361425384 pasó 39/39 pruebas en Node.js 18, 20, 22 y 24; validación PDF/A todavía en curso al registrar este estado.
+
+
+## Validación de combinaciones verticales DOCX
+- Las continuaciones `w:vMerge` se aceptan solo cuando la fila anterior conserva una celda combinada activa con el mismo inicio y extensión de columnas.
+- Las continuaciones huérfanas y las que cambian `w:gridSpan` se normalizan como celdas no combinadas, evitando prolongaciones y bordes falsos.
+- Se añaden regresiones sintéticas para ambos casos. La división de filas que contienen combinaciones verticales sigue deliberadamente desactivada hasta resolver cómo distribuir el contenido de la celda combinada sin duplicarlo ni perderlo.
