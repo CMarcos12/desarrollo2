@@ -1541,6 +1541,34 @@ try {
   assert.ok(!firstCantSplitPage.includes("CANT_SPLIT_WHOLE_ROW_ON_NEXT_PAGE"), "La fila indivisible no debe comenzar al final de la primera página");
   assert.ok(secondCantSplitPage.includes("CANT_SPLIT_REPEAT_HEADER"), "La cabecera DOCX debe repetirse antes de la fila indivisible");
   assert.ok(secondCantSplitPage.includes("CANT_SPLIT_WHOLE_ROW_ON_NEXT_PAGE"), "La fila indivisible debe aparecer completa en la segunda página");
+
+  // En una sección multicolumna, una tabla debe continuar en la columna siguiente
+  // antes de crear una página nueva; las cabeceras repetibles acompañan el salto.
+  const cantSplitColumnDoc = new PdfDocument({ fontCatalog: catalog, pageSize: [300, 300], margin: 30 });
+  renderDocx(cantSplitColumnDoc, {
+    blocks: [{
+      t: "tbl",
+      tbl: {
+        cols: [200], borders: {}, padX: 3, padY: 2,
+        rows: [
+          { header: true, minH: 20, cells: [{ span: 1, vmerge: null, blocks: [cantSplitParagraph("COLUMN_TABLE_HEADER")] }] },
+          { header: false, minH: 200, cells: [{ span: 1, vmerge: null, blocks: [cantSplitParagraph("COLUMN_TABLE_FIRST_COLUMN")] }] },
+          { header: false, cantSplit: true, minH: 60, cells: [{ span: 1, vmerge: null, blocks: [cantSplitParagraph("COLUMN_TABLE_SECOND_COLUMN")] }] },
+        ],
+      },
+    }],
+    sections: [{ w: 300, h: 300, top: 30, right: 30, bottom: 30, left: 30, header: 0, footer: 0, cols: { n: 2, gap: 18 } }],
+    header: [], footer: [], warnings: [],
+  });
+  assert.equal(cantSplitColumnDoc.pageCount, 1,
+    "Una fila indivisible de tabla debe pasar a la columna siguiente antes de abrir otra página");
+  const cantSplitColumnPath = join(temp, "docx-cantSplit-siguiente-columna.pdf");
+  writeFileSync(cantSplitColumnPath, cantSplitColumnDoc.toBuffer());
+  const cantSplitColumnText = verifyPdfFile(cantSplitColumnPath, "DOCX tabla en dos columnas", [
+    "COLUMN_TABLE_HEADER", "COLUMN_TABLE_FIRST_COLUMN", "COLUMN_TABLE_SECOND_COLUMN",
+  ]);
+  assert.ok(cantSplitColumnText.includes("COLUMN_TABLE_SECOND_COLUMN"),
+    "La fila indivisible debe continuar en la segunda columna de la misma página");
   // En la primera página la cabecera ya está dibujada: no debe contarse otra vez
   // al decidir si una fila w:cantSplit cabe en el espacio restante.
   const cantSplitFirstPageDoc = new PdfDocument({ fontCatalog: catalog, pageSize: [300, 300], margin: 30 });

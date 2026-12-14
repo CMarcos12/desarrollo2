@@ -1278,7 +1278,7 @@ function renderTable(doc: PdfDocument, t: Tbl): void {
     const repeatedHeader = rowIndex < headers.length;
     const required = r.h + (!repeatedHeader && headers.length ? headerHeight : 0);
     if (r.cantSplit && doc.y + r.h > doc.bottomLimit + 0.5 && doc.y > m.top + 0.5) {
-      doc.pageBreak();
+      doc.columnBreak();
       if (!repeatedHeader) for (const hr of headers) drawAt(hr);
     }
     if (required > pageCapacity + 0.5) {
@@ -1293,12 +1293,12 @@ function renderTable(doc: PdfDocument, t: Tbl): void {
         const fragment = fragments[fragmentIndex];
         let forceTop = false;
         if (doc.y + fragment.h > doc.bottomLimit && doc.y > m.top + 0.5) {
-          doc.pageBreak();
+          doc.columnBreak();
           for (const hr of headers) drawAt(hr);
           forceTop = true;
         } else if (fragmentIndex > 0) {
           // Una continuación no debe quedarse en el espacio residual de la página.
-          doc.pageBreak();
+          doc.columnBreak();
           for (const hr of headers) drawAt(hr);
           forceTop = true;
         }
@@ -1308,7 +1308,7 @@ function renderTable(doc: PdfDocument, t: Tbl): void {
       continue;
     }
     if (doc.y + r.h > doc.bottomLimit && doc.y > m.top + 0.5) {
-      doc.pageBreak();
+      doc.columnBreak();
       if (!repeatedHeader) for (const hr of headers) drawAt(hr);
       // Si una combinación vertical continúa tras el salto, la celda de esta
       // página necesita un borde superior visible aunque OOXML lo suprima
