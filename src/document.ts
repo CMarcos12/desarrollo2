@@ -980,11 +980,21 @@ export class PdfDocument {
     const flow = o.y === undefined;
     // al girar, el objeto ocupa su caja envolvente
     const th = ((o.rotate ?? 0) * Math.PI) / 180;
-    const bw = o.rotate ? Math.abs(w! * Math.cos(th)) + Math.abs(h! * Math.sin(th)) : w!;
-    const bh = o.rotate ? Math.abs(w! * Math.sin(th)) + Math.abs(h! * Math.cos(th)) : h!;
+    const bounds = (): { width: number; height: number } => o.rotate
+      ? { width: Math.abs(w! * Math.cos(th)) + Math.abs(h! * Math.sin(th)), height: Math.abs(w! * Math.sin(th)) + Math.abs(h! * Math.cos(th)) }
+      : { width: w!, height: h! };
+    let { width: bw, height: bh } = bounds();
     if (flow) {
       const avail = this.bottom() - this.top();
-      if (bh > avail) { const k = avail / bh; w! *= k; h! *= k; }
+      if (bh > avail) {
+        const k = avail / bh;
+        w! *= k;
+        h! *= k;
+        // La caja envolvente también debe recalcularse: las dimensiones
+        // anteriores corresponden a la imagen sin escalar y desajustan
+        // alineación, desplazamiento vertical y cursor tras una rotación.
+        ({ width: bw, height: bh } = bounds());
+      }
       this.ensureSpace(Math.min(bh, avail));
     }
     let x = o.x ?? (o.align === "center" ? this.m.left + (this.contentWidth - bw) / 2 : o.align === "right" ? this.m.left + this.contentWidth - bw : this.m.left);
