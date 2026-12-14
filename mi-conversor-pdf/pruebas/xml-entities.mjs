@@ -43,8 +43,8 @@ assert.equal(textOf(parseXml("<root><![CDATA[&amp; 🙂]]></root>")), "&amp; �
 
 // XML 1.0 normaliza finales de línea antes de analizar y normaliza los
 // espacios literales de atributos antes de expandir referencias de caracteres.
-const normalized = parseXml("<root value='a\\t b\\r\\nc&#x9;d&#xD;e'>x\\r\\ny\\rz<![CDATA[uno\\rdos]]></root>");
-assert.equal(normalized.attrs.value, "a  b c\\td\\re");
-assert.equal(textOf(normalized), "x\\ny\\nzuno\\ndos");
+const normalized = parseXml("<root value='a\t b\r\nc&#x9;d&#xD;e'>x\r\ny\rz<![CDATA[uno\rdos]]></root>");
+assert.equal(normalized.attrs.value, "a  b c\td\re");
+assert.equal(textOf(normalized), "x\ny\nzuno\ndos");
 
 process.stdout.write("XML entity validation: OK\n");
