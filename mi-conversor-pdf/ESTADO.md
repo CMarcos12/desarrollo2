@@ -1,5 +1,7 @@
 # Estado actual (versión intermedia, NO final)
 
+- DOCX/tablas: `w:vAlign` de una celda con `w:vMerge` se calcula sobre la altura acumulada de todas las filas contiguas de la combinación. La regresión compara las coordenadas PDF para `top`, `center` y `bottom`; la implementación queda sujeta a la matriz CI antes de considerarse validada.
+
 ## Tablas creadas mediante la API nativa
 - `TableOptions.valign` admite alineación vertical por columna (`top`, `center`, `bottom`), validada en ejecución y aplicada dentro de cada fragmento de fila.
 - `TableOptions.keepRows: true` traslada a una página nueva una fila que cabe en el espacio imprimible disponible bajo la cabecera, pero no en el espacio restante de la página actual. Las filas que superan la altura útil de página siguen dividiéndose por líneas. La reserva de altura para la cabecera repetida está validada en GitHub Actions run `49107885093` (success).
