@@ -271,21 +271,31 @@ export class PdfDocument {
         if (widths && (widths.length !== count || widths.some((v) => !Number.isFinite(v) || v <= 0))) {
             throw new Error("Las anchuras de columna deben ser positivas, finitas y coincidir con el número de columnas");
         }
+        const base = this.baseM ?? this.m;
+        if (count > 1) {
+            const available = this.page.w - base.left - base.right - gap * (count - 1);
+            if (!Number.isFinite(available) || available <= count) {
+                throw new Error("El espacio disponible no alcanza para las columnas solicitadas");
+            }
+            if (widths) {
+                const total = widths.reduce((sum, value) => sum + value, 0);
+                if (!Number.isFinite(total) || total <= 0) {
+                    throw new Error("La suma de las anchuras de columna debe ser finita y positiva");
+                }
+            }
+        }
+        // Validar toda la configuración antes de alterar márgenes, cursor o estado de columnas.
+        this.flushSpace();
         if (!this.baseM)
             this.baseM = { ...this.m };
-        this.flushSpace();
         const validWidths = widths ? [...widths] : undefined;
         this.cols = { n: count, gap, idx: 0, top: this.cursor, widths: validWidths };
         if (count <= 1) {
             this.m = { ...this.baseM };
             this.baseM = null;
         }
-        else {
-            const available = this.page.w - this.baseM.left - this.baseM.right - gap * (count - 1);
-            if (available <= count)
-                throw new Error("El espacio disponible no alcanza para las columnas solicitadas");
+        else
             this.applyColumn();
-        }
         return this;
     }
     /** Márgenes de la página completa (sin tener en cuenta las columnas). */
