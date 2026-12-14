@@ -219,7 +219,7 @@ export class PdfDocument {
   /** Espacio posterior del último párrafo: se funde (máximo) con el espacio previo del siguiente, como en Word. */
   private pendingAfter = 0;
   /** Columnas de texto: n columnas con separación `gap`; márgenes de página en `baseM`. */
-  private cols: { n: number; gap: number; idx: number; top: number; widths?: number[]; separator?: boolean } = { n: 1, gap: 0, idx: 0, top: 0 };
+  private cols: { n: number; gap: number; idx: number; top: number; ends: number[]; widths?: number[]; separator?: boolean } = { n: 1, gap: 0, idx: 0, top: 0, ends: [] };
   /** Operaciones de separadores verticales de la sección activa en la página actual. */
   private columnSeparatorOps: { index: number; x: number; y1: number }[] = [];
   private baseM: { top: number; right: number; bottom: number; left: number } | null = null;
@@ -349,7 +349,9 @@ export class PdfDocument {
     this.pendingAfter = 0;
     this.columnSeparatorOps = [];
     if (this.cols.n > 1) {
-      this.cols.idx = 0; this.cols.top = this.m.top; this.applyColumn();
+      this.cols.idx = 0; this.cols.top = this.m.top;
+      this.cols.ends = Array(this.cols.n).fill(this.cols.top);
+      this.applyColumn();
       if (this.cols.separator) this.drawColumnSeparators(this.m.top);
     }
     return this;
@@ -396,14 +398,17 @@ export class PdfDocument {
   /** Salto automático: pasa a la columna siguiente o, si no hay, a una página nueva. */
   private breakPage(): void {
     if (this.cols.n > 1 && this.cols.idx < this.cols.n - 1) {
+      this.cols.ends[this.cols.idx] = Math.max(this.cols.ends[this.cols.idx] ?? this.cols.top, this.cursor);
       this.cols.idx++; this.applyColumn(); this.cursor = this.cols.top; this.pendingAfter = 0;
     } else this.addPage();
     this.naturalTop = true;
   }
   /** Salto de columna explícito. */
   columnBreak(): this {
-    if (this.cols.n > 1 && this.cols.idx < this.cols.n - 1) { this.cols.idx++; this.applyColumn(); this.cursor = this.cols.top; this.pendingAfter = 0; }
-    else this.addPage();
+    if (this.cols.n > 1 && this.cols.idx < this.cols.n - 1) {
+      this.cols.ends[this.cols.idx] = Math.max(this.cols.ends[this.cols.idx] ?? this.cols.top, this.cursor);
+      this.cols.idx++; this.applyColumn(); this.cursor = this.cols.top; this.pendingAfter = 0;
+    } else this.addPage();
     return this;
   }
   /** Reparte el texto en `n` columnas a partir de la posición actual (n = 1 vuelve a una sola columna). */
@@ -428,14 +433,23 @@ export class PdfDocument {
     }
     // Validar toda la configuración antes de alterar márgenes, cursor o estado de columnas.
     this.flushSpace();
-    this.finishColumnSeparators(this.cursor);
+    const previousTop = this.cols.top;
+    const previousEnds = this.cols.n > 1 ? [...this.cols.ends] : [];
+    if (this.cols.n > 1) {
+      previousEnds[this.cols.idx] = Math.max(previousEnds[this.cols.idx] ?? previousTop, this.cursor);
+    }
+    // Una sección continua empieza después de la columna más profunda de la sección
+    // anterior. Usar solo el cursor activo puede superponer texto de columnas previas.
+    const sectionY = Math.max(this.cursor, ...previousEnds);
+    this.finishColumnSeparators(sectionY);
     if (!this.baseM) this.baseM = { ...this.m };
     const validWidths = widths ? [...widths] : undefined;
-    this.cols = { n: count, gap, idx: 0, top: this.cursor, widths: validWidths, separator };
+    this.cols = { n: count, gap, idx: 0, top: sectionY, ends: Array(count).fill(sectionY), widths: validWidths, separator };
+    this.cursor = sectionY;
     if (count <= 1) { this.m = { ...this.baseM }; this.baseM = null; }
     else {
       this.applyColumn();
-      if (separator) this.drawColumnSeparators(this.cursor);
+      if (separator) this.drawColumnSeparators(sectionY);
     }
     return this;
   }
