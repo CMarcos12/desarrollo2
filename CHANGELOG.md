@@ -2,6 +2,13 @@
 
 ## Trabajo en curso — 2026-12-14
 
+### Continuación de filas altas en tablas DOCX
+- Las filas que exceden el área imprimible se fragmentan entre bloques completos de las celdas, permitiendo que párrafos distintos de una misma fila continúen en páginas sucesivas.
+- Se conservan el relleno y los bordes laterales en cada fragmento; los bordes superior e inferior se dibujan en los extremos de la fila.
+- Se mantienen atómicos los párrafos individuales, imágenes y objetos; las filas con combinaciones verticales se dejan indivisibles para no romper su continuidad.
+- Se añade una regresión con una fila de 24 párrafos. Validación de la nueva matriz CI en curso.
+
+
 ### Endurecimiento del lector ZIP/OOXML
 - Se valida el EOCD y se evita seleccionar firmas falsas incluidas en el comentario ZIP.
 - Se verifica que el directorio central termine en el EOCD.
