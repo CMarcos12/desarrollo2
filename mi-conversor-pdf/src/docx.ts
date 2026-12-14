@@ -720,9 +720,10 @@ class Reader {
         const gridSpanNode = kid(tp, "w:gridSpan");
         const rawSpanValue = gridSpanNode ? (attr(gridSpanNode, "w:val") ?? "") : undefined;
         const rawSpan = rawSpanValue === undefined ? undefined : Number(rawSpanValue);
-        const span = rawSpanValue === undefined ? 1 : Number.isSafeInteger(rawSpan) && rawSpan > 0 ? rawSpan : 1;
-        if (rawSpanValue !== undefined && span !== rawSpan) {
-          this.warn(`Tabla DOCX: w:gridSpan=\"${rawSpanValue}\" no es un entero positivo; se tratará como una celda de una columna.`);
+        const span = rawSpanValue === undefined ? 1 :
+          rawSpan !== undefined && /^[0-9]+$/.test(rawSpanValue) && Number.isSafeInteger(rawSpan) && rawSpan > 0 ? rawSpan : 1;
+        if (rawSpanValue !== undefined && (rawSpan === undefined || !/^[0-9]+$/.test(rawSpanValue) || span !== rawSpan)) {
+          this.warn(`Tabla DOCX: w:gridSpan=\"${rawSpanValue}\" no es un entero decimal positivo seguro; se tratará como una celda de una columna.`);
         }
         const vm = kid(tp, "w:vMerge");
         const vmerge = vm ? (attr(vm, "w:val") === "restart" ? "restart" : "cont") : null;
