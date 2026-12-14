@@ -1747,6 +1747,31 @@ function renderDocx(doc, model, opts = {}) {
             case "p": {
                 if (b.pageBreakBefore && doc.y > doc.margins.top + 0.5)
                     doc.pageBreak();
+                if (b.st.keepNext) {
+                    // OOXML keepNext forma cadenas: reservar el bloque contiguo completo,
+                    // no solo dos líneas estimadas del párrafo actual. Una ruptura explícita
+                    // pageBreakBefore en el siguiente párrafo termina la cadena.
+                    let chainHeight = 0;
+                    let previousAfter = 0;
+                    let chainLength = 0;
+                    for (let j = bi; j < model.blocks.length; j++) {
+                        const next = model.blocks[j];
+                        if (next.t !== "p" || (j > bi && next.pageBreakBefore))
+                            break;
+                        if (j === bi)
+                            chainHeight += next.st.spaceBefore ?? 0;
+                        else
+                            chainHeight += Math.max(previousAfter, next.st.spaceBefore ?? 0);
+                        chainHeight += doc.prepareParagraph(next.spans, next.st, doc.contentWidth).height;
+                        previousAfter = next.st.spaceAfter ?? 0;
+                        chainLength++;
+                        if (!next.st.keepNext)
+                            break;
+                    }
+                    const columnCapacity = doc.bottomLimit - doc.margins.top;
+                    if (chainLength > 1 && chainHeight <= columnCapacity)
+                        doc.ensureRoom(chainHeight);
+                }
                 doc.paragraph(b.spans, b.st);
                 break;
             }
