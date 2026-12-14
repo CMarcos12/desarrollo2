@@ -35,7 +35,7 @@ test("requires an ICC destination profile for PDF/X unless an output condition i
 test("builds an sRGB ICC profile with a valid ICC signature",()=>{const profile=buildSrgbProfile();assert.ok(Buffer.isBuffer(profile));assert.ok(profile.length>=132);assert.equal(profile.toString("latin1",36,40),"acsp");});
 test("ZIP: lee una entrada válida y valida tamaños y CRC-32",()=>{const z=new ZipReader(zip("word/document.xml","<w:document/>"));assert.equal(z.text("word/document.xml"),"<w:document/>");assert.equal(z.read("missing"),null);});
 test("ZIP: acepta comentarios con firmas EOCD falsas embebidas",()=>{const comment=Buffer.alloc(22);comment.writeUInt32LE(0x06054b50,0);const z=new ZipReader(zip("a.txt","ok",false,comment));assert.equal(z.text("a.txt"),"ok");});
-test("ZIP: rechaza CRC o tamaños locales distintos del directorio central",()=>{const b=zip("a.txt","x");const bad=Buffer.from(b);bad.writeUInt32LE(0,14);const z=new ZipReader(bad);assert.throws(()=>z.read("a.txt"),/CRC de cabecera local/);});
+test("ZIP: rechaza CRC o tamaños locales distintos del directorio central",()=>{const b=zip("a.txt","x");const bad=Buffer.from(b);bad.writeUInt32LE(0,14);assert.throws(()=>new ZipReader(bad),/CRC o tamaños de cabecera local ZIP incompatibles/);});
 test("ZIP: rechaza CRC incorrecto",()=>{const z=new ZipReader(zip("a.txt","payload",true));assert.throws(()=>z.read("a.txt"),/CRC-32/);});
 test("ZIP: rechaza EOCD truncado y offsets fuera de rango",()=>{const b=zip("a.txt","x");assert.throws(()=>new ZipReader(b.subarray(0,b.length-3)),/ZIP/);const x=Buffer.from(b);x.writeUInt32LE(0xffffffff,x.length-22+16);assert.throws(()=>new ZipReader(x),/ZIP/);});
 test("ZIP: rechaza contenedores multidisco",()=>{const b=zip("a.txt","x");const c=Buffer.from(b);c.writeUInt16LE(1,c.length-22+4);assert.throws(()=>new ZipReader(c),/multidisco/);});
@@ -152,4 +152,12 @@ test("DOCX: blocks unsafe OPC relationship targets and duplicate relationship ID
  const invalidMode='<Relationships><Relationship Id="rId1" Target="header.xml" TargetMode="external" Type="header"/></Relationships>';
  const mode=readDocx(zipPackage([["word/document.xml",documentXml],["word/_rels/document.xml.rels",invalidMode],["word/header.xml","<w:hdr/>"]]));
  assert.ok(mode.warnings.some(w=>w.includes("TargetMode no válido")));
+});
+
+test("ZIP: validates every local record and rejects a damaged unused entry",()=>{
+ const pkg=zipPackage([["first.txt","one"],["second.txt","two"]]);
+ const secondLocal=30+Buffer.byteLength("first.txt")+Buffer.byteLength("one");
+ const damaged=Buffer.from(pkg);
+ damaged.writeUInt32LE(0,secondLocal);
+ assert.throws(()=>new ZipReader(damaged),/Cabecera local ZIP dañada/);
 });

@@ -60,3 +60,8 @@
 ### Corrección de expresiones de rutas
 - La primera matriz de la validación de rutas detectó un escape excesivo en los literales de control y separadores; las entradas DOCX válidas con barras normales quedaban rechazadas.
 - Se ajustaron los patrones y el fixture ahora comprueba una sola barra invertida. Nueva matriz pendiente.
+
+### Validación integral de registros locales ZIP
+- El constructor comprueba cada cabecera local, nombre, flags, método, CRC, tamaños y descriptor de datos antes de exponer el paquete.
+- Se detectan registros truncados, descriptores incompatibles y solapamientos entre registros locales, incluso en entradas que la conversión no solicite.
+- Se añade una regresión que daña una entrada no solicitada; CI pendiente.
