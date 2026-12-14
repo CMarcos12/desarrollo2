@@ -967,7 +967,7 @@ function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; wid
       // fuentes/tamaños diferentes esa intersección puede no existir.
       const streamHeights = streams.map((stream) => stream.at(-1)?.end ?? 0);
       const positions = streams.map(() => 0);
-      const ranges: { cells: { start: number; end: number }[]; contentHeight: number }[] = [];
+      const ranges: { cells: { start: number; end: number }[]; contentHeight: number; last: boolean }[] = [];
       while (positions.some((position, index) => position < streamHeights[index] - 0.1)) {
         const cells = streams.map((stream, index) => {
           const start = positions[index];
@@ -987,8 +987,9 @@ function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; wid
         const segments = cells as { start: number; end: number }[];
         const contentHeight = Math.max(0, ...segments.map((cell) => cell.end - cell.start));
         if (contentHeight < 0.1) return null;
-        ranges.push({ cells: segments, contentHeight });
         segments.forEach((cell, index) => { positions[index] = cell.end; });
+        const last = range.last;
+        ranges.push({ cells: segments, contentHeight, last });
       }
       if (ranges.length < 2) return null;
       return ranges.map((range, fragmentIndex) => {
