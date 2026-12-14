@@ -1565,7 +1565,38 @@ export function renderDocx(doc, model, opts = {}) {
             case "p": {
                 if (b.pageBreakBefore && doc.y > doc.margins.top + 0.5)
                     doc.pageBreak();
-                doc.paragraph(b.spans, b.st);
+                if (b.st.keepNext) {
+                    // Evalúa la cadena real de párrafos keepNext, no una altura estimada
+                    // del siguiente párrafo. Si el grupo cabe en una página pero no en
+                    // el espacio restante, comienza completo en la página siguiente.
+                    const group = [b];
+                    while (group[group.length - 1].st.keepNext && bi + group.length < model.blocks.length) {
+                        const next = model.blocks[bi + group.length];
+                        if (next.t !== "p" || next.pageBreakBefore)
+                            break;
+                        group.push(next);
+                    }
+                    if (group.length > 1) {
+                        doc.flushSpace();
+                        let groupHeight = 0;
+                        let previousAfter = 0;
+                        for (const paragraph of group) {
+                            const style = paragraph.st;
+                            const gap = Math.max(previousAfter, style.spaceBefore ?? 0);
+                            const width = style.width ?? doc.contentWidth - (style.indentLeft ?? 0) - (style.indentRight ?? 0);
+                            const measured = doc.prepareParagraph(paragraph.spans, style, width);
+                            groupHeight += gap + measured.height;
+                            previousAfter = style.spaceAfter ?? (style.size ?? 11) * 0.6;
+                        }
+                        groupHeight += previousAfter;
+                        const pageCapacity = doc.bottomLimit - doc.margins.top;
+                        if (groupHeight <= pageCapacity && doc.y > doc.margins.top + 0.5 && doc.y + groupHeight > doc.bottomLimit)
+                            doc.pageBreak();
+                    }
+                }
+                // El salto del grupo ya se resolvió con las alturas reales; se evita
+                // que la heurística individual de keepNext contradiga esa decisión.
+                doc.paragraph(b.spans, b.st.keepNext ? { ...b.st, keepNext: false } : b.st);
                 break;
             }
             case "img": {
