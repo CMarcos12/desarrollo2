@@ -988,13 +988,13 @@ function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; wid
         const contentHeight = Math.max(0, ...segments.map((cell) => cell.end - cell.start));
         if (contentHeight < 0.1) return null;
         segments.forEach((cell, index) => { positions[index] = cell.end; });
-        const last = range.last;
+        const last = positions.every((position, index) => position >= streamHeights[index] - 0.1);
         ranges.push({ cells: segments, contentHeight, last });
       }
       if (ranges.length < 2) return null;
       return ranges.map((range, fragmentIndex) => {
         const first = fragmentIndex === 0;
-        const last = positions.every((position, index) => position >= streamHeights[index] - 0.1);
+        const last = range.last;
         const fragmentHeight = range.contentHeight + 2 * t.padY + borderH;
         return {
           header: false,
