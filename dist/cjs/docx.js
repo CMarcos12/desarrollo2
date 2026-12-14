@@ -1370,7 +1370,7 @@ function buildTable(doc, t, avail) {
                 if (h <= maxHeight || row.minH && row.minH > maxHeight || infos.some((i) => i.c.vmerge !== null))
                     return [{
                             header: row.header, h, draw: (x, y) => drawPart(x, y, h, fullChunks, true, true),
-                            split: () => []
+                            drawMergeEdge, split: () => []
                         }];
                 const innerLimit = maxHeight - 2 * t.padY - 2;
                 if (innerLimit <= 0)
