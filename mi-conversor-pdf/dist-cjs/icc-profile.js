@@ -575,20 +575,33 @@ class IccProfile {
     /** Descripción legible del perfil (etiqueta 'desc'). */
     description() {
         const t = this.tags.get("desc");
-        if (!t)
+        if (!t || t.size < 8)
             return "";
         try {
-            const b = this.buf, sig = b.toString("latin1", t.o, t.o + 4);
+            const b = this.buf;
+            const sig = b.toString("latin1", t.o, t.o + 4);
             if (sig === "desc") {
+                if (t.size < 12)
+                    return "";
                 const n = b.readUInt32BE(t.o + 8);
-                return b.toString("latin1", t.o + 12, t.o + 12 + Math.max(0, n - 1));
+                if (n < 1 || n > t.size - 12)
+                    return "";
+                return b.toString("latin1", t.o + 12, t.o + 12 + n - 1);
             }
             if (sig === "mluc") {
-                const len = b.readUInt32BE(t.o + 20), off = b.readUInt32BE(t.o + 24);
+                if (t.size < 28)
+                    return "";
+                const count = b.readUInt32BE(t.o + 8), recordSize = b.readUInt32BE(t.o + 12);
+                if (count < 1 || recordSize !== 12 || count > Math.floor((t.size - 16) / recordSize))
+                    return "";
+                const record = t.o + 16, len = b.readUInt32BE(record + 4), off = b.readUInt32BE(record + 8);
+                const dataStart = 16 + count * recordSize;
+                if (len % 2 !== 0 || off < dataStart || off % 2 !== 0 || off > t.size || len > t.size - off)
+                    return "";
                 return Buffer.from(b.subarray(t.o + off, t.o + off + len)).swap16().toString("utf16le");
             }
         }
-        catch { /* ignora */ }
+        catch { /* ignora metadatos descriptivos malformados */ }
         return "";
     }
     hasLut(dir) { return !!this.lut(dir, "perceptual"); }
