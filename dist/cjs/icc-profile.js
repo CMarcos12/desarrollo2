@@ -27,15 +27,21 @@ function tableCurve(t) {
 }
 /** Lee una curva 'curv' o 'para' y devuelve la función y su tamaño en bytes. */
 function readCurve(b, o) {
+    if (!Number.isSafeInteger(o) || o < 0 || o > b.length - 12)
+        throw new Error("Curva ICC truncada");
     const sig = b.toString("latin1", o, o + 4);
     if (sig === "curv") {
         const n = b.readUInt32BE(o + 8);
         if (n === 0)
             return { fn: (x) => x, size: 12 };
         if (n === 1) {
+            if (o > b.length - 14)
+                throw new Error("Curva ICC truncada");
             const g = b.readUInt16BE(o + 12) / 256;
             return { fn: (x) => Math.pow(x, g), size: 14 };
         }
+        if (n > Math.floor((b.length - o - 12) / 2))
+            throw new Error("Tabla de curva ICC fuera de los límites del perfil");
         const t = new Float64Array(n);
         for (let i = 0; i < n; i++)
             t[i] = b.readUInt16BE(o + 12 + i * 2) / 65535;
@@ -44,6 +50,8 @@ function readCurve(b, o) {
     if (sig === "para") {
         const type = b.readUInt16BE(o + 8);
         const cnt = [1, 3, 4, 5, 7][type];
+        if (cnt === undefined || o > b.length - 12 - cnt * 4)
+            throw new Error("Curva paramétrica ICC truncada o no válida");
         const p = [];
         for (let i = 0; i < cnt; i++)
             p.push(s15(b, o + 12 + i * 4));
@@ -295,18 +303,33 @@ class IccProfile {
     cache = new Map();
     constructor(buf) {
         this.buf = buf;
-        if (buf.length < 132 || buf.toString("latin1", 36, 40) !== "acsp")
+        if (!Buffer.isBuffer(buf) || buf.length < 132 || buf.toString("latin1", 36, 40) !== "acsp")
             throw new Error("Perfil ICC no válido");
+        const declaredSize = buf.readUInt32BE(0);
+        if (declaredSize < 132 || declaredSize > buf.length)
+            throw new Error("Tamaño ICC declarado fuera de los límites del archivo");
         this.version = buf[8];
         this.space = buf.toString("latin1", 16, 20);
         this.pcs = buf.toString("latin1", 20, 24);
         this.channels = { "GRAY": 1, "RGB ": 3, "CMYK": 4, "Lab ": 3 }[this.space] ?? 0;
         if (!this.channels)
             throw new Error(`Espacio de color ICC no soportado: ${this.space}`);
+        if (this.pcs !== "XYZ " && this.pcs !== "Lab ")
+            throw new Error(`Espacio PCS ICC no soportado: ${this.pcs}`);
         const n = buf.readUInt32BE(128);
+        if (n > 4096 || 132 + n * 12 > declaredSize)
+            throw new Error("Tabla de etiquetas ICC truncada o excesiva");
+        const minTagOffset = 132 + n * 12;
         for (let i = 0; i < n; i++) {
             const p = 132 + i * 12;
-            this.tags.set(buf.toString("latin1", p, p + 4), { o: buf.readUInt32BE(p + 4), size: buf.readUInt32BE(p + 8) });
+            const signature = buf.toString("latin1", p, p + 4);
+            const offset = buf.readUInt32BE(p + 4), size = buf.readUInt32BE(p + 8);
+            if (this.tags.has(signature))
+                throw new Error(`Etiqueta ICC duplicada: ${signature}`);
+            if (size < 4 || offset < minTagOffset || offset > declaredSize || size > declaredSize - offset) {
+                throw new Error(`Etiqueta ICC fuera de los límites del perfil: ${signature}`);
+            }
+            this.tags.set(signature, { o: offset, size });
         }
         if (this.space === "RGB " && this.tags.has("rXYZ")) {
             const col = (t) => { const o = this.tags.get(t).o + 8; return [s15(buf, o), s15(buf, o + 4), s15(buf, o + 8)]; };
