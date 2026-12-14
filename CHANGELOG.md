@@ -266,3 +266,5 @@
 
 ### Filas omitidas dentro de tablas DOCX
 - Nueva regresión para una fila central sin celdas explícitas: verifica los dos segmentos horizontales interiores y la continuidad de los bordes laterales de la tabla.
+
+- El fixture de fila vacía intermedia ahora declara fuentes DejaVu explícitas para ejecutarse igual en todos los runners.

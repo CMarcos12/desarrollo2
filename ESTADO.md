@@ -243,3 +243,5 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 
 ## Filas omitidas dentro de tablas DOCX — 14/12/2026
 - Se amplía la regresión de `gridBefore`/filas vacías para cubrir una fila completamente omitida entre dos filas con celdas. Se comprueban los bordes horizontales interiores y la continuidad de los bordes exteriores. CI pendiente.
+
+- La primera ejecución de la prueba de fila vacía intermedia encontró que el fixture no configuraba fuentes DejaVu para sus párrafos. Se corrigió el fixture; nueva CI pendiente.

@@ -794,7 +794,8 @@ test("DOCX: keeps outer and inside borders continuous across an empty grid row",
   '<w:tr>'+cell+cell+'</w:tr>'+
   '</w:tbl></w:body></w:document>';
  const model=readDocx(zipPackage([["word/document.xml",xml]]));
- const doc=new PdfDocument({pageSize:[240,220],margin:24});
+ const fonts={regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),bold:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")};
+ const doc=new PdfDocument({pageSize:[240,220],margin:24,fonts});
  const lines=[]; const original=doc.line.bind(doc);
  doc.line=(x1,y1,x2,y2,style)=>{lines.push({x1,y1,x2,y2});return original(x1,y1,x2,y2,style);};
  renderDocx(doc,model);
