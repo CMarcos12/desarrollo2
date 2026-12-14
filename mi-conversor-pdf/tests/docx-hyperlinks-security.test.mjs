@@ -84,9 +84,9 @@ test("acepta HTTPS y rechaza esquemas activos, credenciales y relaciones ambigua
   ].join(""));
   const pdf = result.doc.toBuffer().toString("latin1");
 
-  assert.match(pdf, /https:\\/\\/example\\.com/);
-  assert.doesNotMatch(pdf, /javascript:/i);
-  assert.doesNotMatch(pdf, /primero|segundo/);
+  assert.ok(pdf.includes("https://example.com"), "el destino HTTPS válido debe permanecer en el PDF");
+  assert.equal(pdf.toLowerCase().includes("javascript:"), false);
+  assert.equal(pdf.includes("primero") || pdf.includes("segundo"), false);
   assert.ok(result.warnings.some((warning) => warning.includes("destino no seguro")),
     "el destino con esquema activo debe generar una advertencia");
   assert.ok(result.warnings.some((warning) => warning.includes("identificador duplicado")),
@@ -104,6 +104,6 @@ test("rechaza enlaces externos con usuario/contraseña y controles codificados",
   ].join(""));
   const pdf = result.doc.toBuffer().toString("latin1");
 
-  assert.doesNotMatch(pdf, /user:password|%0d|file:\\/\\/\\//i);
+  assert.equal(/user:password|%0d|file:\/\//i.test(pdf), false);
   assert.ok(result.warnings.filter((warning) => warning.includes("destino no seguro")).length >= 3);
 });
