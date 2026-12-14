@@ -759,7 +759,8 @@ test("DOCX: draws table outer borders through gridBefore and gridAfter gaps",()=
  const model=readDocx(zipPackage([["word/document.xml",xml]]));
  const row=model.blocks.find(b=>b.t==="tbl").tbl.rows[0];
  assert.equal(row.cells[0].gridStart,1);
- const doc=new PdfDocument({pageSize:[320,240],margin:24});
+ const fonts={regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),bold:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")};
+ const doc=new PdfDocument({pageSize:[320,240],margin:24,fonts});
  const lines=[]; const original=doc.line.bind(doc);
  doc.line=(x1,y1,x2,y2,style)=>{lines.push({x1,y1,x2,y2});return original(x1,y1,x2,y2,style);};
  renderDocx(doc,model);
