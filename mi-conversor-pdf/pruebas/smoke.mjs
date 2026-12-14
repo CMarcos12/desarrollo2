@@ -2126,7 +2126,7 @@ try {
   // La misma combinación vertical debe sobrevivir al cambio de columna:
   // la continuación larga se fragmenta en la segunda columna, se repite la
   // cabecera y se restaura el borde superior sin perder ni duplicar marcadores.
-  const mergedColumnDoc = new PdfDocument({ fontCatalog: catalog, pageSize: [520, 500], margin: 30 });
+  const mergedColumnDoc = new PdfDocument({ fontCatalog: catalog, pageSize: [520, 300], margin: 30 });
   const mergedColumnTokens = Array.from({ length: 40 }, (_, i) => `VMERGE_COLUMN_${String(i).padStart(4, "0")}`).join(" ");
   renderDocx(mergedColumnDoc, {
     blocks: [{
@@ -2135,13 +2135,13 @@ try {
         cols: [200],
         rows: [
           { header: true, minH: 20, cells: [{ span: 1, vmerge: null, blocks: [mergedParagraph("VMERGE_COLUMN_HEADER")] }] },
-          { header: false, minH: 24, cells: [{ span: 1, vmerge: "restart", blocks: [mergedParagraph("VMERGE_COLUMN_ORIGIN")] }] },
+          { header: false, minH: 0, cells: [{ span: 1, vmerge: "restart", blocks: [] }] },
           { header: false, cells: [{ span: 1, vmerge: "cont", borders: { top: { w: 1.5, color: "#654321" } }, blocks: [mergedParagraph(mergedColumnTokens)] }] },
         ],
-        borders: {}, padX: 5, padY: 2,
+        borders: {}, padX: 5, padY: 0,
       },
     }],
-    sections: [{ w: 520, h: 500, top: 30, right: 30, bottom: 30, left: 30, header: 0, footer: 0, cols: { n: 2, gap: 18 } }],
+    sections: [{ w: 520, h: 300, top: 30, right: 30, bottom: 30, left: 30, header: 0, footer: 0, cols: { n: 2, gap: 18 } }],
     header: [], footer: [], warnings: [],
   });
   assert.equal(mergedColumnDoc.pageCount, 1,
@@ -2149,7 +2149,7 @@ try {
   const mergedColumnPath = join(temp, "docx-vmerge-siguiente-columna.pdf");
   writeFileSync(mergedColumnPath, mergedColumnDoc.toBuffer());
   const mergedColumnText = verifyPdfFile(mergedColumnPath, "DOCX vMerge en columnas", [
-    "VMERGE_COLUMN_HEADER", "VMERGE_COLUMN_ORIGIN", "VMERGE_COLUMN_0000", "VMERGE_COLUMN_0039",
+    "VMERGE_COLUMN_HEADER", "VMERGE_COLUMN_0000", "VMERGE_COLUMN_0039",
   ]);
   assert.equal((mergedColumnText.match(/VMERGE_COLUMN_\d{4}/g) ?? []).length, 40,
     "La continuación vMerge en columnas debe conservar exactamente sus 40 marcadores");
