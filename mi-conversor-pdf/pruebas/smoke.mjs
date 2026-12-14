@@ -301,6 +301,36 @@ try {
   assert.ok(!disabledVariantsText.includes("H_FIRST_DISABLED") && !disabledVariantsText.includes("H_EVEN_DISABLED"),
     "Las variantes first/even no deben aplicarse cuando están desactivadas");
 
+  // Una sección continuous que cambia geometría no puede compartir la misma página PDF.
+  // Se promueve a página nueva y se informa en warnings en vez de ignorar el tamaño/márgenes.
+  const continuousGeometryDoc = new PdfDocument({ pageSize: [400, 500], margin: 40, fontCatalog: catalog });
+  const continuousGeometryModel = {
+    blocks: [
+      { t: "p", spans: [{ text: "SECCION_CONTINUA_GEOMETRIA_ANTERIOR" }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
+      { t: "section", index: 1 },
+      { t: "p", spans: [{ text: "SECCION_CONTINUA_GEOMETRIA_NUEVA" }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
+    ],
+    sections: [
+      { w: 400, h: 500, top: 40, right: 40, bottom: 40, left: 40, header: 18, footer: 18 },
+      { w: 500, h: 400, top: 30, right: 25, bottom: 35, left: 25, header: 16, footer: 16, landscape: true, type: "continuous" },
+    ],
+    header: [], footer: [], warnings: [],
+  };
+  renderDocx(continuousGeometryDoc, continuousGeometryModel);
+  assert.equal(continuousGeometryDoc.pageCount, 2,
+    "Una sección continua con geometría diferente debe comenzar en una página nueva");
+  assert.equal(continuousGeometryDoc.pageWidth, 500);
+  assert.equal(continuousGeometryDoc.pageHeight, 400);
+  assert.deepEqual(continuousGeometryDoc.margins, { top: 30, right: 25, bottom: 35, left: 25 });
+  assert.ok(continuousGeometryModel.warnings.some((w) => w.includes("se inicia una página nueva")),
+    "La conversión debe advertir que la sección continua se promovió a página nueva");
+  const continuousGeometryPath = join(temp, "docx-continuous-geometry.pdf");
+  writeFileSync(continuousGeometryPath, continuousGeometryDoc.toBuffer());
+  verifyPdfFile(continuousGeometryPath, "Sección continua DOCX con cambio de geometría", [
+    "SECCION_CONTINUA_GEOMETRIA_ANTERIOR", "SECCION_CONTINUA_GEOMETRIA_NUEVA",
+  ]);
+
+
 
   const sectionHeadersDoc = new PdfDocument({ pageSize: [400, 500], margin: 40, fontCatalog: catalog });
   renderDocx(sectionHeadersDoc, {
