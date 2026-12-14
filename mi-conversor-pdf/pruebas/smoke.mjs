@@ -895,6 +895,44 @@ try {
   assert.ok(malformedMerge.warnings.some((warning) => warning.includes("combinación vertical continuada sin una fila anterior")),
     "Una combinación vertical huérfana debe generar una advertencia");
 
+  // w:gridSpan debe conservar combinaciones horizontales válidas y normalizar
+  // valores OOXML inválidos sin crear celdas de ancho cero o negativo.
+  const withGridSpan = (value) => sourceZip.names().map((name) => {
+    let data = sourceZip.read(name);
+    if (name === "word/document.xml") {
+      let xml = data.toString("utf8");
+      const tcOpen = xml.match(/<w:tc(?:\\s[^>]*)?>/);
+      assert.ok(tcOpen, "El fixture debe contener una celda para probar w:gridSpan");
+      const tcStart = tcOpen.index + tcOpen[0].length;
+      const tcEnd = xml.indexOf("</w:tc>", tcStart);
+      assert.ok(tcEnd > tcStart, "La primera celda debe tener cierre XML");
+      const tcXml = xml.slice(tcStart, tcEnd);
+      const tcPrOpen = tcXml.match(/<w:tcPr(?:\\s[^>]*)?>/);
+      if (tcPrOpen) {
+        const tcPrEnd = tcXml.indexOf("</w:tcPr>", tcPrOpen.index + tcPrOpen[0].length);
+        assert.ok(tcPrEnd >= 0, "Las propiedades de celda deben tener cierre XML");
+        const insertAt = tcStart + tcPrEnd;
+        xml = xml.slice(0, insertAt) + `<w:gridSpan w:val="${value}"/>` + xml.slice(insertAt);
+      } else {
+        xml = xml.slice(0, tcStart) + `<w:tcPr><w:gridSpan w:val="${value}"/></w:tcPr>` + xml.slice(tcStart);
+      }
+      data = Buffer.from(xml);
+    }
+    return [name, data];
+  });
+  const validGridSpanModel = readDocx(makeZip(withGridSpan(2)));
+  const validGridSpanTable = validGridSpanModel.blocks.find((block) => block.t === "tbl");
+  assert.ok(validGridSpanTable, "La fixture de gridSpan debe producir una tabla");
+  assert.equal(validGridSpanTable.tbl.rows[0].cells[0].span, 2,
+    "w:gridSpan positivo debe conservar la combinación horizontal de dos columnas");
+  const invalidGridSpanModel = readDocx(makeZip(withGridSpan(0)));
+  const invalidGridSpanTable = invalidGridSpanModel.blocks.find((block) => block.t === "tbl");
+  assert.ok(invalidGridSpanTable, "La fixture de gridSpan inválido debe producir una tabla recuperable");
+  assert.equal(invalidGridSpanTable.tbl.rows[0].cells[0].span, 1,
+    "w:gridSpan=0 debe normalizarse a una columna para evitar geometría inválida");
+  assert.ok(invalidGridSpanModel.warnings.some((warning) => warning.includes("w:gridSpan") && warning.includes("entero positivo")),
+    "Un w:gridSpan inválido debe quedar documentado en las advertencias");
+
   // w:cantSplit debe conservarse en el modelo para que la paginación no
   // fragmente filas que Word marcó explícitamente como indivisibles.
   const cantSplitEntries = sourceZip.names().map((name) => {
