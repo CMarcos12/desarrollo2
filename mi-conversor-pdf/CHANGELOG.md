@@ -97,3 +97,9 @@ La prueba de continuación vertical entre columnas usaba una página de 300 pt d
 - Added configurable maximum element depth (default 256) and node count (default 1,000,000) to the XML parser.
 - Reject invalid limit configuration and oversized XML trees with controlled parser errors.
 - Added regressions for depth, node-count and invalid-option limits.
+
+
+### XML input-size and ZIP method/flag consistency
+- Added a configurable XML source-length ceiling (default 64 Mi UTF-16 code units) before tokenization.
+- Reject deflate-specific general-purpose flags when the ZIP entry uses the stored method.
+- Added regression tests for both boundaries.

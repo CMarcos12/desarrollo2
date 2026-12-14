@@ -59,3 +59,9 @@ assert.equal(normalized.attrs.value, "a  b c\td\re");
 assert.equal(textOf(normalized), "x\ny\nzuno\ndos");
 
 process.stdout.write("XML entity validation: OK\n");
+
+
+assert.throws(() => parseXml("<root/>", { maxInputLength: 4 }), /longitud máxima/,
+  "Debe rechazar documentos que superen el tamaño de entrada configurado");
+assert.throws(() => parseXml("<root/>", { maxInputLength: 0 }), /Límite XML inválido/,
+  "Debe rechazar límites de entrada inválidos");

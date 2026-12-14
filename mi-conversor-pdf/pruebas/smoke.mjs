@@ -139,6 +139,17 @@ assert.deepEqual(commentReader.names(), ["safe.txt"],
 assert.equal(commentReader.text("safe.txt"), "contenido",
   "El EOCD real debe conservar accesibles las entradas del archivo");
 
+// Las opciones de compresión deflate no son válidas para entradas almacenadas.
+const storedWithDeflateFlags = makeZip([["stored.txt", Buffer.from("plain")]]);
+const storedLocalOffset = 0;
+const storedCentralOffset = storedWithDeflateFlags.lastIndexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02]));
+storedWithDeflateFlags.writeUInt16LE(0x0002, storedLocalOffset + 6);
+storedWithDeflateFlags.writeUInt16LE(0x0002, storedCentralOffset + 8);
+storedWithDeflateFlags.writeUInt16LE(0, storedLocalOffset + 8);
+storedWithDeflateFlags.writeUInt16LE(0, storedCentralOffset + 10);
+assert.throws(() => new ZipReader(storedWithDeflateFlags), /Opciones deflate inválidas/,
+  "Las opciones deflate no deben aceptarse con el método almacenado");
+
 // No interpretar como ZIP convencional variantes cifradas o con datos parcheados.
 for (const [flag, label] of [
   [0x0001, "cifrado"], [0x0010, "deflate mejorado"], [0x0020, "datos parcheados"],

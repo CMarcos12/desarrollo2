@@ -7,6 +7,8 @@ export interface XmlParseOptions {
   maxDepth?: number;
   /** Cantidad máxima de elementos (predeterminado: 1.000.000). */
   maxNodes?: number;
+  /** Longitud máxima del texto XML en unidades UTF-16 (predeterminado: 64 MiB). */
+  maxInputLength?: number;
 }
 
 const ENT: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
@@ -79,9 +81,11 @@ function decode(s: string): string {
 export function parseXml(src: string, options: XmlParseOptions = {}): XNode {
   const maxDepth = options.maxDepth ?? 256;
   const maxNodes = options.maxNodes ?? 1_000_000;
-  for (const [label, value] of [["maxDepth", maxDepth], ["maxNodes", maxNodes]] as const) {
+  const maxInputLength = options.maxInputLength ?? 64 * 1024 * 1024;
+  for (const [label, value] of [["maxDepth", maxDepth], ["maxNodes", maxNodes], ["maxInputLength", maxInputLength]] as const) {
     if (!Number.isSafeInteger(value) || value < 1) throw new Error(`Límite XML inválido: ${label}`);
   }
+  if (src.length > maxInputLength) throw new Error(`XML supera la longitud máxima permitida (${maxInputLength})`);
   // XML 1.0 end-of-line handling happens before tokenization and entity expansion.
   src = src.replace(/\r\n?/g, "\n");
   validateXmlSource(src);
