@@ -34,7 +34,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      max-parallel: 1
+      max-parallel: 4
       matrix:
         node-version: [18, 20, 22, 24]
     steps:
@@ -84,7 +84,23 @@ jobs:
           node mi-conversor-pdf/pruebas/verapdf-fixture.mjs "$RUNNER_TEMP/verapdf/fixture.pdf"
           docker run --rm -v "$RUNNER_TEMP/verapdf:/data" verapdf/cli:v1.30.2 -f 2b /data/fixture.pdf
 
-      - name: Commit generated distribution with concurrency-safe retry
+  sync-dist:
+    name: Synchronize compiled distribution
+    needs: recover-and-check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout latest validated branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Build and publish dist after the full matrix succeeds
         shell: bash
         run: |
           set -euo pipefail
@@ -94,7 +110,7 @@ jobs:
           for attempt in 1 2 3 4 5; do
             echo "Distribution sync attempt ${attempt}/5"
             git fetch origin work/unpack-miconversor-pdf
-            git reset --hard origin/work/unpack-miconversor-pdf
+            git checkout -B sync-dist origin/work/unpack-miconversor-pdf
             npm --prefix mi-conversor-pdf ci
             npm --prefix mi-conversor-pdf run build
             git add mi-conversor-pdf/dist
