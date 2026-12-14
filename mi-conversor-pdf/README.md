@@ -35,6 +35,8 @@ node dist/cli.js a.docx datos.csv foto.jpg --unir -o todo.pdf --font Fuente.ttf
 ```
 Entradas: `.docx`, `.txt`, `.csv`, `.json` (ver `ejemplos/informe.json`), `.jpg`, `.png`, `.gif` y `.bmp`; también se aceptan carpetas.
 Opciones de color: `--intencion perceptual|relative|saturation`, `--sin-bpc`, `--sin-gestion`.
+
+**PDF/X requiere `--icc-cmyk` con un perfil ICC CMYK real de la imprenta.** `--condicion` solo identifica la condición de impresión en el OutputIntent; no sustituye ni genera el perfil ICC. La biblioteca rechaza la creación PDF/X si falta `iccCmyk` o si el archivo no es CMYK.
 Opciones de fuentes: `--font`, `--font-bold`, `--font-italic`, `--fuentes`, `--fallback` y `--sin-sistema`. El catálogo del sistema busca fuentes compatibles y sustitutas de métricas conocidas; para escrituras no latinas conviene configurar fuentes de respaldo explícitas. La selección de respaldo considera la escritura contextual del texto. Si ningún archivo de fuente contiene un carácter, la conversión se detiene e informa el carácter y su código Unicode, en lugar de producir silenciosamente un glifo `.notdef`.
 
 | Perfil | Qué produce |
@@ -134,7 +136,7 @@ El texto de los PDF se puede copiar y buscar en los 30 idiomas (se comprueba med
 
 1. Cambia el nombre: `src/config.ts` (`PRODUCER`), `package.json` y `LICENSE.txt` (es una plantilla; tú decides las condiciones).
 2. **Fuentes y perfiles ICC no incluidos**: cada uno tiene su licencia (ver `FUENTES.md`). El programa rechaza fuentes con `fsType` que prohíba incrustar.
-3. **No está certificado.** La CI valida un fixture PDF/A-2b con veraPDF (1 documento conforme, 0 no conformes) y usa `qpdf`, Poppler, `pdf-lib`, LittleCMS y HarfBuzz para otras comprobaciones. Esto no demuestra conformidad de todos los documentos generados ni certifica la biblioteca. PDF/X sigue pendiente de validación con **Acrobat Preflight o callas pdfToolbox**.
+3. **No está certificado.** La CI valida un fixture PDF/A-2b con veraPDF (1 documento conforme, 0 no conformes) y usa `qpdf`, Poppler, `pdf-lib`, LittleCMS y HarfBuzz para otras comprobaciones. Esto no demuestra conformidad de todos los documentos generados ni certifica la biblioteca. PDF/X sigue pendiente de preflight externo con **Acrobat Preflight o callas pdfToolbox**. veraPDF no ofrece perfiles de validación PDF/X; sus perfiles integrados cubren PDF/A y PDF/UA.
 
 ## Limitaciones conocidas
 
