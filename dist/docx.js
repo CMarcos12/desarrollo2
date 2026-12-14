@@ -25,6 +25,12 @@ const tog = (n) => {
     return !(v === "0" || v === "false" || v === "off" || v === "none");
 };
 const EMU = 12700;
+// Límites más estrictos para XML procedente de paquetes DOCX no confiables.
+// El ZIP aplica límites de expansión; aquí se limita además el árbol OOXML
+// para evitar documentos con anidamiento o cantidad de nodos desproporcionados.
+function parseDocxXml(source) {
+    return parseXml(source, { maxDepth: 128, maxNodes: 500_000, maxInputLength: 64 * 1024 * 1024 });
+}
 function isSupportedImage(b) {
     return (b.length > 8 && b.readUInt32BE(0) === 0x89504e47) || (b[0] === 0xff && b[1] === 0xd8) || b.toString("latin1", 0, 3) === "GIF" || (b[0] === 0x42 && b[1] === 0x4d);
 }
@@ -222,7 +228,7 @@ class Reader {
         const xml = this.zip.text("word/theme/theme1.xml");
         if (!xml)
             return;
-        const tree = parseXml(xml);
+        const tree = parseDocxXml(xml);
         const findN = (n, name) => { if (n.name === name)
             return n; for (const c of elems(n)) {
             const f = findN(c, name);
@@ -276,7 +282,7 @@ class Reader {
         const xml = this.zip.text("word/styles.xml");
         if (!xml)
             return;
-        const root = parseXml(xml);
+        const root = parseDocxXml(xml);
         const dd = kid(root, "w:docDefaults");
         this.defaultR = parseRPr(kid(kid(dd, "w:rPrDefault"), "w:rPr"));
         this.defaultP = parsePPr(kid(kid(dd, "w:pPrDefault"), "w:pPr"));
@@ -313,7 +319,7 @@ class Reader {
         const xml = this.zip.text("word/numbering.xml");
         if (!xml)
             return;
-        const root = parseXml(xml);
+        const root = parseDocxXml(xml);
         for (const a of kids(root, "w:abstractNum")) {
             const id = num(attr(a, "w:abstractNumId"));
             if (id === undefined)
@@ -364,7 +370,7 @@ class Reader {
         if (!xml)
             return m;
         const seenIds = new Set();
-        for (const r of kids(parseXml(xml), "Relationship")) {
+        for (const r of kids(parseDocxXml(xml), "Relationship")) {
             const id = attr(r, "Id"), target = attr(r, "Target"), mode = attr(r, "TargetMode");
             if (!id) {
                 this.warn("Se ignoró una relación sin Id en " + part + ".");
@@ -872,7 +878,7 @@ class Reader {
             this.warn("Gráfico no encontrado");
             return null;
         }
-        const root = parseXml(xml);
+        const root = parseDocxXml(xml);
         const ch = kid(root, "c:chart");
         const find = (x, name) => { if (x.name === name)
             return x; for (const c of elems(x)) {
@@ -1111,14 +1117,14 @@ export function readDocx(data) {
     const settings = zip.text("word/settings.xml");
     let evenAndOddHeaders = false;
     if (settings) {
-        const settingRoot = parseXml(settings);
+        const settingRoot = parseDocxXml(settings);
         const dt = num(attr(kid(settingRoot, "w:defaultTabStop"), "w:val"));
         if (dt)
             rd.defaultTab = dt / 20;
         const evenOdd = kid(settingRoot, "w:evenAndOddHeaders");
         evenAndOddHeaders = !!evenOdd && !["0", "false", "off", "no"].includes((attr(evenOdd, "w:val") ?? "true").toLowerCase());
     }
-    const root = parseXml(xml);
+    const root = parseDocxXml(xml);
     const bodyNode = kid(root, "w:body");
     if (!bodyNode)
         throw new Error("Documento sin cuerpo");
@@ -1128,7 +1134,7 @@ export function readDocx(data) {
     let title, author;
     const empty = { name: "", attrs: {}, children: [] };
     if (core) {
-        const c = parseXml(core);
+        const c = parseDocxXml(core);
         title = textOf(kid(c, "dc:title") ?? empty) || undefined;
         author = textOf(kid(c, "dc:creator") ?? empty) || undefined;
     }
@@ -1140,7 +1146,7 @@ export function readDocx(data) {
         const out = [];
         const saved = rd.rels;
         rd.rels = rd.loadRels(path); // las imágenes de encabezados y pies están en sus propias relaciones
-        for (const c of elems(parseXml(x)))
+        for (const c of elems(parseDocxXml(x)))
             if (c.name === "w:p")
                 out.push(...rd.paragraph(c).filter((b) => b.t === "p" || b.t === "float" || b.t === "img" || b.t === "box"));
         rd.rels = saved;
