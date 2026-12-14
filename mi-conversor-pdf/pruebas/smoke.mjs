@@ -573,9 +573,9 @@ try {
   const fogra39Profile = readFileSync("/usr/share/color/icc/colord/FOGRA39L_coated.icc");
   const parsedFogra39 = IccProfile.parse(fogra39Profile);
   assert.equal(parsedFogra39.space, "CMYK", "FOGRA39 debe ser un perfil CMYK");
-  // Fuerza el análisis de LUT presentes en el perfil real, no solo la cabecera ICC.
-  parsedFogra39.hasLut("A2B");
-  parsedFogra39.hasLut("B2A");
+  // Exige LUT bidireccionales reales y fuerza su análisis, no solo la cabecera ICC.
+  assert.equal(parsedFogra39.hasLut("A2B"), true, "FOGRA39 debe exponer una LUT A2B utilizable");
+  assert.equal(parsedFogra39.hasLut("B2A"), true, "FOGRA39 debe exponer una LUT B2A utilizable");
 
   for (const [profile, version, header] of pdfxCases) {
     const pdfxDoc = new PdfDocument({
