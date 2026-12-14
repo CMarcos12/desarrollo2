@@ -125,9 +125,8 @@ checkPdf(nextColumnBytes, "DOCX salto de sección nextColumn");
 const nextColumnBbox = execFileSync("pdftotext", ["-bbox", nextColumnPath, "-"], { encoding: "utf8" });
 const firstColumnX = Number(nextColumnBbox.match(/<word xMin="([0-9.]+)"[^>]*>FIRSTMARKER<\/word>/)?.[1]);
 const secondColumnX = Number(nextColumnBbox.match(/<word xMin="([0-9.]+)"[^>]*>SECONDMARKER<\/word>/)?.[1]);
-console.log("nextColumn physical coordinates:", JSON.stringify({ firstColumnX, secondColumnX, bbox: nextColumnBbox.slice(0, 1800) }));
 assert.ok(Number.isFinite(firstColumnX) && Number.isFinite(secondColumnX) && secondColumnX > firstColumnX + 100,
-  "El contenido de nextColumn debe aparecer físicamente en la columna derecha");
+  `El contenido de nextColumn debe aparecer físicamente en la columna derecha (izquierda=${firstColumnX}, derecha=${secondColumnX})`);
 
 const nextColumnExhausted = new PdfDocument({ pageSize: [400, 500], margin: 40, fontCatalog: diagnosticCatalog });
 renderDocx(nextColumnExhausted, {
@@ -516,7 +515,7 @@ try {
   assert.throws(() => new PdfDocument({ profile: "pdfx-1a" }),
     /PDF\/X necesita un perfil ICC CMYK/, "PDF/X debe exigir un ICC CMYK o una condición de salida registrada");
   assert.throws(() => new PdfDocument({ profile: "pdfx-4", iccCmyk: srgbBytes }),
-    /ICC CMYK válido/, "Un perfil ICC RGB no debe aceptarse como destino CMYK");
+    /perfil CMYK válido/, "Un perfil ICC RGB no debe aceptarse como destino CMYK");
 
   // Los tres perfiles PDF/X deben emitir versión, OutputIntent y diagnóstico
   // explícito cuando solo se declara la condición de salida y no se incrusta el ICC.
