@@ -182,7 +182,7 @@
 - La selección de encabezado/pie se basa en el índice de página de inicio de cada sección, no en la última sección procesada al serializar el PDF.
 - El dibujo usa los márgenes de la sección correspondiente a cada página, evitando heredar la geometría de la última sección.
 - Regresiones añadidas: lectura de relaciones header/footer e herencia, encabezados/pies distintos en dos secciones, saltos `oddPage` y `evenPage`; inspección con qpdf, pdfinfo y pdftotext.
-- Las variantes `first` y `even` de `w:headerReference`/`w:footerReference` siguen sin implementarse y permanecen documentadas como limitación.
+- En el momento de aquella tanda las variantes `first` y `even` seguían pendientes; su implementación y pruebas se registran en el apartado posterior «Variantes de encabezados y pies DOCX: primera página y páginas pares».
 
 
 ## Variantes de encabezados y pies DOCX: primera página y páginas pares
@@ -195,3 +195,13 @@
 - Pruebas añadidas: lectura de relaciones para las seis referencias, activación de `titlePg` y `evenAndOddHeaders`, selección en tres páginas (primera/par/resto) y fallback cuando ambas opciones están desactivadas.
 - Commits de implementación y regresiones: `6d944d3` y `93b9f3b`. La documentación del usuario se actualizó en `ffd43cf`.
 - La nueva matriz CI debe completar compilación, pruebas y validación veraPDF antes de declarar esta tanda validada. Las variantes first/even de encabezados/pies no deben confundirse con los saltos de sección `evenPage`/`oddPage`, que ya tienen su propia implementación.
+
+
+## Geometría en secciones DOCX continuas
+
+- El renderizador compara tamaño de página, márgenes y distancias de encabezado/pie entre secciones consecutivas marcadas `continuous`.
+- Si la geometría coincide, conserva el flujo continuo y aplica el cambio de columnas sin introducir una página.
+- Si cambia la geometría, fuerza una nueva página con tamaño/orientación/márgenes de la sección nueva y añade una advertencia a `DocxModel.warnings`. Así evita ignorar silenciosamente `w:pgSz`/`w:pgMar` o representar una página PDF con dimensiones incompatibles.
+- Se añadió una prueba de integración que cambia de 400×500 pt a 500×400 pt, comprueba márgenes, recuento de páginas, advertencia y texto del PDF.
+- Commits de esta tanda: `3aec69e` (fallback de geometría), `b479c63` (regresión) y `cca7f0a` (README).
+- La CI de la punta actual todavía debe confirmar compilación, pruebas Node.js y validación veraPDF; no se declara validada hasta conocer ese resultado.
