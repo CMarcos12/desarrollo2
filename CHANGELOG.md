@@ -1,3 +1,9 @@
+## Validación de PNG y endurecimiento del lector de fuentes — 2026-12-14
+- El lector PNG rechaza chunks de metadatos duplicados o fuera de orden, paletas incompatibles con el tipo/profundidad de color y el bit reservado inválido de los nombres de chunk.
+- El lector TrueType/OpenType comprueba directorios TTC/SFNT, rangos y duplicados de tablas, tamaños mínimos, unidades por em, recuentos de glifos/métricas y offsets monotónicos de `loca` dentro de `glyf`.
+- Se añaden regresiones para paletas y chunks PNG malformados y para fuentes con tablas truncadas, métricas imposibles y offsets de glifos fuera de rango.
+- GitHub Actions #49400338282: compilación y 68/68 pruebas correctas en Node.js 18, 20, 22 y 24; veraPDF PASS para PDF/A-1b, PDF/A-2b y PDF/A-3b; qpdf --check correcto para fixtures PDF/X-1a, PDF/X-3 y PDF/X-4. qpdf verifica sintaxis/estructura, no certifica conformidad normativa PDF/X.
+
 ## Corte seguro de palabras largas por grafemas — 2026-12-14
 - El ajuste de línea de palabras que exceden el ancho disponible ahora utiliza límites de grafema Unicode, en lugar de separar únicamente por puntos de código.
 - Evita dejar marcas combinantes, selectores de variación o secuencias emoji unidas por ZWJ en líneas distintas.
