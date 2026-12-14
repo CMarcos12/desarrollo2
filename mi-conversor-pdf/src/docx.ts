@@ -137,7 +137,7 @@ type Block =
   | { t: "section"; index: number };
 /** Anclaje de un objeto flotante (wp:anchor / w:tblpPr). */
 interface FloatSpec { relH: string; alignH?: string; offH: number; relV: string; alignV?: string; offV: number; simplePos?: { x: number; y: number }; wrap: "none" | "square" | "topbottom"; polygon?: { x: number; y: number }[]; wrapSide: "both" | "left" | "right" | "largest"; behind: boolean; dist: { t: number; b: number; l: number; r: number } }
-interface Cell { span: number; vmerge: "restart" | "cont" | null; fill?: string; blocks: Block[]; borders?: Borders; valign?: string; margins?: { top?: number; right?: number; bottom?: number; left?: number; start?: number; end?: number } }
+interface Cell { span: number; vmerge: "restart" | "cont" | null; fill?: string; blocks: Block[]; borders?: Borders; valign?: string; mergeHeight?: number; margins?: { top?: number; right?: number; bottom?: number; left?: number; start?: number; end?: number } }
 interface Tbl { float?: FloatSpec; indent?: number; cols: number[]; rows: { header: boolean; minH?: number; exactH?: number; cantSplit?: boolean; cells: Cell[] }[]; borders: Borders; jc?: string; cellMargins: { top: number; right: number; bottom: number; left: number }; bidiVisual?: boolean }
 interface Sect { cols?: { n: number; gap: number; widths?: number[]; gaps?: number[] }; w: number; h: number; top: number; right: number; bottom: number; left: number; header: number; footer: number; headerRef?: string; footerRef?: string; headerFirstRef?: string; footerFirstRef?: string; headerEvenRef?: string; footerEvenRef?: string; titlePg?: boolean; headerBlocks?: Block[]; footerBlocks?: Block[]; headerFirstBlocks?: Block[]; footerFirstBlocks?: Block[]; headerEvenBlocks?: Block[]; footerEvenBlocks?: Block[]; pageNumStart?: number; pageNumFmt?: string; type?: string }
 
@@ -1374,7 +1374,9 @@ function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; wid
         ln(left, cx, y, cx, y + rowHeight); ln(right, cx + i.w, y, cx + i.w, y + rowHeight);
         if (first && last) { ln(cb.tl2br, cx, y, cx + i.w, y + rowHeight); ln(cb.tr2bl, cx + i.w, y, cx, y + rowHeight); }
         const contentHeight = parts[ci].reduce((sum, item) => sum + item.h, 0);
-        const free = Math.max(0, rowHeight - i.mt - i.mb - contentHeight);
+        // En una celda w:vMerge, Word alinea el contenido respecto de toda la celda combinada, no solo de su primera fila.
+        const alignHeight = i.c.mergeHeight ?? rowHeight;
+        const free = Math.max(0, alignHeight - i.mt - i.mb - contentHeight);
         const valignOffset = first && last
           ? i.c.valign === "center" ? free / 2 : i.c.valign === "bottom" ? free : 0
           : 0;
@@ -1425,6 +1427,31 @@ function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; wid
     };
     return { header: row.header, h, draw, split: row.cantSplit ? undefined : split };
   });
+  // Medir la altura completa de cada combinación vertical para aplicar w:vAlign
+  // sobre el bloque unido. Solo se asigna a la celda de origen (w:vMerge restart).
+  for (let ri = 0; ri < t.rows.length; ri++) {
+    let startCol = 0;
+    for (const cell of t.rows[ri].cells) {
+      if (cell.vmerge === "restart") {
+        let mergedHeight = rows[ri].h;
+        for (let nextRi = ri + 1; nextRi < t.rows.length; nextRi++) {
+          let nextStart = 0;
+          let continuation: Cell | undefined;
+          for (const nextCell of t.rows[nextRi].cells) {
+            if (nextStart === startCol && nextCell.span === cell.span) {
+              continuation = nextCell;
+              break;
+            }
+            nextStart += nextCell.span;
+          }
+          if (continuation?.vmerge !== "cont") break;
+          mergedHeight += rows[nextRi].h;
+        }
+        cell.mergeHeight = mergedHeight;
+      }
+      startCol += cell.span;
+    }
+  }
   return { off, width, rows };
 }
 
