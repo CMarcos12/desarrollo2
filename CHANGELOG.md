@@ -41,3 +41,10 @@
 ### Endurecimiento de cabeceras ZIP
 - Se rechazan flags reservados, opciones de compresión DEFLATE en entradas almacenadas y métodos no implementados.
 - GitHub Actions #49341220179: build, contratos de tipos y 17 pruebas correctas en Node.js 18, 20, 22 y 24 (68 ejecuciones de prueba).
+
+### Endurecimiento del parser XML/OOXML
+- Se reemplaza el parser permisivo por uno que valida nombres XML, etiquetas anidadas, atributos duplicados, entidades, CDATA, comentarios e instrucciones de procesamiento.
+- Se rechaza DOCTYPE y cualquier declaración de marcado no admitida; no se procesan DTD ni entidades externas.
+- Se imponen límites configurables de profundidad, número de nodos y longitud de entrada.
+- Se normalizan finales de línea XML y se validan caracteres XML 1.0.
+- Se incorporan regresiones para XML truncado/malformado, Unicode, entidades y límites; CI pendiente.

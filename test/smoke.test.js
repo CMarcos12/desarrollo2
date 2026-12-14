@@ -4,6 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { PdfDocument, buildSrgbProfile, FontCatalog, convertDocx, appendDocx, readDocx, renderDocx } from "../dist/index.js";
 import { ZipReader } from "../dist/zip.js";
+import { parseXml, textOf } from "../dist/xml.js";
 const require = createRequire(import.meta.url);
 function crc32(data){let c=0xffffffff;for(const b of data){c^=b;for(let i=0;i<8;i++)c=(c>>>1)^(c&1?0xedb88320:0);}return(c^0xffffffff)>>>0;}
 function zipDeflated(name,text,withDescriptor=false,descriptorSignature=true,dataOverride=null){
@@ -78,4 +79,36 @@ test("ZIP: rejects reserved flags, deflate-only flags on stored entries and unkn
  unknownMethod.writeUInt16LE(12,8);
  unknownMethod.writeUInt16LE(12,central+10);
  assert.throws(()=>new ZipReader(unknownMethod),/Método de compresión ZIP no soportado/);
+});
+
+test("XML: rejects malformed structures, invalid entities and resource exhaustion",()=>{
+ const valid=parseXml('\uFEFF<?xml version="1.0"?><root note="a > b"><item><![CDATA[x < y]]></item><label>Tom &amp; Ana</label></root>');
+ assert.equal(valid.attrs.note,"a > b");
+ assert.equal(textOf(valid),"x < yTom & Ana");
+ assert.equal(textOf(parseXml("<raíz><東京>válido</東京></raíz>")),"válido");
+ const cases=[
+  ["comentario","<root><!-- sin cierre",/comentario sin cierre/],
+  ["CDATA","<root><![CDATA[sin cierre",/CDATA sin cierre/],
+  ["instrucción","<?xml version='1.0'<root/>",/instrucción de procesamiento sin cierre/],
+  ["etiqueta","<root attr='sin cierre></root>",/etiqueta sin cierre/],
+  ["cierre cruzado","<root><child></root>",/se esperaba/],
+  ["elemento abierto","<root><child/></root",/etiqueta sin cierre/],
+  ["raíz duplicada","<root/><second/>",/más de un elemento raíz/],
+  ["DOCTYPE","<!DOCTYPE root><root/>",/DOCTYPE no está admitido/],
+  ["nombre inválido","<1root/>",/nombre de elemento inválido/],
+  ["atributo inválido",'<root bad@name="x"/>',/nombre de atributo inválido/],
+  ["QName inválido","<root><a:b:c/></root>",/nombre de elemento inválido/],
+  ["prefijo vacío","<:root/>",/nombre de elemento inválido/],
+  ["entidad desconocida","<root>&unknown;</root>",/entidad desconocida/],
+  ["ampersand literal","<root>Tom & Ana</root>",/entidad sin punto y coma/],
+  ["texto fuera de raíz","texto<root/>",/texto fuera del elemento raíz/],
+  ["raíz ausente","<!-- vacío -->",/exactamente un elemento raíz/],
+  ["cierre inesperado","</root>",/cierre inesperado/],
+  ["atributo duplicado",'<root a="1" a="2"/>',/atributo duplicado/]
+ ];
+ for(const [label,input,expected] of cases)assert.throws(()=>parseXml(input),expected,`XML malformado: ${label}`);
+ assert.throws(()=>parseXml("<root><a><b/></a></root>",{maxDepth:2}),/profundidad máxima/);
+ assert.throws(()=>parseXml("<root><a/><b/></root>",{maxNodes:2}),/número máximo de elementos/);
+ assert.throws(()=>parseXml("<root/>",{maxInputLength:4}),/longitud máxima/);
+ assert.throws(()=>parseXml("<root>\u0001</root>"),/carácter no permitido/);
 });
