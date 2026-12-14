@@ -962,7 +962,7 @@ function drawChart(doc: PdfDocument, s: ChartSpec, x: number, y: number, w: numb
   else doc.pieChart({ x, y, width: w, height: h, title: s.title, data: s.labels.map((l, i) => ({ label: l, value: s.series[0]?.values[i] ?? 0 })) });
 }
 
-interface TRow { header: boolean; h: number; draw: (x: number, y: number) => void; split: (maxHeight: number) => TRow[] }
+interface TRow { header: boolean; h: number; draw: (x: number, y: number) => void; split: (maxHeight: number) => TRow[]; drawMergeEdge?: (x: number, y: number, edge: "top" | "bottom") => void }
 
 function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; width: number; rows: TRow[] } {
   const total = t.cols.reduce((a, b) => a + b, 0);
@@ -1006,9 +1006,20 @@ function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; wid
       }
     };
     const fullChunks = infos.map((i) => i.p.items);
+    const drawMergeEdge = (x: number, y: number, side: "top" | "bottom"): void => {
+      for (const i of infos) {
+        const applies = side === "top" ? i.c.vmerge === "cont" : nextCont(ri, i.c0);
+        if (!applies) continue;
+        const cb = i.c.borders ?? {}, own = side === "top" ? cb.top : cb.bottom;
+        const tableEdge = side === "top" ? (ri === 0 ? t.borders.top : t.borders.insideH) : (ri === nrows - 1 ? t.borders.bottom : t.borders.insideH);
+        const e = edge(own, tableEdge);
+        if (e) doc.line(x + i.rel, y, x + i.rel + i.w, y, { stroke: e.color, lineWidth: e.w });
+      }
+    };
     return {
       header: row.header,
       h,
+      drawMergeEdge,
       draw: (x, y) => drawPart(x, y, h, fullChunks, true, true),
       split: (maxHeight) => {
         // Solo se divide entre bloques completos de celda. No se corta un párrafo,
@@ -1067,18 +1078,29 @@ function renderTable(doc: PdfDocument, t: Tbl): void {
   }
   const headerHeight = headers.reduce((sum, row) => sum + row.h, 0);
   const pageRoom = doc.bottomLimit - m.top;
-  const drawAt = (r: TRow): void => { r.draw(m.left + T.off, doc.y); doc.y += r.h; };
+  const drawAt = (r: TRow): number => {
+    const y = doc.y;
+    r.draw(m.left + T.off, y);
+    doc.y += r.h;
+    return y;
+  };
+  let previous: { row: TRow; y: number } | undefined;
   for (const row of T.rows) {
-    let fragments = row.split(pageRoom);
+    const fragments = row.split(pageRoom);
     for (const r of fragments) {
-      if (doc.y + r.h > doc.bottomLimit && doc.y > m.top + 0.5) {
+      const mustBreak = doc.y + r.h > doc.bottomLimit && doc.y > m.top + 0.5;
+      if (mustBreak) {
+        // Una combinación vertical que atraviesa el salto necesita cerrar
+        // el borde en la página anterior y volver a abrirlo en la siguiente.
+        if (previous) previous.row.drawMergeEdge?.(m.left + T.off, previous.y + previous.row.h, "bottom");
         doc.pageBreak();
-        // Repetir encabezados solo cuando caben junto al siguiente fragmento.
         if (!r.header && headers.length && headerHeight + r.h <= pageRoom) {
           for (const hr of headers) drawAt(hr);
         }
+        r.drawMergeEdge?.(m.left + T.off, doc.y, "top");
       }
-      drawAt(r);
+      const y = drawAt(r);
+      previous = { row: r, y };
     }
   }
 }
