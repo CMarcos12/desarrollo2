@@ -1,5 +1,7 @@
 # Estado actual (versión intermedia, NO final)
 
+- ICC/CLUT: la interpolación 4D ya no muta temporalmente `this.grid`; el interpolador tetraédrico recibe explícitamente las dimensiones 3D. Prueba añadida para interpolaciones repetidas y conservación del estado; pendiente de CI.
+
 - ICC/LUT: `mft1`/`mft2` validan las tablas de transferencia de entrada/salida (límites y monotonía). Las secciones `mAB`/`mBA` comprueban offsets únicos, alineados y acotados por la siguiente sección, evitando que una curva/matriz/CLUT lea bytes de otra sección. Pruebas añadidas para curvas descendentes en `mft2` y offsets duplicados; pendiente de CI.
 
 - ICC/TRC: también se validan curvas `curv` muestreadas (monotonía y gamma positivo) y el punto blanco `wtpt` (XYZ positivos); las etiquetas de primarias XYZ sólo requieren valores finitos para permitir componentes nulos válidos. Pruebas añadidas; pendiente de CI.
