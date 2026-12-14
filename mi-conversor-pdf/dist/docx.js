@@ -345,7 +345,11 @@ class Reader {
                 const count = num(attr(c, "w:num")) ?? 1;
                 if (count <= 1)
                     return undefined;
-                const explicit = kids(c, "w:col").map((col) => tw(attr(col, "w:w")) ?? 0);
+                // OOXML define equalWidth=true por defecto. Las anchuras individuales
+                // solo son significativas cuando Word declara explícitamente columnas desiguales.
+                const equalWidth = attr(c, "w:equalWidth");
+                const unequal = equalWidth === "0" || equalWidth === "false" || equalWidth === "off";
+                const explicit = unequal ? kids(c, "w:col").map((col) => tw(attr(col, "w:w")) ?? 0) : [];
                 return { n: count, gap: (num(attr(c, "w:space")) ?? 720) / 20,
                     widths: explicit.length === count && explicit.every((v) => v > 0) ? explicit : undefined };
             })(),
