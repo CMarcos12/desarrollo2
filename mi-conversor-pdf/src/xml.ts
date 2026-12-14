@@ -3,6 +3,20 @@ export interface XNode { name: string; attrs: Record<string, string>; children: 
 
 const ENT: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
 
+// XML 1.0 NameStartChar/NameChar, con la restricción QName de un único
+// separador de prefijo. Los nombres se validan por puntos de código Unicode.
+const XML_NAME_START = /^[:A-Z_a-z\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u02FF\\u0370-\\u037D\\u037F-\\u1FFF\\u200C-\\u200D\\u2070-\\u218F\\u2C00-\\u2FEF\\u3001-\\uD7FF\\uF900-\\uFDCF\\uFDF0-\\uFFFD\\u{10000}-\\u{EFFFF}]$/u;
+const XML_NAME_CHAR = /^[-.0-9:A-Z_a-z\\u00B7\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u02FF\\u0300-\\u036F\\u0370-\\u037D\\u037F-\\u1FFF\\u200C-\\u200D\\u203F-\\u2040\\u2070-\\u218F\\u2C00-\\u2FEF\\u3001-\\uD7FF\\uF900-\\uFDCF\\uFDF0-\\uFFFD\\u{10000}-\\u{EFFFF}]$/u;
+
+function isXmlName(name: string): boolean {
+  const parts = name.split(":");
+  if (parts.length > 2 || parts.some((part) => part.length === 0)) return false;
+  return parts.every((part) => {
+    const chars = Array.from(part);
+    return XML_NAME_START.test(chars[0]) && chars.slice(1).every((ch) => XML_NAME_CHAR.test(ch));
+  });
+}
+
 /** XML 1.0 Char production (Fifth Edition). */
 function isXmlChar(cp: number): boolean {
   return cp === 0x09 || cp === 0x0a || cp === 0x0d ||
@@ -123,7 +137,7 @@ export function parseXml(src: string): XNode {
     if (gt < 0) fail("etiqueta sin cierre '>'", lt);
     if (src.startsWith("</", lt)) {
       const closing = src.slice(lt + 2, gt).trim();
-      if (!/^[^\s/>=]+$/.test(closing)) fail("etiqueta de cierre inválida", lt);
+      if (!isXmlName(closing)) fail("nombre de etiqueta de cierre inválido", lt);
       if (stack.length === 1) fail(`cierre inesperado </${closing}>`, lt);
       const current = stack[stack.length - 1];
       if (current.name !== closing) fail(`se esperaba </${current.name}> y se encontró </${closing}>`, lt);
@@ -138,6 +152,7 @@ export function parseXml(src: string): XNode {
     const nameMatch = /^([^\s/>=]+)/.exec(inner);
     if (!nameMatch) throw new Error(`XML malformado: nombre de elemento ausente (posición ${lt})`);
     const name = nameMatch[1];
+    if (!isXmlName(name)) fail(`nombre de elemento inválido: ${name}`, lt);
     const attrs: Record<string, string> = {};
     let p = name.length;
     while (p < inner.length) {
@@ -146,6 +161,7 @@ export function parseXml(src: string): XNode {
       const attrMatch = /^([^\s=/>]+)/.exec(inner.slice(p));
       if (!attrMatch) throw new Error(`XML malformado: atributo inválido en <${name}> (posición ${lt + 1 + p})`);
       const attrName = attrMatch[1];
+      if (!isXmlName(attrName)) fail(`nombre de atributo inválido: ${attrName}`, lt + 1 + p);
       p += attrName.length;
       while (/\s/.test(inner[p] ?? "")) p++;
       if (inner[p] !== "=") fail(`falta '=' en el atributo ${attrName}`, lt + 1 + p);

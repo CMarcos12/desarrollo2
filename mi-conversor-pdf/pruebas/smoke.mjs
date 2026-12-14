@@ -26,10 +26,16 @@ const malformedXmlCases = [
   ["elemento abierto", "<root><child/></root", /etiqueta sin cierre/],
   ["raíz duplicada", "<root/><second/>", /más de un elemento raíz/],
   ["DOCTYPE", "<!DOCTYPE root><root/>", /DOCTYPE no está admitido/],
+  ["nombre de elemento inválido", "<1root/>", /nombre de elemento inválido/],
+  ["nombre de atributo inválido", "<root bad@name="x"/>", /nombre de atributo inválido/],
+  ["nombre QName con dos separadores", "<root><a:b:c/></root>", /nombre de elemento inválido/],
+  ["prefijo QName vacío", "<:root/>", /nombre de elemento inválido/],
 ];
 for (const [label, input, expected] of malformedXmlCases) {
   assert.throws(() => parseXml(input), expected, "XML malformado (" + label + ") debe rechazarse");
 }
+assert.equal(textOf(parseXml("<raíz><東京>válido</東京></raíz>")), "válido",
+  "Los nombres XML válidos deben conservar letras Unicode");
 
 // Las columnas desiguales deben conservar sus proporciones al avanzar y al
 // restaurar el flujo de una sola columna.
