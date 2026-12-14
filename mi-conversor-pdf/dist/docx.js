@@ -1133,7 +1133,22 @@ function prepBlocks(doc, blocks, width) {
         }
         else if (b.t === "box") {
             const it = prepBox(doc, b, width);
-            items.push({ h: it.h + 4, draw: (x, y) => it.draw(x + alignedX(b.align, width, Math.min(b.w, width)), y) });
+            items.push({
+                h: it.h + 4,
+                draw: (x, y) => it.draw(x + alignedX(b.align, width, Math.min(b.w, width)), y),
+                splitParts: (maxHeight) => {
+                    const parts = it.splitParts?.(maxHeight - 4);
+                    if (!parts?.length)
+                        return null;
+                    const offset = alignedX(b.align, width, Math.min(b.w, width));
+                    const aligned = parts.map((part) => ({
+                        h: part.h,
+                        draw: (x, y) => part.draw(x + offset, y),
+                    }));
+                    aligned.push({ h: 4, draw: () => undefined });
+                    return aligned;
+                },
+            });
         }
         else if (b.t === "chart") {
             const w = Math.min(b.w, width);
@@ -1214,6 +1229,82 @@ function prepBox(doc, b, maxW) {
                 it.draw(x + pl, yy);
                 yy += it.h;
             }
+        },
+        // Solo se fragmentan cuadros rectangulares sencillos con contenido de flujo.
+        // Elipses, conectores, rellenos de imagen y anclajes verticales se mantienen
+        // atómicos porque repetirlos por fragmentos cambiaría su geometría.
+        splitParts: (maxHeight) => {
+            if (b.kind !== "rect" || b.fillImg || (b.anchor && b.anchor !== "t") || maxHeight < 8)
+                return null;
+            const stream = [];
+            let offset = 0;
+            const append = (item) => {
+                stream.push({ start: offset, end: offset + item.h, item });
+                offset += item.h;
+            };
+            if (pt > 0)
+                append({ h: pt, draw: () => undefined });
+            for (const item of inner.items) {
+                const fragments = item.parts ?? item.splitParts?.(maxHeight);
+                if (!fragments?.length)
+                    return null;
+                for (const fragment of fragments)
+                    append(fragment);
+            }
+            const trailing = pb + Math.max(0, h - inner.h - pt - pb);
+            if (trailing > 0)
+                append({ h: trailing, draw: () => undefined });
+            if (!stream.length)
+                return null;
+            const parts = [];
+            let cursor = 0;
+            while (cursor < offset - 0.1) {
+                let end = cursor;
+                let firstPart = -1, lastPart = -1;
+                for (let i = 0; i < stream.length; i++) {
+                    const part = stream[i];
+                    if (part.start < cursor - 0.1)
+                        continue;
+                    if (part.end <= cursor + maxHeight + 0.1) {
+                        if (firstPart < 0)
+                            firstPart = i;
+                        lastPart = i + 1;
+                        end = part.end;
+                    }
+                    else
+                        break;
+                }
+                if (end <= cursor + 0.1)
+                    return null;
+                const start = cursor, finish = end;
+                const first = parts.length === 0;
+                const last = finish >= offset - 0.1;
+                const height = finish - start;
+                parts.push({
+                    h: height,
+                    draw: (x, y) => {
+                        if (b.fill)
+                            doc.rect(x, y, w, height, { fill: b.fill });
+                        if (b.stroke && b.strokeW > 0) {
+                            const line = (x1, y1, x2, y2) => {
+                                doc.line(x1, y1, x2, y2, { stroke: b.stroke, lineWidth: b.strokeW });
+                            };
+                            line(x, y, x, y + height);
+                            line(x + w, y, x + w, y + height);
+                            if (first)
+                                line(x, y, x + w, y);
+                            if (last)
+                                line(x, y + height, x + w, y + height);
+                        }
+                        for (let i = firstPart; i < lastPart; i++) {
+                            const part = stream[i];
+                            part.item.draw(x + pl, y + part.start - start);
+                        }
+                    },
+                });
+                cursor = finish;
+            }
+            return parts;
         },
     };
 }
