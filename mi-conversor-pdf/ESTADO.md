@@ -301,3 +301,8 @@
 ## Incidencia CI — fragmentación DOCX multicolumna (14-12-2026)
 - La ejecución `49202813201` compiló ESM/CommonJS correctamente, pero la suite falló en Node.js 18/20/22/24 y en integración extendida: la prueba de seguridad de hipervínculos tenía una expresión regular con sintaxis inválida; además, la prueba nueva de dos celdas extensas no encontró `MARCADOR_FINAL_IZQUIERDA` en el texto extraído por `pdftotext`.
 - Se prepara la corrección de sintaxis y diagnóstico ampliado. La pérdida de texto es un defecto/regresión sin resolver; no se declara aprobada la tanda ni se atribuye a un problema del entorno.
+
+
+## Revisión del diagnóstico de fragmentación (14-12-2026)
+- La salida detallada de Poppler contiene los fragmentos de texto de las celdas, pero divide tokens largos mediante saltos de línea; la aserción literal de marcadores no era robusta ante ese comportamiento.
+- Se actualiza la prueba para comparar el texto extraído sin espacios, manteniendo la comprobación de marcadores de cierre, rangos de ambas columnas y repetición de cabeceras por página. Pendiente confirmar en CI que no exista pérdida real tras normalizar.
