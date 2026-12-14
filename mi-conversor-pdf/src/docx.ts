@@ -287,8 +287,14 @@ class Reader {
       header: tw(attr(mg, "w:header")) ?? 36, footer: tw(attr(mg, "w:footer")) ?? 36,
       cols: (() => {
         const c = kid(n, "w:cols");
-        const count = num(attr(c, "w:num")) ?? 1;
-        if (count <= 1) return undefined;
+        const rawCount = attr(c, "w:num");
+        const parsedCount = rawCount === undefined ? 1 : num(rawCount);
+        if (parsedCount === undefined || !Number.isSafeInteger(parsedCount) || parsedCount < 1) {
+          this.warn("El número w:num de columnas de una sección DOCX no es un entero positivo seguro; se usará una sola columna.");
+          return undefined;
+        }
+        const count = parsedCount;
+        if (count === 1) return undefined;
         // OOXML define equalWidth=true por defecto. Las anchuras individuales
         // solo son significativas cuando Word declara explícitamente columnas desiguales.
         const equalWidth = attr(c, "w:equalWidth");
