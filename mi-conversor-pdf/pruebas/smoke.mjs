@@ -8,9 +8,24 @@ import { fileURLToPath } from "node:url";
 import { FontCatalog, PdfDocument, IccProfile, buildSrgbProfile, appendDocx, convertDocx, readDocx, renderDocx } from "../dist/index.js";
 import { ZipReader } from "../dist/zip.js";
 import { parseXml, textOf } from "../dist/xml.js";
+import { decodePng, pngInfo } from "../dist/png.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const temp = mkdtempSync(join(tmpdir(), "mi-conversor-pdf-"));
+
+const pngFixture = readFileSync(join(root, "ejemplos", "logo.png"));
+assert.ok(decodePng(pngFixture).width > 0, "El PNG válido de ejemplo debe decodificarse");
+assert.ok(pngInfo(pngFixture).height > 0, "La lectura de metadatos PNG debe aceptar la fixture");
+const truncatedPngChunk = Buffer.from(pngFixture);
+truncatedPngChunk.writeUInt32BE(0xffffffff, 33);
+assert.throws(() => decodePng(truncatedPngChunk), /Chunk PNG truncado/,
+  "El decodificador debe rechazar longitudes de chunk que excedan el archivo");
+assert.throws(() => pngInfo(truncatedPngChunk), /Chunk PNG truncado/,
+  "El lector de metadatos debe rechazar chunks truncados");
+const oversizedPng = Buffer.from(pngFixture);
+oversizedPng.writeUInt32BE(0xffffffff, 16);
+assert.throws(() => decodePng(oversizedPng), /Dimensiones PNG fuera de los límites/,
+  "El decodificador debe rechazar dimensiones que desborden los límites de memoria");
 
 /* El parser XML debe terminar con un error acotado ante entradas malformadas,
  * nunca retroceder el cursor ni dejar un bucle infinito. */
