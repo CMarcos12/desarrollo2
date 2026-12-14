@@ -965,7 +965,14 @@ class Reader {
             const cells = [];
             for (const tc of (0, xml_js_1.kids)(tr, "w:tc")) {
                 const tp = (0, xml_js_1.kid)(tc, "w:tcPr");
-                const span = num((0, xml_js_1.attr)((0, xml_js_1.kid)(tp, "w:gridSpan"), "w:val")) ?? 1;
+                const gridSpanNode = (0, xml_js_1.kid)(tp, "w:gridSpan");
+                const rawSpanValue = gridSpanNode ? ((0, xml_js_1.attr)(gridSpanNode, "w:val") ?? "") : undefined;
+                const rawSpan = rawSpanValue === undefined ? undefined : Number(rawSpanValue);
+                const span = rawSpanValue === undefined ? 1 :
+                    rawSpan !== undefined && /^[0-9]+$/.test(rawSpanValue) && Number.isSafeInteger(rawSpan) && rawSpan > 0 ? rawSpan : 1;
+                if (rawSpanValue !== undefined && (rawSpan === undefined || !/^[0-9]+$/.test(rawSpanValue) || span !== rawSpan)) {
+                    this.warn(`Tabla DOCX: w:gridSpan (valor ${rawSpanValue}) no es un entero decimal positivo seguro; se tratará como una celda de una columna.`);
+                }
                 const vm = (0, xml_js_1.kid)(tp, "w:vMerge");
                 const vmerge = vm ? ((0, xml_js_1.attr)(vm, "w:val") === "restart" ? "restart" : "cont") : null;
                 const fill = (0, xml_js_1.attr)((0, xml_js_1.kid)(tp, "w:shd"), "w:fill");
