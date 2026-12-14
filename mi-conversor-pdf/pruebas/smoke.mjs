@@ -928,7 +928,7 @@ try {
   assert.ok(invalidGridSpanTable, "La fixture de gridSpan inválido debe producir una tabla recuperable");
   assert.equal(invalidGridSpanTable.tbl.rows[0].cells[0].span, 1,
     "w:gridSpan=0 debe normalizarse a una columna para evitar geometría inválida");
-  assert.ok(invalidGridSpanModel.warnings.some((warning) => warning.includes("w:gridSpan") && warning.includes("entero positivo")),
+  assert.ok(invalidGridSpanModel.warnings.some((warning) => warning.includes("w:gridSpan") && warning.includes("entero decimal positivo")),
     "Un w:gridSpan inválido debe quedar documentado en las advertencias");
 
   const malformedGridSpanModel = readDocx(makeZip(withGridSpan("abc")));
@@ -936,7 +936,7 @@ try {
   assert.ok(malformedGridSpanTable, "La fixture de gridSpan no numérico debe seguir siendo recuperable");
   assert.equal(malformedGridSpanTable.tbl.rows[0].cells[0].span, 1,
     "Un w:gridSpan no numérico debe normalizarse a una columna");
-  assert.ok(malformedGridSpanModel.warnings.some((warning) => warning.includes('w:gridSpan="abc"')),
+  assert.ok(malformedGridSpanModel.warnings.some((warning) => warning.includes("w:gridSpan") && warning.includes("valor abc")),
     "Un w:gridSpan no numérico debe producir una advertencia que conserve el valor original");
 
   for (const lexicalValue of ["2.0", "2e0", "0x2", "-1", "1.5", "9007199254740992", ""]) {
