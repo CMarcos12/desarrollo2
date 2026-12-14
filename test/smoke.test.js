@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { PdfDocument, buildSrgbProfile, FontCatalog, IccProfile, convertDocx, appendDocx, readDocx, renderDocx } from "../dist/index.js";
 import { ZipReader } from "../dist/zip.js";
 import { decodePng, pngInfo } from "../dist/png.js";
+import { decodeGif, isGif } from "../dist/gif.js";
 import { parseXml, textOf } from "../dist/xml.js";
 const require = createRequire(import.meta.url);
 function crc32(data){let c=0xffffffff;for(const b of data){c^=b;for(let i=0;i<8;i++)c=(c>>>1)^(c&1?0xedb88320:0);}return(c^0xffffffff)>>>0;}
@@ -40,6 +41,24 @@ function tinyPng({width=1,height=1,depth=8,colorType=2,raw=Buffer.from([0,255,0,
  if(badCrc) header[header.length-1]^=1;
  return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),header,compressed,end]);
 }
+function tinyGif() {
+ const header=Buffer.from("GIF89a","ascii"), screen=Buffer.alloc(7);screen.writeUInt16LE(1,0);screen.writeUInt16LE(1,2);screen[4]=0x80;
+ const palette=Buffer.from([255,0,0,0,255,0]), descriptor=Buffer.alloc(10);descriptor[0]=0x2c;descriptor.writeUInt16LE(1,5);descriptor.writeUInt16LE(1,7);
+ return Buffer.concat([header,screen,palette,descriptor,Buffer.from([2,2,0x44,0x01,0,0x3b])]);
+}
+test("GIF: decodifica un cuadro LZW válido y rechaza bloques truncados",()=>{
+ const gif=tinyGif();
+ assert.equal(isGif(gif),true);
+ assert.deepEqual([...decodeGif(gif).data],[255,0,0]);
+ assert.throws(()=>decodeGif(gif.subarray(0,gif.length-2)),/subbloque truncado|terminador de subbloques|LZW incompleto/);
+ assert.throws(()=>decodeGif(Buffer.from("GIF89a","ascii")),/GIF válido/);
+});
+test("GIF: rechaza dimensiones abusivas y códigos LZW inválidos",()=>{
+ const huge=tinyGif();huge.writeUInt16LE(0xffff,6);
+ assert.throws(()=>decodeGif(huge),/dimensiones|límite/);
+ const bad=tinyGif();bad[bad.length-4]=0xff;
+ assert.throws(()=>decodeGif(bad),/GIF dañado/);
+});
 test("PNG: valida CRC, límites de chunks, dimensiones y datos descomprimidos",()=>{
  const valid=tinyPng();
  assert.equal(pngInfo(valid).width,1);
