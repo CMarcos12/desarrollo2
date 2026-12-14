@@ -531,6 +531,27 @@ try {
     "La conversión ICC sRGB → XYZ → sRGB debe conservar los canales dentro de tolerancia");
   assert.throws(() => IccProfile.parse(Buffer.from("no es un perfil ICC")),
     undefined, "El parser ICC debe rechazar cabeceras inválidas");
+  const damagedIcc = (mutate) => {
+    const copy = Buffer.from(srgbBytes);
+    mutate(copy);
+    return copy;
+  };
+  assert.throws(() => IccProfile.parse(damagedIcc((b) => b.writeUInt32BE(b.length + 1, 0))),
+    /tamaño declarado/, "El parser ICC debe rechazar un tamaño declarado mayor que el archivo");
+  assert.throws(() => IccProfile.parse(damagedIcc((b) => b.writeUInt32BE(0xffffffff, 128))),
+    /tabla de etiquetas truncada/, "El parser ICC debe validar el tamaño de la tabla antes de iterarla");
+  assert.throws(() => IccProfile.parse(damagedIcc((b) => {
+    const first = b.readUInt32BE(132 + 4);
+    b.writeUInt32BE(b.length - 4, 132 + 4);
+    b.writeUInt32BE(16, 132 + 8);
+    void first;
+  })), /offset o tamaño no válido/, "El parser ICC debe rechazar etiquetas que exceden el tamaño declarado");
+  assert.throws(() => IccProfile.parse(damagedIcc((b) => b.writeUInt32BE(b.readUInt32BE(132 + 4) + 1, 132 + 4))),
+    /offset o tamaño no válido/, "El parser ICC debe rechazar offsets de etiqueta no alineados");
+  assert.throws(() => IccProfile.parse(damagedIcc((b) => b.writeUInt32BE(b.readUInt32BE(132 + 8) - 1, 132 + 8))),
+    /offset o tamaño no válido/, "El parser ICC debe rechazar etiquetas menores que su cabecera mínima");
+  assert.throws(() => IccProfile.parse(damagedIcc((b) => b.writeUInt32BE(b.readUInt32BE(128) + 1, 128))),
+    /tabla de etiquetas truncada/, "El parser ICC debe rechazar una tabla de etiquetas incompleta");
   assert.throws(() => new PdfDocument({ profile: "pdfx-1a" }),
     /PDF\/X requiere un perfil ICC CMYK de salida incrustado/,
     "PDF/X debe rechazar la generación sin perfil ICC incrustado, aunque se declare una condición de salida");

@@ -34,22 +34,37 @@ function tableCurve(t: Float64Array): Fn {
 }
 
 /** Lee una curva 'curv' o 'para' y devuelve la función y su tamaño en bytes. */
-function readCurve(b: Buffer, o: number): { fn: Fn; size: number } {
+function requireIccRange(b: Buffer, o: number, size: number, limit = b.length, label = "estructura"): void {
+  if (!Number.isSafeInteger(o) || !Number.isSafeInteger(size) || o < 0 || size < 0 || limit < 0 ||
+      o > limit || size > limit - o || limit > b.length) {
+    throw new Error(`Perfil ICC corrupto: ${label} fuera de los límites`);
+  }
+}
+
+/** Lee una curva ICC sin permitir que sus datos invadan la etiqueta siguiente. */
+function readCurve(b: Buffer, o: number, limit = b.length): { fn: Fn; size: number } {
+  requireIccRange(b, o, 12, limit, "curva");
   const sig = b.toString("latin1", o, o + 4);
   if (sig === "curv") {
     const n = b.readUInt32BE(o + 8);
+    const size = 12 + n * 2;
+    if (!Number.isSafeInteger(size)) throw new Error("Perfil ICC corrupto: curva demasiado grande");
+    requireIccRange(b, o, size, limit, "curva curv");
     if (n === 0) return { fn: (x) => x, size: 12 };
     if (n === 1) { const g = b.readUInt16BE(o + 12) / 256; return { fn: (x) => Math.pow(x, g), size: 14 }; }
     const t = new Float64Array(n);
     for (let i = 0; i < n; i++) t[i] = b.readUInt16BE(o + 12 + i * 2) / 65535;
-    return { fn: tableCurve(t), size: 12 + n * 2 };
+    return { fn: tableCurve(t), size };
   }
   if (sig === "para") {
     const type = b.readUInt16BE(o + 8);
     const cnt = [1, 3, 4, 5, 7][type];
+    if (cnt === undefined) throw new Error(`Perfil ICC corrupto: tipo de curva paramétrica ${type} no válido`);
+    const size = 12 + cnt * 4;
+    requireIccRange(b, o, size, limit, "curva paramétrica");
     const p: number[] = [];
     for (let i = 0; i < cnt; i++) p.push(s15(b, o + 12 + i * 4));
-    return { fn: parametric(type, p), size: 12 + cnt * 4 };
+    return { fn: parametric(type, p), size };
   }
   throw new Error(`Curva ICC desconocida: ${sig}`);
 }
@@ -261,23 +276,51 @@ export class IccProfile {
 
   constructor(readonly buf: Buffer) {
     if (buf.length < 132 || buf.toString("latin1", 36, 40) !== "acsp") throw new Error("Perfil ICC no válido");
+    const declaredSize = buf.readUInt32BE(0);
+    if (declaredSize < 132 || declaredSize > buf.length) {
+      throw new Error("Perfil ICC corrupto: tamaño declarado fuera de los límites del archivo");
+    }
     this.version = buf[8];
     this.space = buf.toString("latin1", 16, 20);
     this.pcs = buf.toString("latin1", 20, 24);
     this.channels = ({ "GRAY": 1, "RGB ": 3, "CMYK": 4, "Lab ": 3 } as Record<string, number>)[this.space] ?? 0;
     if (!this.channels) throw new Error(`Espacio de color ICC no soportado: ${this.space}`);
+
     const n = buf.readUInt32BE(128);
+    const tableSize = n * 12;
+    if (!Number.isSafeInteger(tableSize) || tableSize > declaredSize - 132) {
+      throw new Error("Perfil ICC corrupto: tabla de etiquetas truncada o fuera de los límites");
+    }
+    const tableEnd = 132 + tableSize;
     for (let i = 0; i < n; i++) {
       const p = 132 + i * 12;
-      this.tags.set(buf.toString("latin1", p, p + 4), { o: buf.readUInt32BE(p + 4), size: buf.readUInt32BE(p + 8) });
+      const signature = buf.toString("latin1", p, p + 4);
+      const o = buf.readUInt32BE(p + 4), size = buf.readUInt32BE(p + 8);
+      if (this.tags.has(signature)) throw new Error(`Perfil ICC corrupto: etiqueta duplicada ${signature}`);
+      if (o < tableEnd || o % 4 !== 0 || size < 8 || o > declaredSize || size > declaredSize - o) {
+        throw new Error(`Perfil ICC corrupto: offset o tamaño no válido en etiqueta ${signature}`);
+      }
+      this.tags.set(signature, { o, size });
     }
     if (this.space === "RGB " && this.tags.has("rXYZ")) {
-      const col = (t: string): number[] => { const o = this.tags.get(t)!.o + 8; return [s15(buf, o), s15(buf, o + 4), s15(buf, o + 8)]; };
+      const col = (t: string): number[] => {
+        const tag = this.tags.get(t)!;
+        if (tag.size < 20 || buf.toString("latin1", tag.o, tag.o + 4) !== "XYZ ") {
+          throw new Error(`Perfil ICC corrupto: etiqueta ${t} no contiene un valor XYZ completo`);
+        }
+        const o = tag.o + 8;
+        return [s15(buf, o), s15(buf, o + 4), s15(buf, o + 8)];
+      };
       const r = col("rXYZ"), g = col("gXYZ"), b = col("bXYZ");
       this.matrix = [r[0], g[0], b[0], r[1], g[1], b[1], r[2], g[2], b[2]];
-      this.trc = ["rTRC", "gTRC", "bTRC"].map((t) => readCurve(buf, this.tags.get(t)!.o).fn);
+      this.trc = ["rTRC", "gTRC", "bTRC"].map((t) => {
+        const tag = this.tags.get(t);
+        if (!tag) throw new Error(`Perfil ICC corrupto: falta etiqueta ${t}`);
+        return readCurve(buf, tag.o, tag.o + tag.size).fn;
+      });
     } else if (this.space === "GRAY" && this.tags.has("kTRC")) {
-      this.trc = [readCurve(buf, this.tags.get("kTRC")!.o).fn];
+      const tag = this.tags.get("kTRC")!;
+      this.trc = [readCurve(buf, tag.o, tag.o + tag.size).fn];
     }
   }
 
