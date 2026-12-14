@@ -1572,7 +1572,7 @@ try {
 
   const cantSplitColumnBbox = execFileSync("pdftotext", ["-bbox", cantSplitColumnPath, "-"], { encoding: "utf8" });
   const columnWord = (token) => {
-    const match = cantSplitColumnBbox.match(new RegExp('<word\\\\b[^>]*xMin="([0-9.]+)"[^>]*>' + token + '</word>'));
+    const match = cantSplitColumnBbox.match(new RegExp('<word[^>]*xMin="([0-9.]+)"[^>]*>' + token + '</word>'));
     assert.ok(match, "Debe existir coordenada x bbox para " + token);
     return Number(match[1]);
   };
