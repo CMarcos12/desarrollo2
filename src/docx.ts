@@ -806,7 +806,8 @@ export function readDocx(data: Buffer): DocxModel {
     const settingRoot = parseXml(settings);
     const dt = num(attr(kid(settingRoot, "w:defaultTabStop"), "w:val"));
     if (dt) rd.defaultTab = dt / 20;
-    evenAndOddHeaders = !!kid(settingRoot, "w:evenAndOddHeaders") && attr(kid(settingRoot, "w:evenAndOddHeaders"), "w:val") !== "0";
+    const evenOdd = kid(settingRoot, "w:evenAndOddHeaders");
+    evenAndOddHeaders = !!evenOdd && !["0", "false", "off", "no"].includes((attr(evenOdd, "w:val") ?? "true").toLowerCase());
   }
   const root = parseXml(xml);
   const bodyNode = kid(root, "w:body");
@@ -1010,8 +1011,8 @@ function drawHeaderFooter(doc: PdfDocument, model: DocxModel, s: Sect, pageIndex
   const imgSize = (b: Extract<Block, { t: "img" }>): { w: number; h: number } => { const iw = Math.min(b.w || w, w); return { w: iw, h: b.w ? (b.h * iw) / b.w : 30 }; };
   const firstPage = sectionPageIndex === 0 && !!s.titlePg;
   const evenPage = model.evenAndOddHeaders && (pageIndex + 1) % 2 === 0;
-  const header = firstPage && s.headerFirstBlocks?.length ? s.headerFirstBlocks : evenPage && s.headerEvenBlocks?.length ? s.headerEvenBlocks : s.headerBlocks ?? model.header;
-  const footer = firstPage && s.footerFirstBlocks?.length ? s.footerFirstBlocks : evenPage && s.footerEvenBlocks?.length ? s.footerEvenBlocks : s.footerBlocks ?? model.footer;
+  const header = firstPage ? (s.headerFirstBlocks ?? []) : evenPage ? (s.headerEvenBlocks ?? []) : s.headerBlocks ?? model.header;
+  const footer = firstPage ? (s.footerFirstBlocks ?? []) : evenPage ? (s.footerEvenBlocks ?? []) : s.footerBlocks ?? model.footer;
   let y = s.header;
   for (const b of header) {
     if (b.t === "p") y += doc.text(sub(b.spans), L, y, { ...b.st, width: w }) + (b.st.spaceAfter ?? 0);
