@@ -268,11 +268,13 @@ function makeZip(entries, options = {}) {
     local.writeUInt16LE(filename.length, 26);
     locals.push(local, filename, compressed);
     if (dataDescriptor) {
-      const descriptor = Buffer.alloc(16);
-      descriptor.writeUInt32LE(0x08074b50, 0);
-      descriptor.writeUInt32LE(crc, 4);
-      descriptor.writeUInt32LE(compressed.length, 8);
-      descriptor.writeUInt32LE(data.length, 12);
+      const signedDescriptor = options.dataDescriptorSignature !== false;
+      const descriptor = Buffer.alloc(signedDescriptor ? 16 : 12);
+      const shift = signedDescriptor ? 4 : 0;
+      if (signedDescriptor) descriptor.writeUInt32LE(0x08074b50, 0);
+      descriptor.writeUInt32LE(crc, shift);
+      descriptor.writeUInt32LE(compressed.length, shift + 4);
+      descriptor.writeUInt32LE(data.length, shift + 8);
       locals.push(descriptor);
     }
     const central = Buffer.alloc(46);
@@ -287,7 +289,7 @@ function makeZip(entries, options = {}) {
     central.writeUInt16LE(filename.length, 28);
     central.writeUInt32LE(offset, 42);
     centrals.push(central, filename);
-    offset += local.length + filename.length + compressed.length + (dataDescriptor ? 16 : 0);
+    offset += local.length + filename.length + compressed.length + (dataDescriptor ? (options.dataDescriptorSignature === false ? 12 : 16) : 0);
   }
   const centralData = Buffer.concat(centrals);
   const eocd = Buffer.alloc(22);
@@ -706,6 +708,28 @@ try {
   const descriptorZip = new ZipReader(descriptorZipBytes);
   assert.match(descriptorZip.text("word/document.xml") ?? "", /DESCRIPTOR_OK/,
     "El lector debe aceptar entradas con descriptor de datos y cabecera local con ceros");
+  const unsignedDescriptorBytes = makeZip([
+    ["word/document.xml", Buffer.from('<w:document><w:body><w:p><w:r><w:t>DESCRIPTOR_UNSIGNED</w:t></w:r></w:p><w:sectPr/></w:body></w:document>')],
+  ], { dataDescriptor: true, dataDescriptorSignature: false });
+  assert.match(new ZipReader(unsignedDescriptorBytes).text("word/document.xml") ?? "", /DESCRIPTOR_UNSIGNED/,
+    "El lector debe aceptar descriptores de datos sin firma");
+
+  const overlappingZip = makeZip([
+    ["word/document.xml", Buffer.from("FIRST_LOCAL_RECORD")],
+    ["word/styles.xml", Buffer.from("SECOND_LOCAL_RECORD")],
+  ]);
+  const overlappingEocd = overlappingZip.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+  const overlappingCentral = overlappingZip.readUInt32LE(overlappingEocd + 16);
+  const firstLocalOffset = overlappingZip.readUInt32LE(overlappingCentral + 42);
+  const firstNameLength = overlappingZip.readUInt16LE(overlappingCentral + 28);
+  const firstExtraLength = overlappingZip.readUInt16LE(overlappingCentral + 30);
+  const secondCentral = overlappingCentral + 46 + firstNameLength + firstExtraLength +
+    overlappingZip.readUInt16LE(overlappingCentral + 32);
+  const aliasedLocal = Buffer.from(overlappingZip);
+  aliasedLocal.writeUInt32LE(firstLocalOffset, secondCentral + 42);
+  assert.throws(() => new ZipReader(aliasedLocal), /Registros locales ZIP solapados/,
+    "El lector debe rechazar dos entradas centrales que apuntan al mismo registro local");
+
   const badDescriptor = Buffer.from(descriptorZipBytes);
   const descriptorEocd = badDescriptor.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
   const descriptorCentral = badDescriptor.readUInt32LE(descriptorEocd + 16);
