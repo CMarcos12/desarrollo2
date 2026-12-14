@@ -2,14 +2,45 @@
 export interface XNode { name: string; attrs: Record<string, string>; children: (XNode | string)[] }
 
 const ENT: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+
+/** XML 1.0 Char production. Rejects NUL, controls, surrogate halves and noncharacters. */
+function isXmlChar(cp: number): boolean {
+  return cp === 0x09 || cp === 0x0a || cp === 0x0d ||
+    (cp >= 0x20 && cp <= 0xd7ff) ||
+    (cp >= 0xe000 && cp <= 0xfffd) ||
+    (cp >= 0x10000 && cp <= 0x10ffff);
+}
+
+/** Decode the five predefined and numeric XML entities without silently losing data. */
 function decode(s: string): string {
-  return s.replace(/&(#x[0-9a-fA-F]+|#\d+|[a-z]+);/g, (m, e: string) => {
-    if (e[0] === "#") {
-      const cp = e[1] === "x" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
-      try { return String.fromCodePoint(cp); } catch { return ""; }
+  let out = "";
+  for (let i = 0; i < s.length;) {
+    const cp = s.codePointAt(i)!;
+    if (cp !== 0x26) {
+      if (!isXmlChar(cp)) throw new Error(`XML malformado: carácter no permitido U+${cp.toString(16).toUpperCase().padStart(4, "0")}`);
+      out += String.fromCodePoint(cp);
+      i += cp > 0xffff ? 2 : 1;
+      continue;
     }
-    return ENT[e] ?? m;
-  });
+
+    const end = s.indexOf(";", i + 1);
+    if (end < 0) throw new Error("XML malformado: entidad sin punto y coma");
+    const entity = s.slice(i + 1, end);
+    let value: string | undefined = ENT[entity];
+    if (value === undefined && /^#(?:[0-9]+|x[0-9a-fA-F]+)$/.test(entity)) {
+      const hex = entity[1] === "x";
+      const digits = entity.slice(hex ? 2 : 1);
+      const codePoint = Number.parseInt(digits, hex ? 16 : 10);
+      if (!Number.isSafeInteger(codePoint) || !isXmlChar(codePoint)) {
+        throw new Error(`XML malformado: referencia de carácter inválida &${entity};`);
+      }
+      value = String.fromCodePoint(codePoint);
+    }
+    if (value === undefined) throw new Error(`XML malformado: entidad desconocida &${entity};`);
+    out += value;
+    i = end + 1;
+  }
+  return out;
 }
 
 export function parseXml(src: string): XNode {
