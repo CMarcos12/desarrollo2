@@ -116,3 +116,6 @@
 - Se generan fixtures PDF/X-1a, PDF/X-3 y PDF/X-4 con FOGRA39 incrustado, fuentes TrueType y texto Unicode.
 - qpdf --check pasó para los tres archivos. CI #49347004417 también validó los LUT A2B/B2A de FOGRA39 y la conversión CMYK→XYZ→RGB.
 - La validación normativa PDF/X sigue pendiente; qpdf no certifica PDF/X.
+
+### Integración DOCX con fixtures reales
+- Se añade una regresión de extremo a extremo para los ocho documentos DOCX de `pruebas/` y `ejemplos/`: lectura OOXML, construcción del modelo, renderizado PDF y comprobación estructural básica. CI pendiente.

@@ -1,4 +1,5 @@
 import { deflateRawSync } from "node:zlib";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -246,4 +247,30 @@ test("ICC: curve parsing respects tag boundaries and rejects hostile curve count
  const offset=huge.readUInt32BE(tag+4);
  huge.writeUInt32BE(0xffffffff,offset+8);
  assert.throws(()=>IccProfile.parse(huge),/Tabla de curva ICC fuera de los límites/);
+});
+
+
+test("DOCX: renders every committed real-world regression fixture",()=>{
+ const fixtures=[
+  "pruebas/anclados.docx",
+  "pruebas/columnas.docx",
+  "pruebas/cuadros_tablas.docx",
+  "pruebas/imagenes_omitidas.docx",
+  "pruebas/prueba.docx",
+  "pruebas/realista.docx",
+  "pruebas/tabulaciones.docx",
+  "ejemplos/prueba.docx"
+ ];
+ for(const path of fixtures){
+  const input=readFileSync(path);
+  const model=readDocx(input);
+  assert.ok(model.sections.length>0,path+": missing document sections");
+  assert.ok(model.blocks.length>0,path+": no document blocks were parsed");
+  const doc=new PdfDocument({title:model.title??path,author:model.author});
+  renderDocx(doc,model);
+  const pdf=doc.toBuffer();
+  assert.ok(pdf.subarray(0,8).toString("latin1").startsWith("%PDF-"),path+": invalid PDF header");
+  assert.ok(pdf.toString("latin1").includes("/Type /Page"),path+": no PDF page objects");
+  assert.ok(pdf.length>500,path+": unexpectedly small PDF output");
+ }
 });
