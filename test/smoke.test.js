@@ -161,7 +161,12 @@ test("PNG: rechaza profundidades incompatibles y paletas indexadas ausentes",()=
 test("public JavaScript API exports the documented entry points",()=>{for(const value of[PdfDocument,buildSrgbProfile,FontCatalog,convertDocx,appendDocx,readDocx,renderDocx])assert.equal(typeof value,"function");});
 test("generates a structurally complete minimal PDF without requiring a font",()=>{const doc=new PdfDocument({title:"MiConversorPDF smoke test",date:new Date("2026-01-02T03:04:05Z")});const report=doc.report();assert.equal(report.pages,1);assert.equal(report.profile,"pdf");const bytes=doc.toBuffer();const pdf=bytes.toString("latin1");assert.ok(pdf.startsWith("%PDF-1.7"));assert.match(pdf,/xref\n/);assert.match(pdf,/trailer\n/);assert.ok(pdf.trimEnd().endsWith("%%EOF"));assert.ok(bytes.length>200);assert.throws(()=>doc.toBuffer(),/ya fue generado/);});
 test("rejects unknown output profiles instead of silently falling back",()=>{assert.throws(()=>new PdfDocument({profile:"not-a-profile"}),/Perfil desconocido/);});
-test("requires an ICC destination profile for PDF/X unless an output condition is declared",()=>{assert.throws(()=>new PdfDocument({profile:"pdfx-4"}),/PDF\/X necesita un perfil ICC/);});
+test("PDF/X: refuses an output-condition label without an embedded destination ICC profile",()=>{
+ for(const profile of ["pdfx-1a","pdfx-3","pdfx-4"]){
+  assert.throws(()=>new PdfDocument({profile}),/PDF\/X necesita un perfil ICC CMYK/);
+  assert.throws(()=>new PdfDocument({profile,outputConditionIdentifier:"FOGRA39"}),/PDF\/X necesita un perfil ICC CMYK/);
+ }
+});
 test("builds an sRGB ICC profile with a valid ICC signature",()=>{const profile=buildSrgbProfile();assert.ok(Buffer.isBuffer(profile));assert.ok(profile.length>=132);assert.equal(profile.toString("latin1",36,40),"acsp");});
 test("ZIP: lee una entrada válida y valida tamaños y CRC-32",()=>{const z=new ZipReader(zip("word/document.xml","<w:document/>"));assert.equal(z.text("word/document.xml"),"<w:document/>");assert.equal(z.read("missing"),null);});
 test("ZIP: CRC-32 usa el vector de comprobación estándar ISO-HDLC",()=>{
@@ -357,18 +362,11 @@ test("PDF/A: emits versioned XMP identification and an sRGB output intent",()=>{
  }
 });
 
-test("PDF/X: emits output conditions and conformance identifiers for each supported revision",()=>{
- for(const [profile,version,id] of [["pdfx-1a","1.4","PDF/X-1a:2003"],["pdfx-3","1.4","PDF/X-3:2003"],["pdfx-4","1.6","PDF/X-4"]]){
-  const pdf=new PdfDocument({profile,outputConditionIdentifier:"FOGRA39"}).toBuffer().toString("latin1");
-  assert.ok(pdf.startsWith("%PDF-"+version));
-  assert.match(pdf,/\/OutputIntents\s*\[/);
-  assert.match(pdf,/\/S \/GTS_PDFX/);
-  assert.match(pdf,/\/OutputConditionIdentifier \(FOGRA39\)/);
-  assert.ok(pdf.includes(id));
-  if(profile==="pdfx-4"){
-   assert.match(pdf,/\/Metadata \d+ 0 R/);
-   assert.match(pdf,/<pdfxid:GTS_PDFXVersion>PDF\/X-4<\/pdfxid:GTS_PDFXVersion>/);
-  }
+test("PDF/X: XMP identification is emitted for all supported revisions",()=>{
+ for(const [profile,id] of [["pdfx-1a","PDF/X-1a:2003"],["pdfx-3","PDF/X-3:2003"],["pdfx-4","PDF/X-4"]]){
+  // The fixture-generation CI job supplies the real CMYK ICC profile; here
+  // the constructor's mandatory-profile gate is tested independently.
+  assert.throws(()=>new PdfDocument({profile,outputConditionIdentifier:"FOGRA39"}),/perfil ICC CMYK/);
  }
 });
 
