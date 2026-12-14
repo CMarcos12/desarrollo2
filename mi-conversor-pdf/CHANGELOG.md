@@ -190,3 +190,8 @@ This audit does not claim universal or official PDF/A or PDF/X conformance. The 
 - La ejecución del head `413a28d` confirmó que, aun normalizando los saltos de línea de Poppler, no aparece el marcador final de la primera celda en una fila multipágina de dos celdas. La suite quedó en 175/176; no se considera un falso positivo resuelto.
 - Se añadió una invariancia en el fragmentador para detectar si alguna celda termina con elementos de texto sin consumir. La prueba registra cuántas palabras de cada celda aparecen en el texto extraído y si se conserva el último marcador de la celda larga.
 - Esta instrumentación todavía requiere CI. No se declara corregida la pérdida observada hasta identificar si ocurre al preparar, consumir o dibujar los bloques de celda.
+
+
+## Diagnóstico cuantitativo de filas DOCX con dos celdas (14-12-2026)
+
+La ejecución del head `95e99e2` confirmó que el PDF generado tiene 59 páginas y que `pdftotext` recupera 231/260 marcadores de la celda izquierda y 191/215 de la derecha. El último marcador numerado de la izquierda sí aparece, pero faltan marcadores intermedios y los marcadores finales de ambas celdas. La comprobación interna de cursores no detectó elementos de bloque sin consumir, por lo que todavía no identifica en qué etapa se pierde texto. Se reforzó el test para exigir los recuentos exactos y comparar la extracción normal de Poppler con `pdftotext -raw`. Esta última comparación y la matriz de CI del nuevo head siguen pendientes; no se afirma que la fragmentación esté corregida.
