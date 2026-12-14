@@ -172,3 +172,9 @@ This audit does not claim universal or official PDF/A or PDF/X conformance. The 
 - Se añadió una suite de regresión para enlaces externos OOXML: permite HTTPS válido y comprueba el rechazo de esquemas activos, credenciales incrustadas, controles codificados, URI file y relaciones con identificadores duplicados.
 - Se verifica que el texto visible se conserva aunque el destino no sea seguro y que se emiten advertencias.
 - La prueba requiere compilación TypeScript y queda pendiente de ejecución en CI.
+
+
+## Verificación de regresiones de hipervínculos y fragmentación (14-12-2026)
+- La ejecución CI del commit `5f200422` reveló dos problemas en la suite: una expresión regular inválida en la nueva prueba de seguridad de hipervínculos y una regresión en la extracción de texto al fragmentar una fila DOCX con dos celdas largas.
+- Se corrige la aserción sintácticamente inválida usando comparaciones de cadenas para los destinos URL y se amplía el diagnóstico de la prueba de fragmentación para que el próximo registro de CI muestre el texto final extraído cuando falte el marcador.
+- Estos cambios de pruebas no se consideran una corrección del motor ni una validación aprobada; la pérdida de texto permanece abierta hasta aislar y corregir su causa.
