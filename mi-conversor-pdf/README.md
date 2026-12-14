@@ -166,3 +166,22 @@ En la lectura de columnas DOCX, `w:cols/@w:num`, `w:cols/@w:space` y `w:col/@w:w
 
 
 En los cambios de sección continua, el motor conserva la altura final de cada columna y comienza la sección siguiente debajo de la columna más profunda. Al iniciar una sección de página nueva, restaura los márgenes completos para evitar heredar el ancho reducido de la última columna.
+
+
+## Compatibilidad ESM, CommonJS y TypeScript
+
+El paquete publica entradas condicionales para ambos sistemas de módulos:
+
+```js
+// ESM
+import { PdfDocument, convertDocx } from "mi-conversor-pdf";
+```
+
+```js
+// CommonJS
+const { PdfDocument, convertDocx } = require("mi-conversor-pdf");
+```
+
+La compilación genera ESM y declaraciones `.d.ts` en `dist/`, además de CommonJS y declaraciones `.d.cts` en `dist/cjs/`. El campo `exports` selecciona el formato y los tipos adecuados para `import` o `require`. Consulta [API-COMPATIBILIDAD.md](API-COMPATIBILIDAD.md).
+
+`npm run build` compila ambos formatos. `npm test` incluye una prueba de interoperabilidad que importa el paquete mediante su propio nombre y comprueba los dos puntos de entrada. La publicación de esta compatibilidad queda sujeta a que la matriz CI del commit actual termine correctamente.
