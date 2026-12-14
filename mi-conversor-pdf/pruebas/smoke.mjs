@@ -258,6 +258,20 @@ for (const [label, relationships] of [
     "Un Id duplicado interno/externo no debe resolver encabezado: " + label);
 }
 
+// Un nodo malformado que ya declara un Id consume ese identificador:
+ // un segundo nodo válido no puede rehabilitarlo.
+const missingTargetDuplicateDocx = readDocx(makeZip([
+  ["word/document.xml", Buffer.from('<w:document><w:body><w:p/><w:sectPr><w:headerReference w:type="default" r:id="rIdMissingTarget"/></w:sectPr></w:body></w:document>')],
+  ["word/_rels/document.xml.rels", Buffer.from('<Relationships><Relationship Id="rIdMissingTarget" Type="header"/><Relationship Id="rIdMissingTarget" Target="header.xml" Type="header"/></Relationships>')],
+  ["word/header.xml", Buffer.from('<w:hdr><w:p><w:r><w:t>MUST_NOT_LOAD_MISSING_TARGET</w:t></w:r></w:p></w:hdr>')],
+]));
+assert.ok(missingTargetDuplicateDocx.warnings.some((warning) => warning.includes("sin Target")),
+  "Una relación sin Target debe advertirse");
+assert.ok(missingTargetDuplicateDocx.warnings.some((warning) => warning.includes("Id duplicado")),
+  "Un Id declarado por una relación malformada debe seguir siendo único");
+assert.ok(missingTargetDuplicateDocx.warnings.some((warning) => warning.includes("no existe")),
+  "Una relación duplicada tras un nodo sin Target no debe resolver encabezado");
+
 // Las columnas desiguales deben conservar sus proporciones al avanzar y al
 // restaurar el flujo de una sola columna.
 const unequalColumns = new PdfDocument();
