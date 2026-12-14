@@ -102,6 +102,25 @@ assert.ok(continuousDocxLayout.y > 250,
   "renderDocx debe conservar la altura ocupada por la primera columna al pasar a una sección continua de una columna");
 checkPdf(continuousDocxLayout.toBuffer(), "DOCX sección continua de dos a una columna");
 
+// keepLines: un párrafo que cabe en una página completa, pero no en el
+// espacio restante de una sección multicolumna continua, debe pasar a una
+// página nueva y no fragmentarse ni colocarse en la segunda columna.
+const keepLinesContinuous = new PdfDocument({ pageSize: [400, 500], margin: 40, fontCatalog: diagnosticCatalog });
+keepLinesContinuous.spacer(300);
+keepLinesContinuous.setColumns(2, 18);
+keepLinesContinuous.spacer(100);
+const keepLinesText = Array.from({ length: 260 }, (_, i) => "KEEP_LINES_CONTINUOUS_" + String(i).padStart(3, "0")).join(" ");
+keepLinesContinuous.paragraph(keepLinesText, { size: 10, lineHeight: 1.2, keepLines: true, widowControl: false, spaceAfter: 0 });
+assert.equal(keepLinesContinuous.pageCount, 2,
+  "keepLines debe mover a página nueva el párrafo que no cabe en la altura restante de la columna");
+const keepLinesPath = join(temp, "keep-lines-seccion-continua.pdf");
+const keepLinesBytes = keepLinesContinuous.toBuffer();
+writeFileSync(keepLinesPath, keepLinesBytes);
+const keepLinesExtracted = verifyPdfFile(keepLinesPath, "keepLines en sección continua", ["KEEP_LINES_CONTINUOUS_000", "KEEP_LINES_CONTINUOUS_259"]);
+assert.equal((keepLinesExtracted.match(/KEEP_LINES_CONTINUOUS_/g) ?? []).length, 260,
+  "keepLines debe conservar todos los marcadores del párrafo al saltar de página");
+
+
 // Un salto de sección nextColumn debe usar la columna siguiente sin reiniciar
 // el flujo debajo de la columna más profunda ni crear una página innecesaria.
 const nextColumnDoc = new PdfDocument({ pageSize: [400, 500], margin: 40, fontCatalog: diagnosticCatalog });
