@@ -234,3 +234,8 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 
 
 - DOCX: `w:cantSplit` se respeta cuando la fila cabe en una página; las filas más altas que el área imprimible se fragmentan entre bloques. La regresión de 24 párrafos pasó en CI #49387318883 (57/57 en Node.js 18/20/22/24).
+
+
+## Filas DOCX sin celdas explícitas — 14/12/2026
+- El renderizador conserva los bordes exteriores y horizontales de una fila cuya cuadrícula completa se representa mediante `w:gridBefore`/`w:gridAfter`, aunque no contenga elementos `w:tc`.
+- Se añade una regresión para la fila vacía y sus cuatro bordes. La verificación de CI de esta tanda queda pendiente.

@@ -257,3 +257,8 @@
 ### Bordes de tablas con `w:gridBefore` y `w:gridAfter`
 - Se dibujan los bordes exteriores y los segmentos horizontales que atraviesan las columnas omitidas al inicio o al final de una fila.
 - Se añade una prueba de regresión para filas con huecos a ambos lados de la celda. Verificada en CI #49389552668: 58/58 pruebas en Node.js 18/20/22/24; veraPDF PASS para PDF/A-1b/2b/3b y qpdf --check PASS para los fixtures PDF/X.
+
+
+### Filas DOCX sin celdas explícitas
+- Las filas sin elementos `w:tc` pero con cuadrícula omitida conservan el contorno de tabla: bordes superior, inferior, izquierdo y derecho.
+- Se añade una prueba de regresión que inspecciona los segmentos geométricos emitidos por el renderizador.
