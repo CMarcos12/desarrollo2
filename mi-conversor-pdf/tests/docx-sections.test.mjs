@@ -843,14 +843,14 @@ test("DOCX fragmenta las filas de una tabla anidada dentro de una celda entre pÃ
 test("DOCX conserva vMerge y gridSpan dentro de una tabla anidada multipÃ¡gina", () => {
   const font = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
   const header = `<w:tr><w:trPr><w:tblHeader w:val="1"/></w:trPr>
-    <w:tc><w:tcPr><w:shd w:fill="FF00FF"/></w:tcPr>${para("NESTED-MERGE-HEADER")}</w:tc>
+    <w:tc><w:tcPr><w:gridSpan w:val="2"/><w:shd w:fill="FF00FF"/></w:tcPr>${para("NESTED-MERGE-HEADER")}</w:tc>
     <w:tc><w:tcPr><w:shd w:fill="FF00FF"/></w:tcPr>${para("NESTED-DATA-HEADER")}</w:tc></w:tr>`;
   const first = `<w:tr>
     <w:tc><w:tcPr><w:vMerge w:val="restart"/><w:gridSpan w:val="2"/><w:vAlign w:val="bottom"/><w:shd w:fill="00FF00"/></w:tcPr>${para("NESTED-MERGED-CELL")}</w:tc>
     <w:tc>${Array.from({ length: 6 }, (_, i) => para(`MERGE-START-ROW-${i} ${"contenido ".repeat(12)}`)).join("")}</w:tc>
   </w:tr>`;
   const continuations = Array.from({ length: 10 }, (_, row) => `<w:tr>
-    <w:tc><w:tcPr><w:vMerge/></w:tcPr></w:tc>
+    <w:tc><w:tcPr><w:vMerge/><w:gridSpan w:val="2"/></w:tcPr></w:tc>
     <w:tc>${Array.from({ length: 6 }, (_, i) => para(`MERGE-CONT-${row}-${i} ${"contenido ".repeat(12)}`)).join("")}</w:tc>
   </w:tr>`).join("");
   const document = `<?xml version="1.0" encoding="UTF-8"?>
