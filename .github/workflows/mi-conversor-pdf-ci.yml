@@ -1,0 +1,715 @@
+name: MiConversorPDF build and smoke tests
+# Build and verify the current ESM/CommonJS sources before publishing them.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - work/extract-pdf-library
+    paths:
+      - "mi-conversor-pdf/**"
+      - ".github/workflows/mi-conversor-pdf-ci.yml"
+  pull_request:
+    paths:
+      - "mi-conversor-pdf/**"
+
+permissions:
+  contents: write
+
+# Serializa compilación y publicación para evitar que varios runs sobrescriban dist simultáneamente.
+concurrency:
+  group: mi-conversor-pdf-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  runtime-compatibility:
+    name: Node.js ${{ matrix.node-version }} — build y suite completa
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [18, 20, 22, 24]
+    defaults:
+      run:
+        working-directory: mi-conversor-pdf
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+      - name: Instalar fuentes de prueba
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fontconfig fonts-dejavu-core fonts-noto-core fonts-noto-cjk poppler-utils
+          fc-cache -f
+      - name: Instalar dependencias de desarrollo
+        run: npm install --no-audit --no-fund
+      - name: Compilar y ejecutar toda la suite
+        run: npm test
+
+  build-and-smoke:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mi-conversor-pdf
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install multilingual fallback fonts for integration fixtures
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fonts-noto-core fonts-noto-cjk fonts-crosextra-carlito fonts-crosextra-caladea qpdf poppler-utils libreoffice-writer
+          fc-cache -f
+      - name: Install development dependencies
+        run: npm install --no-audit --no-fund
+      - name: Compile TypeScript and declaration files
+        run: npm run build
+      - name: Build and verify distributable npm package
+        run: |
+          npm pack --json > /tmp/mi-conversor-pdf-pack.json
+          node - <<'NODE'
+          const fs = require("node:fs");
+          const files = JSON.parse(fs.readFileSync("/tmp/mi-conversor-pdf-pack.json", "utf8"))[0].files.map(f => f.path);
+          for (const required of ["dist/index.js", "dist/index.d.ts", "dist-cjs/index.js", "dist-cjs/package.json", "README.md"]) {
+            if (!files.includes(required)) throw new Error("Missing npm package file: " + required);
+          }
+          console.log("npm package includes ESM, CommonJS, declarations and README");
+          NODE
+      - name: Upload distributable npm package
+        uses: actions/upload-artifact@v4
+        with:
+          name: mi-conversor-pdf-package
+          path: mi-conversor-pdf/*.tgz
+          if-no-files-found: error
+      - name: Run ZIP parser and ICC regression tests
+        run: node --test tests/*.test.mjs
+      - name: Inspect system font fallback discovery
+        run: |
+          echo "Hindi font match:"
+          fc-match -f '%{family} | %{file}\n' 'Noto Sans Devanagari'
+          echo "Hindi fonts installed:"
+          fc-list :lang=hi family file | head -20
+          node --input-type=module - <<'NODE'
+          import { FontCatalog } from "./dist/fontcatalog.js";
+          const c = new FontCatalog();
+          for (const [script, lang] of [["devanagari", "hi"], ["han", "zh-CN"]]) {
+            const fonts = c.fallbackFor(script, lang, "regular");
+            console.log(script, fonts.map(f => ({
+              name: f.ttf.postScriptName,
+              danda: f.ttf.hasGlyph(0x0964),
+              han: f.ttf.hasGlyph(0x6f22)
+            })));
+          }
+          NODE
+      - name: Smoke test text, CSV, JSON and DOCX inputs
+        run: |
+          set -eu
+          FONT=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+          test -s "$FONT"
+          mkdir -p /tmp/pdf-smoke
+          printf 'Prueba de texto\n\nSegunda línea con acentos: acción, niño, São Paulo.\n' > /tmp/pdf-smoke/texto.txt
+          printf 'Nombre,Valor\nUno,1\nDos,2\n' > /tmp/pdf-smoke/datos.csv
+          printf '{"blocks":[{"type":"heading","text":"Informe de prueba"},{"type":"paragraph","text":"Generación JSON con acentos: información."}]}' > /tmp/pdf-smoke/informe.json
+          node dist/cli.js /tmp/pdf-smoke/texto.txt /tmp/pdf-smoke/datos.csv /tmp/pdf-smoke/informe.json pruebas/prueba.docx -f pdf --font "$FONT" -o /tmp/pdf-smoke/salidas --verificar
+          test -s /tmp/pdf-smoke/salidas/texto_pdf.pdf
+          test -s /tmp/pdf-smoke/salidas/datos_pdf.pdf
+          test -s /tmp/pdf-smoke/salidas/informe_pdf.pdf
+          test -s /tmp/pdf-smoke/salidas/prueba_pdf.pdf
+      - name: Diagnose missing glyphs in DOCX test fixture
+        run: |
+          python -m pip install --quiet fonttools python-docx
+          python - <<'PY'
+          import unicodedata
+          import xml.etree.ElementTree as ET
+          import zipfile
+          from pathlib import Path
+          from fontTools.ttLib import TTFont
+          font = TTFont("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
+          cmap = set().union(*(table.cmap.keys() for table in font["cmap"].tables))
+          for path in sorted(Path("pruebas").glob("*.docx")):
+              chars = set()
+              with zipfile.ZipFile(path) as z:
+                  for name in z.namelist():
+                      if name.startswith("word/") and name.endswith(".xml"):
+                          try:
+                              root = ET.fromstring(z.read(name))
+                          except ET.ParseError:
+                              continue
+                          for node in root.iter():
+                              if node.tag.endswith("}t") and node.text:
+                                  chars.update(ord(c) for c in node.text)
+              missing = sorted(cp for cp in chars if cp not in cmap and cp not in (9, 10, 13, 0x200c, 0x200d, 0xfe0e, 0xfe0f))
+              print(f"{path}: {len(missing)} codepoints absent from DejaVuSans")
+              for cp in missing:
+                  try: name = unicodedata.name(chr(cp))
+                  except ValueError: name = "UNNAMED"
+                  print(f"  U+{cp:04X} {name}")
+          PY
+      - name: Generate PDF/A validation samples
+        run: |
+          set -eu
+          FONT=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+          mkdir -p /tmp/pdf-smoke/pdfa1 /tmp/pdf-smoke/pdfa2 /tmp/pdf-smoke/pdfa3 /tmp/pdf-smoke/pdfa-docx-all /tmp/pdf-smoke/pdfa-languages /tmp/pdf-smoke/pdfa-links
+          node dist/cli.js /tmp/pdf-smoke/texto.txt -f pdfa-1b --font "$FONT" -o /tmp/pdf-smoke/pdfa1
+          node dist/cli.js /tmp/pdf-smoke/texto.txt -f pdfa-2b --font "$FONT" -o /tmp/pdf-smoke/pdfa2
+          node dist/cli.js /tmp/pdf-smoke/texto.txt -f pdfa-3b --font "$FONT" -o /tmp/pdf-smoke/pdfa3
+          for docx in pruebas/*.docx; do
+            node dist/cli.js "$docx" -f pdfa-2b -o /tmp/pdf-smoke/pdfa-docx-all
+          done
+          node dist/cli.js pruebas/idiomas.json -f pdfa-2b --font "$FONT" -o /tmp/pdf-smoke/pdfa-languages
+          node --input-type=module - <<'NODE'
+          import { writeFileSync } from "node:fs";
+          import { PdfDocument } from "./dist/document.js";
+          import { FontCatalog } from "./dist/fontcatalog.js";
+          const doc = new PdfDocument({ profile: "pdfa-2b", title: "PDF/A hyperlink validation", fontCatalog: new FontCatalog() });
+          doc.paragraph([{ text: "Open documentation", href: "https://example.com/docs", color: "#0563C1", underline: true }]);
+          doc.paragraph([{ text: "Jump to section", href: "#internal-section" }]);
+          doc.paragraph([{ text: "Internal section", anchor: "internal-section" }]);
+          doc.addOutlineItem("Internal section", 1, "internal-section");
+          writeFileSync("/tmp/pdf-smoke/pdfa-links/links_pdfa-2b.pdf", doc.toBuffer());
+          NODE
+          test -s /tmp/pdf-smoke/pdfa1/texto_pdfa-1b.pdf
+          test -s /tmp/pdf-smoke/pdfa2/texto_pdfa-2b.pdf
+          test -s /tmp/pdf-smoke/pdfa3/texto_pdfa-3b.pdf
+          test "$(find /tmp/pdf-smoke/pdfa-docx-all -maxdepth 1 -name '*.pdf' | wc -l)" -eq 7
+          test -s /tmp/pdf-smoke/pdfa-languages/idiomas_pdfa-2b.pdf
+          test -s /tmp/pdf-smoke/pdfa-links/links_pdfa-2b.pdf
+      - name: Check PDF structure and multilingual text extraction
+        run: |
+          set -eu
+          find /tmp/pdf-smoke -type f -name '*.pdf' -print0 | while IFS= read -r -d '' pdf; do
+            qpdf --check "$pdf"
+          done
+          node --input-type=module - <<'NODE'
+          import { readFileSync, writeFileSync } from "node:fs";
+          import { PdfDocument } from "./dist/document.js";
+          import { jpegInfo } from "./dist/jpeg.js";
+          const image = readFileSync("pruebas/img/cmyk_fogra.jpg");
+          const iccCmyk = jpegInfo(image).icc;
+          if (!iccCmyk) throw new Error("CMYK fixture does not contain an ICC profile");
+          for (const profile of ["pdfx-1a", "pdfx-3", "pdfx-4"]) {
+            const pdf = new PdfDocument({ profile, iccCmyk, colorManagement: false }).toBuffer();
+            writeFileSync(`/tmp/pdf-smoke/${profile}.pdf`, pdf);
+          }
+          NODE
+          for pdf in /tmp/pdf-smoke/pdfx-*.pdf; do
+            qpdf --check "$pdf"
+            grep -a -q "/GTS_PDFX" "$pdf"
+            grep -a -q "/DestOutputProfile" "$pdf"
+          done
+          pdftotext -enc UTF-8 /tmp/pdf-smoke/pdfa-languages/idiomas_pdfa-2b.pdf /tmp/pdf-smoke/idiomas-extraido.txt
+          grep -Fq 'The quick brown fox' /tmp/pdf-smoke/idiomas-extraido.txt
+          grep -Fq '你好，世界' /tmp/pdf-smoke/idiomas-extraido.txt
+          grep -Fq 'El veloz murciélago' /tmp/pdf-smoke/idiomas-extraido.txt
+          grep -Fq 'こんにちは世界' /tmp/pdf-smoke/idiomas-extraido.txt
+          grep -Fq 'नमस्ते दुनिया' /tmp/pdf-smoke/idiomas-extraido.txt
+          grep -Fq 'হ্যালো বিশ্ব' /tmp/pdf-smoke/idiomas-extraido.txt
+          grep -Fq 'สวัสดีชาวโลก' /tmp/pdf-smoke/idiomas-extraido.txt
+          grep -Fq 'வணக்கம் உலகம்' /tmp/pdf-smoke/idiomas-extraido.txt
+          grep -Fq '안녕하세요, 세계' /tmp/pdf-smoke/idiomas-extraido.txt
+          grep -Fq 'שלום עולם' /tmp/pdf-smoke/idiomas-extraido.txt
+          grep -Fq 'Γεια σου κόσμε' /tmp/pdf-smoke/idiomas-extraido.txt
+      - name: Validate PDF/A samples with veraPDF
+        id: verapdf
+        continue-on-error: true
+        run: |
+          set +e
+          docker run --rm -v /tmp/pdf-smoke/pdfa1:/data ghcr.io/verapdf/cli:latest -f 1b /data/texto_pdfa-1b.pdf > /tmp/pdf-smoke/pdfa1/report.xml 2> /tmp/pdf-smoke/pdfa1/verapdf.log
+          a=$?
+          docker run --rm -v /tmp/pdf-smoke/pdfa2:/data ghcr.io/verapdf/cli:latest -f 2b /data/texto_pdfa-2b.pdf > /tmp/pdf-smoke/pdfa2/report.xml 2> /tmp/pdf-smoke/pdfa2/verapdf.log
+          b=$?
+          docker run --rm -v /tmp/pdf-smoke/pdfa3:/data ghcr.io/verapdf/cli:latest -f 3b /data/texto_pdfa-3b.pdf > /tmp/pdf-smoke/pdfa3/report.xml 2> /tmp/pdf-smoke/pdfa3/verapdf.log
+          c=$?
+          docx_failed=0
+          for pdf in /tmp/pdf-smoke/pdfa-docx-all/*.pdf; do
+            base="$(basename "$pdf" .pdf)"
+            docker run --rm -v /tmp/pdf-smoke/pdfa-docx-all:/data ghcr.io/verapdf/cli:latest -f 2b "/data/$(basename "$pdf")" > "/tmp/pdf-smoke/pdfa-docx-all/$base.xml" 2> "/tmp/pdf-smoke/pdfa-docx-all/$base.log"
+            rc=$?
+            echo "DOCX $base veraPDF exit code: $rc"
+            grep -o 'isCompliant="[^"]*"' "/tmp/pdf-smoke/pdfa-docx-all/$base.xml" || true
+            cat "/tmp/pdf-smoke/pdfa-docx-all/$base.log"
+            if [ "$rc" -ne 0 ]; then docx_failed=1; fi
+          done
+          docker run --rm -v /tmp/pdf-smoke/pdfa-languages:/data ghcr.io/verapdf/cli:latest -f 2b /data/idiomas_pdfa-2b.pdf > /tmp/pdf-smoke/pdfa-languages/report.xml 2> /tmp/pdf-smoke/pdfa-languages/verapdf.log
+          e=$?
+          docker run --rm -v /tmp/pdf-smoke/pdfa-links:/data ghcr.io/verapdf/cli:latest -f 2b /data/links_pdfa-2b.pdf > /tmp/pdf-smoke/pdfa-links/report.xml 2> /tmp/pdf-smoke/pdfa-links/verapdf.log
+          f=$?
+          echo "PDF/A-1b veraPDF exit code: $a"; grep -o 'isCompliant="[^"]*"' /tmp/pdf-smoke/pdfa1/report.xml || true; cat /tmp/pdf-smoke/pdfa1/verapdf.log
+          echo "PDF/A-2b veraPDF exit code: $b"; grep -o 'isCompliant="[^"]*"' /tmp/pdf-smoke/pdfa2/report.xml || true; cat /tmp/pdf-smoke/pdfa2/verapdf.log
+          echo "PDF/A-3b veraPDF exit code: $c"; grep -o 'isCompliant="[^"]*"' /tmp/pdf-smoke/pdfa3/report.xml || true; cat /tmp/pdf-smoke/pdfa3/verapdf.log
+          echo "DOCX batch failure flag: $docx_failed"
+          echo "Multilingual JSON → PDF/A-2b veraPDF exit code: $e"; grep -o 'isCompliant="[^"]*"' /tmp/pdf-smoke/pdfa-languages/report.xml || true; cat /tmp/pdf-smoke/pdfa-languages/verapdf.log
+          echo "PDF/A-2b with URI link veraPDF exit code: $f"; grep -o 'isCompliant="[^"]*"' /tmp/pdf-smoke/pdfa-links/report.xml || true; cat /tmp/pdf-smoke/pdfa-links/verapdf.log
+          if [ "$a" -ne 0 ] || [ "$b" -ne 0 ] || [ "$c" -ne 0 ] || [ "$docx_failed" -ne 0 ] || [ "$e" -ne 0 ] || [ "$f" -ne 0 ]; then exit 1; fi
+      - name: Report veraPDF diagnostic result
+        if: steps.verapdf.outcome == 'failure'
+        run: echo "::warning::veraPDF did not complete validation or reported nonconformities; inspect the reports. The library is not certified."
+      - name: Upload veraPDF reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verapdf-diagnostic-reports
+          path: |
+            /tmp/pdf-smoke/pdfa*/report.xml
+            /tmp/pdf-smoke/pdfa-docx-all/*.xml
+            /tmp/pdf-smoke/pdfa-docx-all/*.log
+            /tmp/pdf-smoke/pdfa-links/report.xml
+            /tmp/pdf-smoke/pdfa-links/verapdf.log
+          if-no-files-found: ignore
+      - name: Convert every bundled DOCX fixture
+        run: |
+          set -eu
+          FONT=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+          mkdir -p /tmp/pdf-smoke/docx
+          echo "Calibri substitution: $(fc-match -f '%{family} | %{file}' Calibri)"
+          echo "Cambria substitution: $(fc-match -f '%{family} | %{file}' Cambria)"
+          for docx in pruebas/*.docx; do
+            node dist/cli.js "$docx" -f pdf -o /tmp/pdf-smoke/docx
+            base="$(basename "$docx" .docx)"
+            test -s "/tmp/pdf-smoke/docx/${base}_pdf.pdf"
+            qpdf --check "/tmp/pdf-smoke/docx/${base}_pdf.pdf"
+          done
+      - name: Diagnose OOXML column sections in bundled DOCX fixtures
+        run: |
+          python - <<'PY'
+          import zipfile
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          ns = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
+          tag = lambda name: "{%s}%s" % (ns["w"], name)
+          for path in sorted(Path("pruebas").glob("*.docx")):
+              with zipfile.ZipFile(path) as archive:
+                  root = ET.fromstring(archive.read("word/document.xml"))
+              body = root.find("w:body", ns)
+              if path.stem != "columnas":
+                  continue
+              print(f"\\n{path.name}:")
+              for index, section in enumerate(body.iter(tag("sectPr"))):
+                  cols = section.find("w:cols", ns)
+                  pg = section.find("w:pgSz", ns)
+                  margins = section.find("w:pgMar", ns)
+                  attrs = {} if cols is None else {key.rsplit("}", 1)[-1]: value for key, value in cols.attrib.items()}
+                  print(f"  section {index}: type={section.find('w:type', ns).attrib if section.find('w:type', ns) is not None else {}} columns={attrs} page={pg.attrib if pg is not None else {}} margins={margins.attrib if margins is not None else {}}")
+              paragraphs = list(body.iter(tag("p")))
+              print(f"  paragraphs={len(paragraphs)}")
+              for index, paragraph in enumerate(paragraphs):
+                  text = "".join(node.text or "" for node in paragraph.iter(tag("t")))
+                  breaks = [node.attrib for node in paragraph.iter(tag("br"))]
+                  props = paragraph.find("w:pPr", ns)
+                  flags = [] if props is None else [name for name in ("keepNext", "keepLines", "pageBreakBefore", "widowControl") if props.find("w:" + name, ns) is not None]
+                  has_section = paragraph.find("w:pPr/w:sectPr", ns) is not None
+                  print(f"  paragraph {index}: chars={len(text)} flags={flags} breaks={breaks} section_break={has_section} preview={text[:140]!r}")
+              print(f"  explicit_column_breaks={sum(1 for node in body.iter(tag('br')) if node.attrib.get(tag('type')) == 'column')}")
+          PY
+          pdftotext -layout /tmp/pdf-smoke/docx/columnas_pdf.pdf /tmp/pdf-smoke/columnas-layout.txt
+          python - <<'PY'
+          from pathlib import Path
+          pages = Path("/tmp/pdf-smoke/columnas-layout.txt").read_text().split(chr(12))
+          for index, page in enumerate(pages):
+              lines = [line.rstrip() for line in page.splitlines() if line.strip()]
+              if lines:
+                  print(f"\\nRendered PDF page {index + 1}: {len(lines)} non-empty lines")
+                  for line in lines[:8]:
+                      print("  " + line[:180])
+          PY
+      - name: Test multi-page DOCX table row fragmentation
+        run: |
+          set -eu
+          FONT=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+          mkdir -p /tmp/pdf-smoke/docx-long-row
+          python - <<'PY'
+          from docx import Document
+          from docx.enum.section import WD_SECTION
+          from docx.shared import Inches
+          from docx.oxml import OxmlElement
+          from docx.oxml.ns import qn
+          doc = Document()
+          section = doc.sections[0]
+          section.top_margin = Inches(0.55)
+          section.bottom_margin = Inches(0.55)
+          section.left_margin = Inches(0.55)
+          section.right_margin = Inches(0.55)
+          table = doc.add_table(rows=3, cols=2)
+          table.autofit = False
+          table.columns[0].width = Inches(2.1)
+          table.columns[1].width = Inches(4.6)
+          header = table.rows[0]
+          tr_pr = header._tr.get_or_add_trPr()
+          repeat = OxmlElement("w:tblHeader")
+          repeat.set(qn("w:val"), "true")
+          tr_pr.append(repeat)
+          header.cells[0].text = "REPEATED-TABLE-HEADER"
+          header.cells[1].text = "DESCRIPTION-HEADER"
+          table.rows[1].cells[0].text = "PRECEDING-DATA-ROW"
+          table.rows[1].cells[1].text = "SHORT-ROW-CONTENT"
+          row = table.rows[2]
+          row.cells[0].text = "LONG-ROW-START " + ("short-cell " * 650) + " LONG-ROW-END"
+          row.cells[1].text = "SECOND-COLUMN-START " + ("long-cell-content " * 1500) + " SECOND-COLUMN-END"
+          doc.save("/tmp/pdf-smoke/long-docx-table-row.docx")
+          PY
+          node dist/cli.js /tmp/pdf-smoke/long-docx-table-row.docx -f pdf --font "$FONT" -o /tmp/pdf-smoke/docx-long-row
+          PDF=/tmp/pdf-smoke/docx-long-row/long-docx-table-row_pdf.pdf
+          test -s "$PDF"
+          qpdf --check "$PDF"
+          pdfinfo "$PDF" | grep '^Pages:'
+          pdftotext -layout "$PDF" /tmp/pdf-smoke/long-docx-table-row.txt
+          python - <<'PY'
+          from pathlib import Path
+          text = Path("/tmp/pdf-smoke/long-docx-table-row.txt").read_text()
+          pages = [page for page in text.split("\f") if page.strip()]
+          assert len(pages) >= 3, f"Expected at least 3 pages for the long table row, got {len(pages)}"
+          assert "PRECEDING-DATA-ROW" in pages[0]
+          assert "LONG-ROW-START" not in pages[0], "Oversized row should move to a fresh page after preceding table content"
+          assert "LONG-ROW-START" in pages[1]
+          assert "LONG-ROW-START" in text and "LONG-ROW-END" in text
+          assert "SECOND-COLUMN-START" in text and "SECOND-COLUMN-END" in text
+          for index, page in enumerate(pages, 1):
+              assert "REPEATED-TABLE-HEADER" in page, f"Repeated header missing from page {index}"
+          print(f"Long DOCX row split across {len(pages)} pages; repeated header present on every page.")
+          PY
+          # Word's explicit w:cantSplit must override automatic pagination.
+          python - <<'PY'
+          from docx import Document
+          from docx.shared import Inches
+          from docx.oxml import OxmlElement
+          doc = Document()
+          section = doc.sections[0]
+          section.top_margin = Inches(0.55)
+          section.bottom_margin = Inches(0.55)
+          table = doc.add_table(rows=1, cols=1)
+          row = table.rows[0]
+          row._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))
+          row.cells[0].text = "CANTSPLIT-START " + ("unbreakable-row " * 2400) + " CANTSPLIT-END"
+          doc.save("/tmp/pdf-smoke/cant-split-long-row.docx")
+          PY
+          set +e
+          node dist/cli.js /tmp/pdf-smoke/cant-split-long-row.docx -f pdf --font "$FONT" -o /tmp/pdf-smoke/docx-cant-split > /tmp/pdf-smoke/cant-split.log 2>&1
+          STATUS=$?
+          set -e
+          test "$STATUS" -ne 0
+          grep -F "Una fila DOCX supera la altura imprimible" /tmp/pdf-smoke/cant-split.log
+          test ! -e /tmp/pdf-smoke/docx-cant-split/cant-split-long-row_pdf.pdf
+      - name: Test DOCX table cell vertical alignment
+        run: |
+          set -eu
+          FONT=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+          mkdir -p /tmp/pdf-smoke/docx-valign
+          python - <<'PY'
+          from docx import Document
+          from docx.enum.table import WD_CELL_VERTICAL_ALIGNMENT
+          from docx.shared import Inches
+          doc = Document()
+          table = doc.add_table(rows=1, cols=2)
+          table.columns[0].width = Inches(2.0)
+          table.columns[1].width = Inches(4.5)
+          left, right = table.rows[0].cells
+          left.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
+          left.text = "CENTEREDCELLMARKER"
+          right.text = "TALLSTARTMARKER"
+          for index in range(8):
+              right.add_paragraph(f"TALL-CELL-LINE-{index}")
+          right.add_paragraph("TALLENDMARKER")
+          doc.save("/tmp/pdf-smoke/docx-cell-valign.docx")
+          PY
+          node dist/cli.js /tmp/pdf-smoke/docx-cell-valign.docx -f pdf --font "$FONT" -o /tmp/pdf-smoke/docx-valign
+          PDF=/tmp/pdf-smoke/docx-valign/docx-cell-valign_pdf.pdf
+          test -s "$PDF"
+          qpdf --check "$PDF"
+          pdftotext -bbox "$PDF" /tmp/pdf-smoke/docx-cell-valign.html
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class WordPositions(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.current_y = None
+                  self.positions = {}
+              def handle_starttag(self, tag, attrs):
+                  if tag == "word":
+                      normalized = {key.lower(): value for key, value in attrs}
+                      self.current_y = float(normalized["ymin"]) if "ymin" in normalized else None
+              def handle_data(self, data):
+                  word = data.strip()
+                  if word in {"CENTEREDCELLMARKER", "TALLSTARTMARKER", "TALLENDMARKER"}:
+                      self.positions[word] = self.current_y
+          parser = WordPositions()
+          parser.feed(Path("/tmp/pdf-smoke/docx-cell-valign.html").read_text())
+          p = parser.positions
+          assert set(p) == {"CENTEREDCELLMARKER", "TALLSTARTMARKER", "TALLENDMARKER"}, p
+          assert p["CENTEREDCELLMARKER"] > p["TALLSTARTMARKER"] + 8, p
+          assert p["CENTEREDCELLMARKER"] < p["TALLENDMARKER"] - 8, p
+          print("DOCX center vertical alignment remains centered in a taller table row.")
+          PY
+      - name: Test DOCX keep-with-next pagination
+        run: |
+          set -eu
+          FONT=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+          mkdir -p /tmp/pdf-smoke/docx-keep-next
+          python - <<'PY'
+          from docx import Document
+          from docx.shared import Inches, Pt
+          doc = Document()
+          section = doc.sections[0]
+          section.top_margin = Inches(0.6)
+          section.bottom_margin = Inches(0.6)
+          section.left_margin = Inches(0.8)
+          section.right_margin = Inches(0.8)
+          for index in range(49):
+              p = doc.add_paragraph(f"PRECEDING-FLOW-LINE-{index:02d} " + ("ordinary text " * 5))
+              p.paragraph_format.space_after = Pt(0)
+              p.paragraph_format.line_spacing = 1.0
+          heading = doc.add_paragraph("KEEPWITHNEXT-HEADING")
+          heading.paragraph_format.keep_with_next = True
+          heading.paragraph_format.space_before = Pt(0)
+          heading.paragraph_format.space_after = Pt(0)
+          heading.runs[0].font.size = Pt(16)
+          body = doc.add_paragraph("KEEPWITHNEXT-BODY " + ("following paragraph content " * 45))
+          body.paragraph_format.space_before = Pt(0)
+          body.paragraph_format.space_after = Pt(0)
+          body.paragraph_format.line_spacing = 1.0
+          doc.save("/tmp/pdf-smoke/docx-keep-next.docx")
+          PY
+          node dist/cli.js /tmp/pdf-smoke/docx-keep-next.docx -f pdf --font "$FONT" -o /tmp/pdf-smoke/docx-keep-next
+          PDF=/tmp/pdf-smoke/docx-keep-next/docx-keep-next_pdf.pdf
+          test -s "$PDF"
+          qpdf --check "$PDF"
+          pdftotext -layout "$PDF" /tmp/pdf-smoke/docx-keep-next.txt
+          python - <<'PY'
+          from pathlib import Path
+          pages = [page for page in Path("/tmp/pdf-smoke/docx-keep-next.txt").read_text().split("\f") if page.strip()]
+          assert len(pages) >= 2, f"Expected a page break for keepNext fixture, got {len(pages)} pages"
+          assert "PRECEDING-FLOW-LINE-48" in pages[0], "Preceding content should occupy the first page"
+          assert "KEEPWITHNEXT-HEADING" not in pages[0], "Heading must not be stranded at the bottom of page one"
+          assert "KEEPWITHNEXT-HEADING" in pages[1], "Heading should move to the next page"
+          assert "KEEPWITHNEXT-BODY" in pages[1], "The following paragraph must remain with its heading"
+          print("DOCX keepNext heading and following paragraph remain together across pages.")
+          PY
+          # An explicit pageBreakBefore on the following paragraph terminates the keepNext chain.
+          mkdir -p /tmp/pdf-smoke/docx-keep-next-explicit-break
+          python - <<'PY'
+          from docx import Document
+          from docx.shared import Inches, Pt
+          doc = Document()
+          section = doc.sections[0]
+          section.top_margin = Inches(0.6)
+          section.bottom_margin = Inches(0.6)
+          section.left_margin = Inches(0.8)
+          section.right_margin = Inches(0.8)
+          for index in range(45):
+              p = doc.add_paragraph(f"EXPLICIT-BREAK-PRE-{index:02d} " + ("ordinary text " * 5))
+              p.paragraph_format.space_after = Pt(0)
+              p.paragraph_format.line_spacing = 1.0
+          heading = doc.add_paragraph("EXPLICIT-BREAK-HEADING")
+          heading.paragraph_format.keep_with_next = True
+          heading.paragraph_format.space_before = Pt(0)
+          heading.paragraph_format.space_after = Pt(0)
+          heading.runs[0].font.size = Pt(16)
+          body = doc.add_paragraph("EXPLICIT-BREAK-BODY")
+          body.paragraph_format.page_break_before = True
+          body.paragraph_format.space_before = Pt(0)
+          body.paragraph_format.space_after = Pt(0)
+          doc.save("/tmp/pdf-smoke/docx-keep-next-explicit-break.docx")
+          PY
+          node dist/cli.js /tmp/pdf-smoke/docx-keep-next-explicit-break.docx -f pdf --font "$FONT" -o /tmp/pdf-smoke/docx-keep-next-explicit-break
+          PDF=/tmp/pdf-smoke/docx-keep-next-explicit-break/docx-keep-next-explicit-break_pdf.pdf
+          test -s "$PDF"
+          qpdf --check "$PDF"
+          pdftotext -layout "$PDF" /tmp/pdf-smoke/docx-keep-next-explicit-break.txt
+          python - <<'PY'
+          from pathlib import Path
+          pages = [page for page in Path("/tmp/pdf-smoke/docx-keep-next-explicit-break.txt").read_text().split("\f") if page.strip()]
+          assert len(pages) >= 2, f"Expected explicit page break, got {len(pages)} pages"
+          assert "EXPLICIT-BREAK-HEADING" in pages[0], "keepNext must not pull the heading across the next paragraph's explicit page break"
+          assert "EXPLICIT-BREAK-BODY" not in pages[0], "pageBreakBefore paragraph must start on the next page"
+          assert "EXPLICIT-BREAK-BODY" in pages[1], "explicit page break must be honored"
+          print("DOCX explicit pageBreakBefore correctly terminates a keepNext chain.")
+          PY
+          # A heading with keepNext stays with the first row of a following table.
+          mkdir -p /tmp/pdf-smoke/docx-keep-next-table
+          python - <<'PY'
+          from docx import Document
+          from docx.shared import Inches, Pt
+          doc = Document()
+          section = doc.sections[0]
+          section.top_margin = Inches(0.6)
+          section.bottom_margin = Inches(0.6)
+          section.left_margin = Inches(0.8)
+          section.right_margin = Inches(0.8)
+          for index in range(56):
+              p = doc.add_paragraph(f"TABLE-KEEP-PRE-{index:02d} " + ("ordinary text " * 5))
+              p.paragraph_format.space_after = Pt(0)
+              p.paragraph_format.line_spacing = 1.0
+          heading = doc.add_paragraph("TABLE-KEEP-HEADING")
+          heading.paragraph_format.keep_with_next = True
+          heading.paragraph_format.space_before = Pt(0)
+          heading.paragraph_format.space_after = Pt(0)
+          heading.runs[0].font.size = Pt(16)
+          table = doc.add_table(rows=2, cols=2)
+          table.cell(0, 0).text = "TABLE-KEEP-FIRST-ROW"
+          table.cell(0, 1).text = "FIRST-ROW-CONTENT"
+          table.cell(1, 0).text = "TABLE-KEEP-SECOND-ROW"
+          table.cell(1, 1).text = "SECOND-ROW-CONTENT"
+          doc.save("/tmp/pdf-smoke/docx-keep-next-table.docx")
+          PY
+          node dist/cli.js /tmp/pdf-smoke/docx-keep-next-table.docx -f pdf --font "$FONT" -o /tmp/pdf-smoke/docx-keep-next-table
+          PDF=/tmp/pdf-smoke/docx-keep-next-table/docx-keep-next-table_pdf.pdf
+          test -s "$PDF"
+          qpdf --check "$PDF"
+          pdftotext -layout "$PDF" /tmp/pdf-smoke/docx-keep-next-table.txt
+          python - <<'PY'
+          from pathlib import Path
+          pages = [page for page in Path("/tmp/pdf-smoke/docx-keep-next-table.txt").read_text().split("\f") if page.strip()]
+          heading_pages = [i for i, page in enumerate(pages) if "TABLE-KEEP-HEADING" in page]
+          first_row_pages = [i for i, page in enumerate(pages) if "TABLE-KEEP-FIRST-ROW" in page]
+          assert heading_pages and first_row_pages, "Heading and first table row must both appear"
+          assert heading_pages[0] == first_row_pages[0], f"Heading and first table row separated: {heading_pages}, {first_row_pages}"
+          print("DOCX keepNext heading remains with the first row of its following table.")
+          PY
+          # A keepNext heading must stay with the first fragment of an oversized first data row.
+          mkdir -p /tmp/pdf-smoke/docx-keep-next-oversized-table
+          python - <<'PY'
+          from docx import Document
+          from docx.shared import Inches, Pt
+          from docx.oxml import OxmlElement
+          from docx.oxml.ns import qn
+          doc = Document()
+          section = doc.sections[0]
+          section.top_margin = Inches(0.6)
+          section.bottom_margin = Inches(0.6)
+          section.left_margin = Inches(0.8)
+          section.right_margin = Inches(0.8)
+          for index in range(55):
+              p = doc.add_paragraph(f"OVERSIZED-TABLE-PRE-{index:02d} " + ("ordinary text " * 5))
+              p.paragraph_format.space_after = Pt(0)
+              p.paragraph_format.line_spacing = 1.0
+          heading = doc.add_paragraph("OVERSIZED-TABLE-HEADING")
+          heading.paragraph_format.keep_with_next = True
+          heading.paragraph_format.space_before = Pt(0)
+          heading.paragraph_format.space_after = Pt(0)
+          heading.runs[0].font.size = Pt(16)
+          table = doc.add_table(rows=2, cols=1)
+          header = table.rows[0]
+          tr_pr = header._tr.get_or_add_trPr()
+          repeat = OxmlElement("w:tblHeader")
+          repeat.set(qn("w:val"), "true")
+          tr_pr.append(repeat)
+          header.cells[0].text = "OVERSIZED-TABLE-HEADER"
+          table.rows[1].cells[0].text = "OVERSIZED-TABLE-FIRST-ROW-START " + ("long table cell text " * 1600) + " OVERSIZED-TABLE-FIRST-ROW-END"
+          doc.save("/tmp/pdf-smoke/docx-keep-next-oversized-table.docx")
+          PY
+          node dist/cli.js /tmp/pdf-smoke/docx-keep-next-oversized-table.docx -f pdf --font "$FONT" -o /tmp/pdf-smoke/docx-keep-next-oversized-table
+          PDF=/tmp/pdf-smoke/docx-keep-next-oversized-table/docx-keep-next-oversized-table_pdf.pdf
+          test -s "$PDF"
+          qpdf --check "$PDF"
+          pdftotext -layout "$PDF" /tmp/pdf-smoke/docx-keep-next-oversized-table.txt
+          python - <<'PY'
+          from pathlib import Path
+          pages = [page for page in Path("/tmp/pdf-smoke/docx-keep-next-oversized-table.txt").read_text().split("\f") if page.strip()]
+          heading_pages = [i for i, page in enumerate(pages) if "OVERSIZED-TABLE-HEADING" in page]
+          header_pages = [i for i, page in enumerate(pages) if "OVERSIZED-TABLE-HEADER" in page]
+          row_start_pages = [i for i, page in enumerate(pages) if "OVERSIZED-TABLE-FIRST-ROW-START" in page]
+          assert heading_pages and header_pages and row_start_pages, "Heading, table header and first row must be present"
+          assert heading_pages[0] == header_pages[0] == row_start_pages[0], f"Heading/header/first row fragment separated: {heading_pages}, {header_pages}, {row_start_pages}"
+          assert len(pages) >= 2, f"Expected oversized row continuation, got {len(pages)} pages"
+          assert "OVERSIZED-TABLE-FIRST-ROW-END" in "".join(pages), "Oversized row content was lost"
+          print("DOCX keepNext heading remains with the first fragment of an oversized table row.")
+          PY
+      - name: Test DOCX keepLines inside paginated table rows
+        run: |
+          set -eu
+          FONT=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+          mkdir -p /tmp/pdf-smoke/docx-keep-lines
+          python - <<'PY'
+          from docx import Document
+          from docx.shared import Inches, Pt
+          doc = Document()
+          section = doc.sections[0]
+          section.top_margin = Inches(0.6)
+          section.bottom_margin = Inches(0.6)
+          section.left_margin = Inches(0.8)
+          section.right_margin = Inches(0.8)
+          table = doc.add_table(rows=1, cols=1)
+          cell = table.cell(0, 0)
+          before = cell.paragraphs[0]
+          before.paragraph_format.space_after = Pt(0)
+          before.add_run(("BEFORE-CELL-LINE " * 420))
+          kept = cell.add_paragraph()
+          kept.paragraph_format.keep_together = True
+          kept.paragraph_format.space_before = Pt(0)
+          kept.paragraph_format.space_after = Pt(0)
+          kept.add_run("KEEP-LINES-START " + ("KEEP-LINES-CONTENT " * 100) + " KEEP-LINES-END")
+          after = cell.add_paragraph()
+          after.paragraph_format.space_after = Pt(0)
+          after.add_run(("AFTER-CELL-LINE " * 420))
+          doc.save("/tmp/pdf-smoke/docx-keep-lines-table.docx")
+          PY
+          node dist/cli.js /tmp/pdf-smoke/docx-keep-lines-table.docx -f pdf --font "$FONT" -o /tmp/pdf-smoke/docx-keep-lines
+          PDF=/tmp/pdf-smoke/docx-keep-lines/docx-keep-lines-table_pdf.pdf
+          test -s "$PDF"
+          qpdf --check "$PDF"
+          pdftotext -layout "$PDF" /tmp/pdf-smoke/docx-keep-lines-table.txt
+          python - <<'PY'
+          from pathlib import Path
+          pages = [page for page in Path("/tmp/pdf-smoke/docx-keep-lines-table.txt").read_text().split("\f") if page.strip()]
+          keep_pages = [i for i, page in enumerate(pages) if "KEEP-LINES-START" in page or "KEEP-LINES-END" in page]
+          assert keep_pages, "Keep-lines paragraph markers were not found"
+          assert len(set(keep_pages)) == 1, f"w:keepLines paragraph was split across pages: {keep_pages}"
+          assert "KEEP-LINES-START" in pages[keep_pages[0]] and "KEEP-LINES-END" in pages[keep_pages[0]], "Keep-lines paragraph endpoints must remain together"
+          assert len(pages) >= 2, f"Expected the containing table row to continue across pages, got {len(pages)}"
+          print("DOCX w:keepLines paragraph remains intact while its containing table row fragments.")
+          PY
+      - name: Test PDF layout comparison utility
+        run: python3 -m unittest discover -s tests -p 'test_*.py' -v
+      - name: Compare DOCX output against LibreOffice reference PDFs
+        run: |
+          set -eu
+          FONT=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+          mkdir -p /tmp/pdf-smoke/docx-reference /tmp/pdf-smoke/layout-reports
+          libreoffice -env:UserInstallation=file:///tmp/lo-profile --headless --convert-to pdf --outdir /tmp/pdf-smoke/docx-reference pruebas/*.docx
+          for docx in pruebas/*.docx; do
+            base="$(basename "$docx" .docx)"
+            generated="/tmp/pdf-smoke/docx/${base}_pdf.pdf"
+            reference="/tmp/pdf-smoke/docx-reference/${base}.pdf"
+            test -s "$generated"
+            test -s "$reference"
+            python3 herramientas/comparar_maquetacion.py "$generated" "$reference" --json > "/tmp/pdf-smoke/layout-reports/${base}.json"
+            python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print("{}: pages {}/{}, line F1 {:.1%}, page-word F1 {:.1%}, document-word F1 {:.1%}".format(sys.argv[2], d["pages_a"], d["pages_b"], d["f1"], d["word_f1"], d["document_word_f1"]))' "/tmp/pdf-smoke/layout-reports/${base}.json" "$base"
+          done
+      - name: Upload DOCX layout comparison reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: docx-layout-comparison-reports
+          path: |
+            /tmp/pdf-smoke/layout-reports/*.json
+            /tmp/pdf-smoke/docx/*.pdf
+            /tmp/pdf-smoke/docx-reference/*.pdf
+            mi-conversor-pdf/pruebas/*.docx
+          if-no-files-found: ignore
+      - name: Publish rebuilt ESM and CommonJS distribution files
+        if: github.event_name == 'push' && github.ref == 'refs/heads/work/extract-pdf-library'
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            git fetch origin work/extract-pdf-library
+            git reset --hard FETCH_HEAD
+            npm test
+            git add dist dist-cjs
+            if git diff --cached --quiet; then
+              echo "Distribution files are already current."
+              exit 0
+            fi
+            git commit -m "Refresh ESM and CommonJS distribution outputs [skip ci]"
+            if git push origin HEAD:refs/heads/work/extract-pdf-library; then
+              exit 0
+            fi
+            echo "::warning::Branch changed during publish attempt $attempt; rebuilding the latest branch."
+          done
+          echo "::error::Could not publish distribution files after three attempts."
+          exit 1

@@ -1,0 +1,9 @@
+Herramientas de verificación (no forman parte del producto)
+
+valida_pdfa.py   Valida PDF/A con el validador de pikepdf (reglas de veraPDF).
+                 Uso:  PYTHONPATH=herramientas/stubs python3 herramientas/valida_pdfa.py *.pdfa-*.pdf
+                 Requiere pikepdf >= 10 y fonttools. Las carpetas "stubs" sustituyen a jsonschema y
+                 referencing SOLO si no puedes instalarlas (pip install jsonschema referencing).
+                 No es veraPDF oficial: complementa, no sustituye, la validación con veraPDF.
+comparar_maquetacion.py   Compara páginas, líneas, palabras y posición del texto entre dos PDF. Requiere Poppler; admite --json.
+                 Distingue cambios de paginación de diferencias de contenido; no es una comparación visual por píxeles.
