@@ -33,7 +33,7 @@ function decodeEntryName(bytes: Buffer, flags: number): string {
   if (!utf8 && bytes.some((byte) => byte > 0x7f)) {
     throw new Error("Nombre ZIP con codificación heredada no soportada");
   }
-  if (!name || name.startsWith("/") || name.includes("\\\\") || /[\\u0000-\\u001f\\u007f]/.test(name) || /[:?#]/.test(name)) {
+  if (!name || name.startsWith("/") || name.includes("\\") || /[\u0000-\u001f\u007f]/.test(name) || /[:?#]/.test(name)) {
     throw new Error(`Nombre de entrada ZIP no válido: ${JSON.stringify(name)}`);
   }
   const path = name.endsWith("/") ? name.slice(0, -1) : name;
