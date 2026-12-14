@@ -882,8 +882,19 @@ class PdfDocument {
                 k++;
             }
             let brk = -1;
+            let keepLinesNeedsFreshPage = false;
             if (k < n) {
-                if (st.keepLines && total <= this.bottom() - this.top())
+                const columnCapacity = this.bottom() - this.top();
+                const pageCapacity = this.bottom() - this.pageMargins.top;
+                if (st.keepLines && this.cols.n > 1 && total <= pageCapacity) {
+                    // keepLines conserva el párrafo como unidad: en documentos a varias
+                    // columnas no basta con pasar a la columna siguiente, porque eso lo
+                    // dividiría entre columnas. Si cabe en el área útil de una página,
+                    // debe comenzar completo en una página nueva.
+                    brk = 0;
+                    keepLinesNeedsFreshPage = true;
+                }
+                else if (st.keepLines && total <= columnCapacity)
                     brk = 0;
                 else if (widow && n >= 2)
                     brk = k <= 1 ? 0 : n - k === 1 ? (k - 1 >= 2 ? k - 1 : 0) : k;
@@ -892,8 +903,12 @@ class PdfDocument {
                 brk = 0;
             lines.forEach((line, i) => {
                 const l = line;
-                if (i === brk && (brk > 0 || this.cursor > this.top() + 0.5))
-                    this.breakPage();
+                if (i === brk && (brk > 0 || this.cursor > this.top() + 0.5)) {
+                    if (keepLinesNeedsFreshPage)
+                        this.addPage();
+                    else
+                        this.breakPage();
+                }
                 else
                     this.ensureSpace(l.height);
                 const f = i === 0 ? f0 : 0;

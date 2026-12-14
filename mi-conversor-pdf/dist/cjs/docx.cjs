@@ -955,6 +955,7 @@ class Reader {
         for (const tr of (0, xml_js_1.kids)(t, "w:tr")) {
             const trp = (0, xml_js_1.kid)(tr, "w:trPr");
             const header = !!(0, xml_js_1.kid)(trp, "w:tblHeader");
+            const cantSplit = !!(0, xml_js_1.kid)(trp, "w:cantSplit");
             const rh = (0, xml_js_1.kid)(trp, "w:trHeight");
             const minH = rh ? tw((0, xml_js_1.attr)(rh, "w:val")) : undefined;
             const dataIdx = rowIdx - (firstRow ? 1 : 0);
@@ -983,7 +984,7 @@ class Reader {
                 const cb = (0, xml_js_1.kid)(tp, "w:tcBorders");
                 cells.push({ span, vmerge, fill: own ?? cf?.fill ?? (rowIdx === 0 && firstRow ? undefined : styleFill), blocks, borders: cb ? parseBorders(cb) : undefined, valign: (0, xml_js_1.attr)((0, xml_js_1.kid)(tp, "w:vAlign"), "w:val") });
             }
-            tbl.rows.push({ header, minH, cells });
+            tbl.rows.push({ header, cantSplit, minH, cells });
             rowIdx++;
         }
         // Las continuaciones de combinación vertical deben corresponder a la
@@ -1439,6 +1440,7 @@ function buildTable(doc, t, avail) {
         const edge = (own, tbl) => (own !== undefined ? own : tbl);
         const result = {
             header: row.header,
+            cantSplit: row.cantSplit,
             h,
             draw: (x, y, forceTop = false) => {
                 for (const i of infos) {
@@ -1599,7 +1601,16 @@ function renderTable(doc, t) {
     for (let rowIndex = 0; rowIndex < T.rows.length; rowIndex++) {
         const r = T.rows[rowIndex];
         const required = r.h + (!r.header && headers.length ? headerHeight : 0);
+        if (r.cantSplit && doc.y + required > doc.bottomLimit + 0.5 && doc.y > m.top + 0.5) {
+            doc.pageBreak();
+            if (!r.header)
+                for (const hr of headers)
+                    drawAt(hr);
+        }
         if (required > pageCapacity + 0.5) {
+            if (r.cantSplit) {
+                throw new Error(`La fila ${rowIndex + 1} de la tabla está marcada w:cantSplit y no cabe completa en el alto útil disponible (${required.toFixed(1)} pt). Se cancela la conversión para evitar dividir una fila que Word indicó como indivisible.`);
+            }
             const fragments = !r.header ? r.split?.(pageCapacity - headerHeight) : null;
             if (!fragments?.length) {
                 throw new Error(`La fila ${rowIndex + 1} de la tabla (${r.h.toFixed(1)} pt${!r.header && headers.length ? ` más ${headerHeight.toFixed(1)} pt de encabezado` : ""}) supera el alto útil de página (${pageCapacity.toFixed(1)} pt). Solo se pueden dividir filas compuestas por párrafos de texto y tablas anidadas cuyas filas sean fragmentables; imágenes, gráficos, cuadros y alturas mínimas explícitas siguen siendo indivisibles. Se cancela la conversión para evitar recortar contenido.`);
