@@ -1397,9 +1397,13 @@ function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; wid
     const draw = (x: number, y: number): void => drawCells(x, y, h, infos.map((i) => i.p.items), true, true);
     const split = (maxHeight: number, firstMaxHeight = maxHeight): TRow[] => {
       if (!Number.isFinite(maxHeight) || maxHeight <= 0 || !Number.isFinite(firstMaxHeight)) throw new RangeError("La altura disponible para fragmentar una fila DOCX no es válida.");
-      const remaining = infos.map((i) => i.p.items.slice());
+      // Mantener cursores sobre las listas originales evita Array.shift() por
+      // cada línea: shift desplaza todos los elementos restantes y vuelve O(n²)
+      // la fragmentación de párrafos largos en documentos multipágina.
+      const itemLists = infos.map((info) => info.p.items);
+      const itemIndexes = infos.map(() => 0);
       const fragments: { parts: Item[][]; h: number }[] = [];
-      while (remaining.some((items) => items.length > 0)) {
+      while (infos.some((_, ci) => itemIndexes[ci] < itemLists[ci].length)) {
         const parts: Item[][] = [];
         let fragmentHeight = 10;
         let fragmentLimit = fragments.length === 0 ? Math.min(maxHeight, Math.max(0, firstMaxHeight)) : maxHeight;
@@ -1407,20 +1411,25 @@ function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; wid
           // An indivisible keepLines paragraph may fit on a fresh page but not in
           // the small remainder after the preceding content. In that case start
           // the row fragment on the next page instead of failing the conversion.
-          const firstItemsFit = (limit: number): boolean => infos.every((info, ci) =>
-            !remaining[ci].length || remaining[ci][0].h + info.mt + info.mb <= limit + 0.01);
+          const firstItemsFit = (limit: number): boolean => infos.every((info, ci) => {
+            const first = itemLists[ci][itemIndexes[ci]];
+            return !first || first.h + info.mt + info.mb <= limit + 0.01;
+          });
           if (!firstItemsFit(fragmentLimit) && firstItemsFit(maxHeight)) fragmentLimit = maxHeight;
         }
         for (let ci = 0; ci < infos.length; ci++) {
-          const info = infos[ci], capacity = fragmentLimit - info.mt - info.mb;
+          const info = infos[ci], items = itemLists[ci];
+          const capacity = fragmentLimit - info.mt - info.mb;
           const selected: Item[] = [];
           let used = 0;
-          while (remaining[ci].length && used + remaining[ci][0].h <= capacity + 0.01) {
-            const item = remaining[ci].shift()!;
+          let itemIndex = itemIndexes[ci];
+          while (itemIndex < items.length && used + items[itemIndex].h <= capacity + 0.01) {
+            const item = items[itemIndex++];
             selected.push(item);
             used += item.h;
           }
-          if (!selected.length && remaining[ci].length) {
+          itemIndexes[ci] = itemIndex;
+          if (!selected.length && itemIndex < items.length) {
             throw new Error("Una imagen, tabla anidada u otro bloque indivisible de una celda DOCX supera la altura imprimible; no se puede fragmentar automáticamente.");
           }
           parts.push(selected);

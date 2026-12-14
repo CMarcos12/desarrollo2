@@ -128,3 +128,28 @@ test("valida los valores OOXML de vMerge y no acepta continuaciones desconocidas
   assert.doesNotThrow(() => invalid.doc.toBuffer());
   assert.doesNotThrow(() => valid.doc.toBuffer());
 });
+
+
+test("fragmenta filas DOCX extensas con cursores sin perder líneas ni atascar la paginación", () => {
+  const font = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+  const lineCount = 1800;
+  const lines = Array.from({ length: lineCount }, (_, index) =>
+    `LINEA-MARCADOR-${String(index + 1).padStart(5, "0")}`,
+  );
+  const runs = lines.map((line, index) =>
+    `<w:t>${line}</w:t>${index + 1 < lineCount ? "<w:br/>" : ""}`,
+  ).join("");
+  const paragraphWithManyLines = `<w:p><w:pPr><w:spacing w:line="240" w:lineRule="exact"/></w:pPr><w:r>${runs}</w:r></w:p>`;
+  const document = `<w:document xmlns:w="${W}"><w:body>
+    <w:tbl><w:tblGrid><w:gridCol w:w="5000"/></w:tblGrid>
+      <w:tr><w:tc>${paragraphWithManyLines}</w:tc></w:tr>
+    </w:tbl>
+    <w:sectPr><w:pgSz w:w="3600" w:h="3600"/><w:pgMar w:top="200" w:right="200" w:bottom="200" w:left="200"/></w:sectPr>
+  </w:body></w:document>`;
+  const result = convertDocx(makeStoredZip({ "word/document.xml": document }), { fonts: { regular: font } });
+  assert.ok(result.doc.pageCount >= 60, `se esperaban al menos 60 páginas; obtenidas: ${result.doc.pageCount}`);
+  assert.equal(result.warnings.length, 0, "la fragmentación de una fila larga válida no debe generar advertencias");
+  const pdf = result.doc.toBuffer();
+  assert.ok(pdf.length > 20_000, "el PDF multipágina debe conservar contenido y estructura");
+  assert.match(pdf.toString("latin1"), /\/Type \/Pages/);
+});

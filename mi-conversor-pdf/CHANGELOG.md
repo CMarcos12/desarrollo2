@@ -137,3 +137,6 @@ This audit does not claim universal or official PDF/A or PDF/X conformance. The 
 
 
 - DOCX/tablas: `buildTable()` precalcula prefijos de anchos y continuaciones `w:vMerge` para evitar recorridos repetidos de columnas al procesar tablas anchas; se añade una regresión de 128 columnas.
+
+
+- DOCX/tablas: la fragmentación de filas extensas consume líneas con cursores monotónicos en lugar de `Array.shift()`, evitando el coste cuadrático de desplazar elementos restantes. Se añade una regresión multipágina con 1.800 líneas.

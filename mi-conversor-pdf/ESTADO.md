@@ -222,3 +222,10 @@
 - `buildTable()` ahora precalcula los desplazamientos acumulados de columnas y los intervalos de `w:vMerge` de la fila siguiente. El cálculo de ancho/posición de cada celda deja de crear y recorrer subarreglos repetidamente.
 - La comprobación de continuidad vertical usa claves `columna:span` preconstruidas, manteniendo la validación exacta del intervalo combinado.
 - Se añadió una regresión de conversión real con 128 columnas y una combinación vertical de tres filas. La validación automatizada de esta revisión queda pendiente de GitHub Actions.
+
+
+## Fragmentación DOCX lineal para filas extensas (14-12-2026)
+
+- Se eliminó el uso repetido de `Array.shift()` al repartir líneas y bloques de celda entre fragmentos. Los elementos se consumen mediante cursores monotónicos sobre las listas originales, evitando desplazar el resto del arreglo en cada línea.
+- La política de fragmentación se mantiene: `keepLines` sigue siendo indivisible, los bloques mayores que la altura imprimible producen un error explícito y cada fragmento conserva su geometría y cabeceras.
+- Se añadió una conversión multipágina de regresión con 1.800 líneas en una sola fila. La nueva revisión queda pendiente de CI.
