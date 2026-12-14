@@ -895,6 +895,55 @@ try {
   assert.ok(malformedMerge.warnings.some((warning) => warning.includes("combinación vertical continuada sin una fila anterior")),
     "Una combinación vertical huérfana debe generar una advertencia");
 
+  // Las combinaciones verticales deben mantener la misma columna inicial
+  // y el mismo gridSpan a lo largo de toda la cadena.
+  const withMergeRows = (rowsXml) => sourceZip.names().map((name) => {
+    if (name !== "word/document.xml") return [name, sourceZip.read(name)];
+    const xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:body><w:tbl><w:tblPr/><w:tblGrid>
+          <w:gridCol w:w="3000"/><w:gridCol w:w="3000"/>
+        </w:tblGrid>${rowsXml}</w:tbl>
+        <w:sectPr><w:pgSz w:w="12240" w:h="15840"/>
+          <w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/>
+        </w:sectPr></w:body></w:document>`;
+    return [name, Buffer.from(xml)];
+  });
+  const mergeCell = (span, mergeValue, text) =>
+    `<w:tc><w:tcPr>${span > 1 ? `<w:gridSpan w:val="${span}"/>` : ""}${mergeValue ? `<w:vMerge${mergeValue === "restart" ? ' w:val="restart"' : ""}/>` : ""}</w:tcPr><w:p><w:r><w:t>${text}</w:t></w:r></w:p></w:tc>`;
+  const mergeRow = (...cells) => `<w:tr>${cells.join("")}</w:tr>`;
+  const validVerticalMerge = readDocx(makeZip(withMergeRows(
+    mergeRow(mergeCell(2, "restart", "MERGE_ORIGIN")) +
+    mergeRow(mergeCell(2, "continue", "MERGE_CONTINUATION"))
+  )));
+  const validMergeTable = validVerticalMerge.blocks.find((block) => block.t === "tbl")?.tbl;
+  assert.equal(validMergeTable?.rows[0].cells[0].vmerge, "restart",
+    "La celda superior debe conservar el inicio de la combinación vertical");
+  assert.equal(validMergeTable?.rows[1].cells[0].vmerge, "cont",
+    "Una continuación con columna inicial y gridSpan coincidentes debe conservarse");
+  assert.ok(!validVerticalMerge.warnings.some((warning) => warning.includes("continuación de combinación vertical")),
+    "Una cadena vMerge válida no debe producir advertencias");
+
+  const mismatchedSpanMerge = readDocx(makeZip(withMergeRows(
+    mergeRow(mergeCell(2, "restart", "MERGE_ORIGIN_SPAN_TWO")) +
+    mergeRow(mergeCell(1, "continue", "MERGE_CONTINUATION_SPAN_ONE"), mergeCell(1, null, "ADJACENT"))
+  )));
+  const mismatchedSpanTable = mismatchedSpanMerge.blocks.find((block) => block.t === "tbl")?.tbl;
+  assert.equal(mismatchedSpanTable?.rows[1].cells[0].vmerge, null,
+    "Una continuación con gridSpan distinto debe normalizarse como celda independiente");
+  assert.ok(mismatchedSpanMerge.warnings.some((warning) => warning.includes("celda de origen compatible")),
+    "Una continuación con gridSpan incompatible debe generar advertencia");
+
+  const shiftedMerge = readDocx(makeZip(withMergeRows(
+    mergeRow(mergeCell(1, "restart", "MERGE_ORIGIN_COL_ONE"), mergeCell(1, null, "ORIGIN_ADJACENT")) +
+    mergeRow(mergeCell(1, null, "PLAIN_FIRST_COLUMN"), mergeCell(1, "continue", "ORPHAN_SECOND_COLUMN"))
+  )));
+  const shiftedMergeTable = shiftedMerge.blocks.find((block) => block.t === "tbl")?.tbl;
+  assert.equal(shiftedMergeTable?.rows[1].cells[1].vmerge, null,
+    "Una continuación desplazada a otra columna no debe heredar una combinación ajena");
+  assert.ok(shiftedMerge.warnings.some((warning) => warning.includes("celda de origen compatible")),
+    "Una continuación desplazada debe generar advertencia");
+
   // w:gridSpan debe conservar combinaciones horizontales válidas y normalizar
   // valores OOXML inválidos sin crear celdas de ancho cero o negativo.
   const withGridSpan = (value) => sourceZip.names().map((name) => {
