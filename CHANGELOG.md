@@ -127,3 +127,9 @@
 ### DOCX: secciones en páginas pares e impares
 - Se respetan los tipos de sección OOXML `oddPage` y `evenPage`, insertando página de compensación solo cuando la paridad lo exige.
 - Pruebas automatizadas de ambos escenarios; CI pendiente.
+
+
+### DOCX: encabezados y pies por sección
+- Se cargan las partes de encabezado y pie de cada sección usando sus relaciones OPC propias.
+- Las secciones sin referencia heredan el encabezado/pie de la sección previa y el renderizador usa el contenido de la sección activa.
+- Prueba OOXML de secciones independientes e herencia; CI pendiente.

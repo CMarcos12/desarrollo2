@@ -301,3 +301,34 @@ test("DOCX: oddPage and evenPage section breaks honor page parity",()=>{
  assert.equal(renderAt("oddPage"),3,"oddPage from page 1 must skip page 2");
  assert.equal(renderAt("evenPage"),2,"evenPage from page 1 must start on page 2");
 });
+
+
+test("DOCX: loads section-specific headers and footers and inherits omitted references",()=>{
+ const p1='<w:p><w:r><w:t>Encabezado A</w:t></w:r></w:p>';
+ const p2='<w:p><w:r><w:t>Encabezado B</w:t></w:r></w:p>';
+ const f1='<w:p><w:r><w:t>Pie A</w:t></w:r></w:p>';
+ const documentXml='<w:document><w:body>'+
+  '<w:p><w:pPr><w:sectPr><w:headerReference w:type="default" r:id="rIdH1"/><w:footerReference w:type="default" r:id="rIdF1"/></w:sectPr></w:pPr><w:r><w:t>Sección A</w:t></w:r></w:p>'+
+  '<w:p><w:pPr><w:sectPr><w:headerReference w:type="default" r:id="rIdH2"/></w:sectPr></w:pPr><w:r><w:t>Sección B</w:t></w:r></w:p>'+
+  '<w:sectPr/></w:body></w:document>';
+ const rels='<Relationships>'+
+  '<Relationship Id="rIdH1" Target="header1.xml" Type="header"/>'+
+  '<Relationship Id="rIdH2" Target="header2.xml" Type="header"/>'+
+  '<Relationship Id="rIdF1" Target="footer1.xml" Type="footer"/>'+
+  '</Relationships>';
+ const model=readDocx(zipPackage([
+  ["word/document.xml",documentXml],["word/_rels/document.xml.rels",rels],
+  ["word/header1.xml","<w:hdr>"+p1+"</w:hdr>"],
+  ["word/header2.xml","<w:hdr>"+p2+"</w:hdr>"],
+  ["word/footer1.xml","<w:ftr>"+f1+"</w:ftr>"]
+ ]));
+ assert.equal(model.sections.length,3);
+ const textOfBlocks=(blocks)=>blocks.filter(b=>b.t==="p").flatMap(b=>b.spans.map(x=>x.text)).join("");
+ assert.equal(textOfBlocks(model.sections[0].headerBlocks),"Encabezado A");
+ assert.equal(textOfBlocks(model.sections[1].headerBlocks),"Encabezado B");
+ assert.equal(textOfBlocks(model.sections[2].headerBlocks),"Encabezado B","missing header reference must inherit previous section");
+ assert.equal(textOfBlocks(model.sections[0].footerBlocks),"Pie A");
+ assert.equal(textOfBlocks(model.sections[1].footerBlocks),"Pie A","missing footer reference must inherit previous section");
+ assert.equal(model.header.length,1);
+ assert.equal(model.footer.length,1);
+});

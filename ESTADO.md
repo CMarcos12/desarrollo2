@@ -75,3 +75,7 @@ Desarrollo activo. La biblioteca compila y la suite automatizada pasa en Node.js
 - Se corrige el tratamiento de `w:type="nextColumn"`: avanza a la columna siguiente de la página actual y aplica la configuración de columnas de la sección entrante sin forzar un salto de página. Se añade una prueba OOXML sintética que verifica que la salida permanece en una sola página.
 
 - Se implementan también los saltos OOXML `oddPage` y `evenPage`: la sección comienza en una página con paridad correcta y se inserta una página en blanco cuando corresponde. Prueba de regresión automatizada añadida; CI pendiente.
+
+
+## Encabezados y pies por sección DOCX
+- `readDocx` carga los encabezados y pies vinculados a cada sección mediante sus relaciones OOXML. Si una sección posterior omite una referencia, hereda el contenido de la sección anterior (vincular al anterior). El renderizador selecciona el encabezado/pie correspondiente a la sección activa. Se añade una regresión sintética para cambio de encabezado, pie e herencia; CI pendiente.
