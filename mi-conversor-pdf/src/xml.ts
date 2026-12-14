@@ -55,6 +55,8 @@ function decode(s: string): string {
 }
 
 export function parseXml(src: string): XNode {
+  // XML 1.0 end-of-line handling happens before tokenization and entity expansion.
+  src = src.replace(/\r\n?/g, "\n");
   validateXmlSource(src);
   const root: XNode = { name: "#root", attrs: {}, children: [] };
   const stack: XNode[] = [root];
@@ -157,7 +159,9 @@ export function parseXml(src: string): XNode {
       const value = inner.slice(valueStart, valueEnd);
       if (value.includes("<")) fail(`carácter '<' no permitido en el atributo ${attrName}`, lt + 1 + valueStart);
       if (Object.prototype.hasOwnProperty.call(attrs, attrName)) fail(`atributo duplicado ${attrName}`, lt + 1 + p);
-      attrs[attrName] = decode(value);
+      // Normalize literal XML attribute whitespace before expanding references:
+      // a referenced tab/CR remains the referenced character, as XML requires.
+      attrs[attrName] = decode(value.replace(/[\t\n]/g, " "));
       p = valueEnd + 1;
     }
 
