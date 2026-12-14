@@ -102,11 +102,11 @@ La conformidad formal de PDF/A y PDF/X sigue requiriendo validación con herrami
 
 Estilos con herencia, negrita/cursiva/subrayado/tachado/color/tamaño/superíndice/subíndice/mayúsculas, alineación y justificado, sangrías (incluida francesa),
 interlineado (múltiple, exacto, mínimo), espaciado entre párrafos (y contextual), listas con viñetas y numeradas, tabulaciones, saltos de página y de sección
-con **tamaño y orientación propios**, encabezados y pies predeterminados propios de cada sección (con herencia de referencias omitidas) y campos **PAGE / NUMPAGES**, párrafos de derecha a izquierda (con la regla de Word por la que «izquierda» = «inicio»),
+con **tamaño y orientación propios**, encabezados y pies propios de cada sección (variantes predeterminada, primera página `first` y página par `even`, con herencia independiente de referencias omitidas) y campos **PAGE / NUMPAGES**, párrafos de derecha a izquierda (con la regla de Word por la que «izquierda» = «inicio»),
 idioma por fragmento y título/autor. El lector aplica `w:pgSz/@w:orient` y normaliza dimensiones incoherentes; se comprueban ambas orientaciones con un DOCX de regresión.
 
 **No convierte (se avisa por consola):** SmartArt y objetos incrustados, efectos de forma (sombras, degradados), imágenes EMF/WMF/SVG/TIFF/WebP, notas al pie,
-encabezados distintos para primera página o páginas pares, enlaces pulsables, control de cambios (se muestra el texto vigente), campos distintos de PAGE/NUMPAGES.
+encabezados distintos para primera página o páginas pares solo cuando el DOCX activa `w:titlePg` o `w:evenAndOddHeaders`, respectivamente; enlaces pulsables, control de cambios (se muestra el texto vigente), campos distintos de PAGE/NUMPAGES.
 Los gráficos de barras horizontales se dibujan con columnas; no se dibujan títulos de ejes ni etiquetas de datos. Las anchuras explícitas `w:col` de las columnas DOCX se interpretan proporcionalmente cuando `w:equalWidth=0` (o sus variantes `false/off`); si está activado o ausente, las columnas se reparten uniformemente conforme a OOXML. El indicador `w:sep` dibuja separadores verticales entre columnas. Las anchuras incompletas/no positivas y los espacios negativos o no numéricos se sustituyen por valores seguros y generan advertencias. El equilibrado automático de columnas en secciones continuas aún tiene limitaciones.
 
 ## Idiomas (30)
