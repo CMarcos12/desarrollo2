@@ -354,6 +354,9 @@ class Reader {
                 // OOXML define equalWidth=true por defecto. Las anchuras individuales
                 // solo son significativas cuando Word declara explícitamente columnas desiguales.
                 const equalWidth = attr(c, "w:equalWidth");
+                const validEqualWidth = equalWidth === undefined || ["0", "1", "false", "true", "off", "on"].includes(equalWidth);
+                if (!validEqualWidth)
+                    this.warn(`El valor w:equalWidth="${equalWidth}" no es un booleano OOXML válido; se usarán columnas uniformes.`);
                 const unequal = equalWidth === "0" || equalWidth === "false" || equalWidth === "off";
                 const colNodes = unequal ? kids(c, "w:col") : [];
                 const explicit = colNodes.map((col) => tw(attr(col, "w:w")));
