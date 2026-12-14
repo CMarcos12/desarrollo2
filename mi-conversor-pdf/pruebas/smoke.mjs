@@ -44,6 +44,9 @@ assert.ok(Math.abs(secondColumnWidth / fullWidth - 2 / 3) < 0.001, "La segunda c
 unequalColumns.setColumns(1);
 assert.equal(unequalColumns.margins.left, unequalColumns.pageMargins.left, "Al volver a una columna deben restaurarse los márgenes originales");
 assert.throws(() => unequalColumns.setColumns(2, -1), /Configuración de columnas inválida/, "Los espacios de columna negativos deben rechazarse");
+assert.throws(() => unequalColumns.setColumns(2, 20, [1]), /anchuras de columna deben ser positivas/, "La cantidad de proporciones debe coincidir con el número de columnas");
+assert.throws(() => unequalColumns.setColumns(2, 20, [1, 0]), /anchuras de columna deben ser positivas/, "Las proporciones de anchura deben ser estrictamente positivas");
+assert.throws(() => unequalColumns.setColumns(2.5), /Configuración de columnas inválida/, "El número de columnas debe ser entero");
 
 
 function checkPdf(buffer, label) {
