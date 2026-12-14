@@ -157,6 +157,10 @@ interface Sect {
     footerFirstBlocks?: Block[];
     headerEvenBlocks?: Block[];
     footerEvenBlocks?: Block[];
+    headerFirstDefined?: boolean;
+    footerFirstDefined?: boolean;
+    headerEvenDefined?: boolean;
+    footerEvenDefined?: boolean;
     titlePage?: boolean;
     type?: string;
 }

@@ -1170,6 +1170,13 @@ export function readDocx(data, zipOptions = {}) {
             footerFirstBlocks: section.footerFirstRef ? loadHF(section.footerFirstRef) : previous?.footerFirstBlocks ?? [],
             headerEvenBlocks: section.headerEvenRef ? loadHF(section.headerEvenRef) : previous?.headerEvenBlocks ?? [],
             footerEvenBlocks: section.footerEvenRef ? loadHF(section.footerEvenRef) : previous?.footerEvenBlocks ?? [],
+            // Un archivo de encabezado/pie puede existir y estar vacío: eso significa
+            // "no dibujar nada", no "usar la variante predeterminada". La definición
+            // también se hereda cuando la sección siguiente omite su referencia.
+            headerFirstDefined: section.headerFirstRef !== undefined || previous?.headerFirstDefined === true,
+            footerFirstDefined: section.footerFirstRef !== undefined || previous?.footerFirstDefined === true,
+            headerEvenDefined: section.headerEvenRef !== undefined || previous?.headerEvenDefined === true,
+            footerEvenDefined: section.footerEvenRef !== undefined || previous?.footerEvenDefined === true,
         });
     });
     const s0 = sectionsWithHeaders[0];
@@ -1676,11 +1683,15 @@ function drawHeaderFooter(doc, model, s, pageIndex, total, sectionFirstPage) {
     const L = s.left;
     const isFirstPage = s.titlePage === true && pageIndex === sectionFirstPage;
     const isEvenPage = model.evenAndOddHeaders === true && (pageIndex + 1) % 2 === 0;
-    const header = isFirstPage && s.headerFirstBlocks?.length ? s.headerFirstBlocks
-        : isEvenPage && s.headerEvenBlocks?.length ? s.headerEvenBlocks
+    const useFirstHeader = isFirstPage && (s.headerFirstDefined === true || (s.headerFirstBlocks?.length ?? 0) > 0);
+    const useEvenHeader = !useFirstHeader && isEvenPage && (s.headerEvenDefined === true || (s.headerEvenBlocks?.length ?? 0) > 0);
+    const useFirstFooter = isFirstPage && (s.footerFirstDefined === true || (s.footerFirstBlocks?.length ?? 0) > 0);
+    const useEvenFooter = !useFirstFooter && isEvenPage && (s.footerEvenDefined === true || (s.footerEvenBlocks?.length ?? 0) > 0);
+    const header = useFirstHeader ? s.headerFirstBlocks ?? []
+        : useEvenHeader ? s.headerEvenBlocks ?? []
             : s.headerBlocks ?? model.header;
-    const footer = isFirstPage && s.footerFirstBlocks?.length ? s.footerFirstBlocks
-        : isEvenPage && s.footerEvenBlocks?.length ? s.footerEvenBlocks
+    const footer = useFirstFooter ? s.footerFirstBlocks ?? []
+        : useEvenFooter ? s.footerEvenBlocks ?? []
             : s.footerBlocks ?? model.footer;
     const imgSize = (b) => { const iw = Math.min(b.w || w, w); return { w: iw, h: b.w ? (b.h * iw) / b.w : 30 }; };
     let y = s.header;
@@ -1721,7 +1732,7 @@ export function renderDocx(doc, model, opts = {}) {
     else if (s0.cols)
         doc.setColumns(s0.cols.n, s0.cols.gap, s0.cols.widths, s0.cols.separator);
     const sectionStarts = [{ page: 0, index: 0 }];
-    const hasSectionHeaders = model.sections.some((section) => section.headerBlocks?.length || section.footerBlocks?.length || section.headerFirstBlocks?.length || section.footerFirstBlocks?.length || section.headerEvenBlocks?.length || section.footerEvenBlocks?.length);
+    const hasSectionHeaders = model.sections.some((section) => section.headerBlocks?.length || section.footerBlocks?.length || section.headerFirstBlocks?.length || section.footerFirstBlocks?.length || section.headerEvenBlocks?.length || section.footerEvenBlocks?.length || section.headerFirstDefined || section.footerFirstDefined || section.headerEvenDefined || section.footerEvenDefined);
     const hasHeaderFooter = hasSectionHeaders || model.header.length > 0 || model.footer.length > 0;
     doc.setHeaderFooter(hasHeaderFooter ? (d, pi, total) => {
         let index = 0;
