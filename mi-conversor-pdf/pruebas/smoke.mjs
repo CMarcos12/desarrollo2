@@ -143,6 +143,22 @@ assert.equal(invalidColumnNumberDocx.sections[0].cols, undefined,
 assert.ok(invalidColumnNumberDocx.warnings.some((warning) => warning.includes("entero positivo seguro")),
   "El atributo de columnas inválido debe generar un warning claro");
 
+// Los destinos de relaciones OOXML se resuelven dentro de la raíz ZIP.
+// Rechazar traversal literal/codificado y esquemas evita referencias fuera del paquete.
+for (const [label, target] of [
+  ["traversal", "../../outside.xml"],
+  ["traversal codificado", "%2e%2e/%2e%2e/outside.xml"],
+  ["esquema", "file:///outside.xml"],
+  ["separador Windows", "..\\\\outside.xml"],
+]) {
+  const relationDocx = readDocx(makeZip([
+    ["word/document.xml", Buffer.from('<w:document><w:body><w:p/><w:sectPr><w:headerReference w:type="default" r:id="rIdUnsafe"/></w:sectPr></w:body></w:document>')],
+    ["word/_rels/document.xml.rels", Buffer.from('<Relationships><Relationship Id="rIdUnsafe" Target="' + target.replaceAll("&", "&amp;").replaceAll('"', "&quot;") + '" Type="header"/></Relationships>')],
+  ]));
+  assert.ok(relationDocx.warnings.some((warning) => warning.includes("destino interno inseguro")),
+    "La relación DOCX debe rechazar destino peligroso: " + label);
+}
+
 // Las columnas desiguales deben conservar sus proporciones al avanzar y al
 // restaurar el flujo de una sola columna.
 const unequalColumns = new PdfDocument();

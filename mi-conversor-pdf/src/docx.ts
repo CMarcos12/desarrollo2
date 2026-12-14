@@ -140,6 +140,29 @@ export interface DocxModel {
   header: Block[]; footer: Block[]; evenAndOddHeaders?: boolean; warnings: string[];
 }
 
+/** Resuelve destinos OPC internos sin permitir salir de la raíz del paquete. */
+function resolveInternalPartPath(sourcePart: string, target: string): string | undefined {
+  if (!target || /[\\\\?#\\u0000-\\u001f\\u007f]/.test(target) || target.startsWith("//")) return undefined;
+  let decoded: string;
+  try { decoded = decodeURIComponent(target); } catch { return undefined; }
+  if (!decoded || /[\\\\?#\\u0000-\\u001f\\u007f]/.test(decoded) || decoded.startsWith("//")) return undefined;
+  const absolute = decoded.startsWith("/");
+  const parts = absolute ? [] : sourcePart.split("/").slice(0, -1);
+  const segments = (absolute ? decoded.slice(1) : decoded).split("/");
+  for (const segment of segments) {
+    if (!segment || segment === ".") continue;
+    if (segment === "..") {
+      if (parts.length === 0) return undefined;
+      parts.pop();
+      continue;
+    }
+    // Dos puntos en un segmento pueden introducir esquemas URI o rutas de unidad.
+    if (segment.includes(":")) return undefined;
+    parts.push(segment);
+  }
+  return parts.length ? parts.join("/") : undefined;
+}
+
 class Reader {
   styles = new Map<string, StyleDef>();
   defaultP: PP = {}; defaultR: RP = {};
@@ -280,7 +303,13 @@ class Reader {
     if (!xml) return m;
     for (const r of kids(parseXml(xml), "Relationship")) {
       const id = attr(r, "Id"), t = attr(r, "Target");
-      if (id && t && attr(r, "TargetMode") !== "External") m.set(id, t.startsWith("/") ? t.slice(1) : part.slice(0, slash + 1) + t);
+      if (!id || !t || attr(r, "TargetMode") === "External") continue;
+      const resolved = resolveInternalPartPath(part, t);
+      if (!resolved) {
+        this.warn(`Se ignoró el destino interno inseguro "${t}" de la relación "${id}" en ${part}.`);
+        continue;
+      }
+      m.set(id, resolved);
     }
     return m;
   }
