@@ -1902,7 +1902,10 @@ function renderDocx(doc, model, opts = {}) {
                     }
                     else {
                         doc.setColumns(next.cols?.n ?? 1, next.cols?.gap, next.cols?.widths, next.cols?.separator);
-                        sectionStarts.push({ page: doc.pageCount, index: b.index });
+                        // Una sección continuous que empieza después de un pageBreak explícito
+                        // pertenece a la página recién creada. En cambio, si empieza a mitad
+                        // de página o en otra columna, su cabecera empieza en la página siguiente.
+                        sectionStarts.push({ page: doc.isAtPageStart ? doc.pageCount - 1 : doc.pageCount, index: b.index });
                     }
                 }
                 break;

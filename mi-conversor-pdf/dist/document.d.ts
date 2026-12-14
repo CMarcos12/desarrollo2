@@ -302,6 +302,8 @@ export declare class PdfDocument {
     ensureRoom(h: number): void;
     get bottomLimit(): number;
     get pageCount(): number;
+    /** Indica si el flujo está al inicio de una página física, no solo de una columna. */
+    get isAtPageStart(): boolean;
     get pageWidth(): number;
     get pageHeight(): number;
     get contentWidth(): number;
