@@ -140,3 +140,8 @@
 ### DOCX: encabezados y pies de primera página y páginas pares
 - Se soportan referencias `first` y `even`, `w:titlePg` y `w:evenAndOddHeaders`, con herencia de variantes por sección.
 - Selección de encabezados/pies según página inicial de sección y paridad física. Pruebas OOXML añadidas; CI pendiente.
+
+
+### DOCX: paginación de tablas
+- La repetición de encabezados respeta el grupo inicial contiguo `w:tblHeader`; no repite filas marcadas más adelante en el cuerpo.
+- Se evita repetir encabezados cuando encabezado + fila no caben en una página nueva. La división interna de filas continúa pendiente.

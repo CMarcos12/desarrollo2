@@ -86,3 +86,9 @@ Desarrollo activo. La biblioteca compila y la suite automatizada pasa en Node.js
 ## Encabezados y pies de primera página y páginas pares
 - `readDocx` reconoce las referencias OOXML `default`, `first` y `even`, el indicador `w:titlePg` y la opción global `w:evenAndOddHeaders`. Conserva el contenido por variante y lo hereda entre secciones cuando falta una referencia.
 - El renderizador selecciona la variante de primera página de sección o la variante par cuando el documento activa páginas pares/impares. Se añade prueba de lectura de las seis partes. Validación CI pendiente.
+
+
+## Paginación de tablas DOCX: repetición de encabezados
+- La repetición de encabezados ahora se limita al grupo contiguo de filas marcadas al principio de la tabla. Las filas marcadas en mitad del cuerpo ya no se repiten como encabezado global.
+- Antes de repetir el encabezado se comprueba que su altura combinada con la fila de datos que inicia la página quepa en el área imprimible. Si no cabe, se prioriza evitar el desbordamiento de la fila y se omite la repetición en esa página.
+- Las filas individuales siguen siendo atómicas: la división de una fila alta entre páginas y la continuidad visual de celdas combinadas requieren un trabajo adicional.

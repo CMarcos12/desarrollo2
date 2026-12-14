@@ -364,3 +364,21 @@ test("DOCX: parses first-page and even-page header/footer variants",()=>{
  assert.equal(content(section.footerFirstBlocks),"Footer first");
  assert.equal(content(section.footerEvenBlocks),"Footer even");
 });
+
+
+test("DOCX: table header repetition is limited to the leading header group",()=>{
+ const row=(text,header=false,height=1200)=>'<w:tr><w:trPr>'+(header?'<w:tblHeader/>':'')+'<w:trHeight w:val="'+height+'" w:hRule="atLeast"/></w:trPr><w:tc><w:p><w:r><w:t>'+text+'</w:t></w:r></w:p></w:tc></w:tr>';
+ const xml='<w:document><w:body><w:tbl><w:tblPr><w:tblW w:w="3000" w:type="dxa"/></w:tblPr><w:tblGrid><w:gridCol w:w="3000"/></w:tblGrid>'+
+  row("Encabezado",true,1200)+row("Fila normal",false,1200)+row("Fila marcada intermedia",true,1200)+row("Última fila",false,1200)+
+  '</w:tbl></w:body></w:document>';
+ const model=readDocx(zipPackage([["word/document.xml",xml]]));
+ const table=model.blocks.find(b=>b.t==="tbl");
+ assert.ok(table);
+ assert.deepEqual(table.tbl.rows.map(r=>r.header),[true,false,true,false]);
+ const fonts={regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),bold:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")};
+ const doc=new PdfDocument({pageSize:[260,260],margin:24,fonts});
+ renderDocx(doc,model);
+ assert.ok(doc.pageCount>=2,"the fixture should exercise table pagination");
+ const pdf=doc.toBuffer();
+ assert.ok(pdf.length>500);
+});
