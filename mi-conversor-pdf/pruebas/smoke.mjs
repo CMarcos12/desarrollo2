@@ -248,8 +248,9 @@ function crc32(data) {
   return (crc ^ 0xffffffff) >>> 0;
 }
 
-function makeZip(entries) {
+function makeZip(entries, options = {}) {
   const locals = [], centrals = [];
+  const dataDescriptor = options.dataDescriptor === true;
   let offset = 0;
   for (const [name, raw] of entries) {
     const filename = Buffer.from(name);
@@ -259,16 +260,26 @@ function makeZip(entries) {
     const local = Buffer.alloc(30);
     local.writeUInt32LE(0x04034b50, 0);
     local.writeUInt16LE(20, 4);
+    local.writeUInt16LE(dataDescriptor ? 0x0008 : 0, 6);
     local.writeUInt16LE(8, 8);
-    local.writeUInt32LE(crc, 14);
-    local.writeUInt32LE(compressed.length, 18);
-    local.writeUInt32LE(data.length, 22);
+    local.writeUInt32LE(dataDescriptor ? 0 : crc, 14);
+    local.writeUInt32LE(dataDescriptor ? 0 : compressed.length, 18);
+    local.writeUInt32LE(dataDescriptor ? 0 : data.length, 22);
     local.writeUInt16LE(filename.length, 26);
     locals.push(local, filename, compressed);
+    if (dataDescriptor) {
+      const descriptor = Buffer.alloc(16);
+      descriptor.writeUInt32LE(0x08074b50, 0);
+      descriptor.writeUInt32LE(crc, 4);
+      descriptor.writeUInt32LE(compressed.length, 8);
+      descriptor.writeUInt32LE(data.length, 12);
+      locals.push(descriptor);
+    }
     const central = Buffer.alloc(46);
     central.writeUInt32LE(0x02014b50, 0);
     central.writeUInt16LE(20, 4);
     central.writeUInt16LE(20, 6);
+    central.writeUInt16LE(dataDescriptor ? 0x0008 : 0, 8);
     central.writeUInt16LE(8, 10);
     central.writeUInt32LE(crc, 16);
     central.writeUInt32LE(compressed.length, 20);
@@ -276,7 +287,7 @@ function makeZip(entries) {
     central.writeUInt16LE(filename.length, 28);
     central.writeUInt32LE(offset, 42);
     centrals.push(central, filename);
-    offset += local.length + filename.length + compressed.length;
+    offset += local.length + filename.length + compressed.length + (dataDescriptor ? 16 : 0);
   }
   const centralData = Buffer.concat(centrals);
   const eocd = Buffer.alloc(22);
@@ -687,6 +698,26 @@ try {
     /CRC o tamaños de cabecera local ZIP incompatibles|CRC-32 ZIP incorrecto/,
     "El lector debe rechazar entradas cuyo CRC no coincide",
   );
+
+  // El bit 3 permite CRC/tamaños en el descriptor posterior, no en la cabecera local.
+  const descriptorZipBytes = makeZip([
+    ["word/document.xml", Buffer.from('<w:document><w:body><w:p><w:r><w:t>DESCRIPTOR_OK</w:t></w:r></w:p><w:sectPr/></w:body></w:document>')],
+  ], { dataDescriptor: true });
+  const descriptorZip = new ZipReader(descriptorZipBytes);
+  assert.match(descriptorZip.text("word/document.xml") ?? "", /DESCRIPTOR_OK/,
+    "El lector debe aceptar entradas con descriptor de datos y cabecera local con ceros");
+  const badDescriptor = Buffer.from(descriptorZipBytes);
+  const descriptorEocd = badDescriptor.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+  const descriptorCentral = badDescriptor.readUInt32LE(descriptorEocd + 16);
+  const descriptorLocal = badDescriptor.readUInt32LE(descriptorCentral + 42);
+  const descriptorNameLength = badDescriptor.readUInt16LE(descriptorLocal + 26);
+  const descriptorExtraLength = badDescriptor.readUInt16LE(descriptorLocal + 28);
+  const descriptorDataEnd = descriptorLocal + 30 + descriptorNameLength + descriptorExtraLength +
+    badDescriptor.readUInt32LE(descriptorCentral + 20);
+  badDescriptor.writeUInt32LE((badDescriptor.readUInt32LE(descriptorDataEnd + 4) ^ 1) >>> 0, descriptorDataEnd + 4);
+  assert.throws(() => new ZipReader(badDescriptor).read("word/document.xml"),
+    /Descriptor de datos ZIP incompatible/,
+    "El lector debe rechazar CRC de descriptor distinto del directorio central");
 
   const converted = convertDocx(docxBytes, { fontCatalog: catalog, profile: "pdf" });
   assert.ok(Array.isArray(converted.warnings));
