@@ -816,3 +816,14 @@ test("DOCX: keeps outer and inside borders continuous across an empty grid row",
  assert.ok(lines.some(l=>Math.abs(l.x1-24)<0.1&&Math.abs(l.x2-24)<0.1&&l.y2>l.y1),"left outer border must remain continuous across the empty row");
  assert.ok(lines.some(l=>Math.abs(l.x1-124)<0.1&&Math.abs(l.x2-124)<0.1&&l.y2>l.y1),"right outer border must remain continuous across the empty row");
 });
+
+test("rotated flow images recalculate their bounding box after vertical fitting",()=>{
+ const doc=new PdfDocument({pageSize:"A4",margin:36});
+ const top=doc.y, bottom=doc.bottomLimit, available=bottom-top;
+ const placed=doc.image(tinyPng(),{width:1000,height:1000,rotate:45,align:"left"});
+ const envelope=placed.width*Math.SQRT1_2+placed.height*Math.SQRT1_2;
+ assert.ok(Math.abs(envelope-available)<0.1,"rotated image must fit the printable page height");
+ assert.ok(placed.x>=doc.margins.left-0.1,"left alignment must not be shifted by the pre-scaled bounding box");
+ assert.ok(Math.abs(doc.y-(top+envelope+8))<0.1,"flow cursor must advance by the fitted rotated height");
+ assert.ok(doc.y<=bottom+8.1,"image must not leave an oversized blank area after fitting");
+});
