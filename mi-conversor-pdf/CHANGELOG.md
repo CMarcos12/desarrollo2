@@ -41,3 +41,11 @@ All notable changes to MiConversorPDF are documented here.
 - Se añadieron regresiones para controles prohibidos en CDATA/comentarios/PI, cierre CDATA fuera de sección y conservación literal de entidades dentro de CDATA.
 - La regla implementada sigue XML 1.0 Fifth Edition: no rechaza indiscriminadamente los puntos de código suplementarios que la especificación permite.
 - La matriz CI de esta tanda debe completar build, suite completa y sincronización de `dist/`; no se declara validada antes de ver el resultado.
+
+
+## Normalización XML 1.0 de finales de línea y atributos
+
+- Se normalizan CRLF y CR literales a LF antes del análisis, también en CDATA y regiones de marcado.
+- Los tabuladores y saltos de línea literales dentro de atributos se convierten en espacios antes de expandir referencias; las referencias numéricas como `&#x9;` y `&#xD;` conservan el carácter referenciado.
+- Se añadió una regresión que comprueba simultáneamente finales de línea CRLF/CR, CDATA y espacios de atributos con referencias de caracteres.
+- Build y suite completa de esta punta aún pendientes en CI.
