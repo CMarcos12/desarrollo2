@@ -1,6 +1,6 @@
 # Estado actual (versión intermedia, NO final)
 
-- DOCX/tablas: `w:vAlign` de una celda con `w:vMerge` se calcula sobre la altura acumulada de todas las filas contiguas de la combinación. La regresión compara las coordenadas PDF para `top`, `center` y `bottom`; la implementación queda sujeta a la matriz CI antes de considerarse validada.
+- DOCX/tablas: `w:vAlign` de una celda con `w:vMerge` se calcula sobre la altura acumulada de todas las filas contiguas de la combinación. El cálculo se optimizó a una pasada inversa O(número de celdas), evitando recorridos repetidos de filas futuras. La regresión geométrica cubre dos filas de continuación y compara `top`, `center` y `bottom`; pendiente de matriz CI.
 
 ## Tablas creadas mediante la API nativa
 - `TableOptions.valign` admite alineación vertical por columna (`top`, `center`, `bottom`), validada en ejecución y aplicada dentro de cada fragmento de fila.
