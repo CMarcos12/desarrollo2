@@ -1,6 +1,6 @@
 import { inflateSync } from "node:zlib";
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-const MAX_PNG_PIXELS = 25_000_000;
+const MAX_PNG_PIXELS = 12_000_000;
 function pngCrc32(data) {
     let crc = 0xffffffff;
     for (const byte of data) {
@@ -22,9 +22,13 @@ function readPngChunks(buf) {
         const len = buf.readUInt32BE(p);
         if (len > buf.length - p - 12)
             throw new Error("PNG dañado: chunk fuera de los límites del archivo");
-        const type = buf.toString("ascii", p + 4, p + 8);
+        const type = buf.toString("latin1", p + 4, p + 8);
         if (!/^[A-Za-z]{4}$/.test(type))
             throw new Error("PNG dañado: tipo de chunk no válido");
+        const critical = type.charCodeAt(0) >= 65 && type.charCodeAt(0) <= 90;
+        if (critical && !["IHDR", "PLTE", "IDAT", "IEND"].includes(type)) {
+            throw new Error(`PNG no válido: chunk crítico desconocido ${type}`);
+        }
         const body = buf.subarray(p + 8, p + 8 + len);
         const expectedCrc = buf.readUInt32BE(p + 8 + len);
         if (pngCrc32(buf.subarray(p + 4, p + 8 + len)) !== expectedCrc) {
@@ -246,6 +250,8 @@ export function decodePng(buf) {
         for (let y = 0; y < height; y++)
             for (let x = 0; x < width; x++) {
                 const i = sample(y, x), o = y * width + x;
+                if (i * 3 + 2 >= palette.length)
+                    throw new Error("PNG dañado: índice de paleta fuera de rango");
                 data[o * 3] = palette[i * 3];
                 data[o * 3 + 1] = palette[i * 3 + 1];
                 data[o * 3 + 2] = palette[i * 3 + 2];
