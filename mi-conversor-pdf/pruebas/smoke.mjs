@@ -139,6 +139,17 @@ assert.deepEqual(commentReader.names(), ["safe.txt"],
 assert.equal(commentReader.text("safe.txt"), "contenido",
   "El EOCD real debe conservar accesibles las entradas del archivo");
 
+// No interpretar como ZIP convencional variantes cifradas o con datos parcheados.
+for (const [flag, label] of [[0x0001, "cifrado"], [0x0020, "datos parcheados"], [0x0040, "cifrado fuerte"], [0x2000, "cabecera cifrada"]]) {
+  const unsupportedZip = makeZip([["blocked.txt", Buffer.from("no debe leerse")]]);
+  const realCentral = unsupportedZip.lastIndexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02]));
+  assert.ok(realCentral >= 0, "El ZIP de prueba debe tener directorio central");
+  unsupportedZip.writeUInt16LE(flag, 6);
+  unsupportedZip.writeUInt16LE(flag, realCentral + 8);
+  assert.throws(() => new ZipReader(unsupportedZip), /Indicadores ZIP no soportados/,
+    "Debe rechazarse el indicador ZIP de " + label);
+}
+
 // Los atributos numéricos OOXML deben ser decimales finitos: Number() acepta
 // Infinity, hexadecimales y exponentes que pueden contaminar la geometría PDF.
 const invalidNumericDocx = readDocx(makeZip([

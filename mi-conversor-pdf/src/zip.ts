@@ -106,7 +106,11 @@ export class ZipReader {
       if (csize === 0xffffffff || usize === 0xffffffff || offset === 0xffffffff) {
         throw new Error("ZIP64 no soportado");
       }
-      if ((flags & 0x0001) !== 0) throw new Error("Entradas ZIP cifradas no soportadas");
+      // Este lector solo implementa ZIP almacenado/deflate sin cifrado ni
+      // extensiones de datos parcheados. Rechazar bits no soportados evita
+      // tratar contenido cifrado como si fueran bytes comprimidos ordinarios.
+      const unsupportedFlags = flags & 0x2061; // bit 0: cifrado; 5: parcheado; 6: cifrado fuerte; 13: cabecera cifrada
+      if (unsupportedFlags !== 0) throw new Error(`Indicadores ZIP no soportados (0x${unsupportedFlags.toString(16)}): ${buf.toString("utf8", p + 46, p + 46 + nameLength)}`);
       if (method !== 0 && method !== 8) throw new Error(`Método de compresión ZIP no soportado: ${method}`);
       if (usize > maxEntrySize) throw new Error(`La entrada ZIP ${buf.toString("utf8", p + 46, p + 46 + nameLength)} supera el tamaño descomprimido máximo (${maxEntrySize} bytes)`);
       totalUncompressed += usize;
