@@ -1377,8 +1377,15 @@ function renderDocx(doc, model, opts = {}) {
     else if (s0.cols)
         doc.setColumns(s0.cols.n, s0.cols.gap);
     let curSect = 0;
+    // El callback de encabezados se ejecuta al serializar el PDF, después de
+    // renderizar todas las secciones. Guardamos la sección propietaria de cada
+    // página en vez de consultar curSect (que ya sería la última).
+    const pageSections = Array.from({ length: doc.pageCount }, () => 0);
     const hasHeaderFooter = model.sections.some((s) => (s.headerBlocks?.length ?? 0) > 0 || (s.footerBlocks?.length ?? 0) > 0);
-    doc.setHeaderFooter(hasHeaderFooter ? (d, pi, total) => drawHeaderFooter(d, model, model.sections[Math.min(curSect, model.sections.length - 1)] ?? s0, pi, total) : null);
+    doc.setHeaderFooter(hasHeaderFooter ? (d, pi, total) => {
+        const section = model.sections[Math.min(pageSections[pi] ?? 0, model.sections.length - 1)] ?? s0;
+        drawHeaderFooter(d, model, section, pi, total);
+    } : null);
     const flowItem = (b) => {
         const m = doc.margins, avail = doc.pageWidth - m.left - m.right;
         const { h, items } = prepBlocks(doc, [b], avail);
@@ -1392,6 +1399,7 @@ function renderDocx(doc, model, opts = {}) {
     };
     for (let bi = 0; bi < model.blocks.length; bi++) {
         const b = model.blocks[bi];
+        const pagesBefore = doc.pageCount;
         switch (b.t) {
             case "p": {
                 if (b.pageBreakBefore && doc.y > doc.margins.top + 0.5)
@@ -1457,6 +1465,10 @@ function renderDocx(doc, model, opts = {}) {
                 break;
             }
         }
+        for (let page = pagesBefore; page < doc.pageCount; page++)
+            pageSections[page] = curSect;
+        if (b.t === "section" && doc.pageCount > 0)
+            pageSections[doc.pageCount - 1] = curSect;
     }
 }
 /** Convierte un .docx a un PdfDocument (usa tamaño de página y márgenes del documento). */
