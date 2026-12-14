@@ -53,4 +53,4 @@ All notable changes to MiConversorPDF are documented here.
 
 ## Ajuste del fixture DOCX vMerge en columnas
 
-La prueba de continuación vertical entre columnas usaba una página de 300 pt de alto y terminaba necesitando una tercera columna física (página 2) para el contenido generado. Se aumentó el alto del fixture a 340 pt para que el caso mida la transición entre las dos columnas de una misma página, sin cambiar la lógica de paginación del motor. La matriz que contiene el ajuste debe confirmar que se conserva el texto y que los marcadores finales aparecen en la segunda columna.
+La prueba de continuación vertical entre columnas usaba una página de 300 pt de alto y terminaba necesitando una tercera columna física (página 2) para el contenido generado. Se aumentó el alto del fixture a 500 pt para que el caso mida la transición entre las dos columnas de una misma página, sin cambiar la lógica de paginación del motor. La matriz que contiene el ajuste debe confirmar que se conserva el texto y que los marcadores finales aparecen en la segunda columna.
