@@ -838,3 +838,41 @@ test("DOCX fragmenta las filas de una tabla anidada dentro de una celda entre p�
   assert.ok(converted.doc.pages.every((page) => page.ops.some((op) => op.includes("1 0 1 rg"))),
     "la fila w:tblHeader debe repetir su relleno magenta en cada página de continuación");
 });
+
+
+test("DOCX conserva vMerge dentro de una tabla anidada que atraviesa páginas con cabecera repetida", () => {
+  const font = readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+  const header = `<w:tr><w:trPr><w:tblHeader w:val="1"/></w:trPr>
+    <w:tc><w:tcPr><w:shd w:fill="FF00FF"/></w:tcPr>${para("NESTED-MERGE-HEADER")}</w:tc>
+    <w:tc><w:tcPr><w:shd w:fill="FF00FF"/></w:tcPr>${para("NESTED-DATA-HEADER")}</w:tc></w:tr>`;
+  const first = `<w:tr>
+    <w:tc><w:tcPr><w:vMerge w:val="restart"/><w:vAlign w:val="bottom"/></w:tcPr>${para("NESTED-MERGED-CELL")}</w:tc>
+    <w:tc>${Array.from({ length: 6 }, (_, i) => para(`MERGE-START-ROW-${i} ${"contenido ".repeat(12)}`)).join("")}</w:tc>
+  </w:tr>`;
+  const continuations = Array.from({ length: 10 }, (_, row) => `<w:tr>
+    <w:tc><w:tcPr><w:vMerge/></w:tcPr></w:tc>
+    <w:tc>${Array.from({ length: 6 }, (_, i) => para(`MERGE-CONT-${row}-${i} ${"contenido ".repeat(12)}`)).join("")}</w:tc>
+  </w:tr>`).join("");
+  const document = `<?xml version="1.0" encoding="UTF-8"?>
+    <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+      <w:tbl><w:tblGrid><w:gridCol w:w="5000"/></w:tblGrid><w:tr><w:tc>
+        <w:tbl><w:tblGrid><w:gridCol w:w="2500"/><w:gridCol w:w="2500"/></w:tblGrid>
+          ${header}${first}${continuations}
+        </w:tbl>
+      </w:tc></w:tr></w:tbl>
+      <w:sectPr><w:pgSz w:w="3600" w:h="3600"/><w:pgMar w:top="200" w:right="200" w:bottom="200" w:left="200"/></w:sectPr>
+    </w:body></w:document>`;
+  const converted = convertDocx(makeZip({ "word/document.xml": document }), { fonts: { regular: font } });
+  assert.ok(converted.doc.pageCount >= 3,
+    `la combinación anidada debe atravesar varias páginas; páginas: ${converted.doc.pageCount}`);
+  assert.equal(converted.warnings.length, 0, converted.warnings.join("; "));
+  assert.ok(converted.doc.pages.every((page) => page.ops.some((op) => op.includes("TJ"))),
+    "cada fragmento debe conservar contenido visible");
+  assert.ok(converted.doc.pages.every((page) => page.ops.some((op) => op.includes("1 0 1 rg"))),
+    "la cabecera anidada debe repetirse en todas las páginas");
+  assert.ok(converted.doc.pages[0].ops.some((op) => op.includes("NESTED-MERGED-CELL")),
+    "el contenido de la celda combinada debe aparecer en su fila de inicio");
+  assert.equal(converted.doc.pages.slice(1).some((page) =>
+    page.ops.some((op) => op.includes("NESTED-MERGED-CELL"))), false,
+    "el contenido de una celda vMerge no debe duplicarse en sus filas de continuación");
+});
