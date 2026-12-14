@@ -186,10 +186,14 @@ test("conserva texto y formato al fragmentar una fila con dos celdas extensas y 
     const pdfPath = join(dir, "multicelda.pdf");
     writeFileSync(pdfPath, result.doc.toBuffer());
     const extracted = execFileSync("pdftotext", [pdfPath, "-"], { encoding: "utf8" });
+    const rawExtracted = execFileSync("pdftotext", ["-raw", pdfPath, "-"], { encoding: "utf8" });
     // Poppler puede insertar saltos de línea dentro de una palabra que excede
     // el ancho de la celda. Se normalizan los espacios para comprobar el flujo
     // de caracteres sin confundir el ajuste visual con pérdida de contenido.
     const normalized = extracted.replace(/\s+/g, "");
+    const rawNormalized = rawExtracted.replace(/\s+/g, "");
+    const rawLeftWordCount = (rawNormalized.match(/izquierda_\d{3}/g) ?? []).length;
+    const rawRightWordCount = (rawNormalized.match(/derecha_\d{3}/g) ?? []).length;
     const leftWordCount = (normalized.match(/izquierda_\d{3}/g) ?? []).length;
     const rightWordCount = (normalized.match(/derecha_\d{3}/g) ?? []).length;
     assert.equal(leftWordCount, 260,
