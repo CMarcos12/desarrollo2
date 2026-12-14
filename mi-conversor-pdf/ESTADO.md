@@ -144,3 +144,12 @@
 - La prueba de regresión se amplió y ahora verifica que la definición de anchuras desiguales asociada al recuento inválido no llega al modelo.
 - Commits: `973e7d4` (parser inicial), `b4ca7df` (pruebas) y `aa682c5` (matcher decimal estricto corregido).
 - CI de la punta actual pendiente; no se declara validada esta tanda hasta que termine la matriz y la validación PDF/A.
+
+
+## Validación léxica de medidas de columnas DOCX
+
+- `w:cols/@w:space` y `w:col/@w:w` se validan como enteros decimales OOXML antes de convertir twips a puntos; se rechazan fracciones, exponentes, hexadecimales y valores fuera del rango seguro.
+- Las anchuras individuales inválidas activan distribución uniforme con advertencia; las separaciones inválidas usan el valor predeterminado de 720 twips (36 pt).
+- Se ampliaron regresiones con `1.5`, `7e2`, `0x2d`, `1800.5`, `1.8e3` y `0x708`.
+- La primera ejecución del parser léxico detectó dos problemas de prueba/implementación: la aserción de `w:num` debía identificar la sección modificada (el fixture contiene varias secciones) y la conversión de `w:space` debía conservar twips hasta el paso final. Ambos ajustes están publicados en `d9375d4` y `71519c3`.
+- CI `49231291996` pasó Node.js 18/20/22/24 para la corrección anterior de la aserción. CI `49231587871` expuso la aserción demasiado amplia en Node 18; la corrección específica está en `71519c3`. CI `49231987455` está pendiente para validar la punta actual.
