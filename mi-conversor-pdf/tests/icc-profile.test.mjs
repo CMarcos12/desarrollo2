@@ -267,6 +267,26 @@ test("limita la generación de CLUT ICC y exige que fn rellene todos los canales
   );
 });
 
+test("rechaza curvas muestreadas no monótonas dentro de LUT mft2", () => {
+  const badInput = grayProfileWithXyzMft2();
+  const inputLutOffset = badInput.readUInt32BE(160);
+  badInput.writeUInt16BE(50000, inputLutOffset + 52);
+  badInput.writeUInt16BE(1000, inputLutOffset + 54);
+  assert.throws(
+    () => new IccProfile(badInput).toXyz([0.5], "relative"),
+    /tabla de transferencia no monótona/i,
+  );
+
+  const badOutput = grayProfileWithXyzMft2();
+  const outputLutOffset = badOutput.readUInt32BE(160);
+  badOutput.writeUInt16BE(60000, outputLutOffset + 68);
+  badOutput.writeUInt16BE(1000, outputLutOffset + 70);
+  assert.throws(
+    () => new IccProfile(badOutput).toXyz([0.5], "relative"),
+    /tabla de transferencia no monótona/i,
+  );
+});
+
 test("interpreta LUT ICC mft2 con PCS XYZ y origen gris", () => {
   const profile = new IccProfile(grayProfileWithXyzMft2());
   const xyz = profile.toXyz([0.5], "relative");
