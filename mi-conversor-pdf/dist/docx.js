@@ -1100,10 +1100,36 @@ function prepBlocks(doc, blocks, width) {
         else if (b.t === "tbl") {
             const T = buildTable(doc, b.tbl, width);
             const h = T.rows.reduce((a, r) => a + r.h, 0);
-            items.push({ h: h + 4, draw: (x, y) => { let yy = y; for (const r of T.rows) {
+            items.push({
+                h: h + 4,
+                draw: (x, y) => { let yy = y; for (const r of T.rows) {
                     r.draw(x + T.off, yy);
                     yy += r.h;
-                } } });
+                } },
+                // Una tabla anidada puede contribuir líneas/filas a la fragmentación
+                // de la celda exterior. Se conserva cada fila como unidad y solo se
+                // subdividen las filas largas que ya admiten el algoritmo de texto.
+                splitParts: (maxHeight) => {
+                    const limit = maxHeight - 4;
+                    if (limit < 8)
+                        return null;
+                    const parts = [];
+                    for (const row of T.rows) {
+                        if (row.h <= limit + 0.1) {
+                            parts.push({ h: row.h, draw: (x, y) => row.draw(x + T.off, y) });
+                            continue;
+                        }
+                        const fragments = row.header ? null : row.split?.(limit);
+                        if (!fragments?.length)
+                            return null;
+                        for (const fragment of fragments) {
+                            parts.push({ h: fragment.h, draw: (x, y) => fragment.draw(x + T.off, y) });
+                        }
+                    }
+                    parts.push({ h: 4, draw: () => undefined });
+                    return parts;
+                },
+            });
         }
         else if (b.t === "box") {
             const it = prepBox(doc, b, width);
@@ -1262,17 +1288,19 @@ function buildTable(doc, t, avail) {
             const borderH = t.borders.insideH?.w ?? t.borders.top?.w ?? 0;
             const maxContent = maxHeight - 2 * t.padY - borderH;
             const contentH = Math.max(...infos.map((i) => i.p.h), 10);
-            // Solo se fragmentan filas compuestas por párrafos de texto preparados línea a línea.
-            // Imágenes, gráficos, cuadros y tablas anidadas permanecen atómicos.
+            // Se fragmentan párrafos preparados línea a línea y tablas anidadas
+            // cuyas filas pueden conservarse completas o subdividirse por texto.
+            // Imágenes, gráficos y cuadros permanecen atómicos.
             if (maxContent < 8 || (row.minH ?? 0) > contentH + 0.5)
                 return null;
             const rawStreams = infos.map((info) => {
                 const parts = [];
                 let offset = 0;
                 for (const item of info.p.items) {
-                    if (!item.parts)
+                    const itemParts = item.parts ?? item.splitParts?.(maxContent);
+                    if (!itemParts)
                         return null;
-                    for (const part of item.parts) {
+                    for (const part of itemParts) {
                         parts.push({ start: offset, end: offset + part.h, item: part });
                         offset += part.h;
                     }
@@ -1394,7 +1422,7 @@ function renderTable(doc, t) {
         if (required > pageCapacity + 0.5) {
             const fragments = !r.header ? r.split?.(pageCapacity - headerHeight) : null;
             if (!fragments?.length) {
-                throw new Error(`La fila ${rowIndex + 1} de la tabla (${r.h.toFixed(1)} pt${!r.header && headers.length ? ` más ${headerHeight.toFixed(1)} pt de encabezado` : ""}) supera el alto útil de página (${pageCapacity.toFixed(1)} pt). Solo se pueden dividir filas compuestas por párrafos de texto; imágenes, tablas anidadas, cuadros y alturas mínimas explícitas siguen siendo indivisibles. Se cancela la conversión para evitar recortar contenido.`);
+                throw new Error(`La fila ${rowIndex + 1} de la tabla (${r.h.toFixed(1)} pt${!r.header && headers.length ? ` más ${headerHeight.toFixed(1)} pt de encabezado` : ""}) supera el alto útil de página (${pageCapacity.toFixed(1)} pt). Solo se pueden dividir filas compuestas por párrafos de texto y tablas anidadas cuyas filas sean fragmentables; imágenes, gráficos, cuadros y alturas mínimas explícitas siguen siendo indivisibles. Se cancela la conversión para evitar recortar contenido.`);
             }
             for (let fragmentIndex = 0; fragmentIndex < fragments.length; fragmentIndex++) {
                 const fragment = fragments[fragmentIndex];
