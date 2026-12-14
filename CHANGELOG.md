@@ -118,4 +118,4 @@
 - La validación normativa PDF/X sigue pendiente; qpdf no certifica PDF/X.
 
 ### Integración DOCX con fixtures reales
-- Se añade una regresión de extremo a extremo para los ocho documentos DOCX de `pruebas/` y `ejemplos/`: lectura OOXML, construcción del modelo, renderizado PDF y comprobación estructural básica. CI pendiente.
+- Se añade una regresión de extremo a extremo para los ocho documentos DOCX de `pruebas/` y `ejemplos/`: lectura OOXML, construcción del modelo, renderizado PDF y comprobación estructural básica. La fuente DejaVu Sans se instala explícitamente en la matriz de CI.

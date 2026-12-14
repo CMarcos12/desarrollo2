@@ -251,6 +251,7 @@ test("ICC: curve parsing respects tag boundaries and rejects hostile curve count
 
 
 test("DOCX: renders every committed real-world regression fixture",()=>{
+ const fonts={regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),bold:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")};
  const fixtures=[
   "pruebas/anclados.docx",
   "pruebas/columnas.docx",
@@ -266,7 +267,7 @@ test("DOCX: renders every committed real-world regression fixture",()=>{
   const model=readDocx(input);
   assert.ok(model.sections.length>0,path+": missing document sections");
   assert.ok(model.blocks.length>0,path+": no document blocks were parsed");
-  const doc=new PdfDocument({title:model.title??path,author:model.author});
+  const doc=new PdfDocument({title:model.title??path,author:model.author,fonts});
   renderDocx(doc,model);
   const pdf=doc.toBuffer();
   assert.ok(pdf.subarray(0,8).toString("latin1").startsWith("%PDF-"),path+": invalid PDF header");
