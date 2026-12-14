@@ -13,3 +13,7 @@
 - La suite npm test compila TypeScript y ejecuta pruebas Node.js nativas.
 - Estas comprobaciones endurecen el contenedor; no equivalen a validar todas las variantes ZIP/OOXML.
 - No se declara conformidad PDF/A o PDF/X general por estas pruebas.
+
+### Resultado CI de la tanda
+- Compilación TypeScript y 10 pruebas automatizadas correctas en Node.js 18, 20, 22 y 24.
+- Auditoría npm: 0 vulnerabilidades reportadas en la instalación verificada.
