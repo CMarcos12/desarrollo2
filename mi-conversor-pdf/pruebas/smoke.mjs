@@ -237,7 +237,7 @@ try {
   assert.equal(blockText(sectionRefsModel.sections[2].footerBlocks), "FOOTER_REF_TWO", "La tercera sección debe heredar el pie omitido");
   // Las variantes first/even se leen por separado y respetan la activación OOXML.
   const specialHeadersZip = makeZip([
-    ["word/document.xml", Buffer.from('<w:document><w:body><w:p><w:r><w:t>VARIANTES</w:t></w:r></w:p><w:sectPr><w:titlePg/><w:headerReference w:type="default" r:id="rD"/><w:headerReference w:type="first" r:id="rF"/><w:headerReference w:type="even" r:id="rE"/><w:footerReference w:type="default" r:id="fD"/><w:footerReference w:type="first" r:id="fF"/><w:footerReference w:type="even" r:id="fE"/></w:sectPr></w:body></w:document>')],
+    ["word/document.xml", Buffer.from('<w:document><w:body><w:p><w:pPr><w:sectPr><w:titlePg/><w:headerReference w:type="default" r:id="rD"/><w:headerReference w:type="first" r:id="rF"/><w:headerReference w:type="even" r:id="rE"/><w:footerReference w:type="default" r:id="fD"/><w:footerReference w:type="first" r:id="fF"/><w:footerReference w:type="even" r:id="fE"/></w:sectPr></w:pPr><w:r><w:t>VARIANTES</w:t></w:r></w:p><w:sectPr/></w:body></w:document>')],
     ["word/settings.xml", Buffer.from('<w:settings><w:evenAndOddHeaders/></w:settings>')],
     ["word/_rels/document.xml.rels", Buffer.from('<Relationships><Relationship Id="rD" Target="header-default.xml"/><Relationship Id="rF" Target="header-first.xml"/><Relationship Id="rE" Target="header-even.xml"/><Relationship Id="fD" Target="footer-default.xml"/><Relationship Id="fF" Target="footer-first.xml"/><Relationship Id="fE" Target="footer-even.xml"/></Relationships>')],
     ["word/header-default.xml", Buffer.from('<w:hdr><w:p><w:r><w:t>H_DEFAULT</w:t></w:r></w:p></w:hdr>')],
@@ -254,6 +254,13 @@ try {
   assert.equal(blockText(specialHeadersModel.sections[0].headerEvenBlocks), "H_EVEN");
   assert.equal(blockText(specialHeadersModel.sections[0].footerFirstBlocks), "F_FIRST");
   assert.equal(blockText(specialHeadersModel.sections[0].footerEvenBlocks), "F_EVEN");
+  assert.equal(specialHeadersModel.sections.length, 2, "El fixture debe contener una segunda sección sin referencias");
+  assert.equal(blockText(specialHeadersModel.sections[1].headerBlocks), "H_DEFAULT", "La variante predeterminada debe heredarse");
+  assert.equal(blockText(specialHeadersModel.sections[1].headerFirstBlocks), "H_FIRST", "La variante first debe heredarse independientemente");
+  assert.equal(blockText(specialHeadersModel.sections[1].headerEvenBlocks), "H_EVEN", "La variante even debe heredarse independientemente");
+  assert.equal(blockText(specialHeadersModel.sections[1].footerFirstBlocks), "F_FIRST");
+  assert.equal(blockText(specialHeadersModel.sections[1].footerEvenBlocks), "F_EVEN");
+
 
   const specialVariantDoc = new PdfDocument({ pageSize: [400, 500], margin: 40, fontCatalog: catalog });
   renderDocx(specialVariantDoc, {
