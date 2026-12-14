@@ -7,9 +7,30 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { FontCatalog, PdfDocument, appendDocx, convertDocx, readDocx, renderDocx } from "../dist/index.js";
 import { ZipReader } from "../dist/zip.js";
+import { parseXml, textOf } from "../dist/xml.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const temp = mkdtempSync(join(tmpdir(), "mi-conversor-pdf-"));
+
+/* El parser XML debe terminar con un error acotado ante entradas malformadas,
+ * nunca retroceder el cursor ni dejar un bucle infinito. */
+const parsedXml = parseXml('\uFEFF<?xml version="1.0"?><root note="a > b"><item><![CDATA[x < y]]></item><label>Tom &amp; Ana</label></root>');
+assert.equal(parsedXml.attrs.note, "a > b", "El signo > dentro de un atributo no debe cerrar la etiqueta");
+assert.equal(textOf(parsedXml), "x < yTom & Ana", "Deben conservarse CDATA y entidades XML");
+const malformedXmlCases = [
+  ["comentario", "<root><!-- comentario sin cierre", /comentario sin cierre/],
+  ["CDATA", "<root><![CDATA[texto sin cierre", /CDATA sin cierre/],
+  ["instrucción", "<?xml version='1.0'<root/>", /instrucción de procesamiento sin cierre/],
+  ["etiqueta", "<root attr='sin cierre></root>", /etiqueta sin cierre/],
+  ["cierre cruzado", "<root><child></root>", /se esperaba <\\/child>/],
+  ["elemento abierto", "<root><child/></root", /etiqueta sin cierre/],
+  ["raíz duplicada", "<root/><second/>", /más de un elemento raíz/],
+  ["DOCTYPE", "<!DOCTYPE root><root/>", /DOCTYPE no está admitido/],
+];
+for (const [label, input, expected] of malformedXmlCases) {
+  assert.throws(() => parseXml(input), expected, "XML malformado (" + label + ") debe rechazarse");
+}
+
 
 function checkPdf(buffer, label) {
   assert.ok(buffer.length > 500, label + ": PDF demasiado pequeño");
