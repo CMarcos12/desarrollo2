@@ -1,0 +1,75 @@
+import { execFileSync } from "node:child_process";
+import { readFileSync, readdirSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const directory = ".tmp/pdfx";
+const profiles = {
+  "pdfx-1a": { version: "1.4", id: "PDF/X-1a:2003", transparency: false },
+  "pdfx-3": { version: "1.4", id: "PDF/X-3:2003", transparency: false },
+  "pdfx-4": { version: "1.6", id: "PDF/X-4", transparency: true },
+};
+
+function assert(condition, message) {
+  if (!condition) throw new Error("PDF/X structural preflight: " + message);
+}
+
+function inspect(path, profile) {
+  const expected = profiles[profile];
+  assert(expected, "perfil desconocido: " + profile);
+  const temp = mkdtempSync(join(tmpdir(), "miconversor-pdfx-"));
+  try {
+    const qdf = join(temp, "document.qdf.pdf");
+    execFileSync("qpdf", ["--qdf", "--object-streams=disable", "--stream-data=uncompress", path, qdf], { stdio: "pipe" });
+    const pdf = readFileSync(qdf).toString("latin1");
+    assert(pdf.startsWith("%PDF-" + expected.version), profile + ": versión PDF incorrecta; se esperaba " + expected.version);
+    assert(/\/Type\s*\/Catalog\b/.test(pdf), profile + ": falta Catalog");
+    assert(/\/Type\s*\/OutputIntent\b/.test(pdf), profile + ": falta OutputIntent");
+    assert(/\/S\s*\/GTS_PDFX\b/.test(pdf), profile + ": OutputIntent no usa GTS_PDFX");
+    assert(/\/DestOutputProfile\s+\d+\s+\d+\s+R/.test(pdf), profile + ": falta referencia al ICC de salida");
+    assert(/\/N\s+4\b/.test(pdf), profile + ": falta perfil ICC CMYK de cuatro componentes");
+    assert(/\/OutputConditionIdentifier\s*\(/.test(pdf), profile + ": falta OutputConditionIdentifier");
+    assert(/\/GTS_PDFXVersion\s*\(/.test(pdf), profile + ": falta identificación PDF/X en Info");
+    assert(/\/Trapped\s*\/(?:True|False)\b/.test(pdf), profile + ": falta /Trapped en Info");
+    assert(pdf.includes("<pdfxid:GTS_PDFXVersion>" + expected.id + "</pdfxid:GTS_PDFXVersion>"), profile + ": identificación XMP incorrecta o ausente");
+    assert(/\/Type\s*\/Metadata\b/.test(pdf), profile + ": falta stream XMP");
+    const pages = [...pdf.matchAll(/\/Type\s*\/Page\b/g)].length;
+    assert(pages > 0, profile + ": no se encontraron páginas");
+    const media = [...pdf.matchAll(/\/MediaBox\s*\[([^\]]+)\]/g)];
+    const trim = [...pdf.matchAll(/\/TrimBox\s*\[([^\]]+)\]/g)];
+    const bleed = [...pdf.matchAll(/\/BleedBox\s*\[([^\]]+)\]/g)];
+    assert(media.length === pages, profile + ": MediaBox ausente en una o más páginas");
+    assert(trim.length === pages, profile + ": TrimBox ausente en una o más páginas");
+    assert(bleed.length === pages, profile + ": BleedBox ausente en una o más páginas");
+    for (let i = 0; i < pages; i++) {
+      const box = (match, label) => {
+        const values = match[i][1].trim().split(/\s+/).map(Number);
+        assert(values.length === 4 && values.every(Number.isFinite), profile + ": " + label + " inválido en página " + (i + 1));
+        assert(values[2] > values[0] && values[3] > values[1], profile + ": " + label + " sin área en página " + (i + 1));
+        return values;
+      };
+      const m = box(media, "MediaBox"), t = box(trim, "TrimBox"), b = box(bleed, "BleedBox");
+      assert(t[0] >= m[0] && t[1] >= m[1] && t[2] <= m[2] && t[3] <= m[3], profile + ": TrimBox fuera de MediaBox en página " + (i + 1));
+      assert(b[0] >= m[0] && b[1] >= m[1] && b[2] <= m[2] && b[3] <= m[3], profile + ": BleedBox fuera de MediaBox en página " + (i + 1));
+      assert(b[0] <= t[0] && b[1] <= t[1] && b[2] >= t[2] && b[3] >= t[3], profile + ": BleedBox no contiene TrimBox en página " + (i + 1));
+    }
+    assert(/\/FontDescriptor\b/.test(pdf), profile + ": no se encontró descriptor de fuente");
+    assert(/\/(?:FontFile|FontFile2|FontFile3)\s+\d+\s+\d+\s+R/.test(pdf), profile + ": no se encontró programa de fuente incrustado");
+    if (!expected.transparency) {
+      assert(!/\/SMask\s+\d+\s+\d+\s+R/.test(pdf), profile + ": máscara de transparencia no permitida");
+      assert(!/\/(?:ca|CA)\s+(?:0(?:\.\d+)?|0?\.\d+)\b/.test(pdf), profile + ": alpha/transparencia no permitida");
+    }
+    process.stdout.write("PASS " + profile + ": estructura PDF/X, OutputIntent/ICC, XMP/Info, cajas y fuentes (" + pages + " página(s)).\n");
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
+}
+
+const files = readdirSync(directory).filter((name) => name.endsWith(".pdf")).sort();
+assert(files.length === 3, "se esperaban exactamente tres fixtures PDF/X");
+for (const profile of Object.keys(profiles)) {
+  const path = join(directory, profile + ".pdf");
+  assert(files.includes(profile + ".pdf"), "falta fixture " + profile);
+  inspect(path, profile);
+}
+process.stdout.write("NOTA: estas comprobaciones son estructurales y NO constituyen certificación normativa ISO 15930.\n");
