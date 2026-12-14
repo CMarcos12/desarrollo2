@@ -27,7 +27,7 @@ const malformedXmlCases = [
   ["raíz duplicada", "<root/><second/>", /más de un elemento raíz/],
   ["DOCTYPE", "<!DOCTYPE root><root/>", /DOCTYPE no está admitido/],
   ["nombre de elemento inválido", "<1root/>", /nombre de elemento inválido/],
-  ["nombre de atributo inválido", "<root bad@name="x"/>", /nombre de atributo inválido/],
+  ["nombre de atributo inválido", '<root bad@name="x"/>', /nombre de atributo inválido/],
   ["nombre QName con dos separadores", "<root><a:b:c/></root>", /nombre de elemento inválido/],
   ["prefijo QName vacío", "<:root/>", /nombre de elemento inválido/],
 ];
