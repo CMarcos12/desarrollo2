@@ -12,6 +12,19 @@ import { decodePng, pngInfo } from "../dist/png.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const temp = mkdtempSync(join(tmpdir(), "mi-conversor-pdf-"));
+const pngCrcTable = new Uint32Array(256);
+for (let n = 0; n < 256; n++) {
+  let c = n;
+  for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+  pngCrcTable[n] = c >>> 0;
+}
+function updatePngChunkCrc(buf, offset) {
+  const length = buf.readUInt32BE(offset);
+  let crc = 0xffffffff;
+  for (let i = offset + 4; i < offset + 8 + length; i++) crc = pngCrcTable[(crc ^ buf[i]) & 0xff] ^ (crc >>> 8);
+  buf.writeUInt32BE((crc ^ 0xffffffff) >>> 0, offset + 8 + length);
+}
+
 
 const pngFixture = readFileSync(join(root, "ejemplos", "logo.png"));
 assert.ok(decodePng(pngFixture).width > 0, "El PNG válido de ejemplo debe decodificarse");
@@ -28,6 +41,7 @@ assert.throws(() => pngInfo(truncatedPngChunk), /Chunk PNG truncado/,
   "El lector de metadatos debe rechazar chunks truncados");
 const oversizedPng = Buffer.from(pngFixture);
 oversizedPng.writeUInt32BE(0xffffffff, 16);
+updatePngChunkCrc(oversizedPng, 8);
 assert.throws(() => decodePng(oversizedPng), /Dimensiones PNG fuera de los límites/,
   "El decodificador debe rechazar dimensiones que desborden los límites de memoria");
 
