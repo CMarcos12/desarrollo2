@@ -154,7 +154,7 @@ const nextColumnLayoutModel = {
 renderDocx(nextColumnLayoutChange, nextColumnLayoutModel);
 assert.equal(nextColumnLayoutChange.pageCount, 2,
   "Un nextColumn que cambia la distribución de columnas debe comenzar una página nueva");
-assert.ok(nextColumnLayoutModel.warnings.some((warning) => warning.includes("configuración de columnas")),
+assert.ok(nextColumnLayoutModel.warnings.some((warning) => warning.includes("distribución de columnas")),
   "El fallback por cambio de columnas debe quedar documentado en warnings");
 
 
