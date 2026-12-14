@@ -240,6 +240,24 @@ assert.ok(invalidRelationshipModeDocx.warnings.some((warning) => warning.include
 assert.ok(invalidRelationshipModeDocx.warnings.some((warning) => warning.includes("no existe")),
   "Una relación con TargetMode inválido no debe proporcionar un encabezado");
 
+// La unicidad de rId también cubre relaciones externas. Una relación
+// externa duplicada no puede dejar viva una referencia interna del mismo Id,
+// independientemente del orden de los nodos en .rels.
+for (const [label, relationships] of [
+  ["interna y luego externa", '<Relationship Id="rIdMixed" Target="header.xml" Type="header"/><Relationship Id="rIdMixed" Target="https://example.invalid/header.xml" TargetMode="External" Type="header"/>'],
+  ["externa y luego interna", '<Relationship Id="rIdMixed" Target="https://example.invalid/header.xml" TargetMode="External" Type="header"/><Relationship Id="rIdMixed" Target="header.xml" Type="header"/>'],
+]) {
+  const mixedDuplicateDocx = readDocx(makeZip([
+    ["word/document.xml", Buffer.from('<w:document><w:body><w:p/><w:sectPr><w:headerReference w:type="default" r:id="rIdMixed"/></w:sectPr></w:body></w:document>')],
+    ["word/_rels/document.xml.rels", Buffer.from('<Relationships>' + relationships + '</Relationships>')],
+    ["word/header.xml", Buffer.from('<w:hdr><w:p><w:r><w:t>MUST_NOT_LOAD</w:t></w:r></w:p></w:hdr>')],
+  ]));
+  assert.ok(mixedDuplicateDocx.warnings.some((warning) => warning.includes("Id duplicado")),
+    "La unicidad de Id debe abarcar relaciones externas: " + label);
+  assert.ok(mixedDuplicateDocx.warnings.some((warning) => warning.includes("no existe")),
+    "Un Id duplicado interno/externo no debe resolver encabezado: " + label);
+}
+
 // Las columnas desiguales deben conservar sus proporciones al avanzar y al
 // restaurar el flujo de una sola columna.
 const unequalColumns = new PdfDocument();
