@@ -84,4 +84,5 @@
 - Se validan dimensiones de página, orientación, márgenes, sangrado y fecha antes de crear objetos PDF.
 - Se rechazan páginas sin área imprimible y configuraciones de columnas con anchos/separaciones imposibles.
 - Los perfiles ICC CMYK se analizan estructuralmente antes de incrustarlos; la gestión de color exige perfiles RGB/CMYK en el espacio correspondiente.
-- Se añaden regresiones para entradas inválidas; CI pendiente.
+- Se añaden regresiones para entradas inválidas.
+- GitHub Actions #49344527941: build, tipos y 24 pruebas correctas en Node.js 18, 20, 22 y 24 (96 ejecuciones).

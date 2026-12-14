@@ -14,7 +14,7 @@ Desarrollo activo. La biblioteca compila y la suite automatizada pasa en Node.js
 ## Validación de opciones PDF
 - Dimensiones, márgenes, sangrado, orientación y fecha se validan antes de generar el PDF; las columnas deben dejar un ancho imprimible positivo.
 - Los perfiles ICC de origen y destino se comprueban como RGB y CMYK respectivamente.
-- Regresiones de opciones inválidas añadidas; CI pendiente.
+- Regresiones de opciones inválidas verificadas en CI #49344527941; 24 pruebas por entorno.
 
 ## Validación ICC
 - Tamaño declarado, PCS, tabla y rangos de etiquetas validados antes de procesar perfiles; etiquetas duplicadas y curvas truncadas se rechazan sin reservar memoria basada en tamaños no verificados.
