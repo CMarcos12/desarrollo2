@@ -133,6 +133,23 @@ test("PNG: rechaza chunks críticos desconocidos e índices de paleta fuera de r
  const badIndex=Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),pngChunk("IHDR",indexedHeader),pngChunk("PLTE",Buffer.from([255,0,0])),pngChunk("IDAT",require("node:zlib").deflateSync(Buffer.from([0,1]))),pngChunk("IEND")]);
  assert.throws(()=>decodePng(badIndex),/índice de paleta fuera de rango/);
 });
+test("PNG: rechaza chunks de metadatos duplicados y orden inválido",()=>{
+ const signature=Buffer.from([137,80,78,71,13,10,26,10]);
+ const header=Buffer.alloc(13);header.writeUInt32BE(1,0);header.writeUInt32BE(1,4);header[8]=8;header[9]=3;
+ const idat=pngChunk("IDAT",require("node:zlib").deflateSync(Buffer.from([0,0])));
+ const end=pngChunk("IEND"),palette=pngChunk("PLTE",Buffer.from([255,0,0]));
+ const duplicate=Buffer.concat([signature,pngChunk("IHDR",header),palette,palette,idat,end]);
+ assert.throws(()=>decodePng(duplicate),/PLTE duplicado/);
+ const lateTransparency=Buffer.concat([signature,pngChunk("IHDR",header),palette,idat,pngChunk("tRNS",Buffer.from([0])),end]);
+ assert.throws(()=>decodePng(lateTransparency),/tRNS debe preceder/);
+ const oversizedPalette=Buffer.concat([signature,pngChunk("IHDR",header),pngChunk("PLTE",Buffer.alloc(768,1)),idat,end]);
+ assert.throws(()=>decodePng(oversizedPalette),/PLTE excede la profundidad/);
+ const gray=Buffer.from(header);gray[9]=0;
+ const forbiddenPalette=Buffer.concat([signature,pngChunk("IHDR",gray),palette,idat,end]);
+ assert.throws(()=>decodePng(forbiddenPalette),/PLTE no está permitido/);
+ const badReserved=Buffer.concat([signature,pngChunk("IHDR",header),pngChunk("abca"),palette,idat,end]);
+ assert.throws(()=>decodePng(badReserved),/bit reservado/);
+});
 test("PNG: rechaza profundidades incompatibles y paletas indexadas ausentes",()=>{
  const badDepth=tinyPng({depth:4,colorType:2});
  assert.throws(()=>decodePng(badDepth),/profundidad/);
