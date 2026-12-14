@@ -92,3 +92,9 @@ Desarrollo activo. La biblioteca compila y la suite automatizada pasa en Node.js
 - La repetición de encabezados ahora se limita al grupo contiguo de filas marcadas al principio de la tabla. Las filas marcadas en mitad del cuerpo ya no se repiten como encabezado global.
 - Antes de repetir el encabezado se comprueba que su altura combinada con la fila de datos que inicia la página quepa en el área imprimible. Si no cabe, se prioriza evitar el desbordamiento de la fila y se omite la repetición en esa página.
 - Las filas altas pueden continuar entre bloques completos y los párrafos largos dentro de una celda se dividen por líneas, sin cortar glifos ni duplicar texto. Imágenes y objetos siguen siendo atómicos; las filas con celdas combinadas verticales no se fragmentan. Cuando una combinación vertical atraviesa un salto de página, se cierran y reabren sus bordes horizontales en ambas páginas. Hay regresiones para filas de 24 párrafos, un párrafo de 420 palabras y bordes de celdas combinadas.
+
+
+## Paginación avanzada de tablas DOCX — validación
+- Las filas altas se continúan entre bloques completos y los párrafos largos se dividen por líneas dentro de sus celdas.
+- Las combinaciones verticales mantienen el borde de cierre en la página anterior y el de reapertura en la siguiente; las filas combinadas permanecen atómicas.
+- La regresión verifica el salto real y los dos bordes. GitHub Actions #49357520629 pasó 36/36 pruebas en Node.js 18, 20, 22 y 24, y el job PDF/A con veraPDF terminó correctamente.

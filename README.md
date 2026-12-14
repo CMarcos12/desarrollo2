@@ -76,7 +76,7 @@ y **gráficos** de Word (columnas agrupadas y apiladas, líneas, áreas y circul
 
 **Tablas** — anchos de columna, celdas combinadas horizontal y verticalmente, **tablas anidadas**, bordes por tabla y por celda (grosor y color), sombreado,
 alineación vertical, altura de fila, **formato de primera fila y filas alternas de los estilos de tabla**, fila de encabezado repetida en cada página,
-tablas de derecha a izquierda, y las que crees por código (`table`) o leas de un CSV.
+tablas de derecha a izquierda, continuación de filas altas y párrafos largos entre páginas, y continuidad de bordes en celdas combinadas verticalmente. También puedes crear tablas por código (`table`) o leerlas de un CSV.
 
 ## «CMYK real»: qué significa aquí y cómo comprobarlo
 
@@ -96,12 +96,10 @@ Esto se comprobó con una auditoría independiente (`qpdf` + `pdfimages`) sobre 
 ## Qué convierte de Word (resto)
 
 Estilos con herencia, negrita/cursiva/subrayado/tachado/color/tamaño/superíndice/subíndice/mayúsculas, alineación y justificado, sangrías (incluida francesa),
-interlineado (múltiple, exacto, mínimo), espaciado entre párrafos (y contextual), listas con viñetas y numeradas, tabulaciones, saltos de página y de sección
-con **tamaño y orientación propios**, encabezados y pies con **PAGE / NUMPAGES**, párrafos de derecha a izquierda (con la regla de Word por la que «izquierda» = «inicio»),
+interlineado (múltiple, exacto, mínimo), espaciado entre párrafos (y contextual), listas con viñetas y numeradas, tabulaciones, saltos de página y de sección (continuos, siguiente columna, página par/impar) con **tamaño y orientación propios**, encabezados y pies por sección con variantes de **primera página y páginas pares**, además de campos **PAGE / NUMPAGES**, párrafos de derecha a izquierda (con la regla de Word por la que «izquierda» = «inicio»),
 idioma por fragmento y título/autor.
 
-**No convierte (se avisa por consola):** SmartArt y objetos incrustados, efectos de forma (sombras, degradados), imágenes EMF/WMF/SVG/TIFF/WebP, notas al pie, columnas,
-imágenes y cuadros flotantes con ajuste de texto (se colocan en línea), encabezados distintos para primera página o páginas pares, enlaces pulsables,
+**No convierte (se avisa por consola):** SmartArt y objetos incrustados, efectos de forma (sombras, degradados), imágenes EMF/WMF/SVG/TIFF/WebP, notas al pie, enlaces pulsables,
 control de cambios (se muestra el texto vigente), campos distintos de PAGE/NUMPAGES. Los gráficos de barras horizontales se dibujan con columnas; no se dibujan
 títulos de ejes ni etiquetas de datos.
 
