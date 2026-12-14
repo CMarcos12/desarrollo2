@@ -1,3 +1,8 @@
+### Límites seguros para combinaciones de columnas DOCX (gridSpan)
+- Los valores `w:gridSpan` ausentes conservan el valor predeterminado de una columna.
+- Valores no enteros, menores que 1 o superiores a 1000 se normalizan a una columna y generan una advertencia; no llegan a la geometría del paginador.
+- Se añaden regresiones para cero, negativos, decimales, enteros fuera del rango seguro y el límite válido de dos columnas. La validación CI de este cambio queda pendiente.
+
 ### Validación estructural de combinaciones verticales DOCX
 - Se valida cada continuación `w:vMerge` contra la celda activa de la fila anterior, comprobando tanto la columna inicial como `w:gridSpan`.
 - Se neutralizan continuaciones huérfanas y cambios de geometría que no pueden formar una combinación válida.
