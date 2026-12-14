@@ -72,3 +72,14 @@
 - La ejecución intermedia `49227305221` falló en Node.js 18 porque probó el parser nuevo con el smoke test anterior, que esperaba anchuras `w:col` explícitas sin declarar `w:equalWidth="0"`. El parser aplicó correctamente el reparto uniforme por defecto de OOXML; el fallo era una expectativa obsoleta del fixture. La prueba se actualizó en el commit posterior para declarar el modo desigual y probar `w:equalWidth="1"` por separado.
 - La ejecución `49227310393`, que contiene el parser y las pruebas actualizadas, sigue pendiente de inicio por la cola/concurrencia de GitHub Actions. No se declara validada la nueva semántica hasta que termine esa matriz.
 - Sigue pendiente el equilibrado automático de contenido entre columnas en secciones continuas; esta tanda no lo declara implementado.
+
+
+## Nueva tanda: validación defensiva de columnas DOCX
+
+- Se amplió la regresión de `w:equalWidth`: los valores `1`, `true`, `on` y el atributo ausente deben conservar columnas uniformes; `0`, `false` y `off` habilitan anchuras explícitas.
+- Se añadió comprobación de `w:space`: 720 twips equivalen a 36 pt.
+- El lector ahora valida que una definición desigual tenga exactamente una anchura positiva y finita por columna. Si la lista está incompleta, tiene valores inválidos o es no positiva, usa reparto uniforme y emite una advertencia en lugar de degradar silenciosamente.
+- Las separaciones negativas o no numéricas también se sustituyen por el valor predeterminado de 720 twips y generan advertencia.
+- La matriz CI `49227310393` terminó correctamente en Node.js 18, 20, 22 y 24; en Node.js 24 pasó veraPDF para el fixture PDF/A-2b. Esta ejecución contiene la semántica `equalWidth` y sus regresiones, pero no los últimos cambios de validación defensiva.
+- La nueva matriz de los últimos cambios está en cola: ejecución `49228077317` (SHA `04111a49`). Las ejecuciones anteriores de esta tanda fueron canceladas al llegar commits posteriores; no se declara validado el código nuevo hasta que termine la matriz actual.
+- No se ha implementado todavía el equilibrado automático de contenido entre columnas en secciones continuas.
