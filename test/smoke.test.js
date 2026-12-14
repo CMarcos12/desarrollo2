@@ -837,6 +837,14 @@ test("image alignment end is right-aligned and justify is rejected",()=>{
  assert.equal(doc.y,before);
 });
 
+test("image preflight warns below threshold before rounding displayed PPI",()=>{
+ const doc=new PdfDocument({pageSize:"A4",margin:36});
+ doc.image(tinyPng(),{width:72/99.6,height:20});
+ const image=doc.report().images[0];
+ assert.equal(image.minPpi,100,"the public report keeps integer PPI display");
+ assert.ok(doc.report().warnings.some(w=>w.includes("resolución efectiva baja")),"99.6 PPI must warn even though the displayed value rounds to 100");
+});
+
 test("image preflight reports both axes and visible cropped pixel resolution",()=>{
  const doc=new PdfDocument({pageSize:"A4",margin:36});
  doc.image(tinyPng(),{width:72,height:36,crop:{l:0.5,t:0,r:0,b:0}});
