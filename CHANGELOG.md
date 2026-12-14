@@ -1,3 +1,8 @@
+## Corrección del umbral de resolución efectiva de imágenes — 2026-12-14
+- Los avisos de baja resolución comparan los PPP efectivos sin redondear; el informe mantiene los valores enteros para facilitar su lectura.
+- Evita que imágenes apenas por debajo del umbral (por ejemplo, 99,6 ppp frente al mínimo de 100) queden sin advertencia por redondeo.
+- Se añade una prueba de regresión para el límite.
+
 ## Validación CI y regresión de bordes DOCX — 2026-12-14
 - La regresión de continuidad de bordes ahora agrupa segmentos horizontales contiguos y verifica cobertura completa de la tabla, sin exigir que cada borde entre celdas sea una única operación gráfica.
 - GitHub Actions #49394510391: 60/60 pruebas y compilación correctas en Node.js 18, 20, 22 y 24.
