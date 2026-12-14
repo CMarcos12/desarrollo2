@@ -221,3 +221,5 @@
 - La punta de la rama debe pasar compilación y suite en CI antes de considerar validada esta funcionalidad; no se afirma ejecución local ni CI verde todavía.
 
 - El parser valida ahora los cinco valores OOXML de `w:type` (`nextPage`, `nextColumn`, `continuous`, `evenPage`, `oddPage`). Los valores desconocidos generan advertencia y se normalizan a `nextPage`, evitando que un valor arbitrario se interprete como salto válido. Pruebas de parser añadidas en `0321741`; documentación en `c94ae18`.
+
+- Se añadió además una regresión para `nextColumn` con cambio de dos a tres columnas: el renderizador promueve el salto a página nueva, aplica la nueva distribución y emite la advertencia prevista. La prueba quedó en `2ce653b`.
