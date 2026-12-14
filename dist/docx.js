@@ -407,8 +407,8 @@ class Reader {
         const validGap = parsedGap !== undefined && parsedGap >= 0;
         if (!validGap)
             this.warn("La separación w:space de una sección DOCX no es un entero no negativo válido; se usará 720 twips.");
-        const pick = (name) => {
-            const r = kids(n, name).find((x) => (attr(x, "w:type") ?? "default") === "default");
+        const pick = (name, type) => {
+            const r = kids(n, name).find((x) => (attr(x, "w:type") ?? "default") === type);
             return r ? attr(r, "r:id") : undefined;
         };
         return {
@@ -416,7 +416,10 @@ class Reader {
             top: Math.abs(tw(attr(mg, "w:top")) ?? 72), right: tw(attr(mg, "w:right")) ?? 72, bottom: Math.abs(tw(attr(mg, "w:bottom")) ?? 72), left: tw(attr(mg, "w:left")) ?? 72,
             header: tw(attr(mg, "w:header")) ?? 36, footer: tw(attr(mg, "w:footer")) ?? 36,
             cols: validCount && parsedCount > 1 ? { n: parsedCount, gap: (validGap ? parsedGap : 720) / 20 } : undefined,
-            headerRef: pick("w:headerReference"), footerRef: pick("w:footerReference"), type: attr(kid(n, "w:type"), "w:val"),
+            headerRef: pick("w:headerReference", "default"), footerRef: pick("w:footerReference", "default"),
+            headerFirstRef: pick("w:headerReference", "first"), footerFirstRef: pick("w:footerReference", "first"),
+            headerEvenRef: pick("w:headerReference", "even"), footerEvenRef: pick("w:footerReference", "even"),
+            titlePg: !!kid(n, "w:titlePg"), type: attr(kid(n, "w:type"), "w:val"),
         };
     }
     // ---------- párrafos
@@ -1087,10 +1090,14 @@ export function readDocx(data) {
     rd.loadNumbering();
     rd.rels = rd.loadRels();
     const settings = zip.text("word/settings.xml");
+    let evenAndOddHeaders = false;
     if (settings) {
-        const dt = num(attr(kid(parseXml(settings), "w:defaultTabStop"), "w:val"));
+        const settingRoot = parseXml(settings);
+        const dt = num(attr(kid(settingRoot, "w:defaultTabStop"), "w:val"));
         if (dt)
             rd.defaultTab = dt / 20;
+        const evenOdd = kid(settingRoot, "w:evenAndOddHeaders");
+        evenAndOddHeaders = !!evenOdd && !["0", "false", "off", "no"].includes((attr(evenOdd, "w:val") ?? "true").toLowerCase());
     }
     const root = parseXml(xml);
     const bodyNode = kid(root, "w:body");
@@ -1126,9 +1133,13 @@ export function readDocx(data) {
         const current = sections[i], previous = sections[i - 1];
         current.headerBlocks = current.headerRef ? loadHF(current.headerRef) : (previous?.headerBlocks ?? []);
         current.footerBlocks = current.footerRef ? loadHF(current.footerRef) : (previous?.footerBlocks ?? []);
+        current.headerFirstBlocks = current.headerFirstRef ? loadHF(current.headerFirstRef) : (previous?.headerFirstBlocks ?? []);
+        current.footerFirstBlocks = current.footerFirstRef ? loadHF(current.footerFirstRef) : (previous?.footerFirstBlocks ?? []);
+        current.headerEvenBlocks = current.headerEvenRef ? loadHF(current.headerEvenRef) : (previous?.headerEvenBlocks ?? []);
+        current.footerEvenBlocks = current.footerEvenRef ? loadHF(current.footerEvenRef) : (previous?.footerEvenBlocks ?? []);
     }
     const s0 = sections[0];
-    return { blocks, sections, title, author, header: s0.headerBlocks ?? [], footer: s0.footerBlocks ?? [], warnings: rd.warnings };
+    return { blocks, sections, title, author, evenAndOddHeaders, header: s0.headerBlocks ?? [], footer: s0.footerBlocks ?? [], warnings: rd.warnings };
 }
 // ------------------------------------------------------------------ dibujo
 const sectOpts = (s) => ({ pageSize: [s.w, s.h], margin: { top: s.top, right: s.right, bottom: s.bottom, left: s.left } });
@@ -1325,14 +1336,16 @@ function renderTable(doc, t) {
         drawAt(r);
     }
 }
-function drawHeaderFooter(doc, model, s, pageIndex, total) {
+function drawHeaderFooter(doc, model, s, pageIndex, total, sectionPageIndex = 0) {
     const sub = (spans) => spans.map((r) => ({ ...r, text: r.text.replace(/\uE000/g, String(pageIndex + 1)).replace(/\uE001/g, String(total)) }));
     const pm = doc.pageMargins;
     const w = doc.pageWidth - pm.left - pm.right;
     const L = pm.left;
     const imgSize = (b) => { const iw = Math.min(b.w || w, w); return { w: iw, h: b.w ? (b.h * iw) / b.w : 30 }; };
-    const header = s.headerBlocks ?? model.header;
-    const footer = s.footerBlocks ?? model.footer;
+    const firstPage = sectionPageIndex === 0 && !!s.titlePg;
+    const evenPage = model.evenAndOddHeaders && (pageIndex + 1) % 2 === 0;
+    const header = firstPage ? (s.headerFirstBlocks ?? []) : evenPage ? (s.headerEvenBlocks ?? []) : s.headerBlocks ?? model.header;
+    const footer = firstPage ? (s.footerFirstBlocks ?? []) : evenPage ? (s.footerEvenBlocks ?? []) : s.footerBlocks ?? model.footer;
     let y = s.header;
     for (const b of header) {
         if (b.t === "p")
@@ -1375,10 +1388,13 @@ export function renderDocx(doc, model, opts = {}) {
     // renderizar todas las secciones. Guardamos la sección propietaria de cada
     // página en vez de consultar curSect (que ya sería la última).
     const pageSections = Array.from({ length: doc.pageCount }, () => 0);
-    const hasHeaderFooter = model.sections.some((s) => (s.headerBlocks?.length ?? 0) > 0 || (s.footerBlocks?.length ?? 0) > 0);
+    const pageSectionPages = Array.from({ length: doc.pageCount }, (_, i) => i);
+    const sectionStartPages = [0];
+    const hasHeaderFooter = model.sections.some((s) => [s.headerBlocks, s.footerBlocks, s.headerFirstBlocks, s.footerFirstBlocks, s.headerEvenBlocks, s.footerEvenBlocks].some((v) => (v?.length ?? 0) > 0));
     doc.setHeaderFooter(hasHeaderFooter ? (d, pi, total) => {
-        const section = model.sections[Math.min(pageSections[pi] ?? 0, model.sections.length - 1)] ?? s0;
-        drawHeaderFooter(d, model, section, pi, total);
+        const sectionIndex = Math.min(pageSections[pi] ?? 0, model.sections.length - 1);
+        const section = model.sections[sectionIndex] ?? s0;
+        drawHeaderFooter(d, model, section, pi, total, pageSectionPages[pi] ?? Math.max(0, pi - (sectionStartPages[sectionIndex] ?? 0)));
     } : null);
     const flowItem = (b) => {
         const m = doc.margins, avail = doc.pageWidth - m.left - m.right;
@@ -1446,6 +1462,7 @@ export function renderDocx(doc, model, opts = {}) {
                 else if (next && next.type !== "continuous") {
                     curSect = b.index;
                     doc.section({ ...sectOpts(next), columns: next.cols });
+                    sectionStartPages[curSect] = Math.max(0, doc.pageCount - 1);
                     // OOXML oddPage/evenPage pueden requerir una página en blanco
                     // para que la sección comience en el lado correcto.
                     const pageIsOdd = doc.pageCount % 2 === 1;
@@ -1454,15 +1471,20 @@ export function renderDocx(doc, model, opts = {}) {
                 }
                 else if (next) {
                     curSect = b.index;
+                    sectionStartPages[curSect] = Math.max(0, doc.pageCount - 1);
                     doc.setColumns(next.cols?.n ?? 1, next.cols?.gap);
                 } // sección continua: solo cambian las columnas
                 break;
             }
         }
-        for (let page = pagesBefore; page < doc.pageCount; page++)
+        for (let page = pagesBefore; page < doc.pageCount; page++) {
             pageSections[page] = curSect;
-        if (b.t === "section" && doc.pageCount > 0)
+            pageSectionPages[page] = Math.max(0, page - (sectionStartPages[curSect] ?? 0));
+        }
+        if (b.t === "section" && doc.pageCount > 0) {
             pageSections[doc.pageCount - 1] = curSect;
+            pageSectionPages[doc.pageCount - 1] = Math.max(0, doc.pageCount - 1 - (sectionStartPages[curSect] ?? 0));
+        }
     }
 }
 /** Convierte un .docx a un PdfDocument (usa tamaño de página y márgenes del documento). */
