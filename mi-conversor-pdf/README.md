@@ -224,3 +224,8 @@ En columnas estrechas, las etiquetas de regresión usan tokens cortos para que e
 
 
 En tablas DOCX que se distribuyen dentro de secciones multicolumna, la paginación de filas y fragmentos avanza a la siguiente columna disponible antes de abrir una página nueva. Las cabeceras repetibles se vuelven a dibujar en la columna de continuación. La regresión comprueba una fila `w:cantSplit` que no cabe en el espacio restante de la primera columna y debe pasar completa a la segunda columna de la misma página. La fixture usa una página de 520 pt de ancho para que la tabla de 200 pt y sus centinelas quepan dentro del ancho real de una columna; la prueba no debe confundir desbordamiento horizontal con paginación. También verifica mediante coordenadas bbox que la fila realmente se dibuja en la segunda columna y que la cabecera repetible aparece en ambas.
+
+
+### Validación XML de paquetes DOCX
+
+El lector valida los caracteres literales de todo el XML OOXML, también dentro de comentarios, instrucciones de procesamiento y CDATA. Rechaza entidades desconocidas, referencias numéricas inválidas y la secuencia de cierre CDATA cuando aparece en texto normal; no elimina silenciosamente caracteres de control que podrían alterar el contenido del documento.
