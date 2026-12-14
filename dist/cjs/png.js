@@ -20,6 +20,7 @@ function readPngChunks(buf) {
     if (buf.length < 8 || !buf.subarray(0, 8).equals(PNG_SIGNATURE))
         throw new Error("No es un PNG válido");
     const chunks = [];
+    const seen = new Set();
     let p = 8, sawHeader = false, sawEnd = false, sawIdat = false, idatEnded = false;
     while (p < buf.length) {
         if (p > buf.length - 12)
@@ -30,6 +31,9 @@ function readPngChunks(buf) {
         const type = buf.toString("latin1", p + 4, p + 8);
         if (!/^[A-Za-z]{4}$/.test(type))
             throw new Error("PNG dañado: tipo de chunk no válido");
+        // El tercer carácter tiene reservado el bit de compatibilidad y debe ser mayúscula.
+        if (type[2] !== type[2].toUpperCase())
+            throw new Error("PNG dañado: bit reservado del tipo de chunk no válido");
         const critical = type.charCodeAt(0) >= 65 && type.charCodeAt(0) <= 90;
         if (critical && !["IHDR", "PLTE", "IDAT", "IEND"].includes(type)) {
             throw new Error(`PNG no válido: chunk crítico desconocido ${type}`);
@@ -46,6 +50,37 @@ function readPngChunks(buf) {
                 throw new Error("PNG dañado: IHDR duplicado o con longitud incorrecta");
             sawHeader = true;
         }
+        const header = chunks[0]?.body;
+        const colorType = header?.[9], depth = header?.[8];
+        if (["PLTE", "tRNS", "iCCP", "pHYs"].includes(type)) {
+            if (seen.has(type))
+                throw new Error(`PNG dañado: chunk ${type} duplicado`);
+            seen.add(type);
+        }
+        if (type === "PLTE") {
+            if (sawIdat || seen.has("tRNS"))
+                throw new Error("PNG dañado: PLTE debe preceder a tRNS e IDAT");
+            if (colorType === 0 || colorType === 4)
+                throw new Error("PNG no válido: PLTE no está permitido para escala de grises");
+            if (len < 3 || len > 768 || len % 3 !== 0)
+                throw new Error("PNG no válido: longitud de PLTE incorrecta");
+            if (colorType === 3 && len / 3 > (1 << depth))
+                throw new Error("PNG no válido: PLTE excede la profundidad de color");
+        }
+        if (type === "tRNS") {
+            if (sawIdat)
+                throw new Error("PNG dañado: tRNS debe preceder a IDAT");
+            if (colorType === 4 || colorType === 6)
+                throw new Error("PNG no válido: tRNS no está permitido con canal alfa");
+            if (colorType === 3 && !seen.has("PLTE"))
+                throw new Error("PNG no válido: tRNS indexado requiere PLTE previo");
+        }
+        if (type === "iCCP") {
+            if (sawIdat || seen.has("PLTE"))
+                throw new Error("PNG dañado: iCCP debe preceder a PLTE e IDAT");
+        }
+        if (type === "pHYs" && sawIdat)
+            throw new Error("PNG dañado: pHYs debe preceder a IDAT");
         if (type === "IDAT") {
             if (idatEnded)
                 throw new Error("PNG dañado: chunks IDAT no contiguos");

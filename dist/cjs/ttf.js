@@ -29,14 +29,23 @@ class TtfFont {
     cffCidKeyed = false;
     cff = null;
     constructor(data, index = 0) {
+        if (!Buffer.isBuffer(data) || data.length < 12)
+            throw new Error("Fuente dañada: cabecera SFNT truncada");
         this.data = data;
         let base = 0;
         let tag = data.readUInt32BE(0);
         if (tag === 0x74746366) { // colección .ttc
+            if (data.length < 12)
+                throw new Error("Fuente dañada: cabecera TTC truncada");
             const num = data.readUInt32BE(8);
-            if (index < 0 || index >= num)
+            if (!num || num > 4096 || !Number.isSafeInteger(index) || index < 0 || index >= num) {
                 throw new Error(`La colección tiene ${num} fuentes; índice ${index} no válido`);
+            }
+            if (12 + num * 4 > data.length)
+                throw new Error("Fuente dañada: directorio TTC truncado");
             base = data.readUInt32BE(12 + index * 4);
+            if (base > data.length - 12)
+                throw new Error("Fuente dañada: offset SFNT fuera de la colección");
             tag = data.readUInt32BE(base);
         }
         if (tag === 0x4f54544f)
@@ -44,19 +53,58 @@ class TtfFont {
         else if (tag !== 0x00010000 && tag !== 0x74727565)
             throw new Error("Archivo de fuente no válido (se esperaba TrueType u OpenType)");
         const n = data.readUInt16BE(base + 4);
+        if (!n || n > 4096 || base + 12 + n * 16 > data.length)
+            throw new Error("Fuente dañada: directorio de tablas truncado o excesivo");
         for (let i = 0; i < n; i++) {
             const p = base + 12 + i * 16;
-            this.tables.set(data.toString("latin1", p, p + 4), {
-                offset: data.readUInt32BE(p + 8),
-                length: data.readUInt32BE(p + 12),
-            });
+            const name = data.toString("latin1", p, p + 4);
+            const offset = data.readUInt32BE(p + 8), length = data.readUInt32BE(p + 12);
+            if (offset > data.length || length > data.length - offset)
+                throw new Error(`Fuente dañada: tabla '${name}' fuera de los límites`);
+            if (this.tables.has(name))
+                throw new Error(`Fuente dañada: tabla '${name}' duplicada`);
+            this.tables.set(name, { offset, length });
         }
         const required = ["head", "hhea", "maxp", "hmtx", "cmap", ...(this.isCff ? ["CFF "] : ["loca", "glyf"])];
         for (const t of required)
             if (!this.tables.has(t))
                 throw new Error(`Falta la tabla '${t}' en la fuente`);
-        if (this.isCff)
+        const headTable = this.tables.get("head"), hheaTable = this.tables.get("hhea");
+        const maxpTable = this.tables.get("maxp"), hmtxTable = this.tables.get("hmtx");
+        const cmapTable = this.tables.get("cmap");
+        if (headTable.length < 54 || hheaTable.length < 36 || maxpTable.length < 6 || cmapTable.length < 4) {
+            throw new Error("Fuente dañada: una tabla SFNT obligatoria está truncada");
+        }
+        const unitsPerEm = data.readUInt16BE(headTable.offset + 18);
+        if (unitsPerEm < 16 || unitsPerEm > 16384)
+            throw new Error("Fuente dañada: unitsPerEm fuera del rango TrueType");
+        const glyphCount = data.readUInt16BE(maxpTable.offset + 4);
+        const metricCount = data.readUInt16BE(hheaTable.offset + 34);
+        if (!glyphCount || !metricCount || metricCount > glyphCount)
+            throw new Error("Fuente dañada: recuento de glifos o métricas horizontales inconsistente");
+        const requiredHmtx = metricCount * 4 + (glyphCount - metricCount) * 2;
+        if (hmtxTable.length < requiredHmtx)
+            throw new Error("Fuente dañada: tabla hmtx insuficiente para sus glifos");
+        if (!this.isCff) {
+            const locaTable = this.tables.get("loca"), locaFormat = data.readInt16BE(headTable.offset + 50);
+            if (locaFormat !== 0 && locaFormat !== 1)
+                throw new Error("Fuente dañada: formato de tabla loca desconocido");
+            const requiredLoca = (glyphCount + 1) * (locaFormat === 1 ? 4 : 2);
+            if (locaTable.length < requiredLoca)
+                throw new Error("Fuente dañada: tabla loca truncada");
+        }
+        const os2Table = this.tables.get("OS/2");
+        if (os2Table && os2Table.length < 10)
+            throw new Error("Fuente dañada: tabla OS/2 truncada");
+        const postTable = this.tables.get("post");
+        if (postTable && postTable.length < 16)
+            throw new Error("Fuente dañada: tabla post truncada");
+        if (this.isCff) {
+            const cffTable = this.tables.get("CFF ");
+            if (cffTable.length < 4)
+                throw new Error("Fuente dañada: tabla CFF truncada");
             this.parseCff();
+        }
         const head = this.tables.get("head").offset;
         this.unitsPerEm = data.readUInt16BE(head + 18);
         this.bbox = [
@@ -335,8 +383,14 @@ class TtfFont {
     readLoca() {
         const t = this.tables.get("loca");
         const out = [];
-        for (let i = 0; i <= this.numGlyphs; i++)
-            out.push(this.locaLong ? this.data.readUInt32BE(t.offset + i * 4) : this.data.readUInt16BE(t.offset + i * 2) * 2);
+        const glyfLength = this.tables.get("glyf").length;
+        for (let i = 0; i <= this.numGlyphs; i++) {
+            const offset = this.locaLong ? this.data.readUInt32BE(t.offset + i * 4) : this.data.readUInt16BE(t.offset + i * 2) * 2;
+            if (offset < (out[out.length - 1] ?? 0) || offset > glyfLength) {
+                throw new Error("Fuente dañada: offsets de loca desordenados o fuera de glyf");
+            }
+            out.push(offset);
+        }
         return out;
     }
     /**
