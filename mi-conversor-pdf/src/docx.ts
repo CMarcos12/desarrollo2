@@ -1242,24 +1242,74 @@ function prepBlocks(doc: PdfDocument, blocks: Block[], width: number): { h: numb
       items.push({ h: h + 4, draw: (x, y) => { doc.image(b.buf, { x: x + alignedX(b.align, width, w), y, width: w, height: h, crop: b.crop, rotate: b.rot }); } });
     } else if (b.t === "tbl") {
       const T = buildTable(doc, b.tbl, width);
-      // Exponer las filas de la tabla anidada como elementos de flujo permite
-      // que la fila contenedora las distribuya entre fragmentos/páginas. Una
-      // fila anidada demasiado alta conserva además su propio fragmentador.
-      T.rows.forEach((row, rowIndex) => {
-        items.push({
-          h: row.h,
-          draw: (x, y) => row.draw(x + T.off, y),
-          split: row.split
-            ? (maxHeight, firstMaxHeight = maxHeight) => {
-                const fragments = row.split!(maxHeight, firstMaxHeight);
-                return fragments.map((fragment) => ({
-                  h: fragment.h,
-                  draw: (x, y) => fragment.draw(x + T.off, y),
-                }));
+      const firstDataIndex = T.rows.findIndex((row) => !row.header);
+      const headerRows = firstDataIndex < 0 ? T.rows : T.rows.slice(0, firstDataIndex);
+      const dataRows = firstDataIndex < 0 ? [] : T.rows.slice(firstDataIndex);
+      const headerHeight = headerRows.reduce((sum, row) => sum + row.h, 0);
+      const drawRows = (rows: TRow[], x: number, y: number): void => {
+        let yy = y;
+        for (const row of rows) { row.draw(x + T.off, yy); yy += row.h; }
+      };
+      // La tabla completa se mantiene como un elemento lógico para que sus
+      // encabezados puedan repetirse cuando la fila contenedora se fragmente.
+      // En cada continuación se reserva primero la altura del bloque w:tblHeader.
+      const nestedTable: Item = {
+        h: T.rows.reduce((sum, row) => sum + row.h, 0),
+        draw: (x, y) => drawRows(T.rows, x, y),
+        split: (maxHeight, firstMaxHeight = maxHeight) => {
+          if (!Number.isFinite(maxHeight) || maxHeight <= 0 || !Number.isFinite(firstMaxHeight) || firstMaxHeight <= 0) {
+            throw new RangeError("La altura disponible para fragmentar una tabla DOCX anidada no es válida.");
+          }
+          const fragments: Item[] = [];
+          let rowIndex = 0;
+          let firstFragment = true;
+          while (rowIndex < dataRows.length) {
+            const capacity = firstFragment ? Math.min(maxHeight, firstMaxHeight) : maxHeight;
+            if (headerHeight > capacity + 0.01) {
+              throw new Error("Las cabeceras de una tabla DOCX anidada superan la altura imprimible disponible.");
+            }
+            const selected = [...headerRows];
+            let used = headerHeight;
+            let dataCount = 0;
+            while (rowIndex < dataRows.length) {
+              const row = dataRows[rowIndex];
+              if (used + row.h <= capacity + 0.01) {
+                selected.push(row);
+                used += row.h;
+                dataCount++;
+                rowIndex++;
+                continue;
               }
-            : undefined,
-        });
-      });
+              const rowCapacity = capacity - headerHeight;
+              if (dataCount === 0 && row.split && rowCapacity > 0) {
+                const rowFragments = row.split(rowCapacity, rowCapacity);
+                if (rowFragments.length) {
+                  for (const rowFragment of rowFragments) {
+                    const pageRows = [...headerRows, rowFragment];
+                    fragments.push({
+                      h: headerHeight + rowFragment.h,
+                      draw: (x, y) => drawRows(pageRows, x, y),
+                    });
+                  }
+                  rowIndex++;
+                  dataCount++;
+                }
+              }
+              break;
+            }
+            if (dataCount === 0) {
+              throw new Error("Una fila de tabla DOCX anidada no cabe con sus cabeceras repetidas y no se puede fragmentar.");
+            }
+            fragments.push({
+              h: used,
+              draw: (x, y) => drawRows(selected, x, y),
+            });
+            firstFragment = false;
+          }
+          return fragments;
+        },
+      };
+      items.push(nestedTable);
       items.push({ h: 4, draw: () => undefined });
     } else if (b.t === "box") {
       const it = prepBox(doc, b, width);

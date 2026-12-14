@@ -1592,25 +1592,11 @@ function prepBlocks(doc, blocks, width) {
         }
         else if (b.t === "tbl") {
             const T = buildTable(doc, b.tbl, width);
-            // Exponer las filas de la tabla anidada como elementos de flujo permite
-            // que la fila contenedora las distribuya entre fragmentos/páginas. Una
-            // fila anidada demasiado alta conserva además su propio fragmentador.
-            T.rows.forEach((row, rowIndex) => {
-                items.push({
-                    h: row.h,
-                    draw: (x, y) => row.draw(x + T.off, y),
-                    split: row.split
-                        ? (maxHeight, firstMaxHeight = maxHeight) => {
-                            const fragments = row.split(maxHeight, firstMaxHeight);
-                            return fragments.map((fragment) => ({
-                                h: fragment.h,
-                                draw: (x, y) => fragment.draw(x + T.off, y),
-                            }));
-                        }
-                        : undefined,
-                });
-            });
-            items.push({ h: 4, draw: () => undefined });
+            const h = T.rows.reduce((a, r) => a + r.h, 0);
+            items.push({ h: h + 4, draw: (x, y) => { let yy = y; for (const r of T.rows) {
+                    r.draw(x + T.off, yy);
+                    yy += r.h;
+                } } });
         }
         else if (b.t === "box") {
             const it = prepBox(doc, b, width);
@@ -1781,13 +1767,7 @@ function buildTable(doc, t, avail) {
                 }
                 const contentHeight = parts[ci].reduce((sum, item) => sum + item.h, 0);
                 // En una celda w:vMerge, Word alinea el contenido respecto de toda la celda combinada, no solo de su primera fila.
-                // Una celda combinada puede abarcar más de una página. Su contenido
-                // solo se dibuja en la fila de inicio: aplicar aquí la alineación respecto
-                // de toda la combinación lo desplazaría fuera de la página y lo perdería.
-                // Conservamos top-align en ese caso; center/bottom solo se aplican cuando
-                // la combinación completa cabe desde el origen actual hasta el margen.
-                const mergedHeight = i.c.mergeHeight ?? rowHeight;
-                const alignHeight = y + mergedHeight <= doc.bottomLimit + 0.01 ? mergedHeight : rowHeight;
+                const alignHeight = i.c.mergeHeight ?? rowHeight;
                 const free = Math.max(0, alignHeight - i.mt - i.mb - contentHeight);
                 const valignOffset = first && last
                     ? i.c.valign === "center" ? free / 2 : i.c.valign === "bottom" ? free : 0
@@ -1806,9 +1786,7 @@ function buildTable(doc, t, avail) {
             // Mantener cursores sobre las listas originales evita Array.shift() por
             // cada línea: shift desplaza todos los elementos restantes y vuelve O(n²)
             // la fragmentación de párrafos largos en documentos multipágina.
-            // Copias locales: keepNext puede medir una fila antes de renderizarla y
-            // el fragmentador puede invocarse más de una vez con capacidades distintas.
-            const itemLists = infos.map((info) => [...info.p.items]);
+            const itemLists = infos.map((info) => info.p.items);
             const itemIndexes = infos.map(() => 0);
             const fragments = [];
             while (infos.some((_, ci) => itemIndexes[ci] < itemLists[ci].length)) {
@@ -1832,14 +1810,6 @@ function buildTable(doc, t, avail) {
                     const selected = [];
                     let used = 0;
                     let itemIndex = itemIndexes[ci];
-                    // Si el siguiente bloque es una fila de tabla anidada que por sí
-                    // sola excede el fragmento, delegar su división a su propia tabla.
-                    if (itemIndex < items.length && capacity > 0 &&
-                        items[itemIndex].h > capacity + 0.01 && items[itemIndex].split) {
-                        const nestedFragments = items[itemIndex].split(capacity, capacity);
-                        if (nestedFragments.length)
-                            items.splice(itemIndex, 1, ...nestedFragments);
-                    }
                     while (itemIndex < items.length && used + items[itemIndex].h <= capacity + 0.01) {
                         const item = items[itemIndex++];
                         selected.push(item);

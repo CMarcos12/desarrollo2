@@ -146,9 +146,3 @@ This audit does not claim universal or official PDF/A or PDF/X conformance. The 
 
 
 - CI: GitHub Actions run `49198380850` terminó correctamente en los cinco jobs. Se aprobaron 170 pruebas en cada una de las versiones Node.js 18/20/22/24 y la integración extendida: paquete ESM/CommonJS, PDF/A con veraPDF, estructura PDF, fixtures DOCX y comparación de maquetación con LibreOffice. Las muestras verificadas no representan certificación universal.
-
-
-- DOCX/tablas: las celdas w:vMerge que atraviesan páginas ya no desplazan el contenido de w:vAlign=center/bottom fuera de la página de origen; en ese caso se usa alineación superior y se conserva center/bottom cuando la combinación completa cabe en el espacio restante. Se añade prueba geométrica multipágina.
-
-
-- DOCX/tablas: las tablas anidadas dentro de celdas pasan a exponer sus filas al fragmentador de la fila contenedora; las filas anidadas altas pueden delegar en su propio fragmentador para continuar entre páginas. Se añade regresión multipágina.
