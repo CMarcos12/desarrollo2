@@ -1586,11 +1586,83 @@ function prepBlocks(doc, blocks, width) {
         }
         else if (b.t === "tbl") {
             const T = buildTable(doc, b.tbl, width);
-            const h = T.rows.reduce((a, r) => a + r.h, 0);
-            items.push({ h: h + 4, draw: (x, y) => { let yy = y; for (const r of T.rows) {
-                    r.draw(x + T.off, yy);
-                    yy += r.h;
-                } } });
+            const firstDataIndex = T.rows.findIndex((row) => !row.header);
+            const headerRows = firstDataIndex < 0 ? T.rows : T.rows.slice(0, firstDataIndex);
+            const dataRows = firstDataIndex < 0 ? [] : T.rows.slice(firstDataIndex);
+            const headerHeight = headerRows.reduce((sum, row) => sum + row.h, 0);
+            const drawRows = (rows, x, y) => {
+                let yy = y;
+                for (const row of rows) {
+                    row.draw(x + T.off, yy);
+                    yy += row.h;
+                }
+            };
+            // La tabla completa se mantiene como un elemento lógico para que sus
+            // encabezados puedan repetirse cuando la fila contenedora se fragmente.
+            // En cada continuación se reserva primero la altura del bloque w:tblHeader.
+            const nestedTable = {
+                h: T.rows.reduce((sum, row) => sum + row.h, 0),
+                draw: (x, y) => drawRows(T.rows, x, y),
+                split: (maxHeight, firstMaxHeight = maxHeight) => {
+                    if (!Number.isFinite(maxHeight) || maxHeight <= 0 || !Number.isFinite(firstMaxHeight) || firstMaxHeight <= 0) {
+                        throw new RangeError("La altura disponible para fragmentar una tabla DOCX anidada no es válida.");
+                    }
+                    const fragments = [];
+                    let rowIndex = 0;
+                    let firstFragment = true;
+                    while (rowIndex < dataRows.length) {
+                        const capacity = firstFragment ? Math.min(maxHeight, firstMaxHeight) : maxHeight;
+                        if (headerHeight > capacity + 0.01) {
+                            throw new Error("Las cabeceras de una tabla DOCX anidada superan la altura imprimible disponible.");
+                        }
+                        const selected = [...headerRows];
+                        let used = headerHeight;
+                        let dataCount = 0;
+                        let emittedSplitRow = false;
+                        while (rowIndex < dataRows.length) {
+                            const row = dataRows[rowIndex];
+                            if (used + row.h <= capacity + 0.01) {
+                                selected.push(row);
+                                used += row.h;
+                                dataCount++;
+                                rowIndex++;
+                                continue;
+                            }
+                            const rowCapacity = capacity - headerHeight;
+                            if (dataCount === 0 && row.split && rowCapacity > 0) {
+                                const rowFragments = row.split(rowCapacity, rowCapacity);
+                                if (rowFragments.length) {
+                                    for (const rowFragment of rowFragments) {
+                                        const pageRows = [...headerRows, rowFragment];
+                                        fragments.push({
+                                            h: headerHeight + rowFragment.h,
+                                            draw: (x, y) => drawRows(pageRows, x, y),
+                                        });
+                                    }
+                                    rowIndex++;
+                                    emittedSplitRow = true;
+                                }
+                            }
+                            break;
+                        }
+                        if (emittedSplitRow) {
+                            firstFragment = false;
+                            continue;
+                        }
+                        if (dataCount === 0) {
+                            throw new Error("Una fila de tabla DOCX anidada no cabe con sus cabeceras repetidas y no se puede fragmentar.");
+                        }
+                        fragments.push({
+                            h: used,
+                            draw: (x, y) => drawRows(selected, x, y),
+                        });
+                        firstFragment = false;
+                    }
+                    return fragments;
+                },
+            };
+            items.push(nestedTable);
+            items.push({ h: 4, draw: () => undefined });
         }
         else if (b.t === "box") {
             const it = prepBox(doc, b, width);
@@ -1761,7 +1833,13 @@ function buildTable(doc, t, avail) {
                 }
                 const contentHeight = parts[ci].reduce((sum, item) => sum + item.h, 0);
                 // En una celda w:vMerge, Word alinea el contenido respecto de toda la celda combinada, no solo de su primera fila.
-                const alignHeight = i.c.mergeHeight ?? rowHeight;
+                // Una celda combinada puede abarcar más de una página. Su contenido
+                // solo se dibuja en la fila de inicio: aplicar aquí la alineación respecto
+                // de toda la combinación lo desplazaría fuera de la página y lo perdería.
+                // Conservamos top-align en ese caso; center/bottom solo se aplican cuando
+                // la combinación completa cabe desde el origen actual hasta el margen.
+                const mergedHeight = i.c.mergeHeight ?? rowHeight;
+                const alignHeight = y + mergedHeight <= doc.bottomLimit + 0.01 ? mergedHeight : rowHeight;
                 const free = Math.max(0, alignHeight - i.mt - i.mb - contentHeight);
                 const valignOffset = first && last
                     ? i.c.valign === "center" ? free / 2 : i.c.valign === "bottom" ? free : 0
@@ -1780,7 +1858,9 @@ function buildTable(doc, t, avail) {
             // Mantener cursores sobre las listas originales evita Array.shift() por
             // cada línea: shift desplaza todos los elementos restantes y vuelve O(n²)
             // la fragmentación de párrafos largos en documentos multipágina.
-            const itemLists = infos.map((info) => info.p.items);
+            // Copias locales: keepNext puede medir una fila antes de renderizarla y
+            // el fragmentador puede invocarse más de una vez con capacidades distintas.
+            const itemLists = infos.map((info) => [...info.p.items]);
             const itemIndexes = infos.map(() => 0);
             const fragments = [];
             while (infos.some((_, ci) => itemIndexes[ci] < itemLists[ci].length)) {
@@ -1804,6 +1884,14 @@ function buildTable(doc, t, avail) {
                     const selected = [];
                     let used = 0;
                     let itemIndex = itemIndexes[ci];
+                    // Si el siguiente bloque es una fila de tabla anidada que por sí
+                    // sola excede el fragmento, delegar su división a su propia tabla.
+                    if (itemIndex < items.length && capacity > 0 &&
+                        items[itemIndex].h > capacity + 0.01 && items[itemIndex].split) {
+                        const nestedFragments = items[itemIndex].split(capacity, capacity);
+                        if (nestedFragments.length)
+                            items.splice(itemIndex, 1, ...nestedFragments);
+                    }
                     while (itemIndex < items.length && used + items[itemIndex].h <= capacity + 0.01) {
                         const item = items[itemIndex++];
                         selected.push(item);
