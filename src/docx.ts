@@ -847,7 +847,7 @@ export function readDocx(data: Buffer): DocxModel {
 // ------------------------------------------------------------------ dibujo
 const sectOpts = (s: Sect): { pageSize: [number, number]; margin: { top: number; right: number; bottom: number; left: number } } => ({ pageSize: [s.w, s.h], margin: { top: s.top, right: s.right, bottom: s.bottom, left: s.left } });
 
-interface Item { h: number; draw: (x: number, y: number) => void }
+interface Item { h: number; draw: (x: number, y: number) => void; split?: (maxHeight: number) => Item[] }
 
 function alignedX(align: Align, width: number, w: number): number { return align === "center" ? (width - w) / 2 : align === "right" ? width - w : 0; }
 
@@ -857,7 +857,32 @@ function prepBlocks(doc: PdfDocument, blocks: Block[], width: number): { h: numb
   for (const b of blocks) {
     if (b.t === "p") {
       const p = doc.prepareParagraph(b.spans, { ...b.st, spaceBefore: 0 }, width);
-      items.push({ h: p.height + (b.st.spaceAfter ?? 0), draw: p.draw });
+      const after = b.st.spaceAfter ?? 0;
+      const lineHeights = p.lines.map((line) => line.height);
+      const item: Item = {
+        h: p.height + after,
+        draw: p.draw,
+        split: (maxHeight) => {
+          if (item.h <= maxHeight) return [item];
+          const chunks: Item[] = [];
+          let start = 0, used = 0;
+          for (let i = 0; i < lineHeights.length; i++) {
+            const lineHeight = lineHeights[i];
+            if (used > 0 && used + lineHeight > maxHeight) {
+              const end = i, height = used;
+              chunks.push({ h: height, draw: (x, y) => p.drawRange(x, y, start, end) });
+              start = i; used = 0;
+            }
+            used += lineHeight;
+          }
+          if (start < lineHeights.length) {
+            const end = lineHeights.length, height = used + after;
+            chunks.push({ h: height, draw: (x, y) => p.drawRange(x, y, start, end) });
+          }
+          return chunks.length > 1 && chunks.every((part) => part.h <= maxHeight) ? chunks : [item];
+        }
+      };
+      items.push(item);
     } else if (b.t === "img") {
       const w = Math.min(b.w || width, width), h = b.w ? (b.h * w) / b.w : 40;
       items.push({ h: h + 4, draw: (x, y) => { doc.image(b.buf, { x: x + alignedX(b.align, width, w), y, width: w, height: h, crop: b.crop, rotate: b.rot }); } });
@@ -997,9 +1022,12 @@ function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; wid
         const cellChunks: Item[][][] = infos.map((info) => {
           const chunks: Item[][] = [];
           let current: Item[] = [], used = 0;
-          for (const item of info.p.items) {
-            if (current.length && used + item.h > innerLimit) { chunks.push(current); current = []; used = 0; }
-            current.push(item); used += item.h;
+          for (const original of info.p.items) {
+            const parts = original.h > innerLimit && original.split ? original.split(innerLimit) : [original];
+            for (const item of parts) {
+              if (current.length && used + item.h > innerLimit) { chunks.push(current); current = []; used = 0; }
+              current.push(item); used += item.h;
+            }
           }
           if (current.length) chunks.push(current);
           return chunks;
@@ -1020,7 +1048,7 @@ function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; wid
           };
         });
       }
-    };;
+    };
   });
   return { off, width, rows };
 }
