@@ -1,0 +1,23 @@
+{
+  "name": "mi-conversor-pdf",
+  "version": "2.1.0",
+  "description": "Conversor de DOCX y generador de PDF, PDF/A, CMYK y PDF/X con gestión de color ICC y 30 idiomas, en TypeScript puro sin dependencias en ejecución",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "bin": {
+    "conversor-pdf": "dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "ejemplo": "node dist/cli.js pruebas/prueba.docx -f pdfa-2b --font RUTA/A/TU_FUENTE.ttf -o salida",
+    "test": "npm run build && node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.4.0"
+  }
+}
