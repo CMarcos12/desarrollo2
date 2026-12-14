@@ -54,7 +54,7 @@ test("GIF: decodifica un cuadro LZW válido y rechaza bloques truncados",()=>{
  assert.throws(()=>decodeGif(Buffer.from("GIF89a","ascii")),/GIF válido/);
 });
 test("GIF: rechaza dimensiones abusivas y códigos LZW inválidos",()=>{
- const huge=tinyGif();huge.writeUInt16LE(0xffff,6);
+ const huge=tinyGif();huge.writeUInt16LE(0xffff,6);huge.writeUInt16LE(0xffff,8);
  assert.throws(()=>decodeGif(huge),/dimensiones|límite/);
  const bad=tinyGif();bad[bad.length-4]=0xff;
  assert.throws(()=>decodeGif(bad),/GIF dañado/);
