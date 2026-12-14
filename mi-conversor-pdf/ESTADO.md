@@ -80,8 +80,9 @@
 - Se añadió comprobación de `w:space`: 720 twips equivalen a 36 pt.
 - El lector ahora valida que una definición desigual tenga exactamente una anchura positiva y finita por columna. Si la lista está incompleta, tiene valores inválidos o es no positiva, usa reparto uniforme y emite una advertencia en lugar de degradar silenciosamente.
 - Las separaciones negativas o no numéricas también se sustituyen por el valor predeterminado de 720 twips y generan advertencia.
-- La matriz CI `49227310393` terminó correctamente en Node.js 18, 20, 22 y 24; en Node.js 24 pasó veraPDF para el fixture PDF/A-2b. Esta ejecución contiene la semántica `equalWidth` y sus regresiones, pero no los últimos cambios de validación defensiva.
-- La nueva matriz de los últimos cambios está en cola: ejecución `49228077317` (SHA `04111a49`). Las ejecuciones anteriores de esta tanda fueron canceladas al llegar commits posteriores; no se declara validado el código nuevo hasta que termine la matriz actual.
+- La matriz CI `49227310393` terminó correctamente en Node.js 18, 20, 22 y 24; en Node.js 24 pasó veraPDF para el fixture PDF/A-2b. La matriz `49227938193` también terminó correctamente en Node.js 18, 20, 22 y 24 y valida las variantes léxicas de `w:equalWidth` (`1/true/on`, `0/false/off` y atributo ausente).
+- Las ejecuciones `49228077317` y `49228280500` fueron canceladas al llegar commits posteriores, antes de completar su validación.
+- La matriz actual de validación defensiva y atomicidad está en cola/en ejecución: `49228518080`, SHA `42e40f5a`. No se declara validado el código más reciente hasta que finalice.
 - No se ha implementado todavía el equilibrado automático de contenido entre columnas en secciones continuas.
 
 
