@@ -288,3 +288,11 @@
 - Nueva prueba en tests/docx-row-fragmentation.test.mjs: una misma fila contiene dos celdas extensas de distinta longitud, párrafos con negrita/cursiva y una cabecera repetible.
 - La prueba extrae el PDF con Poppler/pdftotext y verifica los marcadores finales de ambas celdas, los extremos de sus rangos de texto y la presencia exacta de la cabecera en cada página.
 - Estado: **pendiente de CI**. La prueba no se declara aprobada hasta revisar matriz Node.js 18/20/22/24 e integración extendida.
+
+
+## Seguridad de hipervínculos DOCX — 2026-12-13
+
+- Añadida suite `tests/docx-hyperlinks-security.test.mjs` con casos de HTTPS permitido, `javascript:`, credenciales, controles codificados, `file:` y `rId` duplicados.
+- La suite comprueba también que el texto visible del enlace se mantiene cuando el destino se descarta y que la conversión emite advertencias.
+- Commit de la tanda: `ad0b727b37fa6decb7872d84b2faa6f5af258e45`.
+- Estado: pendiente de CI; no se declara aprobada todavía.
