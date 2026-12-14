@@ -203,6 +203,8 @@ assert.ok(invalidColumnNumberDocx.warnings.some((warning) => warning.includes("e
 for (const [label, target] of [
   ["traversal", "../../outside.xml"],
   ["traversal codificado", "%2e%2e/%2e%2e/outside.xml"],
+  ["separador Windows codificado", "..%5coutside.xml"],
+  ["escape porcentual inválido", "%ZZ/outside.xml"],
   ["esquema", "file:///outside.xml"],
   ["separador Windows", "..\\\\outside.xml"],
 ]) {
