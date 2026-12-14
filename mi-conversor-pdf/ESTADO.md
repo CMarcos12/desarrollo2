@@ -296,3 +296,8 @@
 - La suite comprueba también que el texto visible del enlace se mantiene cuando el destino se descarta y que la conversión emite advertencias.
 - Commit de la tanda: `ad0b727b37fa6decb7872d84b2faa6f5af258e45`.
 - Estado: pendiente de CI; no se declara aprobada todavía.
+
+
+## Incidencia CI — fragmentación DOCX multicolumna (14-12-2026)
+- La ejecución `49202813201` compiló ESM/CommonJS correctamente, pero la suite falló en Node.js 18/20/22/24 y en integración extendida: la prueba de seguridad de hipervínculos tenía una expresión regular con sintaxis inválida; además, la prueba nueva de dos celdas extensas no encontró `MARCADOR_FINAL_IZQUIERDA` en el texto extraído por `pdftotext`.
+- Se prepara la corrección de sintaxis y diagnóstico ampliado. La pérdida de texto es un defecto/regresión sin resolver; no se declara aprobada la tanda ni se atribuye a un problema del entorno.
