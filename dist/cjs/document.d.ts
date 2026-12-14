@@ -337,6 +337,7 @@ export declare class PdfDocument {
         height: number;
         lines: Line[];
         draw: (x: number, y: number) => void;
+        drawRange: (x: number, y: number, start: number, end: number) => void;
     };
     /** Zonas ocupadas por objetos flotantes: devuelve el hueco horizontal libre para una línea en (y, h). */
     private freeSpan;

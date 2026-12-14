@@ -644,17 +644,15 @@ class PdfDocument {
         const w = width - il - ir;
         const lines = this.layout(content, st, w);
         const height = lines.reduce((a, l) => a + l.height, 0);
-        return {
-            height, lines,
-            draw: (x, y) => {
-                let yy = y;
-                lines.forEach((l, i) => {
-                    const f = i === 0 ? st.firstLine ?? 0 : 0;
-                    this.drawLayoutLine(l, x + il + (l.rtl ? 0 : f), yy, w - f, this.lineAlign(st));
-                    yy += l.height;
-                });
-            },
+        const drawRange = (x, y, start, end) => {
+            let yy = y;
+            for (let i = start; i < Math.min(end, lines.length); i++) {
+                const l = lines[i], f = i === 0 ? st.firstLine ?? 0 : 0;
+                this.drawLayoutLine(l, x + il + (l.rtl ? 0 : f), yy, w - f, this.lineAlign(st));
+                yy += l.height;
+            }
         };
+        return { height, lines, draw: (x, y) => drawRange(x, y, 0, lines.length), drawRange };
     }
     /** Zonas ocupadas por objetos flotantes: devuelve el hueco horizontal libre para una línea en (y, h). */
     freeSpan(y, h, L, R) {

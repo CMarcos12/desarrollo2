@@ -1150,7 +1150,34 @@ function prepBlocks(doc, blocks, width) {
     for (const b of blocks) {
         if (b.t === "p") {
             const p = doc.prepareParagraph(b.spans, { ...b.st, spaceBefore: 0 }, width);
-            items.push({ h: p.height + (b.st.spaceAfter ?? 0), draw: p.draw });
+            const after = b.st.spaceAfter ?? 0;
+            const lineHeights = p.lines.map((line) => line.height);
+            const item = {
+                h: p.height + after,
+                draw: p.draw,
+                split: (maxHeight) => {
+                    if (item.h <= maxHeight)
+                        return [item];
+                    const chunks = [];
+                    let start = 0, used = 0;
+                    for (let i = 0; i < lineHeights.length; i++) {
+                        const lineHeight = lineHeights[i];
+                        if (used > 0 && used + lineHeight > maxHeight) {
+                            const from = start, end = i, height = used;
+                            chunks.push({ h: height, draw: (x, y) => p.drawRange(x, y, from, end) });
+                            start = i;
+                            used = 0;
+                        }
+                        used += lineHeight;
+                    }
+                    if (start < lineHeights.length) {
+                        const from = start, end = lineHeights.length, height = used + after;
+                        chunks.push({ h: height, draw: (x, y) => p.drawRange(x, y, from, end) });
+                    }
+                    return chunks.length > 1 && chunks.every((part) => part.h <= maxHeight) ? chunks : [item];
+                }
+            };
+            items.push(item);
         }
         else if (b.t === "img") {
             const w = Math.min(b.w || width, width), h = b.w ? (b.h * w) / b.w : 40;
@@ -1332,14 +1359,17 @@ function buildTable(doc, t, avail) {
                 const cellChunks = infos.map((info) => {
                     const chunks = [];
                     let current = [], used = 0;
-                    for (const item of info.p.items) {
-                        if (current.length && used + item.h > innerLimit) {
-                            chunks.push(current);
-                            current = [];
-                            used = 0;
+                    for (const original of info.p.items) {
+                        const parts = original.h > innerLimit && original.split ? original.split(innerLimit) : [original];
+                        for (const item of parts) {
+                            if (current.length && used + item.h > innerLimit) {
+                                chunks.push(current);
+                                current = [];
+                                used = 0;
+                            }
+                            current.push(item);
+                            used += item.h;
                         }
-                        current.push(item);
-                        used += item.h;
                     }
                     if (current.length)
                         chunks.push(current);
@@ -1361,7 +1391,6 @@ function buildTable(doc, t, avail) {
                 });
             }
         };
-        ;
     });
     return { off, width, rows };
 }
