@@ -42,9 +42,18 @@ function grayProfile() {
 }
 
 test("valida curvas ICC paramétricas y rechaza TRC no monótonas", () => {
-  const valid = new IccProfile(grayProfileWithParametricCurve(0, [2.2]));
-  const xyz = valid.toXyz([0.5], "relative");
-  assert.ok(xyz.every(Number.isFinite));
+  const validCurves = [
+    [0, [2.2]],
+    [1, [2.4, 1 / 1.055, 0.055 / 1.055]],
+    [2, [2.4, 1, 0, 0.1]],
+    [3, [2.4, 1 / 1.055, 0.055 / 1.055, 1 / 12.92, 0.04045]],
+    [4, [2.4, 1 / 1.055, 0.055 / 1.055, 1 / 12.92, 0.04045, 0, 0]],
+  ];
+  for (const [type, params] of validCurves) {
+    const profile = new IccProfile(grayProfileWithParametricCurve(type, params));
+    const xyz = profile.toXyz([0.5], "relative");
+    assert.ok(xyz.every(Number.isFinite));
+  }
 
   assert.throws(
     () => new IccProfile(grayProfileWithParametricCurve(0, [0])),
