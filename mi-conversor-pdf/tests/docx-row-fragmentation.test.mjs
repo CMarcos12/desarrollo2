@@ -177,7 +177,7 @@ test("conserva texto y formato al fragmentar una fila con dos celdas extensas y 
         <w:tc>${richParagraph(rightWords, "i")}${paragraph("MARCADOR_FINAL_DERECHA")}</w:tc>
       </w:tr>
     </w:tbl>
-    <w:sectPr><w:pgSz w:w="3600" w:h="3600"/><w:pgMar w:top="200" w:right="200" w:bottom="200" w:left="200"/></w:sectPr>
+    <w:sectPr><w:pgSz w:w="7200" w:h="3600"/><w:pgMar w:top="200" w:right="200" w:bottom="200" w:left="200"/></w:sectPr>
   </w:body></w:document>`;
   const result = convertDocx(makeStoredZip({ "word/document.xml": document }), { fonts: { regular: font, bold: font, italic: font } });
   assert.ok(result.doc.pageCount >= 4, `las dos celdas deben exigir varias continuaciones; páginas: ${result.doc.pageCount}`);
