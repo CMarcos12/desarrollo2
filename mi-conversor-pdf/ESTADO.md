@@ -1,5 +1,7 @@
 # Estado actual (versión intermedia, NO final)
 
+- ICC/TRC: también se validan curvas `curv` muestreadas (monotonía y gamma positivo) y el punto blanco `wtpt` (XYZ positivos); las etiquetas de primarias XYZ sólo requieren valores finitos para permitir componentes nulos válidos. Pruebas añadidas; pendiente de CI.
+
 - ICC/TRC: `readCurve()` valida parámetros de las curvas paramétricas `para` (gamma, coeficiente `a` y umbral `d`) y comprueba finitud/monotonía en el dominio 0–1. Hay pruebas para los cinco tipos y datos defectuosos; pendiente de CI.
 
 - ICC/CLUT: `Clut.fromFunction()` valida resolución/canales antes de asignar memoria, limita la tabla generada a 64 MiB y rechaza callbacks que no produzcan todos los canales con valores finitos. Regresiones añadidas para límites y muestras incompletas; pendiente de CI en la matriz Node.js 18/20/22/24.
