@@ -300,6 +300,22 @@ try {
     assert.deepEqual(section?.cols.widths, [90, 180],
       "equalWidth=" + value + " debe activar las anchuras individuales w:col");
   }
+
+  // El número de columnas es un entero positivo OOXML; no debe llegar
+  // una fracción o un cero al motor PDF como configuración imposible.
+  for (const value of ["0", "2.5", "-2", "9007199254740992"]) {
+    const entries = explicitColumnEntries.map(([name, data]) => [
+      name,
+      name === "word/document.xml"
+        ? Buffer.from(data.toString("utf8").replace('w:num="2"', `w:num="${value}"`))
+        : data,
+    ]);
+    const model = readDocx(makeZip(entries));
+    assert.equal(model.sections.some((item) => item.cols), false,
+      "w:num=" + value + " debe descartarse en vez de crear columnas inválidas");
+    assert.ok(model.warnings.some((warning) => warning.includes("w:num")),
+      "w:num=" + value + " debe generar una advertencia explícita");
+  }
   assert.equal(
     explicitColumnModel.sections.find((section) => section.cols?.n === 2)?.cols?.gap,
     36,
