@@ -178,3 +178,8 @@ This audit does not claim universal or official PDF/A or PDF/X conformance. The 
 - La ejecución CI del commit `5f200422` reveló dos problemas en la suite: una expresión regular inválida en la nueva prueba de seguridad de hipervínculos y una regresión en la extracción de texto al fragmentar una fila DOCX con dos celdas largas.
 - Se corrige la aserción sintácticamente inválida usando comparaciones de cadenas para los destinos URL y se amplía el diagnóstico de la prueba de fragmentación para que el próximo registro de CI muestre el texto final extraído cuando falte el marcador.
 - Estos cambios de pruebas no se consideran una corrección del motor ni una validación aprobada; la pérdida de texto permanece abierta hasta aislar y corregir su causa.
+
+
+## Ajuste de la prueba de fragmentación multipágina (14-12-2026)
+- La inspección del registro de `pdftotext` mostró que Poppler introduce saltos de línea dentro de tokens que exceden el ancho de una celda; la comparación literal de marcadores largos podía reportar una pérdida falsa aunque sus caracteres estuvieran presentes.
+- La prueba ahora normaliza espacios antes de comprobar los marcadores finales, los extremos de ambas celdas y la cantidad de cabeceras. Esto corrige el método de verificación, no modifica el motor DOCX ni constituye por sí solo una validación de la conversión.
