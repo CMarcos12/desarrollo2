@@ -26,4 +26,9 @@
 - La compilación normal genera las dos distribuciones; CI sincroniza los artefactos compilados tras pasar la suite.
 - El build y las pruebas de la ejecución #49340410673 pasaron en Node.js 18, 20, 22 y 24. La sincronización inicial falló en tres jobs por intentos concurrentes de push; el job Node 20 publicó los artefactos. Se limita la publicación automática al job Node 24.
 
-- La corrección de concurrencia del paso de publicación queda pendiente de una nueva ejecución CI.
+- GitHub Actions #49340635389: build y suite correctos en Node.js 18, 20, 22 y 24; publicación de artefactos limitada al job Node 24 para evitar escrituras concurrentes.
+
+### Contratos TypeScript ESM/CommonJS
+- Se añaden consumidores de tipo `.mts` y `.cts` para verificar la resolución condicional de declaraciones.
+- `npm test` incorpora una compilación de tipos sin emitir archivos.
+- La comprobación de tipos y la resolución por nombre de paquete quedan pendientes de CI.

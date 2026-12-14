@@ -54,8 +54,11 @@ test("ZIP: accepts an unsigned data descriptor when its CRC equals the optional 
  assert.deepEqual(z.read("payload.bin"),payload);
 });
 
-test("CommonJS entry point exposes the same public API",()=>{
- const cjs=require("../dist/cjs/index.js");
- for(const name of ["PdfDocument","buildSrgbProfile","IccProfile","ColorTransform","convertDocx","appendDocx","readDocx","renderDocx","FontCatalog"])
+test("package exports route ESM and CommonJS consumers to the correct builds",async()=>{
+ const esm=await import("mi-conversor-pdf");
+ const cjs=require("mi-conversor-pdf");
+ for(const name of ["PdfDocument","buildSrgbProfile","IccProfile","ColorTransform","convertDocx","appendDocx","readDocx","renderDocx","FontCatalog"]){
+  assert.equal(typeof esm[name],"function",`missing ESM export: ${name}`);
   assert.equal(typeof cjs[name],"function",`missing CommonJS export: ${name}`);
+ }
 });

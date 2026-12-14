@@ -61,7 +61,7 @@ doc.heading("Hola", 1);
 doc.save("informe.pdf");
 ```
 
-Ejemplo adicional: `ejemplos/usar-como-libreria.mjs`. `npm run build` genera ambas distribuciones y sus declaraciones.
+Ejemplo adicional: `ejemplos/usar-como-libreria.mjs`. `npm run build` genera ambas distribuciones y sus declaraciones. `npm test` también comprueba la resolución de tipos ESM (`.mts`) y CommonJS (`.cts`).
 
 ## Imágenes, cuadros y tablas
 
