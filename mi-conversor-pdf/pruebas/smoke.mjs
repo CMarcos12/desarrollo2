@@ -386,6 +386,58 @@ try {
     "Una tabla anidada con un cuadro atómico demasiado alto debe rechazarse en vez de recortarse",
   );
 
+  const atomicEllipseDoc = new PdfDocument({ fontCatalog: catalog });
+  const atomicEllipseTable = {
+    t: "tbl",
+    tbl: {
+      cols: [180],
+      rows: [{
+        header: false,
+        cells: [{
+          span: 1,
+          vmerge: null,
+          blocks: [{
+            t: "box",
+            w: 180,
+            h: 900,
+            kind: "ellipse",
+            stroke: "#333333",
+            strokeW: 0.5,
+            pad: [0, 0, 0, 0],
+            blocks: [],
+            align: "left",
+          }],
+        }],
+      }],
+      borders: {},
+      padX: 5,
+      padY: 2,
+    },
+  };
+  assert.throws(
+    () => renderDocx(atomicEllipseDoc, {
+      blocks: [{
+        t: "tbl",
+        tbl: {
+          cols: [200],
+          rows: [{
+            header: false,
+            cells: [{ span: 1, vmerge: null, blocks: [atomicEllipseTable] }],
+          }],
+          borders: {},
+          padX: 5,
+          padY: 2,
+        },
+      }],
+      sections: [{ w: 612, h: 792, top: 72, right: 72, bottom: 72, left: 72, header: 30, footer: 30 }],
+      header: [],
+      footer: [],
+      warnings: [],
+    }),
+    /Solo se pueden dividir filas compuestas por párrafos de texto y tablas anidadas/,
+    "Una elipse demasiado alta debe seguir siendo indivisible y no debe deformarse en fragmentos rectangulares",
+  );
+
   // Una fila DOCX con texto real de muchas líneas se fragmenta entre páginas.
   // Los marcadores extremos permiten comprobar que no se pierde texto al cortar/reanudar.
   const splitSentinels = Array.from({ length: 1400 }, (_, i) => `DOCXROW${String(i).padStart(4, "0")}`).join(" ");
