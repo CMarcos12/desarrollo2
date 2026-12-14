@@ -150,6 +150,17 @@ storedWithDeflateFlags.writeUInt16LE(0, storedCentralOffset + 10);
 assert.throws(() => new ZipReader(storedWithDeflateFlags), /Opciones deflate inválidas/,
   "Las opciones deflate no deben aceptarse con el método almacenado");
 
+// El método almacenado exige tamaños comprimido y original idénticos; rechazar
+// la inconsistencia desde el directorio central, antes de copiar los datos.
+const storedSizeMismatch = makeZip([["stored-size.txt", Buffer.from("plain")]]);
+const storedSizeMismatchCentral = storedSizeMismatch.lastIndexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02]));
+storedSizeMismatch.writeUInt16LE(0, 8); // método local: almacenado
+storedSizeMismatch.writeUInt16LE(0, storedSizeMismatchCentral + 10); // método central
+storedSizeMismatch.writeUInt32LE(6, 18); // tamaño comprimido local != usize (5)
+storedSizeMismatch.writeUInt32LE(6, storedSizeMismatchCentral + 20); // tamaño comprimido central
+assert.throws(() => new ZipReader(storedSizeMismatch), /Tamaños comprimido y descomprimido incompatibles/,
+  "Una entrada ZIP almacenada con tamaños distintos debe rechazarse al abrir el paquete");
+
 // Los nombres ZIP no deben introducir rutas ambiguas ni secuencias UTF-8 inválidas.
 for (const unsafeName of ["../outside.xml", "/absolute.xml", "C:/outside.xml", "word\\escape.xml", "word/./document.xml", "word//document.xml", "word/../outside.xml", "word/a?.xml", "word/a#.xml"]) {
   assert.throws(() => new ZipReader(makeZip([[unsafeName, Buffer.from("x")]])),
