@@ -123,7 +123,7 @@ type Block =
 interface FloatSpec { relH: string; alignH?: string; offH: number; relV: string; alignV?: string; offV: number; wrap: "none" | "square" | "topbottom"; behind: boolean; dist: { t: number; b: number; l: number; r: number } }
 interface Cell { span: number; vmerge: "restart" | "cont" | null; fill?: string; blocks: Block[]; borders?: Borders; valign?: string }
 interface Tbl { float?: FloatSpec; cols: number[]; rows: { header: boolean; minH?: number; cells: Cell[] }[]; borders: Borders; jc?: string; padX: number; padY: number }
-interface Sect { cols?: { n: number; gap: number; widths?: number[]; separator?: boolean }; w: number; h: number; top: number; right: number; bottom: number; left: number; header: number; footer: number; headerRef?: string; footerRef?: string; type?: string }
+interface Sect { cols?: { n: number; gap: number; widths?: number[]; separator?: boolean }; w: number; h: number; landscape?: boolean; top: number; right: number; bottom: number; left: number; header: number; footer: number; headerRef?: string; footerRef?: string; type?: string }
 
 export interface DocxModel {
   blocks: Block[]; sections: Sect[]; title?: string; author?: string;
@@ -277,12 +277,22 @@ class Reader {
 
   parseSect(n: XNode): Sect {
     const sz = kid(n, "w:pgSz"), mg = kid(n, "w:pgMar");
+    const rawW = tw(attr(sz, "w:w")) ?? 595.3, rawH = tw(attr(sz, "w:h")) ?? 841.9;
+    const rawOrientation = attr(sz, "w:orient");
+    if (rawOrientation !== undefined && rawOrientation !== "portrait" && rawOrientation !== "landscape") {
+      this.warn(`La orientación w:orient="${rawOrientation}" de una sección DOCX no es válida; se inferirá a partir de las dimensiones.`);
+    }
+    const landscape = rawOrientation === "landscape" || (rawOrientation !== "portrait" && rawW > rawH);
+    // En OOXML la orientación y las dimensiones deben ser coherentes. Algunos
+    // generadores escriben el par ancho/alto sin intercambiarlo al cambiar orient.
+    const swap = (rawOrientation === "landscape" && rawW < rawH) || (rawOrientation === "portrait" && rawW > rawH);
+    const pageW = swap ? rawH : rawW, pageH = swap ? rawW : rawH;
     const pick = (name: string): string | undefined => {
       const r = kids(n, name).find((x) => (attr(x, "w:type") ?? "default") === "default");
       return r ? attr(r, "r:id") : undefined;
     };
     return {
-      w: tw(attr(sz, "w:w")) ?? 595.3, h: tw(attr(sz, "w:h")) ?? 841.9,
+      w: pageW, h: pageH, landscape,
       top: Math.abs(tw(attr(mg, "w:top")) ?? 72), right: tw(attr(mg, "w:right")) ?? 72, bottom: Math.abs(tw(attr(mg, "w:bottom")) ?? 72), left: tw(attr(mg, "w:left")) ?? 72,
       header: tw(attr(mg, "w:header")) ?? 36, footer: tw(attr(mg, "w:footer")) ?? 36,
       cols: (() => {
@@ -833,7 +843,7 @@ export function readDocx(data: Buffer, zipOptions: ZipReaderOptions = {}): DocxM
 }
 
 // ------------------------------------------------------------------ dibujo
-const sectOpts = (s: Sect): { pageSize: [number, number]; margin: { top: number; right: number; bottom: number; left: number } } => ({ pageSize: [s.w, s.h], margin: { top: s.top, right: s.right, bottom: s.bottom, left: s.left } });
+const sectOpts = (s: Sect): { pageSize: [number, number]; landscape?: boolean; margin: { top: number; right: number; bottom: number; left: number } } => ({ pageSize: [s.w, s.h], landscape: s.landscape, margin: { top: s.top, right: s.right, bottom: s.bottom, left: s.left } });
 
 interface Item { h: number; draw: (x: number, y: number) => void; parts?: Item[]; splitParts?: (maxHeight: number) => Item[] | null }
 
@@ -1317,7 +1327,7 @@ export interface DocxResult { doc: PdfDocument; warnings: string[] }
 export function convertDocx(data: Buffer, options: DocumentOptions = {}, zipOptions: ZipReaderOptions = {}): DocxResult {
   const model = readDocx(data, zipOptions);
   const s0 = model.sections[0];
-  const doc = new PdfDocument({ ...options, ...sectOpts(s0), title: options.title ?? model.title, author: options.author ?? model.author, landscape: false });
+  const doc = new PdfDocument({ ...options, ...sectOpts(s0), title: options.title ?? model.title, author: options.author ?? model.author, landscape: s0.landscape });
   renderDocx(doc, model);
   return { doc, warnings: model.warnings };
 }
