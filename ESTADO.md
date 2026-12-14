@@ -15,3 +15,18 @@
 5. PDF/A y PDF/X NO están certificados (no pude ejecutar veraPDF ni Preflight).
 6. Probado solo con documentos que yo generé (python-docx y XML manual), no con archivos de Microsoft Word reales.
 7. README.md está desactualizado respecto a las funciones nuevas (fuentes automáticas, anclajes, columnas, --verificar).
+
+## Verificación añadida — 2026-12-14
+- Se endureció el lector ZIP usado por DOCX: límites de EOCD/directorio central, comprobación de cabeceras locales, CRC-32 y tamaños descomprimidos.
+- Se rechazan ZIP64, archivos multidisco/cifrados, nombres duplicados y entradas superiores a 512 MiB.
+- La expansión DEFLATE se limita al tamaño declarado.
+- GitHub Actions ejecutó correctamente `npm run build` y `npm test` en Node.js 22: **10 pruebas aprobadas, 0 fallidas**.
+- `npm install` informó 0 vulnerabilidades en las 4 dependencias auditadas en esa ejecución.
+- La ejecución cubre la compilación y las 10 pruebas de humo/regresión; no demuestra compatibilidad total OOXML ni certificación general PDF/A/PDF/X.
+
+## Pendiente
+- Ejecutar la matriz en Node.js 18, 20 y 24 para esta última tanda.
+- Añadir fixtures de ZIP DEFLATE y DOCX reales de distintas versiones de Microsoft Word.
+- Completar pruebas de estrés/memoria y ampliar validación externa PDF/A y Preflight PDF/X.
+- Resolver CommonJS y declaraciones TypeScript condicionales.
+- Revisar y actualizar la documentación funcional general, incluyendo las limitaciones vigentes.
