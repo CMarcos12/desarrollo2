@@ -33,7 +33,7 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json && tsc -p tsconfig.cjs.json && node scripts/finalize-cjs.mjs",
-    "test": "node pruebas/interop-cjs.mjs && tsc -p tsconfig.api.json && node pruebas/package-check.mjs && node pruebas/smoke.mjs && npm run test:xml",
+    "test": "node pruebas/interop-cjs.mjs && tsc -p tsconfig.api.json && node pruebas/package-check.mjs && npm run test:xml && node pruebas/smoke.mjs",
     "ejemplo": "node dist/cli.js pruebas/prueba.docx -f pdfa-2b --font RUTA/A/TU_FUENTE.ttf -o salida",
     "test:xml": "node pruebas/xml-entities.mjs"
   },
