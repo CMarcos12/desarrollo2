@@ -1636,7 +1636,7 @@ function renderTable(doc, t) {
         const repeatedHeader = rowIndex < headers.length;
         const required = r.h + (!repeatedHeader && headers.length ? headerHeight : 0);
         if (r.cantSplit && doc.y + r.h > doc.bottomLimit + 0.5 && doc.y > m.top + 0.5) {
-            doc.pageBreak();
+            doc.columnBreak();
             if (!repeatedHeader)
                 for (const hr of headers)
                     drawAt(hr);
@@ -1653,14 +1653,14 @@ function renderTable(doc, t) {
                 const fragment = fragments[fragmentIndex];
                 let forceTop = false;
                 if (doc.y + fragment.h > doc.bottomLimit && doc.y > m.top + 0.5) {
-                    doc.pageBreak();
+                    doc.columnBreak();
                     for (const hr of headers)
                         drawAt(hr);
                     forceTop = true;
                 }
                 else if (fragmentIndex > 0) {
                     // Una continuación no debe quedarse en el espacio residual de la página.
-                    doc.pageBreak();
+                    doc.columnBreak();
                     for (const hr of headers)
                         drawAt(hr);
                     forceTop = true;
@@ -1671,7 +1671,7 @@ function renderTable(doc, t) {
             continue;
         }
         if (doc.y + r.h > doc.bottomLimit && doc.y > m.top + 0.5) {
-            doc.pageBreak();
+            doc.columnBreak();
             if (!repeatedHeader)
                 for (const hr of headers)
                     drawAt(hr);
