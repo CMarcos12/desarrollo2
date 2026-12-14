@@ -235,22 +235,30 @@ export function prepareLayout(spans: Span[], fp: FontProvider, o: LayoutOptions)
   };
 
   const splitLong = (tk: Token, room: number): Token[] => {
-    // parte una palabra demasiado larga en trozos que quepan
-    const cs = Array.from(tk.text);
+    // Una palabra larga solo puede cortarse entre grafemas completos:
+    // nunca se separan marcas combinantes, selectores ni secuencias emoji ZWJ.
+    let clusters: string[];
+    try {
+      clusters = Array.from(new Intl.Segmenter(tk.style.lang, { granularity: "grapheme" }).segment(tk.text), (part) => part.segment);
+    } catch {
+      // Compatibilidad defensiva: al menos conservar puntos de código completos.
+      clusters = Array.from(tk.text);
+    }
     const parts: Token[] = [];
     let a = 0;
-    while (a < cs.length) {
+    while (a < clusters.length) {
       let b = a + 1, best = a + 1;
-      for (; b <= cs.length; b++) {
-        const sub = shapeRun(tk.rf.ttf, cs.slice(a, b), { script: tk.script, rtl: tk.level % 2 === 1 });
+      for (; b <= clusters.length; b++) {
+        const candidate = Array.from(clusters.slice(a, b).join(""));
+        const sub = shapeRun(tk.rf.ttf, candidate, { script: tk.script, rtl: tk.level % 2 === 1 });
         const w = (sub.reduce((s, g) => s + g.xAdv, 0) * tk.style.size) / tk.rf.ttf.unitsPerEm;
         if (w > room && b > a + 1) break;
         best = b;
       }
-      const piece = cs.slice(a, best);
+      const piece = Array.from(clusters.slice(a, best).join(""));
       const glyphs = shapeRun(tk.rf.ttf, piece, { script: tk.script, rtl: tk.level % 2 === 1 });
       const w = (glyphs.reduce((s, g) => s + g.xAdv, 0) * tk.style.size) / tk.rf.ttf.unitsPerEm;
-      parts.push({ ...tk, glyphs, width: w, text: piece.join("") });
+      parts.push({ ...tk, glyphs, width: w, text: clusters.slice(a, best).join("") });
       a = best;
       room = Math.max(room, 1e9); // las demás partes se ajustan en la línea siguiente
     }
