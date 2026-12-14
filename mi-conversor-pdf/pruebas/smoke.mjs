@@ -66,6 +66,26 @@ continuousLongSecond.setColumns(1);
 assert.equal(continuousLongSecond.y, longSecondEnd,
   "La transición continua debe conservar el extremo de la columna activa cuando esta es la más profunda");
 
+const continuousDocxLayout = new PdfDocument({ pageSize: [400, 500], margin: 40 });
+const continuousDocxText = "Contenido extenso de la primera columna para comprobar el cambio continuo de sección sin superposición. ".repeat(6);
+renderDocx(continuousDocxLayout, {
+  blocks: [
+    { t: "p", spans: [{ text: continuousDocxText }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
+    { t: "cb" },
+    { t: "p", spans: [{ text: "Contenido breve de la segunda columna." }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
+    { t: "section", index: 1 },
+    { t: "p", spans: [{ text: "El texto de la sección continua debe comenzar después de ambas columnas." }], st: { size: 11, lineHeight: 1.2, spaceAfter: 0 } },
+  ],
+  sections: [
+    { w: 400, h: 500, top: 40, right: 40, bottom: 40, left: 40, header: 0, footer: 0, cols: { n: 2, gap: 18 } },
+    { w: 400, h: 500, top: 40, right: 40, bottom: 40, left: 40, header: 0, footer: 0, type: "continuous" },
+  ],
+  header: [], footer: [], warnings: [],
+});
+assert.ok(continuousDocxLayout.y > 250,
+  "renderDocx debe conservar la altura ocupada por la primera columna al pasar a una sección continua de una columna");
+checkPdf(continuousDocxLayout.toBuffer(), "DOCX sección continua de dos a una columna");
+
 const continuousMultiToMulti = new PdfDocument();
 continuousMultiToMulti.setColumns(2, 18);
 continuousMultiToMulti.spacer(100);
