@@ -1,4 +1,6 @@
 const ENT = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+// XML production S: espacio, tabulador y finales de línea; no usar \\s/trim().
+const XML_S = /[ \t\n]/;
 // XML 1.0 NameStartChar/NameChar, con la restricción QName de un único
 // separador de prefijo. Los nombres se validan por puntos de código Unicode.
 const XML_NAME_START = /^[:A-Z_a-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u02FF\u0370-\u037D\u037F-\u1FFF\u200C-\u200D\u2070-\u218F\u2C00-\u2FEF\u3001-\uD7FF\uF900-\uFDCF\uFDF0-\uFFFD\u{10000}-\u{EFFFF}]$/u;
@@ -84,7 +86,7 @@ export function parseXml(src, options = {}) {
         throw new Error(`XML malformado: ${message} (posición ${at})`);
     };
     const appendText = (value, at) => {
-        if (stack.length === 1 && value.trim())
+        if (stack.length === 1 && value.replace(/[ \t\n]/g, "") !== "")
             fail("texto fuera del elemento raíz", at);
         if (value.includes("]]>"))
             fail("secuencia ']]>' no permitida fuera de CDATA", at + value.indexOf("]]>"));
@@ -157,7 +159,7 @@ export function parseXml(src, options = {}) {
         if (gt < 0)
             fail("etiqueta sin cierre '>'", lt);
         if (src.startsWith("</", lt)) {
-            const closing = src.slice(lt + 2, gt).trim();
+            const closing = src.slice(lt + 2, gt).replace(/^[ \t\n]+|[ \t\n]+$/g, "");
             if (!isXmlName(closing))
                 fail("nombre de etiqueta de cierre inválido", lt);
             if (stack.length === 1)
@@ -169,11 +171,11 @@ export function parseXml(src, options = {}) {
             i = gt + 1;
             continue;
         }
-        let inner = src.slice(lt + 1, gt).trimEnd();
-        const selfClose = /\/\s*$/.test(inner);
+        let inner = src.slice(lt + 1, gt).replace(/[ \t\n]+$/, "");
+        const selfClose = /\/[ \t\n]*$/.test(inner);
         if (selfClose)
-            inner = inner.replace(/\/\s*$/, "");
-        const nameMatch = /^([^\s/>=]+)/.exec(inner);
+            inner = inner.replace(/\/[ \t\n]*$/, "");
+        const nameMatch = /^([^ \t\n/>=]+)/.exec(inner);
         if (!nameMatch)
             throw new Error(`XML malformado: nombre de elemento ausente (posición ${lt})`);
         const name = nameMatch[1];
@@ -182,23 +184,23 @@ export function parseXml(src, options = {}) {
         const attrs = {};
         let p = name.length;
         while (p < inner.length) {
-            while (/\s/.test(inner[p] ?? ""))
+            while (XML_S.test(inner[p] ?? ""))
                 p++;
             if (p >= inner.length)
                 break;
-            const attrMatch = /^([^\s=/>]+)/.exec(inner.slice(p));
+            const attrMatch = /^([^ \t\n=/>]+)/.exec(inner.slice(p));
             if (!attrMatch)
                 throw new Error(`XML malformado: atributo inválido en <${name}> (posición ${lt + 1 + p})`);
             const attrName = attrMatch[1];
             if (!isXmlName(attrName))
                 fail(`nombre de atributo inválido: ${attrName}`, lt + 1 + p);
             p += attrName.length;
-            while (/\s/.test(inner[p] ?? ""))
+            while (XML_S.test(inner[p] ?? ""))
                 p++;
             if (inner[p] !== "=")
                 fail(`falta '=' en el atributo ${attrName}`, lt + 1 + p);
             p++;
-            while (/\s/.test(inner[p] ?? ""))
+            while (XML_S.test(inner[p] ?? ""))
                 p++;
             const quote = inner[p];
             if (quote !== '"' && quote !== "'")
