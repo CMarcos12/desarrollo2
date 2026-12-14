@@ -1,7 +1,7 @@
 {
   "name": "mi-conversor-pdf",
   "version": "2.1.0",
-  "description": "Conversor DOCX y generador de PDF, PDF/A, CMYK y PDF/X con gestión de color ICC y 30 idiomas, en TypeScript puro sin dependencias en ejecución",
+  "description": "Conversor DOCX y generador de PDF, PDF/A, CMYK y PDF/X con gestión de color ICC y 30 idiomas, en TypeScript puro sin dependencias en ejecución (ESM y CommonJS nativos)",
   "type": "module",
   "main": "./dist/cjs/index.cjs",
   "module": "./dist/index.js",
