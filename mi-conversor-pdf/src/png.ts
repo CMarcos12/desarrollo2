@@ -18,6 +18,22 @@ export function isPng(b: Buffer): boolean {
 }
 
 /** Datos mínimos de un PNG sin decodificarlo (dimensiones, ICC, ppp). */
+const PNG_CRC_TABLE = new Uint32Array(256);
+for (let n = 0; n < 256; n++) {
+  let c = n;
+  for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+  PNG_CRC_TABLE[n] = c >>> 0;
+}
+
+function validatePngChunkCrc(buf: Buffer, offset: number, length: number): void {
+  let crc = 0xffffffff;
+  for (let i = offset + 4; i < offset + 8 + length; i++) {
+    crc = PNG_CRC_TABLE[(crc ^ buf[i]) & 0xff] ^ (crc >>> 8);
+  }
+  crc = (crc ^ 0xffffffff) >>> 0;
+  if (crc !== buf.readUInt32BE(offset + 8 + length)) throw new Error("CRC de chunk PNG inválido");
+}
+
 const MAX_PNG_PIXELS = 20_000_000;
 const MAX_PNG_ICC_BYTES = 16 * 1024 * 1024;
 
@@ -39,6 +55,7 @@ export function pngInfo(buf: Buffer): { width: number; height: number; icc: Buff
     if (len > buf.length - p - 12) throw new Error("Chunk PNG truncado o fuera de los límites");
     const type = buf.toString("latin1", p + 4, p + 8), body = buf.subarray(p + 8, p + 8 + len);
     if (!/^[A-Za-z]{4}$/.test(type)) throw new Error("Tipo de chunk PNG inválido");
+    validatePngChunkCrc(buf, p, len);
     if (type === "IHDR") {
       if (len !== 13 || p !== 8) throw new Error("Cabecera IHDR PNG inválida");
       width = body.readUInt32BE(0); height = body.readUInt32BE(4);
@@ -63,6 +80,7 @@ function unfilter(raw: Buffer, off: number, w: number, h: number, bitsPerPx: num
   const img = Buffer.alloc(stride * h);
   for (let y = 0; y < h; y++) {
     const f = raw[off + y * (stride + 1)];
+    if (f > 4) throw new Error("Filtro PNG no soportado");
     const src = off + y * (stride + 1) + 1;
     const dst = y * stride;
     for (let x = 0; x < stride; x++) {
@@ -100,6 +118,7 @@ export function decodePng(buf: Buffer): DecodedImage {
     const type = buf.toString("latin1", p + 4, p + 8);
     const body = buf.subarray(p + 8, p + 8 + len);
     if (!/^[A-Za-z]{4}$/.test(type)) throw new Error("Tipo de chunk PNG inválido");
+    validatePngChunkCrc(buf, p, len);
     if (!seenIhdr && type !== "IHDR") throw new Error("El primer chunk PNG debe ser IHDR");
     if (type === "IHDR") {
       if (seenIhdr || p !== 8 || len !== 13) throw new Error("Cabecera IHDR PNG inválida");
@@ -110,7 +129,10 @@ export function decodePng(buf: Buffer): DecodedImage {
       if (body[10] !== 0 || body[11] !== 0 || (interlace !== 0 && interlace !== 1)) throw new Error("Método PNG no soportado");
       const validDepths: Record<number, number[]> = { 0: [1, 2, 4, 8, 16], 2: [8, 16], 3: [1, 2, 4, 8], 4: [8, 16], 6: [8, 16] };
       if (!validDepths[ctype]?.includes(depth)) throw new Error("Profundidad PNG incompatible con el tipo de color");
-    } else if (type === "PLTE") palette = body;
+    } else if (type === "PLTE") {
+      if (len === 0 || len > 768 || len % 3 !== 0) throw new Error("Paleta PLTE PNG inválida");
+      palette = body;
+    }
     else if (type === "tRNS") trns = body;
     else if (type === "iCCP") {
       const z = body.indexOf(0);

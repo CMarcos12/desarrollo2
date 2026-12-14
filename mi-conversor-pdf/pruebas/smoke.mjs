@@ -16,6 +16,10 @@ const temp = mkdtempSync(join(tmpdir(), "mi-conversor-pdf-"));
 const pngFixture = readFileSync(join(root, "ejemplos", "logo.png"));
 assert.ok(decodePng(pngFixture).width > 0, "El PNG válido de ejemplo debe decodificarse");
 assert.ok(pngInfo(pngFixture).height > 0, "La lectura de metadatos PNG debe aceptar la fixture");
+const corruptPngCrc = Buffer.from(pngFixture);
+corruptPngCrc[29] ^= 0xff;
+assert.throws(() => decodePng(corruptPngCrc), /CRC de chunk PNG inválido/,
+  "El decodificador debe rechazar chunks con CRC incorrecto");
 const truncatedPngChunk = Buffer.from(pngFixture);
 truncatedPngChunk.writeUInt32BE(0xffffffff, 33);
 assert.throws(() => decodePng(truncatedPngChunk), /Chunk PNG truncado/,
