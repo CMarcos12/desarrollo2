@@ -965,7 +965,8 @@ try {
       tbl: {
         cols: [240],
         rows: [
-          { header: false, minH: 190, cells: [{ span: 1, vmerge: null, blocks: [cantSplitParagraph("CANT_SPLIT_PRECEDING_ROW")] }] },
+          { header: true, minH: 20, cells: [{ span: 1, vmerge: null, blocks: [cantSplitParagraph("CANT_SPLIT_REPEAT_HEADER")] }] },
+          { header: false, minH: 150, cells: [{ span: 1, vmerge: null, blocks: [cantSplitParagraph("CANT_SPLIT_PRECEDING_ROW")] }] },
           { header: false, cantSplit: true, minH: 60, cells: [{ span: 1, vmerge: null, blocks: [cantSplitParagraph("CANT_SPLIT_WHOLE_ROW_ON_NEXT_PAGE")] }] },
         ],
         borders: {}, padX: 5, padY: 2,
@@ -979,8 +980,10 @@ try {
   writeFileSync(cantSplitPagePath, cantSplitPageDoc.toBuffer());
   const firstCantSplitPage = execFileSync("pdftotext", ["-f", "1", "-l", "1", cantSplitPagePath, "-"], { encoding: "utf8" });
   const secondCantSplitPage = execFileSync("pdftotext", ["-f", "2", "-l", "2", cantSplitPagePath, "-"], { encoding: "utf8" });
+  assert.ok(firstCantSplitPage.includes("CANT_SPLIT_REPEAT_HEADER"), "La cabecera inicial debe aparecer en la primera página");
   assert.ok(firstCantSplitPage.includes("CANT_SPLIT_PRECEDING_ROW"), "La fila anterior debe permanecer en la primera página");
   assert.ok(!firstCantSplitPage.includes("CANT_SPLIT_WHOLE_ROW_ON_NEXT_PAGE"), "La fila indivisible no debe comenzar al final de la primera página");
+  assert.ok(secondCantSplitPage.includes("CANT_SPLIT_REPEAT_HEADER"), "La cabecera DOCX debe repetirse antes de la fila indivisible");
   assert.ok(secondCantSplitPage.includes("CANT_SPLIT_WHOLE_ROW_ON_NEXT_PAGE"), "La fila indivisible debe aparecer completa en la segunda página");
   // Una altura mínima explícita (w:trHeight exact) mayor que una página no puede
   // reducirse al fragmentar el texto: la conversión debe rechazarla sin recortar contenido.
