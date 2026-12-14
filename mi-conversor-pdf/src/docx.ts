@@ -142,9 +142,9 @@ export interface DocxModel {
 
 /** Resuelve destinos OPC internos sin permitir salir de la raíz del paquete. */
 function resolveInternalPartPath(sourcePart: string, target: string): string | undefined {
-  if (!target || /[\\\\?#\\u0000-\\u001f\\u007f]/.test(target) || target.startsWith("//")) return undefined;
+  if (!target || /[\\?#\u0000-\u001f\u007f]/.test(target) || target.startsWith("//")) return undefined;
   let decoded: string;
-  try { decoded = decodeURIComponent(target); } catch { return undefined; }
+  if (!decoded || /[\\?#\u0000-\u001f\u007f]/.test(decoded) || decoded.startsWith("//")) return undefined;
   if (!decoded || /[\\\\?#\\u0000-\\u001f\\u007f]/.test(decoded) || decoded.startsWith("//")) return undefined;
   const absolute = decoded.startsWith("/");
   const parts = absolute ? [] : sourcePart.split("/").slice(0, -1);
