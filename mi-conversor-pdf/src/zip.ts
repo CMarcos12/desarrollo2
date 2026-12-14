@@ -142,9 +142,6 @@ export class ZipReader {
       if (method === 0 && csize !== usize) {
         throw new Error(`Tamaños comprimido y descomprimido incompatibles para entrada ZIP almacenada: ${buf.toString("utf8", p + 46, p + 46 + nameLength)}`);
       }
-      if (method !== 8 && (flags & 0x0006) !== 0) {
-        throw new Error(`Opciones deflate inválidas para método ZIP ${method}: ${buf.toString("utf8", p + 46, p + 46 + nameLength)}`);
-      }
       if (usize > maxEntrySize) throw new Error(`La entrada ZIP ${buf.toString("utf8", p + 46, p + 46 + nameLength)} supera el tamaño descomprimido máximo (${maxEntrySize} bytes)`);
       totalUncompressed += usize;
       if (!Number.isSafeInteger(totalUncompressed) || totalUncompressed > maxTotalUncompressedSize) {
