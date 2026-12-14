@@ -17,3 +17,8 @@ All notable changes to MiConversorPDF are documented here.
 ### Verification
 - Confirmed the dual ESM/CommonJS build and package interoperability across Node.js 18, 20, 22, and 24.
 - Confirmed the PDF/A-2b validation fixture passes veraPDF 1.30.2.
+
+### PDF/X and ICC regression coverage
+- Added structural generation checks for PDF/X-1a, PDF/X-3, and PDF/X-4, including OutputIntent dictionaries and version metadata.
+- Added ICC parser round-trip coverage for the generated sRGB profile and CMYK profile rejection checks.
+- Added a CI fixture using the public FOGRA39L coated profile from Ubuntu colord-data to exercise PDF/X-4 CMYK OutputIntent embedding. The latest explicit color-operator conversion assertion is pending CI confirmation.
