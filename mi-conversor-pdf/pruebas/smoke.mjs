@@ -255,10 +255,16 @@ try {
     t: "tbl",
     tbl: {
       cols: [180],
-      rows: [{
-        header: false,
-        cells: [{ span: 1, vmerge: null, blocks: [nestedParagraph] }],
-      }],
+      rows: [
+        {
+          header: false,
+          cells: [{ span: 1, vmerge: null, blocks: [nestedParagraph] }],
+        },
+        {
+          header: false,
+          cells: [{ span: 1, vmerge: null, blocks: [{ t: "p", spans: [{ text: "NESTED_SECOND_ROW" }], st: { size: 10 }, pageBreakBefore: false }] }],
+        },
+      ],
       borders: {},
       padX: 5,
       padY: 2,
@@ -293,10 +299,13 @@ try {
   const nestedExtracted = verifyPdfFile(nestedPath, "DOCX con tabla anidada fragmentada", [
     "NESTED_CONTENT_0000",
     "NESTED_CONTENT_1199",
+    "NESTED_SECOND_ROW",
     "CELDA_ADYACENTE",
   ]);
   assert.equal((nestedExtracted.match(/NESTED_CONTENT_/g) ?? []).length, 1200,
     "La tabla anidada debe conservar exactamente los 1.200 marcadores tras fragmentarse");
+  assert.equal((nestedExtracted.match(/NESTED_SECOND_ROW/g) ?? []).length, 1,
+    "La fila posterior de la tabla anidada debe aparecer una sola vez tras los fragmentos");
   assert.equal((nestedExtracted.match(/CELDA_ADYACENTE/g) ?? []).length, 1,
     "La celda contigua de la tabla exterior no debe duplicarse al fragmentar la tabla anidada");
 
