@@ -14,3 +14,12 @@ test("ZIP: rechaza CRC incorrecto",()=>{const z=new ZipReader(zip("a.txt","paylo
 test("ZIP: rechaza EOCD truncado y offsets fuera de rango",()=>{const b=zip("a.txt","x");assert.throws(()=>new ZipReader(b.subarray(0,b.length-3)),/ZIP/);const x=Buffer.from(b);x.writeUInt32LE(0xffffffff,x.length-22+16);assert.throws(()=>new ZipReader(x),/ZIP/);});
 test("ZIP: rechaza contenedores multidisco",()=>{const b=zip("a.txt","x");const c=Buffer.from(b);c.writeUInt16LE(1,c.length-22+4);assert.throws(()=>new ZipReader(c),/multidisco/);});
 test("rejects a malformed ZIP/DOCX container",()=>{assert.throws(()=>new ZipReader(Buffer.from("not a zip")),/No es un archivo ZIP\/DOCX válido/);});
+
+test("DOCX: parses a minimal OOXML document and preserves Unicode text",()=>{
+ const xml='<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Hola, acción — 東京</w:t></w:r></w:p><w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720"/></w:sectPr></w:body></w:document>';
+ const model=readDocx(zip("word/document.xml",xml));
+ assert.equal(model.blocks.length,1);
+ assert.equal(model.blocks[0].t,"p");
+ assert.equal(model.blocks[0].spans.map(x=>x.text).join(""),"Hola, acción — 東京");
+ assert.equal(model.sections.length,1);
+});
