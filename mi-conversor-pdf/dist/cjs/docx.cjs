@@ -13,8 +13,19 @@ exports.appendDocx = appendDocx;
 const zip_js_1 = require("./zip.cjs");
 const xml_js_1 = require("./xml.cjs");
 const document_js_1 = require("./document.cjs");
-const tw = (v) => (v === undefined || v === "" || isNaN(Number(v)) ? undefined : Number(v) / 20);
-const num = (v) => (v === undefined || isNaN(Number(v)) ? undefined : Number(v));
+// Los atributos numéricos OOXML usan literales decimales, no la gramática
+// permisiva de Number() (que también acepta hex, exponentes e Infinity).
+const DECIMAL_VALUE = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/;
+const num = (v) => {
+    if (v === undefined || !DECIMAL_VALUE.test(v))
+        return undefined;
+    const parsed = Number(v);
+    return Number.isFinite(parsed) ? parsed : undefined;
+};
+const tw = (v) => {
+    const parsed = num(v);
+    return parsed === undefined ? undefined : parsed / 20;
+};
 const tog = (n) => {
     if (!n)
         return undefined;
@@ -149,6 +160,42 @@ function parseBorders(n) {
     return b;
 }
 const merge = (...xs) => Object.assign({}, ...xs.map((x) => Object.fromEntries(Object.entries(x).filter(([, v]) => v !== undefined))));
+/** Resuelve destinos OPC internos sin permitir salir de la raíz del paquete. */
+function resolveInternalPartPath(sourcePart, target) {
+    // Los destinos OPC son URI relativas. Decodificar una sola vez antes de
+    // normalizar segmentos evita que %2e%2e o separadores codificados eludan
+    // la comprobación de que la ruta permanece dentro del paquete.
+    if (!target || /[\\?#\u0000-\u001f\u007f]/.test(target) || target.startsWith("//"))
+        return undefined;
+    let decoded;
+    try {
+        decoded = decodeURIComponent(target);
+    }
+    catch {
+        // Una secuencia % incompleta o UTF-8 porcentual inválido no es una URI OPC válida.
+        return undefined;
+    }
+    if (!decoded || /[\\?#\u0000-\u001f\u007f]/.test(decoded) || decoded.startsWith("//"))
+        return undefined;
+    const absolute = decoded.startsWith("/");
+    const parts = absolute ? [] : sourcePart.split("/").slice(0, -1);
+    const segments = (absolute ? decoded.slice(1) : decoded).split("/");
+    for (const segment of segments) {
+        if (!segment || segment === ".")
+            continue;
+        if (segment === "..") {
+            if (parts.length === 0)
+                return undefined;
+            parts.pop();
+            continue;
+        }
+        // Dos puntos en un segmento pueden introducir esquemas URI o rutas de unidad.
+        if (segment.includes(":"))
+            return undefined;
+        parts.push(segment);
+    }
+    return parts.length ? parts.join("/") : undefined;
+}
 class Reader {
     zip;
     styles = new Map();
@@ -329,10 +376,42 @@ class Reader {
         const xml = this.zip.text(`${part.slice(0, slash)}/_rels/${part.slice(slash + 1)}.rels`);
         if (!xml)
             return m;
+        const seenIds = new Set();
+        const invalidIds = new Set();
         for (const r of (0, xml_js_1.kids)((0, xml_js_1.parseXml)(xml), "Relationship")) {
-            const id = (0, xml_js_1.attr)(r, "Id"), t = (0, xml_js_1.attr)(r, "Target");
-            if (id && t && (0, xml_js_1.attr)(r, "TargetMode") !== "External")
-                m.set(id, t.startsWith("/") ? t.slice(1) : part.slice(0, slash + 1) + t);
+            const id = (0, xml_js_1.attr)(r, "Id"), t = (0, xml_js_1.attr)(r, "Target"), mode = (0, xml_js_1.attr)(r, "TargetMode");
+            if (!id) {
+                this.warn(`Se ignoró una relación sin Id en ${part}.`);
+                continue;
+            }
+            if (seenIds.has(id)) {
+                // La unicidad también se aplica a relaciones externas e inválidas:
+                // no permitir que el orden de los nodos cambie el destino efectivo.
+                this.warn(`Se ignoraron las relaciones con Id duplicado "${id}" en ${part}.`);
+                invalidIds.add(id);
+                m.delete(id);
+                continue;
+            }
+            seenIds.add(id);
+            if (!t) {
+                this.warn(`Se ignoró la relación "${id}" sin Target en ${part}.`);
+                invalidIds.add(id);
+                continue;
+            }
+            if (mode !== undefined && mode !== "Internal" && mode !== "External") {
+                this.warn(`Se ignoró la relación "${id}" con TargetMode no válido "${mode}" en ${part}.`);
+                invalidIds.add(id);
+                continue;
+            }
+            if (mode === "External")
+                continue;
+            const resolved = resolveInternalPartPath(part, t);
+            if (!resolved) {
+                this.warn(`Se ignoró el destino interno inseguro "${t}" de la relación "${id}" en ${part}.`);
+                invalidIds.add(id);
+                continue;
+            }
+            m.set(id, resolved);
         }
         return m;
     }
@@ -815,7 +894,7 @@ class Reader {
             return;
         }
         const style = (0, xml_js_1.attr)(x, "style") ?? "";
-        const dim0 = (k) => { const m = new RegExp(k + ":\\s*([\\d.]+)(pt|in|cm|mm|px)?").exec(style); if (!m)
+        const dim0 = (k) => { const m = new RegExp(k + ":\\s*([\d.]+)(pt|in|cm|mm|px)?").exec(style); if (!m)
             return 0; const v = Number(m[1]); const u = m[2] ?? "pt"; return u === "in" ? v * 72 : u === "cm" ? v * 28.35 : u === "mm" ? v * 2.835 : u === "px" ? v * 0.75 : v; };
         const imd = (function f(n) { if (n.name === "v:imagedata")
             return n; for (const c of (0, xml_js_1.elems)(n)) {
@@ -833,7 +912,7 @@ class Reader {
             }
             return;
         }
-        const dim = (k) => { const m = new RegExp(k + ":\\s*([\\d.]+)(pt|in|cm|mm|px)?").exec(style); if (!m)
+        const dim = (k) => { const m = new RegExp(k + ":\\s*([\d.]+)(pt|in|cm|mm|px)?").exec(style); if (!m)
             return 0; const v = Number(m[1]); const u = m[2] ?? "pt"; return u === "in" ? v * 72 : u === "cm" ? v * 28.35 : u === "mm" ? v * 2.835 : u === "px" ? v * 0.75 : v; };
         const tb = (function f(n) { if (n.name === "w:txbxContent")
             return n; for (const c of (0, xml_js_1.elems)(n)) {

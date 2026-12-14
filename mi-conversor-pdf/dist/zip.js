@@ -12,6 +12,25 @@ function crc32(data) {
         crc = CRC_TABLE[(crc ^ byte) & 0xff] ^ (crc >>> 8);
     return (crc ^ 0xffffffff) >>> 0;
 }
+/** Decodifica nombres sin aceptar UTF-8 roto ni rutas ZIP ambiguas. */
+function decodeEntryName(bytes, flags) {
+    const utf8 = (flags & 0x0800) !== 0;
+    const name = bytes.toString("utf8");
+    if (utf8 && !Buffer.from(name, "utf8").equals(bytes)) {
+        throw new Error("Nombre de entrada ZIP con UTF-8 inválido");
+    }
+    if (!utf8 && bytes.some((byte) => byte > 0x7f)) {
+        throw new Error("Nombre ZIP con codificación heredada no soportada");
+    }
+    if (!name || name.startsWith("/") || name.includes("\\") || /[\u0000-\u001f\u007f]/.test(name) || /[:?#]/.test(name)) {
+        throw new Error(`Nombre de entrada ZIP no válido: ${JSON.stringify(name)}`);
+    }
+    const path = name.endsWith("/") ? name.slice(0, -1) : name;
+    if (!path || path.split("/").some((segment) => !segment || segment === "." || segment === "..")) {
+        throw new Error(`Ruta de entrada ZIP no válida: ${JSON.stringify(name)}`);
+    }
+    return name;
+}
 /** Lector ZIP acotado y validado para paquetes OOXML/DOCX (almacenado y deflate). */
 export class ZipReader {
     buf;
@@ -35,7 +54,13 @@ export class ZipReader {
             if (buf.readUInt32LE(p) !== 0x06054b50)
                 continue;
             const commentLength = buf.readUInt16LE(p + 20);
-            if (p + 22 + commentLength <= buf.length) {
+            const candidateCentralSize = buf.readUInt32LE(p + 12);
+            const candidateCentralOffset = buf.readUInt32LE(p + 16);
+            // La firma también puede aparecer dentro del comentario ZIP. Exigir que
+            // el comentario termine al final y que el directorio central llegue justo
+            // hasta este EOCD evita aceptar esa firma interna como fin del archivo.
+            if (p + 22 + commentLength === buf.length &&
+                candidateCentralOffset + candidateCentralSize === p) {
                 eocd = p;
                 break;
             }
@@ -85,17 +110,26 @@ export class ZipReader {
             if (csize === 0xffffffff || usize === 0xffffffff || offset === 0xffffffff) {
                 throw new Error("ZIP64 no soportado");
             }
-            if ((flags & 0x0001) !== 0)
-                throw new Error("Entradas ZIP cifradas no soportadas");
+            // Este lector solo implementa ZIP almacenado/deflate sin cifrado ni
+            // extensiones de datos parcheados. Rechazar bits no soportados evita
+            // tratar contenido cifrado como si fueran bytes comprimidos ordinarios.
+            // Solo se admiten los bits 1-2 (opciones deflate), 3 (descriptor)
+            // y 11 (nombres UTF-8). El resto son extensiones/reservas no implementadas.
+            const unsupportedFlags = flags & ~0x080e;
+            if (unsupportedFlags !== 0)
+                throw new Error(`Indicadores ZIP no soportados (0x${unsupportedFlags.toString(16)}): ${buf.toString("utf8", p + 46, p + 46 + nameLength)}`);
             if (method !== 0 && method !== 8)
                 throw new Error(`Método de compresión ZIP no soportado: ${method}`);
+            if (method !== 8 && (flags & 0x0006) !== 0) {
+                throw new Error(`Opciones deflate inválidas para método ZIP ${method}: ${buf.toString("utf8", p + 46, p + 46 + nameLength)}`);
+            }
             if (usize > maxEntrySize)
                 throw new Error(`La entrada ZIP ${buf.toString("utf8", p + 46, p + 46 + nameLength)} supera el tamaño descomprimido máximo (${maxEntrySize} bytes)`);
             totalUncompressed += usize;
             if (!Number.isSafeInteger(totalUncompressed) || totalUncompressed > maxTotalUncompressedSize) {
                 throw new Error(`El ZIP supera el tamaño descomprimido acumulado máximo (${maxTotalUncompressedSize} bytes)`);
             }
-            const name = buf.toString("utf8", p + 46, p + 46 + nameLength);
+            const name = decodeEntryName(buf.subarray(p + 46, p + 46 + nameLength), flags);
             if (this.entries.has(name))
                 throw new Error(`Entrada ZIP duplicada: ${name}`);
             this.entries.set(name, { method, flags, crc, csize, usize, offset, name });
@@ -125,7 +159,7 @@ export class ZipReader {
                 throw new Error(`Cabecera local ZIP incompatible: ${entry.name}`);
             }
             if (nameLength === 0 || dataStart > centralOffset ||
-                buf.toString("utf8", nameStart, nameStart + nameLength) !== entry.name) {
+                decodeEntryName(buf.subarray(nameStart, nameStart + nameLength), localFlags) !== entry.name) {
                 throw new Error(`Nombre o campos de cabecera local ZIP inconsistentes: ${entry.name}`);
             }
             if ((entry.flags & 0x0008) === 0 &&
@@ -198,7 +232,7 @@ export class ZipReader {
         if (dataStart > b.length || dataEnd > b.length || dataEnd < dataStart || dataEnd > this.centralOffset) {
             throw new Error(`Datos ZIP fuera de los límites del archivo: ${name}`);
         }
-        const localName = b.toString("utf8", nameStart, nameStart + localNameLength);
+        const localName = decodeEntryName(b.subarray(nameStart, nameStart + localNameLength), localFlags);
         if (localName !== entry.name)
             throw new Error(`Nombre de entrada ZIP inconsistente: ${name}`);
         // El descriptor de datos (bit 3) va inmediatamente después del flujo comprimido.

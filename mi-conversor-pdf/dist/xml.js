@@ -62,7 +62,16 @@ function decode(s) {
     }
     return out;
 }
-export function parseXml(src) {
+export function parseXml(src, options = {}) {
+    const maxDepth = options.maxDepth ?? 256;
+    const maxNodes = options.maxNodes ?? 1_000_000;
+    const maxInputLength = options.maxInputLength ?? 64 * 1024 * 1024;
+    for (const [label, value] of [["maxDepth", maxDepth], ["maxNodes", maxNodes], ["maxInputLength", maxInputLength]]) {
+        if (!Number.isSafeInteger(value) || value < 1)
+            throw new Error(`Límite XML inválido: ${label}`);
+    }
+    if (src.length > maxInputLength)
+        throw new Error(`XML supera la longitud máxima permitida (${maxInputLength})`);
     // XML 1.0 end-of-line handling happens before tokenization and entity expansion.
     src = src.replace(/\r\n?/g, "\n");
     validateXmlSource(src);
@@ -70,6 +79,7 @@ export function parseXml(src) {
     const stack = [root];
     const n = src.length;
     let i = src.charCodeAt(0) === 0xfeff ? 1 : 0;
+    let nodeCount = 0;
     const fail = (message, at) => {
         throw new Error(`XML malformado: ${message} (posición ${at})`);
     };
@@ -110,8 +120,10 @@ export function parseXml(src) {
             const end = src.indexOf("-->", lt + 4);
             if (end < 0)
                 fail("comentario sin cierre", lt);
-            if (src.slice(lt + 4, end).includes("--"))
-                fail("secuencia '--' no permitida en comentario", lt);
+            const comment = src.slice(lt + 4, end);
+            if (comment.includes("--") || comment.endsWith("-")) {
+                fail("secuencia '--' o guion final no permitidos en comentario", lt);
+            }
             i = end + 3;
             continue;
         }
@@ -136,11 +148,10 @@ export function parseXml(src) {
             fail("DOCTYPE no está admitido en documentos OOXML", lt);
         }
         if (src.startsWith("<!", lt)) {
-            const end = tagEnd(lt + 2);
-            if (end < 0)
-                fail("declaración sin cierre", lt);
-            i = end + 1;
-            continue;
+            // OOXML no necesita declaraciones DTD ni declaraciones de marcado
+            // genéricas. No ignorarlas silenciosamente evita aceptar XML inválido
+            // y mantiene cerrado el conjunto de construcciones admitidas.
+            fail("declaración de marcado no admitida", lt);
         }
         const gt = tagEnd(lt + 1);
         if (gt < 0)
@@ -209,6 +220,11 @@ export function parseXml(src) {
         if (stack.length === 1 && root.children.some((child) => typeof child !== "string")) {
             fail("más de un elemento raíz", lt);
         }
+        if (stack.length > maxDepth)
+            fail(`se superó la profundidad máxima (${maxDepth})`, lt);
+        if (nodeCount >= maxNodes)
+            fail(`se superó el número máximo de elementos (${maxNodes})`, lt);
+        nodeCount++;
         const node = { name, attrs, children: [] };
         stack[stack.length - 1].children.push(node);
         if (!selfClose)

@@ -2,6 +2,8 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.ColorTransform = exports.IccProfile = exports.Clut = void 0;
 const D50 = [0.9642, 1.0, 0.8249];
+/** Límite de muestras para impedir perfiles ICC hostiles con CLUT desproporcionadas. */
+const MAX_ICC_CLUT_SAMPLES = 16_000_000;
 // ---------------------------------------------------------------- curvas
 function s15(b, o) { return b.readInt32BE(o) / 65536; }
 function parametric(type, p) {
@@ -192,7 +194,7 @@ function readClutData(b, o, grid, outCh, prec, limit = b.length) {
     }
     const total = cells * outCh;
     const bytes = total * prec;
-    if (!Number.isSafeInteger(total) || !Number.isSafeInteger(bytes)) {
+    if (!Number.isSafeInteger(total) || !Number.isSafeInteger(bytes) || total > MAX_ICC_CLUT_SAMPLES) {
         throw new Error("Perfil ICC corrupto: CLUT demasiado grande");
     }
     requireIccRange(b, o, bytes, limit, "datos CLUT");
@@ -221,6 +223,9 @@ function readMft(b, o, is16, tagSize) {
     const clutCells = Math.pow(g, inCh);
     const clutSamples = clutCells * outCh;
     const clutBytes = clutSamples * bytesPerSample;
+    if (!Number.isSafeInteger(clutSamples) || clutSamples > MAX_ICC_CLUT_SAMPLES) {
+        throw new Error("Perfil ICC corrupto: CLUT mft supera el límite de memoria");
+    }
     const outputBytes = outCh * nOut * bytesPerSample;
     if (![inputBytes, clutCells, clutSamples, clutBytes, outputBytes].every(Number.isSafeInteger)) {
         throw new Error("Perfil ICC corrupto: LUT mft demasiado grande");
@@ -358,6 +363,9 @@ function encodePcs(enc, X, Y, Z) {
 const inv3 = (m) => {
     const [a, b, c, d, e, f, g, h, i] = m;
     const det = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
+    if (!Number.isFinite(det) || Math.abs(det) < 1e-12) {
+        throw new Error("Perfil ICC corrupto: matriz XYZ singular o no invertible");
+    }
     return [(e * i - f * h) / det, (c * h - b * i) / det, (b * f - c * e) / det, (f * g - d * i) / det, (a * i - c * g) / det, (c * d - a * f) / det, (d * h - e * g) / det, (b * g - a * h) / det, (a * e - b * d) / det];
 };
 // ---------------------------------------------------------------- perfil
@@ -460,6 +468,9 @@ class IccProfile {
     }
     /** Valores de dispositivo (0-1) → XYZ D50. */
     toXyz(v, intent) {
+        if (v.length !== this.channels || v.some((x) => !Number.isFinite(x) || x < 0 || x > 1)) {
+            throw new RangeError(`Entrada ICC inválida: se esperan ${this.channels} canales finitos entre 0 y 1`);
+        }
         const l = this.lut("A2B", intent);
         if (l)
             return decodePcs(l.pcsEnc, l.run(v));
@@ -475,6 +486,9 @@ class IccProfile {
     }
     /** XYZ D50 → valores de dispositivo (0-1). */
     fromXyz(xyz, intent) {
+        if (xyz.length !== 3 || xyz.some((x) => !Number.isFinite(x))) {
+            throw new RangeError("Entrada ICC XYZ inválida: se esperan tres componentes finitos");
+        }
         const l = this.lut("B2A", intent);
         if (l)
             return l.run(encodePcs(l.pcsEnc, xyz[0], xyz[1], xyz[2]));
@@ -554,7 +568,7 @@ class ColorTransform {
     }
     exact(inp, out) {
         const intent = this.opts.intent ?? "relative";
-        let xyz = this.src.toXyz(inp, intent);
+        let xyz = this.src.toXyz(Array.from(inp), intent);
         if (this.bpc) {
             const { s, o } = this.bpc;
             xyz = xyz.map((v, i) => {
@@ -568,13 +582,29 @@ class ColorTransform {
     }
     /** Convierte un color (componentes 0-1). */
     convertColor(v) {
-        const o = new Float64Array(this.outCh);
-        this.link.eval(v, o);
-        return Array.from(o, (x) => Math.min(1, Math.max(0, x)));
+        if (!Array.isArray(v) || v.length !== this.inCh ||
+            v.some((x) => !Number.isFinite(x) || x < 0 || x > 1)) {
+            throw new RangeError(`Entrada de transformación ICC inválida: se esperan ${this.inCh} canales finitos entre 0 y 1`);
+        }
+        const out = new Float64Array(this.outCh);
+        // Las CLUT aceleradoras están optimizadas para RGB/CMYK. Los perfiles
+        // monocromos (GRAY) conservan la ruta exacta sin interpolación.
+        if (this.link)
+            this.link.eval(v, out);
+        else
+            this.exact(v, out);
+        return Array.from(out, (x) => Math.min(1, Math.max(0, x)));
     }
     /** Convierte un buffer de píxeles de 8 bits (entrelazado). */
     convertBytes(input) {
-        const n = input.length / this.inCh, out = new Uint8Array(n * this.outCh);
+        if (!(input instanceof Uint8Array)) {
+            throw new TypeError("El buffer ICC debe ser un Uint8Array");
+        }
+        if (input.length % this.inCh !== 0) {
+            throw new RangeError(`Longitud de buffer ICC inválida: debe ser múltiplo de ${this.inCh} canales`);
+        }
+        const n = input.length / this.inCh;
+        const out = new Uint8Array(n * this.outCh);
         const tmp = new Float64Array(this.outCh), inp = new Array(this.inCh).fill(0);
         let lastKey = -1, lastOut = [];
         for (let p = 0; p < n; p++) {
@@ -585,7 +615,10 @@ class ColorTransform {
                 key = key * 256 + v;
             }
             if (key !== lastKey) {
-                this.link.eval(inp, tmp);
+                if (this.link)
+                    this.link.eval(inp, tmp);
+                else
+                    this.exact(inp, tmp);
                 lastOut = Array.from(tmp, (x) => Math.round(Math.min(1, Math.max(0, x)) * 255));
                 lastKey = key;
             }
