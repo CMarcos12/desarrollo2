@@ -57,7 +57,24 @@ function readCurve(b: Buffer, o: number, limit = b.length): { fn: Fn; size: numb
       throw new Error("Curva ICC paramétrica inválida o truncada");
     const p: number[] = [];
     for (let i = 0; i < cnt; i++) p.push(s15(b, o + 12 + i * 4));
-    return { fn: parametric(type, p), size: 12 + cnt * 4 };
+    const [gamma, a] = p;
+    if (!p.every(Number.isFinite) || gamma <= 0 || (type > 0 && a <= 0))
+      throw new Error("Curva ICC paramétrica: parámetros gamma/a no válidos");
+    if (type >= 3 && (p[4] < 0 || p[4] > 1))
+      throw new Error("Curva ICC paramétrica: umbral d fuera del intervalo 0–1");
+    const fn = parametric(type, p);
+    // Las TRC ICC representan transferencias monótonas. Muestrear el dominio
+    // evita aceptar coeficientes que desbordan a Infinity/NaN al convertir.
+    let previous = fn(0);
+    if (!Number.isFinite(previous))
+      throw new Error("Curva ICC paramétrica: resultado no finito");
+    for (let i = 1; i <= 256; i++) {
+      const value = fn(i / 256);
+      if (!Number.isFinite(value) || value + 1e-10 < previous)
+        throw new Error("Curva ICC paramétrica: función no finita o no monótona");
+      previous = value;
+    }
+    return { fn, size: 12 + cnt * 4 };
   }
   throw new Error(`Curva ICC desconocida: ${sig}`);
 }
