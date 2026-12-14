@@ -74,3 +74,7 @@ assert.throws(() => parseXml("<!BOGUS value><root/>"), /declaración de marcado 
   "Las declaraciones de marcado desconocidas no deben ignorarse");
 assert.equal(textOf(parseXml("<?xml version='1.0'?><!-- comentario --><root>válido</root>")), "válido",
   "La declaración XML, comentarios y contenido válido deben seguir funcionando");
+assert.throws(() => parseXml("<root><!-- comentario ---></root>"), /guion final/,
+  "Los comentarios XML no pueden terminar su contenido con un guion");
+assert.throws(() => parseXml("<root><!-- comentario -- interno --></root>"), /secuencia.*comentario/,
+  "Los comentarios XML no pueden contener dos guiones consecutivos");
