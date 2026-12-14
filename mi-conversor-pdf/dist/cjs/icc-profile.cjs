@@ -263,9 +263,13 @@ function readMabba(b, o, isBtoA, pcsIsXyz, tagSize) {
         b.readUInt32BE(o + 12), b.readUInt32BE(o + 16), b.readUInt32BE(o + 20),
         b.readUInt32BE(o + 24), b.readUInt32BE(o + 28),
     ];
-    for (const off of offsets) {
-        if (off !== 0 && (off < 32 || off >= tagSize)) {
-            throw new Error("Perfil ICC corrupto: offset mAB/mBA fuera de la etiqueta");
+    const usedOffsets = offsets.filter((off) => off !== 0);
+    if (new Set(usedOffsets).size !== usedOffsets.length) {
+        throw new Error("Perfil ICC corrupto: offsets mAB/mBA duplicados");
+    }
+    for (const off of usedOffsets) {
+        if (off < 32 || off >= tagSize || off % 4 !== 0) {
+            throw new Error("Perfil ICC corrupto: offset mAB/mBA fuera de la etiqueta o desalineado");
         }
     }
     const blockLimit = (off) => {
@@ -288,7 +292,8 @@ function readMabba(b, o, isBtoA, pcsIsXyz, tagSize) {
     };
     const offB = offsets[0], offMat = offsets[1], offM = offsets[2], offC = offsets[3], offA = offsets[4];
     const chB = curves(offB, isBtoA ? inCh : outCh);
-    const chM = curves(offM, outCh);
+    // El bloque M opera en el espacio PCS de tres componentes, también en B2A.
+    const chM = curves(offM, isBtoA ? inCh : outCh);
     const chA = curves(offA, isBtoA ? outCh : inCh);
     let mat = null;
     if (offMat) {
