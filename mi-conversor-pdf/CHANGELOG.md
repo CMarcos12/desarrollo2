@@ -3,6 +3,9 @@
 All notable changes in the audit branch are documented here.
 
 ## Unreleased — ongoing technical audit
+- ICC/CLUT: `Clut.fromFunction()` valida resolución y canales antes de reservar memoria, limita la tabla generada a 64 MiB (igual que el lector de CLUT ICC) y rechaza callbacks que no rellenen todos los canales con valores finitos. Evita asignaciones descontroladas y resultados contaminados por valores de iteraciones anteriores. Incluye regresiones de límites, dimensiones inválidas y muestras incompletas.
+
+## Unreleased — ongoing technical audit
 - DOCX/tablas: las celdas con `w:vMerge` aplican `w:vAlign` sobre la altura combinada total. El cálculo se optimizó a una pasada inversa lineal respecto del número de celdas y la regresión geométrica ahora incluye dos filas de continuación; pendiente de CI.
 - DOCX/tablas: `w:vMerge` ahora valida estrictamente el enumerado OOXML. Acepta `restart`, `continue` y el valor omitido (continuación predeterminada); valores desconocidos generan advertencia y no crean ni prolongan combinaciones verticales.
 - Regresión: se comprueban valores inválidos, continuación huérfana después de una combinación interrumpida y las formas válidas de continuación.
