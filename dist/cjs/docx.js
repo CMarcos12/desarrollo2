@@ -1162,24 +1162,45 @@ function prepBlocks(doc, blocks, width) {
                 h: p.height + after,
                 draw: p.draw,
                 split: (maxHeight) => {
-                    if (item.h <= maxHeight)
+                    // Respeta keepLines si el párrafo cabe completo en una página; si
+                    // supera una página, se permite el único corte posible por líneas.
+                    if (item.h <= maxHeight || (b.st.keepLines && p.height <= maxHeight))
                         return [item];
-                    const chunks = [];
+                    const ranges = [];
                     let start = 0, used = 0;
                     for (let i = 0; i < lineHeights.length; i++) {
                         const lineHeight = lineHeights[i];
                         if (used > 0 && used + lineHeight > maxHeight) {
-                            const from = start, end = i, height = used;
-                            chunks.push({ h: height, draw: (x, y) => p.drawRange(x, y, from, end) });
+                            ranges.push({ start, end: i, height: used });
                             start = i;
                             used = 0;
                         }
                         used += lineHeight;
                     }
-                    if (start < lineHeights.length) {
-                        const from = start, end = lineHeights.length, height = used + after;
-                        chunks.push({ h: height, draw: (x, y) => p.drawRange(x, y, from, end) });
+                    if (start < lineHeights.length)
+                        ranges.push({ start, end: lineHeights.length, height: used });
+                    // Control de viudas/huérfanas: evita dejar una única línea al inicio
+                    // o al final de un fragmento cuando existe margen para reequilibrar.
+                    if (b.st.widowControl !== false && ranges.length > 1) {
+                        const last = ranges.length - 1, prev = last - 1;
+                        if (ranges[last].end - ranges[last].start === 1 && ranges[prev].end - ranges[prev].start > 2) {
+                            ranges[prev].end--;
+                            ranges[prev].height -= lineHeights[ranges[prev].end];
+                            ranges[last].start--;
+                            ranges[last].height += lineHeights[ranges[last].start];
+                        }
+                        if (ranges[0].end - ranges[0].start === 1 && ranges[1].end - ranges[1].start > 2) {
+                            ranges[0].end++;
+                            ranges[0].height += lineHeights[ranges[0].end - 1];
+                            ranges[1].start++;
+                            ranges[1].height -= lineHeights[ranges[1].start - 1];
+                        }
                     }
+                    const chunks = ranges.map((range, index) => {
+                        const height = range.height + (index === ranges.length - 1 ? after : 0);
+                        const from = range.start, to = range.end;
+                        return { h: height, draw: (x, y) => p.drawRange(x, y, from, to) };
+                    });
                     return chunks.length > 1 && chunks.every((part) => part.h <= maxHeight) ? chunks : [item];
                 }
             };
