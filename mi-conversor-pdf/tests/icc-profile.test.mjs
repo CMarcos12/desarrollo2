@@ -100,6 +100,21 @@ test("rechaza buffers de píxeles que no contienen píxeles completos", () => {
   assert.throws(() => transform.convertColor([]), /componentes ICC/i);
 });
 
+test("valida dimensiones, componentes e intención en conversiones ICC directas", () => {
+  const gray = new IccProfile(grayProfile());
+  const rgb = new IccProfile(buildSrgbProfile());
+  assert.throws(() => rgb.toXyz([0.5], "relative"), /3 componentes ICC/i);
+  assert.throws(() => rgb.toXyz([0.5, Number.NaN, 0.5], "relative"), /componentes ICC finitos/i);
+  assert.throws(() => rgb.toXyz([0.5, 0.5, 0.5], "invalid"), /intención de renderizado ICC no válida/i);
+  assert.throws(() => gray.fromXyz([0.5, 0.5], "relative"), /tres componentes XYZ finitos/i);
+  assert.throws(() => gray.fromXyz([0.5, Number.POSITIVE_INFINITY, 0.5], "relative"), /XYZ finitos/i);
+  assert.throws(() => gray.fromXyz([0.5, 0.5, 0.5], "invalid"), /intención de renderizado ICC no válida/i);
+
+  const below = rgb.toXyz([-1, 0.5, 2], "relative");
+  const clamped = rgb.toXyz([0, 0.5, 1], "relative");
+  assert.ok(below.every((v, i) => Math.abs(v - clamped[i]) < 1e-9));
+});
+
 function grayProfileWithXyzMft2() {
   const base = grayProfile();
   const wtpt = base.subarray(156, 176);
