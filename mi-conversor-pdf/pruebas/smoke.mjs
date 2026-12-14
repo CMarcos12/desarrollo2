@@ -703,11 +703,10 @@ try {
   );
 
   badCrc.writeUInt32LE((badCrc.readUInt32LE(documentEntry + 16) ^ 1) >>> 0, documentEntry + 16);
-  const corruptZip = new ZipReader(badCrc);
   assert.throws(
-    () => corruptZip.read("word/document.xml"),
-    /CRC o tamaños de cabecera local ZIP incompatibles|CRC-32 ZIP incorrecto/,
-    "El lector debe rechazar entradas cuyo CRC no coincide",
+    () => new ZipReader(badCrc),
+    /CRC o tamaños de cabecera local ZIP incompatibles/,
+    "El lector debe rechazar al abrir el paquete entradas cuyo CRC central no coincide con la cabecera local",
   );
 
   // El bit 3 permite CRC/tamaños en el descriptor posterior, no en la cabecera local.
