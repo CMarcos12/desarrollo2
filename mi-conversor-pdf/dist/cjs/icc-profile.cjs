@@ -26,10 +26,22 @@ function tableCurve(t) {
     };
 }
 /** Lee una curva 'curv' o 'para' y devuelve la función y su tamaño en bytes. */
-function readCurve(b, o) {
+function requireIccRange(b, o, size, limit = b.length, label = "estructura") {
+    if (!Number.isSafeInteger(o) || !Number.isSafeInteger(size) || o < 0 || size < 0 || limit < 0 ||
+        o > limit || size > limit - o || limit > b.length) {
+        throw new Error(`Perfil ICC corrupto: ${label} fuera de los límites`);
+    }
+}
+/** Lee una curva ICC sin permitir que sus datos invadan la etiqueta siguiente. */
+function readCurve(b, o, limit = b.length) {
+    requireIccRange(b, o, 12, limit, "curva");
     const sig = b.toString("latin1", o, o + 4);
     if (sig === "curv") {
         const n = b.readUInt32BE(o + 8);
+        const size = 12 + n * 2;
+        if (!Number.isSafeInteger(size))
+            throw new Error("Perfil ICC corrupto: curva demasiado grande");
+        requireIccRange(b, o, size, limit, "curva curv");
         if (n === 0)
             return { fn: (x) => x, size: 12 };
         if (n === 1) {
@@ -39,15 +51,19 @@ function readCurve(b, o) {
         const t = new Float64Array(n);
         for (let i = 0; i < n; i++)
             t[i] = b.readUInt16BE(o + 12 + i * 2) / 65535;
-        return { fn: tableCurve(t), size: 12 + n * 2 };
+        return { fn: tableCurve(t), size };
     }
     if (sig === "para") {
         const type = b.readUInt16BE(o + 8);
         const cnt = [1, 3, 4, 5, 7][type];
+        if (cnt === undefined)
+            throw new Error(`Perfil ICC corrupto: tipo de curva paramétrica ${type} no válido`);
+        const size = 12 + cnt * 4;
+        requireIccRange(b, o, size, limit, "curva paramétrica");
         const p = [];
         for (let i = 0; i < cnt; i++)
             p.push(s15(b, o + 12 + i * 4));
-        return { fn: parametric(type, p), size: 12 + cnt * 4 };
+        return { fn: parametric(type, p), size };
     }
     throw new Error(`Curva ICC desconocida: ${sig}`);
 }
@@ -161,37 +177,73 @@ class Clut {
     }
 }
 exports.Clut = Clut;
-function readClutData(b, o, grid, outCh, prec) {
-    const total = grid.reduce((a, c) => a * c, 1) * outCh;
+function readClutData(b, o, grid, outCh, prec, limit = b.length) {
+    if (grid.length < 1 || grid.length > 15 || grid.some((v) => !Number.isInteger(v) || v < 2 || v > 255)) {
+        throw new Error("Perfil ICC corrupto: dimensiones CLUT no válidas");
+    }
+    if (!Number.isInteger(outCh) || outCh < 1 || outCh > 15 || (prec !== 1 && prec !== 2)) {
+        throw new Error("Perfil ICC corrupto: canales o precisión CLUT no válidos");
+    }
+    let cells = 1;
+    for (const dimension of grid) {
+        cells *= dimension;
+        if (!Number.isSafeInteger(cells))
+            throw new Error("Perfil ICC corrupto: CLUT demasiado grande");
+    }
+    const total = cells * outCh;
+    const bytes = total * prec;
+    if (!Number.isSafeInteger(total) || !Number.isSafeInteger(bytes)) {
+        throw new Error("Perfil ICC corrupto: CLUT demasiado grande");
+    }
+    requireIccRange(b, o, bytes, limit, "datos CLUT");
     const data = new Float32Array(total);
     for (let i = 0; i < total; i++)
         data[i] = prec === 1 ? b[o + i] / 255 : b.readUInt16BE(o + i * 2) / 65535;
     return new Clut(grid, outCh, data);
 }
-function readMft(b, o, is16) {
+function readMft(b, o, is16, tagSize) {
+    const limit = o + tagSize;
+    requireIccRange(b, o, is16 ? 52 : 48, limit, "cabecera LUT");
     const inCh = b[o + 8], outCh = b[o + 9], g = b[o + 10];
+    if (inCh < 1 || inCh > 15 || outCh < 1 || outCh > 15 || g < 2) {
+        throw new Error("Perfil ICC corrupto: dimensiones mft no válidas");
+    }
     let p = o + 48, nIn = 256, nOut = 256;
     if (is16) {
         nIn = b.readUInt16BE(p);
         nOut = b.readUInt16BE(p + 2);
         p += 4;
+        if (nIn < 2 || nOut < 2)
+            throw new Error("Perfil ICC corrupto: cantidad de muestras mft2 no válida");
     }
+    const bytesPerSample = is16 ? 2 : 1;
+    const inputBytes = inCh * nIn * bytesPerSample;
+    const clutCells = Math.pow(g, inCh);
+    const clutSamples = clutCells * outCh;
+    const clutBytes = clutSamples * bytesPerSample;
+    const outputBytes = outCh * nOut * bytesPerSample;
+    if (![inputBytes, clutCells, clutSamples, clutBytes, outputBytes].every(Number.isSafeInteger)) {
+        throw new Error("Perfil ICC corrupto: LUT mft demasiado grande");
+    }
+    requireIccRange(b, p, inputBytes, limit, "curvas de entrada mft");
     const rd = (off, i) => (is16 ? b.readUInt16BE(off + i * 2) / 65535 : b[off + i] / 255);
     const inCurves = [];
     for (let c = 0; c < inCh; c++) {
         const t = new Float64Array(nIn);
         for (let i = 0; i < nIn; i++)
-            t[i] = rd(p + c * nIn * (is16 ? 2 : 1), i);
+            t[i] = rd(p + c * nIn * bytesPerSample, i);
         inCurves.push(tableCurve(t));
     }
-    p += inCh * nIn * (is16 ? 2 : 1);
-    const clut = readClutData(b, p, new Array(inCh).fill(g), outCh, is16 ? 2 : 1);
-    p += Math.pow(g, inCh) * outCh * (is16 ? 2 : 1);
+    p += inputBytes;
+    requireIccRange(b, p, clutBytes, limit, "CLUT mft");
+    const clut = readClutData(b, p, new Array(inCh).fill(g), outCh, bytesPerSample, limit);
+    p += clutBytes;
+    requireIccRange(b, p, outputBytes, limit, "curvas de salida mft");
     const outCurves = [];
     for (let c = 0; c < outCh; c++) {
         const t = new Float64Array(nOut);
         for (let i = 0; i < nOut; i++)
-            t[i] = rd(p + c * nOut * (is16 ? 2 : 1), i);
+            t[i] = rd(p + c * nOut * bytesPerSample, i);
         outCurves.push(tableCurve(t));
     }
     const tmp = new Float64Array(outCh);
@@ -200,38 +252,59 @@ function readMft(b, o, is16) {
         run: (v) => { clut.eval(v.map((x, i) => inCurves[i](x)), tmp); return Array.from(tmp, (x, i) => outCurves[i](x)); },
     };
 }
-function readMabba(b, o, isBtoA, pcsIsXyz) {
+function readMabba(b, o, isBtoA, pcsIsXyz, tagSize) {
+    const limit = o + tagSize;
+    requireIccRange(b, o, 32, limit, "cabecera mAB/mBA");
     const inCh = b[o + 8], outCh = b[o + 9];
-    const offB = b.readUInt32BE(o + 12), offMat = b.readUInt32BE(o + 16), offM = b.readUInt32BE(o + 20), offC = b.readUInt32BE(o + 24), offA = b.readUInt32BE(o + 28);
+    if (inCh < 1 || inCh > 15 || outCh < 1 || outCh > 15) {
+        throw new Error("Perfil ICC corrupto: canales mAB/mBA no válidos");
+    }
+    const offsets = [
+        b.readUInt32BE(o + 12), b.readUInt32BE(o + 16), b.readUInt32BE(o + 20),
+        b.readUInt32BE(o + 24), b.readUInt32BE(o + 28),
+    ];
+    for (const off of offsets) {
+        if (off !== 0 && (off < 32 || off >= tagSize)) {
+            throw new Error("Perfil ICC corrupto: offset mAB/mBA fuera de la etiqueta");
+        }
+    }
+    const blockLimit = (off) => {
+        const next = offsets.filter((candidate) => candidate > off).sort((a, b) => a - b)[0];
+        return o + (next ?? tagSize);
+    };
     const curves = (off, n) => {
         if (!off)
             return null;
-        const out = [];
+        const end = blockLimit(off), out = [];
         let p = o + off;
         for (let i = 0; i < n; i++) {
-            const c = readCurve(b, p);
+            const c = readCurve(b, p, end);
             out.push(c.fn);
-            p += (c.size + 3) & ~3;
+            const padded = (c.size + 3) & ~3;
+            requireIccRange(b, p, padded, end, "bloque de curvas mAB/mBA");
+            p += padded;
         }
         return out;
     };
-    const chB = curves(offB, isBtoA ? inCh : outCh), chM = curves(offM, isBtoA ? outCh : outCh);
+    const offB = offsets[0], offMat = offsets[1], offM = offsets[2], offC = offsets[3], offA = offsets[4];
+    const chB = curves(offB, isBtoA ? inCh : outCh);
+    const chM = curves(offM, outCh);
     const chA = curves(offA, isBtoA ? outCh : inCh);
     let mat = null;
     if (offMat) {
+        requireIccRange(b, o + offMat, 48, blockLimit(offMat), "matriz mAB/mBA");
         mat = [];
         for (let i = 0; i < 12; i++)
             mat.push(s15(b, o + offMat + i * 4));
     }
     let clut = null;
     if (offC) {
-        const gp = o + offC, grid = [];
-        const nin = isBtoA ? outCh : inCh, nout = isBtoA ? inCh : outCh;
-        void nout;
-        for (let i = 0; i < (isBtoA ? inCh : inCh); i++)
+        const gp = o + offC, end = blockLimit(offC);
+        requireIccRange(b, gp, 20, end, "cabecera CLUT mAB/mBA");
+        const grid = [];
+        for (let i = 0; i < inCh; i++)
             grid.push(b[gp + i]);
-        clut = readClutData(b, gp + 20, grid, isBtoA ? outCh : outCh, b[gp + 16]);
-        void nin;
+        clut = readClutData(b, gp + 20, grid, outCh, b[gp + 16], end);
     }
     const applyC = (cs, v) => (cs ? v.map((x, i) => cs[i](x)) : v);
     const applyMat = (v) => mat ? [0, 1, 2].map((r) => mat[r * 3] * v[0] + mat[r * 3 + 1] * v[1] + mat[r * 3 + 2] * v[2] + mat[9 + r]) : v;
@@ -297,6 +370,10 @@ class IccProfile {
         this.buf = buf;
         if (buf.length < 132 || buf.toString("latin1", 36, 40) !== "acsp")
             throw new Error("Perfil ICC no válido");
+        const declaredSize = buf.readUInt32BE(0);
+        if (declaredSize < 132 || declaredSize > buf.length) {
+            throw new Error("Perfil ICC corrupto: tamaño declarado fuera de los límites del archivo");
+        }
         this.version = buf[8];
         this.space = buf.toString("latin1", 16, 20);
         this.pcs = buf.toString("latin1", 20, 24);
@@ -304,18 +381,43 @@ class IccProfile {
         if (!this.channels)
             throw new Error(`Espacio de color ICC no soportado: ${this.space}`);
         const n = buf.readUInt32BE(128);
+        const tableSize = n * 12;
+        if (!Number.isSafeInteger(tableSize) || tableSize > declaredSize - 132) {
+            throw new Error("Perfil ICC corrupto: tabla de etiquetas truncada o fuera de los límites");
+        }
+        const tableEnd = 132 + tableSize;
         for (let i = 0; i < n; i++) {
             const p = 132 + i * 12;
-            this.tags.set(buf.toString("latin1", p, p + 4), { o: buf.readUInt32BE(p + 4), size: buf.readUInt32BE(p + 8) });
+            const signature = buf.toString("latin1", p, p + 4);
+            const o = buf.readUInt32BE(p + 4), size = buf.readUInt32BE(p + 8);
+            if (this.tags.has(signature))
+                throw new Error(`Perfil ICC corrupto: etiqueta duplicada ${signature}`);
+            if (o < tableEnd || o % 4 !== 0 || size < 8 || o > declaredSize || size > declaredSize - o) {
+                throw new Error(`Perfil ICC corrupto: offset o tamaño no válido en etiqueta ${signature}`);
+            }
+            this.tags.set(signature, { o, size });
         }
         if (this.space === "RGB " && this.tags.has("rXYZ")) {
-            const col = (t) => { const o = this.tags.get(t).o + 8; return [s15(buf, o), s15(buf, o + 4), s15(buf, o + 8)]; };
+            const col = (t) => {
+                const tag = this.tags.get(t);
+                if (tag.size < 20 || buf.toString("latin1", tag.o, tag.o + 4) !== "XYZ ") {
+                    throw new Error(`Perfil ICC corrupto: etiqueta ${t} no contiene un valor XYZ completo`);
+                }
+                const o = tag.o + 8;
+                return [s15(buf, o), s15(buf, o + 4), s15(buf, o + 8)];
+            };
             const r = col("rXYZ"), g = col("gXYZ"), b = col("bXYZ");
             this.matrix = [r[0], g[0], b[0], r[1], g[1], b[1], r[2], g[2], b[2]];
-            this.trc = ["rTRC", "gTRC", "bTRC"].map((t) => readCurve(buf, this.tags.get(t).o).fn);
+            this.trc = ["rTRC", "gTRC", "bTRC"].map((t) => {
+                const tag = this.tags.get(t);
+                if (!tag)
+                    throw new Error(`Perfil ICC corrupto: falta etiqueta ${t}`);
+                return readCurve(buf, tag.o, tag.o + tag.size).fn;
+            });
         }
         else if (this.space === "GRAY" && this.tags.has("kTRC")) {
-            this.trc = [readCurve(buf, this.tags.get("kTRC").o).fn];
+            const tag = this.tags.get("kTRC");
+            this.trc = [readCurve(buf, tag.o, tag.o + tag.size).fn];
         }
     }
     static parse(b) { return new IccProfile(b); }
@@ -337,11 +439,11 @@ class IccProfile {
             const sig = this.buf.toString("latin1", t.o, t.o + 4);
             let l;
             if (sig === "mft1")
-                l = readMft(this.buf, t.o, false);
+                l = readMft(this.buf, t.o, false, t.size);
             else if (sig === "mft2")
-                l = readMft(this.buf, t.o, true);
+                l = readMft(this.buf, t.o, true, t.size);
             else if (sig === "mAB " || sig === "mBA ")
-                l = readMabba(this.buf, t.o, sig === "mBA ", this.pcs === "XYZ ");
+                l = readMabba(this.buf, t.o, sig === "mBA ", this.pcs === "XYZ ", t.size);
             else {
                 this.cache.set(key, null);
                 continue;
