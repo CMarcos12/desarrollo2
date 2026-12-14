@@ -290,3 +290,12 @@
 - Nueva regresión para una fila central sin celdas explícitas: verifica los dos segmentos horizontales interiores y la continuidad de los bordes laterales de la tabla.
 
 - El fixture de fila vacía intermedia ahora declara fuentes DejaVu explícitas para ejecutarse igual en todos los runners.
+
+
+## PDF/X: preflight estructural adicional
+
+- Se incorpora `scripts/preflight-pdfx-structure.mjs` a la CI tras generar los fixtures FOGRA39.
+- Comprueba por separado PDF/X-1a, PDF/X-3 y PDF/X-4: versión PDF, OutputIntent GTS_PDFX, ICC CMYK de cuatro componentes, identificadores XMP/Info, `/Trapped`, MediaBox/TrimBox/BleedBox y fuentes incrustadas.
+- Rechaza máscaras y estados de transparencia en PDF/X-1a y PDF/X-3.
+- Cada perfil incluye una variante negativa de fixture con `/Trapped` inválido que debe ser rechazada.
+- Estas verificaciones son estructurales, no una validación normativa ISO 15930. Acrobat Preflight o callas pdfToolbox siguen pendientes; no se declara certificación PDF/X.
