@@ -417,12 +417,15 @@ test("DOCX: closes and reopens vertical-merge borders across page breaks",()=>{
  assert.ok(table);
  assert.equal(table.tbl.rows[0].cells[0].vmerge,"restart");
  assert.equal(table.tbl.rows[1].cells[0].vmerge,"cont");
+ assert.ok(table.tbl.rows[0].minH>=90&&table.tbl.rows[1].minH>=90,"row heights must force a page break: "+JSON.stringify(table.tbl.rows.map(r=>r.minH)));
+ assert.ok(table.tbl.borders.insideH,"table must expose its horizontal border: "+JSON.stringify(table.tbl.borders));
  const fonts={regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),bold:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")};
  const doc=new PdfDocument({pageSize:[260,220],margin:24,fonts});
- const lines=[]; const originalLine=doc.line.bind(doc);
+ const lines=[],breaks=[]; const originalLine=doc.line.bind(doc),originalBreak=doc.pageBreak.bind(doc);
+ doc.pageBreak=()=>{breaks.push(doc.y);return originalBreak();};
  doc.line=(x1,y1,x2,y2,style)=>{lines.push({x1,y1,x2,y2});return originalLine(x1,y1,x2,y2,style);};
  renderDocx(doc,model);
  assert.ok(doc.pageCount>=2,"the vertical merge must cross a page break");
- assert.ok(lines.some(l=>Math.abs(l.y1-114)<0.1&&Math.abs(l.y2-114)<0.1),"the merged cell bottom border must close on the previous page");
- assert.ok(lines.filter(l=>Math.abs(l.y1-24)<0.1&&Math.abs(l.y2-24)<0.1).length>=2,"the merged cell top border must reopen on the next page");
+ assert.ok(lines.some(l=>Math.abs(l.y1-breaks[0])<0.1&&Math.abs(l.y2-breaks[0])<0.1),"the merged cell bottom border must close on the previous page: "+JSON.stringify({breaks,lines}));
+ assert.ok(lines.filter(l=>Math.abs(l.y1-24)<0.1&&Math.abs(l.y2-24)<0.1).length>=2,"the merged cell top border must reopen on the next page: "+JSON.stringify({breaks,lines}));
 });
