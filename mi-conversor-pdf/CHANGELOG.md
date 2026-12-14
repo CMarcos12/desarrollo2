@@ -156,3 +156,5 @@ This audit does not claim universal or official PDF/A or PDF/X conformance. The 
 - DOCX/tablas: las tablas anidadas repiten el bloque contiguo de filas w:tblHeader en cada fragmento de continuación, incluso cuando una fila de datos se divide internamente; se añade una comprobación multipágina del relleno de cabecera.
 
 - DOCX/tablas: se añade cobertura de w:vMerge dentro de tablas anidadas que atraviesan varias páginas con w:tblHeader repetido; se comprueba la continuidad del relleno de la celda combinada y la presencia de contenido en cada página. CI completa aprobada (173 pruebas en Node.js 18/20/22/24 y build-and-smoke).
+
+- DOCX/tablas: se cubre w:gridSpan=2 combinado con w:vMerge multipágina en tabla anidada; el intervalo de cuadrícula se mantiene igual en restart y continuaciones, con tercera columna independiente y cabecera repetida. Se restaura el fixture de alineación vertical que había recibido accidentalmente una extensión desigual. CI: 173/173 pruebas en Node.js 18/20/22/24 y build-and-smoke aprobados.

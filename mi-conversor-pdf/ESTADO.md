@@ -258,14 +258,14 @@
 
 - Las filas de una tabla anidada dejan de empaquetarse como un único bloque indivisible: se incorporan al flujo de elementos de la celda contenedora, conservando el desplazamiento horizontal y el dibujo de cada fila.
 - Cuando una fila anidada individual excede la altura del fragmento disponible, el algoritmo delega en el fragmentador de esa fila y consume sus fragmentos mediante cursores locales. Las listas se copian por invocación para que las mediciones previas de keepNext no muten el modelo ni afecten al render posterior.
-- Se añade una prueba DOCX→PDF con una tabla anidada de ocho filas y contenido multilínea que debe continuar en al menos tres páginas. Validación CI pendiente.
+- Se añade una prueba DOCX→PDF con una tabla anidada de ocho filas y contenido multilínea que debe continuar en al menos tres páginas. Validación CI completada en la ejecución 49201822589 (Node.js 18/20/22/24 y build-and-smoke).
 
 
 ## Cabeceras repetidas en tablas DOCX anidadas (14-12-2026)
 
 - La tabla anidada se mantiene como un elemento lógico fragmentable dentro de la celda padre. Su bloque inicial de filas w:tblHeader se reserva en cada fragmento de continuación, antes de las filas de datos.
 - Las filas de datos que exceden el espacio restante pueden fragmentarse usando el fragmentador propio de la fila; cada fragmento de esa fila vuelve a incluir las cabeceras. Se evita emitir fragmentos vacíos que solo contengan encabezados.
-- La regresión multipágina marca una cabecera anidada con relleno magenta y comprueba que el relleno aparece en todas las páginas, además de verificar que todas contienen texto. Validación CI pendiente.
+- La regresión multipágina marca una cabecera anidada con relleno magenta y comprueba que el relleno aparece en todas las páginas, además de verificar que todas contienen texto. Validación CI completada en la ejecución 49201822589 (Node.js 18/20/22/24 y build-and-smoke).
 
 
 ## Combinaciones verticales en tablas anidadas multipágina (14-12-2026)
@@ -274,3 +274,10 @@
 - La tabla usa una cabecera w:tblHeader repetida, una alineación vertical inferior y un relleno verde heredado por las continuaciones. La prueba exige al menos tres páginas, texto en cada página, repetición del relleno de cabecera y continuidad del relleno de la celda combinada en todas las páginas.
 - La comprobación inicial de texto literal en las operaciones PDF se descartó porque los glifos se codifican como CID; la regresión valida ahora las operaciones de dibujo efectivas y no confunde la codificación tipográfica con pérdida de texto.
 - Validación CI completada: 173/173 pruebas en Node.js 18, 20, 22 y 24. También pasaron compilación, paquete ESM/CommonJS, veraPDF, estructura y extracción de texto PDF, fixtures DOCX y comparación de maquetación con LibreOffice.
+
+
+## Validación de gridSpan + vMerge en tabla anidada (14-12-2026)
+
+- La prueba multipágina verifica una celda de inicio con w:gridSpan=2, diez continuaciones w:vMerge con el mismo intervalo de dos columnas, una tercera columna independiente y una cabecera repetida que también abarca dos columnas.
+- Se corrigió el fixture de una prueba preexistente de w:vAlign: una modificación demasiado amplia había añadido w:gridSpan solo a una fila de continuación, haciendo que el intervalo ya no coincidiera con la celda restart. La prueba original vuelve a usar intervalos idénticos; el caso gridSpan ampliado permanece aislado en su nueva regresión.
+- Validación confirmada en el commit 6076e692e043839bd7599abc6e264724f0e25911: 173/173 pruebas en Node.js 18, 20, 22 y 24. build-and-smoke aprobado, incluyendo ZIP/ICC, paquete npm, conversión DOCX, paginación, veraPDF y comparación con LibreOffice.
