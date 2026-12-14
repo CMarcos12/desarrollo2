@@ -85,3 +85,6 @@ La prueba de continuación vertical entre columnas usaba una página de 300 pt d
 - Validate public color vectors and interleaved byte-buffer lengths before transforming.
 - Use the exact conversion path for profiles without an RGB/CMYK CLUT accelerator, including grayscale profiles.
 - Add identity-transform and malformed-input regression coverage.
+
+
+- ICC: se ajusta la firma interna del cálculo directo para admitir buffers tipados usados por la API pública; detectado por TypeScript en Node 20/22.

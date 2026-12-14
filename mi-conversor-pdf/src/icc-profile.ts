@@ -507,9 +507,9 @@ export class ColorTransform {
     } catch { return [0, 0, 0]; }
   }
 
-  private exact(inp: number[], out: number[]): void {
+  private exact(inp: ArrayLike<number>, out: { [index: number]: number }): void {
     const intent = this.opts.intent ?? "relative";
-    let xyz = this.src.toXyz(inp, intent);
+    let xyz = this.src.toXyz(Array.from(inp), intent);
     if (this.bpc) {
       const { s, o } = this.bpc;
       xyz = xyz.map((v, i) => {
