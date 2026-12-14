@@ -79,3 +79,9 @@
 - Las curvas ICC verifican sus longitudes antes de reservar memoria o leer tablas; se evita que un recuento corrupto provoque asignaciones descontroladas.
 - Se añaden regresiones de tamaño, tabla, offsets y duplicados.
 - GitHub Actions #49344099064: build, tipos y 23 pruebas correctas en Node.js 18, 20, 22 y 24 (92 ejecuciones).
+
+### Validación de opciones del motor PDF
+- Se validan dimensiones de página, orientación, márgenes, sangrado y fecha antes de crear objetos PDF.
+- Se rechazan páginas sin área imprimible y configuraciones de columnas con anchos/separaciones imposibles.
+- Los perfiles ICC CMYK se analizan estructuralmente antes de incrustarlos; la gestión de color exige perfiles RGB/CMYK en el espacio correspondiente.
+- Se añaden regresiones para entradas inválidas; CI pendiente.

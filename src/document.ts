@@ -244,19 +244,22 @@ export class PdfDocument {
     if (this.spec.pdfx && !options.iccCmyk && !options.outputConditionIdentifier)
       throw new Error("PDF/X necesita un perfil ICC CMYK (iccCmyk) o una condición de salida registrada (outputConditionIdentifier, p. ej. 'FOGRA39').");
     if (options.iccCmyk) {
-      const p = options.iccCmyk;
-      if (p.length < 132 || p.toString("latin1", 36, 40) !== "acsp" || p.toString("latin1", 16, 20) !== "CMYK")
-        throw new Error("El archivo ICC indicado no es un perfil CMYK válido.");
+      const profile = IccProfile.parse(options.iccCmyk);
+      if (profile.space !== "CMYK") throw new Error("El archivo ICC indicado no es un perfil CMYK válido.");
     }
     this.w.version = this.spec.version;
     this.catalogObj = this.w.alloc();
     this.pagesObj = this.w.alloc();
     const mg = options.margin ?? 56.7;
-    this.m = typeof mg === "number" ? { top: mg, right: mg, bottom: mg, left: mg } : mg;
+    this.m = typeof mg === "number" ? { top: mg, right: mg, bottom: mg, left: mg } : { ...mg };
+    this.validateMargins(this.m);
     this.bleed = options.bleed ?? 0;
+    if (!Number.isFinite(this.bleed) || this.bleed < 0) throw new Error("El sangrado debe ser un número finito no negativo.");
     this.defaultSize = options.pageSize ?? "A4";
+    if (options.landscape !== undefined && typeof options.landscape !== "boolean") throw new Error("La orientación de página debe ser booleana.");
     this.defaultLandscape = options.landscape;
     this.date = options.date ?? new Date();
+    if (!(this.date instanceof Date) || !Number.isFinite(this.date.getTime())) throw new Error("La fecha del documento no es válida.");
     this.setupColorManagement();
     const load = (rec: FontFamilySources | undefined): { fonts: Map<FontKey, TtfFont>; lang?: string } => {
       const m = new Map<FontKey, TtfFont>();
@@ -271,6 +274,12 @@ export class PdfDocument {
     this.addPage();
   }
 
+  private validateMargins(m: { top: number; right: number; bottom: number; left: number }): void {
+    for (const key of ["top", "right", "bottom", "left"] as const) {
+      if (!Number.isFinite(m[key]) || m[key] < 0) throw new Error("Los márgenes deben ser números finitos no negativos.");
+    }
+  }
+
   private setupColorManagement(): void {
     this.srgbProfile = IccProfile.parse(buildSrgbProfile());
     const cm = this.options.colorManagement;
@@ -280,6 +289,7 @@ export class PdfDocument {
     if (!cmykBuf) return;
     const rgb = obj.rgbProfile ? IccProfile.parse(obj.rgbProfile) : this.srgbProfile;
     const cmyk = IccProfile.parse(cmykBuf);
+    if (rgb.space !== "RGB ") throw new Error("El perfil ICC de origen debe ser RGB.");
     if (cmyk.space !== "CMYK") throw new Error("El perfil ICC de gestión de color debe ser CMYK.");
     this.cmOpts = { intent: obj.intent ?? "relative", blackPointCompensation: obj.blackPointCompensation ?? (obj.intent ?? "relative") === "relative" };
     this.rgbDefault = rgb;
@@ -337,9 +347,18 @@ export class PdfDocument {
   // ------------------------------------------------------------------ páginas
   addPage(size?: PageSize, landscape?: boolean): this {
     const s = size ?? this.defaultSize;
-    let [pw, ph] = typeof s === "string" ? SIZES[s] : s;
-    if (!pw) throw new Error(`Tamaño de página desconocido: ${String(s)}`);
+    const dimensions: unknown = typeof s === "string" ? SIZES[s] : s;
+    if (!Array.isArray(dimensions) || dimensions.length !== 2 ||
+        !Number.isFinite(dimensions[0]) || !Number.isFinite(dimensions[1]) ||
+        dimensions[0] <= 0 || dimensions[1] <= 0) {
+      throw new Error(`Tamaño de página desconocido o inválido: ${String(s)}`);
+    }
+    if (landscape !== undefined && typeof landscape !== "boolean") throw new Error("La orientación de página debe ser booleana.");
+    let [pw, ph] = dimensions as [number, number];
     if (landscape ?? this.defaultLandscape) [pw, ph] = [Math.max(pw, ph), Math.min(pw, ph)];
+    if (this.m.left + this.m.right >= pw || this.m.top + this.m.bottom >= ph) {
+      throw new Error("Los márgenes deben dejar un área imprimible positiva dentro de la página.");
+    }
     this.page = { floats: [], ops: [], fonts: new Set(), images: new Map(), w: pw, h: ph };
     this.pages.push(this.page);
     this.cursor = this.m.top;
@@ -374,9 +393,13 @@ export class PdfDocument {
   }
   /** Reparte el texto en `n` columnas a partir de la posición actual (n = 1 vuelve a una sola columna). */
   setColumns(n: number, gap = 18): this {
+    if (!Number.isSafeInteger(n) || n < 1) throw new Error("El número de columnas debe ser un entero positivo seguro.");
+    if (!Number.isFinite(gap) || gap < 0) throw new Error("La separación entre columnas debe ser finita y no negativa.");
+    const base = this.baseM ?? this.m;
+    if (this.page.w - base.left - base.right - gap * (n - 1) <= 0) throw new Error("Las columnas no dejan un ancho imprimible positivo.");
     if (!this.baseM) this.baseM = { ...this.m };
     this.flushSpace();
-    this.cols = { n: Math.max(1, n), gap, idx: 0, top: this.cursor };
+    this.cols = { n, gap, idx: 0, top: this.cursor };
     if (n <= 1) { this.m = { ...this.baseM }; this.baseM = null; } else this.applyColumn();
     return this;
   }
@@ -386,9 +409,16 @@ export class PdfDocument {
   /** Inicia una sección nueva (en página nueva) con tamaño y márgenes propios. */
   section(o: { pageSize?: PageSize; landscape?: boolean; margin?: number | { top: number; right: number; bottom: number; left: number }; columns?: { n: number; gap?: number } } = {}): this {
     if (o.pageSize) this.defaultSize = o.pageSize;
+    if (o.landscape !== undefined && typeof o.landscape !== "boolean") throw new Error("La orientación de página debe ser booleana.");
     this.defaultLandscape = o.landscape;
     this.baseM = null; this.cols = { n: 1, gap: 0, idx: 0, top: 0 };
-    if (o.margin !== undefined) this.m = typeof o.margin === "number" ? { top: o.margin, right: o.margin, bottom: o.margin, left: o.margin } : o.margin;
+    if (o.margin !== undefined) {
+      const nextMargins = typeof o.margin === "number"
+        ? { top: o.margin, right: o.margin, bottom: o.margin, left: o.margin }
+        : { ...o.margin };
+      this.validateMargins(nextMargins);
+      this.m = nextMargins;
+    }
     // si la página actual sigue vacía se reutiliza
     if (!this.page.ops.length && this.pages.length === 1) { this.pages.pop(); }
     this.addPage();

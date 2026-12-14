@@ -190,3 +190,19 @@ test("ICC: validates declared size, tag table and tag offsets before parsing",()
  duplicate.copy(duplicate,144,132,136);
  assert.throws(()=>IccProfile.parse(duplicate),/Etiqueta ICC duplicada/);
 });
+
+test("PDF: rejects invalid page dimensions, margins, bleed, dates and column geometry",()=>{
+ assert.throws(()=>new PdfDocument({pageSize:[0,100]}),/Tamaño de página/);
+ assert.throws(()=>new PdfDocument({pageSize:[Infinity,100]}),/Tamaño de página/);
+ assert.throws(()=>new PdfDocument({pageSize:"A6"}),/Tamaño de página/);
+ assert.throws(()=>new PdfDocument({margin:Infinity}),/márgenes.*finito/i);
+ assert.throws(()=>new PdfDocument({margin:{top:10,right:-1,bottom:10,left:10}}),/márgenes.*finito/i);
+ assert.throws(()=>new PdfDocument({margin:500,pageSize:"A4"}),/área imprimible positiva/);
+ assert.throws(()=>new PdfDocument({bleed:-1}),/sangrado/);
+ assert.throws(()=>new PdfDocument({date:new Date("invalid")}),/fecha.*no es válida/i);
+ const doc=new PdfDocument();
+ assert.throws(()=>doc.addPage([NaN,100]),/Tamaño de página/);
+ assert.throws(()=>doc.setColumns(0),/número de columnas/);
+ assert.throws(()=>doc.setColumns(2,-1),/separación entre columnas/);
+ assert.throws(()=>doc.setColumns(100,100),/ancho imprimible positivo/);
+});

@@ -11,6 +11,11 @@ Desarrollo activo. La biblioteca compila y la suite automatizada pasa en Node.js
 - Destinos de relaciones DOCX normalizados dentro del paquete; se bloquean traversal codificado, esquemas URI, TargetMode inválido e Id duplicados.
 - Regresiones para rutas inseguras, UTF-8, límites y relaciones OOXML. CI #49342663679 pasó en Node.js 18/20/22/24 con 20 pruebas por entorno.
 
+## Validación de opciones PDF
+- Dimensiones, márgenes, sangrado, orientación y fecha se validan antes de generar el PDF; las columnas deben dejar un ancho imprimible positivo.
+- Los perfiles ICC de origen y destino se comprueban como RGB y CMYK respectivamente.
+- Regresiones de opciones inválidas añadidas; CI pendiente.
+
 ## Validación ICC
 - Tamaño declarado, PCS, tabla y rangos de etiquetas validados antes de procesar perfiles; etiquetas duplicadas y curvas truncadas se rechazan sin reservar memoria basada en tamaños no verificados.
 - CI #49344099064 pasó en Node.js 18/20/22/24 con 23 pruebas por entorno.
