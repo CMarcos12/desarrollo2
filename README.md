@@ -85,7 +85,7 @@ En los perfiles `cmyk` y `pdfx-*`:
 - Las imágenes y colores RGB pasan por el **perfil ICC de tu imprenta** (intención de renderizado y compensación de punto negro configurables).
   Los CMYK JPEG ya preparados se incrustan sin tocar; si traen otro perfil CMYK distinto del de salida, se convierten de uno a otro.
 - Negros y grises neutros del texto y los vectores usan **solo tinta negra (K)**, y el texto negro 100 % K se imprime en **sobreimpresión** (evita desregistros).
-- `--verificar` (CLI) o `doc.report()` (código) muestran: operadores de color RGB/CMYK/gris, cada imagen con su perfil, **resolución efectiva (ppp)**,
+- `--verificar` (CLI) o `doc.report()` (código) muestran: operadores de color RGB/CMYK/gris, cada imagen con su perfil, **resolución efectiva (ppp)** (se evalúa antes del redondeo de presentación para no ocultar valores justo por debajo del umbral),
   **tinta total máxima** y las fuentes incrustadas, con avisos (resolución baja, RGB residual, tinta total > 330 %).
 
 ```bash
