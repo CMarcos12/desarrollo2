@@ -135,7 +135,7 @@ type Block =
   | { t: "section"; index: number };
 /** Anclaje de un objeto flotante (wp:anchor / w:tblpPr). */
 interface FloatSpec { relH: string; alignH?: string; offH: number; relV: string; alignV?: string; offV: number; wrap: "none" | "square" | "topbottom"; behind: boolean; dist: { t: number; b: number; l: number; r: number } }
-interface Cell { span: number; vmerge: "restart" | "cont" | null; fill?: string; blocks: Block[]; borders?: Borders; valign?: string }
+interface Cell { span: number; gridStart?: number; vmerge: "restart" | "cont" | null; fill?: string; blocks: Block[]; borders?: Borders; valign?: string }
 interface Tbl { float?: FloatSpec; cols: number[]; rows: { header: boolean; minH?: number; cells: Cell[] }[]; borders: Borders; jc?: string; padX: number; padY: number }
 interface Sect { cols?: { n: number; gap: number }; w: number; h: number; top: number; right: number; bottom: number; left: number; header: number; footer: number; headerRef?: string; footerRef?: string; headerFirstRef?: string; footerFirstRef?: string; headerEvenRef?: string; footerEvenRef?: string; headerBlocks?: Block[]; footerBlocks?: Block[]; headerFirstBlocks?: Block[]; footerFirstBlocks?: Block[]; headerEvenBlocks?: Block[]; footerEvenBlocks?: Block[]; titlePg?: boolean; type?: string }
 
@@ -718,6 +718,11 @@ class Reader {
       this.cellP = merge<PP>(baseP, cf?.p ?? {});
       this.cellR = merge<RP>(baseR, cf?.r ?? {});
       const cells: Cell[] = [];
+      const rawGridBefore = attr(kid(trp, "w:gridBefore"), "w:val");
+      const parsedGridBefore = rawGridBefore === undefined ? 0 : num(rawGridBefore);
+      let gridCursor = parsedGridBefore !== undefined && parsedGridBefore >= 0 && parsedGridBefore <= 1000
+        ? parsedGridBefore
+        : (rawGridBefore === undefined ? 0 : (this.warn(`gridBefore inválido (${rawGridBefore}); se usa 0`), 0));
       for (const tc of kids(tr, "w:tc")) {
         const tp = kid(tc, "w:tcPr");
         const rawSpan = attr(kid(tp, "w:gridSpan"), "w:val");
@@ -737,7 +742,8 @@ class Reader {
           else if (c.name === "w:tbl") { const sp2 = this.cellP, sr2 = this.cellR; blocks.push({ t: "tbl", tbl: this.table(c) }); this.cellP = sp2; this.cellR = sr2; }
         }
         const cb = kid(tp, "w:tcBorders");
-        cells.push({ span, vmerge, fill: own ?? cf?.fill ?? (rowIdx === 0 && firstRow ? undefined : styleFill), blocks, borders: cb ? parseBorders(cb) : undefined, valign: attr(kid(tp, "w:vAlign"), "w:val") });
+        cells.push({ span, gridStart: gridCursor, vmerge, fill: own ?? cf?.fill ?? (rowIdx === 0 && firstRow ? undefined : styleFill), blocks, borders: cb ? parseBorders(cb) : undefined, valign: attr(kid(tp, "w:vAlign"), "w:val") });
+        gridCursor += span;
       }
       tbl.rows.push({ header, minH, cells });
       rowIdx++;
@@ -746,16 +752,17 @@ class Reader {
     // activa una celda con el mismo intervalo de columnas (inicio y gridSpan).
     // Las continuaciones huérfanas o con geometría distinta no deben prolongar
     // una combinación ni suprimir/dibujar bordes como si fueran válidas.
-    const starts = (cells: Cell[]): number[] => { let c = 0; return cells.map((x) => { const k = c; c += x.span; return k; }); };
     tbl.rows.forEach((row, ri) => {
       if (ri === 0) {
         row.cells.forEach((cell) => { if (cell.vmerge === "cont") cell.vmerge = null; });
         return;
       }
-      const sc = starts(row.cells), up = tbl.rows[ri - 1], su = starts(up.cells);
-      row.cells.forEach((cell, ci) => {
+      const up = tbl.rows[ri - 1];
+      row.cells.forEach((cell) => {
         if (cell.vmerge !== "cont") return;
-        const previousIndex = su.findIndex((start, index) => start === sc[ci] && up.cells[index].span === cell.span);
+        const previousIndex = up.cells.findIndex((previous) =>
+          previous.gridStart === cell.gridStart && previous.span === cell.span
+        );
         const previous = previousIndex < 0 ? undefined : up.cells[previousIndex];
         if (!previous || previous.vmerge === null) {
           cell.vmerge = null;
