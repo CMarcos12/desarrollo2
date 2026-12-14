@@ -147,3 +147,12 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - Se limita a 16 MiB la expansión de perfiles iCCP; se verifican paletas e índices y se interpreta tRNS en imágenes indexadas, escala de grises y RGB.
 - Las regresiones cubren chunks/CRC corruptos, límites, filtros, profundidades, paletas, tRNS y datos inflados truncados/sobrantes.
 - CI #49365156293 aprobó compilación y pruebas en Node.js 18/20/22/24 y veraPDF. CI #49365540717 aprobó la misma matriz y veraPDF para transparencia tRNS. CI #49365790221 aprobó compilación y pruebas en los cuatro Node; veraPDF estaba en curso al registrar este bloque.
+
+
+## GIF: lector de primer cuadro y validación LZW
+
+- El lector GIF reconoce cabeceras GIF87a/GIF89a, valida dimensiones del lienzo y del cuadro, tablas globales/locales y límites de todos los subbloques antes de leerlos.
+- El decodificador LZW limita el diccionario a 4096 entradas, comprueba códigos y cadenas, exige el código EOI y exactamente los píxeles declarados. Rechaza secuencias truncadas y referencias de paleta fuera de rango.
+- Se corrige la lectura del índice transparente GCE y se conserva el canal alfa cuando el primer cuadro ocupa solo una región desplazada del lienzo.
+- El máximo del lienzo y del cuadro es de 12 millones de píxeles. Se mantiene el alcance declarado: se decodifica el primer cuadro; no se implementa composición/animación de todos los cuadros.
+- CI #49367378211: compilación y pruebas en Node.js 18/20/22/24 aprobadas; verificación veraPDF en curso al registrar esta nota.

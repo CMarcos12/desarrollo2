@@ -65,7 +65,7 @@ Ejemplo adicional: `ejemplos/usar-como-libreria.mjs`. `npm run build` genera amb
 
 ## Imágenes, cuadros y tablas
 
-**Imágenes** — JPG (baseline y progresivo, RGB / gris / CMYK), PNG (normal, entrelazado, con transparencia y paleta), GIF y BMP. El lector PNG valida CRC y límites de chunks, rechaza formatos críticos desconocidos y limita las imágenes a 12 millones de píxeles para acotar el uso de memoria.
+**Imágenes** — JPG (baseline y progresivo, RGB / gris / CMYK), PNG (normal, entrelazado, con transparencia y paleta), GIF y BMP. Los lectores PNG y GIF validan la estructura de bloques y los límites de memoria (máximo 12 millones de píxeles); PNG comprueba CRC y datos descomprimidos, y GIF valida las tablas de color y el flujo LZW.
 Las fotos con **perfil ICC incrustado** (Adobe RGB, Display P3, un CMYK de origen…) se convierten desde *su* perfil, no asumiendo sRGB.
 Si no hay que cambiar de espacio de color, el JPEG se incrusta tal cual (sin recomprimir). La transparencia se conserva en PDF, PDF/A-2/3 y PDF/X-4,
 y se aplana sobre blanco donde el estándar la prohíbe (PDF/A-1, PDF/X-1a, PDF/X-3).
