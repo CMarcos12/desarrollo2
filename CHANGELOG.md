@@ -2,6 +2,13 @@
 
 ## Trabajo en curso — 2026-12-14
 
+### Reglas keepLines y keepNext en celdas DOCX
+- Los párrafos de tabla conservan la restricción `w:keepLines` cuando caben completos en el área imprimible.
+- Los grupos `w:keepNext` se empaquetan juntos si el conjunto cabe en una página; si excede el espacio disponible, se permite la ruptura necesaria.
+- La división de párrafos largos reequilibra líneas para evitar viudas/huérfanas de una sola línea cuando es posible.
+- Regresión de encabezado con párrafo siguiente y de distribución de líneas; 37/37 pruebas pasan en Node.js 18, 20, 22 y 24. veraPDF pendiente.
+
+
 ### Continuidad de bordes de celdas combinadas verticalmente
 - Al producirse un salto de página entre filas enlazadas mediante `w:vMerge`, el renderizador cierra el borde horizontal de la celda combinada en la página anterior y lo vuelve a abrir en la siguiente.
 - No se fragmentan las filas que contienen celdas combinadas verticales; se conserva su estructura y solo se corrige el límite visual entre páginas.

@@ -98,3 +98,9 @@ Desarrollo activo. La biblioteca compila y la suite automatizada pasa en Node.js
 - Las filas altas se continúan entre bloques completos y los párrafos largos se dividen por líneas dentro de sus celdas.
 - Las combinaciones verticales mantienen el borde de cierre en la página anterior y el de reapertura en la siguiente; las filas combinadas permanecen atómicas.
 - La regresión verifica el salto real y los dos bordes. GitHub Actions #49357520629 pasó 36/36 pruebas en Node.js 18, 20, 22 y 24, y el job PDF/A con veraPDF terminó correctamente.
+
+
+## Paginación de párrafos en tablas DOCX
+- Los párrafos largos se dividen por líneas cuando superan el espacio imprimible; el reparto evita fragmentos de una sola línea cuando hay margen para reequilibrar.
+- Se respeta `w:keepLines` cuando el párrafo cabe en una página y `w:keepNext` agrupa títulos con el párrafo siguiente cuando el conjunto cabe en el área imprimible.
+- Pruebas de regresión para control de líneas viudas y para un encabezado `keepNext` que debe pasar junto con su texto. La matriz GitHub Actions #49359755883 pasó 37/37 pruebas en Node.js 18, 20, 22 y 24; la validación veraPDF está pendiente.
