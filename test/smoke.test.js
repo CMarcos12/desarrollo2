@@ -767,7 +767,7 @@ test("DOCX: draws table outer borders through gridBefore and gridAfter gaps",()=
  const vertical=(x)=>lines.some(l=>Math.abs(l.x1-x)<0.1&&Math.abs(l.x2-x)<0.1&&l.y2>l.y1);
  const horizontal=(x1,x2)=>lines.some(l=>Math.abs(l.y1-l.y2)<0.1&&Math.abs(l.x1-x1)<0.1&&Math.abs(l.x2-x2)<0.1);
  assert.ok(vertical(24),"gridBefore gap must retain the table's left outer border");
- assert.ok(vertical(296),"gridAfter gap must retain the table's right outer border");
- assert.ok(horizontal(24,114.6666666667),"top and bottom borders must span the leading omitted grid cell");
- assert.ok(horizontal(205.3333333333,296),"top and bottom borders must span the trailing omitted grid cell");
+ assert.ok(vertical(174),"gridAfter gap must retain the table's right outer border");
+ assert.ok(horizontal(24,74),"top and bottom borders must span the leading omitted grid cell");
+ assert.ok(horizontal(124,174),"top and bottom borders must span the trailing omitted grid cell");
 });
