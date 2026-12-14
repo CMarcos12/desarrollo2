@@ -1,0 +1,429 @@
+{
+ "blocks": [
+  {
+   "type": "heading",
+   "text": "Prueba de 30 idiomas",
+   "level": 1
+  },
+  {
+   "type": "heading",
+   "text": "1. English",
+   "level": 3,
+   "size": 11,
+   "spaceAfter": 2
+  },
+  {
+   "type": "paragraph",
+   "text": "The quick brown fox jumps over the lazy dog. Office, affluent, fi fl.",
+   "lang": "en",
+   "size": 12,
+   "spaceAfter": 6
+  },
+  {
+   "type": "heading",
+   "text": "2. 中文 (Mandarín)",
+   "level": 3,
+   "size": 11,
+   "spaceAfter": 2
+  },
+  {
+   "type": "paragraph",
+   "text": "你好，世界！这是一个测试文档，包含中文文字。我们正在测试自动换行功能，看看长句子是否能够正确地分行显示。",
+   "lang": "zh",
+   "size": 12,
+   "spaceAfter": 6
+  },
+  {
+   "type": "heading",
+   "text": "3. Español",
+   "level": 3,
+   "size": 11,
+   "spaceAfter": 2
+  },
+  {
+   "type": "paragraph",
+   "text": "El veloz murciélago hindú comía feliz cardillo y kiwi. ¡Qué bonito día! ¿Cómo estás?",
+   "lang": "es",
+   "size": 12,
+   "spaceAfter": 6
+  },
+  {
+   "type": "heading",
+   "text": "4. Français",
+   "level": 3,
+   "size": 11,
+   "spaceAfter": 2
+  },
+  {
+   "type": "paragraph",
+   "text": "Portez ce vieux whisky au juge blond qui fume. À bientôt, ça va très bien ! Œuvre, noël.",
+   "lang": "fr",
+   "size": 12,
+   "spaceAfter": 6
+  },
+  {
+   "type": "heading",
+   "text": "5. Deutsch",
+   "level": 3,
+   "size": 11,
+   "spaceAfter": 2
+  },
+  {
+   "type": "paragraph",
+   "text": "Zwölf Boxkämpfer jagen Viktor quer über den großen Sylter Deich. Schöne Grüße, Straße!",
+   "lang": "de",
+   "size": 12,
+   "spaceAfter": 6
+  },
+  {
+   "type": "heading",
+   "text": "6. Русский",
+   "level": 3,
+   "size": 11,
+   "spaceAfter": 2
+  },
+  {
+   "type": "paragraph",
+   "text": "Съешь же ещё этих мягких французских булок, да выпей чаю. Привет, мир!",
+   "lang": "ru",
+   "size": 12,
+   "spaceAfter": 6
+  },
+  {
+   "type": "heading",
+   "text": "7. 日本語",
+   "level": 3,
+   "size": 11,
+   "spaceAfter": 2
+  },
+  {
+   "type": "paragraph",
+   "text": "こんにちは世界！これはテスト文書です。日本語の文章を表示します。ひらがな、カタカナ、漢字が混在します。",
+   "lang": "ja",
+   "size": 12,
+   "spaceAfter": 6
+  },
+  {
+   "type": "heading",
+   "text": "8. Português",
+   "level": 3,
+   "size": 11,
+   "spaceAfter": 2
+  },
+  {
+   "type": "paragraph",
+   "text": "À noite, vovô Kowalsky vê o ímã cair no pé do pinguim queixoso e comenta: «Quão bom é o português!»",
+   "lang": "pt",
+   "size": 12,
+   "spaceAfter": 6
+  },
+  {
+   "type": "heading",
+   "text": "9. Italiano",
+   "level": 3,
+   "size": 11,
+   "spaceAfter": 2
+  },
+  {
+   "type": "paragraph",
+   "text": "Quel fez sghembo copre davanti. Perché così è già più città. Buongiorno a tutti!",
+   "lang": "it",
+   "size": 12,
+   "spaceAfter": 6
+  },
+  {
+   "type": "heading",
+   "text": "10. العربية",
+   "level": 3,
+   "size": 11,
+   "spaceAfter": 2
+  },
+  {
+   "type": "paragraph",
+   "text": "مرحبا بالعالم! هذا نص تجريبي باللغة العربية، يتضمن أرقاماً ١٢٣ وكلمات English مختلطة. مَرْحَباً بِكُمْ في اختبار النص الطويل الذي يلتف على عدة أسطر لنرى كيف يعمل.",
+   "lang": "ar",
+   "size": 12,
+   "spaceAfter": 6
+  },
+  {
+   "type": "heading",
+   "text": "11. 한국어",
+   "level": 3,
+   "size": 11,
+   "spaceAfter": 2
+  },
+  {
+   "type": "paragraph",
+   "text": "안녕하세요, 세계! 이것은 한국어 테스트 문서입니다. 문장이 길어지면 자동으로 줄이 바뀝니다.",
+   "lang": "ko",
+   "size": 12,
+   "spaceAfter": 6
+  },
+  {
+   "type": "heading",
+   "text": "12. Nederlands",
+   "level": 3,
+   "size": 11,
+   "spaceAfter": 2
+  },
+  {
+   "type": "paragraph",
+   "text": "Pa's wijze lynx bezag vroom het fikse aquaduct. Dank u wel! Ĳsselmeer.",
+   "lang": "nl",
+   "size": 12,
+   "spaceAfter": 6
+  },
+  {
+   "type": "heading",
+   "text": "13. हिन्दी",
+   "level": 3,
+   "size": 11,
+   "spaceAfter": 2
+  },
+  {
+   "type": "paragraph",
+   "text": "नमस्ते दुनिया! यह हिन्दी भाषा में एक परीक्षण दस्तावेज़ है। क्षत्रिय, प्रिय, विद्यालय, कर्म, श्रीमान, द्वार",
+   "lang": "hi",
+   "size": 12,
+   "spaceAfter": 6
+  },
+  {
+   "type": "heading",
+   "text": "14. বাংলা",
+   "level": 3,
+   "size": 11,
+   "spaceAfter": 2
+  },
+  {
+   "type": "paragraph",
+   "text": "হ্যালো বিশ্ব! এটি বাংলা ভাষায় একটি পরীক্ষামূলক নথি। বাংলাদেশ, কর্ম, সুন্দর, বিদ্যালয়, কৌশল",
+   "lang": "bn",
+   "size": 12,
+   "spaceAfter": 6
+  },
+  {
+   "type": "heading",
+   "text": "15. اردو",
+   "level": 3,
+   "size": 11,
+   "spaceAfter": 2
+  },
+  {
+   "type": "paragraph",
+   "text": "ہیلو دنیا! یہ اردو زبان میں ایک ٹیسٹ دستاویز ہے۔ پاکستان، ٹھنڈا، ڑ، ںڈ۔ یہ ایک لمبا جملہ ہے جو کئی سطروں میں پھیلتا ہے۔",
+   "lang": "ur",
+   "size": 12,
+   "spaceAfter": 6
+  },
+  {
+   "type": "heading",
+   "text": "16. Türkçe",
+   "level": 3,
+   "size": 11,
+   "spaceAfter": 2
+  },
+  {
+   "type": "paragraph",
+   "text": "Pijamalı hasta yağız şoföre çabucak güvendi. İyi günler, ığdır! Işık, İstanbul.",
+   "lang": "tr",
+   "size": 12,
+   "spaceAfter": 6
+  },
+  {
+   "type": "heading",
+   "text": "17. Polski",
+   "level": 3,
+   "size": 11,
+   "spaceAfter": 2
+  },
+  {
+   "type": "paragraph",
+   "text": "Zażółć gęślą jaźń. Dzień dobry, świecie! Łódź, święty, żółw.",
+   "lang": "pl",
+   "size": 12,
+   "spaceAfter": 6
+  },
+  {
+   "type": "heading",
+   "text": "18. Svenska",
+   "level": 3,
+   "size": 11,
+   "spaceAfter": 2
+  },
+  {
+   "type": "paragraph",
+   "text": "Flygande bäckasiner söka hwila på mjuka tuvor. Hej världen! åäö ÅÄÖ",
+   "lang": "sv",
+   "size": 12,
+   "spaceAfter": 6
+  },
+  {
+   "type": "heading",
+   "text": "19. فارسی",
+   "level": 3,
+   "size": 11,
+   "spaceAfter": 2
+  },
+  {
+   "type": "paragraph",
+   "text": "سلام دنیا! این یک سند آزمایشی به زبان فارسی است. گچپژ ایران، می‌خواهم. متن طولانی برای بررسی شکستن خط.",
+   "lang": "fa",
+   "size": 12,
+   "spaceAfter": 6
+  },
+  {
+   "type": "heading",
+   "text": "20. Indonesia",
+   "level": 3,
+   "size": 11,
+   "spaceAfter": 2
+  },
+  {
+   "type": "paragraph",
+   "text": "Halo dunia! Ini adalah dokumen uji coba dalam bahasa Indonesia. Selamat pagi semuanya.",
+   "lang": "id",
+   "size": 12,
+   "spaceAfter": 6
+  },
+  {
+   "type": "heading",
+   "text": "21. Tiếng Việt",
+   "level": 3,
+   "size": 11,
+   "spaceAfter": 2
+  },
+  {
+   "type": "paragraph",
+   "text": "Xin chào thế giới! Đây là tài liệu thử nghiệm tiếng Việt: ặ ế ộ ữ ỳ. Người Việt Nam.",
+   "lang": "vi",
+   "size": 12,
+   "spaceAfter": 6
+  },
+  {
+   "type": "heading",
+   "text": "22. Ελληνικά",
+   "level": 3,
+   "size": 11,
+   "spaceAfter": 2
+  },
+  {
+   "type": "paragraph",
+   "text": "Γεια σου κόσμε! Ξεσκεπάζω την ψυχοφθόρα βδελυγμία. Καλημέρα, ά έ ή ί ό ύ ώ.",
+   "lang": "el",
+   "size": 12,
+   "spaceAfter": 6
+  },
+  {
+   "type": "heading",
+   "text": "23. עברית",
+   "level": 3,
+   "size": 11,
+   "spaceAfter": 2
+  },
+  {
+   "type": "paragraph",
+   "text": "שלום עולם! זהו מסמך בדיקה בעברית, עם מספרים 123 ו-English משולבים. שָׁלוֹם עֲלֵיכֶם. טקסט ארוך לבדיקת שבירת שורות.",
+   "lang": "he",
+   "size": 12,
+   "spaceAfter": 6
+  },
+  {
+   "type": "heading",
+   "text": "24. Українська",
+   "level": 3,
+   "size": 11,
+   "spaceAfter": 2
+  },
+  {
+   "type": "paragraph",
+   "text": "Привіт, світе! Це тестовий документ українською мовою. Їжак, єдність, ґанок.",
+   "lang": "uk",
+   "size": 12,
+   "spaceAfter": 6
+  },
+  {
+   "type": "heading",
+   "text": "25. Română",
+   "level": 3,
+   "size": 11,
+   "spaceAfter": 2
+  },
+  {
+   "type": "paragraph",
+   "text": "Bună ziua, lume! Aceasta este o pagină de test în limba română: ăâîșț. Frumos!",
+   "lang": "ro",
+   "size": 12,
+   "spaceAfter": 6
+  },
+  {
+   "type": "heading",
+   "text": "26. Čeština",
+   "level": 3,
+   "size": 11,
+   "spaceAfter": 2
+  },
+  {
+   "type": "paragraph",
+   "text": "Příliš žluťoučký kůň úpěl ďábelské ódy. Ahoj světe! Řeřicha, ťuk.",
+   "lang": "cs",
+   "size": 12,
+   "spaceAfter": 6
+  },
+  {
+   "type": "heading",
+   "text": "27. ไทย",
+   "level": 3,
+   "size": 11,
+   "spaceAfter": 2
+  },
+  {
+   "type": "paragraph",
+   "text": "สวัสดีชาวโลก! นี่คือเอกสารทดสอบภาษาไทย ภาษาไทยไม่มีช่องว่างระหว่างคำ ตรวจสอบการตัดบรรทัดอัตโนมัติ",
+   "lang": "th",
+   "size": 12,
+   "spaceAfter": 6
+  },
+  {
+   "type": "heading",
+   "text": "28. Dansk",
+   "level": 3,
+   "size": 11,
+   "spaceAfter": 2
+  },
+  {
+   "type": "paragraph",
+   "text": "Quizdeltagerne spiste jordbær med fløde, mens cirkusklovnen Wolther spillede på xylofon. Æ Ø Å",
+   "lang": "da",
+   "size": 12,
+   "spaceAfter": 6
+  },
+  {
+   "type": "heading",
+   "text": "29. Norsk",
+   "level": 3,
+   "size": 11,
+   "spaceAfter": 2
+  },
+  {
+   "type": "paragraph",
+   "text": "Vår sære Zulu fra badeøya spilte jo whist og quickstep. Hei verden! æøå",
+   "lang": "no",
+   "size": 12,
+   "spaceAfter": 6
+  },
+  {
+   "type": "heading",
+   "text": "30. தமிழ்",
+   "level": 3,
+   "size": 11,
+   "spaceAfter": 2
+  },
+  {
+   "type": "paragraph",
+   "text": "வணக்கம் உலகம்! இது தமிழ் மொழியில் ஒரு சோதனை ஆவணம். தமிழ், கற்றல், ஸ்ரீ, கொடு, பெண்",
+   "lang": "ta",
+   "size": 12,
+   "spaceAfter": 6
+  }
+ ]
+}
