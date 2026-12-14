@@ -33,7 +33,7 @@ concurrency:
 jobs:
   recover-and-check:
     name: Build and test (Node ${{ matrix.node-version }})
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       max-parallel: 4
@@ -89,7 +89,7 @@ jobs:
   sync-dist:
     name: Synchronize compiled distribution
     needs: recover-and-check
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout latest validated branch
         uses: actions/checkout@v4
