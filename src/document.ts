@@ -970,8 +970,22 @@ export class PdfDocument {
   }
 
   image(src: Buffer | string, o: { x?: number; y?: number; width?: number; height?: number; align?: Align; crop?: { l: number; t: number; r: number; b: number }; rotate?: number } = {}): { x: number; y: number; width: number; height: number } {
+    for (const [name, value] of [["x", o.x], ["y", o.y]] as const) {
+      if (value !== undefined && !Number.isFinite(value)) throw new Error(`La coordenada de imagen ${name} debe ser finita.`);
+    }
+    for (const [name, value] of [["width", o.width], ["height", o.height]] as const) {
+      if (value !== undefined && (!Number.isFinite(value) || value <= 0)) throw new Error(`La dimensión de imagen ${name} debe ser finita y positiva.`);
+    }
+    if (o.rotate !== undefined && !Number.isFinite(o.rotate)) throw new Error("La rotación de imagen debe ser finita.");
+    if (o.align !== undefined && !["left", "center", "right", "start", "end", "justify"].includes(o.align)) throw new Error("Alineación de imagen desconocida.");
+    if (o.crop) {
+      const { l, t, r, b } = o.crop;
+      if (![l, t, r, b].every(v => Number.isFinite(v) && v >= 0 && v < 1) || l + r >= 1 || t + b >= 1) {
+        throw new Error("El recorte de imagen debe usar fracciones finitas no negativas y dejar un área visible.");
+      }
+    }
     const im = this.registerImage(typeof src === "string" ? readFileSync(src) : src);
-    const cr = o.crop, visFrac = cr ? Math.max(0.01, 1 - cr.l - cr.r) : 1, visFracV = cr ? Math.max(0.01, 1 - cr.t - cr.b) : 1;
+    const cr = o.crop, visFrac = cr ? 1 - cr.l - cr.r : 1, visFracV = cr ? 1 - cr.t - cr.b : 1;
     const ratio = (im.h * visFracV) / (im.w * visFrac);
     let w = o.width, h = o.height;
     if (w === undefined && h === undefined) { w = Math.min(im.w * visFrac * 0.75, this.contentWidth); h = w * ratio; }
