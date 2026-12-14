@@ -122,7 +122,7 @@ type Block =
 /** Anclaje de un objeto flotante (wp:anchor / w:tblpPr). */
 interface FloatSpec { relH: string; alignH?: string; offH: number; relV: string; alignV?: string; offV: number; wrap: "none" | "square" | "topbottom"; behind: boolean; dist: { t: number; b: number; l: number; r: number } }
 interface Cell { span: number; vmerge: "restart" | "cont" | null; fill?: string; blocks: Block[]; borders?: Borders; valign?: string }
-interface Tbl { float?: FloatSpec; cols: number[]; rows: { header: boolean; minH?: number; cells: Cell[] }[]; borders: Borders; jc?: string; padX: number; padY: number }
+interface Tbl { float?: FloatSpec; cols: number[]; rows: { header: boolean; cantSplit?: boolean; minH?: number; cells: Cell[] }[]; borders: Borders; jc?: string; padX: number; padY: number }
 interface Sect { cols?: { n: number; gap: number; widths?: number[]; separator?: boolean }; w: number; h: number; landscape?: boolean; top: number; right: number; bottom: number; left: number; header: number; footer: number; headerRef?: string; footerRef?: string; headerFirstRef?: string; footerFirstRef?: string; headerEvenRef?: string; footerEvenRef?: string; headerBlocks?: Block[]; footerBlocks?: Block[]; headerFirstBlocks?: Block[]; footerFirstBlocks?: Block[]; headerEvenBlocks?: Block[]; footerEvenBlocks?: Block[]; titlePage?: boolean; type?: string }
 
 export interface DocxModel {
@@ -707,6 +707,7 @@ class Reader {
     for (const tr of kids(t, "w:tr")) {
       const trp = kid(tr, "w:trPr");
       const header = !!kid(trp, "w:tblHeader");
+      const cantSplit = !!kid(trp, "w:cantSplit");
       const rh = kid(trp, "w:trHeight");
       const minH = rh ? tw(attr(rh, "w:val")) : undefined;
       const dataIdx = rowIdx - (firstRow ? 1 : 0);
@@ -729,7 +730,7 @@ class Reader {
         const cb = kid(tp, "w:tcBorders");
         cells.push({ span, vmerge, fill: own ?? cf?.fill ?? (rowIdx === 0 && firstRow ? undefined : styleFill), blocks, borders: cb ? parseBorders(cb) : undefined, valign: attr(kid(tp, "w:vAlign"), "w:val") });
       }
-      tbl.rows.push({ header, minH, cells });
+      tbl.rows.push({ header, cantSplit, minH, cells });
       rowIdx++;
     }
     // Las continuaciones de combinación vertical deben corresponder a la
@@ -1072,7 +1073,7 @@ function drawChart(doc: PdfDocument, s: ChartSpec, x: number, y: number, w: numb
   else doc.pieChart({ x, y, width: w, height: h, title: s.title, data: s.labels.map((l, i) => ({ label: l, value: s.series[0]?.values[i] ?? 0 })) });
 }
 
-interface TRow { header: boolean; h: number; draw: (x: number, y: number, forceTop?: boolean) => void; split?: (maxHeight: number) => TRow[] | null }
+interface TRow { header: boolean; cantSplit?: boolean; h: number; draw: (x: number, y: number, forceTop?: boolean) => void; split?: (maxHeight: number) => TRow[] | null }
 
 function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; width: number; rows: TRow[] } {
   const total = t.cols.reduce((a, b) => a + b, 0);
@@ -1102,6 +1103,7 @@ function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; wid
     const edge = (own: Edge | undefined, tbl: Edge | undefined): Edge | undefined => (own !== undefined ? own : tbl);
     const result: TRow = {
       header: row.header,
+      cantSplit: row.cantSplit,
       h,
       draw: (x, y, forceTop = false) => {
         for (const i of infos) {
@@ -1238,7 +1240,14 @@ function renderTable(doc: PdfDocument, t: Tbl): void {
   for (let rowIndex = 0; rowIndex < T.rows.length; rowIndex++) {
     const r = T.rows[rowIndex];
     const required = r.h + (!r.header && headers.length ? headerHeight : 0);
+    if (r.cantSplit && doc.y + required > doc.bottomLimit + 0.5 && doc.y > m.top + 0.5) {
+      doc.pageBreak();
+      if (!r.header) for (const hr of headers) drawAt(hr);
+    }
     if (required > pageCapacity + 0.5) {
+      if (r.cantSplit) {
+        throw new Error(`La fila ${rowIndex + 1} de la tabla está marcada w:cantSplit y no cabe completa en el alto útil disponible (${required.toFixed(1)} pt). Se cancela la conversión para evitar dividir una fila que Word indicó como indivisible.`);
+      }
       const fragments = !r.header ? r.split?.(pageCapacity - headerHeight) : null;
       if (!fragments?.length) {
         throw new Error(`La fila ${rowIndex + 1} de la tabla (${r.h.toFixed(1)} pt${!r.header && headers.length ? ` más ${headerHeight.toFixed(1)} pt de encabezado` : ""}) supera el alto útil de página (${pageCapacity.toFixed(1)} pt). Solo se pueden dividir filas compuestas por párrafos de texto y tablas anidadas cuyas filas sean fragmentables; imágenes, gráficos, cuadros y alturas mínimas explícitas siguen siendo indivisibles. Se cancela la conversión para evitar recortar contenido.`);
