@@ -883,13 +883,24 @@ export class PdfDocument {
       let k = 0, acc = 0;
       while (k < n && acc + lines[k]!.height <= room + 0.01) { acc += lines[k]!.height; k++; }
       let brk = -1;
+      let keepLinesNeedsFreshPage = false;
       if (k < n) {
-        if (st.keepLines && total <= this.bottom() - this.top()) brk = 0;
-        else if (widow && n >= 2) brk = k <= 1 ? 0 : n - k === 1 ? (k - 1 >= 2 ? k - 1 : 0) : k;
+        const columnCapacity = this.bottom() - this.top();
+        const pageCapacity = this.bottom() - this.pageMargins.top;
+        if (st.keepLines && total <= columnCapacity) brk = 0;
+        else if (st.keepLines && this.cols.n > 1 && total <= pageCapacity) {
+          // Una sección continua puede empezar muy abajo. Si el párrafo cabe
+          // en una página normal pero no en la altura reducida de sus columnas,
+          // no debe enviarse a otra columna con la misma limitación vertical.
+          brk = 0;
+          keepLinesNeedsFreshPage = true;
+        } else if (widow && n >= 2) brk = k <= 1 ? 0 : n - k === 1 ? (k - 1 >= 2 ? k - 1 : 0) : k;
       } else if (st.keepNext && total + 2 * hEst > room) brk = 0;
       lines.forEach((line, i) => {
         const l = line!;
-        if (i === brk && (brk > 0 || this.cursor > this.top() + 0.5)) this.breakPage(); else this.ensureSpace(l.height);
+        if (i === brk && (brk > 0 || this.cursor > this.top() + 0.5)) {
+          if (keepLinesNeedsFreshPage) this.addPage(); else this.breakPage();
+        } else this.ensureSpace(l.height);
         const f = i === 0 ? f0 : 0;
         note(l.height);
         this.drawLayoutLine(l, this.m.left + il + (l.rtl ? 0 : f), this.cursor, width - f, this.lineAlign(st));
