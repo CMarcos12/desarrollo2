@@ -901,7 +901,7 @@ try {
     let data = sourceZip.read(name);
     if (name === "word/document.xml") {
       let xml = data.toString("utf8");
-      const firstRow = xml.match(/<w:tr(?=[\\s>])[^>]*>/);
+      const firstRow = xml.match(/<w:tr(?=[\s>])[^>]*>/);
       assert.ok(firstRow, "El fixture debe contener una fila para probar w:cantSplit");
       xml = xml.replace(firstRow[0], firstRow[0] + "<w:trPr><w:cantSplit/></w:trPr>");
       data = Buffer.from(xml);
