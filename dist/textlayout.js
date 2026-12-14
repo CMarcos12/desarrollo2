@@ -188,7 +188,7 @@ export function prepareLayout(spans, fp, o) {
         // nunca se separan marcas combinantes, selectores ni secuencias emoji ZWJ.
         let clusters;
         try {
-            clusters = Array.from(new Intl.Segmenter(tk.style.lang, { granularity: "grapheme" }).segment(tk.text), (part) => part.segment);
+            clusters = Array.from(new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(tk.text), (part) => part.segment);
         }
         catch {
             // Compatibilidad defensiva: al menos conservar puntos de código completos.
