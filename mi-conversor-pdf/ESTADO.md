@@ -59,8 +59,8 @@
 
 - La primera prueba de integración falló porque el fixture conservaba el valor predeterminado `w:num=1`; se corrigió para declarar dos columnas y anchuras explícitas. La prueba también se reforzó para sustituir todas las definiciones de columnas de las propiedades de sección del DOCX.
 - La ejecución `49226138945` pasó en Node.js 18, 20, 22 y 24; veraPDF pasó en Node.js 24 para el fixture PDF/A-2b. Esa ejecución validó la versión previa de la regresión de fixture.
-- La ejecución `49226278281` valida el último ajuste del fixture (`91d6642`). Node.js 18 ya pasó; Node.js 20 está en ejecución y Node.js 22/24 están en cola al actualizar este estado. No se declara todavía verde la última revisión.
-- El workflow sincronizó `dist/` en la rama tras la ejecución anterior; la última ejecución volverá a sincronizar los artefactos si detecta diferencias.
+- La ejecución `49226278281` validó el último ajuste del fixture (`91d6642`) y terminó con éxito en Node.js 18, 20, 22 y 24. En Node.js 24 también pasó veraPDF para el fixture PDF/A-2b.
+- El workflow completó la sincronización de `dist/`; la validación de esta ejecución no equivale a certificar todos los documentos PDF/A.
 
 
 ## Nueva tanda: semántica OOXML de columnas iguales y desiguales
