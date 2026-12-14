@@ -93,6 +93,8 @@ export class Clut {
         const cells = grid.reduce((a, g) => a * g, 1);
         if (!Number.isSafeInteger(cells) || cells * outCh !== data.length)
             throw new Error("CLUT: tamaño de datos incoherente");
+        if (!(data instanceof Float32Array) || data.some((value) => !Number.isFinite(value)))
+            throw new Error("CLUT: los datos deben ser un Float32Array con valores finitos");
     }
     static fromFunction(n, inCh, outCh, fn) {
         if (!Number.isInteger(n) || n < 2 || n > 255)
@@ -160,6 +162,14 @@ export class Clut {
     }
     /** Interpolación tetraédrica (3 entradas) o tetraédrica + lineal en la 1.ª entrada (4 entradas). */
     eval(inp, out) {
+        if (!inp || inp.length !== this.grid.length)
+            throw new Error(`CLUT: se esperaban ${this.grid.length} componentes de entrada`);
+        for (let i = 0; i < inp.length; i++) {
+            if (!Number.isFinite(inp[i]))
+                throw new Error(`CLUT: componente de entrada ${i} no finito`);
+        }
+        if (!(out instanceof Float64Array) || out.length < this.outCh)
+            throw new Error(`CLUT: el buffer de salida debe contener al menos ${this.outCh} componentes`);
         const n = this.grid.length, o = this.outCh;
         const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
         const strides = new Array(n);
@@ -339,6 +349,10 @@ const lab2xyz = (L, a, b) => {
     const fi = (t) => (t * t * t > 216 / 24389 ? t * t * t : (116 * t - 16) / (24389 / 27));
     return [fi(fx) * D50[0], fi(fy) * D50[1], fi(fz) * D50[2]];
 };
+function assertIntent(intent) {
+    if (intent !== "perceptual" && intent !== "relative" && intent !== "saturation" && intent !== "absolute")
+        throw new RangeError(`Intención de renderizado ICC no válida: ${String(intent)}`);
+}
 function decodePcs(enc, v) {
     switch (enc) {
         case "lab8": return lab2xyz(v[0] * 100, v[1] * 255 - 128, v[2] * 255 - 128);
@@ -482,21 +496,28 @@ export class IccProfile {
     }
     /** Valores de dispositivo (0-1) → XYZ D50. */
     toXyz(v, intent) {
+        assertIntent(intent);
+        if (!Array.isArray(v) || v.length !== this.channels || v.some((x) => !Number.isFinite(x)))
+            throw new Error(`Se esperaban ${this.channels} componentes ICC finitos`);
+        const input = v.map((x) => Math.min(1, Math.max(0, x)));
         const l = this.lut("A2B", intent);
         if (l)
-            return decodePcs(l.pcsEnc, l.run(v));
+            return decodePcs(l.pcsEnc, l.run(input));
         if (this.matrix && this.trc) {
-            const lin = v.map((x, i) => this.trc[i](x)), m = this.matrix;
+            const lin = input.map((x, i) => this.trc[i](x)), m = this.matrix;
             return [m[0] * lin[0] + m[1] * lin[1] + m[2] * lin[2], m[3] * lin[0] + m[4] * lin[1] + m[5] * lin[2], m[6] * lin[0] + m[7] * lin[1] + m[8] * lin[2]];
         }
         if (this.trc && this.space === "GRAY") {
-            const y = this.trc[0](v[0]);
+            const y = this.trc[0](input[0]);
             return [this.whitePoint[0] * y, this.whitePoint[1] * y, this.whitePoint[2] * y];
         }
         throw new Error("El perfil ICC no permite convertir desde el dispositivo");
     }
     /** XYZ D50 → valores de dispositivo (0-1). */
     fromXyz(xyz, intent) {
+        assertIntent(intent);
+        if (!Array.isArray(xyz) || xyz.length !== 3 || xyz.some((x) => !Number.isFinite(x)))
+            throw new Error("Se esperaban tres componentes XYZ finitos");
         const l = this.lut("B2A", intent);
         if (l)
             return l.run(encodePcs(l.pcsEnc, xyz[0], xyz[1], xyz[2]));
