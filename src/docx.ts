@@ -1058,6 +1058,10 @@ export function renderDocx(doc: PdfDocument, model: DocxModel, opts: { continueD
         } else if (next && next.type !== "continuous") {
           curSect = b.index;
           doc.section({ ...sectOpts(next), columns: next.cols });
+          // OOXML oddPage/evenPage pueden requerir una página en blanco
+          // para que la sección comience en el lado correcto.
+          const pageIsOdd = doc.pageCount % 2 === 1;
+          if ((next.type === "oddPage" && !pageIsOdd) || (next.type === "evenPage" && pageIsOdd)) doc.addPage();
         } else if (next) {
           curSect = b.index;
           doc.setColumns(next.cols?.n ?? 1, next.cols?.gap);

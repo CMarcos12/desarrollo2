@@ -123,3 +123,7 @@
 ### DOCX: saltos de sección a columna siguiente
 - Implementación de `nextColumn` conforme a OOXML: salto explícito de columna y actualización de columnas, sin crear una página adicional.
 - Regresión automatizada con documento OOXML mínimo; CI pendiente.
+
+### DOCX: secciones en páginas pares e impares
+- Se respetan los tipos de sección OOXML `oddPage` y `evenPage`, insertando página de compensación solo cuando la paridad lo exige.
+- Pruebas automatizadas de ambos escenarios; CI pendiente.

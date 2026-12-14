@@ -286,3 +286,16 @@ test("DOCX: nextColumn section break advances within the current page",()=>{
  renderDocx(doc,model);
  assert.equal(doc.pageCount,1,"nextColumn must not force a new page");
 });
+
+
+test("DOCX: oddPage and evenPage section breaks honor page parity",()=>{
+ const renderAt=(kind)=>{
+  const xml='<w:document><w:body><w:p><w:r><w:t>Contenido previo</w:t></w:r><w:pPr><w:sectPr/></w:pPr></w:p><w:p><w:r><w:t>Inicio sección</w:t></w:r><w:pPr><w:sectPr><w:type w:val="'+kind+'"/></w:sectPr></w:pPr></w:p><w:sectPr/></w:body></w:document>';
+  const model=readDocx(zipPackage([["word/document.xml",xml]]));
+  const doc=new PdfDocument();
+  renderDocx(doc,model);
+  return doc.pageCount;
+ };
+ assert.equal(renderAt("oddPage"),3,"oddPage from page 1 must skip page 2");
+ assert.equal(renderAt("evenPage"),2,"evenPage from page 1 must start on page 2");
+});
