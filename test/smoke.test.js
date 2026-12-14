@@ -9,6 +9,8 @@ import { decodePng, pngInfo } from "../dist/png.js";
 import { decodeGif, isGif } from "../dist/gif.js";
 import { decodeBmp, isBmp } from "../dist/bmp.js";
 import { jpegInfo } from "../dist/jpeg.js";
+import { prepareLayout } from "../dist/textlayout.js";
+import { TtfFont } from "../dist/ttf.js";
 import { parseXml, textOf } from "../dist/xml.js";
 const require = createRequire(import.meta.url);
 function crc32(data){let c=0xffffffff;for(const b of data){c^=b;for(let i=0;i<8;i++)c=(c>>>1)^(c&1?0xedb88320:0);}return(c^0xffffffff)>>>0;}
@@ -862,4 +864,26 @@ test("image placement rejects invalid geometry before writing PDF operations",()
   {crop:{l:0.8,t:0,r:0.2,b:0}},{align:"diagonal"},{align:"justify"}
  ]) assert.throws(()=>doc.image(tinyPng(),options),/imagen|imagen|Recorte|Alineación/);
  assert.equal(doc.y,doc.margins.top,"invalid placement must not move the document cursor");
+});
+
+test("text layout never splits a grapheme when wrapping an overlong word",()=>{
+ const font=new TtfFont(readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"));
+ const provider={pick:()=>({ttf:font,fauxBold:false,fauxItalic:false})};
+ const style={font:"regular",size:11,color:"#000000"};
+ const source="a\\u0301".repeat(90);
+ const layout=prepareLayout([{text:source,style}],provider,{width:28});
+ const lines=[];
+ while(!layout.done){const line=layout.next(28);if(line)lines.push(line);}
+ assert.ok(lines.length>1,"fixture must exercise long-word wrapping");
+ const lineTexts=lines.map(line=>line.tokens.filter(token=>token.kind==="word").map(token=>token.text).join(""));
+ assert.equal(lineTexts.join(""),source,"wrapping must not lose or duplicate combining marks");
+ const segmenter=new Intl.Segmenter(undefined,{granularity:"grapheme"});
+ const validBoundaries=new Set([0]);
+ let offset=0;
+ for(const part of segmenter.segment(source)){offset+=part.segment.length;validBoundaries.add(offset);}
+ offset=0;
+ for(const lineText of lineTexts.slice(0,-1)){
+  offset+=lineText.length;
+  assert.ok(validBoundaries.has(offset),"a line boundary must fall between complete grapheme clusters");
+ }
 });
