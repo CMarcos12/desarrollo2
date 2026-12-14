@@ -108,4 +108,5 @@
 - Las curvas se leen dentro del rango del tag, no solo dentro del buffer completo.
 - Se acotan canales, rejillas, tablas y cantidad total de valores CLUT antes de reservar memoria.
 - Los LUT mft1/mft2 y mAB/mBA comprueban offsets y tamaños contra el tag contenedor y validan compatibilidad de canales.
-- Se añade una regresión de curva truncada y recuento hostil; CI pendiente.
+- Se añade una regresión de curva truncada y recuento hostil.
+- GitHub Actions #49346255493: 27 pruebas correctas en Node.js 18/20/22/24 (108 ejecuciones) y veraPDF PASS para PDF/A-1b/2b/3b con texto Unicode y fuentes incrustadas.

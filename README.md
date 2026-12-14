@@ -134,7 +134,7 @@ El texto de los PDF se puede copiar y buscar en los 30 idiomas (se comprobó con
 
 ## Validación normativa en CI
 
-La tarea `PDF/A conformance (veraPDF)` genera un PDF de prueba con texto Unicode y DejaVu Sans incrustada por perfil y ejecuta el CLI oficial con `-f 1b`, `-f 2b` y `-f 3b`. La ejecución #49345778457 pasó los tres perfiles. Un código de salida distinto de cero hace fallar el job. La validación de PDF/X no se considera certificada por esta tarea.
+La tarea `PDF/A conformance (veraPDF)` genera un PDF de prueba con texto Unicode y DejaVu Sans incrustada por perfil y ejecuta el CLI oficial con `-f 1b`, `-f 2b` y `-f 3b`. La ejecución #49346255493 pasó los tres perfiles con las nuevas validaciones ICC y las pruebas de regresión. Un código de salida distinto de cero hace fallar el job. La validación de PDF/X no se considera certificada por esta tarea.
 
 ## Limitaciones conocidas
 

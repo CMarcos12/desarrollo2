@@ -23,7 +23,7 @@ Desarrollo activo. La biblioteca compila y la suite automatizada pasa en Node.js
 - Regresiones de opciones inválidas verificadas en CI #49344527941; 24 pruebas por entorno.
 
 ## Validación ICC
-- Curvas, tablas LUT y CLUT acotadas por tamaño de tag; canales, rejillas, offsets y memoria máxima comprobados antes de reservar arrays. Regresiones para tags truncados y contadores hostiles añadidas; CI pendiente.
+- Curvas, tablas LUT y CLUT acotadas por tamaño de tag; canales, rejillas, offsets y memoria máxima comprobados antes de reservar arrays. CI #49346255493 pasó con 27 pruebas por entorno.
 - Tamaño declarado, PCS, tabla y rangos de etiquetas validados antes de procesar perfiles; etiquetas duplicadas y curvas truncadas se rechazan sin reservar memoria basada en tamaños no verificados.
 - CI #49344099064 pasó en Node.js 18/20/22/24 con 23 pruebas por entorno.
 
