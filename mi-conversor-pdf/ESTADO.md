@@ -318,3 +318,9 @@
 ## Diagnóstico cuantitativo de filas DOCX con dos celdas (14-12-2026)
 
 La ejecución del head `95e99e2` confirmó que el PDF generado tiene 59 páginas y que `pdftotext` recupera 231/260 marcadores de la celda izquierda y 191/215 de la derecha. El último marcador numerado de la izquierda sí aparece, pero faltan marcadores intermedios y los marcadores finales de ambas celdas. La comprobación interna de cursores no detectó elementos de bloque sin consumir, por lo que todavía no identifica en qué etapa se pierde texto. Se reforzó el test para exigir los recuentos exactos y comparar la extracción normal de Poppler con `pdftotext -raw`. Esta última comparación y la matriz de CI del nuevo head siguen pendientes; no se afirma que la fragmentación esté corregida.
+
+
+## Extracción normal y raw en la regresión de celdas DOCX (14-12-2026)
+- La matriz del commit `da1697f` terminó fallida en Node.js 18/20/22/24 y en integración extendida: 175/176 pruebas. La regresión de dos celdas continúa reproduciendo 231/260 marcadores en extracción normal; la compilación y el empaquetado se completan antes de la suite.
+- El test ya ejecutaba `pdftotext -raw`, pero la primera aserción fallaba mostrando únicamente el texto normal. Se amplió el mensaje de diagnóstico para incluir simultáneamente los recuentos y colas de ambas extracciones. El commit de instrumentación `5ee3060` necesita una nueva ejecución.
+- No se ha cambiado el motor de dibujo ni se atribuye la discrepancia a Poppler: se decidirá el siguiente paso con la comparación raw medida.
