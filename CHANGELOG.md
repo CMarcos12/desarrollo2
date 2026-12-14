@@ -49,3 +49,10 @@
 - Se normalizan finales de línea XML y se validan caracteres XML 1.0.
 - Se incorporan regresiones para XML truncado/malformado, Unicode, entidades y límites.
 - GitHub Actions #49341597595: build, contratos de tipos y 18 pruebas correctas en Node.js 18, 20, 22 y 24 (72 ejecuciones).
+
+### Límites ZIP y seguridad de relaciones OOXML
+- Se rechazan nombres de entrada absolutos, con traversal, separadores ambiguos, caracteres de control o codificación UTF-8 inválida.
+- Se añaden límites configurables para tamaño por entrada, tamaño descomprimido acumulado y número de entradas.
+- Los destinos OPC de relaciones DOCX se decodifican y normalizan dentro de la raíz del paquete; se bloquean traversal literal/codificado, esquemas y destinos ambiguos.
+- Se invalidan relaciones con Id duplicado y TargetMode fuera de la especificación.
+- Regresiones de rutas y límites añadidas; CI pendiente.

@@ -3,6 +3,12 @@
 ## Estado general
 Desarrollo activo. La biblioteca compila y la suite automatizada pasa en Node.js 18, 20, 22 y 24. No declarar el proyecto listo para producción ni la conformidad normativa de PDF/A o PDF/X sin validadores externos.
 
+## Límites ZIP y seguridad OPC
+- Nombres ZIP validados para impedir rutas absolutas, traversal y UTF-8 malformado.
+- Límites configurables: 256 MiB por entrada, 512 MiB descomprimidos acumulados y 100.000 entradas por defecto.
+- Destinos de relaciones DOCX normalizados dentro del paquete; se bloquean traversal codificado, esquemas URI, TargetMode inválido e Id duplicados.
+- Regresiones añadidas para rutas inseguras, UTF-8 y límites; CI pendiente.
+
 ## Parser XML/OOXML
 - El parser valida estructura, nombres, atributos, entidades y caracteres XML 1.0; rechaza DOCTYPE y declaraciones de marcado no admitidas.
 - Límites predeterminados: 256 niveles, 1.000.000 elementos y 64 MiB de texto XML; se pueden configurar por llamada.

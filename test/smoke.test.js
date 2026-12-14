@@ -17,6 +17,16 @@ function zipDeflated(name,text,withDescriptor=false,descriptorSignature=true,dat
  const e=Buffer.alloc(22);e.writeUInt32LE(0x06054b50);e.writeUInt16LE(1,8);e.writeUInt16LE(1,10);e.writeUInt32LE(c.length,12);e.writeUInt32LE(local.length,16);
  return Buffer.concat([local,c,e]);
 }
+function zipPackage(entries){
+ const locals=[],centrals=[];let offset=0;
+ for(const [name,text] of entries){
+  const n=Buffer.from(name),d=Buffer.isBuffer(text)?text:Buffer.from(text),crc=crc32(d);
+  const l=Buffer.alloc(30+n.length+d.length);l.writeUInt32LE(0x04034b50);l.writeUInt16LE(20,4);l.writeUInt32LE(crc,14);l.writeUInt32LE(d.length,18);l.writeUInt32LE(d.length,22);l.writeUInt16LE(n.length,26);n.copy(l,30);d.copy(l,30+n.length);locals.push(l);
+  const c=Buffer.alloc(46+n.length);c.writeUInt32LE(0x02014b50);c.writeUInt16LE(20,4);c.writeUInt16LE(20,6);c.writeUInt32LE(crc,16);c.writeUInt32LE(d.length,20);c.writeUInt32LE(d.length,24);c.writeUInt16LE(n.length,28);c.writeUInt32LE(offset,42);n.copy(c,46);centrals.push(c);offset+=l.length;
+ }
+ const central=Buffer.concat(centrals),end=Buffer.alloc(22);end.writeUInt32LE(0x06054b50);end.writeUInt16LE(entries.length,8);end.writeUInt16LE(entries.length,10);end.writeUInt32LE(central.length,12);end.writeUInt32LE(offset,16);
+ return Buffer.concat([...locals,central,end]);
+}
 function zip(name,text,bad=false,comment=Buffer.alloc(0)){const n=Buffer.from(name),d=Buffer.from(text),crc=(crc32(d)+(bad?1:0))>>>0,l=Buffer.alloc(30+n.length+d.length);l.writeUInt32LE(0x04034b50);l.writeUInt16LE(20,4);l.writeUInt32LE(crc,14);l.writeUInt32LE(d.length,18);l.writeUInt32LE(d.length,22);l.writeUInt16LE(n.length,26);n.copy(l,30);d.copy(l,30+n.length);const c=Buffer.alloc(46+n.length);c.writeUInt32LE(0x02014b50);c.writeUInt16LE(20,4);c.writeUInt16LE(20,6);c.writeUInt32LE(crc,16);c.writeUInt32LE(d.length,20);c.writeUInt32LE(d.length,24);c.writeUInt16LE(n.length,28);n.copy(c,46);const e=Buffer.alloc(22);e.writeUInt32LE(0x06054b50);e.writeUInt16LE(1,8);e.writeUInt16LE(1,10);e.writeUInt32LE(c.length,12);e.writeUInt32LE(l.length,16);e.writeUInt16LE(comment.length,20);return Buffer.concat([l,c,e,comment]);}
 test("public JavaScript API exports the documented entry points",()=>{for(const value of[PdfDocument,buildSrgbProfile,FontCatalog,convertDocx,appendDocx,readDocx,renderDocx])assert.equal(typeof value,"function");});
 test("generates a structurally complete minimal PDF without requiring a font",()=>{const doc=new PdfDocument({title:"MiConversorPDF smoke test",date:new Date("2026-01-02T03:04:05Z")});const report=doc.report();assert.equal(report.pages,1);assert.equal(report.profile,"pdf");const bytes=doc.toBuffer();const pdf=bytes.toString("latin1");assert.ok(pdf.startsWith("%PDF-1.7"));assert.match(pdf,/xref\n/);assert.match(pdf,/trailer\n/);assert.ok(pdf.trimEnd().endsWith("%%EOF"));assert.ok(bytes.length>200);assert.throws(()=>doc.toBuffer(),/ya fue generado/);});
@@ -111,4 +121,35 @@ test("XML: rejects malformed structures, invalid entities and resource exhaustio
  assert.throws(()=>parseXml("<root><a/><b/></root>",{maxNodes:2}),/número máximo de elementos/);
  assert.throws(()=>parseXml("<root/>",{maxInputLength:4}),/longitud máxima/);
  assert.throws(()=>parseXml("<root>\u0001</root>"),/carácter no permitido/);
+});
+
+test("ZIP: rejects unsafe entry paths, malformed UTF-8 names and configured resource limits",()=>{
+ for(const name of ["../outside.xml","/absolute.xml","C:/outside.xml","word\\\\escape.xml","word/./document.xml","word//document.xml","word/../outside.xml","word/a?.xml","word/a#.xml"])
+  assert.throws(()=>new ZipReader(zip(name,"x")),/Nombre de entrada ZIP no válido|Ruta de entrada ZIP no válida/);
+ const invalidUtf8=zip("word/a.xml","x");
+ const localName=invalidUtf8.indexOf(Buffer.from("word/a.xml"));
+ const centralName=invalidUtf8.lastIndexOf(Buffer.from("word/a.xml"));
+ invalidUtf8[localName+5]=0xff;invalidUtf8[centralName+5]=0xff;
+ invalidUtf8.writeUInt16LE(0x0800,6);
+ invalidUtf8.writeUInt16LE(0x0800,invalidUtf8.lastIndexOf(Buffer.from([0x50,0x4b,0x01,0x02]))+8);
+ assert.throws(()=>new ZipReader(invalidUtf8),/UTF-8 inválido/);
+ assert.throws(()=>new ZipReader(zip("a.txt","x"),{maxEntrySize:0}),/tamaño descomprimido máximo/);
+ assert.throws(()=>new ZipReader(zip("a.txt","x"),{maxTotalUncompressedSize:0}),/tamaño descomprimido acumulado máximo/);
+ assert.throws(()=>new ZipReader(zip("a.txt","x"),{maxEntries:0}),/máximo de entradas/);
+ assert.throws(()=>new ZipReader(zip("a.txt","x"),{maxEntrySize:-1}),/Límite ZIP inválido/);
+});
+
+test("DOCX: blocks unsafe OPC relationship targets and duplicate relationship IDs",()=>{
+ const documentXml='<w:document xmlns:w="urn:w" xmlns:r="urn:r"><w:body><w:p/><w:sectPr><w:headerReference w:type="default" r:id="rId1"/></w:sectPr></w:body></w:document>';
+ for(const target of ["../../outside.xml","%2e%2e/%2e%2e/outside.xml","..%5coutside.xml","%ZZ/outside.xml","file:///outside.xml","//server/share.xml","/../outside.xml"]){
+  const rels='<Relationships><Relationship Id="rId1" Target="'+target+'" Type="header"/></Relationships>';
+  const model=readDocx(zipPackage([["word/document.xml",documentXml],["word/_rels/document.xml.rels",rels]]));
+  assert.ok(model.warnings.some(w=>w.includes("destino interno inseguro")),"unsafe target was not rejected: "+target);
+ }
+ const duplicateRels='<Relationships><Relationship Id="rId1" Target="header1.xml" Type="header"/><Relationship Id="rId1" Target="header2.xml" Type="header"/></Relationships>';
+ const duplicate=readDocx(zipPackage([["word/document.xml",documentXml],["word/_rels/document.xml.rels",duplicateRels],["word/header1.xml","<w:hdr/>"],["word/header2.xml","<w:hdr/>"]]));
+ assert.ok(duplicate.warnings.some(w=>w.includes("Id duplicado")));
+ const invalidMode='<Relationships><Relationship Id="rId1" Target="header.xml" TargetMode="external" Type="header"/></Relationships>';
+ const mode=readDocx(zipPackage([["word/document.xml",documentXml],["word/_rels/document.xml.rels",invalidMode],["word/header.xml","<w:hdr/>"]]));
+ assert.ok(mode.warnings.some(w=>w.includes("TargetMode no válido")));
 });
