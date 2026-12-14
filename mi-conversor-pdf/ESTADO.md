@@ -223,3 +223,11 @@
 - El parser valida ahora los cinco valores OOXML de `w:type` (`nextPage`, `nextColumn`, `continuous`, `evenPage`, `oddPage`). Los valores desconocidos generan advertencia y se normalizan a `nextPage`, evitando que un valor arbitrario se interprete como salto válido. Pruebas de parser añadidas en `0321741`; documentación en `c94ae18`.
 
 - Se añadió además una regresión para `nextColumn` con cambio de dos a tres columnas: el renderizador promueve el salto a página nueva, aplica la nueva distribución y emite la advertencia prevista. La prueba quedó en `2ce653b`.
+
+
+## Validación estricta de entidades XML
+
+- El decodificador XML ahora acepta únicamente las cinco entidades predefinidas de XML y referencias numéricas decimales/hexadecimales válidas.
+- Se rechazan entidades desconocidas o sin terminador, referencias a NUL, controles prohibidos, sustitutos Unicode y puntos fuera del rango XML 1.0. Los caracteres inválidos ya no desaparecen silenciosamente del contenido DOCX.
+- Se añadió `pruebas/xml-entities.mjs` a `npm test`, con regresiones positivas para entidades predefinidas, Unicode suplementario y texto multilingüe, y negativas para las referencias malformadas.
+- La ejecución GitHub Actions 49303256632 para el cambio está pendiente; todavía no se declara aprobada la compilación ni la suite de pruebas.
