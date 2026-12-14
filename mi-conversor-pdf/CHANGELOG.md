@@ -3,7 +3,7 @@
 All notable changes in the audit branch are documented here.
 
 ## Unreleased — ongoing technical audit
-- DOCX/tablas: las celdas con `w:vMerge` aplican `w:vAlign` sobre la altura combinada total, no únicamente sobre la fila de origen. Se añadió una regresión geométrica de coordenadas PDF para `top`, `center` y `bottom`; pendiente de CI.
+- DOCX/tablas: las celdas con `w:vMerge` aplican `w:vAlign` sobre la altura combinada total. El cálculo se optimizó a una pasada inversa lineal respecto del número de celdas y la regresión geométrica ahora incluye dos filas de continuación; pendiente de CI.
 - DOCX/tablas: `w:vMerge` ahora valida estrictamente el enumerado OOXML. Acepta `restart`, `continue` y el valor omitido (continuación predeterminada); valores desconocidos generan advertencia y no crean ni prolongan combinaciones verticales.
 - Regresión: se comprueban valores inválidos, continuación huérfana después de una combinación interrumpida y las formas válidas de continuación.
 - GitHub Actions run `49185795203` (#933): **success en los cinco jobs**. `npm test` aprobó **166/166 pruebas** en Node.js 18, 20, 22 y 24, y 166/166 en la integración extendida.
