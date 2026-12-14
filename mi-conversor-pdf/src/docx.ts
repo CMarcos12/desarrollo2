@@ -306,14 +306,21 @@ class Reader {
         if (!validEqualWidth) this.warn(`El valor w:equalWidth="${equalWidth}" no es un booleano OOXML válido; se usarán columnas uniformes.`);
         const unequal = equalWidth === "0" || equalWidth === "false" || equalWidth === "off";
         const colNodes = unequal ? kids(c, "w:col") : [];
-        const explicit = colNodes.map((col) => tw(attr(col, "w:w")));
+        // ST_TwipsMeasure también tiene sintaxis decimal entera; Number() por sí
+        // solo aceptaría exponentes, fracciones y literales hexadecimales.
+        const strictTwips = (raw: string | undefined): number | undefined => {
+          if (raw === undefined || !/^[+-]?[0-9]+$/.test(raw)) return undefined;
+          const value = Number(raw);
+          return Number.isSafeInteger(value) ? value / 20 : undefined;
+        };
+        const explicit = colNodes.map((col) => strictTwips(attr(col, "w:w")));
         const validWidths = explicit.length === count
           && explicit.every((v): v is number => v !== undefined && Number.isFinite(v) && v > 0);
         if (unequal && colNodes.length && !validWidths) {
           this.warn("La sección DOCX declara columnas desiguales, pero la lista w:col no contiene una anchura positiva válida para cada columna; se usarán anchuras uniformes.");
         }
         const rawGap = attr(c, "w:space");
-        const parsedGap = num(rawGap);
+        const parsedGap = strictTwips(rawGap);
         const validGap = rawGap === undefined || (parsedGap !== undefined && Number.isFinite(parsedGap) && parsedGap >= 0);
         if (!validGap) this.warn("La separación w:space de una sección DOCX no es válida; se usará el valor predeterminado de 720 twips.");
         return { n: count, gap: validGap ? (parsedGap ?? 720) / 20 : 36,
