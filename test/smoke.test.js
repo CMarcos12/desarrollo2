@@ -839,7 +839,7 @@ test("image alignment end is right-aligned and justify is rejected",()=>{
 
 test("image preflight warns below threshold before rounding displayed PPI",()=>{
  const doc=new PdfDocument({pageSize:"A4",margin:36});
- doc.image(tinyPng(),{width:72/99.6,height:20});
+ doc.image(tinyPng(),{width:72/99.6});
  const image=doc.report().images[0];
  assert.equal(image.minPpi,100,"the public report keeps integer PPI display");
  assert.ok(doc.report().warnings.some(w=>w.includes("resolución efectiva baja")),"99.6 PPI must warn even though the displayed value rounds to 100");
