@@ -26,6 +26,8 @@
     "README.md",
     "ESTADO.md",
     "FUENTES.md",
+    "API-COMPATIBILIDAD.md",
+    "CHANGELOG.md",
     "LICENSE.txt"
   ],
   "scripts": {
