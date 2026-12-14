@@ -102,4 +102,4 @@
 ### Cobertura PDF/A con fuentes y texto Unicode
 - Los fixtures veraPDF ahora contienen texto español y griego, con DejaVu Sans TrueType incrustada (regular/negrita), además de XMP y OutputIntent.
 - CI instala la fuente reproducible en el runner antes de generar los documentos; la matriz veraPDF verifica así también las reglas de incrustación y mapeo de fuentes.
-- Nueva ejecución normativa pendiente.
+- GitHub Actions #49345778457: PASS en veraPDF para PDF/A-1b/2b/3b con texto español/griego y DejaVu Sans TrueType incrustada.
