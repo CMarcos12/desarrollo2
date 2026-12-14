@@ -130,7 +130,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - La matriz CI documentada para el endurecimiento ZIP/OOXML (`49338623944`) pasó en Node.js 18, 20, 22 y 24. La ejecución más reciente observada antes de esta tanda (`49363084509`, SHA `02f40fb`) terminó con `action_required` y cero jobs; por tanto no se considera una ejecución de pruebas aprobada para esa punta.
 - PDF/A: veraPDF ha validado fixtures concretos PDF/A-1b/2b/3b en ejecuciones anteriores. Esto no certifica todos los documentos. PDF/X dispone de generación y comprobación estructural con qpdf; falta preflight normativo independiente con Acrobat Preflight o callas pdfToolbox.
 - ESM, CommonJS y contratos de tipos TypeScript están configurados en `package.json` y en las configuraciones de compilación. La publicación npm estable, revisión final del paquete y pruebas de estrés/memoria siguen pendientes.
-- Esta tanda optimiza CRC-32 del lector ZIP mediante una tabla de 256 entradas y añade el vector estándar `123456789 → 0xCBF43926`. La validación CI de este cambio queda pendiente hasta que GitHub ejecute el workflow para el nuevo commit.
+- Esta tanda optimiza CRC-32 del lector ZIP mediante una tabla de 256 entradas y añade el vector estándar `123456789 → 0xCBF43926`. La validación CI de este cambio terminó correctamente: ejecuciones #49363921216 y #49363906370, con compilación y suite npm aprobadas en Node.js 18, 20, 22 y 24, y job de conformidad PDF/A con veraPDF aprobado. La validación corresponde a este commit y a sus fixtures; no equivale a certificación universal de todos los PDFs.
 
 ### Pendientes prioritarios
 1. Ejecutar y revisar CI de la punta nueva en Node.js 18/20/22/24 y la tarea veraPDF.
