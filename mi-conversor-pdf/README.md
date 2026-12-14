@@ -180,7 +180,7 @@ El texto de los PDF se puede copiar y buscar en los 30 idiomas (se comprobó con
 - **Gestión de color.** Conversión RGB↔CMYK con perfiles ICC (tablas LUT y matrices), interpolación tetraédrica y compensación de punto negro. Difiere de LittleCMS
   en ~1 nivel de media (sobre 255) y hasta ~30 en colores fuera de gamut (se verificó con sRGB y con un perfil tipo Adobe RGB de origen). **No limita la tinta total**: solo la informa.
   No hay *trapping* ni se conservan degradados vectoriales de Word.
-- **Tamaño de archivo con CJK.** Las fuentes OpenType/CFF (Noto CJK) no se recortan de verdad: se vacían los glifos no usados, lo que comprime muy bien pero deja ~1 MB por fuente.
+- **Paginación DOCX.** Las filas de tabla pueden fragmentarse entre páginas y sus cabeceras repetibles se vuelven a dibujar. Los párrafos `w:keepLines` se mantienen indivisibles; `w:cantSplit` impide dividir la fila. Imágenes, tablas anidadas y otros bloques indivisibles no se subdividen internamente: si un bloque de celda supera por sí solo la altura imprimible, la conversión devuelve un error explícito en lugar de recortar o perder contenido. La paginación no pretende reproducir todos los algoritmos de Microsoft Word.\n- **Tamaño de archivo con CJK.** Las fuentes OpenType/CFF (Noto CJK) no se recortan de verdad: se vacían los glifos no usados, lo que comprime muy bien pero deja ~1 MB por fuente.
   Con fuentes TrueType (.ttf) el recorte es completo.
 - Solo PDF/A nivel **B**. No hay justificado con kashida (árabe), guionización, texto vertical, ni emojis en color. El corte de línea sigue reglas básicas de Unicode
   (prohibición de empezar con signos de cierre / terminar con signos de apertura).
