@@ -74,7 +74,7 @@ export interface DocumentOptions {
    * falten se toman de fuentes adecuadas a su escritura.
    */
   fontCatalog?: FontCatalog;
-  /** Perfil ICC CMYK de la imprenta (FOGRA39, SWOP…). Obligatorio en PDF/X salvo que indiques `outputConditionIdentifier`. */
+  /** Perfil ICC CMYK de destino (FOGRA39, SWOP…). Obligatorio y se incrusta en el OutputIntent PDF/X. */
   iccCmyk?: Buffer;
   outputConditionIdentifier?: string;
   outputCondition?: string;
@@ -1332,8 +1332,8 @@ export class PdfDocument {
     if (sp.pdfx) {
       const cond = o.outputCondition ?? o.outputConditionIdentifier ?? "Custom";
       const id = o.outputConditionIdentifier ?? "Custom";
-      const icc = o.iccCmyk ? w.addStream("/N 4 /Alternate /DeviceCMYK", o.iccCmyk) : 0;
-      const oi = w.add(`<< /Type /OutputIntent /S /GTS_PDFX /OutputConditionIdentifier ${pdfText(id)} /OutputCondition ${pdfText(cond)} /RegistryName (http://www.color.org) /Info ${pdfText(cond)}${icc ? ` /DestOutputProfile ${icc} 0 R` : ""} >>`);
+      const icc = w.addStream("/N 4 /Alternate /DeviceCMYK", o.iccCmyk!);
+      const oi = w.add(`<< /Type /OutputIntent /S /GTS_PDFX /OutputConditionIdentifier ${pdfText(id)} /OutputCondition ${pdfText(cond)} /RegistryName (http://www.color.org) /Info ${pdfText(cond)} /DestOutputProfile ${icc} 0 R >>`);
       outputIntent = `/OutputIntents [${oi} 0 R]`;
     }
     const xmpObj = sp.pdfa || sp.pdfx ? w.addStream("/Type /Metadata /Subtype /XML", Buffer.from(this.xmp(title), "utf8"), false) : 0;
@@ -1374,7 +1374,6 @@ export class PdfDocument {
     });
     if (sp.colorSpace === "cmyk" && rgb > 0) warnings.push(`Se encontraron ${rgb} operadores de color RGB en un perfil CMYK.`);
     if ((sp.pdfa || sp.pdfx) && ![...this.entries.values()].every((e) => e.used.size >= 0)) warnings.push("Fuentes sin incrustar.");
-    if (sp.pdfx && !this.options.iccCmyk) warnings.push("PDF/X sin perfil ICC incrustado: solo se declara la condición de salida.");
     const fonts = [...this.entries.values()].map((e) => ({ name: e.ttf.postScriptName, embedded: true, glyphs: e.used.size }));
     return { profile: this.options.profile ?? "pdf", colorSpace: sp.colorSpace, pages: this.pages.length, fonts, images, colorOperators: { rgb, cmyk, gray }, warnings, ok: warnings.length === 0 };
   }
