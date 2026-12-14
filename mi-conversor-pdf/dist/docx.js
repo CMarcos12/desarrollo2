@@ -332,12 +332,22 @@ class Reader {
     }
     parseSect(n) {
         const sz = kid(n, "w:pgSz"), mg = kid(n, "w:pgMar");
+        const rawW = tw(attr(sz, "w:w")) ?? 595.3, rawH = tw(attr(sz, "w:h")) ?? 841.9;
+        const rawOrientation = attr(sz, "w:orient");
+        if (rawOrientation !== undefined && rawOrientation !== "portrait" && rawOrientation !== "landscape") {
+            this.warn(`La orientación w:orient="${rawOrientation}" de una sección DOCX no es válida; se inferirá a partir de las dimensiones.`);
+        }
+        const landscape = rawOrientation === "landscape" || (rawOrientation !== "portrait" && rawW > rawH);
+        // En OOXML la orientación y las dimensiones deben ser coherentes. Algunos
+        // generadores escriben el par ancho/alto sin intercambiarlo al cambiar orient.
+        const swap = (rawOrientation === "landscape" && rawW < rawH) || (rawOrientation === "portrait" && rawW > rawH);
+        const pageW = swap ? rawH : rawW, pageH = swap ? rawW : rawH;
         const pick = (name) => {
             const r = kids(n, name).find((x) => (attr(x, "w:type") ?? "default") === "default");
             return r ? attr(r, "r:id") : undefined;
         };
         return {
-            w: tw(attr(sz, "w:w")) ?? 595.3, h: tw(attr(sz, "w:h")) ?? 841.9,
+            w: pageW, h: pageH, landscape,
             top: Math.abs(tw(attr(mg, "w:top")) ?? 72), right: tw(attr(mg, "w:right")) ?? 72, bottom: Math.abs(tw(attr(mg, "w:bottom")) ?? 72), left: tw(attr(mg, "w:left")) ?? 72,
             header: tw(attr(mg, "w:header")) ?? 36, footer: tw(attr(mg, "w:footer")) ?? 36,
             cols: (() => {
@@ -1115,7 +1125,7 @@ export function readDocx(data, zipOptions = {}) {
     return { blocks, sections, title, author, header: loadHF(s0.headerRef), footer: loadHF(s0.footerRef), warnings: rd.warnings };
 }
 // ------------------------------------------------------------------ dibujo
-const sectOpts = (s) => ({ pageSize: [s.w, s.h], margin: { top: s.top, right: s.right, bottom: s.bottom, left: s.left } });
+const sectOpts = (s) => ({ pageSize: [s.w, s.h], landscape: s.landscape, margin: { top: s.top, right: s.right, bottom: s.bottom, left: s.left } });
 function alignedX(align, width, w) { return align === "center" ? (width - w) / 2 : align === "right" ? width - w : 0; }
 /** Prepara una lista de bloques (celda, cuadro de texto…) y devuelve altura y función de dibujo. */
 function prepBlocks(doc, blocks, width) {
@@ -1712,7 +1722,7 @@ export function renderDocx(doc, model, opts = {}) {
 export function convertDocx(data, options = {}, zipOptions = {}) {
     const model = readDocx(data, zipOptions);
     const s0 = model.sections[0];
-    const doc = new PdfDocument({ ...options, ...sectOpts(s0), title: options.title ?? model.title, author: options.author ?? model.author, landscape: false });
+    const doc = new PdfDocument({ ...options, ...sectOpts(s0), title: options.title ?? model.title, author: options.author ?? model.author, landscape: s0.landscape });
     renderDocx(doc, model);
     return { doc, warnings: model.warnings };
 }

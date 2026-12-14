@@ -137,6 +137,7 @@ interface Sect {
     };
     w: number;
     h: number;
+    landscape?: boolean;
     top: number;
     right: number;
     bottom: number;
