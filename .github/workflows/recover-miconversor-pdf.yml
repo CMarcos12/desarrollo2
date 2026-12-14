@@ -28,12 +28,13 @@ permissions:
 
 concurrency:
   group: recover-miconversor-pdf
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   recover-and-check:
     name: Build and test (Node ${{ matrix.node-version }})
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       max-parallel: 4
@@ -73,8 +74,8 @@ jobs:
               sudo rm -f "$source"
             fi
           done
-          sudo apt-get update
-          sudo apt-get install -y fonts-dejavu-core fonts-liberation fonts-crosextra-carlito fonts-crosextra-caladea fonts-noto-core fonts-noto-cjk colord-data qpdf poppler-utils
+          timeout 8m sudo apt-get update
+          timeout 8m sudo apt-get install -y fonts-dejavu-core fonts-liberation fonts-crosextra-carlito fonts-crosextra-caladea fonts-noto-core fonts-noto-cjk colord-data qpdf poppler-utils
 
       - name: Install dependencies and run build and integration tests
         working-directory: mi-conversor-pdf
@@ -100,6 +101,7 @@ jobs:
     name: Synchronize compiled distribution
     needs: recover-and-check
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - name: Checkout latest validated branch
         uses: actions/checkout@v4
