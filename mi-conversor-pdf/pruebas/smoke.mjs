@@ -901,9 +901,22 @@ try {
     let data = sourceZip.read(name);
     if (name === "word/document.xml") {
       let xml = data.toString("utf8");
-      const firstRow = xml.match(/<w:tr(?=[\s>])[^>]*>/);
+      const firstRow = xml.match(/<w:tr(?=[\\s>])[^>]*>/);
       assert.ok(firstRow, "El fixture debe contener una fila para probar w:cantSplit");
-      xml = xml.replace(firstRow[0], firstRow[0] + "<w:trPr><w:cantSplit/></w:trPr>");
+      const rowStart = firstRow.index + firstRow[0].length;
+      const nextRow = xml.indexOf("</w:tr>", rowStart);
+      assert.ok(nextRow > rowStart, "La primera fila debe tener cierre XML");
+      const rowXml = xml.slice(rowStart, nextRow);
+      const trPrOpen = rowXml.match(/<w:trPr(?:\\s[^>]*)?>/);
+      if (trPrOpen) {
+        const insertAt = rowStart + trPrOpen.index + trPrOpen[0].length;
+        xml = xml.slice(0, insertAt) + "<w:cantSplit/>" + xml.slice(insertAt);
+      } else {
+        xml = xml.slice(0, rowStart) + "<w:trPr><w:cantSplit/></w:trPr>" + xml.slice(rowStart);
+      }
+      const modifiedRow = xml.slice(rowStart, xml.indexOf("</w:tr>", rowStart));
+      assert.equal((modifiedRow.match(/<w:trPr(?:\\s[^>]*)?>/g) ?? []).length, 1,
+        "La modificación de la fixture debe conservar un único w:trPr válido");
       data = Buffer.from(xml);
     }
     return [name, data];
