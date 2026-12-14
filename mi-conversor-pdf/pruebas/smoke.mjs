@@ -275,15 +275,15 @@ try {
     let data = sourceZip.read(name);
     if (name === "word/document.xml") {
       let xml = data.toString("utf8");
-      const rowMatch = xml.match(/<w:tr(?=[\\s>])[^>]*>[\\s\\S]*?<\\/w:tr>/);
+      const rowMatch = xml.match(/<w:tr(?=[\s>])[^>]*>[\s\S]*?<\/w:tr>/);
       assert.ok(rowMatch, "El fixture debe contener una fila DOCX");
-      const cells = [...rowMatch[0].matchAll(/<w:tc(?:\\s[^>]*)?>[\\s\\S]*?<\\/w:tc>/g)];
+      const cells = [...rowMatch[0].matchAll(/<w:tc(?:\s[^>]*)?>[\s\S]*?<\/w:tc>/g)];
       assert.ok(cells.length >= 2, "La regresión requiere al menos dos celdas en la misma fila");
       let cellIndex = 0;
-      const changedRow = rowMatch[0].replace(/<w:tc(?:\\s[^>]*)?>[\\s\\S]*?<\\/w:tc>/g, (cell) => {
+      const changedRow = rowMatch[0].replace(/<w:tc(?:\s[^>]*)?>[\s\S]*?<\/w:tc>/g, (cell) => {
         const replacement = cellIndex++ === 0 ? firstCellSentinels : cellIndex === 2 ? secondCellSentinels : null;
         if (replacement === null) return cell;
-        return cell.replace(/(<w:t(?:\\s[^>]*)?>)[\\s\\S]*?(<\\/w:t>)/, (_match, open, close) => open + replacement + close);
+        return cell.replace(/(<w:t(?:\s[^>]*)?>)[\s\S]*?(<\/w:t>)/, (_match, open, close) => open + replacement + close);
       });
       xml = xml.replace(rowMatch[0], changedRow);
       data = Buffer.from(xml);
