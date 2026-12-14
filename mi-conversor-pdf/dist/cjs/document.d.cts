@@ -287,6 +287,7 @@ export declare class PdfDocument {
             widths?: number[];
             separator?: boolean;
         };
+        reuseEmptyPage?: boolean;
     }): this;
     /** Función que dibuja encabezados y pies en cada página (se ejecuta al generar el PDF). */
     setHeaderFooter(fn: ((doc: PdfDocument, pageIndex: number, total: number) => void) | null): this;
