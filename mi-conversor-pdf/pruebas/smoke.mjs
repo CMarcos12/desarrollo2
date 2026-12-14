@@ -315,7 +315,7 @@ try {
 
   // El número de columnas es un entero positivo OOXML; no debe llegar
   // una fracción o un cero al motor PDF como configuración imposible.
-  for (const value of ["0", "2.5", "-2", "9007199254740992"]) {
+  for (const value of ["0", "2.5", "-2", "9007199254740992", "2.0", "2e0", "0x2"]) {
     const entries = explicitColumnEntries.map(([name, data]) => [
       name,
       name === "word/document.xml"
@@ -323,8 +323,8 @@ try {
         : data,
     ]);
     const model = readDocx(makeZip(entries));
-    assert.equal(model.sections.some((item) => item.cols?.n === Number(value)), false,
-      "w:num=" + value + " no debe conservar el recuento inválido en el modelo");
+    assert.equal(model.sections.some((item) => item.cols?.widths?.[0] === 90 && item.cols.widths?.[1] === 180), false,
+      "w:num=" + value + " no debe conservar las anchuras de la definición de columnas inválida");
     assert.ok(model.warnings.some((warning) => warning.includes("w:num")),
       "w:num=" + value + " debe generar una advertencia explícita");
   }
