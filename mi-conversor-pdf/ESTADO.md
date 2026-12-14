@@ -83,3 +83,13 @@
 - La matriz CI `49227310393` terminó correctamente en Node.js 18, 20, 22 y 24; en Node.js 24 pasó veraPDF para el fixture PDF/A-2b. Esta ejecución contiene la semántica `equalWidth` y sus regresiones, pero no los últimos cambios de validación defensiva.
 - La nueva matriz de los últimos cambios está en cola: ejecución `49228077317` (SHA `04111a49`). Las ejecuciones anteriores de esta tanda fueron canceladas al llegar commits posteriores; no se declara validado el código nuevo hasta que termine la matriz actual.
 - No se ha implementado todavía el equilibrado automático de contenido entre columnas en secciones continuas.
+
+
+## Nueva tanda: validación atómica del motor de columnas
+
+- `PdfDocument.setColumns` ahora calcula y valida el espacio útil y la suma de proporciones antes de modificar márgenes, cursor o estado de columnas.
+- Se rechazan separaciones que dejan un ancho no finito/insuficiente y sumas de proporciones que desbordan el rango numérico; el documento permanece en su configuración previa.
+- Se añadieron regresiones para ambos casos y para comprobar que los márgenes no cambian después de un error.
+- La matriz CI `49227310393` terminó correctamente en Node.js 18, 20, 22 y 24; veraPDF pasó en Node.js 24 para el fixture PDF/A-2b. Esa ejecución valida la corrección `equalWidth` anterior.
+- La validación defensiva del parser DOCX y la atomicidad del motor están en la matriz actual `49228280500` (SHA `185fcaef`). La ejecución está pendiente; no se declara validada esta tanda hasta que finalice.
+- La sincronización de `dist/` se ejecuta automáticamente en el workflow cuando la matriz termina con éxito.
