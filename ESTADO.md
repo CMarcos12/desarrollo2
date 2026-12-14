@@ -103,4 +103,10 @@ Desarrollo activo. La biblioteca compila y la suite automatizada pasa en Node.js
 ## Paginación de párrafos en tablas DOCX
 - Los párrafos largos se dividen por líneas cuando superan el espacio imprimible; el reparto evita fragmentos de una sola línea cuando hay margen para reequilibrar.
 - Se respeta `w:keepLines` cuando el párrafo cabe en una página y `w:keepNext` agrupa títulos con el párrafo siguiente cuando el conjunto cabe en el área imprimible.
-- Pruebas de regresión para control de líneas viudas y para un encabezado `keepNext` que debe pasar junto con su texto. La matriz GitHub Actions #49359755883 pasó 37/37 pruebas en Node.js 18, 20, 22 y 24; la validación veraPDF está pendiente.
+- Pruebas de regresión para control de líneas viudas y para un encabezado `keepNext` que debe pasar junto con su texto. La matriz inicial pasó 37/37 pruebas; las mejoras posteriores de flujo principal y tabla se validan en GitHub Actions #49361425384 con 39/39 pruebas en Node.js 18, 20, 22 y 24.
+
+
+## Reglas keepNext en el flujo principal DOCX
+- Fuera de tablas, el renderizador mide la altura real de cadenas de párrafos consecutivos con `w:keepNext` y mueve el grupo a la página siguiente cuando cabe completo, pero no queda espacio suficiente en la página actual.
+- Si el último párrafo de la cadena tiene `w:keepNext` y precede directamente a una tabla, también reserva la primera fila de esa tabla para mantener el título con el contenido que introduce.
+- Regresiones para encabezado seguido de párrafo y encabezado seguido de tabla. GitHub Actions #49361425384 pasó 39/39 pruebas en Node.js 18, 20, 22 y 24; validación PDF/A todavía en curso al registrar este estado.

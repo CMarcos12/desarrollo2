@@ -2,6 +2,12 @@
 
 ## Trabajo en curso — 2026-12-14
 
+### keepNext en el flujo principal del documento
+- El renderizador mide las cadenas reales de párrafos consecutivos marcados con `w:keepNext` y evita separar el encabezado de su párrafo siguiente cuando el grupo cabe en una página.
+- También se reserva la primera fila de una tabla inmediatamente posterior cuando el último párrafo de la cadena solicita `keepNext`.
+- Pruebas de regresión para los casos encabezado-párrafo y encabezado-tabla. 39/39 pruebas pasan en Node.js 18, 20, 22 y 24 en GitHub Actions #49361425384.
+
+
 ### Reglas keepLines y keepNext en celdas DOCX
 - Los párrafos de tabla conservan la restricción `w:keepLines` cuando caben completos en el área imprimible.
 - Los grupos `w:keepNext` se empaquetan juntos si el conjunto cabe en una página; si excede el espacio disponible, se permite la ruptura necesaria.
