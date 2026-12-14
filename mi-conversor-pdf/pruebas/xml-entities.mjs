@@ -36,7 +36,7 @@ assert.throws(() => parseXml("<root><!--\u0001--></root>"), /carácter no permit
   "Los comentarios no deben permitir controles XML prohibidos");
 assert.throws(() => parseXml("<root><?test \u0001?></root>"), /carácter no permitido/,
   "Las instrucciones de procesamiento no deben permitir controles XML prohibidos");
-assert.throws(() => parseXml("<root>antes]]>después</root>"), /secuencia '\\]\\]>'/,
+assert.throws(() => parseXml("<root>antes]]>después</root>"), /secuencia.*no permitida/,
   "La secuencia CDATA de cierre no puede aparecer en texto normal");
 assert.equal(textOf(parseXml("<root><![CDATA[&amp; 🙂]]></root>")), "&amp; 🙂",
   "CDATA conserva literalmente entidades y Unicode");
