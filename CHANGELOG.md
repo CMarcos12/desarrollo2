@@ -596,3 +596,9 @@ El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XM
 - La comprobación no ejecuta el programa ni sustituye la validación PDF/X normativa.
 
 - FunctionType 0: se comprueba la longitud mínima real de los datos muestreados según dimensiones, componentes de salida y bits por muestra; se incorpora una regresión para streams truncados y un límite de 64 MiB.
+
+
+## PDF/X: coherencia de dimensiones Separation/DeviceN — 2026-12-15
+- Se validan las dimensiones de entrada y salida de los tint transforms frente a los colorantes y al espacio alternativo.
+- Se admite derivar la aridad de FunctionType 3 desde sus subfunciones cuando `/Range` no está declarado.
+- Se agregan regresiones de aridad inválida y se amplía la lista de operadores calculadores reconocidos con `bitshift`.
