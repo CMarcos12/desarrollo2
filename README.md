@@ -5,7 +5,9 @@
 - Cada espacio `/DeviceN` generado incluye un diccionario `/Colorants` con una entrada `/Separation` indirecta por cada tinta, su alternativo CMYK y su función de transformación individual. El atributo evita fixups del motor Kura y mantiene compatibilidad con PDF 1.4/1.6: no se declara `/Subtype`, introducido en PDF 1.6.
 - El preflight resuelve las referencias indirectas del diccionario `/Colorants` y valida cada espacio `/Separation`.
 - Los streams FunctionType 4 se analizan como un único procedimiento calculador entre llaves; el análisis estático ejecuta su cuerpo sobre la pila abstracta y comprueba la aridad exigida por `/Range`.
-- CI #49617525081: matriz Node.js 18/20/22/24 PASS; preflight estructural PDF/X-1a/3/4 PASS; Kura 1.4.1 PASS en los tres perfiles con cero hallazgos; veraPDF PDF/A-1b/2b/3b PASS. callas sigue pendiente de licencia/configuración. Estos resultados no constituyen certificación normativa independiente PDF/X.
+- `generate-pdfx-fixtures.mjs` produce también un fixture negativo sintácticamente válido por perfil: cambia la clave obligatoria `/OutputIntents` por una clave desconocida conservando la longitud binaria. qpdf confirma que los seis archivos son sintácticamente legibles; Kura debe aceptar los tres positivos con cero hallazgos y rechazar los tres negativos con al menos un hallazgo.
+- `preflight:pdfx:kura` conserva los seis informes JSON y sus diagnósticos. El preflight estructural propio inspecciona solo los tres fixtures positivos y mantiene sus propios controles negativos internos.
+- CI #49619052234: matriz Node.js 18/20/22/24 PASS; preflight estructural PDF/X-1a/3/4 PASS; Kura 1.4.1 acepta los tres positivos (0 hallazgos) y rechaza los tres negativos (1 hallazgo cada uno); veraPDF PDF/A-1b/2b/3b PASS. callas sigue pendiente de licencia/configuración. Estos resultados no constituyen certificación normativa independiente PDF/X.
 
 
 ## PDF/X: contraste adicional con Kura — 2026-12-15
