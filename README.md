@@ -281,3 +281,7 @@ El preflight comprueba ahora los parámetros estructurales de las funciones de t
 
 ### Funciones de transferencia de tintas planas
 El preflight estructural comprueba parámetros de funciones PDF Type 0, 2, 3 y 4; en las funciones stitching (Type 3) también comprueba que las subfunciones tengan una entrada y dimensiones de salida coherentes. La comprobación Type 4 sigue siendo estructural: no ejecuta ni interpreta su programa PostScript. Estas verificaciones no equivalen a un preflight PDF/X normativo independiente.
+
+
+### FunctionType 4: validación sintáctica del programa calculador
+El preflight lee el stream decodificado de las funciones calculadoras y valida el tamaño máximo, cantidad de tokens, operadores reconocidos y balance/profundidad de procedimientos. Es una comprobación sintáctica acotada; no ejecuta el programa ni demuestra ausencia de errores de pila, tipos o resultados fuera de rango. La validación PDF/X normativa independiente sigue siendo necesaria.
