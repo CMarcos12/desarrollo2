@@ -344,7 +344,7 @@ testPdfxDeviceRgbPaintingDetection();
 function validateCalculatorFunctionProgram(program, profile, label) {
   assert(typeof program === "string" && Buffer.byteLength(program, "latin1") <= 1024 * 1024,
     profile + ": programa FunctionType 4 ausente o supera 1 MiB en " + label);
-  const tokens = program.match(/%[^\\r\\n]*|[{}]|[^\\s{}%]+/g) ?? [];
+  const tokens = program.match(/%[^\r\n]*|[{}]|[^\s{}%]+/g) ?? [];
   assert(tokens.length <= 100000,
     profile + ": FunctionType 4 supera el límite de 100000 tokens en " + label);
   const operators = new Set([
@@ -352,7 +352,7 @@ function validateCalculatorFunctionProgram(program, profile, label) {
     "dup", "eq", "exch", "exp", "false", "floor", "ge", "gt", "idiv", "if",
     "ifelse", "index", "le", "ln", "log", "lt", "mod", "mul", "ne", "neg",
     "not", "or", "pop", "roll", "round", "sin", "sqrt", "sub", "true",
-    "truncate"
+    "truncate", "xor"
   ]);
   let depth = 0;
   let maximumDepth = 0;
@@ -370,7 +370,7 @@ function validateCalculatorFunctionProgram(program, profile, label) {
       assert(depth >= 0, profile + ": llave de cierre inesperada en FunctionType 4 " + label);
       continue;
     }
-    if (/^[+-]?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][+-]?\\d+)?$/.test(token) ||
+    if (/^[+-]?(?:\d+\\.?\d*|\\.\d+)(?:[eE][+-]?\d+)?$/.test(token) ||
         token === "true" || token === "false") continue;
     assert(operators.has(token),
       profile + ": operador o token no permitido en FunctionType 4 (" + token + ") en " + label);
@@ -2076,7 +2076,7 @@ function inspect(path, profile) {
       assertAppearanceFontsEmbedded(page, qpdfJson.qpdf[1], profile, pageIndex, path);
       assertResourcesColorSpaces(page.resources, qpdfJson.qpdf[1], profile, pageIndex, new Set(), "página",
         (reference, description) => {
-          const match = typeof reference === "string" && /^(?:obj:)?(\\d+)\\s+(\\d+)\\s+R$/.exec(reference);
+          const match = typeof reference === "string" && /^(?:obj:)?(\d+)\s+(\d+)\s+R$/.exec(reference);
           assert(match, profile + ": referencia FunctionType 4 inválida en " + description);
           return execFileSync("qpdf", ["--show-object=" + match[1] + "," + match[2], "--filtered-stream-data", path])
             .toString("latin1");
