@@ -1,3 +1,9 @@
+## ICC/PDF/X: aplicar requisitos LUT a todas las versiones ICC v4 — 2026-12-15
+
+- La comprobación de tags obligatorios de perfiles de salida N-componentes se aplica a ICC v4.2, v4.3 y v4.4, no solo a v4.4.
+- Se amplía el fixture v4 para incluir estructuras LUT y se agrega una regresión que elimina `A2B0` y verifica el rechazo.
+- El requisito se basa en ICC.1:2010 §8.5.2 e ICC.1:2022 §8.5.2; los perfiles monocromos tienen requisitos diferentes, pero no se admiten como OutputIntent CMYK de este generador.
+
 ## ICC/PDF/X: endurecer registros mluc y texto UTF-16 — 2026-12-15
 
 - Se rechazan registros `mluc` con códigos de idioma/país inválidos, offsets desalineados o cadenas fuera de límites.
@@ -14,7 +20,7 @@
 
 - El generador PDF/X ahora exige en el perfil ICC CMYK de OutputIntent los tags obligatorios `desc`, `cprt` y `wtpt`, no solo su cabecera y espacio de color.
 - Se validan los tipos y límites de las etiquetas de descripción, copyright y punto blanco; se rechazan longitudes, terminaciones, registros `mluc`, valores XYZ y bytes reservados malformados.
-- Para ICC v4.4 se mantiene el requisito de presencia del conjunto de tags LUT de perfiles de salida.
+- Para todos los perfiles ICC v4 se exige el conjunto de tags LUT requerido para perfiles de salida N-componentes: A2B0/A2B1/A2B2, B2A0/B2A1/B2A2 y gamt.
 - La regla se aplica mediante un método específico de perfil de salida y no restringe perfiles ICC genéricos usados como origen o en pruebas de transformación.
 - Se añaden regresiones positivas y negativas para tags ausentes, tipos incorrectos y contenido malformado.
 
