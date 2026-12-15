@@ -282,7 +282,15 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 
 ## PDF/X: parámetros de tint transforms — 15/12/2026
 
-- \`/FunctionType\` ahora debe ser un entero PDF válido (0, 2, 3 o 4), sin coerción desde texto.
-- Para FunctionType 2 se comprueba \`/Domain\` con pares finitos y crecientes, \`/N\` positivo y \`/C0\`/\`/C1\` finitos y de igual dimensión; se respetan defaults cuando se omiten.
+- `/FunctionType` ahora debe ser un entero PDF válido (0, 2, 3 o 4), sin coerción desde texto.
+- Para FunctionType 2 se comprueba `/Domain` con pares finitos y crecientes, `/N` positivo y `/C0`/`/C1` finitos y de igual dimensión; se respetan defaults cuando se omiten.
 - Regresiones negativas para FunctionType textual, exponente no positivo, vectores incompatibles y dominio invertido.
 - Alcance aún parcial: falta validar de forma específica los parámetros/streams de funciones tipo 0, 3 y 4 y contrastar con preflight externo PDF/X. La CI de esta punta debe confirmar la nueva tanda.
+
+
+## PDF/X: cobertura estructural de tint transforms — 15/12/2026
+
+- FunctionType 0: stream obligatorio; /Domain y /Range finitos y ordenados; /Size con una dimensión positiva por entrada; /BitsPerSample permitido; /Encode y /Decode comprobados cuando se declaran.
+- FunctionType 3: /Domain unitario, /Functions, /Bounds y /Encode coherentes; análisis recursivo de subfunciones con límite de profundidad.
+- FunctionType 4: /Range y stream calculador obligatorios. Aún falta interpretar el programa calculador para comprobar su semántica y límites de ejecución.
+- Regresiones negativas agregadas para streams ausentes, /Size ausente y /Bounds fuera de /Domain. La CI debe confirmar la punta actual; callas/perfiles KFPX siguen pendientes.
