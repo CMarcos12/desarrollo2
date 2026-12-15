@@ -323,7 +323,7 @@ function assertAppearanceFontsEmbedded(page, objects, profile, pageIndex, pdfPat
         const dictionary = entry.stream.dict;
         if (profile === "pdfx-1a") {
           const streamContent = execFileSync("qpdf", ["--show-object=" + match[1], "--filtered-stream-data", pdfPath]).toString("latin1");
-          assert(!/\\b(?:rg|RG)\\s/.test(streamContent),
+          assert(!/\b(?:rg|RG)\s/.test(streamContent),
             profile + ": operador RGB no permitido en stream de apariencia (" + label + ")");
         }
         const appearanceGroup = dereference(dictionary["/Group"], objects, profile, label + " Group");
