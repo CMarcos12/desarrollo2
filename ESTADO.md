@@ -260,3 +260,11 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - El preflight exige que FontFile/FontFile2/FontFile3 resuelvan a streams incrustados y declaren una longitud positiva.
 - Los CharProcs Type3 deben resolver a streams con longitud entera no negativa; se conserva la posibilidad de glifos vacíos.
 - Añadidos casos negativos para referencias no-stream, longitud ausente y programa estándar vacío. CI del commit pendiente; la comprobación no inspecciona tablas internas de fuentes y no sustituye callas.
+
+
+## PDF/X: rangos de máscaras color-key de imágenes — 15/12/2026
+
+- Se valida la cantidad exacta de límites de /Mask color-key según los componentes del espacio de color de la imagen.
+- Se comprueba que cada límite sea entero, no exceda el máximo representable por /BitsPerComponent y que cada intervalo esté ordenado.
+- Resolución de DeviceGray/RGB/CMYK, alias /ColorSpace, ICCBased, Indexed, Separation y DeviceN.
+- Pruebas negativas/positivas incorporadas al preflight estructural. CI del commit nuevo pendiente.
