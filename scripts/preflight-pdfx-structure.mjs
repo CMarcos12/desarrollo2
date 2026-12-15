@@ -2740,6 +2740,29 @@ function assertIccProfileIntegrity(bytes, profile) {
       profile + ": datos de tags ICC se solapan parcialmente (" +
       previous.signature + "/" + current.signature + ")");
   }
+
+  // ICC.1:2022 (v4.4), 7.1.2 and 7.3.1: unique tag data elements form
+  // one contiguous sequence immediately after the tag table. Each element
+  // may have up to three NULL pad bytes to reach the next 4-byte boundary.
+  if (bytes[8] === 4 && (bytes[9] >> 4) === 4) {
+    const uniqueSpans = spans.filter((span, index) =>
+      index === 0 || span.start !== spans[index - 1].start ||
+      span.end !== spans[index - 1].end);
+    let expectedOffset = tableEnd;
+    for (const span of uniqueSpans) {
+      assert(span.start === expectedOffset,
+        profile + ": tabla ICC v4.4 debe contener datos contiguos, sin huecos");
+      const paddingLength = (4 - (span.end - span.start) % 4) % 4;
+      const paddedEnd = span.end + paddingLength;
+      assert(paddedEnd <= declaredSize,
+        profile + ": relleno de alineación ICC v4.4 fuera del perfil");
+      assert(bytes.subarray(span.end, paddedEnd).every((byte) => byte === 0),
+        profile + ": bytes de relleno ICC v4.4 deben ser nulos");
+      expectedOffset = paddedEnd;
+    }
+    assert(expectedOffset === declaredSize,
+      profile + ": el último tag ICC v4.4 debe terminar al final del perfil");
+  }
 }
 
 function testIccProfileIntegrity() {
@@ -2747,7 +2770,9 @@ function testIccProfileIntegrity() {
     const tags = ["desc", "cprt", "wtpt", "A2B0", "A2B1", "A2B2",
       "B2A0", "B2A1", "B2A2", "gamt"];
     const tableEnd = 132 + tags.length * 12;
-    const bytes = Buffer.alloc(tableEnd + tags.length * 8);
+    const tagStride = 12; // 9 data bytes plus 3 zero padding bytes per ICC tag.
+    const tagSize = 9;
+    const bytes = Buffer.alloc(tableEnd + tags.length * tagStride);
     bytes.writeUInt32BE(bytes.length, 0);
     bytes[8] = 4;
     bytes[9] = 0x40;
@@ -2761,10 +2786,10 @@ function testIccProfileIntegrity() {
     bytes.writeUInt32BE(tags.length, 128);
     tags.forEach((tag, index) => {
       const entry = 132 + index * 12;
-      const data = tableEnd + index * 8;
+      const data = tableEnd + index * tagStride;
       bytes.write(tag, entry, "latin1");
       bytes.writeUInt32BE(data, entry + 4);
-      bytes.writeUInt32BE(8, entry + 8);
+      bytes.writeUInt32BE(tagSize, entry + 8);
       bytes.write("curv", data, "latin1");
     });
     return bytes;
@@ -2793,6 +2818,9 @@ function testIccProfileIntegrity() {
     [bytes => { bytes[100] = 1; }, "bytes reservados de cabecera ICC"],
     [bytes => bytes.write("bad!", 132 + 10 * 12 + 4, "latin1"), "bytes reservados del tipo de tag ICC"],
     [bytes => bytes.writeUInt32BE(1, 132 + 3 * 12 + 4), "fuera del perfil"],
+    [bytes => bytes.writeUInt32BE(tableEnd + 4, 132 + 4), "datos contiguos, sin huecos"],
+    [bytes => { bytes[tableEnd + 9] = 1; }, "bytes de relleno ICC v4.4 deben ser nulos"],
+    [bytes => bytes.writeUInt32BE(5, 132 + 9 * 12 + 8), "último tag ICC v4.4 debe terminar al final"],
     ...["desc", "cprt", "wtpt", "A2B0", "A2B1", "A2B2",
       "B2A0", "B2A1", "B2A2", "gamt"].map((tag, index) => [
       bytes => bytes.write("miss", 132 + index * 12, "latin1"),
@@ -2807,6 +2835,15 @@ function testIccProfileIntegrity() {
     catch (error) { rejected = String(error).includes(expected); if (!rejected) throw error; }
     assert(rejected, "PDF/X aceptó un perfil ICC inválido: " + expected);
   }
+  const withTrailingBytes = Buffer.concat([makeProfile(), Buffer.alloc(4)]);
+  withTrailingBytes.writeUInt32BE(withTrailingBytes.length, 0);
+  let trailingBytesRejected = false;
+  try { assertIccProfileIntegrity(withTrailingBytes, "pdfx-4"); }
+  catch (error) {
+    trailingBytesRejected = String(error).includes("último tag ICC v4.4 debe terminar al final");
+    if (!trailingBytesRejected) throw error;
+  }
+  assert(trailingBytesRejected, "PDF/X aceptó bytes sobrantes después del último tag ICC v4.4");
   process.stdout.write("PASS PDF/X: cabecera ICC, tags obligatorios, offsets, alineación y solapamientos.\\n");
 }
 testIccProfileIntegrity();
