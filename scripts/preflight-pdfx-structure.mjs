@@ -1421,8 +1421,6 @@ function testSpotColorAndOverprintValidation() {
     "obj:27 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1 } },
     "obj:28 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1 } },
     "obj:29 0 R": { stream: { dict: { "/FunctionType": 4, "/Domain": [0, 1, 0, 1], "/Range": [0, 1, 0, 1, 0, 1, 0, 1] } } },
-    "obj:61 0 R": { stream: { dict: { "/FunctionType": 4, "/Domain": [0, 1], "/Range": [0, 1] } } },
-    "obj:62 0 R": { stream: { dict: { "/FunctionType": 4, "/Domain": [0, 1], "/Range": [0, 1] } } },
     "obj:52 0 R": { value: { "/FunctionType": 2, "/Domain": [1, 2], "/N": -1 } },
     "obj:53 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 0.5 } },
     "obj:56 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 0 } },
@@ -1481,6 +1479,8 @@ function testSpotColorAndOverprintValidation() {
     "obj:14 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1, 1, 0], "/N": 1 } },
   };
   Object.assign(invalidFunctions, {
+    "obj:61 0 R": { stream: { dict: { "/FunctionType": 4, "/Domain": [0, 1], "/Range": [0, 1] } } },
+    "obj:62 0 R": { stream: { dict: { "/FunctionType": 4, "/Domain": [0, 1], "/Range": [0, 1] } } },
     "obj:15 0 R": { value: { "/FunctionType": 0, "/Domain": [0, 1], "/Range": [0, 1], "/Size": [4], "/BitsPerSample": 8 } },
     "obj:16 0 R": { stream: { dict: { "/FunctionType": 0, "/Domain": [0, 1], "/Range": [0, 1], "/BitsPerSample": 8 } } },
     "obj:34 0 R": { stream: { dict: { "/FunctionType": 0, "/Domain": [0, 1], "/Range": [0, 1], "/Size": [4], "/BitsPerSample": 8 } } },
