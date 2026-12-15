@@ -542,16 +542,16 @@ function testNestedFormRgbPaintingDetection() {
     "obj:4 0 R": { stream: { dict: { "/Type": "/XObject", "/Subtype": "/Form", "/Resources": {} } } },
     "obj:5 0 R": { value: { "/SMask": { "/G": "4 0 R" } } },
   };
-  const expectRgbRejection = (resources, reader, label) => {
+  const expectRgbRejection = (resources, reader, label, profile = "pdfx-1a") => {
     let rejected = false;
     try {
-      assertNestedFormRgbPainting(resources, objects, "pdfx-1a", 0, "fixture.pdf",
+      assertNestedFormRgbPainting(resources, objects, profile, 0, "fixture.pdf",
         new Set(), label, reader);
     } catch (error) {
       rejected = String(error).includes("operador de color RGB no permitido");
       if (!rejected) throw error;
     }
-    assert(rejected, "PDF/X-1a aceptó operadores RGB en " + label);
+    assert(rejected, profile + " aceptó operadores RGB en " + label);
   };
   expectRgbRejection({ "/XObject": { "/Fm1": "1 0 R" } },
     (reference) => reference === "1 0 R" ? "0 g" : "1 0 0 rg", "Form XObject anidado");
@@ -560,10 +560,10 @@ function testNestedFormRgbPaintingDetection() {
   expectRgbRejection({ "/ExtGState": { "/GS1": "5 0 R" } },
     () => "1 0 0 rg", "grupo de soft mask");
   for (const profile of ["pdfx-3", "pdfx-4"]) {
-    assertNestedFormRgbPainting({ "/XObject": { "/Fm1": "1 0 R" } }, objects, profile,
-      0, "fixture.pdf", new Set(), "página", () => "1 0 0 rg");
+    expectRgbRejection({ "/XObject": { "/Fm1": "1 0 R" } },
+      () => "1 0 0 rg", "Form XObject", profile);
   }
-  process.stdout.write("PASS PDF/X-1a: inspección de operadores RGB en Form XObjects, patrones y soft masks.\n");
+  process.stdout.write("PASS PDF/X-1a/3/4: inspección de DeviceRGB en Form XObjects, patrones y soft masks.\n");
 }
 testNestedFormRgbPaintingDetection();
 
@@ -782,8 +782,7 @@ function assertAppearanceFontsEmbedded(page, objects, profile, pageIndex, pdfPat
       const entry = indirectEntry(value, objects, profile, label);
       if (entry?.stream?.dict) {
         const dictionary = entry.stream.dict;
-        if (profile === "pdfx-1a" &&
-            (dictionary["/Subtype"] === "/Form" || dictionary["/PatternType"] === 1)) {
+        if (dictionary["/Subtype"] === "/Form" || dictionary["/PatternType"] === 1) {
           const streamContent = execFileSync("qpdf", ["--show-object=" + match[1] + "," + match[2], "--filtered-stream-data", pdfPath]).toString("latin1");
           assertNoUnmanagedDeviceRgbPainting(streamContent, profile, "stream de apariencia (" + label + ")");
         }
@@ -1383,8 +1382,8 @@ function inspect(path, profile) {
       return streams.join("\\n");
     });
     const pageContent = pageContents.join("\\n");
+    assertNoUnmanagedDeviceRgbPainting(pageContent, profile, "contenido de página");
     if (profile === "pdfx-1a") {
-      assertNoUnmanagedDeviceRgbPainting(pageContent, profile, "contenido de página");
       assert(/\/GTS_PDFXConformance\s*\(PDF\/X-1a:2003\)/.test(pdf), profile + ": falta GTS_PDFXConformance en Info");
       assert(pdf.includes("<pdfxid:GTS_PDFXConformance>PDF/X-1a:2003</pdfxid:GTS_PDFXConformance>"), profile + ": falta conformidad XMP PDF/X-1a");
     }
@@ -1585,13 +1584,8 @@ try {
       rgbOperatorRejected = String(error).includes("operador de color RGB no permitido en stream de apariencia");
       if (!rgbOperatorRejected) throw error;
     }
-    if (profile === "pdfx-1a") {
-      assert(rgbOperatorRejected, profile + ": el preflight aceptó operadores RGB directos en apariencia /AP");
-      process.stdout.write("PASS " + profile + ": operadores RGB directos en apariencia /AP rechazados.\n");
-    } else {
-      assert(!rgbOperatorRejected, profile + ": PDF/X-3 y PDF/X-4 deben permitir operadores RGB en apariencias");
-      process.stdout.write("PASS " + profile + ": operadores RGB directos en apariencia /AP permitidos.\n");
-    }
+    assert(rgbOperatorRejected, profile + ": el preflight aceptó DeviceRGB directo en apariencia /AP con OutputIntent CMYK");
+    process.stdout.write("PASS " + profile + ": DeviceRGB directo en apariencia /AP rechazado con OutputIntent CMYK.\n");
 
     const colorAppearancePath = join(negativeDirectory, profile + "-rgb-appearance.pdf");
     appendAppearanceFixture(join(directory, profile + ".pdf"), colorAppearancePath, profile, "device-rgb");
@@ -1602,13 +1596,8 @@ try {
       rgbAppearanceRejected = String(error).includes("espacio de color /DeviceRGB no permitido");
       if (!rgbAppearanceRejected) throw error;
     }
-    if (profile === "pdfx-1a") {
-      assert(rgbAppearanceRejected, profile + ": el preflight aceptó DeviceRGB en apariencia /AP");
-      process.stdout.write("PASS " + profile + ": DeviceRGB en apariencia /AP rechazado.\n");
-    } else {
-      assert(!rgbAppearanceRejected, profile + ": PDF/X-3 y PDF/X-4 deben permitir DeviceRGB con OutputIntent");
-      process.stdout.write("PASS " + profile + ": DeviceRGB en apariencia /AP permitido.\n");
-    }
+    assert(rgbAppearanceRejected, profile + ": el preflight aceptó DeviceRGB en apariencia /AP con OutputIntent CMYK");
+    process.stdout.write("PASS " + profile + ": DeviceRGB en apariencia /AP rechazado con OutputIntent CMYK.\n");
 
 
   }
