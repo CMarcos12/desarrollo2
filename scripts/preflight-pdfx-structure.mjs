@@ -3197,8 +3197,13 @@ function assertIccProfileIntegrity(bytes, profile) {
     pcsIlluminant[1] === 1.0000 &&
     pcsIlluminant[2] === 0.8249,
   profile + ": iluminante PCS ICC debe redondear a D50 (0.9642, 1.0000, 0.8249)");
+  const profileFlags = bytes.readUInt32BE(44);
+  // ICC.1 reserves every profile-flag bit except EMBEDDED (bit 0) and
+  // USEDINDEPENDENTLY (bit 1); reserved bits must be zero.
+  assert((profileFlags & ~0x3) === 0,
+    profile + ": bits reservados de ICC profile flags deben ser cero");
   const renderingIntent = bytes.readUInt32BE(64);
-  assert(renderingIntent >= 0 && renderingIntent <= 3,
+  assert(renderingIntent <= 3,
     profile + ": rendering intent ICC fuera del intervalo definido [0,3]");
   assert(bytes.subarray(100, 128).every((byte) => byte === 0),
     profile + ": bytes reservados de cabecera ICC deben ser cero");
@@ -3367,6 +3372,8 @@ function testIccProfileIntegrity() {
     [bytes => { bytes[10] = 1; }, "bytes reservados de versión ICC"],
     [bytes => { bytes[11] = 1; }, "bytes reservados de versión ICC"],
     [bytes => bytes.writeUInt32BE(4, 64), "rendering intent ICC fuera"],
+    [bytes => bytes.writeUInt32BE(0x00000004, 44), "bits reservados de ICC profile flags"],
+    [bytes => bytes.writeUInt32BE(0x80000000, 44), "bits reservados de ICC profile flags"],
     [bytes => bytes.writeUInt32BE(0x0000f600, 68), "iluminante PCS ICC debe redondear a D50"],
     [bytes => bytes.writeUInt32BE(0x00010100, 72), "iluminante PCS ICC debe redondear a D50"],
     [bytes => bytes.writeUInt32BE(0x0000d000, 76), "iluminante PCS ICC debe redondear a D50"],
