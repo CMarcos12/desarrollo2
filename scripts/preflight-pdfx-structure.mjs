@@ -157,10 +157,26 @@ function testFontProgramStreamValidation() {
 }
 testFontProgramStreamValidation();
 
-function assertCidFontDescendant(font, profile, label) {
+function assertCidFontDescendant(font, objects, profile, label) {
   assert(font && typeof font === "object" &&
     (font["/Subtype"] === "/CIDFontType0" || font["/Subtype"] === "/CIDFontType2"),
   profile + ": DescendantFonts debe contener CIDFontType0 o CIDFontType2 " + label);
+  assert(font["/Type"] === "/Font",
+    profile + ": CIDFont debe declarar /Type /Font " + label);
+  assert(typeof font["/BaseFont"] === "string" && font["/BaseFont"].startsWith("/") &&
+    font["/BaseFont"].length > 1 && !/\\s/.test(font["/BaseFont"]),
+  profile + ": CIDFont debe declarar un /BaseFont de tipo nombre " + label);
+
+  const cidSystemInfo = dereference(font["/CIDSystemInfo"], objects, profile, "CIDSystemInfo " + label);
+  assert(cidSystemInfo && typeof cidSystemInfo === "object" &&
+    typeof cidSystemInfo["/Registry"] === "string" && cidSystemInfo["/Registry"].length > 0 &&
+    typeof cidSystemInfo["/Ordering"] === "string" && cidSystemInfo["/Ordering"].length > 0 &&
+    Number.isSafeInteger(cidSystemInfo["/Supplement"]) && cidSystemInfo["/Supplement"] >= 0,
+  profile + ": CIDFont requiere CIDSystemInfo con Registry, Ordering y Supplement válidos " + label);
+
+  const descriptorEntry = indirectEntry(font["/FontDescriptor"], objects, profile, "FontDescriptor CIDFont " + label);
+  assert(descriptorEntry?.value && typeof descriptorEntry.value === "object",
+    profile + ": FontDescriptor de CIDFont debe ser un diccionario indirecto " + label);
 }
 
 function assertType0DescendantArray(descendants, profile, label) {
@@ -219,18 +235,35 @@ function testType0DescendantArrayValidation() {
 testType0DescendantArrayValidation();
 
 function testCidFontDescendantValidation() {
-  assertCidFontDescendant({ "/Subtype": "/CIDFontType0" }, "pdfx-4", "fixture CIDFontType0");
-  assertCidFontDescendant({ "/Subtype": "/CIDFontType2" }, "pdfx-4", "fixture CIDFontType2");
-  for (const subtype of ["/Type1", "/TrueType", "/Type0", undefined]) {
+  const objects = {
+    "obj:1 0 R": { value: { "/Type": "/FontDescriptor" } },
+  };
+  const valid = {
+    "/Type": "/Font", "/Subtype": "/CIDFontType2", "/BaseFont": "/DejaVuSans",
+    "/CIDSystemInfo": { "/Registry": "Adobe", "/Ordering": "Identity", "/Supplement": 0 },
+    "/FontDescriptor": "1 0 R",
+  };
+  assertCidFontDescendant(valid, objects, "pdfx-4", "fixture CIDFontType2");
+  assertCidFontDescendant({ ...valid, "/Subtype": "/CIDFontType0" }, objects, "pdfx-4", "fixture CIDFontType0");
+  const invalid = [
+    [{ ...valid, "/Subtype": "/Type1" }, "DescendantFonts debe contener CIDFontType0 o CIDFontType2"],
+    [{ ...valid, "/Type": "/XObject" }, "CIDFont debe declarar /Type /Font"],
+    [Object.fromEntries(Object.entries(valid).filter(([key]) => key !== "/BaseFont")), "CIDFont debe declarar un /BaseFont"],
+    [Object.fromEntries(Object.entries(valid).filter(([key]) => key !== "/CIDSystemInfo")), "CIDFont requiere CIDSystemInfo"],
+    [{ ...valid, "/CIDSystemInfo": { "/Registry": "Adobe", "/Ordering": "Identity" } }, "CIDFont requiere CIDSystemInfo"],
+    [{ ...valid, "/CIDSystemInfo": { "/Registry": "Adobe", "/Ordering": "Identity", "/Supplement": -1 } }, "CIDFont requiere CIDSystemInfo"],
+    [{ ...valid, "/FontDescriptor": { "/Type": "/FontDescriptor" } }, "FontDescriptor de CIDFont debe ser un diccionario indirecto"],
+  ];
+  for (const [font, expected] of invalid) {
     let rejected = false;
-    try { assertCidFontDescendant({ "/Subtype": subtype }, "pdfx-4", "fixture inválido"); }
+    try { assertCidFontDescendant(font, objects, "pdfx-4", "fixture inválido"); }
     catch (error) {
-      rejected = String(error).includes("DescendantFonts debe contener CIDFontType0 o CIDFontType2");
+      rejected = String(error).includes(expected);
       if (!rejected) throw error;
     }
-    assert(rejected, "PDF/X aceptó un descendiente no CID de una fuente Type0: " + subtype);
+    assert(rejected, "PDF/X aceptó CIDFont defectuoso: " + expected);
   }
-  process.stdout.write("PASS PDF/X: Subtype permitido para fuentes descendientes Type0.\\n");
+  process.stdout.write("PASS PDF/X: campos obligatorios y CIDSystemInfo de fuentes descendientes Type0.\\n");
 }
 testCidFontDescendantValidation();
 function assertResourcesFontsEmbedded(resources, objects, profile, pageIndex, visited = new Set(), context = "página") {
@@ -252,7 +285,7 @@ function assertResourcesFontsEmbedded(resources, objects, profile, pageIndex, vi
           resourceName + " en " + context + " " + (pageIndex + 1));
         fontPrograms = descendants.map((item) => dereference(item, objects, profile, "fuente descendiente " + resourceName));
         for (const descendant of fontPrograms) {
-          assertCidFontDescendant(descendant, profile, resourceName + " en " + context + " " + (pageIndex + 1));
+          assertCidFontDescendant(descendant, objects, profile, resourceName + " en " + context + " " + (pageIndex + 1));
         }
       }
       for (const programFont of fontPrograms) {
