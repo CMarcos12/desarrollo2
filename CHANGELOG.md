@@ -1,3 +1,8 @@
+## PDF/X: identidad XMP completa — 2026-12-15
+
+- Se añaden `xmpMM:InstanceID` UUID y `xmpMM:VersionID` además de `xmpMM:DocumentID`; el ID del trailer usa el InstanceID.
+- El preflight y los fixtures verifican los tres campos y controles negativos para ausencia y formato inválido.
+
 ## CI: aislamiento de repositorios APT opcionales — 2026-12-15
 
 - Los jobs que instalan fuentes y qpdf eliminan del runner únicamente los archivos de origen APT que apunten a `packages.microsoft.com` antes de actualizar índices. Ese repositorio ajeno al build devolvió HTTP 403 y provocó fallos de infraestructura en la matriz Node 20; las dependencias necesarias se obtienen de Ubuntu.

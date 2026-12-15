@@ -406,3 +406,7 @@ PDF/X output now writes the `pdf:Trapped` XMP property alongside the `/Trapped` 
 ### XMP `xmpMM:DocumentID`
 
 PDF/X output now includes a UUID-form `xmpMM:DocumentID` generated once per document. The same 128-bit identifier supplies the PDF trailer `/ID`, avoiding independent identifiers that could drift. The structural preflight validates one canonical UUID URI per PDF/X metadata packet; malformed, missing or duplicated identifiers are rejected.
+
+### XMP Media Management identity fields
+
+PDF/X metadata now carries all three XMP Media Management identity properties: UUID `xmpMM:DocumentID`, UUID `xmpMM:InstanceID`, and non-empty `xmpMM:VersionID`. Document and instance identifiers are generated separately; the PDF trailer `/ID` uses the instance identifier. The preflight rejects missing, duplicated or malformed identity properties.
