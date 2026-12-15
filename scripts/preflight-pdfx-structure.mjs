@@ -230,7 +230,7 @@ function assertType0Encoding(encoding, objects, profile, label) {
     profile + ": Encoding de fuente Type0 debe ser un nombre CMap (directo o indirecto) o un stream CMap " + label);
 }
 
-function assertEmbeddedCMapDictionary(encoding, cidFont, objects, profile, label, visited = new Set()) {
+function assertEmbeddedCMapDictionary(encoding, cidFont, objects, profile, label, visited = new Set(), readStream = null) {
   const entry = indirectEntry(encoding, objects, profile, "CMap stream " + label);
   if (!entry?.stream) return;
   const match = /^(?:obj:)?(\d+)\s+(\d+)\s+R$/.exec(encoding);
@@ -259,7 +259,7 @@ function assertEmbeddedCMapDictionary(encoding, cidFont, objects, profile, label
       profile + ": UseCMap debe ser un nombre CMap o una referencia a un stream CMap " + label);
     if (isCMapStream) {
       assertEmbeddedCMapDictionary(useCMap, cidFont, objects, profile,
-        "UseCMap de " + label, visited);
+        "UseCMap de " + label, visited, readStream);
     }
   }
   const cmapInfo = dereference(dict["/CIDSystemInfo"], objects, profile, "CIDSystemInfo CMap " + label);
@@ -273,6 +273,36 @@ function assertEmbeddedCMapDictionary(encoding, cidFont, objects, profile, label
     (fontInfo["/Registry"] === cmapInfo["/Registry"] &&
       fontInfo["/Ordering"] === cmapInfo["/Ordering"]),
   profile + ": CIDSystemInfo del CMap y CIDFont deben compartir Registry y Ordering " + label);
+  if (readStream) {
+    validateEncodingCMapProgram(readStream(encoding, label), dict, profile, label);
+  }
+}
+
+function validateEncodingCMapProgram(programBytes, dictionary, profile, label) {
+  assert(Buffer.isBuffer(programBytes),
+    profile + ": no se pudo leer el programa del CMap incrustado " + label);
+  const source = programBytes.toString("latin1");
+  const executable = maskPdfStringsAndComments(source);
+  const tokens = executable.match(/\\/[A-Za-z0-9_.+-]+|[A-Za-z0-9_.+-]+|[\\[\\]{}]/g) ?? [];
+  const forbidden = new Set([
+    "beginrearrangedfont", "endrearrangedfont", "beginusematrix", "endusematrix",
+    "beginbfchar", "endbfchar",
+  ]);
+  for (const token of tokens) {
+    assert(!forbidden.has(token),
+      profile + ": operador CMap no permitido en Encoding Type0 (" + token + ") " + label);
+  }
+  const useCMapIndex = tokens.indexOf("usecmap");
+  if (useCMapIndex >= 0) {
+    assert(Object.prototype.hasOwnProperty.call(dictionary, "/UseCMap"),
+      profile + ": el programa CMap usa usecmap pero falta /UseCMap en su diccionario " + label);
+  }
+  for (let index = 0; index < tokens.length; index++) {
+    if (tokens[index] === "usefont") {
+      assert(index > 0 && tokens[index - 1] === "0",
+        profile + ": usefont debe especificar el número de fuente 0 " + label);
+    }
+  }
 }
 
 function testEmbeddedCMapDictionaryValidation() {
@@ -447,7 +477,7 @@ function testCidFontDescendantValidation() {
   process.stdout.write("PASS PDF/X: campos obligatorios y CIDSystemInfo de fuentes descendientes Type0.\\n");
 }
 testCidFontDescendantValidation();
-function assertResourcesFontsEmbedded(resources, objects, profile, pageIndex, visited = new Set(), context = "página") {
+function assertResourcesFontsEmbedded(resources, objects, profile, pageIndex, visited = new Set(), context = "página", readStream = null) {
   assert(resources && typeof resources === "object", profile + ": Resources ilegibles en " + context + " " + (pageIndex + 1));
   if (visited.has(resources)) return;
   visited.add(resources);
@@ -468,7 +498,7 @@ function assertResourcesFontsEmbedded(resources, objects, profile, pageIndex, vi
         for (const descendant of fontPrograms) {
           assertCidFontDescendant(descendant, objects, profile, resourceName + " en " + context + " " + (pageIndex + 1));
           assertEmbeddedCMapDictionary(font["/Encoding"], descendant, objects, profile,
-            resourceName + " en " + context + " " + (pageIndex + 1));
+            resourceName + " en " + context + " " + (pageIndex + 1), new Set(), readStream);
         }
       }
       for (const programFont of fontPrograms) {
@@ -506,7 +536,7 @@ function assertResourcesFontsEmbedded(resources, objects, profile, pageIndex, vi
       const form = dereference(reference, objects, profile, "XObject " + name);
       if (form?.["/Subtype"] === "/Form" && form["/Resources"]) {
         const nested = dereference(form["/Resources"], objects, profile, "Form Resources " + name);
-        assertResourcesFontsEmbedded(nested, objects, profile, pageIndex, visited, context + "/Form " + name);
+        assertResourcesFontsEmbedded(nested, objects, profile, pageIndex, visited, context + "/Form " + name, readStream);
       }
     }
   }
@@ -516,7 +546,7 @@ function assertResourcesFontsEmbedded(resources, objects, profile, pageIndex, vi
       const pattern = dereference(reference, objects, profile, "Pattern " + name);
       if (pattern?.["/PatternType"] === 1 && pattern["/Resources"]) {
         const nested = dereference(pattern["/Resources"], objects, profile, "Pattern Resources " + name);
-        assertResourcesFontsEmbedded(nested, objects, profile, pageIndex, visited, context + "/Pattern " + name);
+        assertResourcesFontsEmbedded(nested, objects, profile, pageIndex, visited, context + "/Pattern " + name, readStream);
       }
     }
   }
@@ -528,7 +558,7 @@ function assertResourcesFontsEmbedded(resources, objects, profile, pageIndex, vi
       const group = dereference(mask?.["/G"], objects, profile, "SMask group " + name);
       if (group?.["/Resources"]) {
         const nested = dereference(group["/Resources"], objects, profile, "SMask group Resources " + name);
-        assertResourcesFontsEmbedded(nested, objects, profile, pageIndex, visited, context + "/SMask " + name);
+        assertResourcesFontsEmbedded(nested, objects, profile, pageIndex, visited, context + "/SMask " + name, readStream);
       }
     }
   }
@@ -1707,8 +1737,8 @@ function inspectPageTransparency(resources, objects, profile, pageIndex, visited
   return result;
 }
 
-function assertPageFontsEmbedded(resources, objects, profile, pageIndex) {
-  assertResourcesFontsEmbedded(resources, objects, profile, pageIndex);
+function assertPageFontsEmbedded(resources, objects, profile, pageIndex, readStream = null) {
+  assertResourcesFontsEmbedded(resources, objects, profile, pageIndex, new Set(), "página", readStream);
 }
 
 // Annotation appearance streams (/AP) are separate Form XObjects. They may
@@ -2656,7 +2686,13 @@ function inspect(path, profile) {
     assert(pageCount > 0 && pageContentRefs.length === pageCount, profile + ": qpdf y el árbol de páginas discrepan en el número de páginas");
     assert(inheritedPageResources.length === pageCount, profile + ": qpdf JSON y el árbol de páginas discrepan en el número de páginas");
     const pageTransparency = inheritedPageResources.map((page, pageIndex) => {
-      assertPageFontsEmbedded(page.resources, qpdfJson.qpdf[1], profile, pageIndex);
+      assertPageFontsEmbedded(page.resources, qpdfJson.qpdf[1], profile, pageIndex,
+        (reference, description) => {
+          const match = typeof reference === "string" && /^(?:obj:)?(\\d+)\\s+(\\d+)\\s+R$/.exec(reference);
+          assert(match, profile + ": referencia CMap inválida en " + description);
+          return execFileSync("qpdf", ["--show-object=" + match[1] + "," + match[2], "--filtered-stream-data", path],
+            { maxBuffer: 64 * 1024 * 1024 });
+        });
       assertAppearanceFontsEmbedded(page, qpdfJson.qpdf[1], profile, pageIndex, path);
       assertResourcesColorSpaces(page.resources, qpdfJson.qpdf[1], profile, pageIndex, new Set(), "página",
         (reference, description) => {
