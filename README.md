@@ -1,5 +1,11 @@
 # MiConversorPDF 2.1
 
+## PDF/X: atributos DeviceN y colorantes de proceso
+
+El preflight valida la coherencia de los atributos opcionales `/Colorants` y `/Process` de espacios DeviceN. Comprueba que los nombres de colorantes estén declarados en el espacio DeviceN, que cada entrada de `/Colorants` sea un espacio Separation y que `/Process /Components` sea una lista única, declarada y dimensionalmente compatible con `/Process /ColorSpace`.
+
+Se incluyen regresiones para diccionarios /Colorants mal formados, nombres de colorantes no declarados, componentes de proceso inexistentes y espacios de proceso con aridad incorrecta.
+
 ## PDF/X: espacios de mezcla en grupos de transparencia
 
 Los nombres de recursos usados en `/CS` también se resuelven contra `/ColorSpace`. Se rechazan aliases DeviceRGB no compatibles y nombres de espacio de mezcla sin definición.

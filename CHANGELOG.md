@@ -1,3 +1,9 @@
+## PDF/X: consistencia de atributos DeviceN — 2026-12-15
+
+- Se valida la correspondencia entre `/Colorants` y los nombres declarados por DeviceN.
+- Se valida `/Process /Components` contra la lista DeviceN y la dimensión de `/Process /ColorSpace`.
+- Se agregan casos positivos y negativos para diccionarios de atributos incompletos o inconsistentes.
+
 ## PDF/X: resolución de nombres /CS en grupos de transparencia — 2026-12-15
 
 - Los nombres simbólicos de espacio de mezcla `/CS` ahora se resuelven contra el diccionario de recursos `/ColorSpace` antes de validar su compatibilidad.
