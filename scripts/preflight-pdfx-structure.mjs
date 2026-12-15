@@ -202,7 +202,9 @@ function appendUnembeddedAppearanceFixture(sourcePath, outputPath, profile) {
     execFileSync("qpdf", ["--qdf", "--object-streams=disable", "--stream-data=uncompress", sourcePath, qdfPath], { stdio: "pipe" });
     const qdf = readFileSync(qdfPath);
     const qdfText = qdf.toString("latin1");
-    const json = JSON.parse(execFileSync("qpdf", ["--json", "--json-stream-data=none", sourcePath], { encoding: "utf8" }));
+    // QDF may renumber objects; resolve page references from the QDF file itself,
+    // not from the original source PDF, so the incremental update targets the right object.
+    const json = JSON.parse(execFileSync("qpdf", ["--json", "--json-stream-data=none", qdfPath], { encoding: "utf8" }));
     const pages = collectPageResources(json, profile);
     assert(pages.length > 0, profile + ": no se encontró página para fixture /AP");
     const pageRef = /^(?:obj:)?(\d+)\s+(\d+)\s+R$/.exec(pages[0].reference);
