@@ -2,6 +2,9 @@
 
 ## PDF/X: metadatos y rangos de ICCBased
 
+Los nombres alternativos no estándar también se resuelven contra el diccionario de recursos `/ColorSpace`; se rechazan aliases inexistentes sin descartar nombres válidos definidos por el documento.
+
+
 Cuando un stream ICCBased declara `/Metadata`, el preflight exige una referencia indirecta a un stream XML de metadatos. También se prueban rangos incompletos e invertidos, fechas ICC inválidas e iluminantes PCS distintos de D50.
 
 ## PDF/X: clases y semántica de perfiles ICCBased

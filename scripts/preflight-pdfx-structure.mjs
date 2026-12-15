@@ -1757,12 +1757,19 @@ function testSpotColorAlternateConsistency() {
 }
 testSpotColorAlternateConsistency();
 
-function iccAlternateComponentCount(value, objects, profile, label, depth = 0) {
+function iccAlternateComponentCount(value, objects, profile, label, depth = 0, resources = null) {
   assert(depth <= 8, profile + ": ICCBased /Alternate anidado excede profundidad permitida en " + label);
   value = dereference(value, objects, profile, "ICCBased /Alternate " + label);
   if (typeof value === "string") {
-    return ({ "/DeviceGray": 1, "/DeviceRGB": 3, "/DeviceCMYK": 4,
-      "/CalGray": 1, "/CalRGB": 3, "/Lab": 3 })[value] ?? null;
+    const standard = ({ "/DeviceGray": 1, "/DeviceRGB": 3, "/DeviceCMYK": 4,
+      "/CalGray": 1, "/CalRGB": 3, "/Lab": 3 })[value];
+    if (standard !== undefined) return standard;
+    const colorSpaces = dereference(resources?.["/ColorSpace"], objects, profile,
+      "ColorSpace resources ICCBased /Alternate " + label);
+    const alias = colorSpaces?.[value];
+    assert(alias !== undefined,
+      profile + ": ICCBased /Alternate usa el nombre de color no resuelto " + value + " en " + label);
+    return iccAlternateComponentCount(alias, objects, profile, label, depth + 1, resources);
   }
   if (!Array.isArray(value)) return null;
   switch (value[0]) {
@@ -1773,14 +1780,14 @@ function iccAlternateComponentCount(value, objects, profile, label, depth = 0) {
     case "/ICCBased": {
       const entry = indirectEntry(value[1], objects, profile, "ICCBased /Alternate " + label);
       const count = entry?.stream?.dict?.["/N"];
-      return typeof count === "number" && Number.isSafeInteger(count) && count >= 1 && count <= 15
+      return typeof count === "number" && Number.isSafeInteger(count) && [1, 3, 4].includes(count)
         ? count : null;
     }
     default: return null;
   }
 }
 
-function assertIccBasedProfile(reference, objects, profile, label, readStream = null) {
+function assertIccBasedProfile(reference, objects, profile, label, readStream = null, resources = null) {
   const entry = indirectEntry(reference, objects, profile, "perfil ICCBased " + label);
   assert(entry?.stream && entry.stream.dict && typeof entry.stream.dict === "object",
     profile + ": ICCBased debe referenciar un stream ICC indirecto en " + label);
@@ -1845,7 +1852,7 @@ function assertIccBasedProfile(reference, objects, profile, label, readStream = 
   assert(pcsIlluminant[0] === 0.9642 && pcsIlluminant[1] === 1.0000 && pcsIlluminant[2] === 0.8249,
     profile + ": iluminante PCS ICCBased debe ser D50 en " + label);
   if (dictionary["/Alternate"] !== undefined) {
-    const alternateComponents = iccAlternateComponentCount(dictionary["/Alternate"], objects, profile, label);
+    const alternateComponents = iccAlternateComponentCount(dictionary["/Alternate"], objects, profile, label, 0, resources);
     assert(alternateComponents === components,
       profile + ": ICCBased /Alternate debe tener " + components + " componentes en " + label);
   }
@@ -1931,7 +1938,7 @@ function assertResourcesColorSpaces(resources, objects, profile, pageIndex, visi
         assert(value.length === 2,
           profile + ": ICCBased debe contener exactamente un stream de perfil en " + label);
         assertIccBasedProfile(value[1], objects, profile,
-          context + " " + (pageIndex + 1) + " (" + label + ")", readStream);
+          context + " " + (pageIndex + 1) + " (" + label + ")", readStream, resources);
       }
       assertSpotColorSpaceSyntax(value, objects, profile, label, new Set(), readStream);
       if (seen.has(value)) return;
@@ -2077,6 +2084,25 @@ function testColorSpaceProfileRules() {
     if (!alternateRejected) throw error;
   }
   assert(alternateRejected, "PDF/X-3 aceptó ICCBased /Alternate con cantidad de componentes incorrecta");
+  const aliasResources = { "/ColorSpace": {
+    "/ManagedRGB": ["/ICCBased", "97 0 R"],
+    "/MyRGB": "/DeviceRGB",
+  } };
+  const aliasObjects = { "obj:97 0 R": {
+    stream: { dict: { "/N": 3, "/Alternate": "/MyRGB" } },
+  } };
+  assertResourcesColorSpaces(aliasResources, aliasObjects, "pdfx-3", 0, new Set(), "página",
+    () => validIcc);
+  let missingAliasRejected = false;
+  try {
+    assertResourcesColorSpaces(iccResources,
+      { "obj:97 0 R": { stream: { dict: { "/N": 3, "/Alternate": "/MissingRGB" } } } },
+      "pdfx-3", 0, new Set(), "página", () => validIcc);
+  } catch (error) {
+    missingAliasRejected = String(error).includes("nombre de color no resuelto /MissingRGB");
+    if (!missingAliasRejected) throw error;
+  }
+  assert(missingAliasRejected, "PDF/X-3 aceptó un alias /Alternate no definido en /ColorSpace");
   for (const [range, expected] of [
     [[0, 1, 0], "debe contener dos números"],
     [[0.5, 0.4, 0, 1, 0, 1], "límites invertidos"],

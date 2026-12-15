@@ -1,3 +1,8 @@
+## PDF/X: resolución de aliases ICCBased /Alternate — 2026-12-15
+
+- Los nombres no estándar de `/Alternate` se resuelven en el diccionario de recursos `/ColorSpace`, incluyendo recursos heredados de página o Form XObject.
+- Se evita rechazar falsamente perfiles válidos con aliases de color definidos en recursos y se detectan referencias inexistentes.
+
 ## PDF/X: completar metadatos y rangos de ICCBased — 2026-12-15
 
 - Si el perfil ICCBased declara `/Metadata`, se exige un stream indirecto con `/Type /Metadata` y `/Subtype /XML`.
