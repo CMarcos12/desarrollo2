@@ -251,3 +251,8 @@ CI PR [#49516640247](https://github.com/CMarcos12/desarrollo2/actions/runs/49516
 ### PDF/X: integridad de la tabla de etiquetas ICC — 15-12-2026
 
 El preflight estructural valida ahora la estructura interna del perfil ICC de salida, no solo su firma `acsp`, clase `prtr`, espacio CMYK y PCS. Comprueba versiones ICC v2/v4, que la tabla de etiquetas quepa dentro del tamaño declarado, firmas de etiqueta imprimibles y únicas, offsets alineados a 4 bytes, tamaños mínimos, límites de cada bloque y ausencia de solapamientos parciales (se permite compartir exactamente el mismo bloque de datos). Se incluyen controles negativos sintéticos para tabla truncada, firmas duplicadas, offsets desalineados y referencias fuera del perfil. Esta inspección verifica integridad estructural ICC; no sustituye la validación colorimétrica ni un preflight normativo independiente PDF/X.
+
+
+### PDF/X: validación de streams de fuentes incrustadas — 15-12-2026
+
+El preflight refuerza la inspección de programas tipográficos: `/FontFile`, `/FontFile2` y `/FontFile3` deben resolver a streams incrustados con longitud declarada positiva. Para fuentes Type3, cada entrada de `/CharProcs` debe resolver a un stream y su longitud debe ser un entero no negativo; se admite longitud cero para glifos vacíos (por ejemplo, espacios). Se agregan pruebas unitarias para referencias que no son streams, longitudes ausentes y programas estándar vacíos. Esta comprobación estructural no sustituye la evaluación de tablas internas del formato de fuente ni la validación normativa externa.
