@@ -3035,7 +3035,7 @@ function outputIntentAlternateComponentCount(value, objects, profile, depth = 0)
 
 function isValidPdfDate(value) {
   if (typeof value !== "string") return false;
-  const match = /^D:(\\d{4})(\\d{2})?(\\d{2})?(\\d{2})?(\\d{2})?(\\d{2})?(Z|([+-])(\\d{2})'(\\d{2})')?$/.exec(value);
+  const match = /^D:(\d{4})(\d{2})?(\d{2})?(\d{2})?(\d{2})?(\d{2})?(Z|([+-])(\d{2})'(\d{2})')?$/.exec(value);
   if (!match) return false;
   const year = Number(match[1]);
   const month = match[2] === undefined ? null : Number(match[2]);
@@ -3631,7 +3631,7 @@ function inspect(path, profile) {
     const pageTransparency = inheritedPageResources.map((page, pageIndex) => {
       assertPageFontsEmbedded(page.resources, qpdfJson.qpdf[1], profile, pageIndex,
         (reference, description) => {
-          const match = typeof reference === "string" && /^(?:obj:)?(\\d+)\\s+(\\d+)\\s+R$/.exec(reference);
+          const match = typeof reference === "string" && /^(?:obj:)?(\d+)\\s+(\d+)\\s+R$/.exec(reference);
           assert(match, profile + ": referencia CMap inválida en " + description);
           return execFileSync("qpdf", ["--show-object=" + match[1] + "," + match[2], "--filtered-stream-data", path],
             { maxBuffer: 64 * 1024 * 1024 });
