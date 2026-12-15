@@ -1757,6 +1757,90 @@ function testSpotColorAlternateConsistency() {
 }
 testSpotColorAlternateConsistency();
 
+function assertIccBasedProfile(reference, objects, profile, label, readStream = null) {
+  const entry = indirectEntry(reference, objects, profile, "perfil ICCBased " + label);
+  assert(entry?.stream && entry.stream.dict && typeof entry.stream.dict === "object",
+    profile + ": ICCBased debe referenciar un stream ICC indirecto en " + label);
+  const dictionary = entry.stream.dict;
+  const components = dictionary["/N"];
+  assert(typeof components === "number" && Number.isSafeInteger(components) &&
+    [1, 3, 4].includes(components),
+    profile + ": ICCBased /N debe ser un entero PDF 1, 3 o 4 en " + label);
+  if (dictionary["/Range"] !== undefined) {
+    const range = dictionary["/Range"];
+    assert(Array.isArray(range) && range.length === components * 2 &&
+      range.every((value) => typeof value === "number" && Number.isFinite(value)),
+      profile + ": ICCBased /Range debe contener dos números PDF finitos por componente en " + label);
+    for (let index = 0; index < range.length; index += 2) {
+      assert(range[index] <= range[index + 1],
+        profile + ": ICCBased /Range contiene límites invertidos en " + label);
+    }
+  }
+  if (typeof readStream !== "function") return components;
+
+  const raw = readStream(reference, "perfil ICCBased " + label);
+  const bytes = Buffer.isBuffer(raw) ? raw : Buffer.from(raw);
+  assert(bytes.length >= 132,
+    profile + ": stream ICCBased truncado antes de la tabla de tags en " + label);
+  const declaredSize = bytes.readUInt32BE(0);
+  assert(declaredSize === bytes.length,
+    profile + ": tamaño ICCBased declarado no coincide con la longitud del stream en " + label);
+  assert(bytes.toString("latin1", 36, 40) === "acsp",
+    profile + ": firma ICC acsp ausente en ICCBased " + label);
+  const versionMajor = bytes[8];
+  const versionMinor = bytes[9];
+  assert([2, 4].includes(versionMajor) &&
+    (versionMinor >> 4) <= 9 && (versionMinor & 0x0f) <= 9 &&
+    bytes[10] === 0 && bytes[11] === 0,
+    profile + ": versión ICCBased no admitida o cabecera reservada inválida en " + label);
+  const signature = bytes.toString("latin1", 16, 20);
+  const expectedComponents = ({ "GRAY": 1, "RGB ": 3, "CMYK": 4 })[signature];
+  assert(expectedComponents === components,
+    profile + ": la firma de espacio ICCBased " + JSON.stringify(signature) +
+    " no coincide con /N " + components + " en " + label);
+  assert(["XYZ ", "Lab "].includes(bytes.toString("latin1", 20, 24)),
+    profile + ": PCS ICCBased debe ser XYZ o Lab en " + label);
+  assert((bytes.readUInt32BE(44) & ~0x3) === 0,
+    profile + ": ICCBased contiene bits reservados de profileFlags en " + label);
+  assert(bytes.readUInt32BE(64) <= 3,
+    profile + ": rendering intent ICCBased fuera del intervalo [0,3] en " + label);
+  assert(bytes.subarray(100, 128).every((byte) => byte === 0),
+    profile + ": bytes reservados de cabecera ICCBased deben ser cero en " + label);
+
+  const tagCount = bytes.readUInt32BE(128);
+  const tableEnd = 132 + tagCount * 12;
+  assert(Number.isSafeInteger(tagCount) && tagCount > 0 && tableEnd <= declaredSize,
+    profile + ": tabla de tags ICCBased truncada o vacía en " + label);
+  const signatures = new Set();
+  const spans = [];
+  for (let index = 0; index < tagCount; index++) {
+    const offset = 132 + index * 12;
+    const tag = bytes.toString("latin1", offset, offset + 4);
+    assert(/^[\\x20-\\x7e]{4}$/.test(tag) && !signatures.has(tag),
+      profile + ": firma de tag ICCBased inválida o duplicada en " + label);
+    signatures.add(tag);
+    const dataOffset = bytes.readUInt32BE(offset + 4);
+    const dataSize = bytes.readUInt32BE(offset + 8);
+    assert(dataOffset >= tableEnd && dataOffset % 4 === 0 && dataSize >= 8 &&
+      dataOffset + dataSize <= declaredSize,
+      profile + ": tag ICCBased " + tag + " apunta fuera del stream o está mal alineado en " + label);
+    const type = bytes.toString("latin1", dataOffset, dataOffset + 4);
+    assert(/^[\\x20-\\x7e]{4}$/.test(type) &&
+      bytes.subarray(dataOffset + 4, dataOffset + 8).every((byte) => byte === 0),
+      profile + ": tipo de tag ICCBased o bytes reservados inválidos en " + label);
+    spans.push({ start: dataOffset, end: dataOffset + dataSize });
+  }
+  spans.sort((a, b) => a.start - b.start || a.end - b.end);
+  for (let index = 1; index < spans.length; index++) {
+    const previous = spans[index - 1];
+    const current = spans[index];
+    assert(current.start >= previous.end ||
+      (current.start === previous.start && current.end === previous.end),
+    profile + ": tags ICCBased se solapan parcialmente en " + label);
+  }
+  return components;
+}
+
 function assertResourcesColorSpaces(resources, objects, profile, pageIndex, visited = new Set(), context = "página", readStream = null) {
   if (!resources || typeof resources !== "object" || visited.has(resources)) return;
   visited.add(resources);
@@ -1795,6 +1879,10 @@ function assertResourcesColorSpaces(resources, objects, profile, pageIndex, visi
       if (value[0] === "/ICCBased") {
         assert(profile !== "pdfx-1a",
           profile + ": espacio de color ICCBased no permitido en PDF/X-1a en " + context + " " + (pageIndex + 1) + " (" + label + ")");
+        assert(value.length === 2,
+          profile + ": ICCBased debe contener exactamente un stream de perfil en " + label);
+        assertIccBasedProfile(value[1], objects, profile,
+          context + " " + (pageIndex + 1) + " (" + label + ")", readStream);
       }
       assertSpotColorSpaceSyntax(value, objects, profile, label, new Set(), readStream);
       if (seen.has(value)) return;
@@ -1890,6 +1978,57 @@ function testColorSpaceProfileRules() {
       assert(rejected, profile + " aceptó espacio de color no permitido: " + expected);
     }
   }
+  function minimalIcc(signature) {
+    const bytes = Buffer.alloc(152);
+    bytes.writeUInt32BE(bytes.length, 0);
+    bytes[8] = 2;
+    bytes[9] = 0x10;
+    bytes.write("mntr", 12, "latin1");
+    bytes.write(signature, 16, "latin1");
+    bytes.write("XYZ ", 20, "latin1");
+    bytes.write("acsp", 36, "latin1");
+    bytes.writeUInt32BE(1, 128);
+    bytes.write("desc", 132, "latin1");
+    bytes.writeUInt32BE(144, 136);
+    bytes.writeUInt32BE(8, 140);
+    bytes.write("text", 144, "latin1");
+    return bytes;
+  }
+  const validIcc = minimalIcc("RGB ");
+  const iccObjects = { "obj:97 0 R": { stream: { dict: { "/N": 3 } } } };
+  const iccResources = { "/ColorSpace": { "/ManagedRGB": ["/ICCBased", "97 0 R"] } };
+  assertResourcesColorSpaces(iccResources, iccObjects, "pdfx-3", 0, new Set(), "página",
+    () => validIcc);
+  assertResourcesColorSpaces(iccResources, iccObjects, "pdfx-4", 0, new Set(), "página",
+    () => validIcc);
+  for (const [mutate, expected] of [
+    [(bytes) => bytes.write("nope", 36, "latin1"), "acsp"],
+    [(bytes) => bytes.writeUInt32BE(bytes.length + 1, 0), "tamaño ICCBased"],
+    [(bytes) => bytes.writeUInt32BE(0xffffffff, 136), "tag ICCBased"],
+  ]) {
+    const invalidBytes = Buffer.from(validIcc);
+    mutate(invalidBytes);
+    let rejected = false;
+    try {
+      assertResourcesColorSpaces(iccResources, iccObjects, "pdfx-3", 0, new Set(), "página",
+        () => invalidBytes);
+    } catch (error) {
+      rejected = String(error).includes(expected);
+      if (!rejected) throw error;
+    }
+    assert(rejected, "PDF/X-3 aceptó un perfil ICCBased inválido: " + expected);
+  }
+  const mismatchedObjects = { "obj:97 0 R": { stream: { dict: { "/N": 1 } } } };
+  let mismatchRejected = false;
+  try {
+    assertResourcesColorSpaces(iccResources, mismatchedObjects, "pdfx-4", 0, new Set(), "página",
+      () => validIcc);
+  } catch (error) {
+    mismatchRejected = String(error).includes("no coincide con /N");
+    if (!mismatchRejected) throw error;
+  }
+  assert(mismatchRejected, "PDF/X-4 aceptó ICCBased /N incompatible con la firma de espacio ICC");
+  process.stdout.write("PASS PDF/X: ICCBased valida stream, cabecera, /N, PCS, rangos y tabla de tags.\\n");
   process.stdout.write("PASS PDF/X: ICCBased Gray/RGB/CMYK y espacios Lab/CalRGB según perfil y OutputIntent.\\n");
 }
 testColorSpaceProfileRules();

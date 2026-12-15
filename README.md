@@ -1,5 +1,10 @@
 # MiConversorPDF 2.1
 
+## PDF/X: integridad de perfiles ICCBased
+
+En PDF/X-3 y PDF/X-4, el preflight inspecciona los streams ICCBased incrustados, comprueba la correspondencia entre la firma de espacio y `/N`, la versión ICC, el PCS, los rangos y la integridad de la tabla de tags. PDF/X-1a continúa rechazando ICCBased. Estas verificaciones estructurales no sustituyen la validación normativa independiente.
+
+
 ## PDF/X: validación estricta de fechas Info
 
 El preflight de PDF/X valida que `/CreationDate` y `/ModDate` del diccionario Info utilicen la sintaxis de fecha PDF (`D:YYYY...`) y que sus componentes gregorianos, horas y desplazamientos horarios estén dentro de rango. Se incluyen casos válidos e inválidos para los tres perfiles. La comprobación complementa el control de metadatos, pero no sustituye un preflight normativo independiente.

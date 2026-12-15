@@ -1,3 +1,10 @@
+## PDF/X-3 y PDF/X-4: integridad de perfiles ICCBased — 2026-12-15
+
+- Los espacios ICCBased ahora requieren un stream indirecto real, con `/N` entero 1, 3 o 4 y firma ICC `GRAY`, `RGB ` o `CMYK` coincidente.
+- Se comprueban cabecera `acsp`, versión ICC v2/v4, PCS XYZ/Lab, flags reservados, rendering intent, `/Range` y tabla de tags con offsets, alineación y solapamientos.
+- Se agregan fixtures sintéticos positivos y negativos para los tres perfiles; PDF/X-1a conserva el rechazo completo de ICCBased.
+- El análisis valida estructura ICC, no la calidad colorimétrica ni la conformidad PDF/X independiente.
+
 ## PDF/X: validación semántica de fechas del diccionario Info — 2026-12-15
 
 - `/CreationDate` y `/ModDate` ya no se aceptan solo por ser cadenas no vacías: deben cumplir la sintaxis de fecha PDF `D:YYYY...`.
