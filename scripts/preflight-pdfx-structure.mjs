@@ -2170,6 +2170,11 @@ function assertIccProfileIntegrity(bytes, profile) {
     profile + ": el perfil ICC incrustado no es CMYK");
   assert(["Lab ", "XYZ "].includes(bytes.toString("latin1", 20, 24)),
     profile + ": PCS ICC no es Lab ni XYZ");
+  const renderingIntent = bytes.readUInt32BE(64);
+  assert(renderingIntent >= 0 && renderingIntent <= 3,
+    profile + ": rendering intent ICC fuera del intervalo definido [0,3]");
+  assert(bytes.subarray(100, 128).every((byte) => byte === 0),
+    profile + ": bytes reservados de cabecera ICC deben ser cero");
 
   const tagCount = bytes.readUInt32BE(128);
   const tableEnd = 132 + tagCount * 12;
@@ -2229,6 +2234,8 @@ function testIccProfileIntegrity() {
     [bytes => bytes.write("desc", 144, "latin1"), "firma de tag ICC duplicada"],
     [bytes => bytes.writeUInt32BE(179, 136), "mal alineado"],
     [bytes => bytes.writeUInt32BE(1, 8), "versión ICC no admitida"],
+    [bytes => bytes.writeUInt32BE(4, 64), "rendering intent ICC fuera"],
+    [bytes => { bytes[100] = 1; }, "bytes reservados de cabecera ICC"],
     [bytes => bytes.writeUInt32BE(1, 148), "fuera del perfil"],
   ];
   for (const [mutate, expected] of invalidCases) {
