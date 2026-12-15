@@ -229,6 +229,63 @@ function assertResourcesColorSpaces(resources, objects, profile, pageIndex, visi
   }
 }
 
+function inspectPageTransparency(resources, objects, profile, pageIndex, visited = new Set(), context = "página") {
+  const result = { hasSoftMask: false };
+  if (!resources || typeof resources !== "object" || visited.has(resources)) return result;
+  visited.add(resources);
+  const invalid = (message) => assert(profile === "pdfx-4", profile + ": " + message + " en " + context + " " + (pageIndex + 1));
+  const states = dereference(resources["/ExtGState"], objects, profile, "ExtGState " + context);
+  if (states && typeof states === "object") {
+    for (const [name, reference] of Object.entries(states)) {
+      const state = dereference(reference, objects, profile, "ExtGState " + name);
+      if (!state || typeof state !== "object") continue;
+      for (const key of ["/ca", "/CA"]) {
+        if (state[key] !== undefined && Number(state[key]) !== 1) invalid("alpha " + key + " distinto de 1 (" + name + ")");
+      }
+      if (state["/BM"] !== undefined) {
+        const modes = Array.isArray(state["/BM"]) ? state["/BM"] : [state["/BM"]];
+        if (modes.some((mode) => mode !== "/Normal" && mode !== "/Compatible")) invalid("modo de fusión no permitido (" + name + ")");
+      }
+      if (state["/SMask"] !== undefined && state["/SMask"] !== "/None") {
+        result.hasSoftMask = true;
+        invalid("máscara suave no permitida (" + name + ")");
+      }
+    }
+  }
+  const xobjects = dereference(resources["/XObject"], objects, profile, "XObject " + context);
+  if (xobjects && typeof xobjects === "object") {
+    for (const [name, reference] of Object.entries(xobjects)) {
+      const xobject = dereference(reference, objects, profile, "XObject " + name);
+      if (!xobject || typeof xobject !== "object") continue;
+      if (xobject["/SMask"] !== undefined) {
+        result.hasSoftMask = true;
+        invalid("máscara suave de XObject no permitida (" + name + ")");
+      }
+      const group = dereference(xobject["/Group"], objects, profile, "Group XObject " + name);
+      if (group?.["/S"] === "/Transparency") invalid("grupo de transparencia no permitido (" + name + ")");
+      if (xobject["/Resources"]) {
+        const nested = dereference(xobject["/Resources"], objects, profile, "XObject Resources " + name);
+        const nestedResult = inspectPageTransparency(nested, objects, profile, pageIndex, visited, context + "/XObject " + name);
+        result.hasSoftMask ||= nestedResult.hasSoftMask;
+      }
+    }
+  }
+  const patterns = dereference(resources["/Pattern"], objects, profile, "Pattern " + context);
+  if (patterns && typeof patterns === "object") {
+    for (const [name, reference] of Object.entries(patterns)) {
+      const pattern = dereference(reference, objects, profile, "Pattern " + name);
+      if (pattern?.["/Resources"]) {
+        const nested = dereference(pattern["/Resources"], objects, profile, "Pattern Resources " + name);
+        const nestedResult = inspectPageTransparency(nested, objects, profile, pageIndex, visited, context + "/Pattern " + name);
+        result.hasSoftMask ||= nestedResult.hasSoftMask;
+      }
+      const group = dereference(pattern?.["/Group"], objects, profile, "Pattern Group " + name);
+      if (group?.["/S"] === "/Transparency") invalid("grupo de transparencia en patrón no permitido (" + name + ")");
+    }
+  }
+  return result;
+}
+
 function assertPageFontsEmbedded(resources, objects, profile, pageIndex) {
   assertResourcesFontsEmbedded(resources, objects, profile, pageIndex);
 }
@@ -443,10 +500,11 @@ function inspect(path, profile) {
     const pageCount = [...pdf.matchAll(/\/Type\s*\/Page\b/g)].length;
     assert(pageCount > 0 && pageContentRefs.length === pageCount, profile + ": qpdf y el árbol de páginas discrepan en el número de páginas");
     assert(inheritedPageResources.length === pageCount, profile + ": qpdf JSON y el árbol de páginas discrepan en el número de páginas");
-    inheritedPageResources.forEach((page, pageIndex) => {
+    const pageTransparency = inheritedPageResources.map((page, pageIndex) => {
       assertPageFontsEmbedded(page.resources, qpdfJson.qpdf[1], profile, pageIndex);
       assertAppearanceFontsEmbedded(page, qpdfJson.qpdf[1], profile, pageIndex);
       assertResourcesColorSpaces(page.resources, qpdfJson.qpdf[1], profile, pageIndex);
+      return inspectPageTransparency(page.resources, qpdfJson.qpdf[1], profile, pageIndex);
     });
     assert(pageContentRefs.every((refs) => refs.length > 0), profile + ": una o más páginas carecen de streams de contenido resolubles");
     const pageContents = pageContentRefs.map((refs, pageIndex) => {
@@ -503,14 +561,11 @@ function inspect(path, profile) {
     for (let i = 0; i < pageContents.length; i++) {
       assert(/\/GSov\s+gs\b/.test(pageContents[i]), profile + ": la página " + (i + 1) + " no aplica el estado gráfico de sobreimpresión al texto negro");
     }
-    const hasSoftMask = /\/SMask\s+\d+\s+\d+\s+R/.test(pdf);
-    if (!expected.transparency) {
-      assert(!hasSoftMask, profile + ": máscara de transparencia no permitida");
-      assert(!/\/(?:ca|CA)\s+(?!1(?:\.0+)?\b)(?:0?\.\d+|\d+(?:\.\d+)?)\b/.test(pdf), profile + ": alpha/transparencia no permitida");
-      assert(!/\/S\s*\/Transparency\b/.test(pdf), profile + ": grupo de transparencia no permitido");
-      assert(!/\/BM\s+\/(?!Normal\b|Compatible\b)[A-Za-z]+/.test(pdf), profile + ": modo de fusión/transparencia no permitido");
-    } else {
+    const hasSoftMask = pageTransparency.some((item) => item.hasSoftMask);
+    if (expected.transparency) {
       assert(hasSoftMask, profile + ": el fixture RGBA debe conservar su máscara suave en PDF/X-4");
+    } else {
+      assert(!hasSoftMask, profile + ": máscara de transparencia no permitida");
     }
     process.stdout.write("PASS " + profile + ": estructura PDF/X, OutputIntent/ICC, XMP/Info, cajas y fuentes (" + pages + " página(s)).\n");
   } finally {
