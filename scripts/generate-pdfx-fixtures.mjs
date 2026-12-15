@@ -120,5 +120,26 @@ for (const profile of ["pdfx-1a", "pdfx-3", "pdfx-4"]) {
   if (profile === "pdfx-1a" && !raw.includes("<pdfxid:GTS_PDFXConformance>PDF/X-1a:2003</pdfxid:GTS_PDFXConformance>"))
     throw new Error("pdfx-1a omitted its XMP conformance identifier");
   writeFileSync(output + "/" + profile + ".pdf", pdf);
-  process.stdout.write("Generated " + profile + " with FOGRA39 ICC: " + pdf.length + " bytes\n");
+
+  // A syntactically valid negative fixture: rename the Catalog key without
+  // changing byte length, so xref offsets remain valid while the mandatory
+  // PDF/X OutputIntents entry is absent.
+  const invalidPdf = Buffer.from(pdf);
+  const outputIntentsKey = Buffer.from("/OutputIntents", "latin1");
+  const unknownCatalogKey = Buffer.from("/OutputIntentz", "latin1");
+  if (outputIntentsKey.length !== unknownCatalogKey.length)
+    throw new Error("The negative PDF/X fixture mutation must preserve byte length");
+  let outputIntentsCount = 0;
+  let searchFrom = 0;
+  while (true) {
+    const offset = invalidPdf.indexOf(outputIntentsKey, searchFrom);
+    if (offset < 0) break;
+    unknownCatalogKey.copy(invalidPdf, offset);
+    outputIntentsCount++;
+    searchFrom = offset + unknownCatalogKey.length;
+  }
+  if (outputIntentsCount !== 1)
+    throw new Error(profile + " expected exactly one Catalog /OutputIntents key, found " + outputIntentsCount);
+  writeFileSync(output + "/" + profile + "-invalid.pdf", invalidPdf);
+  process.stdout.write("Generated " + profile + " and negative missing-OutputIntents fixture: " + pdf.length + " bytes\n");
 }
