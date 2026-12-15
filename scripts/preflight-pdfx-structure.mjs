@@ -94,11 +94,14 @@ function inspect(path, profile) {
     }
     assert(/\/FontDescriptor\b/.test(pdf), profile + ": no se encontró descriptor de fuente");
     assert(/\/(?:FontFile|FontFile2|FontFile3)\s+\d+\s+\d+\s+R/.test(pdf), profile + ": no se encontró programa de fuente incrustado");
+    const hasSoftMask = /\/SMask\s+\d+\s+\d+\s+R/.test(pdf);
     if (!expected.transparency) {
-      assert(!/\/SMask\s+\d+\s+\d+\s+R/.test(pdf), profile + ": máscara de transparencia no permitida");
+      assert(!hasSoftMask, profile + ": máscara de transparencia no permitida");
       assert(!/\/(?:ca|CA)\s+(?!1(?:\.0+)?\b)(?:0?\.\d+|\d+(?:\.\d+)?)\b/.test(pdf), profile + ": alpha/transparencia no permitida");
       assert(!/\/S\s*\/Transparency\b/.test(pdf), profile + ": grupo de transparencia no permitido");
       assert(!/\/BM\s+\/(?!Normal\b|Compatible\b)[A-Za-z]+/.test(pdf), profile + ": modo de fusión/transparencia no permitido");
+    } else {
+      assert(hasSoftMask, profile + ": el fixture RGBA debe conservar su máscara suave en PDF/X-4");
     }
     process.stdout.write("PASS " + profile + ": estructura PDF/X, OutputIntent/ICC, XMP/Info, cajas y fuentes (" + pages + " página(s)).\n");
   } finally {
