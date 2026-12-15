@@ -103,6 +103,7 @@ for (const profile of ["pdfx-1a", "pdfx-3", "pdfx-4"]) {
   if (!raw.includes("/DestOutputProfile")) throw new Error(profile + " omitted the embedded ICC output profile");
   if (!raw.includes("/Metadata")) throw new Error(profile + " omitted its XMP metadata stream");
   if (!raw.includes("<pdf:Trapped>False</pdf:Trapped>")) throw new Error(profile + " omitted its XMP pdf:Trapped value");
+  if (!/<xmpMM:DocumentID>uuid:[0-9a-f-]{36}<\/xmpMM:DocumentID>/.test(raw)) throw new Error(profile + " omitted its XMP xmpMM:DocumentID UUID");
   const xmpVersion = profile === "pdfx-1a" ? "PDF/X-1a:2003" : profile === "pdfx-3" ? "PDF/X-3:2003" : "PDF/X-4";
   if (!raw.includes("<pdfxid:GTS_PDFXVersion>" + xmpVersion + "</pdfxid:GTS_PDFXVersion>"))
     throw new Error(profile + " omitted its XMP PDF/X identification");

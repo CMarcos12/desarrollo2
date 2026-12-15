@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync } from "node:fs";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { PdfWriter, num, pdfText } from "./pdf.js";
 import { TtfFont } from "./ttf.js";
 import { layoutParagraph, prepareLayout, FontProvider, ResolvedFont, Span, Style, Line, Token, FontKey } from "./textlayout.js";
@@ -1272,7 +1272,7 @@ export class PdfDocument {
     return `D:${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}${p(d.getUTCHours())}${p(d.getUTCMinutes())}${p(d.getUTCSeconds())}+00'00'`;
   }
 
-  private xmp(title: string): string {
+  private xmp(title: string, documentId: string): string {
     const e = (s: string): string => {
       if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/u.test(s)) {
         throw new Error("Los metadatos XMP contienen caracteres no permitidos por XML 1.0.");
@@ -1286,6 +1286,7 @@ export class PdfDocument {
     if (o.subject) d += `<dc:description><rdf:Alt><rdf:li xml:lang="x-default">${e(o.subject)}</rdf:li></rdf:Alt></dc:description>`;
     d += `</rdf:Description>`;
     d += `<rdf:Description rdf:about="" xmlns:pdf="http://ns.adobe.com/pdf/1.3/"><pdf:Producer>${e(PRODUCER)}</pdf:Producer>${this.spec.pdfx ? "<pdf:Trapped>False</pdf:Trapped>" : ""}${o.keywords ? `<pdf:Keywords>${e(o.keywords)}</pdf:Keywords>` : ""}</rdf:Description>`;
+    if (this.spec.pdfx) d += `<rdf:Description rdf:about="" xmlns:xmpMM="http://ns.adobe.com/xap/1.0/mm/"><xmpMM:DocumentID>uuid:${documentId}</xmpMM:DocumentID></rdf:Description>`;
     d += `<rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/"><xmp:CreatorTool>${e(o.creator ?? PRODUCER)}</xmp:CreatorTool><xmp:CreateDate>${iso}</xmp:CreateDate><xmp:ModifyDate>${iso}</xmp:ModifyDate><xmp:MetadataDate>${iso}</xmp:MetadataDate></rdf:Description>`;
     if (this.spec.pdfa) d += `<rdf:Description rdf:about="" xmlns:pdfaid="http://www.aiim.org/pdfa/ns/id/"><pdfaid:part>${this.spec.pdfa}</pdfaid:part><pdfaid:conformance>B</pdfaid:conformance></rdf:Description>`;
     if (this.spec.pdfx) {
@@ -1380,7 +1381,9 @@ export class PdfDocument {
       const oi = w.add(`<< /Type /OutputIntent /S /GTS_PDFX /OutputConditionIdentifier ${pdfText(id)} /OutputCondition ${pdfText(cond)} /RegistryName (http://www.color.org) /Info ${pdfText(cond)} /DestOutputProfile ${icc} 0 R >>`);
       outputIntent = `/OutputIntents [${oi} 0 R]`;
     }
-    const xmpObj = sp.pdfa || sp.pdfx ? w.addStream("/Type /Metadata /Subtype /XML", Buffer.from(this.xmp(title), "utf8"), false) : 0;
+    const documentId = randomUUID();
+    const id = Buffer.from(documentId.replace(/-/g, ""), "hex");
+    const xmpObj = sp.pdfa || sp.pdfx ? w.addStream("/Type /Metadata /Subtype /XML", Buffer.from(this.xmp(title, documentId), "utf8"), false) : 0;
     w.set(this.catalogObj, `<< /Type /Catalog /Pages ${this.pagesObj} 0 R /Lang ${pdfText(o.lang ?? "en-US")} ${outputIntent} ${xmpObj ? `/Metadata ${xmpObj} 0 R` : ""} >>`);
 
     const gts = sp.pdfx === "1a" ? "/GTS_PDFXVersion (PDF/X-1a:2003) /GTS_PDFXConformance (PDF/X-1a:2003)"
@@ -1388,7 +1391,6 @@ export class PdfDocument {
       : sp.pdfx === "4" ? "/GTS_PDFXVersion (PDF/X-4)" : "";
     const d = this.datePdf();
     const info = w.add(`<< /Title ${pdfText(title)}${o.author ? ` /Author ${pdfText(o.author)}` : ""}${o.subject ? ` /Subject ${pdfText(o.subject)}` : ""}${o.keywords ? ` /Keywords ${pdfText(o.keywords)}` : ""} /Creator ${pdfText(o.creator ?? PRODUCER)} /Producer ${pdfText(PRODUCER)} /CreationDate (${d}) /ModDate (${d}) /Trapped /False ${gts} >>`);
-    const id = createHash("md5").update(title + d + String(this.pages.length) + String(Math.random())).digest();
     return w.build(this.catalogObj, info, id);
   }
 

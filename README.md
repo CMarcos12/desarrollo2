@@ -402,3 +402,7 @@ El preflight exige que cada fuente Type0 incluya `/Encoding` con un nombre CMap 
 ### XMP `pdf:Trapped` synchronization
 
 PDF/X output now writes the `pdf:Trapped` XMP property alongside the `/Trapped` Info entry. The structural preflight requires exactly one Boolean XMP value and verifies that it matches the Info dictionary, preventing metadata disagreement. This also satisfies the additional Kura check-mode finding observed on PDF/X-4 fixtures.
+
+### XMP `xmpMM:DocumentID`
+
+PDF/X output now includes a UUID-form `xmpMM:DocumentID` generated once per document. The same 128-bit identifier supplies the PDF trailer `/ID`, avoiding independent identifiers that could drift. The structural preflight validates one canonical UUID URI per PDF/X metadata packet; malformed, missing or duplicated identifiers are rejected.

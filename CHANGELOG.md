@@ -1,3 +1,8 @@
+## PDF/X: identificador XMP del documento — 2026-12-15
+
+- Se incorpora `xmpMM:DocumentID` UUID en XMP PDF/X, generado una sola vez y compartido con el identificador de archivo del trailer.
+- El preflight verifica presencia única y formato UUID; los fixtures incluyen controles negativos para valor ausente y formato inválido.
+
 ## PDF/X: sincronización de `pdf:Trapped` — 2026-12-15
 
 - Se añade `pdf:Trapped` al paquete XMP PDF/X y se mantiene sincronizado con `/Trapped` del diccionario Info.
