@@ -550,3 +550,11 @@ El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XM
 - Los programas `/FontFile`, `/FontFile2` y `/FontFile3` deben ser streams indirectos incrustados con `/Length` entero positivo.
 - Los glifos Type3 deben resolver a streams CharProc con longitud entera no negativa; se permiten streams vacíos para glifos sin dibujo.
 - Añadidas pruebas para referencias no-stream, longitudes ausentes y programas vacíos.
+
+
+### PDF/X: validación de máscaras color-key — 15-12-2026
+
+- Las máscaras /Mask por rangos deben declarar exactamente dos límites por componente de color.
+- Los límites deben ser enteros dentro del rango permitido por /BitsPerComponent, con mínimo menor o igual al máximo.
+- Se resuelven espacios DeviceGray/RGB/CMYK, alias de recursos, ICCBased, Indexed, Separation y DeviceN.
+- Añadidas pruebas positivas y negativas para cantidad de valores, límites fuera de rango, rangos invertidos y fracciones.
