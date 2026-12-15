@@ -2944,8 +2944,8 @@ function testPdfHeaderVersionValidation() {
 testPdfHeaderVersionValidation();
 
 function pdfVersionIsAtMost(actualVersion, maximumVersion) {
-  const actual = /^(\\d+)\\.(\\d)$/.exec(actualVersion);
-  const maximum = /^(\\d+)\\.(\\d)$/.exec(maximumVersion);
+  const actual = /^(\d+)\.(\d)$/.exec(actualVersion);
+  const maximum = /^(\d+)\.(\d)$/.exec(maximumVersion);
   if (!actual || !maximum) return false;
   const actualMajor = Number(actual[1]);
   const maximumMajor = Number(maximum[1]);
@@ -2959,7 +2959,7 @@ function pdfVersionIsAtMost(actualVersion, maximumVersion) {
 function assertCatalogPdfVersion(catalog, profile, expected) {
   const override = catalog["/Version"];
   if (override === undefined) return;
-  assert(typeof override === "string" && /^\\/\\d+\\.\\d$/.test(override),
+  assert(typeof override === "string" && /^\/\d+\.\d$/.test(override),
     profile + ": Catalog /Version debe ser un nombre de versión PDF válido");
   const version = override.slice(1);
   assert(pdfVersionIsAtMost(version, expected.version),
@@ -2968,7 +2968,7 @@ function assertCatalogPdfVersion(catalog, profile, expected) {
 
 function assertPdfHeaderVersion(qpdfJson, profile, expected) {
   const headerVersion = qpdfJson.qpdf?.[0]?.pdfversion;
-  assert(typeof headerVersion === "string" && /^\\d+\\.\\d$/.test(headerVersion),
+  assert(typeof headerVersion === "string" && /^\d+\.\d$/.test(headerVersion),
     profile + ": qpdf no expuso una versión PDF válida en la cabecera del archivo");
   assert(pdfVersionIsAtMost(headerVersion, expected.version),
     profile + ": versión PDF de cabecera " + headerVersion + " excede el máximo " + expected.version + " permitido por el perfil");
