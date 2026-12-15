@@ -464,3 +464,8 @@
 - Se comprueban los tipos de `/OP` y `/op`, el rango de `/OPM` y el diccionario real del recurso `/GSov` de cada página.
 - Se incorporan comprobaciones de XObject de imagen: dimensiones, profundidad de bits, `/ImageMask`, `/Mask`, `/SMask` y `/SMaskInData`, con restricciones por perfil.
 - Se agregan fixtures sintéticos positivos y negativos para colorantes, sobreimpresión y máscaras.
+
+
+### CI PDF/X — verificación estructural ampliada
+- El run de PR #49506288339 completó correctamente Node.js 18/20/22/24, generación de fixtures, veraPDF PDF/A-1b/2b/3b, qpdf y preflight estructural PDF/X-1a/3/4, incluidos controles negativos de color, tintas, overprint, imágenes y transparencia.
+- El resultado no es certificación PDF/X independiente; callas permanece pendiente de instalación licenciada y perfiles KFPX.
