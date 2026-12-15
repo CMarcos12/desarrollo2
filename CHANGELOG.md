@@ -570,7 +570,16 @@ El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XM
 
 ### PDF/X: validación de tint transforms — 15-12-2026
 
-- \`/FunctionType\` debe ser un entero PDF válido; no se aceptan cadenas numéricas.
-- En funciones tipo 2 se valida \`/Domain\` finito y ordenado, \`/N\` positivo y \`/C0\`/\`/C1\` finitos con igual cantidad de componentes, incluidos sus defaults.
+- `/FunctionType` debe ser un entero PDF válido; no se aceptan cadenas numéricas.
+- En funciones tipo 2 se valida `/Domain` finito y ordenado, `/N` positivo y `/C0`/`/C1` finitos con igual cantidad de componentes, incluidos sus defaults.
 - Se agregan regresiones negativas para tipo textual, exponente cero, vectores incompatibles y dominio invertido.
 - Los tipos 0, 3 y 4 todavía necesitan validación específica completa; no se declara conformidad PDF/X certificada.
+
+
+### PDF/X: funciones de tint transform tipo 0, 3 y 4 — 15-12-2026
+
+- FunctionType 0: valida stream, /Domain, /Range, /Size, /BitsPerSample y dimensiones de /Encode y /Decode.
+- FunctionType 3: valida /Functions, /Bounds y /Encode, y recorre subfunciones recursivamente con límite de profundidad.
+- FunctionType 4: exige /Range y stream calculador.
+- FunctionType 2 y 3 requieren un único intervalo /Domain; se agregan casos negativos para streams y parámetros ausentes o incoherentes.
+- El programa PostScript de FunctionType 4 todavía no se interpreta ni se evalúa semánticamente; no equivale a certificación normativa.
