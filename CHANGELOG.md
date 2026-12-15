@@ -1,3 +1,7 @@
+## CI: aislamiento de repositorios APT opcionales — 2026-12-15
+
+- Los jobs que instalan fuentes y qpdf eliminan del runner únicamente los archivos de origen APT que apunten a `packages.microsoft.com` antes de actualizar índices. Ese repositorio ajeno al build devolvió HTTP 403 y provocó fallos de infraestructura en la matriz Node 20; las dependencias necesarias se obtienen de Ubuntu.
+
 ## PDF/X: identificador XMP del documento — 2026-12-15
 
 - Se incorpora `xmpMM:DocumentID` UUID en XMP PDF/X, generado una sola vez y compartido con el identificador de archivo del trailer.

@@ -34,6 +34,9 @@ jobs:
 
       - name: Install deterministic fonts for DOCX integration fixtures
         run: |
+          # The hosted image may include an unrelated Microsoft apt source that intermittently returns 403.
+          # Remove only that optional source; all build dependencies come from Ubuntu archives.
+          sudo grep -rlZ 'packages.microsoft.com' /etc/apt/sources.list.d | xargs -0 -r sudo rm -f
           sudo apt-get update
           sudo apt-get install -y fonts-dejavu-core
 
@@ -80,6 +83,9 @@ jobs:
 
       - name: Install deterministic PDF/X fixture dependencies
         run: |
+          # The hosted image may include an unrelated Microsoft apt source that intermittently returns 403.
+          # Remove only that optional source; all build dependencies come from Ubuntu archives.
+          sudo grep -rlZ 'packages.microsoft.com' /etc/apt/sources.list.d | xargs -0 -r sudo rm -f
           sudo apt-get update
           sudo apt-get install -y fonts-dejavu-core colord-data
 
@@ -110,6 +116,9 @@ jobs:
 
       - name: Install deterministic PDF/X fixture dependencies
         run: |
+          # The hosted image may include an unrelated Microsoft apt source that intermittently returns 403.
+          # Remove only that optional source; all build dependencies come from Ubuntu archives.
+          sudo grep -rlZ 'packages.microsoft.com' /etc/apt/sources.list.d | xargs -0 -r sudo rm -f
           sudo apt-get update
           sudo apt-get install -y fonts-dejavu-core colord-data qpdf
 
@@ -191,6 +200,9 @@ jobs:
 
       - name: Install a Unicode TrueType font for embedded-font validation
         run: |
+          # The hosted image may include an unrelated Microsoft apt source that intermittently returns 403.
+          # Remove only that optional source; all build dependencies come from Ubuntu archives.
+          sudo grep -rlZ 'packages.microsoft.com' /etc/apt/sources.list.d | xargs -0 -r sudo rm -f
           sudo apt-get update
           sudo apt-get install -y fonts-dejavu-core
 
