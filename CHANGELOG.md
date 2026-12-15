@@ -1,3 +1,9 @@
+## Reglas de cajas y metadatos PDF/X — 2026-12-15
+- El preflight acepta BleedBox opcional, exige exactamente una de TrimBox o ArtBox por página y valida las relaciones geométricas con MediaBox.
+- Se verifica que el ICC de OutputIntent sea de clase de salida `prtr`, además de CMYK/PCS y firma ICC.
+- Se comprueban Title, Creator, Producer, CreationDate, ModDate, File ID y ausencia de cifrado.
+- Validación CI de esta tanda pendiente.
+
 ## Preflight estructural PDF/X: validación del perfil ICC y restricciones por perfil — 2026-12-15
 - El preflight resuelve la referencia `/DestOutputProfile` y analiza el stream ICC real: longitud declarada, firma `acsp`, espacio de color CMYK, PCS Lab/XYZ y consistencia de `/N 4` con `/Alternate /DeviceCMYK`.
 - Se exige exactamente un OutputIntent y un identificador de condición de salida no vacío.
