@@ -1766,7 +1766,7 @@ function assertResourcesColorSpaces(resources, objects, profile, pageIndex, visi
         assert(false, profile + ": DeviceRGB directo no coincide con el OutputIntent CMYK en " + context + " " + (pageIndex + 1) + " (" + label + ")");
         return;
       }
-      if (value === "/CalRGB" || value === "/Lab") {
+      if (value === "/CalGray" || value === "/CalRGB" || value === "/Lab") {
         assert(profile !== "pdfx-1a", profile + ": espacio de color " + value + " no permitido en " + context + " " + (pageIndex + 1) + " (" + label + ")");
         return;
       }
@@ -1791,6 +1791,10 @@ function assertResourcesColorSpaces(resources, objects, profile, pageIndex, visi
       return;
     }
     if (Array.isArray(value)) {
+      if (value[0] === "/ICCBased") {
+        assert(profile !== "pdfx-1a",
+          profile + ": espacio de color ICCBased no permitido en PDF/X-1a en " + context + " " + (pageIndex + 1) + " (" + label + ")");
+      }
       assertSpotColorSpaceSyntax(value, objects, profile, label, new Set(), readStream);
       if (seen.has(value)) return;
       seen.add(value);
@@ -1845,6 +1849,8 @@ function testColorSpaceProfileRules() {
   const objects = {
     "obj:90 0 R": { stream: { dict: { "/N": 3 } } },
     "obj:91 0 R": { stream: { dict: { "/N": 2 } } },
+    "obj:92 0 R": { stream: { dict: { "/N": 1 } } },
+    "obj:93 0 R": { stream: { dict: { "/N": 4 } } },
   };
   const managedRgb = { "/ColorSpace": {
     "/ICC_RGB": ["/ICCBased", "90 0 R"],
@@ -1855,8 +1861,11 @@ function testColorSpaceProfileRules() {
   assertResourcesColorSpaces(managedRgb, objects, "pdfx-4", 0);
   for (const [definition, profiles, expected] of [
     ["/CalRGB", ["pdfx-1a"], "CalRGB"],
+    ["/CalGray", ["pdfx-1a"], "CalGray"],
     ["/Lab", ["pdfx-1a"], "Lab"],
-    [["/ICCBased", "90 0 R"], ["pdfx-1a"], "ICC RGB"],
+    [["/ICCBased", "90 0 R"], ["pdfx-1a"], "ICCBased no permitido"],
+    [["/ICCBased", "92 0 R"], ["pdfx-1a"], "ICCBased no permitido"],
+    [["/ICCBased", "93 0 R"], ["pdfx-1a"], "ICCBased no permitido"],
     [["/ICCBased", "91 0 R"], ["pdfx-1a", "pdfx-3", "pdfx-4"], "ICCBased /N"],
     ["/DeviceRGB", ["pdfx-1a", "pdfx-3", "pdfx-4"], "DeviceRGB"],
   ]) {
