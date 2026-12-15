@@ -561,14 +561,18 @@ function testImageMaskValidation() {
     "obj:1 0 R": { stream: { dict: { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 8, "/ColorSpace": "/DeviceGray" } } },
     "obj:2 0 R": { stream: { dict: { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 1, "/ImageMask": true } } },
     "obj:3 0 R": { stream: { dict: { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 8, "/ColorSpace": "/DeviceGray", "/SMask": "1 0 R" } } },
+    "obj:4 0 R": { stream: { dict: { "/Subtype": "/Image", "/Width": 2, "/Height": 2, "/BitsPerComponent": 8, "/ColorSpace": "/DeviceGray", "/SMask": "1 0 R" } } },
+    "obj:5 0 R": { stream: { dict: { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 8, "/ColorSpace": "/DeviceGray", "/SMask": "/None" } } },
   };
   assertImageXObjects({ "/XObject": { "/Im1": "1 0 R" } }, objects, "pdfx-1a", 0);
   assertImageXObjects({ "/XObject": { "/Mask": "2 0 R" } }, objects, "pdfx-1a", 0);
   assertImageXObjects({ "/XObject": { "/ImAlpha": "3 0 R" } }, objects, "pdfx-4", 0);
+  assertImageXObjects({ "/XObject": { "/NoSoftMask": "5 0 R" } }, objects, "pdfx-1a", 0);
   for (const [resources, profile, expected] of [
     [{ "/XObject": { "/Bad": { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 8 } } }, "pdfx-1a", "sin ColorSpace"],
     [{ "/XObject": { "/BadMask": { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 8, "/ImageMask": true, "/ColorSpace": "/DeviceGray" } } }, "pdfx-1a", "ImageMask"],
     [{ "/XObject": { "/BadSoft": "3 0 R" } }, "pdfx-1a", "/SMask de imagen no permitido"],
+    [{ "/XObject": { "/BadDimensions": "4 0 R" } }, "pdfx-4", "dimensiones de /SMask no coinciden"],
   ]) {
     let rejected = false;
     try { assertImageXObjects(resources, objects, profile, 0); }
