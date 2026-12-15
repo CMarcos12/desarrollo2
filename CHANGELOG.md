@@ -13,7 +13,7 @@
 
 ## ICC/PDF/X: exigir iluminante D50 en el PCS del perfil de salida — 2026-12-15
 
-- La cabecera ICC del OutputIntent ahora valida los tres componentes XYZ del iluminante PCS en formato s15Fixed16 contra D50: X=0.9642, Y=1.0000 y Z=0.8249.
+- La cabecera ICC del OutputIntent ahora valida los tres componentes XYZ del iluminante PCS en formato s15Fixed16 comprobando los valores redondeados a cuatro decimales: X=0.9642, Y=1.0000 y Z=0.8249.
 - Se agregan regresiones independientes para alteraciones en cada componente del iluminante.
 - La comprobación se aplica a los perfiles de salida CMYK de PDF/X-1a, PDF/X-3 y PDF/X-4, evitando aceptar perfiles con un PCS incoherente.
 
