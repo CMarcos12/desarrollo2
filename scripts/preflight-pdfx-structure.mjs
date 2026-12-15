@@ -199,6 +199,26 @@ function assertFontDescriptorType(descriptor, profile, label) {
   profile + ": FontDescriptor debe declarar /Type /FontDescriptor " + label);
 }
 
+function assertFontProgramReference(descriptor, objects, profile, label) {
+  const keys = ["/FontFile", "/FontFile2", "/FontFile3"];
+  const present = keys.filter((key) => Object.prototype.hasOwnProperty.call(descriptor, key));
+  assert(present.length === 1,
+    profile + ": FontDescriptor debe contener exactamente una entrada FontFile, FontFile2 o FontFile3 " + label);
+  const key = present[0];
+  const entry = indirectEntry(descriptor[key], objects, profile, key + " " + label);
+  assert(entry?.stream && entry.stream.dict && typeof entry.stream.dict === "object",
+    profile + ": programa de fuente debe ser un stream indirecto " + key + " " + label);
+  if (key === "/FontFile3") {
+    const subtype = entry.stream.dict["/Subtype"];
+    assert(subtype === "/Type1C" || subtype === "/CIDFontType0C" || subtype === "/OpenType",
+      profile + ": FontFile3 requiere /Subtype /Type1C, /CIDFontType0C o /OpenType " + label);
+  } else {
+    assert(!Object.prototype.hasOwnProperty.call(entry.stream.dict, "/Subtype"),
+      profile + ": /Subtype solo se admite en el stream FontFile3 " + label);
+  }
+  return key;
+}
+
 function assertType0DescendantArray(descendants, profile, label) {
   assert(Array.isArray(descendants) && descendants.length === 1,
     profile + ": DescendantFonts debe ser un array con exactamente un CIDFont " + label);
@@ -475,6 +495,39 @@ function testType0EncodingValidation() {
 }
 testType0EncodingValidation();
 
+function testFontProgramReferenceValidation() {
+  const objects = {
+    "obj:1 0 R": { stream: { dict: { "/Length": 64 } } },
+    "obj:2 0 R": { stream: { dict: { "/Length": 64, "/Subtype": "/OpenType" } } },
+    "obj:3 0 R": { stream: { dict: { "/Length": 64, "/Subtype": "/Wrong" } } },
+    "obj:4 0 R": { value: {} },
+    "obj:5 0 R": { stream: { dict: { "/Length": 64, "/Subtype": "/Type1C" } } },
+  };
+  assert(assertFontProgramReference({ "/FontFile": "1 0 R" }, objects, "pdfx-4", "FontFile válido") === "/FontFile",
+    "FontFile válido no fue reconocido");
+  assert(assertFontProgramReference({ "/FontFile2": "1 0 R" }, objects, "pdfx-4", "FontFile2 válido") === "/FontFile2",
+    "FontFile2 válido no fue reconocido");
+  assert(assertFontProgramReference({ "/FontFile3": "2 0 R" }, objects, "pdfx-4", "OpenType válido") === "/FontFile3",
+    "FontFile3 OpenType válido no fue reconocido");
+  assert(assertFontProgramReference({ "/FontFile3": "5 0 R" }, objects, "pdfx-4", "Type1C válido") === "/FontFile3",
+    "FontFile3 Type1C válido no fue reconocido");
+  const invalid = [
+    [{}, "exactamente una entrada"],
+    [{ "/FontFile": "1 0 R", "/FontFile2": "1 0 R" }, "exactamente una entrada"],
+    [{ "/FontFile": "4 0 R" }, "stream indirecto"],
+    [{ "/FontFile3": "3 0 R" }, "requiere /Subtype"],
+    [{ "/FontFile": "5 0 R" }, "/Subtype solo se admite"],
+  ];
+  for (const [descriptor, expected] of invalid) {
+    let rejected = false;
+    try { assertFontProgramReference(descriptor, objects, "pdfx-4", "fixture inválido"); }
+    catch (error) { rejected = String(error).includes(expected); if (!rejected) throw error; }
+    assert(rejected, "PDF/X aceptó un FontDescriptor defectuoso: " + expected);
+  }
+  process.stdout.write("PASS PDF/X: unicidad y tipo de streams FontFile/FontFile2/FontFile3.\\n");
+}
+testFontProgramReferenceValidation();
+
 function testFontDescriptorTypeValidation() {
   assertFontDescriptorType({ "/Type": "/FontDescriptor" }, "pdfx-4", "descriptor válido");
   for (const descriptor of [null, [], {}, { "/Type": "/Font" }, { "/Type": "FontDescriptor" }]) {
@@ -590,11 +643,8 @@ function assertResourcesFontsEmbedded(resources, objects, profile, pageIndex, vi
           profile + ": fuente no incrustada " + resourceName + " en " + context + " " + (pageIndex + 1));
         assertFontDescriptorType(descriptor, profile,
           resourceName + " en " + context + " " + (pageIndex + 1));
-        const programKey = ["/FontFile", "/FontFile2", "/FontFile3"].find((key) => {
-          const reference = descriptor[key];
-          return Boolean(indirectEntry(reference, objects, profile, key + " " + resourceName)?.stream);
-        });
-        assert(programKey, profile + ": programa de fuente ausente " + resourceName + " en " + context + " " + (pageIndex + 1));
+        const programKey = assertFontProgramReference(descriptor, objects, profile,
+          resourceName + " en " + context + " " + (pageIndex + 1));
         assertFontProgramStream(descriptor[programKey], objects, profile,
           programKey + " " + resourceName + " en " + context + " " + (pageIndex + 1));
       }

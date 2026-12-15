@@ -1,3 +1,9 @@
+## PDF/X: validar entradas de programas de fuentes incrustadas — 2026-12-15
+
+- Cada `FontDescriptor` de fuente no Type3 debe declarar exactamente una entrada entre `/FontFile`, `/FontFile2` y `/FontFile3`; ya no basta con encontrar una entrada válida e ignorar otras conflictivas.
+- Los streams `/FontFile3` deben identificar su formato mediante `/Subtype` (`/Type1C`, `/CIDFontType0C` u `/OpenType`); se rechazan subtipos desconocidos y `/Subtype` en los otros dos tipos de stream.
+- Se agregan fixtures positivos y negativos para la unicidad, las referencias indirectas y los subtipos.
+
 ## PDF/X: comprobar el balance de bloques de programas CMap — 2026-12-15
 
 - El análisis de CMaps Encoding Type0 ahora verifica apertura, cierre y anidamiento de `begincmap/endcmap`, `begincodespacerange/endcodespacerange`, `begincidchar/endcidchar` y `begincidrange/endcidrange`.
