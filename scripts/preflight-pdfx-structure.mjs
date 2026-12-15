@@ -365,6 +365,26 @@ function assertSpotColorSpaceSyntax(value, objects, profile, label, seen = new S
       range.length % 2 === 0 && range.every(Number.isFinite) &&
       range.every((value, index) => index % 2 !== 1 || value > range[index - 1]),
     profile + ": /Range inválido o ausente en tint transform " + label);
+    const outputArity = (functionValue, functionEntry) => {
+      const functionType = functionValue["/FunctionType"];
+      if (functionType === 0 || functionType === 4) {
+        const outputRange = functionValue["/Range"];
+        return Array.isArray(outputRange) && outputRange.length % 2 === 0
+          ? outputRange.length / 2 : null;
+      }
+      if (functionType === 2) {
+        const first = functionValue["/C0"] ?? [0];
+        const last = functionValue["/C1"] ?? [1];
+        return Array.isArray(first) && Array.isArray(last) && first.length === last.length
+          ? first.length : null;
+      }
+      if (functionType === 3) {
+        const outputRange = functionValue["/Range"];
+        return Array.isArray(outputRange) && outputRange.length % 2 === 0
+          ? outputRange.length / 2 : null;
+      }
+      return null;
+    };
     if (type === 0) {
       assertRange();
       assert(entry?.stream && typeof entry.stream === "object",
@@ -415,8 +435,23 @@ function assertSpotColorSpaceSyntax(value, objects, profile, label, seen = new S
       assert(Array.isArray(encode) && encode.length === functions.length * 2 &&
         encode.every(Number.isFinite),
       profile + ": FunctionType 3 requiere dos valores /Encode por función en " + label);
-      functions.forEach((child, index) =>
+      const childFunctions = functions.map((child, index) =>
         functionDictionary(child, description + " subfunción " + index, depth + 1));
+      const childArities = childFunctions.map((childDictionary, index) => {
+        assert(Array.isArray(childDictionary["/Domain"]) && childDictionary["/Domain"].length === 2,
+          profile + ": cada subfunción FunctionType 3 debe tener un único intervalo /Domain en " + label +
+          " (subfunción " + index + ")");
+        const arity = outputArity(childDictionary);
+        assert(Number.isInteger(arity) && arity > 0,
+          profile + ": no se puede determinar la dimensión de salida de la subfunción " + index + " en " + label);
+        return arity;
+      });
+      assert(childArities.every((arity) => arity === childArities[0]),
+        profile + ": las subfunciones FunctionType 3 deben producir la misma cantidad de componentes en " + label);
+      if (range !== undefined) {
+        assert(range.length / 2 === childArities[0],
+          profile + ": /Range de FunctionType 3 no coincide con la dimensión de salida de sus subfunciones en " + label);
+      }
     } else if (type === 4) {
       assertRange();
       assert(entry?.stream && typeof entry.stream === "object",
@@ -491,8 +526,11 @@ function testSpotColorAndOverprintValidation() {
     "obj:23 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1 } },
     "obj:24 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1 } },
     "obj:25 0 R": { stream: { dict: { "/FunctionType": 4, "/Domain": [0, 1], "/Range": [0, 1] } } },
+    "obj:26 0 R": { value: { "/FunctionType": 3, "/Domain": [0, 1], "/Functions": ["27 0 R", "28 0 R"], "/Bounds": [0.5], "/Encode": [0, 1, 0, 1], "/Range": [0, 1] } },
+    "obj:27 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1 } },
+    "obj:28 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1 } },
   };
-  for (const reference of ["21 0 R", "22 0 R", "25 0 R"]) {
+  for (const reference of ["21 0 R", "22 0 R", "25 0 R", "26 0 R"]) {
     assertSpotColorSpaceSyntax(["/Separation", "/Spot", "/DeviceCMYK", reference],
       validFunctionFixtures, "pdfx-4", "valid FunctionType " + reference);
   }
@@ -509,6 +547,9 @@ function testSpotColorAndOverprintValidation() {
     "obj:18 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1 } },
     "obj:19 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1 } },
     "obj:20 0 R": { value: { "/FunctionType": 4, "/Domain": [0, 1], "/Range": [0, 1] } },
+    "obj:29 0 R": { value: { "/FunctionType": 3, "/Domain": [0, 1], "/Functions": ["30 0 R", "31 0 R"], "/Bounds": [0.5], "/Encode": [0, 1, 0, 1], "/Range": [0, 1] } },
+    "obj:30 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1 } },
+    "obj:31 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1, "/C0": [0, 0], "/C1": [1, 1] } },
   });
   for (const [reference, expected] of [
     ["11 0 R", "FunctionType PDF entero"],
@@ -519,6 +560,7 @@ function testSpotColorAndOverprintValidation() {
     ["16 0 R", "FunctionType 0 requiere /Size"],
     ["17 0 R", "FunctionType 3 requiere /Functions y /Bounds coherentes"],
     ["20 0 R", "FunctionType 4 requiere un stream"],
+    ["29 0 R", "misma cantidad de componentes"],
   ]) {
     let rejected = false;
     try {
