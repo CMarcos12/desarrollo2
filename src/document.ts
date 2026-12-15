@@ -301,9 +301,14 @@ export class PdfDocument {
   private setupColorManagement(): void {
     this.srgbProfile = IccProfile.parse(buildSrgbProfile());
     const cm = this.options.colorManagement;
-    if (cm === false) return;
+    if (this.spec.pdfx && cm === false) {
+      throw new Error("PDF/X no permite desactivar la gestión ICC: las conversiones deben usar el perfil CMYK declarado en el OutputIntent.");
+    }
     const obj = typeof cm === "object" ? cm : {};
-    const cmykBuf = obj.cmykProfile ?? (this.spec.colorSpace === "cmyk" ? this.options.iccCmyk : undefined);
+    if (this.spec.pdfx && obj.cmykProfile && !obj.cmykProfile.equals(this.options.iccCmyk!)) {
+      throw new Error("PDF/X exige que el perfil CMYK de conversión coincida exactamente con el ICC del OutputIntent.");
+    }
+    const cmykBuf = this.spec.pdfx ? this.options.iccCmyk : obj.cmykProfile ?? (this.spec.colorSpace === "cmyk" ? this.options.iccCmyk : undefined);
     if (!cmykBuf) return;
     const rgb = obj.rgbProfile ? IccProfile.parse(obj.rgbProfile) : this.srgbProfile;
     const cmyk = IccProfile.parse(cmykBuf);
