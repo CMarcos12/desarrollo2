@@ -1,3 +1,9 @@
+## Ajuste de transparencia y OutputIntent — 2026-12-15
+- El preflight admite `/SMask /None` (ausencia explícita de máscara) y sigue rechazando referencias a máscaras suaves en PDF/X-1a/3.
+- La identificación de OutputIntent cuenta específicamente los de subtipo `GTS_PDFX`, sin confundirlos con otros tipos.
+- El identificador de condición de salida admite tanto cadenas PDF literales como cadenas hexadecimales.
+- CI de regresión pendiente.
+
 ## Controles negativos ICC por perfil — 2026-12-15
 - Para PDF/X-1a, PDF/X-3 y PDF/X-4 se generan controles negativos con el componente ICC declarado como `/N 3` en lugar de `/N 4`.
 - Cada preflight debe rechazar el fixture alterado antes de considerarlo válido.
