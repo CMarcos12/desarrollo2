@@ -86,7 +86,7 @@ for (const profile of ["pdfx-1a", "pdfx-3", "pdfx-4"]) {
   document.paragraph("Prueba PDF/X con ICC FOGRA39 y texto Unicode: áéíóú, ñ, ü, € y Ω.", { size: 11 });
   document.image(alphaFixture, { width: 24, height: 24 });
   document.rect(48, 190, 84, 22, { fill: spotColor("PANTONE 185 C", { c: 0, m: 91, y: 76, k: 0 }, 0.85, { overprint: true }) });
-  document.rect(150, 190, 84, 22, { fill: deviceNColor(["PANTONE 185 C", "PANTONE 286 C"], [{ c: 0, m: 91, y: 76, k: 0 }, { c: 100, m: 66, y: 0, k: 2 }], [0.55, 0.7], { overprint: true }) });
+  document.rect(150, 190, 84, 22, { fill: deviceNColor(["PANTONE 185 C","PANTONE 286 C","PANTONE 347 C","PANTONE Orange 021 C","PANTONE 485 C","PANTONE Violet C","PANTONE 871 C","PANTONE 877 C"], [{"c":0,"m":91,"y":76,"k":0},{"c":100,"m":66,"y":0,"k":2},{"c":95,"m":0,"y":100,"k":0},{"c":0,"m":53,"y":100,"k":0},{"c":0,"m":95,"y":100,"k":0},{"c":75,"m":100,"y":0,"k":0},{"c":20,"m":30,"y":60,"k":10},{"c":0,"m":0,"y":0,"k":20}], [0.55,0.7,0.3,0.6,0.2,0.8,0.4,0.9], { overprint: true }) });
   document.pageBreak();
   document.heading("Segunda página · " + profile, 2);
   document.paragraph("La segunda página permite comprobar cajas, recursos y contenido sin depender de una única página.", { size: 10 });
@@ -96,7 +96,7 @@ for (const profile of ["pdfx-1a", "pdfx-3", "pdfx-4"]) {
   assert.match(raw, /\/OP\s+true\s+\/op\s+true\s+\/OPM\s+1/, profile + " must enable fill and stroke overprint with OPM 1");
   assert.match(raw, /\/Separation \/PANTONE#20185#20C \/DeviceCMYK/, profile + " must preserve the named spot ink as a Separation color space");
   assert.match(raw, /\/ColorSpace\s*<<[^>]*\/CS1\s+\d+\s+\d+\s+R[^>]*>>/, profile + " must register the spot ink in page resources");
-  assert.match(raw, /\/DeviceN\s+\[\/PANTONE#20185#20C\s+\/PANTONE#20286#20C\]\s+\/DeviceCMYK/, profile + " must preserve the DeviceN ink set");
+  assert.match(raw, /\\/DeviceN\\s+\\[/PANTONE#20185#20C\s+/PANTONE#20286#20C\s+/PANTONE#20347#20C\s+/PANTONE#20Orange#20021#20C\s+/PANTONE#20485#20C\s+/PANTONE#20Violet#20C\s+/PANTONE#20871#20C\s+/PANTONE#20877#20C\\s*\\]\\s+\\/DeviceCMYK/, profile + " must preserve all eight DeviceN colorants");
   assert.doesNotMatch(raw, /\/CIDSet\b/, profile + " must omit optional CIDSet metadata that is not required by ISO 15930");
   const noOverprint = new PdfDocument({
     profile, iccCmyk: cmykBytes, outputConditionIdentifier: "FOGRA39L coated",

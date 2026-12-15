@@ -1299,6 +1299,18 @@ test("DeviceN inks preserve multiple colorants and Type 4 tint transforms",()=>{
  assert.throws(()=>deviceNColor(["Ink A","Ink B"],[{c:0,m:0,y:0,k:100}],[1,1]),/un color alternativo CMYK por cada tinta/);
  assert.throws(()=>deviceNColor(["Ink A","Ink B"],[{c:0,m:0,y:0,k:100},{c:0,m:0,y:0,k:100}],[1]),/un tint entre 0 y 1 por cada tinta/);
 });
+test("DeviceN supports the advertised eight independent colorants",()=>{
+ const names=["Ink 1","Ink 2","Ink 3","Ink 4","Ink 5","Ink 6","Ink 7","Ink 8"];
+ const alternates=names.map((_,i)=>({c:(i*13)%100,m:(i*17)%100,y:(i*19)%100,k:(i*7)%100}));
+ const tints=[0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8];
+ const doc=new PdfDocument({compress:false});
+ doc.rect(12,12,80,32,{fill:deviceNColor(names,alternates,tints,{overprint:true})});
+ const pdf=doc.toBuffer().toString("latin1");
+ assert.match(pdf,/\/FunctionType\s+4\s+\/Domain\s+\[0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1\]\s+\/Range\s+\[0 1 0 1 0 1 0 1\]/);
+ assert.match(pdf,/12 4 roll pop pop pop pop pop pop pop pop/);
+ assert.match(pdf,/0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 scn/);
+ assert.throws(()=>deviceNColor([...names,"Ink 9"],[...alternates,{c:0,m:0,y:0,k:0}],[...tints,0.9]),/entre 2 y 8/);
+});
 test("image placement rejects invalid geometry before writing PDF operations",()=>{
  const doc=new PdfDocument({pageSize:"A4"});
  for(const options of [
