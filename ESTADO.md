@@ -245,3 +245,11 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - Se amplía la regresión de `gridBefore`/filas vacías para cubrir una fila completamente omitida entre dos filas con celdas. Se comprueban los bordes horizontales interiores y la continuidad de los bordes exteriores. CI pendiente.
 
 - La primera ejecución de la prueba de fila vacía intermedia encontró que el fixture no configuraba fuentes DejaVu para sus párrafos. Se corrigió el fixture; nueva CI pendiente.
+
+
+## PDF/X: integridad de tabla ICC — 15/12/2026
+
+- El preflight del OutputIntent valida la estructura binaria del ICC incrustado: cabecera v2/v4, clase `prtr`, espacio CMYK, PCS Lab/XYZ, tamaño declarado y tabla de etiquetas.
+- Cada firma de etiqueta debe ser única e imprimible; offsets alineados a cuatro bytes, bloques con tamaño mínimo y dentro del perfil. Se rechazan solapamientos parciales y se permiten referencias compartidas al mismo bloque.
+- Controles negativos añadidos para tabla truncada, firma duplicada, offset desalineado, versión no admitida y bloque fuera de rango.
+- Pendiente: confirmar el nuevo control con CI Node 18/20/22/24 y fixtures FOGRA reales; la verificación externa PDF/X con callas sigue dependiendo de CLI licenciado y perfiles KFPX.
