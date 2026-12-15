@@ -1,3 +1,9 @@
+## ICC/PDF/X: endurecer registros mluc y texto UTF-16 — 2026-12-15
+
+- Se rechazan registros `mluc` con códigos de idioma/país inválidos, offsets desalineados o cadenas fuera de límites.
+- Se valida la secuencia UTF-16 para impedir pares surrogate incompletos o aislados en los textos localizados.
+- Se agregan regresiones para locale malformado, offset impar y UTF-16 truncado.
+
 ## ICC/PDF/X: validar codificación de etiquetas textuales según versión — 2026-12-15
 
 - La validación del perfil de salida ahora exige `desc` y `cprt` con tipos de datos acordes a la versión ICC: `desc`/`text` para v2 y `mluc` para v4.
