@@ -168,7 +168,7 @@ La tarea `PDF/A conformance (veraPDF)` genera un PDF de prueba con texto Unicode
 
 El constructor valida el encabezado ICC antes de crear el PDF/X: el perfil debe estar completo, tener firma `acsp`, clase de dispositivo de salida `prtr`, espacio CMYK y PCS Lab o XYZ. Un perfil CMYK de monitor no se acepta como OutputIntent. El `OutputConditionIdentifier` también debe ser texto no vacío. PDF/X no permite desactivar la gestión ICC ni convertir a un perfil CMYK distinto del ICC declarado en el OutputIntent. Durante la incorporación de imágenes, los perfiles ICC incrustados inválidos o incompatibles con los componentes de la imagen provocan un error en PDF/X; tampoco se ocultan los fallos de conversión ICC recurriendo silenciosamente a una conversión aproximada. En los perfiles PDF/A y PDF ordinarios se conserva el comportamiento tolerante previo.
 
-El preflight del OutputIntent exige `/N 4` y comprueba la integridad del perfil CMYK incrustado. La entrada ICC `/Alternate` es opcional; cuando aparece, el preflight valida que describa un espacio de color válido de cuatro componentes, sin imponer que sea exclusivamente `/DeviceCMYK`.
+El preflight del OutputIntent exige `/N 4` y comprueba la integridad del perfil CMYK incrustado. La entrada ICC `/Alternate` es opcional; cuando aparece, el preflight valida que describa un espacio de color válido de cuatro componentes, sin imponer que sea exclusivamente `/DeviceCMYK`. El lector ICC usado por el generador exige además que el tamaño declarado en la cabecera coincida exactamente con los bytes recibidos, por lo que no se incrustan perfiles con datos sobrantes ni declaraciones de tamaño truncadas.
 
 ## Validación PDF/X e ICC en CI
 
