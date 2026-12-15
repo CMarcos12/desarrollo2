@@ -1,3 +1,9 @@
+## PDF/X: registro de CMaps predefinidos — 2026-12-15
+
+- `/Encoding` y `/UseCMap`, cuando contienen nombres, se contrastan con los nombres de CMaps predefinidos de la tabla 118 de PDF 32000-1:2008; ya no se acepta cualquier nombre arbitrario.
+- La lista incluye las colecciones CJK y `Identity-H`/`Identity-V`; se agregan regresiones para nombres japoneses/Unicode válidos y nombres desconocidos.
+- Los streams CMap incrustados siguen el camino de validación de su diccionario; la interpretación de los mappings internos y de `usecmap` dentro del programa PostScript sigue pendiente.
+
 ## PDF/X: diccionario de CMap incrustado — 2026-12-15
 
 - Para `/Encoding` basado en un stream CMap, el preflight exige `/Type /CMap`, `/CMapName` de tipo nombre y `/CIDSystemInfo` con `Registry`, `Ordering` y `Supplement` válidos.
