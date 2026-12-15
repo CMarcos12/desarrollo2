@@ -1,3 +1,10 @@
+## PDF/X: correcciones del lector ICC y fixtures incrementales — 2026-12-15
+- El preflight ya resuelve el perfil de salida desde el Catalog/OutputIntent del PDF original; no reutiliza números de objeto de la copia QDF, que qpdf puede renumerar.
+- Los bytes ICC se obtienen con `qpdf --show-object --filtered-stream-data`, con buffer ampliado para perfiles de mayor tamaño.
+- Se corrige el escape de whitespace del matcher que localiza el objeto Page en los fixtures incrementales de apariencias; los controles negativos de fuentes, color y transparencia vuelven a ejecutarse sobre el objeto correcto.
+- Se añaden/reafirman restricciones para PostScript XObjects y grupos de transparencia de página (estos últimos solo en PDF/X-4).
+- CI PR #49511516775: PASS en Node.js 18/20/22/24, veraPDF PDF/A-1b/2b/3b, qpdf y preflight estructural PDF/X-1a/3/4. El job callas fue omitido por falta de licencia/perfiles externos; no se declara certificación independiente ISO 15930.
+
 ## PDF/X: lectura robusta del stream ICC de OutputIntent — 2026-12-15
 - La ejecución #49509644258 pasó las pruebas de Node.js 18/20/22/24 y veraPDF para PDF/A-1b/2b/3b, pero reveló que la extracción del ICC CMYK dependía de una expresión regular sobre el formato binario QDF de qpdf.
 - El preflight ahora resuelve el objeto ICC y su diccionario desde qpdf JSON, y obtiene los bytes decodificados mediante `qpdf --show-object=... --filtered-stream-data`.
