@@ -370,7 +370,7 @@ function validateCalculatorFunctionProgram(program, profile, label) {
       assert(depth >= 0, profile + ": llave de cierre inesperada en FunctionType 4 " + label);
       continue;
     }
-    if (/^[+-]?(?:\d+\\.?\d*|\\.\d+)(?:[eE][+-]?\d+)?$/.test(token) ||
+    if (/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(token) ||
         token === "true" || token === "false") continue;
     assert(operators.has(token),
       profile + ": operador o token no permitido en FunctionType 4 (" + token + ") en " + label);
