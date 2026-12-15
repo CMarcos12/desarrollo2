@@ -581,8 +581,10 @@ export class IccProfile {
         return;
       }
       if (type === "text") {
-        if (signature !== "cprt" || tag.size < 9 ||
-            this.buf[tag.o + tag.size - 1] !== 0) {
+        if (signature !== "cprt") {
+          throw new Error(`Tag ICC ${signature} no admite el tipo text`);
+        }
+        if (tag.size < 9 || this.buf[tag.o + tag.size - 1] !== 0) {
           throw new Error("Tag ICC cprt debe contener texto terminado en NUL");
         }
         return;
