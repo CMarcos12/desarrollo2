@@ -319,3 +319,7 @@ Para funciones exponenciales PDF Type 2, si `/Range` está presente, su cantidad
 
 ### PDF/X: exponentes Type 2 y restricciones del dominio
 El preflight acepta exponentes `/N` negativos cuando el intervalo `/Domain` excluye el cero, y exponentes no enteros cuando el dominio es no negativo. `/N` debe ser numérico y finito. Se incorporan regresiones positivas y negativas para estas condiciones, evitando rechazar funciones válidas por exigir erróneamente `/N > 0`.
+
+
+### PDF/X: validación adicional de cabeceras ICC
+El control estructural del perfil ICC de OutputIntent también comprueba el rendering intent (valores 0–3) y que los bytes reservados de la cabecera sean cero. Hay fixtures negativos específicos para ambos defectos.
