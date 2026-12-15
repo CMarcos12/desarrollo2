@@ -594,3 +594,5 @@ El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XM
 - Se analiza el stream decodificado de las funciones calculadoras para detectar operadores desconocidos y procedimientos mal balanceados.
 - Se imponen límites de tamaño, tokens y anidamiento, con fixtures positivos y negativos.
 - La comprobación no ejecuta el programa ni sustituye la validación PDF/X normativa.
+
+- FunctionType 0: se comprueba la longitud mínima real de los datos muestreados según dimensiones, componentes de salida y bits por muestra; se incorpora una regresión para streams truncados y un límite de 64 MiB.
