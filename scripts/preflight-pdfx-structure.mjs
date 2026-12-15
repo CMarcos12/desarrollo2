@@ -323,6 +323,12 @@ function testEmbeddedCMapDictionaryValidation() {
     "obj:15 0 R": { stream: { dict: {
       "/Type": "/CMap", "/CMapName": "/Broken-Base", "/CIDSystemInfo": cidSystemInfo,
     } } },
+    "obj:16 0 R": { stream: { dict: {
+      "/Type": "/CMap", "/CIDSystemInfo": cidSystemInfo,
+    } } },
+    "obj:17 0 R": { stream: { dict: {
+      "/Type": "/CMap", "/CMapName": "/Top-H", "/CIDSystemInfo": cidSystemInfo, "/UseCMap": "16 0 R",
+    } } },
   };
   assertEmbeddedCMapDictionary("1 0 R", cidFont, objects, "pdfx-4", "CMap válido");
   assertEmbeddedCMapDictionary("6 0 R", cidFont, objects, "pdfx-4", "WMode y UseCMap válidos");
@@ -343,9 +349,10 @@ function testEmbeddedCMapDictionaryValidation() {
     ["5 0 R", "CMap stream requiere CIDSystemInfo válido"],
     ["10 0 R", "WMode de CMap debe ser el entero 0"],
     ["11 0 R", "UseCMap debe ser un nombre CMap"],
-    ["12 0 R", "UseCMap debe ser un nombre CMap"],
+    ["12 0 R", "stream Encoding debe declarar /Type /CMap"],
     ["13 0 R", "UseCMap debe ser un nombre CMap"],
     ["14 0 R", "ciclo detectado en la cadena UseCMap"],
+    ["17 0 R", "CMap stream debe declarar /CMapName"],
   ];
   for (const [encoding, expected] of invalid) {
     let rejected = false;
