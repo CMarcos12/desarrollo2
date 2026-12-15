@@ -1,3 +1,9 @@
+## ICC/PDF/X: validar codificación de etiquetas textuales según versión — 2026-12-15
+
+- La validación del perfil de salida ahora exige `desc` y `cprt` con tipos de datos acordes a la versión ICC: `desc`/`text` para v2 y `mluc` para v4.
+- Los registros `mluc` se comprueban también en sus códigos de idioma/país, alineación UTF-16, longitudes y offsets dentro de la etiqueta.
+- Se incorporan fixtures positivos para perfiles ICC v2 y v4 y regresiones que intercambian deliberadamente las codificaciones para verificar su rechazo.
+
 ## PDF/X: validar tags ICC obligatorios en el generador — 2026-12-15
 
 - El generador PDF/X ahora exige en el perfil ICC CMYK de OutputIntent los tags obligatorios `desc`, `cprt` y `wtpt`, no solo su cabecera y espacio de color.
