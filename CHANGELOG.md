@@ -1,3 +1,9 @@
+## PDF/X: restricciones de dominio correctas para exponentes Type 2 — 2026-12-15
+
+- Se deja de exigir que `/N` sea positivo en funciones exponenciales Type 2: ahora basta con que sea numérico y finito.
+- Para exponentes no enteros, `/Domain` debe ser no negativo; para exponentes negativos, el dominio debe excluir el cero.
+- Se agregan fixtures positivos para `/N` negativo con dominio positivo y `/N` fraccionario con dominio no negativo, y negativos para los dominios incompatibles.
+
 ## PDF/X: coherencia dimensional de /Range en FunctionType 2 — 2026-12-15
 
 - Cuando una función exponencial Type 2 declara `/Range`, el preflight comprueba que la cantidad de componentes de salida coincida con la longitud común de `/C0` y `/C1`.
