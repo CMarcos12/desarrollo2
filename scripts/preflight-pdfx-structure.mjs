@@ -2769,11 +2769,13 @@ function parsePageBox(value, label, profile, pageIndex) {
 function testPageBoxNumericTypes() {
   assert(JSON.stringify(parsePageBox([0, 0, 612, 792], "MediaBox", "pdfx-test", 0)) ===
     JSON.stringify([0, 0, 612, 792]), "MediaBox numérico válido rechazado");
+  assert(JSON.stringify(parsePageBox([0, 0, 612.5, 792], "MediaBox", "pdfx-test", 0)) ===
+    JSON.stringify([0, 0, 612.5, 792]), "coordenadas PDF reales válidas rechazadas");
   for (const invalid of [
     ["0", 0, 612, 792],
     [0, 0, "612", 792],
     [0, 0, Infinity, 792],
-    [0, 0, 612.5, 792],
+    [0, 0, NaN, 792],
   ]) {
     let rejected = false;
     try { parsePageBox(invalid, "MediaBox", "pdfx-test", 0); }
