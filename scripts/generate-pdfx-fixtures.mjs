@@ -106,6 +106,7 @@ for (const profile of ["pdfx-1a", "pdfx-3", "pdfx-4"]) {
   if (!/<xmpMM:DocumentID>uuid:[0-9a-f-]{36}<\/xmpMM:DocumentID>/.test(raw)) throw new Error(profile + " omitted its XMP xmpMM:DocumentID UUID");
   if (!/<xmpMM:InstanceID>uuid:[0-9a-f-]{36}<\/xmpMM:InstanceID>/.test(raw)) throw new Error(profile + " omitted its XMP xmpMM:InstanceID UUID");
   if (!/<xmpMM:VersionID>[^<]+<\/xmpMM:VersionID>/.test(raw)) throw new Error(profile + " omitted its XMP xmpMM:VersionID");
+  if (!/<xmpMM:RenditionClass>[^<]+<\/xmpMM:RenditionClass>/.test(raw)) throw new Error(profile + " omitted its XMP xmpMM:RenditionClass");
   const xmpVersion = profile === "pdfx-1a" ? "PDF/X-1a:2003" : profile === "pdfx-3" ? "PDF/X-3:2003" : "PDF/X-4";
   if (!raw.includes("<pdfxid:GTS_PDFXVersion>" + xmpVersion + "</pdfxid:GTS_PDFXVersion>"))
     throw new Error(profile + " omitted its XMP PDF/X identification");

@@ -1286,7 +1286,7 @@ export class PdfDocument {
     if (o.subject) d += `<dc:description><rdf:Alt><rdf:li xml:lang="x-default">${e(o.subject)}</rdf:li></rdf:Alt></dc:description>`;
     d += `</rdf:Description>`;
     d += `<rdf:Description rdf:about="" xmlns:pdf="http://ns.adobe.com/pdf/1.3/"><pdf:Producer>${e(PRODUCER)}</pdf:Producer>${this.spec.pdfx ? "<pdf:Trapped>False</pdf:Trapped>" : ""}${o.keywords ? `<pdf:Keywords>${e(o.keywords)}</pdf:Keywords>` : ""}</rdf:Description>`;
-    if (this.spec.pdfx) d += `<rdf:Description rdf:about="" xmlns:xmpMM="http://ns.adobe.com/xap/1.0/mm/"><xmpMM:DocumentID>uuid:${documentId}</xmpMM:DocumentID><xmpMM:InstanceID>uuid:${instanceId}</xmpMM:InstanceID><xmpMM:VersionID>1</xmpMM:VersionID></rdf:Description>`;
+    if (this.spec.pdfx) d += `<rdf:Description rdf:about="" xmlns:xmpMM="http://ns.adobe.com/xap/1.0/mm/"><xmpMM:DocumentID>uuid:${documentId}</xmpMM:DocumentID><xmpMM:InstanceID>uuid:${instanceId}</xmpMM:InstanceID><xmpMM:VersionID>1</xmpMM:VersionID><xmpMM:RenditionClass>default</xmpMM:RenditionClass></rdf:Description>`;
     d += `<rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/"><xmp:CreatorTool>${e(o.creator ?? PRODUCER)}</xmp:CreatorTool><xmp:CreateDate>${iso}</xmp:CreateDate><xmp:ModifyDate>${iso}</xmp:ModifyDate><xmp:MetadataDate>${iso}</xmp:MetadataDate></rdf:Description>`;
     if (this.spec.pdfa) d += `<rdf:Description rdf:about="" xmlns:pdfaid="http://www.aiim.org/pdfa/ns/id/"><pdfaid:part>${this.spec.pdfa}</pdfaid:part><pdfaid:conformance>B</pdfaid:conformance></rdf:Description>`;
     if (this.spec.pdfx) {

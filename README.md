@@ -410,3 +410,7 @@ PDF/X output now includes a UUID-form `xmpMM:DocumentID` generated once per docu
 ### XMP Media Management identity fields
 
 PDF/X metadata now carries all three XMP Media Management identity properties: UUID `xmpMM:DocumentID`, UUID `xmpMM:InstanceID`, and non-empty `xmpMM:VersionID`. Document and instance identifiers are generated separately; the PDF trailer `/ID` uses the instance identifier. The preflight rejects missing, duplicated or malformed identity properties.
+
+### XMP rendition metadata
+
+The PDF/X XMP Media Management packet also includes a non-empty `xmpMM:RenditionClass` (`default`). The preflight requires exactly one rendition class, alongside the document/instance UUIDs and version identifier.

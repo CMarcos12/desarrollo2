@@ -1,3 +1,7 @@
+## PDF/X: clase de representación XMP — 2026-12-15
+
+- Se añade `xmpMM:RenditionClass=default` a la metadata PDF/X y se valida su presencia única y valor no vacío.
+
 ## PDF/X: identidad XMP completa — 2026-12-15
 
 - Se añaden `xmpMM:InstanceID` UUID y `xmpMM:VersionID` además de `xmpMM:DocumentID`; el ID del trailer usa el InstanceID.
