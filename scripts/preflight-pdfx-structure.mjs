@@ -1713,8 +1713,8 @@ function testSpotColorAndOverprintValidation() {
   }
   const deviceNObjects = {
     ...objects,
-    "obj:32 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1, 0, 1], "/N": 1,
-      "/C0": [0, 0, 0, 0], "/C1": [1, 0, 0, 0] } },
+    "obj:32 0 R": { stream: { dict: { "/FunctionType": 4, "/Domain": [0, 1, 0, 1],
+      "/Range": [0, 1, 0, 1, 0, 1, 0, 1] } } },
   };
   const validDeviceNAttributes = ["/DeviceN", ["/Cyan", "/SpotOrange"], "/DeviceCMYK", "32 0 R", {
     "/Colorants": { "/SpotOrange": ["/Separation", "/SpotOrange", "/DeviceCMYK", "10 0 R"] },
@@ -1722,7 +1722,8 @@ function testSpotColorAndOverprintValidation() {
     "/MixingHints": { "/PrintingOrder": ["/Cyan", "/SpotOrange"],
       "/Solidities": { "/Cyan": 1, "/SpotOrange": 0.65 } },
   }];
-  assertSpotColorSpaceSyntax(validDeviceNAttributes, deviceNObjects, "pdfx-4", "DeviceN attributes valid");
+  assertSpotColorSpaceSyntax(validDeviceNAttributes, deviceNObjects, "pdfx-4",
+    "DeviceN attributes valid", new Set(), () => "{ pop pop 0 0 0 0 }");
   for (const [mixingHints, expected] of [
     [{ "/PrintingOrder": ["/Cyan", "/Unknown"] }, "PrintingOrder contiene un colorante no declarado"],
     [{ "/PrintingOrder": ["/Cyan", "/Cyan"] }, "PrintingOrder debe ser una lista de nombres únicos"],
@@ -1733,7 +1734,8 @@ function testSpotColorAndOverprintValidation() {
     let rejected = false;
     try {
       assertSpotColorSpaceSyntax(["/DeviceN", ["/Cyan", "/SpotOrange"], "/DeviceCMYK", "32 0 R",
-        { "/MixingHints": mixingHints }], deviceNObjects, "pdfx-4", "DeviceN mixing hints");
+        { "/MixingHints": mixingHints }], deviceNObjects, "pdfx-4", "DeviceN mixing hints",
+        new Set(), () => "{ pop pop 0 0 0 0 }");
     } catch (error) {
       rejected = String(error).includes(expected);
       if (!rejected) throw error;
@@ -1752,7 +1754,7 @@ function testSpotColorAndOverprintValidation() {
     let rejected = false;
     try {
       assertSpotColorSpaceSyntax(["/DeviceN", ["/Cyan", "/SpotOrange"], "/DeviceCMYK", "32 0 R", attributes],
-        deviceNObjects, "pdfx-4", "DeviceN invalid attributes");
+        deviceNObjects, "pdfx-4", "DeviceN invalid attributes", new Set(), () => "{ pop pop 0 0 0 0 }");
     } catch (error) {
       rejected = String(error).includes(expected);
       if (!rejected) throw error;
