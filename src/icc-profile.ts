@@ -612,6 +612,22 @@ export class IccProfile {
             offset < 16 + count * 12 || offset > tag.size || length > tag.size - offset) {
           throw new Error(`Tag ICC ${signature} mluc contiene un registro o una cadena fuera de límites`);
         }
+        const end = offset + length;
+        for (let position = offset; position < end; position += 2) {
+          const unit = this.buf.readUInt16BE(tag.o + position);
+          if (unit >= 0xd800 && unit <= 0xdbff) {
+            if (position + 2 >= end) {
+              throw new Error(`Tag ICC ${signature} mluc contiene UTF-16 con surrogate incompleto`);
+            }
+            const next = this.buf.readUInt16BE(tag.o + position + 2);
+            if (next < 0xdc00 || next > 0xdfff) {
+              throw new Error(`Tag ICC ${signature} mluc contiene UTF-16 con surrogate inválido`);
+            }
+            position += 2;
+          } else if (unit >= 0xdc00 && unit <= 0xdfff) {
+            throw new Error(`Tag ICC ${signature} mluc contiene UTF-16 con surrogate aislado`);
+          }
+        }
       }
     };
     validateTextTag("desc");
