@@ -1312,16 +1312,17 @@ test("text layout never splits a grapheme when wrapping an overlong word",()=>{
 
 
 
-function buildMinimalPdfxOutputProfile() {
+function buildMinimalPdfxOutputProfile(version = 2) {
+ const isV4=version===4;
  const tags = [
-  {name:"desc",type:"desc",size:13},
-  {name:"cprt",type:"text",size:9},
+  {name:"desc",type:isV4?"mluc":"desc",size:isV4?30:13},
+  {name:"cprt",type:isV4?"mluc":"text",size:isV4?30:9},
   {name:"wtpt",type:"XYZ ",size:20},
  ];
  let offset=168;
  for(const tag of tags){tag.offset=offset;offset+=(tag.size+3)&~3;}
  const profile=Buffer.alloc(offset);
- profile.writeUInt32BE(offset,0);profile[8]=4;profile[9]=0x30;
+ profile.writeUInt32BE(offset,0);profile[8]=version;profile[9]=isV4?0x30:0x10;
  profile.write("prtr",12,"latin1");profile.write("CMYK",16,"latin1");
  profile.write("XYZ ",20,"latin1");profile.write("acsp",36,"latin1");
  setIccD50Header(profile);profile.writeUInt32BE(0,64);
@@ -1332,18 +1333,28 @@ function buildMinimalPdfxOutputProfile() {
   profile.writeUInt32BE(tag.offset,entry+4);
   profile.writeUInt32BE(tag.size,entry+8);
   profile.write(tag.type,tag.offset,"latin1");
-  if(tag.name==="desc"){profile.writeUInt32BE(1,tag.offset+8);profile[tag.offset+12]=0;}
-  if(tag.name==="cprt")profile[tag.offset+8]=0;
+  if(tag.type==="desc"){profile.writeUInt32BE(1,tag.offset+8);profile[tag.offset+12]=0;}
+  if(tag.type==="text")profile[tag.offset+8]=0;
+  if(tag.type==="mluc"){
+   profile.writeUInt32BE(1,tag.offset+8);profile.writeUInt32BE(12,tag.offset+12);
+   profile.write("enUS",tag.offset+16,"latin1");profile.writeUInt32BE(2,tag.offset+20);
+   profile.writeUInt32BE(28,tag.offset+24);profile.writeUInt16BE(0x0041,tag.offset+28);
+  }
   if(tag.name==="wtpt"){
    [0.9642,1,0.8249].forEach((value,i)=>profile.writeInt32BE(Math.round(value*65536),tag.offset+8+i*4));
   }
  });
  return profile;
 }
-
 test("ICC: valida tags obligatorios y estructura de perfiles de salida PDF/X",()=>{
- const valid=buildMinimalPdfxOutputProfile();
+ const valid=buildMinimalPdfxOutputProfile(2);
  assert.doesNotThrow(()=>IccProfile.parse(valid).validatePdfxOutputProfile());
+ const validV4=buildMinimalPdfxOutputProfile(4);
+ assert.doesNotThrow(()=>IccProfile.parse(validV4).validatePdfxOutputProfile());
+ const v4Legacy=Buffer.from(validV4);v4Legacy.write("desc",168,"latin1");
+ assert.throws(()=>IccProfile.parse(v4Legacy).validatePdfxOutputProfile(),/incompatible con ICC v4/);
+ const v2Mluc=Buffer.from(valid);v2Mluc.write("mluc",168,"latin1");
+ assert.throws(()=>IccProfile.parse(v2Mluc).validatePdfxOutputProfile(),/incompatible con ICC v2/);
  const missing=Buffer.from(valid);missing.write("xxxx",132,"latin1");
  assert.throws(()=>IccProfile.parse(missing).validatePdfxOutputProfile(),/carece del tag obligatorio desc/);
  const badDescription=Buffer.from(valid);badDescription.write("text",168,"latin1");
