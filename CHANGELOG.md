@@ -1,3 +1,9 @@
+## Preflight PDF/X estricto y normalización de controles negativos — 2026-12-15
+- qpdf vuelve a ejecutarse en modo estricto durante la inspección normal de documentos y streams; los warnings ya no se silencian para los fixtures válidos.
+- El control negativo de TrimBox normaliza primero el PDF deliberadamente modificado para reparar únicamente sus offsets xref y después ejecuta el mismo preflight estricto.
+- Se evita que un warning de recuperación del fixture negativo debilite la validación de los documentos PDF/X de prueba.
+- CI pendiente para este cambio; el preflight continúa siendo estructural y no una certificación ISO 15930.
+
 ## Preflight PDF/X multipágina y controles geométricos — 2026-12-15
 - Los fixtures PDF/X-1a, PDF/X-3 y PDF/X-4 ahora contienen dos páginas con contenido real, para evitar que las comprobaciones dependan de un único objeto Page.
 - El preflight compara el recuento de páginas del árbol PDF con el inventario de qpdf y exige streams de contenido resolubles en cada página.
