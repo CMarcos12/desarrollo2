@@ -1461,7 +1461,7 @@ function inspect(path, profile) {
     assert(outputIntents.length === 1 && pdfxIntents.length === 1, profile + ": debe existir exactamente un OutputIntent y debe ser GTS_PDFX");
     const iccRef = pdf.match(/\/DestOutputProfile\s+(\d+)\s+\d+\s+R/);
     assert(iccRef, profile + ": no se pudo resolver DestOutputProfile");
-    const iccObject = new RegExp("\\b" + iccRef[1] + "\s+0\s+obj\s*<<([\s\\S]*?)>>\s*stream\\r?\\n([\s\\S]*?)\\r?\\nendstream").exec(pdf);
+    const iccObject = new RegExp("\\b" + iccRef[1] + "\\s+0\\s+obj\\s*<<([\\s\\S]*?)>>\\s*stream\\r?\\n([\\s\\S]*?)\\r?\\nendstream").exec(pdf);
     assert(iccObject, profile + ": no se pudo extraer el stream ICC del OutputIntent");
     assert(/\/N\s+4\b/.test(iccObject[1]) && /\/Alternate\s+\/DeviceCMYK\b/.test(iccObject[1]), profile + ": diccionario ICC no declara CMYK de cuatro componentes");
     const iccBytes = Buffer.from(iccObject[2], "latin1");
