@@ -581,14 +581,30 @@ export class IccProfile {
         }
         const count = this.buf.readUInt32BE(tag.o + 8);
         if (count < 1 || count > tag.size - 12 ||
-            this.buf[tag.o + 12 + count - 1] !== 0) {
-          throw new Error("Tag ICC desc contiene una longitud o terminación inválida");
+            this.buf[tag.o + 12 + count - 1] !== 0 ||
+            !this.buf.subarray(tag.o + 12, tag.o + 12 + count - 1).every((byte) => byte <= 0x7f)) {
+          throw new Error("Tag ICC desc contiene una longitud, codificación ASCII o terminación inválida");
+        }
+        const unicodeHeader = tag.o + 12 + count;
+        const end = tag.o + tag.size;
+        if (unicodeHeader > end - 8) {
+          throw new Error("Tag ICC desc v2 truncado antes de los campos Unicode");
+        }
+        const unicodeCount = this.buf.readUInt32BE(unicodeHeader + 4);
+        const scriptOffset = unicodeHeader + 8 + unicodeCount * 2;
+        if (!Number.isSafeInteger(scriptOffset) || scriptOffset > end - 70) {
+          throw new Error("Tag ICC desc v2 contiene una longitud Unicode o estructura script fuera de límites");
+        }
+        const scriptCount = this.buf[scriptOffset + 2];
+        if (scriptCount > 67) {
+          throw new Error("Tag ICC desc v2 contiene un scriptCodeCount superior a 67");
         }
         return;
       }
       if (type === "text") {
-        if (tag.size < 9 || this.buf[tag.o + tag.size - 1] !== 0) {
-          throw new Error("Tag ICC cprt debe contener texto terminado en NUL");
+        if (tag.size < 9 || this.buf[tag.o + tag.size - 1] !== 0 ||
+            !this.buf.subarray(tag.o + 8, tag.o + tag.size - 1).every((byte) => byte <= 0x7f)) {
+          throw new Error("Tag ICC cprt debe contener texto ASCII terminado en NUL");
         }
         return;
       }
