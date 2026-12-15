@@ -367,7 +367,7 @@ function validateCalculatorFunctionProgram(program, profile, label) {
   assert(tokens.length <= 100000,
     profile + ": FunctionType 4 supera el límite de 100000 tokens en " + label);
   const operators = new Set([
-    "abs", "add", "and", "atan", "ceiling", "copy", "cos", "cvi", "cvr", "div",
+    "abs", "add", "and", "atan", "bitshift", "ceiling", "copy", "cos", "cvi", "cvr", "div",
     "dup", "eq", "exch", "exp", "false", "floor", "ge", "gt", "idiv", "if",
     "ifelse", "index", "le", "ln", "log", "lt", "mod", "mul", "ne", "neg",
     "not", "or", "pop", "roll", "round", "sin", "sqrt", "sub", "true",
