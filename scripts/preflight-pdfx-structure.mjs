@@ -1180,6 +1180,32 @@ function assertAnnotationRules(page, objects, profile, pageIndex) {
   }
 }
 
+function assertPageGroupTransparency(page, objects, profile, pageIndex) {
+  const group = dereference(page.node["/Group"], objects, profile,
+    "Group de página " + (pageIndex + 1));
+  if (group?.["/S"] === "/Transparency") {
+    assert(profile === "pdfx-4",
+      profile + ": grupo de transparencia de página no permitido fuera de PDF/X-4 en página " + (pageIndex + 1));
+  }
+}
+
+function testPageGroupTransparency() {
+  const objects = { "obj:1 0 R": { value: { "/S": "/Transparency", "/CS": "/DeviceCMYK" } } };
+  const page = { node: { "/Group": "1 0 R" } };
+  for (const profile of ["pdfx-1a", "pdfx-3"]) {
+    let rejected = false;
+    try { assertPageGroupTransparency(page, objects, profile, 0); }
+    catch (error) {
+      rejected = String(error).includes("grupo de transparencia de página no permitido");
+      if (!rejected) throw error;
+    }
+    assert(rejected, profile + " aceptó un grupo de transparencia de página");
+  }
+  assertPageGroupTransparency(page, objects, "pdfx-4", 0);
+  process.stdout.write("PASS PDF/X: grupos de transparencia de página solo en PDF/X-4.\\n");
+}
+testPageGroupTransparency();
+
 function testAnnotationRules() {
   const objects = {
     "obj:1 0 R": { value: { "/Subtype": "/Stamp", "/Rect": [10, 10, 40, 30], "/F": 4 } },
@@ -1231,6 +1257,9 @@ function assertPdfxObjectRestrictions(qpdfJson, profile) {
     if (value["/Alternates"] !== undefined) {
       assert(false, profile + ": imágenes alternativas /Alternates no permitidas en " + label);
     }
+    if (value["/Subtype"] === "/PS") {
+      assert(false, profile + ": PostScript XObject no permitido en " + label);
+    }
     if (value["/TR"] !== undefined || value["/TR2"] !== undefined) {
       assert(false, profile + ": curvas de transferencia /TR o /TR2 no permitidas en " + label);
     }
@@ -1272,6 +1301,7 @@ function testPdfxObjectRestrictions() {
     [{ value: { "/Type": "/Filespec", "/EF": { "/F": "4 0 R" } } }, "archivos incrustados"],
     [{ stream: { dict: { "/Type": "/XObject", "/Subtype": "/Image", "/Filter": "/LZWDecode" } } }, "LZW"],
     [{ value: { "/Alternates": [] } }, "Alternates"],
+    [{ value: { "/Subtype": "/PS" } }, "PostScript"],
     [{ value: { "/TR": "/Identity" } }, "transferencia"],
     [{ value: { "/Type": "/OCG" } }, "Optional Content"],
   ];
@@ -1551,6 +1581,7 @@ function inspect(path, profile) {
     assert(pages === 2, profile + ": el fixture multipágina debe contener exactamente dos páginas");
     const pageBoxes = inheritedPageResources.map((page, pageIndex) => {
       assertAnnotationRules(page, qpdfJson.qpdf[1], profile, pageIndex);
+      assertPageGroupTransparency(page, qpdfJson.qpdf[1], profile, pageIndex);
       const parseBox = (value, label) => {
         if (value === undefined || value === null) return null;
         assert(Array.isArray(value) && value.length === 4, profile + ": " + label + " inválido en página " + (pageIndex + 1));
