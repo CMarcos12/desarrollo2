@@ -2943,51 +2943,36 @@ function testPdfHeaderVersionValidation() {
 }
 testPdfHeaderVersionValidation();
 
+function pdfVersionIsAtMost(actualVersion, maximumVersion) {
+  const actual = /^(\\d+)\\.(\\d)$/.exec(actualVersion);
+  const maximum = /^(\\d+)\\.(\\d)$/.exec(maximumVersion);
+  if (!actual || !maximum) return false;
+  const actualMajor = Number(actual[1]);
+  const maximumMajor = Number(maximum[1]);
+  if (!Number.isSafeInteger(actualMajor) || !Number.isSafeInteger(maximumMajor)) return false;
+  const actualMinor = Number(actual[2]);
+  const maximumMinor = Number(maximum[2]);
+  return actualMajor < maximumMajor ||
+    (actualMajor === maximumMajor && actualMinor <= maximumMinor);
+}
+
 function assertCatalogPdfVersion(catalog, profile, expected) {
   const override = catalog["/Version"];
   if (override === undefined) return;
-  assert(typeof override === "string" && /^\/\d+\.\d+$/.test(override),
+  assert(typeof override === "string" && /^\\/\\d+\\.\\d$/.test(override),
     profile + ": Catalog /Version debe ser un nombre de versión PDF válido");
-  const match = /^\/(\d+)\.(\d+)$/.exec(override);
-  const actual = Number(match[1]) * 10 + Number(match[2]);
-  const maximum = Number(expected.version.split(".")[0]) * 10 + Number(expected.version.split(".")[1]);
-  assert(actual <= maximum,
+  const version = override.slice(1);
+  assert(pdfVersionIsAtMost(version, expected.version),
     profile + ": Catalog /Version " + override + " excede el máximo PDF " + expected.version + " permitido por el perfil");
 }
 
 function assertPdfHeaderVersion(qpdfJson, profile, expected) {
   const headerVersion = qpdfJson.qpdf?.[0]?.pdfversion;
-  assert(typeof headerVersion === "string" && /^\\d+\\.\\d+$/.test(headerVersion),
+  assert(typeof headerVersion === "string" && /^\\d+\\.\\d$/.test(headerVersion),
     profile + ": qpdf no expuso una versión PDF válida en la cabecera del archivo");
-  const [major, minor] = headerVersion.split(".").map(Number);
-  const actual = major * 10 + minor;
-  const maximum = Number(expected.version.split(".")[0]) * 10 + Number(expected.version.split(".")[1]);
-  assert(actual <= maximum,
+  assert(pdfVersionIsAtMost(headerVersion, expected.version),
     profile + ": versión PDF de cabecera " + headerVersion + " excede el máximo " + expected.version + " permitido por el perfil");
 }
-
-function testPdfHeaderVersionValidation() {
-  for (const profile of Object.keys(profiles)) {
-    const expected = profiles[profile];
-    assertPdfHeaderVersion({ qpdf: [{ jsonversion: 2, pdfversion: expected.version }, {}] }, profile, expected);
-    for (const headerVersion of [null, "1.x", "2", "1.7", "2.0"]) {
-      const mustReject = headerVersion === null || !/^\\d+\\.\\d+$/.test(String(headerVersion)) ||
-        Number(headerVersion.split(".")[0]) * 10 + Number(headerVersion.split(".")[1]) >
-        Number(expected.version.split(".")[0]) * 10 + Number(expected.version.split(".")[1]);
-      if (!mustReject) continue;
-      let rejected = false;
-      try {
-        assertPdfHeaderVersion({ qpdf: [{ jsonversion: 2, pdfversion: headerVersion }, {}] }, profile, expected);
-      } catch (error) {
-        rejected = String(error).includes("versión PDF") || String(error).includes("versión PDF válida");
-        if (!rejected) throw error;
-      }
-      assert(rejected, profile + " aceptó una versión PDF de cabecera incompatible: " + headerVersion);
-    }
-  }
-  process.stdout.write("PASS PDF/X: versión real de cabecera PDF limitada independientemente por perfil.\\n");
-}
-testPdfHeaderVersionValidation();
 
 function testCatalogPdfVersionValidation() {
   assertCatalogPdfVersion({}, "pdfx-1a", profiles["pdfx-1a"]);
@@ -2995,7 +2980,7 @@ function testCatalogPdfVersionValidation() {
   for (const [catalog, profile, label] of [
     [{ "/Version": "/1.5" }, "pdfx-1a", "PDF/X-1a"],
     [{ "/Version": "/1.7" }, "pdfx-4", "PDF/X-4"],
-    [{ "/Version": "/latest" }, "pdfx-4", "malformed"],
+    [{ "/Version": "/latest" }, "pdfx-4", "malformed"],\n    [{ "/Version": "/1.04" }, "pdfx-4", "multi-digit minor"],
   ]) {
     let rejected = false;
     try { assertCatalogPdfVersion(catalog, profile, profiles[profile]); }
