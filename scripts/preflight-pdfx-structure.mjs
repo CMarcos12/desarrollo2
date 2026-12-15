@@ -441,8 +441,8 @@ function appendAppearanceFixture(sourcePath, outputPath, profile, kind = "unembe
     const xref = "xref\n" +
       pageObject + " 1\n" + String(pageOffset).padStart(10, "0") + " " + String(pageGeneration).padStart(5, "0") + " n \n" +
       annotationId + " 3\n" +
-      [annotationOffset, offsets.get(appearanceId), offsets.get(fontId)].map((offset) => String(offset).padStart(10, "0") + " 00000 n \n").join("");
-    const trailer = "trailer\n<< /Size " + (fontId + 1) + " /Root " + root[1] + " /Info " + info[1] + " /ID " + fileId[1] + " /Prev " + previousXref[1] + " >>\nstartxref\n" + xrefOffset + "\n%%EOF\n";
+      [annotationOffset, offsets.get(appearanceId), offsets.get(extraId)].map((offset) => String(offset).padStart(10, "0") + " 00000 n \n").join("");
+    const trailer = "trailer\n<< /Size " + (extraId + 1) + " /Root " + root[1] + " /Info " + info[1] + " /ID " + fileId[1] + " /Prev " + previousXref[1] + " >>\nstartxref\n" + xrefOffset + "\n%%EOF\n";
     writeFileSync(outputPath, Buffer.concat([qdf, Buffer.from(appended + xref + trailer, "latin1")]));
     const mutatedJson = JSON.parse(execFileSync("qpdf", ["--json", "--json-stream-data=none", outputPath], { encoding: "utf8" }));
     const mutatedPages = collectPageResources(mutatedJson, profile);
