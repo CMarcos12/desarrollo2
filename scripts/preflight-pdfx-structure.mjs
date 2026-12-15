@@ -29,8 +29,9 @@ function inspect(path, profile) {
     assert(/\/S\s*\/GTS_PDFX\b/.test(pdf), profile + ": OutputIntent no usa GTS_PDFX");
     assert(/\/DestOutputProfile\s+\d+\s+\d+\s+R/.test(pdf), profile + ": falta referencia al ICC de salida");
     assert(/\/N\s+4\b/.test(pdf), profile + ": falta perfil ICC CMYK de cuatro componentes");
+    const outputIntents = [...pdf.matchAll(/\/Type\s*\/OutputIntent\b/g)];
     const pdfxIntents = [...pdf.matchAll(/\/S\s*\/GTS_PDFX\b/g)];
-    assert(pdfxIntents.length === 1, profile + ": debe existir exactamente un OutputIntent GTS_PDFX");
+    assert(outputIntents.length === 1 && pdfxIntents.length === 1, profile + ": debe existir exactamente un OutputIntent y debe ser GTS_PDFX");
     const iccRef = pdf.match(/\/DestOutputProfile\s+(\d+)\s+\d+\s+R/);
     assert(iccRef, profile + ": no se pudo resolver DestOutputProfile");
     const iccObject = new RegExp("\\b" + iccRef[1] + "\\s+0\\s+obj\\s*<<([\\s\\S]*?)>>\\s*stream\\r?\\n([\\s\\S]*?)\\r?\\nendstream").exec(pdf);
@@ -46,7 +47,7 @@ function inspect(path, profile) {
     assert(["Lab ", "XYZ "].includes(iccBytes.toString("latin1", 20, 24)), profile + ": PCS ICC no es Lab ni XYZ");
     assert(/\/OutputConditionIdentifier\s*(?:\(\s*[^)]|<\s*[0-9A-Fa-f])/.test(pdf), profile + ": OutputConditionIdentifier vacío");
 
-    assert(/\/GTS_PDFXVersion\s*\(/.test(pdf), profile + ": falta identificación PDF/X en Info");
+    assert(pdf.includes("/GTS_PDFXVersion (" + expected.id + ")"), profile + ": identificación PDF/X incorrecta o ausente en Info");
     assert(/\/Trapped\s*\/(?:True|False)\b/.test(pdf), profile + ": falta /Trapped en Info");
     assert(/\/Title\s*(?:\(|<)/.test(pdf), profile + ": falta Title en Info");
     assert(/\/Creator\s*(?:\(|<)/.test(pdf), profile + ": falta Creator en Info");
