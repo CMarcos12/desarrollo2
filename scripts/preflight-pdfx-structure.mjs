@@ -499,8 +499,16 @@ function assertSpotColorSpaceSyntax(value, objects, profile, label, seen = new S
       assert(domain.length === 2,
         profile + ": FunctionType 2 requiere un único intervalo /Domain en " + label);
       const exponent = getFunctionValue("/N");
-      assert(typeof exponent === "number" && Number.isFinite(exponent) && exponent > 0,
-        profile + ": FunctionType 2 requiere /N numérico positivo en " + label);
+      assert(typeof exponent === "number" && Number.isFinite(exponent),
+        profile + ": FunctionType 2 requiere /N numérico finito en " + label);
+      if (!Number.isInteger(exponent)) {
+        assert(domain[0] >= 0,
+          profile + ": FunctionType 2 con /N no entero requiere /Domain no negativo en " + label);
+      }
+      if (exponent < 0) {
+        assert(domain[0] > 0 || domain[1] < 0,
+          profile + ": FunctionType 2 con /N negativo requiere /Domain que excluya cero en " + label);
+      }
       const c0 = getFunctionValue("/C0") ?? [0];
       const c1 = getFunctionValue("/C1") ?? [1];
       assert(Array.isArray(c0) && Array.isArray(c1) && c0.length > 0 &&
@@ -678,6 +686,8 @@ function testSpotColorAndOverprintValidation() {
     "obj:27 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1 } },
     "obj:28 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1 } },
     "obj:29 0 R": { stream: { dict: { "/FunctionType": 4, "/Domain": [0, 1, 0, 1], "/Range": [0, 1, 0, 1, 0, 1, 0, 1] } } },
+    "obj:52 0 R": { value: { "/FunctionType": 2, "/Domain": [1, 2], "/N": -1 } },
+    "obj:53 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 0.5 } },
   };
   assertSpotColorSpaceSyntax(["/Separation", "/Spot", "/DeviceGray", "21 0 R"],
     validFunctionFixtures, "pdfx-4", "valid FunctionType 0", new Set(),
@@ -689,6 +699,10 @@ function testSpotColorAndOverprintValidation() {
   assertSpotColorSpaceSyntax(["/Separation", "/Spot", "/DeviceGray", "25 0 R"],
     validFunctionFixtures, "pdfx-4", "valid FunctionType 4", new Set(),
     () => "dup 0.5 mul");
+  for (const reference of ["52 0 R", "53 0 R"]) {
+    assertSpotColorSpaceSyntax(["/Separation", "/Spot", "/DeviceGray", reference],
+      validFunctionFixtures, "pdfx-4", "valid Type 2 exponent " + reference);
+  }
   // Function dictionaries may legally store their array-valued entries indirectly.
   const indirectFunctionFixtures = {
     "obj:36 0 R": { value: { "/FunctionType": 2, "/Domain": "37 0 R", "/C0": "38 0 R", "/C1": "39 0 R", "/N": 1 } },
@@ -738,6 +752,8 @@ function testSpotColorAndOverprintValidation() {
     "obj:35 0 R": { stream: { dict: { "/FunctionType": 4, "/Domain": [0, 1], "/Range": [0, 1] } } },
     "obj:48 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1, "/Range": [1, 0] } },
     "obj:51 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1, "/C0": [0], "/C1": [1], "/Range": [0, 1, 0, 1] } },
+    "obj:54 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": -1 } },
+    "obj:55 0 R": { value: { "/FunctionType": 2, "/Domain": [-1, 1], "/N": 0.5 } },
     "obj:49 0 R": { value: { "/FunctionType": 3, "/Domain": [0, 1], "/Functions": ["23 0 R", "24 0 R"], "/Bounds": [0.5], "/Encode": [0, 1, 0, 1], "/Range": [1, 0] } },
 
     "obj:29 0 R": { value: { "/FunctionType": 3, "/Domain": [0, 1], "/Functions": ["30 0 R", "31 0 R"], "/Bounds": [0.5], "/Encode": [0, 1, 0, 1], "/Range": [0, 1] } },
@@ -746,7 +762,9 @@ function testSpotColorAndOverprintValidation() {
   });
   for (const [reference, expected] of [
     ["11 0 R", "FunctionType PDF entero"],
-    ["12 0 R", "/N numérico positivo"],
+    ["12 0 R", "/N numérico finito"],
+    ["54 0 R", "requiere /Domain que excluya cero"],
+    ["55 0 R", "requiere /Domain no negativo"],
     ["13 0 R", "/C0 y /C1"],
     ["14 0 R", "/Domain inválido"],
     ["15 0 R", "FunctionType 0 requiere un stream"],
