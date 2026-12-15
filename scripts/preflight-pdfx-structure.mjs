@@ -1042,7 +1042,14 @@ function validateCalculatorFunctionProgram(program, profile, label, inputCount, 
     assert(!nested, profile + ": procedimiento sin cerrar en FunctionType 4 " + label);
     return result;
   }
-  const nodes = parseProcedure();
+  const parsed = parseProcedure();
+  assert(parsed.length === 1 && parsed[0]?.procedure,
+    profile + ": FunctionType 4 debe contener un único procedimiento delimitado por llaves en " + label);
+  // PDF 32000-1 defines a calculator function as one PostScript procedure.
+  // Execute its body; treating the outer procedure as a nested operand leaves
+  // the original inputs plus one procedure object on the stack and miscounts
+  // the output arity (notably for valid DeviceN transforms).
+  const nodes = parsed[0].procedure;
   const unknown = Object.freeze({ unknown: true });
   const requireOperands = (stack, count, operator) => assert(stack.length >= count,
     profile + ": pila insuficiente en FunctionType 4 (" + operator + " requiere " +
@@ -1418,7 +1425,7 @@ function testSpotColorAndOverprintValidation() {
   assertSpotColorSpaceSyntax(["/Separation", "/PANTONE_123", "/DeviceCMYK", "10 0 R"], objects, "pdfx-1a", "spot fixture");
   assertSpotColorSpaceSyntax(["/DeviceN", ["/Cyan", "/PANTONE_123"], "/DeviceCMYK", "29 0 R"],
     { ...objects, "obj:29 0 R": { stream: { dict: { "/FunctionType": 4, "/Domain": [0, 1, 0, 1],
-      "/Range": [0, 1, 0, 1, 0, 1, 0, 1] } } } }, "pdfx-3", "DeviceN fixture", new Set(), () => "pop pop 0 0 0 0");
+      "/Range": [0, 1, 0, 1, 0, 1, 0, 1] } } } }, "pdfx-3", "DeviceN fixture", new Set(), () => "{ pop pop 0 0 0 0 }");
   for (const [value, expected, stream] of [
     [["/DeviceN", ["/Cyan", "/Magenta"], "/DeviceCMYK", "30 0 R"],
       "requiere 2 entradas", "dup"],
@@ -1468,7 +1475,7 @@ function testSpotColorAndOverprintValidation() {
   }
   assertSpotColorSpaceSyntax(["/Separation", "/Spot", "/DeviceGray", "25 0 R"],
     validFunctionFixtures, "pdfx-4", "valid FunctionType 4", new Set(),
-    () => "0.5 mul");
+    () => "{ 0.5 mul }");
   for (const reference of ["52 0 R", "53 0 R", "56 0 R", "57 0 R", "58 0 R"]) {
     assertSpotColorSpaceSyntax(["/Separation", "/Spot", "/DeviceGray", reference],
       validFunctionFixtures, "pdfx-4", "valid Type 2 exponent " + reference);
@@ -1571,9 +1578,9 @@ function testSpotColorAndOverprintValidation() {
   }
   assert(sampledRejected, "PDF/X aceptó un stream FunctionType 0 truncado");
   for (const [reference, program, expected] of [
-    ["32 0 R", "dup { 1 add", "sin cerrar"],
-    ["33 0 R", "dup system 1 add", "no permitido"],
-    ["35 0 R", "1e999 dup", "literal numérico no finito"]
+    ["32 0 R", "{ dup { 1 add", "sin cerrar"],
+    ["33 0 R", "{ dup system 1 add }", "no permitido"],
+    ["35 0 R", "{ 1e999 dup }", "literal numérico no finito"]
   ]) {
     let rejected = false;
     try {
@@ -1586,8 +1593,8 @@ function testSpotColorAndOverprintValidation() {
     assert(rejected, "PDF/X aceptó programa FunctionType 4 inválido: " + expected);
   }
   for (const [reference, program, expected] of [
-    ["61 0 R", "pop pop", "pila insuficiente"],
-    ["62 0 R", "dup", "deja 2 valores"]
+    ["61 0 R", "{ pop pop }", "pila insuficiente"],
+    ["62 0 R", "{ dup }", "deja 2 valores"]
   ]) {
     let rejected = false;
     try {
@@ -1602,17 +1609,17 @@ function testSpotColorAndOverprintValidation() {
   // Literal conditions execute only the selected branch; the other procedure is not run.
   assertSpotColorSpaceSyntax(["/Separation", "/Spot", "/DeviceGray", "25 0 R"],
     validFunctionFixtures, "pdfx-4", "constant false calculator branch", new Set(),
-    () => "false { pop pop } if");
+    () => "{ false { pop pop } if }");
   assertSpotColorSpaceSyntax(["/Separation", "/Spot", "/DeviceGray", "25 0 R"],
     validFunctionFixtures, "pdfx-4", "constant true ifelse branch", new Set(),
-    () => "true { 0.5 mul } { pop pop } ifelse");
+    () => "{ true { 0.5 mul } { pop pop } ifelse }");
   assertSpotColorSpaceSyntax(["/DeviceN", ["/A", "/B"], "/DeviceGray", "63 0 R"],
-    validFunctionFixtures, "pdfx-4", "dynamic index operand", new Set(), () => "index pop");
+    validFunctionFixtures, "pdfx-4", "dynamic index operand", new Set(), () => "{ index pop }");
   assertSpotColorSpaceSyntax(["/DeviceN", ["/A", "/B", "/C", "/D"], "/DeviceGray", "64 0 R"],
-    validFunctionFixtures, "pdfx-4", "dynamic roll operands", new Set(), () => "roll pop");
+    validFunctionFixtures, "pdfx-4", "dynamic roll operands", new Set(), () => "{ roll pop }");
   // A data-dependent copy has a runtime-dependent stack depth; do not claim a static arity proof.
   assertSpotColorSpaceSyntax(["/DeviceN", ["/A", "/B"], "/DeviceGray", "63 0 R"],
-    validFunctionFixtures, "pdfx-4", "dynamic copy stack depth", new Set(), () => "copy");
+    validFunctionFixtures, "pdfx-4", "dynamic copy stack depth", new Set(), () => "{ copy }");
   for (const [value, expected] of [
     [["/Separation", "/Spot", "/DeviceCMYK"], "tint transform"],
     [["/DeviceN", ["/Cyan", "/Cyan"], "/DeviceCMYK", "10 0 R"], "duplicados"],
