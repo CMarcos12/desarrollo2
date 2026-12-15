@@ -157,6 +157,27 @@ function testFontProgramStreamValidation() {
 }
 testFontProgramStreamValidation();
 
+function assertCidFontDescendant(font, profile, label) {
+  assert(font && typeof font === "object" &&
+    (font["/Subtype"] === "/CIDFontType0" || font["/Subtype"] === "/CIDFontType2"),
+  profile + ": DescendantFonts debe contener CIDFontType0 o CIDFontType2 " + label);
+}
+
+function testCidFontDescendantValidation() {
+  assertCidFontDescendant({ "/Subtype": "/CIDFontType0" }, "pdfx-4", "fixture CIDFontType0");
+  assertCidFontDescendant({ "/Subtype": "/CIDFontType2" }, "pdfx-4", "fixture CIDFontType2");
+  for (const subtype of ["/Type1", "/TrueType", "/Type0", undefined]) {
+    let rejected = false;
+    try { assertCidFontDescendant({ "/Subtype": subtype }, "pdfx-4", "fixture inválido"); }
+    catch (error) {
+      rejected = String(error).includes("DescendantFonts debe contener CIDFontType0 o CIDFontType2");
+      if (!rejected) throw error;
+    }
+    assert(rejected, "PDF/X aceptó un descendiente no CID de una fuente Type0: " + subtype);
+  }
+  process.stdout.write("PASS PDF/X: Subtype permitido para fuentes descendientes Type0.\\n");
+}
+testCidFontDescendantValidation();
 function assertResourcesFontsEmbedded(resources, objects, profile, pageIndex, visited = new Set(), context = "página") {
   assert(resources && typeof resources === "object", profile + ": Resources ilegibles en " + context + " " + (pageIndex + 1));
   if (visited.has(resources)) return;
@@ -173,6 +194,9 @@ function assertResourcesFontsEmbedded(resources, objects, profile, pageIndex, vi
         assert(Array.isArray(descendants) && descendants.length > 0,
           profile + ": fuente Type0 sin fuentes descendientes " + resourceName + " en " + context + " " + (pageIndex + 1));
         fontPrograms = descendants.map((item) => dereference(item, objects, profile, "fuente descendiente " + resourceName));
+        for (const descendant of fontPrograms) {
+          assertCidFontDescendant(descendant, profile, resourceName + " en " + context + " " + (pageIndex + 1));
+        }
       }
       for (const programFont of fontPrograms) {
         assert(programFont && typeof programFont === "object",
