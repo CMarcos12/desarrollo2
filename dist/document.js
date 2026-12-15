@@ -148,10 +148,14 @@ export class PdfDocument {
     setupColorManagement() {
         this.srgbProfile = IccProfile.parse(buildSrgbProfile());
         const cm = this.options.colorManagement;
-        if (cm === false)
-            return;
+        if (this.spec.pdfx && cm === false) {
+            throw new Error("PDF/X no permite desactivar la gestión ICC: las conversiones deben usar el perfil CMYK declarado en el OutputIntent.");
+        }
         const obj = typeof cm === "object" ? cm : {};
-        const cmykBuf = obj.cmykProfile ?? (this.spec.colorSpace === "cmyk" ? this.options.iccCmyk : undefined);
+        if (this.spec.pdfx && obj.cmykProfile && !obj.cmykProfile.equals(this.options.iccCmyk)) {
+            throw new Error("PDF/X exige que el perfil CMYK de conversión coincida exactamente con el ICC del OutputIntent.");
+        }
+        const cmykBuf = this.spec.pdfx ? this.options.iccCmyk : obj.cmykProfile ?? (this.spec.colorSpace === "cmyk" ? this.options.iccCmyk : undefined);
         if (!cmykBuf)
             return;
         const rgb = obj.rgbProfile ? IccProfile.parse(obj.rgbProfile) : this.srgbProfile;
@@ -1028,7 +1032,7 @@ export class PdfDocument {
             }
             const sm = useSmask ? this.xobj(img.width, img.height, "DeviceGray", alpha) : 0;
             res = mk(this.xobj(img.width, img.height, cs, out, sm ? `/SMask ${sm} 0 R ` : ""), img.width, img.height, cs, {
-                dpi: img.dpi ?? null, hasAlpha: !!alpha, converted, profile: prof ? prof.description() || "perfil incrustado" : "ninguno", tac: cs === "DeviceCMYK" ? PdfDocument.maxTac(out) : null,
+                dpi: img.dpi ?? null, hasAlpha: useSmask, converted, profile: prof ? prof.description() || "perfil incrustado" : "ninguno", tac: cs === "DeviceCMYK" ? PdfDocument.maxTac(out) : null,
             });
         }
         else
@@ -1499,6 +1503,8 @@ export class PdfDocument {
                 warnings.push(`Imagen ${im.name} (${im.w}×${im.h} px): resolución efectiva baja (${minPpi} ppp).`);
             if (print && im.cs === "DeviceRGB")
                 warnings.push(`Imagen ${im.name}: contiene RGB en un perfil CMYK.`);
+            if (!sp.transparency && im.hasAlpha)
+                warnings.push(`Imagen ${im.name}: conserva una máscara alfa en un perfil que no admite transparencia.`);
             if (im.tac !== null && im.tac > 330)
                 warnings.push(`Imagen ${im.name}: tinta total hasta ${im.tac} % (suele recomendarse ≤ 300–330 %).`);
             return { name: im.name, pixels: `${im.w}×${im.h}`, colorSpace: im.cs.replace("Device", ""), profile: im.profile, converted: im.converted, hasAlpha: im.hasAlpha, minPpi, maxPpi, tac: im.tac, uses: im.placements.length };
