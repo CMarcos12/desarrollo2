@@ -1,3 +1,9 @@
+## XMP: rechazar caracteres de control XML 1.0 en metadatos — 2026-12-15
+- La generación valida los campos de texto que se escriben en XMP y lanza un error claro ante caracteres de control no permitidos por XML 1.0.
+- Se mantienen los escapes de ampersand y delimitadores XML válidos.
+- Pruebas para Title, Author, Subject, Keywords y Creator; también se verifica el escape correcto de texto normal.
+- CI PR #49516640247: PASS en Node.js 18/20/22/24, veraPDF PDF/A-1b/2b/3b, qpdf y preflight PDF/X. callas omitido por falta de licencia/perfiles KFPX; no es certificación independiente ISO 15930.
+
 ## PDF/X: XMP real y versión efectiva del Catalog — 2026-12-15
 - El preflight extrae y analiza el stream XMP referenciado desde el Catalog; comprueba XML/RDF, namespace de identificación, GTS_PDFXVersion exacto y reglas de GTS_PDFXConformance por perfil.
 - Rechaza XML malformado y declaraciones DTD/ENTITY; las pruebas incluyen identificadores ausentes y documentos XML truncados.
