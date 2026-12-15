@@ -1,3 +1,9 @@
+## ICC/PDF/X: integridad estructural de la tabla de etiquetas — 15-12-2026
+
+- El parser ICC rechaza offsets de etiquetas que no estén alineados a cuatro bytes y firmas de etiqueta no imprimibles.
+- Detecta rangos de datos parcialmente solapados, pero conserva el caso permitido de etiquetas que comparten exactamente el mismo bloque.
+- Se incorporan pruebas positivas y negativas con perfiles sRGB generados en el proyecto. Esta validación refuerza la aceptación del perfil de salida ICC utilizado por los tres perfiles PDF/X; no sustituye el preflight normativo independiente.
+
 ## PDF/X: validación de cabecera PDF original — 15-12-2026
 
 - El preflight comprueba ahora los primeros bytes del archivo PDF original antes de que qpdf lo normalice a QDF. Así no depende exclusivamente de la versión del documento reescrito por la herramienta.
