@@ -171,13 +171,6 @@ El preflight estructural recorre los objetos indirectos del documento y rechaza 
 Estas comprobaciones amplían el preflight propio, pero no sustituyen una validación normativa independiente ISO 15930. veraPDF publica perfiles para PDF/A y PDF/UA, no perfiles PDF/X; por tanto, su PASS de PDF/A no se presenta como evidencia PDF/X. La certificación de los fixtures PDF/X con un preflight comercial independiente continúa pendiente.
 
 
-### PDF/X: detección de funciones interactivas
-
-El preflight estructural recorre los objetos indirectos del documento y rechaza diccionarios de acción PDF (incluidas JavaScript, URI, Launch, SubmitForm y otras acciones interactivas) y la presencia de /AcroForm. La inspección incluye objetos alcanzables desde anotaciones, árboles de nombres y acciones adicionales, no solo el catálogo. Se añaden controles negativos unitarios independientes para PDF/X-1a, PDF/X-3 y PDF/X-4.
-
-Estas comprobaciones amplían el preflight propio, pero no sustituyen una validación normativa independiente ISO 15930. veraPDF publica perfiles para PDF/A y PDF/UA, no perfiles PDF/X; por tanto, su PASS de PDF/A no se presenta como evidencia PDF/X. La certificación de los fixtures PDF/X con un preflight comercial independiente continúa pendiente.
-
-
 ### Preflight normativo externo PDF/X con callas (opcional)
 
 Se incorpora `npm run preflight:pdfx:callas` como integración local con callas pdfToolbox CLI. Requiere una instalación activada/licenciada y tres perfiles `.kfpx` de comprobación (no perfiles de conversión):
