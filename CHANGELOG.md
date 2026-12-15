@@ -1,3 +1,8 @@
+## Controles negativos ICC por perfil — 2026-12-15
+- Para PDF/X-1a, PDF/X-3 y PDF/X-4 se generan controles negativos con el componente ICC declarado como `/N 3` en lugar de `/N 4`.
+- Cada preflight debe rechazar el fixture alterado antes de considerarlo válido.
+- Ejecución CI pendiente.
+
 ## Reglas de cajas y metadatos PDF/X — 2026-12-15
 - El preflight acepta BleedBox opcional, exige exactamente una de TrimBox o ArtBox por página y valida las relaciones geométricas con MediaBox.
 - Se verifica que el ICC de OutputIntent sea de clase de salida `prtr`, además de CMYK/PCS y firma ICC.
