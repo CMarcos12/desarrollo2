@@ -1,3 +1,8 @@
+## PDF/X: corrección del validador de firmas de tipo ICC — 2026-12-15
+
+- Se corrige la expresión regular que valida las firmas de tipo de los tags ICC: el escape de los rangos ASCII imprimibles estaba duplicado y rechazaba firmas válidas como `desc`.
+- La ejecución CI #775 detectó el falso rechazo en la fixture ICC; se conserva la comprobación de los cuatro bytes reservados y se vuelve a ejecutar la batería completa sobre el nuevo commit.
+
 ## PDF/X: validación de cabecera de tipo en tags ICC — 2026-12-15
 
 - El preflight comprueba que cada tag ICC tenga una firma de tipo imprimible y que sus cuatro bytes reservados sean cero, además de validar offsets, tamaños, alineación, duplicados y solapamientos.
