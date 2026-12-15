@@ -1014,3 +1014,11 @@ El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XM
 - Cuando el programa contiene `usecmap`, el operando debe coincidir con el `/UseCMap` resuelto del diccionario, incluidas referencias indirectas.
 - Se añadieron casos sintéticos positivos y negativos para contadores incorrectos, rangos de longitud desigual, CID fuera de rango y discrepancias `usecmap`.
 - La comprobación es sintáctica/estructural; no demuestra equivalencia semántica de todos los mappings ni reemplaza un preflight PDF/X independiente.
+
+
+## PDF/X: coherencia de mappings CID y codespaces — 2026-12-15
+
+- Los mappings `begincidchar` y `begincidrange` deben quedar contenidos en un rango `begincodespacerange` de igual longitud de código.
+- Se rechazan rangos de códigos fuente solapados y mappings CID sin codespace compatible.
+- Se amplían los casos negativos con códigos fuera de codespace y mappings solapados.
+- El control sigue siendo estructural: no resuelve cada CID frente al contenido binario real de la fuente ni evalúa la semántica completa del CMap.
