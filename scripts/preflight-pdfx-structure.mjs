@@ -981,6 +981,148 @@ function assertNoInteractiveActions(qpdfJson, profile) {
   }
 }
 
+const PDFX_FORBIDDEN_ANNOTATION_TYPES = new Set([
+  "/Widget", "/Movie", "/Sound", "/3D", "/RichMedia", "/Screen", "/FileAttachment",
+]);
+
+function assertAnnotationRules(page, objects, profile, pageIndex) {
+  const annotations = dereference(page.node["/Annots"], objects, profile,
+    "Annots página " + (pageIndex + 1));
+  if (annotations === undefined || annotations === null) return;
+  assert(Array.isArray(annotations), profile + ": Annots inválido en página " + (pageIndex + 1));
+  const trim = page.boxes.trim ?? page.boxes.art;
+  assert(Array.isArray(trim) && trim.length === 4,
+    profile + ": no se puede comprobar el área de impresión de anotaciones sin TrimBox/ArtBox");
+  for (let i = 0; i < annotations.length; i++) {
+    const annotation = dereference(annotations[i], objects, profile,
+      "anotación " + (i + 1) + " página " + (pageIndex + 1));
+    if (!annotation || typeof annotation !== "object") continue;
+    assert(!PDFX_FORBIDDEN_ANNOTATION_TYPES.has(annotation["/Subtype"]),
+      profile + ": tipo de anotación " + annotation["/Subtype"] + " no permitido en PDF/X");
+    const rect = annotation["/Rect"];
+    assert(Array.isArray(rect) && rect.length === 4 && rect.every((v) => Number.isFinite(Number(v))),
+      profile + ": anotación " + (i + 1) + " sin Rect válido");
+    const [x0, y0, x1, y1] = rect.map(Number);
+    assert(x1 > x0 && y1 > y0,
+      profile + ": Rect de anotación " + (i + 1) + " no tiene área");
+    const [tx0, ty0, tx1, ty1] = trim.map(Number);
+    const overlapsPrintArea = x0 < tx1 && x1 > tx0 && y0 < ty1 && y1 > ty0;
+    assert(!overlapsPrintArea,
+      profile + ": anotación " + (i + 1) + " intersecta el área imprimible (TrimBox/ArtBox)");
+  }
+}
+
+function testAnnotationRules() {
+  const objects = {
+    "obj:1 0 R": { value: { "/Subtype": "/Stamp", "/Rect": [10, 10, 40, 30], "/F": 4 } },
+    "obj:2 0 R": { value: { "/Subtype": "/Stamp", "/Rect": [100, 100, 120, 120], "/F": 4 } },
+    "obj:3 0 R": { value: { "/Subtype": "/3D", "/Rect": [10, 10, 40, 30] } },
+  };
+  const page = { node: { "/Annots": ["1 0 R"] }, boxes: { trim: [50, 50, 550, 750], art: null } };
+  assertAnnotationRules(page, objects, "pdfx-1a", 0);
+  for (const [reference, expected] of [["2 0 R", "área imprimible"], ["3 0 R", "no permitido"]]) {
+    let rejected = false;
+    try { assertAnnotationRules({ ...page, node: { "/Annots": [reference] } }, objects, "pdfx-1a", 0); }
+    catch (error) {
+      rejected = String(error).includes(expected);
+      if (!rejected) throw error;
+    }
+    assert(rejected, "PDF/X aceptó una anotación no permitida: " + expected);
+  }
+  process.stdout.write("PASS PDF/X: anotaciones fuera del área imprimible y tipos multimedia rechazados.\n");
+}
+testAnnotationRules();
+
+function assertPdfxObjectRestrictions(qpdfJson, profile) {
+  const objects = qpdfJson.qpdf[1];
+  const trailer = dereference(objects.trailer?.value, objects, profile, "trailer de restricciones");
+  const catalog = dereference(trailer?.["/Root"], objects, profile, "Catalog de restricciones");
+  assert(catalog && typeof catalog === "object", profile + ": Catalog ilegible para restricciones PDF/X");
+  const visited = new Set();
+  function inspect(value, label, streamDictionary = false) {
+    if (typeof value === "string") {
+      const match = /^(?:obj:)?(\d+)\s+(\d+)\s+R$/.exec(value);
+      if (!match) return;
+      const identity = match[1] + " " + match[2];
+      if (visited.has(identity)) return;
+      visited.add(identity);
+      const entry = indirectEntry(value, objects, profile, label);
+      if (entry?.value !== undefined) inspect(entry.value, label + " (" + identity + ")");
+      if (entry?.stream?.dict) inspect(entry.stream.dict, label + " stream", true);
+      return;
+    }
+    if (Array.isArray(value)) {
+      for (const child of value) inspect(child, label, streamDictionary);
+      return;
+    }
+    if (!value || typeof value !== "object") return;
+    if (value["/Type"] === "/Filespec" || value["/Type"] === "/EmbeddedFile" ||
+        value["/EF"] !== undefined || value["/AF"] !== undefined || value["/EmbeddedFiles"] !== undefined) {
+      assert(false, profile + ": archivos incrustados/Associated Files no permitidos en " + label);
+    }
+    if (value["/Alternates"] !== undefined) {
+      assert(false, profile + ": imágenes alternativas /Alternates no permitidas en " + label);
+    }
+    if (value["/TR"] !== undefined || value["/TR2"] !== undefined) {
+      assert(false, profile + ": curvas de transferencia /TR o /TR2 no permitidas en " + label);
+    }
+    if (streamDictionary) {
+      const filters = Array.isArray(value["/Filter"]) ? value["/Filter"] : [value["/Filter"]];
+      assert(!filters.includes("/LZWDecode"),
+        profile + ": compresión LZW no permitida en " + label);
+      assert(value["/F"] === undefined && value["/FFilter"] === undefined &&
+        value["/FDecodeParms"] === undefined,
+      profile + ": referencia a stream externo no permitida en " + label);
+    }
+    if (profile !== "pdfx-4" &&
+        (value["/Type"] === "/OCG" || value["/Type"] === "/OCMD" || value["/OCProperties"] !== undefined)) {
+      assert(false, profile + ": capas/Optional Content Groups no permitidos fuera de PDF/X-4 en " + label);
+    }
+    for (const [key, child] of Object.entries(value)) inspect(child, label + "/" + key, false);
+  }
+  if (profile !== "pdfx-4") {
+    assert(catalog["/OCProperties"] === undefined,
+      profile + ": Catalog /OCProperties no permitido fuera de PDF/X-4");
+  }
+  for (const [key, entry] of Object.entries(objects)) {
+    if (key === "trailer") continue;
+    if (entry?.value !== undefined) inspect(entry.value, key);
+    if (entry?.stream?.dict) inspect(entry.stream.dict, key + " stream", true);
+  }
+}
+
+function testPdfxObjectRestrictions() {
+  const baseObjects = {
+    trailer: { value: { "/Root": "1 0 R" } },
+    "obj:1 0 R": { value: { "/Type": "/Catalog", "/Pages": "2 0 R" } },
+    "obj:2 0 R": { value: { "/Type": "/Pages", "/Kids": [], "/Count": 0 } },
+  };
+  const valid = { qpdf: [{ jsonversion: 2 }, baseObjects] };
+  assertPdfxObjectRestrictions(valid, "pdfx-1a");
+  assertPdfxObjectRestrictions(valid, "pdfx-4");
+  const invalidCases = [
+    [{ value: { "/Type": "/Filespec", "/EF": { "/F": "4 0 R" } } }, "archivos incrustados"],
+    [{ stream: { dict: { "/Type": "/XObject", "/Subtype": "/Image", "/Filter": "/LZWDecode" } } }, "LZW"],
+    [{ value: { "/Alternates": [] } }, "Alternates"],
+    [{ value: { "/TR": "/Identity" } }, "transferencia"],
+    [{ value: { "/Type": "/OCG" } }, "Optional Content"],
+  ];
+  for (const [entry, expected] of invalidCases) {
+    const objects = { ...baseObjects, "obj:3 0 R": entry };
+    let rejected = false;
+    try { assertPdfxObjectRestrictions({ qpdf: [valid.qpdf[0], objects] }, "pdfx-1a"); }
+    catch (error) {
+      rejected = String(error).toLowerCase().includes(expected.toLowerCase());
+      if (!rejected) throw error;
+    }
+    assert(rejected, "PDF/X-1a aceptó una restricción prohibida: " + expected);
+  }
+  const layerObjects = { ...baseObjects, "obj:3 0 R": { value: { "/Type": "/OCG" } } };
+  assertPdfxObjectRestrictions({ qpdf: [valid.qpdf[0], layerObjects] }, "pdfx-4");
+  process.stdout.write("PASS PDF/X: archivos incrustados, LZW, alternates, transfer curves y capas por perfil.\n");
+}
+testPdfxObjectRestrictions();
+
 function testInteractiveActionDetection() {
   const base = {
     qpdf: [{ jsonversion: 2 }, {
@@ -1165,6 +1307,7 @@ function inspect(path, profile) {
     // PDF also scans ICC/XMP/font streams and can produce unrelated matches.
     const qpdfJson = JSON.parse(execFileSync("qpdf", ["--json", "--json-stream-data=none", path], { encoding: "utf8" }));
     assertNoInteractiveActions(qpdfJson, profile);
+    assertPdfxObjectRestrictions(qpdfJson, profile);
     assertCatalogOutputIntentAndInfo(qpdfJson, profile, expected);
     const inheritedPageResources = collectPageResources(qpdfJson, profile);
     const pageListing = execFileSync("qpdf", ["--show-pages", path], { encoding: "utf8" });
@@ -1218,6 +1361,7 @@ function inspect(path, profile) {
     const pages = pageCount;
     assert(pages === 2, profile + ": el fixture multipágina debe contener exactamente dos páginas");
     const pageBoxes = inheritedPageResources.map((page, pageIndex) => {
+      assertAnnotationRules(page, qpdfJson.qpdf[1], profile, pageIndex);
       const parseBox = (value, label) => {
         if (value === undefined || value === null) return null;
         assert(Array.isArray(value) && value.length === 4, profile + ": " + label + " inválido en página " + (pageIndex + 1));
