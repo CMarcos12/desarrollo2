@@ -1,3 +1,10 @@
+## PDF/X: XMP real y versión efectiva del Catalog — 2026-12-15
+- El preflight extrae y analiza el stream XMP referenciado desde el Catalog; comprueba XML/RDF, namespace de identificación, GTS_PDFXVersion exacto y reglas de GTS_PDFXConformance por perfil.
+- Rechaza XML malformado y declaraciones DTD/ENTITY; las pruebas incluyen identificadores ausentes y documentos XML truncados.
+- Valida /Catalog /Version cuando está presente para evitar que la versión efectiva exceda PDF 1.4 (PDF/X-1a y X-3) o PDF 1.6 (PDF/X-4).
+- El preflight requiere Python 3 (biblioteca estándar ElementTree) y qpdf; no agrega dependencias de ejecución a la biblioteca.
+- CI PR #49515864409: PASS en Node.js 18/20/22/24, veraPDF PDF/A-1b/2b/3b, qpdf y preflight PDF/X-1a/3/4. callas omitido por falta de CLI licenciado/perfiles KFPX; no es certificación independiente ISO 15930.
+
 ## PDF/X: sobreimpresión opcional y estados gráficos válidos — 2026-12-15
 - El preflight deja de exigir un recurso `/GSov` ni su aplicación en cada página.
 - Se mantienen las comprobaciones de que `/OP` y `/op` sean booleanos y `/OPM` sea 0 o 1 en todos los ExtGState encontrados, incluidos recursos anidados.
