@@ -706,8 +706,13 @@ function testSpotColorAndOverprintValidation() {
   assertSpotColorSpaceSyntax(["/Separation", "/Spot", "/DeviceGray", "40 0 R"],
     indirectFunctionFixtures, "pdfx-4", "FunctionType 0 with indirect arrays", new Set(),
     () => Buffer.from([0, 85, 170, 255]));
+  const singleFunctionStitchingFixture = {
+    "obj:50 0 R": { value: { "/FunctionType": 3, "/Domain": [0, 0],
+      "/Functions": ["23 0 R"], "/Bounds": [], "/Encode": [0, 1], "/Range": [0, 0] } },
+    "obj:23 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1 } },
+  };
   assertSpotColorSpaceSyntax(["/Separation", "/Spot", "/DeviceGray", "50 0 R"],
-    invalidFunctions, "pdfx-4", "single-function Type 3 and equal Domain/Range bounds");
+    singleFunctionStitchingFixture, "pdfx-4", "single-function Type 3 and equal Domain/Range bounds");
   const invalidFunctions = {
     "obj:11 0 R": { value: { "/FunctionType": "2", "/Domain": [0, 1], "/N": 1 } },
     "obj:12 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 0 } },
@@ -727,7 +732,6 @@ function testSpotColorAndOverprintValidation() {
     "obj:35 0 R": { stream: { dict: { "/FunctionType": 4, "/Domain": [0, 1], "/Range": [0, 1] } } },
     "obj:48 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1, "/Range": [1, 0] } },
     "obj:49 0 R": { value: { "/FunctionType": 3, "/Domain": [0, 1], "/Functions": ["23 0 R", "24 0 R"], "/Bounds": [0.5], "/Encode": [0, 1, 0, 1], "/Range": [1, 0] } },
-    "obj:50 0 R": { value: { "/FunctionType": 3, "/Domain": [0, 0], "/Functions": ["23 0 R"], "/Bounds": [], "/Encode": [0, 1], "/Range": [0, 0] } },
 
     "obj:29 0 R": { value: { "/FunctionType": 3, "/Domain": [0, 1], "/Functions": ["30 0 R", "31 0 R"], "/Bounds": [0.5], "/Encode": [0, 1, 0, 1], "/Range": [0, 1] } },
     "obj:30 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1 } },
