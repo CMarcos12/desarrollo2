@@ -146,29 +146,7 @@ jobs:
         run: npm install --global --no-audit --no-fund kura-pdf@1.4.1
 
       - name: Cross-check generated fixtures with Kura (not certification)
-        shell: bash
-        run: |
-          set -euo pipefail
-          for pair in "x1a pdfx-1a" "x3 pdfx-3" "x4 pdfx-4"; do
-            read -r level profile <<< "$pair"
-            pdf=".tmp/pdfx/${profile}.pdf"
-            report=".tmp/pdfx/kura-${profile}.json"
-            if ! kura --check --level "$level" "$pdf" > "$report"; then
-              cat "$report"
-              echo "Kura encontró incumplimientos en ${profile}" >&2
-              exit 1
-            fi
-            node --input-type=module - "$report" "$profile" <<'NODE'
-          import { readFileSync } from "node:fs";
-          const [reportPath, profile] = process.argv.slice(2);
-          const report = JSON.parse(readFileSync(reportPath, "utf8"));
-          if (report.compliant !== true || report.findings !== 0) {
-            process.stderr.write(JSON.stringify(report, null, 2) + "\n");
-            throw new Error(`Kura no confirmó ${profile}: compliant=${report.compliant}, findings=${report.findings}`);
-          }
-          process.stdout.write(`PASS Kura cross-check ${profile}: ${report.engine}, findings=0\n`);
-          NODE
-          done
+        run: npm run preflight:pdfx:kura
 
       - name: Upload PDF/X fixtures and Kura reports
         if: always()
