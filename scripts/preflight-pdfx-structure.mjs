@@ -390,6 +390,8 @@ function assertSpotColorSpaceSyntax(value, objects, profile, label, seen = new S
           profile + ": FunctionType 0 /Decode debe corresponder a /Range en " + label);
       }
     } else if (type === 2) {
+      assert(domain.length === 2,
+        profile + ": FunctionType 2 requiere un único intervalo /Domain en " + label);
       const exponent = dictionary["/N"];
       assert(typeof exponent === "number" && Number.isFinite(exponent) && exponent > 0,
         profile + ": FunctionType 2 requiere /N numérico positivo en " + label);
@@ -399,6 +401,8 @@ function assertSpotColorSpaceSyntax(value, objects, profile, label, seen = new S
         c0.length === c1.length && c0.every(Number.isFinite) && c1.every(Number.isFinite),
       profile + ": FunctionType 2 requiere /C0 y /C1 finitos y de igual dimensión en " + label);
     } else if (type === 3) {
+      assert(domain.length === 2,
+        profile + ": FunctionType 3 requiere un único intervalo /Domain en " + label);
       const functions = dictionary["/Functions"];
       const bounds = dictionary["/Bounds"];
       const encode = dictionary["/Encode"];
@@ -490,7 +494,7 @@ function testSpotColorAndOverprintValidation() {
   Object.assign(invalidFunctions, {
     "obj:15 0 R": { value: { "/FunctionType": 0, "/Domain": [0, 1], "/Range": [0, 1], "/Size": [4], "/BitsPerSample": 8 } },
     "obj:16 0 R": { stream: { dict: { "/FunctionType": 0, "/Domain": [0, 1], "/Range": [0, 1], "/Size": [4], "/BitsPerSample": 8 } } },
-    "obj:17 0 R": { value: { "/FunctionType": 3, "/Domain": [0, 1], "/Functions": ["18 0 R", "19 0 R"], "/Bounds": [0.5], "/Encode": [0, 1, 0, 1] } },
+    "obj:17 0 R": { value: { "/FunctionType": 3, "/Domain": [0, 1], "/Functions": ["18 0 R", "19 0 R"], "/Bounds": [1.2], "/Encode": [0, 1, 0, 1] } },
     "obj:18 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1 } },
     "obj:19 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1 } },
     "obj:20 0 R": { value: { "/FunctionType": 4, "/Domain": [0, 1], "/Range": [0, 1] } },
@@ -502,7 +506,7 @@ function testSpotColorAndOverprintValidation() {
     ["14 0 R", "/Domain inválido"],
     ["15 0 R", "FunctionType 0 requiere un stream"],
     ["16 0 R", "FunctionType 0 requiere /Size"],
-    ["17 0 R", "FunctionType 2 requiere /C0"],
+    ["17 0 R", "FunctionType 3 requiere /Functions y /Bounds coherentes"],
     ["20 0 R", "FunctionType 4 requiere un stream"],
   ]) {
     let rejected = false;
