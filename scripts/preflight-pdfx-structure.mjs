@@ -505,7 +505,7 @@ function testEncodingCMapProgramValidation() {
     [Buffer.from("1 usefont", "latin1"), "usefont debe especificar"],
     [Buffer.from("/Base-H usecmap", "latin1"), "usa usecmap pero falta /UseCMap"],
     [Buffer.from("beginusematrix", "latin1"), "beginusematrix"],
-    [Buffer.from("begincmap 1 begincidchar <01> 1 endcmap endcidchar", "latin1"), "cerrado fuera de orden"],
+    [Buffer.from("begincmap 1 begincidchar <01> 1 endcmap endcidchar", "latin1"), "contador de begincidchar no coincide"],
     [Buffer.from("begincmap 1 begincodespacerange <00> <ff> endcmap", "latin1"), "sin cierre correspondiente"],
     [Buffer.from("begincmap endcidrange endcmap", "latin1"), "cerrado fuera de orden"],
     [Buffer.from("begincmap 2 begincodespacerange <00> <ff> endcodespacerange endcmap", "latin1"), "contador de begincodespacerange no coincide"],
@@ -515,11 +515,11 @@ function testEncodingCMapProgramValidation() {
     [Buffer.from("begincmap 1 begincidchar <01> 65536 endcidchar endcmap", "latin1"), "CID fuera de rango"],
     [Buffer.from("begincmap 1 begincodespacerange <00> <7f> endcodespacerange 1 begincidchar <80> 1 endcidchar endcmap", "latin1"), "mapping CID fuera de todos los rangos codespace"],
     [Buffer.from("begincmap 1 begincodespacerange <00> <ff> endcodespacerange 1 begincidchar <01> 1 endcidchar 1 begincidrange <01> <02> 3 endcidrange endcmap", "latin1"), "rangos de códigos CID solapados"],
-    [Buffer.from("begincmap /Other-H usecmap endcmap", "latin1"), "operando usecmap no coincide"],
+    [Buffer.from("begincmap /Other-H usecmap endcmap", "latin1"), "operando usecmap no coincide", { "/UseCMap": "/Base-H" }],
   ];
-  for (const [program, expected] of invalid) {
+  for (const [program, expected, dictionary = {}] of invalid) {
     let rejected = false;
-    try { validateEncodingCMapProgram(program, {}, "pdfx-4", "programa inválido"); }
+    try { validateEncodingCMapProgram(program, dictionary, "pdfx-4", "programa inválido"); }
     catch (error) {
       rejected = String(error).includes(expected);
       if (!rejected) throw new Error("Fixture CMap esperaba " + JSON.stringify(expected) + " pero recibió: " + error.message);
