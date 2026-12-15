@@ -440,3 +440,9 @@
 - Se añade `scripts/preflight-pdfx-callas.mjs` y `npm run preflight:pdfx:callas` para ejecutar perfiles externos KFPX de verificación PDF/X-1a, PDF/X-3 y PDF/X-4 con callas pdfToolbox CLI.
 - El runner usa `--analyze` para impedir fixups y trata advertencias o errores como fallo estricto; requiere ejecutable licenciado y perfiles KFPX configurados mediante variables de entorno.
 - La integración está implementada, pero no ejecutada por falta de licencia/binario y perfiles externos disponibles en el entorno CI actual.
+
+
+### PDF/X: verificación de objetos de catálogo reales
+- Se evita que coincidencias de texto en streams u objetos ajenos puedan simular un OutputIntent válido: ahora se resuelve el `/Catalog` y se exige exactamente un `/OutputIntent` real con `/S /GTS_PDFX`, condición de salida y perfil ICC CMYK incrustado.
+- Se validan desde el trailer y los objetos referenciados el diccionario `/Info`, identificadores `/ID` y stream XMP `/Metadata /XML`, además de las comprobaciones de contenido ya existentes.
+- Se añade un fixture sintético que demuestra el rechazo de un Catalog sin OutputIntent, aunque el PDF contenga otros objetos.
