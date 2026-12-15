@@ -558,3 +558,7 @@ El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XM
 - Los límites deben ser enteros dentro del rango permitido por /BitsPerComponent, con mínimo menor o igual al máximo.
 - Se resuelven espacios DeviceGray/RGB/CMYK, alias de recursos, ICCBased, Indexed, Separation y DeviceN.
 - Añadidas pruebas positivas y negativas para cantidad de valores, límites fuera de rango, rangos invertidos y fracciones.
+
+
+- Las máscaras stencil indirectas `/Mask` se validan como imágenes `/ImageMask true` de un bit, sin `/ColorSpace` y con dimensiones coincidentes con la imagen principal.
+- Añadidos controles negativos para dimensiones discordantes y declaración indebida de ColorSpace.
