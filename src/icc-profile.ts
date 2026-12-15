@@ -14,13 +14,17 @@ function s15(b: Buffer, o: number): number { return b.readInt32BE(o) / 65536; }
 
 function parametric(type: number, p: number[]): Fn {
   const [g, a, b, c, d, e, f] = p;
+  let curve: Fn;
   switch (type) {
-    case 0: return (x) => Math.pow(x, g);
-    case 1: return (x) => (x >= -b / a ? Math.pow(Math.max(a * x + b, 0), g) : 0);
-    case 2: return (x) => (x >= -b / a ? Math.pow(Math.max(a * x + b, 0), g) + c : c);
-    case 3: return (x) => (x >= d ? Math.pow(Math.max(a * x + b, 0), g) : c * x);
-    default: return (x) => (x >= d ? Math.pow(Math.max(a * x + b, 0), g) + e : c * x + f);
+    case 0: curve = (x) => Math.pow(x, g); break;
+    case 1: curve = (x) => (x >= -b / a ? Math.pow(Math.max(a * x + b, 0), g) : 0); break;
+    case 2: curve = (x) => (x >= -b / a ? Math.pow(Math.max(a * x + b, 0), g) + c : c); break;
+    case 3: curve = (x) => (x >= d ? Math.pow(Math.max(a * x + b, 0), g) : c * x); break;
+    default: curve = (x) => (x >= d ? Math.pow(Math.max(a * x + b, 0), g) + e : c * x + f);
   }
+  // ICC parametric curves are evaluated in the normalized [0,1] domain;
+  // results outside the normalized range are clipped, not rejected.
+  return (x) => Math.min(1, Math.max(0, curve(x)));
 }
 
 function tableCurve(t: Float64Array): Fn {

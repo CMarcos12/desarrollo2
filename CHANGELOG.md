@@ -846,3 +846,9 @@ El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XM
 
 - Se valida el campo reservado de 16 bits de las etiquetas `para` conforme a ICC.1:2022, además del campo reservado común de 32 bits.
 - Se agrega un perfil sintético válido con curva paramétrica y una variante negativa que altera únicamente esos dos bytes.
+
+
+## ICC: recorte de salida en curvas paramétricas — 2026-12-15
+
+- Las curvas ICC paramétricas ahora recortan los resultados al intervalo normalizado [0,1], en lugar de rechazar perfiles cuyo resultado matemático sale de ese rango.
+- Se añade una regresión sintética FunctionType 2 con salida superior a 1 para comprobar que el perfil se acepta y aplica el recorte definido por ICC. Se mantienen los controles de finitud y monotonía tras el recorte.

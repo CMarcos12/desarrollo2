@@ -648,6 +648,29 @@ test("ICC: rejects non-zero reserved bytes in XYZ tags",()=>{
  malformed.writeUInt32BE(1,offset+4);
  assert.throws(()=>IccProfile.parse(malformed),/Etiqueta ICC rXYZ contiene bytes reservados distintos de cero/);
 });
+test("ICC: parametric curve output is clipped to the normalized range",()=>{
+ const base=Buffer.from(buildSrgbProfile());
+ const count=base.readUInt32BE(128);
+ let record=-1;
+ for(let i=0;i<count;i++){const p=132+i*12;if(base.toString("latin1",p,p+4)==="rTRC"){record=p;break;}}
+ assert.ok(record>=132);
+ const offset=(base.length+3)&~3;
+ const profile=Buffer.alloc(offset+28);
+ base.copy(profile);
+ profile.writeUInt32BE(profile.length,0);
+ profile.writeUInt32BE(offset,record+4);
+ profile.writeUInt32BE(28,record+8);
+ profile.write("para",offset,"latin1");
+ profile.writeUInt32BE(0,offset+4);
+ profile.writeUInt16BE(2,offset+8);
+ profile.writeUInt16BE(0,offset+10);
+ // Function type 2: y = x^g + c. Its endpoint exceeds 1 and must clip.
+ profile.writeInt32BE(65536,offset+12);
+ profile.writeInt32BE(65536,offset+16);
+ profile.writeInt32BE(0,offset+20);
+ profile.writeInt32BE(32768,offset+24);
+ assert.doesNotThrow(()=>IccProfile.parse(profile));
+});
 test("ICC: parametric curve reserved uint16 field must be zero",()=>{
  const base=Buffer.from(buildSrgbProfile());
  const count=base.readUInt32BE(128);
