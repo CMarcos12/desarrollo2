@@ -988,7 +988,7 @@ function appendAppearanceFixture(sourcePath, outputPath, profile, kind = "unembe
     assert(pageRef, profile + ": referencia de página inválida para fixture /AP");
     const pageObject = Number(pageRef[1]);
     const pageGeneration = Number(pageRef[2]);
-    const pagePattern = new RegExp("(?:^|\\n)" + pageObject + "\s+" + pageGeneration + "\s+obj\s*");
+    const pagePattern = new RegExp("(?:^|\\n)" + pageObject + "\\s+" + pageGeneration + "\\s+obj\\s*");
     const pageMatch = pagePattern.exec(qdfText);
     assert(pageMatch, profile + ": no se pudo localizar el objeto Page en QDF");
     const dictionaryStart = pageMatch.index + pageMatch[0].length;
