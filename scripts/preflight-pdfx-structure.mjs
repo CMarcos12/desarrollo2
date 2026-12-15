@@ -58,9 +58,27 @@ function inspect(path, profile) {
 
     assert(pdf.includes("<pdfxid:GTS_PDFXVersion>" + expected.id + "</pdfxid:GTS_PDFXVersion>"), profile + ": identificación XMP incorrecta o ausente");
     assert(/\/Type\s*\/Metadata\b/.test(pdf), profile + ": falta stream XMP");
+
+    // Inspect only page content streams for painting operators; searching the entire
+    // PDF also scans ICC/XMP/font streams and can produce unrelated matches.
+    const pageListing = execFileSync("qpdf", ["--show-pages", path], { encoding: "utf8" });
+    const contentRefs = [];
+    let inContent = false;
+    for (const line of pageListing.split(/\r?\n/)) {
+      if (/^\s*page\s+\d+:/i.test(line)) { inContent = false; continue; }
+      if (/^\s*content:\s*$/i.test(line)) { inContent = true; continue; }
+      if (inContent) {
+        const ref = /^\s*(\d+)\s+\d+\s+R\s*$/.exec(line);
+        if (ref) contentRefs.push(ref[1]);
+      }
+    }
+    const pageContent = contentRefs.map((ref) =>
+      execFileSync("qpdf", ["--show-object=" + ref, "--filtered-stream-data", path]).toString("latin1")
+    ).join("\\n");
+    assert(contentRefs.length > 0, profile + ": no se pudieron resolver los streams de contenido de página");
     if (profile === "pdfx-1a") {
       assert(!/\/(?:DeviceRGB|CalRGB|Lab)\b/.test(pdf), profile + ": espacio de color RGB/Lab no permitido");
-      assert(!/\b(?:rg|RG)\s/.test(pdf), profile + ": operador de color RGB no permitido");
+      assert(!/\b(?:rg|RG)\s/.test(pageContent), profile + ": operador de color RGB no permitido en el contenido de página");
       assert(/\/GTS_PDFXConformance\s*\(PDF\/X-1a:2003\)/.test(pdf), profile + ": falta GTS_PDFXConformance en Info");
       assert(pdf.includes("<pdfxid:GTS_PDFXConformance>PDF/X-1a:2003</pdfxid:GTS_PDFXConformance>"), profile + ": falta conformidad XMP PDF/X-1a");
     }
