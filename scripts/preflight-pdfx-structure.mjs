@@ -444,7 +444,7 @@ function assertSpotColorAlternatesConsistent(qpdfJson, profile) {
       if (value[0] === "/Separation" && typeof value[1] === "string" &&
           value[1] !== "/All" && value[1] !== "/None" && value[2] !== undefined) {
         const name = value[1];
-        const alternate = canonical(value[2]);
+        const alternate = canonical([value[2], value[3]]);
         if (alternates.has(name)) {
           assert(alternates.get(name) === alternate,
             profile + ": el colorante spot " + name + " usa espacios alternativos distintos en el documento");
@@ -492,7 +492,21 @@ function testSpotColorAlternateConsistency() {
     if (!rejected) throw error;
   }
   assert(rejected, "PDF/X aceptó el mismo spot color con alternativos distintos");
-  process.stdout.write("PASS PDF/X: alternativo consistente para todas las apariciones de cada Separation spot color.\\n");
+  const differentTintObjects = { ...base.qpdf[1],
+    "obj:5 0 R": { value: { "/FunctionType": 2, "/N": 2 } },
+    "obj:2 0 R": { value: { "/ColorSpace": {
+      "/SpotA": ["/Separation", "/PANTONE_123", "/DeviceCMYK", "3 0 R"],
+      "/SpotB": ["/Separation", "/PANTONE_123", "/DeviceCMYK", "5 0 R"],
+    } } },
+  };
+  let tintRejected = false;
+  try { assertSpotColorAlternatesConsistent({ qpdf: [base.qpdf[0], differentTintObjects] }, "pdfx-4"); }
+  catch (error) {
+    tintRejected = String(error).includes("usa espacios alternativos distintos");
+    if (!tintRejected) throw error;
+  }
+  assert(tintRejected, "PDF/X aceptó el mismo spot color con tint transforms distintos");
+  process.stdout.write("PASS PDF/X: alternate color space y tint transform consistentes para cada Separation spot color.\\n");
 }
 testSpotColorAlternateConsistency();
 
