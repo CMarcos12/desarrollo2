@@ -53,11 +53,13 @@ const fonts = {
 };
 mkdirSync(output, { recursive: true });
 for (const profile of ["pdfx-1a", "pdfx-3", "pdfx-4"]) {
-  assert.throws(
-    () => new PdfDocument({ profile, iccCmyk: cmykBytes, outputConditionIdentifier: "   " }),
-    /OutputConditionIdentifier no vacío/,
-    profile + " must reject an empty output condition identifier",
-  );
+  for (const invalidIdentifier of ["   ", null]) {
+    assert.throws(
+      () => new PdfDocument({ profile, iccCmyk: cmykBytes, outputConditionIdentifier: invalidIdentifier }),
+      /OutputConditionIdentifier de texto no vacío/,
+      profile + " must reject an invalid output condition identifier",
+    );
+  }
   assert.throws(
     () => new PdfDocument({ profile, iccCmyk: cmykBytes, colorManagement: false }),
     /no permite desactivar la gestión ICC/,
@@ -93,7 +95,7 @@ for (const profile of ["pdfx-1a", "pdfx-3", "pdfx-4"]) {
   });
   noOverprint.paragraph("Black text without overprint.", { size: 11 });
   const noOverprintPdf = noOverprint.toBuffer().toString("latin1");
-  assert.doesNotMatch(noOverprintPdf, /\/OP\s+true\s+\/op\s+true/, profile + " must honor overprintBlackText=false");
+  assert.doesNotMatch(noOverprintPdf, /\/ExtGState\b|\/GSov\b/, profile + " must honor overprintBlackText=false without emitting an unused graphics state");
   if (!raw.includes("/DestOutputProfile")) throw new Error(profile + " omitted the embedded ICC output profile");
   if (!raw.includes("/Metadata")) throw new Error(profile + " omitted its XMP metadata stream");
   const xmpVersion = profile === "pdfx-1a" ? "PDF/X-1a:2003" : profile === "pdfx-3" ? "PDF/X-3:2003" : "PDF/X-4";
