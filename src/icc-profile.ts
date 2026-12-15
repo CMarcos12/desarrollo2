@@ -439,7 +439,7 @@ export class IccProfile {
   constructor(readonly buf: Buffer) {
     if (!Buffer.isBuffer(buf) || buf.length < 132 || buf.toString("latin1", 36, 40) !== "acsp") throw new Error("Perfil ICC no válido");
     const declaredSize = buf.readUInt32BE(0);
-    if (declaredSize < 132 || declaredSize > buf.length) throw new Error("Tamaño ICC declarado fuera de los límites del archivo");
+    if (declaredSize < 132 || declaredSize !== buf.length) throw new Error("El tamaño ICC declarado debe coincidir exactamente con la longitud del perfil");
     this.version = buf[8];
     // Este lector implementa los formatos de perfil ICC v2 y v4. No debe
     // interpretar silenciosamente una versión mayor con reglas que desconoce.
