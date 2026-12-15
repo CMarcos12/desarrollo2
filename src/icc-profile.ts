@@ -283,28 +283,34 @@ function readMabba(b: Buffer, o: number, isBtoA: boolean, pcsIsXyz: boolean, tag
       throw new Error("Offset " + name + " de LUT ICC mAB/mBA no alineado o fuera de los límites del tag");
     }
   }
-  const curves = (off: number, n: number): Fn[] | null => {
+  const blockRanges: { name: string; start: number; end: number }[] = [];
+  const addRange = (name: string, start: number, end: number): void => {
+    if (end > start) blockRanges.push({ name, start, end });
+  };
+  const curves = (off: number, n: number, name: string): Fn[] | null => {
     if (!off) return null;
     let p = o + off;
     if (off < 32 || p > limit - 12) throw new Error("Offset de curva ICC fuera de los límites del tag");
-    const out: Fn[] = [];
+    const start = p, out: Fn[] = [];
     for (let i = 0; i < n; i++) {
       const c = readCurve(b, p, limit);
       out.push(c.fn);
       p += (c.size + 3) & ~3;
       if (p > limit) throw new Error("Curvas ICC fuera de los límites del tag");
     }
+    addRange(name, start, p);
     return out;
   };
-  const chB = curves(offB, isBtoA ? inCh : outCh);
-  const chM = curves(offM, isBtoA ? inCh : outCh);
-  const chA = curves(offA, isBtoA ? outCh : inCh);
+  const chB = curves(offB, isBtoA ? inCh : outCh, "B");
+  const chM = curves(offM, isBtoA ? inCh : outCh, "M");
+  const chA = curves(offA, isBtoA ? outCh : inCh, "A");
   let mat: number[] | null = null;
   if (offMat) {
     const p = o + offMat;
     if (offMat < 32 || (isBtoA ? inCh !== 3 : outCh !== 3) || p > limit - 48) throw new Error("Matriz ICC fuera de los límites del tag");
     mat = [];
     for (let i = 0; i < 12; i++) mat.push(s15(b, p + i * 4));
+    addRange("Matrix", p, p + 48);
   }
   let clut: Clut | null = null;
   if (offC) {
@@ -319,6 +325,15 @@ function readMabba(b: Buffer, o: number, isBtoA: boolean, pcsIsXyz: boolean, tag
       throw new Error("CLUT ICC mAB/mBA contiene bytes reservados distintos de cero");
     }
     clut = readClutData(b, gp + 20, grid, outCh, b[gp + 16], limit);
+    const clutBytes = grid.reduce((total, points) => total * points, outCh) * b[gp + 16];
+    addRange("CLUT", gp, gp + 20 + clutBytes);
+  }
+  blockRanges.sort((a, b) => a.start - b.start || a.end - b.end);
+  for (let i = 1; i < blockRanges.length; i++) {
+    const previous = blockRanges[i - 1], current = blockRanges[i];
+    if (current.start < previous.end) {
+      throw new Error("Bloques ICC mAB/mBA solapados: " + previous.name + " y " + current.name);
+    }
   }
   const applyC = (cs: Fn[] | null, v: number[]): number[] => (cs ? v.map((x, i) => cs[i](x)) : v);
   const applyMat = (v: number[]): number[] =>

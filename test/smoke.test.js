@@ -577,6 +577,9 @@ test("ICC: mAB/mBA reserved header and CLUT bytes are rejected",()=>{
  const unaligned=Buffer.from(base);
  unaligned.writeUInt32BE(153,144+24);
  assert.throws(()=>IccProfile.parse(unaligned).fromXyz([0.2,0.4,0.6],"relative"),/Offset CLUT.*no alineado/);
+ const overlap=Buffer.from(base);
+ overlap.writeUInt32BE(32,144+20);
+ assert.throws(()=>IccProfile.parse(overlap).fromXyz([0.2,0.4,0.6],"relative"),/Bloques ICC mAB\/mBA solapados/);
 });
 test("ICC: mBA output matrix and M curves use PCS channel counts for CMYK",()=>{
  const profile=IccProfile.parse(buildGrayOutputMbaProfile());

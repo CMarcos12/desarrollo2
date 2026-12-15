@@ -834,3 +834,6 @@ El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XM
 - Los offsets de bloques B, Matrix, M, CLUT y A deben estar alineados a cuatro bytes y dentro del tag.
 - Se comprueban los bytes reservados del encabezado CLUT y que las dimensiones de rejilla no utilizadas estén a cero.
 - Se agregan pruebas negativas para encabezado, CLUT, dimensiones sobrantes y offset desalineado, conservando el caso positivo CMYK mBA.
+
+
+- La lectura de mAB/mBA ahora calcula los intervalos ocupados por las curvas B/M/A, la matriz y la CLUT y rechaza bloques internos solapados, con una prueba negativa específica.
