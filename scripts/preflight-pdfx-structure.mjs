@@ -275,10 +275,12 @@ function assertEmbeddedCMapDictionary(encoding, cidFont, objects, profile, label
     assert(dict["/WMode"] === 0 || dict["/WMode"] === 1,
       profile + ": WMode de CMap debe ser el entero 0 (horizontal) o 1 (vertical) " + label);
   }
+  let resolvedUseCMapValue = undefined;
   if (Object.prototype.hasOwnProperty.call(dict, "/UseCMap")) {
     const useCMap = dict["/UseCMap"];
     const useEntry = indirectEntry(useCMap, objects, profile, "UseCMap " + label);
     const resolvedUseCMap = dereference(useCMap, objects, profile, "UseCMap " + label);
+    resolvedUseCMapValue = resolvedUseCMap;
     const isPredefinedName = isPredefinedCMapName(resolvedUseCMap);
     const isCMapStream = Boolean(useEntry?.stream && useEntry.stream.dict &&
       typeof useEntry.stream.dict === "object");
@@ -301,7 +303,8 @@ function assertEmbeddedCMapDictionary(encoding, cidFont, objects, profile, label
       fontInfo["/Ordering"] === cmapInfo["/Ordering"]),
   profile + ": CIDSystemInfo del CMap y CIDFont deben compartir Registry y Ordering " + label);
   if (readStream) {
-    validateEncodingCMapProgram(readStream(encoding, label), dict, profile, label);
+    validateEncodingCMapProgram(readStream(encoding, label),
+      resolvedUseCMapValue === undefined ? dict : { ...dict, "/UseCMap": resolvedUseCMapValue }, profile, label);
   }
 }
 
