@@ -1761,8 +1761,7 @@ function iccAlternateComponentCount(value, objects, profile, label, depth = 0, r
   assert(depth <= 8, profile + ": ICCBased /Alternate anidado excede profundidad permitida en " + label);
   value = dereference(value, objects, profile, "ICCBased /Alternate " + label);
   if (typeof value === "string") {
-    const standard = ({ "/DeviceGray": 1, "/DeviceRGB": 3, "/DeviceCMYK": 4,
-      "/CalGray": 1, "/CalRGB": 3, "/Lab": 3 })[value];
+    const standard = ({ "/DeviceGray": 1, "/DeviceRGB": 3, "/DeviceCMYK": 4 })[value];
     if (standard !== undefined) return standard;
     const colorSpaces = dereference(resources?.["/ColorSpace"], objects, profile,
       "ColorSpace resources ICCBased /Alternate " + label);
@@ -2084,15 +2083,16 @@ function testColorSpaceProfileRules() {
     if (!alternateRejected) throw error;
   }
   assert(alternateRejected, "PDF/X-3 aceptó ICCBased /Alternate con cantidad de componentes incorrecta");
+  const cmykIcc = minimalIcc("CMYK", "prtr");
   const aliasResources = { "/ColorSpace": {
-    "/ManagedRGB": ["/ICCBased", "97 0 R"],
-    "/MyRGB": "/DeviceRGB",
+    "/ManagedCMYK": ["/ICCBased", "97 0 R"],
+    "/MyCMYK": "/DeviceCMYK",
   } };
   const aliasObjects = { "obj:97 0 R": {
-    stream: { dict: { "/N": 3, "/Alternate": "/MyRGB" } },
+    stream: { dict: { "/N": 4, "/Alternate": "/MyCMYK" } },
   } };
   assertResourcesColorSpaces(aliasResources, aliasObjects, "pdfx-3", 0, new Set(), "página",
-    () => validIcc);
+    () => cmykIcc);
   let missingAliasRejected = false;
   try {
     assertResourcesColorSpaces(iccResources,
