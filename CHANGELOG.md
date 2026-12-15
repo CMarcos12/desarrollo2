@@ -1,15 +1,21 @@
+## Verificación CI del preflight PDF/X multipágina — 2026-12-15
+- GitHub Actions #49486585696 completó correctamente los jobs de Node.js 18, 20, 22 y 24.
+- veraPDF PASS para PDF/A-1b, PDF/A-2b y PDF/A-3b; qpdf PASS para la sintaxis de los tres fixtures PDF/X; preflight estructural PDF/X PASS.
+- El preflight comprueba contenido efectivo y aplicación del estado gráfico de sobreimpresión en cada página del fixture multipágina.
+- Esta ejecución valida fixtures concretos; no constituye certificación normativa independiente ISO 15930.
+
 ## Preflight PDF/X estricto y normalización de controles negativos — 2026-12-15
 - qpdf vuelve a ejecutarse en modo estricto durante la inspección normal de documentos y streams; los warnings ya no se silencian para los fixtures válidos.
 - El control negativo de TrimBox normaliza primero el PDF deliberadamente modificado para reparar únicamente sus offsets xref y después ejecuta el mismo preflight estricto.
 - Se evita que un warning de recuperación del fixture negativo debilite la validación de los documentos PDF/X de prueba.
-- CI pendiente para este cambio; el preflight continúa siendo estructural y no una certificación ISO 15930.
+- CI #49486585696: PASS; el preflight continúa siendo estructural y no una certificación ISO 15930.
 
 ## Preflight PDF/X multipágina y controles geométricos — 2026-12-15
 - Los fixtures PDF/X-1a, PDF/X-3 y PDF/X-4 ahora contienen dos páginas con contenido real, para evitar que las comprobaciones dependan de un único objeto Page.
 - El preflight compara el recuento de páginas del árbol PDF con el inventario de qpdf y exige streams de contenido resolubles en cada página.
 - Se añade un control negativo por perfil que desplaza TrimBox fuera de MediaBox y exige que el preflight lo rechace.
 - Se mantiene la comprobación geométrica de TrimBox/ArtBox y BleedBox frente a MediaBox en cada página.
-- CI pendiente para este cambio; son controles estructurales, no certificación ISO 15930.
+- CI #49486585696: PASS; son controles estructurales, no certificación ISO 15930.
 
 ## Endurecimiento PDF/X: condición de salida, sobreimpresión y auditoría de color — 2026-12-15
 - El constructor rechaza `OutputConditionIdentifier` vacío, compuesto solo por espacios o con tipo distinto de texto.
