@@ -464,6 +464,7 @@ function assertSpotColorSpaceSyntax(value, objects, profile, label, seen = new S
       range.length % 2 === 0 && range.every(Number.isFinite) &&
       range.every((value, index) => index % 2 !== 1 || value > range[index - 1]),
     profile + ": /Range inválido o ausente en tint transform " + label);
+    if (range !== undefined) assertRange();
     if (type === 0) {
       assertRange();
       assert(entry?.stream && typeof entry.stream === "object",
@@ -722,6 +723,8 @@ function testSpotColorAndOverprintValidation() {
     "obj:32 0 R": { stream: { dict: { "/FunctionType": 4, "/Domain": [0, 1], "/Range": [0, 1] } } },
     "obj:33 0 R": { stream: { dict: { "/FunctionType": 4, "/Domain": [0, 1], "/Range": [0, 1] } } },
     "obj:35 0 R": { stream: { dict: { "/FunctionType": 4, "/Domain": [0, 1], "/Range": [0, 1] } } },
+    "obj:48 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1, "/Range": [1, 0] } },
+    "obj:49 0 R": { value: { "/FunctionType": 3, "/Domain": [0, 1], "/Functions": ["23 0 R", "24 0 R"], "/Bounds": [0.5], "/Encode": [0, 1, 0, 1], "/Range": [0, 0] } },
 
     "obj:29 0 R": { value: { "/FunctionType": 3, "/Domain": [0, 1], "/Functions": ["30 0 R", "31 0 R"], "/Bounds": [0.5], "/Encode": [0, 1, 0, 1], "/Range": [0, 1] } },
     "obj:30 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1 } },
@@ -736,6 +739,8 @@ function testSpotColorAndOverprintValidation() {
     ["16 0 R", "FunctionType 0 requiere /Size"],
     ["17 0 R", "FunctionType 3 requiere /Functions y /Bounds coherentes"],
     ["20 0 R", "FunctionType 4 requiere un stream"],
+    ["48 0 R", "/Range inválido o ausente"],
+    ["49 0 R", "/Range inválido o ausente"],
     ["29 0 R", "misma cantidad de componentes"],
   ]) {
     let rejected = false;
