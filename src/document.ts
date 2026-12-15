@@ -1273,7 +1273,7 @@ export class PdfDocument {
 
   private xmp(title: string): string {
     const e = (s: string): string => {
-      if (/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\uFFFE\\uFFFF]/u.test(s)) {
+      if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/u.test(s)) {
         throw new Error("Los metadatos XMP contienen caracteres no permitidos por XML 1.0.");
       }
       return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

@@ -395,8 +395,8 @@ test("PDF/A: emits versioned XMP identification and an sRGB output intent",()=>{
 test("XMP: rejects XML 1.0 forbidden control characters in metadata text",()=>{
   for(const field of ["title","author","subject","keywords","creator"]){
     assert.throws(
-      ()=>new PdfDocument({profile:"pdfa-2b",[field]:"invalid\\u0001metadata"}).toBuffer(),
-      /metadatos XMP.*XML 1\\.0/
+      ()=>new PdfDocument({profile:"pdfa-2b",[field]:"invalid\u0001metadata"}).toBuffer(),
+      /metadatos XMP.*XML 1\.0/
     );
   }
   const safe=new PdfDocument({profile:"pdfa-2b",title:"A&B <valid>"}).toBuffer().toString("utf8");
