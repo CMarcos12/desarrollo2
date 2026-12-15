@@ -534,7 +534,7 @@ export class PdfDocument {
           terms.push(`${num(c.alternates[i][component] / 100)} mul 1 exch sub`);
           if (i !== n - 1) terms.push("mul");
         }
-        terms.push("1 exch sub 0 max 1 min");
+        terms.push("1 exch sub");
         if (componentIndex !== components.length - 1) terms.push(`${n + 1} -1 roll`);
         return terms.join(" ");
       });
