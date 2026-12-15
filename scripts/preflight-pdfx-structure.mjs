@@ -473,7 +473,8 @@ function assertSpotColorSpaceSyntax(value, objects, profile, label, seen = new S
       assert(Array.isArray(size) && size.length === domain.length / 2 &&
         size.every((value) => Number.isInteger(value) && value > 0),
       profile + ": FunctionType 0 requiere /Size positivo por dimensión en " + label);
-      assert([1, 2, 4, 8, 12, 16, 24, 32].includes(getFunctionValue("/BitsPerSample")),
+      const bitsPerSample = getFunctionValue("/BitsPerSample");
+      assert([1, 2, 4, 8, 12, 16, 24, 32].includes(bitsPerSample),
         profile + ": FunctionType 0 requiere /BitsPerSample admitido en " + label);
       const order = getFunctionValue("/Order");
       if (order !== undefined) {
@@ -492,7 +493,8 @@ function assertSpotColorSpaceSyntax(value, objects, profile, label, seen = new S
       }
       assert(typeof readStream === "function",
         profile + ": no se pudo leer el stream muestreado FunctionType 0 en " + label);
-      validateSampledFunctionStream(dictionary, readStream(reference, description), profile, label);
+      validateSampledFunctionStream({ "/Size": size, "/Range": range, "/BitsPerSample": bitsPerSample },
+        readStream(reference, description), profile, label);
     } else if (type === 2) {
       assert(domain.length === 2,
         profile + ": FunctionType 2 requiere un único intervalo /Domain en " + label);
