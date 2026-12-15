@@ -447,7 +447,7 @@ function assertSpotColorAlternatesConsistent(qpdfJson, profile) {
         const alternate = canonical([value[2], value[3]]);
         if (alternates.has(name)) {
           assert(alternates.get(name) === alternate,
-            profile + ": el colorante spot " + name + " usa espacios alternativos distintos en el documento");
+            profile + ": el colorante spot " + name + " usa alternativos/tint transforms distintos en el documento");
         } else {
           alternates.set(name, alternate);
         }
@@ -488,7 +488,7 @@ function testSpotColorAlternateConsistency() {
   let rejected = false;
   try { assertSpotColorAlternatesConsistent({ qpdf: [base.qpdf[0], invalidObjects] }, "pdfx-4"); }
   catch (error) {
-    rejected = String(error).includes("usa espacios alternativos distintos");
+    rejected = String(error).includes("usa alternativos/tint transforms distintos");
     if (!rejected) throw error;
   }
   assert(rejected, "PDF/X aceptó el mismo spot color con alternativos distintos");
