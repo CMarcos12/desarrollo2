@@ -287,3 +287,7 @@ El preflight estructural comprueba parámetros de funciones PDF Type 0, 2, 3 y 4
 El preflight lee el stream decodificado de las funciones calculadoras y valida el tamaño máximo, cantidad de tokens, operadores reconocidos y balance/profundidad de procedimientos. Es una comprobación sintáctica acotada; no ejecuta el programa ni demuestra ausencia de errores de pila, tipos o resultados fuera de rango. La validación PDF/X normativa independiente sigue siendo necesaria.
 
 El control de FunctionType 0 también calcula el tamaño mínimo del stream muestreado a partir de `/Size`, `/Range` y `/BitsPerSample`, y rechaza datos truncados; aplica un límite de 64 MiB a la lectura del stream. Esto no evalúa la interpolación ni reemplaza un validador PDF/X independiente.
+
+
+### Coherencia de tint transforms Separation/DeviceN
+El preflight comprueba que `/Domain` tenga una entrada por colorante (una para Separation) y que la cantidad de componentes de salida del tint transform coincida con el espacio de color alternativo. Para FunctionType 3, la aridad puede derivarse de sus subfunciones cuando `/Range` no está presente. Se añadieron fixtures positivos/negativos para incompatibilidades de entrada y salida. Esta comprobación es estructural; no evalúa numéricamente la función ni sustituye la certificación PDF/X.
