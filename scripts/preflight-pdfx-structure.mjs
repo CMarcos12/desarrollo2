@@ -148,7 +148,7 @@ function testFontProgramStreamValidation() {
     let rejected = false;
     try { assertFontProgramStream(reference, objects, "pdfx-4", "negative fixture"); }
     catch (error) {
-      rejected = expected === null || String(error).includes(expected);
+      rejected = String(error).includes(expected);
       if (!rejected) throw error;
     }
     assert(rejected, "PDF/X aceptó un programa de fuente defectuoso: " + expected);
@@ -1764,7 +1764,7 @@ function testSpotColorAndOverprintValidation() {
       assertSpotColorSpaceSyntax(["/DeviceN", ["/Cyan", "/SpotOrange"], "/DeviceCMYK", "32 0 R", attributes],
         deviceNObjects, "pdfx-4", "DeviceN invalid attributes", new Set(), () => "{ pop pop 0 0 0 0 }");
     } catch (error) {
-      rejected = String(error).includes(expected);
+      rejected = expected === null || String(error).includes(expected);
       if (!rejected) throw error;
     }
     assert(rejected, "PDF/X aceptó atributos DeviceN inconsistentes: " + expected);
