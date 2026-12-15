@@ -530,6 +530,18 @@ function assertImageXObjects(resources, objects, profile, pageIndex, visited = n
       }
     }
   }
+  const states = dereference(resources["/ExtGState"], objects, profile, "ExtGState " + context);
+  if (states && typeof states === "object") {
+    for (const [name, reference] of Object.entries(states)) {
+      const state = dereference(reference, objects, profile, "ExtGState " + name);
+      const mask = dereference(state?.["/SMask"], objects, profile, "SMask " + name);
+      const group = dereference(mask?.["/G"], objects, profile, "SMask group " + name);
+      if (group?.["/Resources"]) {
+        const nested = dereference(group["/Resources"], objects, profile, "SMask Resources " + name);
+        assertImageXObjects(nested, objects, profile, pageIndex, visited, context + "/SMask " + name);
+      }
+    }
+  }
   const patterns = dereference(resources["/Pattern"], objects, profile, "Pattern " + context);
   if (patterns && typeof patterns === "object") {
     for (const [name, reference] of Object.entries(patterns)) {
@@ -679,6 +691,7 @@ function assertAppearanceFontsEmbedded(page, objects, profile, pageIndex, pdfPat
           const context = "apariencia " + label;
           assertResourcesFontsEmbedded(resources, objects, profile, pageIndex, new Set(), context);
           assertResourcesColorSpaces(resources, objects, profile, pageIndex, new Set(), context);
+          assertImageXObjects(resources, objects, profile, pageIndex, new Set(), context);
           inspectPageTransparency(resources, objects, profile, pageIndex, new Set(), context);
         }
         visit(dictionary, label);
