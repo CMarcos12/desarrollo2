@@ -698,3 +698,10 @@ El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XM
 - Las fuentes Type0 deben declarar exactamente un descendiente CIDFont en `/DescendantFonts`.
 - Se rechazan arrays vacíos, arrays con más de un elemento y valores que no sean arrays.
 - Se conservan las comprobaciones de tipo `/CIDFontType0` y `/CIDFontType2`, con fixtures positivos y negativos.
+
+
+### PDF/X: Encoding CMap obligatorio para fuentes Type0 — 15-12-2026
+
+- Se exige `/Encoding` en cada fuente Type0, con valor de nombre CMap o referencia a un stream CMap incrustado.
+- Se añaden pruebas positivas para nombres predefinidos y streams, y negativas para valores ausentes, tipos incorrectos y referencias a objetos que no son streams.
+- El control es estructural: todavía no interpreta los codespaces ni los mappings del CMap.
