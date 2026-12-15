@@ -309,3 +309,10 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - Alcance: análisis sintáctico solamente; no ejecuta ni prueba semántica/stack del programa. No sustituye preflight PDF/X independiente.
 
 - FunctionType 0: el preflight lee los bytes muestreados decodificados y comprueba que el stream contenga al menos la cantidad de bytes derivada de `/Size`, `/Range` y `/BitsPerSample`; limita la muestra a 64 MiB. Se agrega fixture de stream truncado.
+
+
+## PDF/X: aridad de tint transforms — 2026-12-15
+- Separation: `/Domain` debe declarar una entrada y la salida debe coincidir con el número de componentes del espacio alternativo.
+- DeviceN: `/Domain` debe declarar una entrada por colorante; la salida debe coincidir con el espacio alternativo.
+- FunctionType 3: si no tiene `/Range`, la aridad de salida se deriva de su primera subfunción (y las subfunciones siguen verificándose entre sí).
+- Fixtures negativos para dimensiones incompatibles de entrada y salida. Se mantiene el alcance de preflight estructural, no certificación ISO 15930.
