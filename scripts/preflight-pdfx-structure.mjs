@@ -409,13 +409,13 @@ function appendAppearanceFixture(sourcePath, outputPath, profile, kind = "unembe
     const updatedPage = pageDictionary.slice(0, -2) + " /Annots [" + annotationRef + "] >>";
     const appearanceContent = kind === "unembedded-font"
       ? "BT /F1 12 Tf 2 12 Td (X) Tj ET"
-      : kind === "transparency"
+      : kind === "transparency" || kind === "blend-mode" || kind === "invalid-alpha"
         ? "/GS1 gs"
         : "/CS1 cs 1 0 0 scn";
     const appearanceStream = Buffer.from(appearanceContent, "latin1");
     const appearanceResources = kind === "unembedded-font"
       ? "/Font << /F1 " + extraRef + " >>"
-      : kind === "transparency"
+      : kind === "transparency" || kind === "blend-mode" || kind === "invalid-alpha"
         ? "/ExtGState << /GS1 " + extraRef + " >>"
         : "/ColorSpace << /CS1 /DeviceRGB >>";
     const newObjects = [
@@ -426,7 +426,11 @@ function appendAppearanceFixture(sourcePath, outputPath, profile, kind = "unembe
         ? "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"
         : kind === "transparency"
           ? "<< /Type /ExtGState /ca 0.5 /CA 0.5 >>"
-          : "<< /Type /ColorSpace /Value /DeviceRGB >>" },
+          : kind === "blend-mode"
+            ? "<< /Type /ExtGState /ca 1 /CA 1 /BM /Multiply >>"
+            : kind === "invalid-alpha"
+              ? "<< /Type /ExtGState /ca 1.5 /CA 0.5 >>"
+              : "<< /Type /ColorSpace /Value /DeviceRGB >>" },
     ];
     const chunks = [];
     const offsets = new Map();
@@ -696,6 +700,35 @@ try {
       assert(transparencyAppearanceRejected, profile + ": el preflight aceptó alpha parcial en apariencia /AP");
       process.stdout.write("PASS " + profile + ": control negativo alpha parcial en apariencia /AP rechazado.\n");
     }
+
+    const blendAppearancePath = join(negativeDirectory, profile + "-blend-mode-appearance.pdf");
+    appendAppearanceFixture(join(directory, profile + ".pdf"), blendAppearancePath, profile, "blend-mode");
+    let blendAppearanceRejected = false;
+    try {
+      inspect(blendAppearancePath, profile);
+    } catch (error) {
+      blendAppearanceRejected = String(error).includes("modo de fusión no permitido");
+      if (!blendAppearanceRejected) throw error;
+    }
+    if (profile === "pdfx-4") {
+      assert(!blendAppearanceRejected, profile + ": PDF/X-4 debe permitir modos de fusión");
+      process.stdout.write("PASS " + profile + ": modo de fusión Multiply en apariencia /AP permitido.\n");
+    } else {
+      assert(blendAppearanceRejected, profile + ": el preflight aceptó Multiply en apariencia /AP");
+      process.stdout.write("PASS " + profile + ": modo de fusión Multiply en apariencia /AP rechazado.\n");
+    }
+
+    const invalidAlphaPath = join(negativeDirectory, profile + "-invalid-alpha-appearance.pdf");
+    appendAppearanceFixture(join(directory, profile + ".pdf"), invalidAlphaPath, profile, "invalid-alpha");
+    let invalidAlphaRejected = false;
+    try {
+      inspect(invalidAlphaPath, profile);
+    } catch (error) {
+      invalidAlphaRejected = String(error).includes("alpha /ca fuera del intervalo [0,1]");
+      if (!invalidAlphaRejected) throw error;
+    }
+    assert(invalidAlphaRejected, profile + ": el preflight aceptó alpha fuera de [0,1] en /AP");
+    process.stdout.write("PASS " + profile + ": alpha fuera de [0,1] en apariencia /AP rechazado.\n");
 
     const colorAppearancePath = join(negativeDirectory, profile + "-rgb-appearance.pdf");
     appendAppearanceFixture(join(directory, profile + ".pdf"), colorAppearancePath, profile, "device-rgb");
