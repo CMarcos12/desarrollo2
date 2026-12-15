@@ -2750,6 +2750,7 @@ function testIccProfileIntegrity() {
     const bytes = Buffer.alloc(tableEnd + tags.length * 8);
     bytes.writeUInt32BE(bytes.length, 0);
     bytes[8] = 4;
+    bytes[9] = 0x40;
     bytes.write("prtr", 12, "latin1");
     bytes.write("CMYK", 16, "latin1");
     bytes.write("XYZ ", 20, "latin1");
