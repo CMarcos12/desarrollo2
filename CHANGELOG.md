@@ -1,3 +1,10 @@
+## PDF/X: fixtures negativos validados por Kura — 2026-12-15
+
+- Se generan fixtures negativos sintácticamente válidos para PDF/X-1a, PDF/X-3 y PDF/X-4, eliminando la clave obligatoria `/OutputIntents` del Catalog mediante una sustitución de igual longitud que conserva los offsets de xref.
+- qpdf comprueba la sintaxis de los seis fixtures; el preflight estructural propio se limita a los tres positivos y continúa ejecutando sus controles negativos internos.
+- Kura 1.4.1 acepta los tres fixtures válidos con cero hallazgos y rechaza los tres negativos con un hallazgo cada uno. El runner conserva informes JSON y stderr por perfil/caso.
+- CI #49619052234: Node.js 18/20/22/24 PASS; preflight estructural PDF/X-1a/3/4 PASS; Kura positivos y negativos PASS; veraPDF PDF/A-1b/2b/3b PASS. callas sigue omitido por falta de licencia/perfiles KFPX; no se declara certificación normativa PDF/X.
+
 ## PDF/X: configuración exacta del preflight callas — 2026-12-15
 
 - Documentados el runner requerido (`self-hosted, linux, x64`), la activación de licencia y las cuatro variables de repositorio `PDFTOOLBOX_CLI`, `PDFX_1A_PROFILE`, `PDFX_3_PROFILE` y `PDFX_4_PROFILE`.
