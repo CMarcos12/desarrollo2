@@ -1,3 +1,9 @@
+## PDF/X: Encoding CMap indirecto en fuentes Type0 — 2026-12-15
+
+- El preflight resuelve `/Encoding` antes de clasificarlo: acepta un nombre CMap directo, un nombre CMap contenido en un objeto indirecto o un stream CMap incrustado.
+- Se añade una regresión positiva para la referencia indirecta a `/Identity-H`; las referencias a objetos indirectos que no sean nombres CMap ni streams siguen rechazándose.
+- La comprobación valida la forma y resolución del objeto, no interpreta los códigos, rangos ni mappings internos del CMap.
+
 ## PDF/X: tipo entero estricto para `/Length` de fuentes — 2026-12-15
 
 - La comprobación de streams de fuentes ahora exige que `/Length`, incluso cuando se resuelve indirectamente, sea un valor numérico PDF entero seguro y no negativo; ya no acepta cadenas numéricas ni valores fraccionarios por coerción de JavaScript.
