@@ -472,7 +472,7 @@ function assertSpotColorSpaceSyntax(value, objects, profile, label, seen = new S
       assert(Array.isArray(size) && size.length === domain.length / 2 &&
         size.every((value) => Number.isInteger(value) && value > 0),
       profile + ": FunctionType 0 requiere /Size positivo por dimensión en " + label);
-      assert([1, 2, 4, 8, 12, 16, 24, 32].includes(dictionary["/BitsPerSample"]),
+      assert([1, 2, 4, 8, 12, 16, 24, 32].includes(getFunctionValue("/BitsPerSample")),
         profile + ": FunctionType 0 requiere /BitsPerSample admitido en " + label);
       const order = getFunctionValue("/Order");
       if (order !== undefined) {
@@ -690,13 +690,15 @@ function testSpotColorAndOverprintValidation() {
     "obj:39 0 R": { value: [1] },
     "obj:40 0 R": { stream: { dict: {
       "/FunctionType": 0, "/Domain": "41 0 R", "/Range": "42 0 R",
-      "/Size": "43 0 R", "/BitsPerSample": 8, "/Encode": "44 0 R", "/Decode": "45 0 R"
+      "/Size": "43 0 R", "/BitsPerSample": "46 0 R", "/Order": "47 0 R", "/Encode": "44 0 R", "/Decode": "45 0 R"
     } } },
     "obj:41 0 R": { value: [0, 1] },
     "obj:42 0 R": { value: [0, 1] },
     "obj:43 0 R": { value: [4] },
     "obj:44 0 R": { value: [0, 3] },
     "obj:45 0 R": { value: [0, 1] },
+    "obj:46 0 R": { value: 8 },
+    "obj:47 0 R": { value: 1 },
   };
   assertSpotColorSpaceSyntax(["/Separation", "/Spot", "/DeviceGray", "36 0 R"],
     indirectFunctionFixtures, "pdfx-4", "FunctionType 2 with indirect arrays");
