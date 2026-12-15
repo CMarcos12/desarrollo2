@@ -2769,10 +2769,27 @@ function testIccProfileIntegrity() {
   const tags = ["desc", "cprt", "wtpt", "A2B0", "A2B1", "A2B2",
     "B2A0", "B2A1", "B2A2", "gamt"];
   const tableEnd = 132 + tags.length * 12;
+  const align4 = (size) => (size + 3) & ~3;
+  const tagTypes = {
+    desc: { type: "desc", size: 13 },
+    cprt: { type: "text", size: 9 },
+    wtpt: { type: "XYZ ", size: 20 },
+    A2B0: { type: "mft2", size: 52 },
+    A2B1: { type: "mft2", size: 52 },
+    A2B2: { type: "mft2", size: 52 },
+    B2A0: { type: "mft2", size: 52 },
+    B2A1: { type: "mft2", size: 52 },
+    B2A2: { type: "mft2", size: 52 },
+    gamt: { type: "curv", size: 12 },
+  };
+  const offsets = new Map();
+  let totalSize = tableEnd;
+  for (const tag of tags) {
+    offsets.set(tag, totalSize);
+    totalSize += align4(tagTypes[tag].size);
+  }
   const makeProfile = () => {
-    const tagStride = 12; // 9 data bytes plus 3 zero padding bytes per ICC tag.
-    const tagSize = 9;
-    const bytes = Buffer.alloc(tableEnd + tags.length * tagStride);
+    const bytes = Buffer.alloc(totalSize);
     bytes.writeUInt32BE(bytes.length, 0);
     bytes[8] = 4;
     bytes[9] = 0x40;
@@ -2786,11 +2803,26 @@ function testIccProfileIntegrity() {
     bytes.writeUInt32BE(tags.length, 128);
     tags.forEach((tag, index) => {
       const entry = 132 + index * 12;
-      const data = tableEnd + index * tagStride;
+      const data = offsets.get(tag);
+      const spec = tagTypes[tag];
       bytes.write(tag, entry, "latin1");
       bytes.writeUInt32BE(data, entry + 4);
-      bytes.writeUInt32BE(tagSize, entry + 8);
-      bytes.write("curv", data, "latin1");
+      bytes.writeUInt32BE(spec.size, entry + 8);
+      bytes.write(spec.type, data, "latin1");
+      if (tag === "desc") {
+        bytes.writeUInt32BE(1, data + 8);
+        bytes[data + 12] = 0;
+      } else if (tag === "wtpt") {
+        bytes.writeUInt32BE(0x0000f6d6, data + 8);
+        bytes.writeUInt32BE(0x00010000, data + 12);
+        bytes.writeUInt32BE(0x0000d32d, data + 16);
+      } else if (tag === "gamt") {
+        bytes.writeUInt32BE(0, data + 8);
+      } else if (tag.startsWith("A2B") || tag.startsWith("B2A")) {
+        bytes[data + 8] = 4;
+        bytes[data + 9] = 3;
+        bytes[data + 10] = 2;
+      }
     });
     return bytes;
   };
@@ -2816,10 +2848,10 @@ function testIccProfileIntegrity() {
     [bytes => bytes.writeUInt32BE(0x00010100, 72), "iluminante PCS ICC debe redondear a D50"],
     [bytes => bytes.writeUInt32BE(0x0000d000, 76), "iluminante PCS ICC debe redondear a D50"],
     [bytes => { bytes[100] = 1; }, "bytes reservados de cabecera ICC"],
-    [bytes => bytes.write("bad!", 132 + 10 * 12 + 4, "latin1"), "bytes reservados del tipo de tag ICC"],
-    [bytes => bytes.writeUInt32BE(1, 132 + 3 * 12 + 4), "fuera del perfil"],
-    [bytes => bytes.writeUInt32BE(tableEnd + 4, 132 + 4), "datos contiguos, sin huecos"],
-    [bytes => { bytes[tableEnd + 9] = 1; }, "bytes de relleno ICC v4.4 deben ser nulos"],
+    [bytes => bytes.write("bad!", offsets.get("desc") + 4, "latin1"), "bytes reservados del tipo de tag ICC"],
+    [bytes => bytes.writeUInt32BE(1, 136), "fuera del perfil"],
+    [bytes => bytes.writeUInt32BE(offsets.get("A2B1") + 4, 132 + 4), "datos contiguos, sin huecos"],
+    [bytes => { bytes[offsets.get("desc") + 13] = 1; }, "bytes de relleno ICC v4.4 deben ser nulos"],
     [bytes => bytes.writeUInt32BE(5, 132 + 9 * 12 + 8), "último tag ICC v4.4 debe terminar al final"],
     ...["desc", "cprt", "wtpt", "A2B0", "A2B1", "A2B2",
       "B2A0", "B2A1", "B2A2", "gamt"].map((tag, index) => [
