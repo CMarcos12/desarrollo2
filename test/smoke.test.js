@@ -1319,8 +1319,13 @@ function buildMinimalPdfxOutputProfile(version = 2) {
   {name:"cprt",type:isV4?"mluc":"text",size:isV4?30:9},
   {name:"wtpt",type:"XYZ ",size:20},
  ];
- let offset=168;
- for(const tag of tags){tag.offset=offset;offset+=(tag.size+3)&~3;}
+ if(isV4){
+  for(const name of ["A2B0","A2B1","A2B2"]) tags.push({name,data:buildMft1Tag(4,3,2,new Array(48).fill(128))});
+  for(const name of ["B2A0","B2A1","B2A2"]) tags.push({name,data:buildMft1Tag(3,4,2,new Array(32).fill(128))});
+  tags.push({name:"gamt",data:buildMft1Tag(3,3,2,new Array(24).fill(128))});
+ }
+ let offset=132+tags.length*12;
+ for(const tag of tags){tag.size=tag.data?.length??tag.size;tag.offset=offset;offset+=(tag.size+3)&~3;}
  const profile=Buffer.alloc(offset);
  profile.writeUInt32BE(offset,0);profile[8]=version;profile[9]=isV4?0x30:0x10;
  profile.write("prtr",12,"latin1");profile.write("CMYK",16,"latin1");
@@ -1332,6 +1337,7 @@ function buildMinimalPdfxOutputProfile(version = 2) {
   profile.write(tag.name,entry,"latin1");
   profile.writeUInt32BE(tag.offset,entry+4);
   profile.writeUInt32BE(tag.size,entry+8);
+  if(tag.data){tag.data.copy(profile,tag.offset);return;}
   profile.write(tag.type,tag.offset,"latin1");
   if(tag.type==="desc"){profile.writeUInt32BE(1,tag.offset+8);profile[tag.offset+12]=0;}
   if(tag.type==="text")profile[tag.offset+8]=0;
@@ -1351,6 +1357,10 @@ test("ICC: valida tags obligatorios y estructura de perfiles de salida PDF/X",()
  assert.doesNotThrow(()=>IccProfile.parse(valid).validatePdfxOutputProfile());
  const validV4=buildMinimalPdfxOutputProfile(4);
  assert.doesNotThrow(()=>IccProfile.parse(validV4).validatePdfxOutputProfile());
+ const incompleteV4=Buffer.from(validV4);
+ const a2b0=132+3*12;
+ incompleteV4.write("xxxx",a2b0,"latin1");
+ assert.throws(()=>IccProfile.parse(incompleteV4).validatePdfxOutputProfile(),/carece del tag obligatorio A2B0/);
  const v4Legacy=Buffer.from(validV4);v4Legacy.write("desc",168,"latin1");
  assert.throws(()=>IccProfile.parse(v4Legacy).validatePdfxOutputProfile(),/incompatible con ICC v4/);
  const v2Mluc=Buffer.from(valid);v2Mluc.write("mluc",168,"latin1");
