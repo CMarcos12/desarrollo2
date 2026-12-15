@@ -278,7 +278,8 @@ function readMabba(b: Buffer, o: number, isBtoA: boolean, pcsIsXyz: boolean, tag
     throw new Error("LUT ICC mAB/mBA contiene bytes reservados distintos de cero");
   }
   const offB = b.readUInt32BE(o + 12), offMat = b.readUInt32BE(o + 16), offM = b.readUInt32BE(o + 20), offC = b.readUInt32BE(o + 24), offA = b.readUInt32BE(o + 28);
-  for (const [name, offset] of [["B", offB], ["Matrix", offMat], ["M", offM], ["CLUT", offC], ["A", offA]]) {
+  const offsets: [string, number][] = [["B", offB], ["Matrix", offMat], ["M", offM], ["CLUT", offC], ["A", offA]];
+  for (const [name, offset] of offsets) {
     if (offset !== 0 && (offset < 32 || offset % 4 !== 0 || offset >= tagSize)) {
       throw new Error("Offset " + name + " de LUT ICC mAB/mBA no alineado o fuera de los límites del tag");
     }
