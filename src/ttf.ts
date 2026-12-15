@@ -20,6 +20,7 @@ export class TtfFont {
   lineAscent = 0;
   lineDescent = 0;
   fsType = 0;
+  isCollection = false;
   postScriptName = "Font";
   private locaLong = false;
   /** Tras `subset()`: glifo original → glifo nuevo. */
@@ -39,6 +40,7 @@ export class TtfFont {
     let base = 0;
     let tag = data.readUInt32BE(0);
     if (tag === 0x74746366) { // colección .ttc
+      this.isCollection = true;
       if (data.length < 12) throw new Error("Fuente dañada: cabecera TTC truncada");
       const num = data.readUInt32BE(8);
       if (!num || num > 4096 || !Number.isSafeInteger(index) || index < 0 || index >= num) {
@@ -130,9 +132,14 @@ export class TtfFont {
     }
     this.parseName();
     this.parseCmap();
-    // Licencia: bit 1 (0x0002) = "restricted license embedding"
+    // OS/2 fsType: 0x0002 prohíbe incrustar; 0x0200 solo permite bitmaps;
+    // 0x0100 permite incrustar, pero prohíbe crear subconjuntos.
     if (this.fsType & 0x0002)
       throw new Error("Esta fuente prohíbe su incrustación en documentos (fsType). Usa otra fuente.");
+    if (this.fsType & 0x0200)
+      throw new Error("Esta fuente solo permite incrustación de mapas de bits (fsType); el conversor necesita contornos vectoriales.");
+    if ((this.fsType & 0x0100) && this.isCollection)
+      throw new Error("Esta fuente TTC prohíbe el subsetting; proporciona la cara como TTF independiente para incrustarla completa.");
   }
 
   private parseName(): void {
@@ -224,6 +231,9 @@ export class TtfFont {
 
   hasGlyph(cp: number): boolean { return this.glyphId(cp) !== 0; }
 
+  /** true cuando OS/2 fsType prohíbe crear subconjuntos de esta fuente. */
+  get noSubsetting(): boolean { return (this.fsType & 0x0100) !== 0; }
+
   /** Código de carácter que se escribe en el PDF para un glifo (GID, o CID en CFF CID-keyed). */
   codeOf(gid: number): number {
     return this.cffCidKeyed && this.cff ? this.cff.cids[gid] ?? 0 : gid;
@@ -279,6 +289,7 @@ export class TtfFont {
 
   /** Tabla CFF con los glifos no usados vaciados (se mantienen los mismos números de glifo). */
   subsetCff(used: Set<number>): Buffer {
+    if (this.noSubsetting) throw new Error("La licencia de esta fuente prohíbe crear subconjuntos (OS/2 fsType 0x0100).");
     const out = Buffer.from(this.table("CFF ")!);
     const { csStart, csOffsets } = this.cff!;
     used.add(0);
@@ -327,6 +338,7 @@ export class TtfFont {
    * (los no usados quedan vacíos). Así el PDF puede usar CIDToGIDMap /Identity.
    */
   subset(used: Set<number>): Buffer {
+    if (this.noSubsetting) throw new Error("La licencia de esta fuente prohíbe crear subconjuntos (OS/2 fsType 0x0100).");
     const d = this.data;
     const loca = this.readLoca();
     const glyf = this.tables.get("glyf")!;

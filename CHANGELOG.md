@@ -1,3 +1,10 @@
+## PDF/X: licencias de incrustación de fuentes — 2026-12-15
+
+- Se respeta `OS/2 fsType`: no se crean subconjuntos cuando está activo `0x0100`; se incrusta el programa TrueType completo y se preservan los GID en `CIDToGIDMap`.
+- Se rechazan las fuentes con incrustación restringida (`0x0002`) y bitmap-only (`0x0200`) con errores accionables.
+- `/CIDSet` solo se emite para fuentes realmente subsetted y cuando corresponde; se agregan pruebas que comparan byte a byte el programa completo incrustado.
+- Las caras TTC con no-subsetting se rechazan explícitamente hasta implementar extracción completa de una cara a SFNT.
+
 ## PDF/X: clase de representación XMP — 2026-12-15
 
 - Se añade `xmpMM:RenditionClass=default` a la metadata PDF/X y se valida su presencia única y valor no vacío.

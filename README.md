@@ -414,3 +414,7 @@ PDF/X metadata now carries all three XMP Media Management identity properties: U
 ### XMP rendition metadata
 
 The PDF/X XMP Media Management packet also includes a non-empty `xmpMM:RenditionClass` (`default`). The preflight requires exactly one rendition class, alongside the document/instance UUIDs and version identifier.
+
+### Respeto de licencias de fuentes OpenType
+
+La incrustación interpreta los indicadores `OS/2 fsType`: rechaza fuentes con incrustación restringida o solo bitmap; respeta `0x0100` (no subsetting) incrustando el programa completo y generando `CIDToGIDMap` contra los GID originales. `/CIDSet` solo se emite cuando se ha creado un subconjunto y el perfil lo requiere. Las caras TTC con restricción de no-subsetting se rechazan con un mensaje claro porque esta versión aún no extrae una cara TTC completa a SFNT independiente.

@@ -1,4 +1,4 @@
-import { deflateRawSync } from "node:zlib";
+import { deflateRawSync, inflateSync } from "node:zlib";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import test from "node:test";
@@ -1287,6 +1287,39 @@ test("TrueType rejects truncated tables and invalid loca offsets before subsetti
  const badLoca=Buffer.from(original);badLoca.writeUInt32BE(0xffffffff,locaOffset);
  const font=new TtfFont(badLoca);
  assert.throws(()=>font.subset(new Set([0])),/offsets de loca/);
+});
+test("TrueType embedding honors OS/2 fsType no-subsetting and bitmap-only flags",()=>{
+ const original=readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+ const parsed=new TtfFont(original);
+ const os2=parsed.tables.get("OS/2");
+ assert.ok(os2,"fixture font must expose OS/2");
+ const noSubset=Buffer.from(original);
+ noSubset.writeUInt16BE(0x0100,os2.offset+8);
+ const restrictedSubset=new TtfFont(noSubset);
+ assert.equal(restrictedSubset.noSubsetting,true);
+ assert.throws(()=>restrictedSubset.subset(new Set([0])),/prohíbe crear subconjuntos/);
+ const bitmapOnly=Buffer.from(original);
+ bitmapOnly.writeUInt16BE(0x0200,os2.offset+8);
+ assert.throws(()=>new TtfFont(bitmapOnly),/solo permite incrustación de mapas de bits/);
+ const doc=new PdfDocument({fonts:{regular:noSubset}});
+ doc.paragraph("No-subsetting font licensing fixture");
+ const pdf=doc.toBuffer();
+ const latin=pdf.toString("latin1");
+ assert.match(latin,/\/CIDToGIDMap\s+\d+\s+\d+\s+R/,"full-font CID mappings must preserve original GIDs");
+ assert.ok(!latin.includes("/CIDSet"),"a full font must not claim a subset CIDSet");
+ const length1At=pdf.indexOf(Buffer.from("/Length1 "));
+ assert.notEqual(length1At,-1,"the complete TrueType program must be embedded as FontFile2");
+ const dictEnd=pdf.indexOf(Buffer.from(">>"),length1At);
+ const dict=latin.slice(length1At,dictEnd);
+ const compressedLength=Number(/\/Length\s+(\d+)/.exec(dict)?.[1]);
+ const fontLength=Number(/\/Length1\s+(\d+)/.exec(dict)?.[1]);
+ assert.ok(Number.isInteger(compressedLength)&&compressedLength>0);
+ assert.equal(fontLength,noSubset.length);
+ const streamToken=Buffer.from("stream\n");
+ const streamStart=pdf.indexOf(streamToken,dictEnd)+streamToken.length;
+ assert.ok(streamStart>=streamToken.length,"FontFile2 stream must be present");
+ const embedded=inflateSync(pdf.subarray(streamStart,streamStart+compressedLength));
+ assert.deepEqual(embedded,noSubset,"no-subsetting license must embed the original full font program byte-for-byte");
 });
 test("text layout never splits a grapheme when wrapping an overlong word",()=>{
  const font=new TtfFont(readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"));

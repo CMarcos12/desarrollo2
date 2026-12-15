@@ -1301,16 +1301,22 @@ export class PdfDocument {
     const tag = createHash("md5").update(t.postScriptName + en.res).digest("hex").slice(0, 6).toUpperCase().replace(/[0-9]/g, (c) => "GHIJKLMNOP"[+c]);
     const base = `${tag}+${t.postScriptName}`;
     const k = 1000 / t.unitsPerEm, r = (v: number): number => Math.round(v * k);
+    const noSubsetting = t.noSubsetting;
     let sub: Buffer, ff: number;
-    if (t.isCff) { sub = t.subsetCff(en.used); ff = w.addStream("/Subtype /CIDFontType0C", sub); }
-    else { sub = t.subset(en.used); ff = w.addStream(`/Length1 ${sub.length}`, sub); }
+    if (t.isCff) {
+      sub = noSubsetting ? Buffer.from(t.table("CFF ")!) : t.subsetCff(en.used);
+      ff = w.addStream("/Subtype /CIDFontType0C", sub);
+    } else {
+      sub = noSubsetting ? t.data : t.subset(en.used);
+      ff = w.addStream(`/Length1 ${sub.length}`, sub);
+    }
     const flags = 32 | (t.isFixedPitch ? 1 : 0) | (t.italicAngle !== 0 ? 64 : 0);
     const gids = [...en.used].sort((a, b) => a - b);
     // CIDSet: mapa de bits con los CID presentes en la fuente recortada (obligatorio en PDF/A-1, y exacto porque el recorte renumera glifos)
     const cids = [...gids.map((g) => t.codeOf(g)), ...en.dups.keys()];
     const cidBits = Buffer.alloc((Math.max(...cids) >> 3) + 1);
     for (const c of cids) cidBits[c >> 3] |= 0x80 >> (c & 7);
-    const withCidSet = this.spec.pdfa === 1 || (!this.spec.pdfa && !this.spec.pdfx && !t.isCff); // obligatorio en PDF/A-1; opcional en PDF/A-2/3 y PDF/X; se omite en PDF/X para no declarar una cobertura CID que el perfil no exige
+    const withCidSet = !noSubsetting && (this.spec.pdfa === 1 || (!this.spec.pdfa && !this.spec.pdfx && !t.isCff)); // CIDSet solo para subconjuntos; PDF/X no lo exige y una fuente completa no es subset
     const cidSetRef = withCidSet ? ` /CIDSet ${w.addStream("", cidBits)} 0 R` : "";
     const fd = w.add(`<< /Type /FontDescriptor /FontName /${base} /Flags ${flags} /FontBBox [${t.bbox.map(r).join(" ")}] /ItalicAngle ${t.italicAngle} /Ascent ${r(t.lineAscent)} /Descent ${r(-t.lineDescent)} /CapHeight ${r(t.capHeight)} /StemV 80${cidSetRef} /${t.isCff ? "FontFile3" : "FontFile2"} ${ff} 0 R >>`);
     const W = [...gids.map((g) => `${t.codeOf(g)} [${r(t.advance(g))}]`), ...[...en.dups.entries()].sort((a, b) => a[0] - b[0]).map(([c, g]) => `${c} [${r(t.advance(g))}]`)].join(" ");
@@ -1320,8 +1326,8 @@ export class PdfDocument {
       const gm = t.lastSubsetMap;
       const maxCode = Math.max(...cids);
       const map = Buffer.alloc((maxCode + 1) * 2);
-      for (const g of gids) map.writeUInt16BE(gm.get(g) ?? 0, g * 2);
-      for (const [c, g] of en.dups) map.writeUInt16BE(gm.get(g) ?? 0, c * 2);
+      for (const g of gids) map.writeUInt16BE(noSubsetting ? g : (gm.get(g) ?? 0), t.codeOf(g) * 2);
+      for (const [c, g] of en.dups) map.writeUInt16BE(noSubsetting ? g : (gm.get(g) ?? 0), c * 2);
       c2g = ` /CIDToGIDMap ${w.addStream("", map)} 0 R`;
     }
     const sub2 = t.isCff ? "CIDFontType0" : "CIDFontType2";
