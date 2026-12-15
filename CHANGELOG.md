@@ -452,3 +452,8 @@
 - La primera CI con comprobaciones de Catalog detectó que qpdf representa strings Unicode con el prefijo `u:` (y cadenas binarias con `b:`); el comparador de metadatos esperaba el texto ya decodificado.
 - Se añade decodificación explícita antes de comparar OutputConditionIdentifier, Info y los identificadores de archivo, y se ajusta el fixture sintético para reproducir la representación real.
 - La tanda anterior pasó Node.js 18/20/22/24, pero el preflight estructural falló en esta comprobación; la corrección queda pendiente de una nueva ejecución completa de CI.
+
+
+### PDF/X: corrección de aserción del control RGB en apariencias
+- La ejecución CI detectó que el preflight rechazaba correctamente el operador `rg` en una apariencia PDF/X-1a, pero el test negativo comparaba un texto de diagnóstico distinto (`operador RGB` frente a `operador de color RGB`) y propagaba el error esperado como fallo.
+- Se alinea la aserción con el diagnóstico real. Se conserva la detección del operador RGB y se mantienen las pruebas de cadenas literales, comentarios, cadenas hexadecimales e imágenes inline para evitar falsos positivos.
