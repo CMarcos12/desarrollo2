@@ -1,3 +1,9 @@
+## ICC/PDF/X: completar validación de etiquetas desc/text ICC v2 — 2026-12-15
+
+- La etiqueta `desc` v2 ahora valida la sección ASCII, los campos de idioma/Unicode y el bloque scriptCode completo, con sus límites y contador.
+- La etiqueta `cprt` v2 rechaza bytes no ASCII y exige terminación NUL.
+- Los fixtures v2 incorporan la estructura completa de descripción, en vez de usar una etiqueta mínima que solo simulaba su cabecera.
+
 ## ICC/PDF/X: validar estructura y canales de las LUT obligatorias — 2026-12-15
 
 - Además de exigir la presencia de las seis LUT de transformación y `gamt`, el lector ahora analiza sus estructuras antes de aceptar un perfil de salida.
