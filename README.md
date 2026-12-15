@@ -303,3 +303,7 @@ El preflight resuelve los parámetros de funciones PDF Type 0, 2 y 3 aunque est�
 
 ### PDF/X: rangos de salida en tint transforms
 Cuando una función PDF Type 2 o Type 3 declara `/Range`, el preflight comprueba ahora que sea un array de pares numéricos finitos y que cada límite inferior sea menor que el superior. Se agregan controles negativos para rangos invertidos y degenerados. `/Range` sigue siendo obligatorio en Type 0 y Type 4. Esta validación de parámetros no ejecuta las funciones ni sustituye un validador PDF/X independiente.
+
+
+### PDF/X: límites degenerados y funciones Type 3 unitarias
+La validación de `/Domain` y `/Range` respeta la regla del PDF Reference de que cada par puede tener límites iguales. También admite una función Type 3 con una sola subfunción y `/Bounds []`, caso permitido por la especificación. Para stitching con varias subfunciones se mantienen las comprobaciones de particiones ordenadas y dentro del dominio. Se añadieron fixtures positivos y negativos para estos límites.
