@@ -1,3 +1,9 @@
+## PDF/X: validar fecha ICC y tipos de tags obligatorios — 2026-12-15
+
+- La cabecera ICC ahora valida la fecha/hora de creación con calendario gregoriano, incluidos años bisiestos y límites de hora/minuto/segundo.
+- Se comprueba que `desc`, `cprt` y `wtpt` usen tipos de datos ICC permitidos (`desc/mluc`, `text/mluc` y `XYZ `, respectivamente).
+- Se añaden controles negativos para fechas imposibles y tipo de tag incorrecto, además de una prueba positiva para 29 de febrero de año bisiesto.
+
 ## PDF/X: tipos PDF estrictos en imágenes y transparencias — 2026-12-15
 
 - El preflight ya no convierte cadenas numéricas a números al validar Width, Height, BitsPerComponent, máscaras color-key, máscaras stencil, SMask y SMaskInData.

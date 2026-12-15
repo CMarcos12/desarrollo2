@@ -2977,6 +2977,14 @@ function assertIccProfileIntegrity(bytes, profile) {
     profile + ": tamaño ICC declarado debe coincidir exactamente con la longitud del stream");
   assert(bytes.toString("latin1", 36, 40) === "acsp",
     profile + ": firma ICC acsp ausente");
+  const [year, month, day, hour, minute, second] =
+    [24, 26, 28, 30, 32, 34].map((offset) => bytes.readUInt16BE(offset));
+  const leapYear = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const daysInMonth = [31, leapYear ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  assert(year >= 1 && month >= 1 && month <= 12 &&
+    day >= 1 && day <= (daysInMonth[month - 1] ?? 0) &&
+    hour <= 23 && minute <= 59 && second <= 59,
+  profile + ": fecha/hora de creación ICC inválida (YYYY:MM:DD hh:mm:ss)");
   assert([2, 4].includes(bytes[8]) &&
     (bytes[9] >> 4) <= 9 && (bytes[9] & 0x0f) <= 9,
     profile + ": versión ICC no admitida o codificada fuera de BCD; se requiere ICC v2 o v4");
@@ -3025,6 +3033,16 @@ function assertIccProfileIntegrity(bytes, profile) {
       profile + ": firma de tipo de tag ICC inválida en " + signature);
     assert(bytes.subarray(dataOffset + 4, dataOffset + 8).every((byte) => byte === 0),
       profile + ": bytes reservados del tipo de tag ICC deben ser cero en " + signature);
+    const expectedTagTypes = {
+      desc: ["desc", "mluc"],
+      cprt: ["text", "mluc"],
+      wtpt: ["XYZ "],
+    };
+    if (expectedTagTypes[signature]) {
+      assert(expectedTagTypes[signature].includes(typeSignature),
+        profile + ": tipo de datos ICC incompatible para el tag " + signature +
+        " (se recibió " + typeSignature + ")");
+    }
     spans.push({ signature, start: dataOffset, end: dataOffset + dataSize });
   }
   // ICC.1:2022 8.2 and 8.5.2: common and N-component output-profile tags.
@@ -3104,6 +3122,7 @@ function testIccProfileIntegrity() {
     bytes.write("CMYK", 16, "latin1");
     bytes.write("XYZ ", 20, "latin1");
     bytes.write("acsp", 36, "latin1");
+    [2026, 12, 15, 12, 30, 0].forEach((value, index) => bytes.writeUInt16BE(value, 24 + index * 2));
     bytes.writeUInt32BE(0x0000f6d6, 68);
     bytes.writeUInt32BE(0x00010000, 72);
     bytes.writeUInt32BE(0x0000d32d, 76);
@@ -3134,6 +3153,9 @@ function testIccProfileIntegrity() {
     return bytes;
   };
   assertIccProfileIntegrity(makeProfile(), "pdfx-4");
+  const leapDayProfile = makeProfile();
+  [2024, 2, 29].forEach((value, index) => leapDayProfile.writeUInt16BE(value, 24 + index * 2));
+  assertIccProfileIntegrity(leapDayProfile, "pdfx-4-leap-day");
   // Older profiles retain the common required tags without imposing v4.4 LUT requirements.
   const legacy = makeProfile();
   legacy[8] = 2;
@@ -3155,6 +3177,13 @@ function testIccProfileIntegrity() {
     [bytes => bytes.writeUInt32BE(0x00010100, 72), "iluminante PCS ICC debe redondear a D50"],
     [bytes => bytes.writeUInt32BE(0x0000d000, 76), "iluminante PCS ICC debe redondear a D50"],
     [bytes => { bytes[100] = 1; }, "bytes reservados de cabecera ICC"],
+    [bytes => bytes.writeUInt16BE(0, 24), "fecha/hora de creación ICC inválida"],
+    [bytes => bytes.writeUInt16BE(13, 26), "fecha/hora de creación ICC inválida"],
+    [bytes => { bytes.writeUInt16BE(2025, 24); bytes.writeUInt16BE(2, 26); bytes.writeUInt16BE(29, 28); }, "fecha/hora de creación ICC inválida"],
+    [bytes => bytes.writeUInt16BE(24, 30), "fecha/hora de creación ICC inválida"],
+    [bytes => bytes.writeUInt16BE(60, 32), "fecha/hora de creación ICC inválida"],
+    [bytes => bytes.writeUInt16BE(60, 34), "fecha/hora de creación ICC inválida"],
+    [bytes => bytes.write("desc", offsets.get("wtpt"), "latin1"), "tipo de datos ICC incompatible para el tag wtpt"],
     [bytes => bytes.write("bad!", offsets.get("desc") + 4, "latin1"), "bytes reservados del tipo de tag ICC"],
     [bytes => bytes.writeUInt32BE(1, 136), "fuera del perfil"],
     [bytes => bytes.writeUInt32BE(24, 132 + 3 * 12 + 8), "datos contiguos, sin huecos"],
