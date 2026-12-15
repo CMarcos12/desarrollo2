@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const directory = resolve(process.env.PDFX_FIXTURE_DIRECTORY || ".tmp/pdfx");
@@ -19,10 +19,13 @@ if (!existsSync(directory) || !statSync(directory).isDirectory()) {
 }
 
 const available = new Set(readdirSync(directory));
-for (const [profile, level] of profiles) {
-  const pdf = resolve(directory, profile + ".pdf");
-  if (!available.has(profile + ".pdf") || !existsSync(pdf) || !statSync(pdf).isFile()) {
-    fail("falta el fixture requerido para " + profile + ": " + pdf);
+
+function checkFixture(profile, level, invalid = false) {
+  const suffix = invalid ? "-invalid" : "";
+  const fileName = profile + suffix + ".pdf";
+  const pdf = resolve(directory, fileName);
+  if (!available.has(fileName) || !existsSync(pdf) || !statSync(pdf).isFile()) {
+    fail("falta el fixture requerido para " + fileName + ": " + pdf);
   }
 
   const result = spawnSync(executable, ["--check", "--level", level, pdf], {
@@ -31,43 +34,69 @@ for (const [profile, level] of profiles) {
     maxBuffer: 16 * 1024 * 1024,
   });
   if (result.error) {
-    fail("no se pudo ejecutar " + executable + " para " + profile + ": " + result.error.message);
+    fail("no se pudo ejecutar " + executable + " para " + fileName + ": " + result.error.message);
   }
 
   const stdout = result.stdout || "";
   const stderr = result.stderr || "";
-  const reportPath = resolve(directory, "kura-" + profile + ".json");
+  const reportPath = resolve(directory, "kura-" + profile + suffix + ".json");
+  const stderrPath = resolve(directory, "kura-" + profile + suffix + ".stderr.txt");
   writeFileSync(reportPath, stdout, "utf8");
-  if (stderr) writeFileSync(resolve(directory, "kura-" + profile + ".stderr.txt"), stderr, "utf8");
-
-  if (result.status !== 0) {
-    fail(
-      profile + " fue rechazado por Kura (código " + result.status + ").\n" +
-      (stdout.trim() ? "Informe:\n" + stdout.trim() + "\n" : "") +
-      (stderr.trim() ? "Diagnóstico:\n" + stderr.trim() : "Kura no devolvió diagnóstico por stderr."),
-    );
-  }
+  if (stderr) writeFileSync(stderrPath, stderr, "utf8");
+  else if (existsSync(stderrPath)) unlinkSync(stderrPath);
 
   let report;
   try {
     report = JSON.parse(stdout);
   } catch (error) {
     fail(
-      "Kura no devolvió JSON válido para " + profile + "; el resultado sin procesar se conservó en " +
+      "Kura no devolvió JSON válido para " + fileName + "; la salida original se conservó en " +
       reportPath + ". " + error.message,
     );
   }
-  if (!report || report.compliant !== true || report.findings !== 0) {
+
+  if (!invalid) {
+    if (result.status !== 0) {
+      fail(
+        fileName + " fue rechazado por Kura (código " + result.status + ").\n" +
+        (stdout.trim() ? "Informe:\n" + stdout.trim() + "\n" : "") +
+        (stderr.trim() ? "Diagnóstico:\n" + stderr.trim() : "Kura no devolvió diagnóstico por stderr."),
+      );
+    }
+    if (!report || report.compliant !== true || report.findings !== 0) {
+      fail(
+        "Kura no confirmó " + fileName + ": compliant=" + String(report?.compliant) +
+        ", findings=" + String(report?.findings) + ". Informe: " + reportPath + "\n" +
+        JSON.stringify(report, null, 2),
+      );
+    }
+    process.stdout.write(
+      "PASS Kura valid fixture " + profile + ": " +
+      String(report.engine || "engine no identificado") + ", findings=0; informe " + reportPath + "\n",
+    );
+    return;
+  }
+
+  if (result.status === 0 || !report || report.compliant !== false ||
+      !Number.isInteger(report.findings) || report.findings < 1) {
     fail(
-      "Kura no confirmó " + profile + ": compliant=" + String(report?.compliant) +
+      "Kura no rechazó correctamente el fixture negativo " + fileName +
+      ": exit=" + String(result.status) + ", compliant=" + String(report?.compliant) +
       ", findings=" + String(report?.findings) + ". Informe: " + reportPath + "\n" +
       JSON.stringify(report, null, 2),
     );
   }
-
   process.stdout.write(
-    "PASS Kura cross-check " + profile + ": " +
-    String(report.engine || "engine no identificado") + ", findings=0; informe " + reportPath + "\n",
+    "PASS Kura rejected negative fixture " + profile + ": " +
+    String(report.engine || "engine no identificado") + ", findings=" + report.findings +
+    "; informe " + reportPath + "\n",
   );
 }
-process.stdout.write("PASS: Kura no encontró hallazgos en los tres fixtures PDF/X. Este contraste no constituye certificación normativa independiente.\n");
+
+for (const [profile, level] of profiles) checkFixture(profile, level, false);
+for (const [profile, level] of profiles) checkFixture(profile, level, true);
+
+process.stdout.write(
+  "PASS: Kura accepted all valid PDF/X fixtures and rejected all negative fixtures. " +
+  "This cross-check is not independent normative certification.\n",
+);
