@@ -9,11 +9,13 @@ const root = resolve(".");
 const runner = resolve("scripts/preflight-pdfx-callas.mjs");
 const profiles = ["pdfx-1a", "pdfx-3", "pdfx-4"];
 
-function execute(fakeExitCode = 0) {
+function execute(fakeExitCode = 0, omitFixtures = false) {
   const temporary = mkdtempSync(join(tmpdir(), "pdfx-callas-test-"));
   const fixtures = join(temporary, "fixtures");
-  mkdirSync(fixtures);
-  for (const profile of profiles) writeFileSync(join(fixtures, profile + ".pdf"), "%PDF-test");
+  if (!omitFixtures) {
+    mkdirSync(fixtures);
+    for (const profile of profiles) writeFileSync(join(fixtures, profile + ".pdf"), "%PDF-test");
+  }
   const log = join(temporary, "calls.jsonl");
   const cli = join(temporary, "fake-pdftoolbox.mjs");
   writeFileSync(cli, `#!/usr/bin/env node
@@ -76,3 +78,14 @@ for (const code of [2, 3, 100]) {
     }
   });
 }
+
+test("callas informa claramente cuando no existe el directorio de fixtures", () => {
+  const run = execute(0, true);
+  try {
+    assert.notEqual(run.result.status, 0);
+    assert.match(run.result.stderr, /No existe el directorio de fixtures PDF\/X/);
+    assert.equal(run.calls.length, 0, "no debe invocar callas sin fixtures");
+  } finally {
+    rmSync(run.temporary, { recursive: true, force: true });
+  }
+});

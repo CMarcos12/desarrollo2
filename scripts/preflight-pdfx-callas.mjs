@@ -26,6 +26,9 @@ if (!executable) {
 const cli = resolve(executable);
 if (!existsSync(cli) || !statSync(cli).isFile()) throw new Error("PDFTOOLBOX_CLI no es un archivo existente: " + cli);
 
+if (!existsSync(directory) || !statSync(directory).isDirectory()) {
+  throw new Error("No existe el directorio de fixtures PDF/X o no es un directorio: " + directory);
+}
 const fixtures = readdirSync(directory).filter((name) => name.endsWith(".pdf"));
 for (const [profile, variable] of profiles) {
   const pdf = resolve(directory, profile + ".pdf");
