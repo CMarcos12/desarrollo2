@@ -45,11 +45,17 @@ function inspect(path, profile) {
     assert(["Lab ", "XYZ "].includes(iccBytes.toString("latin1", 20, 24)), profile + ": PCS ICC no es Lab ni XYZ");
     assert(/\/OutputConditionIdentifier\s*\(\s*[^)]/.test(pdf), profile + ": OutputConditionIdentifier vacío");
 
-    assert(/\/OutputConditionIdentifier\s*\(/.test(pdf), profile + ": falta OutputConditionIdentifier");
     assert(/\/GTS_PDFXVersion\s*\(/.test(pdf), profile + ": falta identificación PDF/X en Info");
     assert(/\/Trapped\s*\/(?:True|False)\b/.test(pdf), profile + ": falta /Trapped en Info");
     assert(pdf.includes("<pdfxid:GTS_PDFXVersion>" + expected.id + "</pdfxid:GTS_PDFXVersion>"), profile + ": identificación XMP incorrecta o ausente");
     assert(/\/Type\s*\/Metadata\b/.test(pdf), profile + ": falta stream XMP");
+    if (profile === "pdfx-1a") {
+      assert(!/\/(?:DeviceRGB|CalRGB|Lab)\b/.test(pdf), profile + ": espacio de color RGB/Lab no permitido");
+      assert(!/\b(?:rg|RG)\s/.test(pdf), profile + ": operador de color RGB no permitido");
+      assert(/\/GTS_PDFXConformance\s*\(PDF\/X-1a:2003\)/.test(pdf), profile + ": falta GTS_PDFXConformance en Info");
+      assert(pdf.includes("<pdfxid:GTS_PDFXConformance>PDF/X-1a:2003</pdfxid:GTS_PDFXConformance>"), profile + ": falta conformidad XMP PDF/X-1a");
+    }
+
     const pages = [...pdf.matchAll(/\/Type\s*\/Page\b/g)].length;
     assert(pages > 0, profile + ": no se encontraron páginas");
     const media = [...pdf.matchAll(/\/MediaBox\s*\[([^\]]+)\]/g)];
