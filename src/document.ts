@@ -266,6 +266,7 @@ export class PdfDocument {
       }
       const profile = IccProfile.parse(bytes);
       if (profile.space !== "CMYK") throw new Error("El archivo ICC indicado no es un perfil CMYK válido.");
+      if (this.spec.pdfx) profile.validatePdfxOutputProfile();
     }
     this.w.version = this.spec.version;
     this.catalogObj = this.w.alloc();
