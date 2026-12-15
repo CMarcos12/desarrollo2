@@ -343,3 +343,7 @@ El preflight exige que `/N` sea un valor numérico PDF finito; no convierte cade
 
 ### Longitud de streams de fuentes
 El preflight exige que `/Length` sea un entero numérico PDF seguro, no una cadena numérica ni un valor fraccionario. La regla se aplica al valor ya resuelto, por lo que también cubre longitudes indirectas.
+
+
+### PDF/X: cardinalidad de fuentes Type0
+El preflight exige que `/DescendantFonts` sea un array con exactamente un diccionario CIDFont (`/CIDFontType0` o `/CIDFontType2`). Se rechazan arrays vacíos, arrays con varios descendientes y valores que no sean arrays. La regla se acompaña de fixtures sintéticos positivos y negativos. Es una comprobación estructural y no sustituye el preflight normativo independiente.
