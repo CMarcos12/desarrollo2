@@ -217,11 +217,21 @@ function readClutData(b: Buffer, o: number, grid: number[], outCh: number, prec:
   return new Clut(grid, outCh, data);
 }
 
-function readMft(b: Buffer, o: number, is16: boolean, tagSize: number): Lut {
+function readMft(b: Buffer, o: number, is16: boolean, tagSize: number, isBtoA: boolean, pcsIsXyz: boolean): Lut {
   const limit = o + tagSize;
   if (tagSize < 48 || limit > b.length) throw new Error("LUT ICC truncada");
   const inCh = b[o + 8], outCh = b[o + 9], g = b[o + 10];
   if (inCh < 1 || inCh > 4 || outCh < 1 || outCh > 4 || g < 2 || g > 33) throw new Error("LUT ICC con canales o rejilla no soportados");
+  if (b.readUInt32BE(o + 4) !== 0 || b[o + 11] !== 0) throw new Error("LUT ICC mft contiene bytes reservados distintos de cero");
+  if (!is16 && pcsIsXyz) throw new Error("LUT ICC mft1 con PCS XYZ no tiene una codificación de 8 bits definida");
+  const matrix = Array.from({ length: 9 }, (_, i) => s15(b, o + 12 + i * 4));
+  const usesMatrix = is16 && isBtoA && pcsIsXyz;
+  const identityMatrix = matrix.every((value, i) => value === (i % 4 === 0 ? 1 : 0));
+  if (!usesMatrix && !identityMatrix) throw new Error("Matriz LUT ICC debe ser identidad cuando la entrada no es PCS XYZ");
+  if (usesMatrix && inCh !== 3) throw new Error("Matriz LUT ICC PCS XYZ requiere tres canales de entrada");
+  const applyMatrix = (v: number[]): number[] => usesMatrix
+    ? [0, 1, 2].map((r) => matrix[r * 3] * v[0] + matrix[r * 3 + 1] * v[1] + matrix[r * 3 + 2] * v[2])
+    : v;
   let p = o + 48, nIn = 256, nOut = 256;
   if (is16) {
     if (p > limit - 4) throw new Error("LUT ICC mft2 truncada");
@@ -254,8 +264,8 @@ function readMft(b: Buffer, o: number, is16: boolean, tagSize: number): Lut {
   }
   const tmp = new Float64Array(outCh);
   return {
-    inCh, outCh, pcsEnc: is16 ? "lab16legacy" : "lab8",
-    run: (v) => { clut.eval(v.map((x, i) => inCurves[i](x)), tmp); return Array.from(tmp, (x, i) => outCurves[i](x)); },
+    inCh, outCh, pcsEnc: is16 ? (pcsIsXyz ? "xyz16" : "lab16legacy") : "lab8",
+    run: (v) => { clut.eval(applyMatrix(v).map((x, i) => inCurves[i](x)), tmp); return Array.from(tmp, (x, i) => outCurves[i](x)); },
   };
 }
 
@@ -451,8 +461,8 @@ export class IccProfile {
       if (!t) { this.cache.set(key, null); continue; }
       const sig = this.buf.toString("latin1", t.o, t.o + 4);
       let l: Lut;
-      if (sig === "mft1") l = readMft(this.buf, t.o, false, t.size);
-      else if (sig === "mft2") l = readMft(this.buf, t.o, true, t.size);
+      if (sig === "mft1") l = readMft(this.buf, t.o, false, t.size, dir === "B2A", this.pcs === "XYZ ");
+      else if (sig === "mft2") l = readMft(this.buf, t.o, true, t.size, dir === "B2A", this.pcs === "XYZ ");
       else if (sig === "mAB " || sig === "mBA ") l = readMabba(this.buf, t.o, sig === "mBA ", this.pcs === "XYZ ", t.size);
       else { this.cache.set(key, null); continue; }
       const expectedIn = dir === "A2B" ? this.channels : 3;

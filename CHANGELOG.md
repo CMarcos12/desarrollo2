@@ -812,3 +812,10 @@ El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XM
 - Se incorpora interpolación lineal para CLUT ICC de una dimensión y bilineal para CLUT de dos dimensiones; se mantiene la interpolación tetraédrica para tres dimensiones y la extensión de cuatro dimensiones.
 - Esto habilita rutas LUT de perfiles ICC GRAY (A2B/B2A) que antes eran aceptadas por el parser pero fallaban al evaluar su CLUT.
 - Se agrega un perfil gris sintético mft1 con A2B0/B2A0 para probar conversión de color y buffers de píxeles de extremo a extremo.
+
+
+## ICC: matriz y codificación PCS de LUT mft1/mft2 — 2026-12-15
+
+- El lector mft2 ahora interpreta PCS XYZ con codificación XYZ de 16 bits y aplica la matriz 3×3 en el flujo PCS→dispositivo antes de las curvas de entrada.
+- Se rechazan LUT mft1 con PCS XYZ, cuya codificación PCS XYZ de 8 bits no está definida por ICC. También se validan los bytes reservados y que la matriz sea identidad cuando la entrada no es PCS XYZ.
+- Se agregan pruebas de regresión con un perfil GRAY/XYZ mft2 que requiere una matriz no identidad para producir el valor esperado.

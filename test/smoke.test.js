@@ -25,6 +25,27 @@ function buildMft1Tag(inCh,outCh,grid,clutValues){
  for(let c=0;c<outCh;c++) for(let i=0;i<256;i++) tag[p++]=i;
  return tag;
 }
+function buildMft2Tag(inCh,outCh,grid,clutValues,matrix=[1,0,0,0,1,0,0,0,1]){
+ const size=52+inCh*4+Math.pow(grid,inCh)*outCh*2+outCh*4;
+ const tag=Buffer.alloc(size);
+ tag.write("mft2",0,"latin1");tag[8]=inCh;tag[9]=outCh;tag[10]=grid;
+ for(let i=0;i<9;i++) tag.writeInt32BE(Math.round(matrix[i]*65536),12+i*4);
+ let p=48;tag.writeUInt16BE(2,p);tag.writeUInt16BE(2,p+2);p+=4;
+ for(let c=0;c<inCh;c++){tag.writeUInt16BE(0,p);tag.writeUInt16BE(65535,p+2);p+=4;}
+ for(const value of clutValues){tag.writeUInt16BE(Math.round(value*65535),p);p+=2;}
+ for(let c=0;c<outCh;c++){tag.writeUInt16BE(0,p);tag.writeUInt16BE(65535,p+2);p+=4;}
+ return tag;
+}
+function buildGrayXyzMft2Profile(){
+ const matrix=[0,1,0,0,0,1,1,0,0];
+ const clutValues=[];
+ for(let i=0;i<8;i++) clutValues.push((i>>2)&1);
+ const tag=buildMft2Tag(3,1,2,clutValues,matrix);
+ const offset=144,total=offset+tag.length,b=Buffer.alloc(total);
+ b.writeUInt32BE(total,0);b[8]=4;b.write("mntr",12,"latin1");b.write("GRAY",16,"latin1");b.write("XYZ ",20,"latin1");b.write("acsp",36,"latin1");
+ b.writeUInt32BE(1,128);b.write("B2A0",132,"latin1");b.writeUInt32BE(offset,136);b.writeUInt32BE(tag.length,140);tag.copy(b,offset);
+ return b;
+}
 function buildGrayLutProfile(){
  const a2b=buildMft1Tag(1,3,2,[0,128,128,255,128,128]);
  const b2bValues=[];
@@ -525,6 +546,11 @@ test("ICC: two-dimensional CLUT interpolation is bilinear",()=>{
  assert.equal(out[0],1.5);
  clut.eval([1,0],out);
  assert.equal(out[0],2);
+});
+test("ICC: mft2 PCS XYZ applies its matrix before input curves",()=>{
+ const profile=IccProfile.parse(buildGrayXyzMft2Profile());
+ const device=profile.fromXyz([0.2,0.4,0.6],"relative");
+ assert.ok(Math.abs(device[0]-0.2)<0.0001);
 });
 test("ICC: grayscale mft1 profiles interpolate one-channel A2B and B2A CLUTs",()=>{
  const gray=IccProfile.parse(buildGrayLutProfile());
