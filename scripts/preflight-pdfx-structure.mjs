@@ -504,7 +504,7 @@ function assertImageXObjects(resources, objects, profile, pageIndex, visited = n
               profile + ": /Mask indirecta debe referenciar una imagen stencil /ImageMask en " + label);
           }
         }
-        if (xobject["/SMask"] !== undefined) {
+        if (xobject["/SMask"] !== undefined && xobject["/SMask"] !== "/None") {
           assert(profile === "pdfx-4",
             profile + ": /SMask de imagen no permitido fuera de PDF/X-4 en " + label);
           const softMask = dereference(xobject["/SMask"], objects, profile, "SMask de " + label);
@@ -512,6 +512,8 @@ function assertImageXObjects(resources, objects, profile, pageIndex, visited = n
             profile + ": /SMask debe referenciar una imagen de máscara válida en " + label);
           assert(Number(softMask["/BitsPerComponent"]) === 8,
             profile + ": /SMask debe usar 8 bits por componente en " + label);
+          assert(Number(softMask["/Width"]) === Number(xobject["/Width"]) && Number(softMask["/Height"]) === Number(xobject["/Height"]),
+            profile + ": dimensiones de /SMask no coinciden con la imagen en " + label);
           const softColor = dereference(softMask["/ColorSpace"], objects, profile, "ColorSpace SMask " + label);
           assert(softColor === "/DeviceGray" ||
             (Array.isArray(softColor) && softColor[0] === "/ICCBased" &&
@@ -614,7 +616,7 @@ function inspectPageTransparency(resources, objects, profile, pageIndex, visited
     for (const [name, reference] of Object.entries(xobjects)) {
       const xobject = dereference(reference, objects, profile, "XObject " + name);
       if (!xobject || typeof xobject !== "object") continue;
-      if (xobject["/SMask"] !== undefined) {
+      if (xobject["/SMask"] !== undefined && xobject["/SMask"] !== "/None") {
         result.hasSoftMask = true;
         invalid("máscara suave de XObject no permitida (" + name + ")");
       }
