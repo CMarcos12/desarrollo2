@@ -1,3 +1,10 @@
+## PDF/X: respetar excepciones normativas de JPXDecode e ImageMask — 2026-12-15
+
+- Las imágenes JPX pueden omitir `/BitsPerComponent` y `/ColorSpace`, ya que esos datos pueden venir en el codestream JPEG 2000; se limita JPXDecode a PDF/X-4 por su versión PDF requerida.
+- Para ImageMask, `/BitsPerComponent` es opcional y, si aparece, debe ser 1; `/Mask` y `/ColorSpace` quedan prohibidos y `/Decode` solo admite `[0 1]` o `[1 0]`.
+- Se valida que `/SMaskInData` no cero use JPXDecode y no coexista con `/SMask`.
+- Se incorporan fixtures positivos y negativos para JPX e ImageMask.
+
 ## PDF/X: validar parámetros opcionales de imagen — 2026-12-15
 
 - Se comprueban los tipos booleanos de `/ImageMask` y `/Interpolate`.
