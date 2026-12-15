@@ -169,7 +169,7 @@ function assertResourcesColorSpaces(resources, objects, profile, pageIndex, visi
         assert(profile !== "pdfx-1a", profile + ": espacio de color " + value + " no permitido en " + context + " " + (pageIndex + 1) + " (" + label + ")");
         return;
       }
-      const reference = /^(?:obj:)?\\d+\\s+\\d+\\s+R$/.test(value);
+      const reference = /^(?:obj:)?\d+\s+\d+\s+R$/.test(value);
       if (reference) {
         if (seen.has(value)) return;
         seen.add(value);
