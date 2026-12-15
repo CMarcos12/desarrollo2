@@ -1,3 +1,8 @@
+## Herencia de cajas del árbol de páginas PDF — 2026-12-15
+- Se añade una prueba sintética de `collectPageResources` con un nodo `/Pages` que define `/MediaBox` y `/CropBox` heredables.
+- Se verifica que una página herede ambas cajas, que un `/MediaBox` local tenga precedencia y que `/TrimBox` no se herede desde `/Pages`.
+- CI #49500150392 (push) y #49500158488 (PR): PASS; Node.js 18/20/22/24, veraPDF PDF/A-1b/2b/3b, qpdf y preflight estructural PDF/X completos.
+
 ## Operadores RGB directos en apariencias de anotaciones — 2026-12-15
 - La inspección de cada stream de apariencia `/AP` recupera su contenido filtrado con qpdf.
 - PDF/X-1a rechaza operadores de pintura `rg` y `RG` en apariencias, incluso cuando el operador queda al final del stream sin salto de línea.
