@@ -294,3 +294,9 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - FunctionType 3: /Domain unitario, /Functions, /Bounds y /Encode coherentes; análisis recursivo de subfunciones con límite de profundidad.
 - FunctionType 4: /Range y stream calculador obligatorios. Aún falta interpretar el programa calculador para comprobar su semántica y límites de ejecución.
 - Regresiones negativas agregadas para streams ausentes, /Size ausente y /Bounds fuera de /Domain. La CI debe confirmar la punta actual; callas/perfiles KFPX siguen pendientes.
+
+
+## PDF/X: aridad de subfunciones stitching — 15/12/2026
+- FunctionType 3 ahora verifica que cada subfunción tenga un único intervalo de entrada y que todas produzcan la misma cantidad de componentes.
+- Si el FunctionType 3 declara /Range, su dimensión debe coincidir con la salida de las subfunciones.
+- Se añaden fixtures positivos y negativos para una función stitching con subfunciones de aridad incompatible. Es una validación estructural adicional; no interpreta programas Type 4 ni sustituye el preflight PDF/X independiente.
