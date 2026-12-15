@@ -94,6 +94,53 @@ jobs:
       - name: Validate all three PDF/X profiles with callas (no fixups)
         run: npm run preflight:pdfx:callas
 
+  pdfx-structural:
+    name: PDF/X structural preflight (1a, 3 and 4)
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install deterministic PDF/X fixture dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fonts-dejavu-core colord-data qpdf
+
+      - name: Install development dependencies
+        run: npm install --ignore-scripts
+
+      - name: Build the library
+        run: npm run build
+
+      - name: Generate all three PDF/X fixtures with embedded FOGRA39 ICC
+        run: node scripts/generate-pdfx-fixtures.mjs
+
+      - name: Check PDF syntax (not PDF/X certification)
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in .tmp/pdfx/*.pdf; do
+            qpdf --check "$file"
+          done
+
+      - name: Run profile-specific PDF/X structural preflight
+        run: node scripts/preflight-pdfx-structure.mjs
+
+      - name: Upload PDF/X fixtures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pdfx-structural-fixtures
+          path: .tmp/pdfx/*.pdf
+          if-no-files-found: ignore
+
   pdfa-verapdf:
     name: PDF/A conformance (veraPDF)
     needs: build-and-test
@@ -117,13 +164,10 @@ jobs:
       - name: Install a Unicode TrueType font for embedded-font validation
         run: |
           sudo apt-get update
-          sudo apt-get install -y fonts-dejavu-core colord-data qpdf
+          sudo apt-get install -y fonts-dejavu-core
 
       - name: Generate PDF/A fixtures with embedded Unicode text
         run: node scripts/generate-pdfa-fixtures.mjs
-
-      - name: Validate real CMYK ICC LUTs and generate PDF/X fixtures
-        run: node scripts/generate-pdfx-fixtures.mjs
 
       - name: Validate PDF/A-1b, PDF/A-2b and PDF/A-3b with veraPDF
         shell: bash
@@ -134,23 +178,10 @@ jobs:
             docker run --rm -v "$PWD/.tmp/verapdf:/data" ghcr.io/verapdf/cli:latest -f "$flavour" --format text "/data/pdfa-$flavour.pdf"
           done
 
-      - name: Check PDF/X syntax with qpdf
-        shell: bash
-        run: |
-          set -euo pipefail
-          for file in .tmp/pdfx/*.pdf; do
-            qpdf --check "$file"
-          done
-
-      - name: Run PDF/X structural preflight (not normative certification)
-        run: node scripts/preflight-pdfx-structure.mjs
-
-      - name: Upload generated validation fixtures
+      - name: Upload generated PDF/A fixtures
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: pdf-conformance-fixtures
-          path: |
-            .tmp/verapdf/*.pdf
-            .tmp/pdfx/*.pdf
+          name: pdfa-verapdf-fixtures
+          path: .tmp/verapdf/*.pdf
           if-no-files-found: ignore
