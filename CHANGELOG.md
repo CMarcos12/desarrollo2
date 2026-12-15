@@ -1,7 +1,13 @@
+## ICC/PDF/X: validar estructura y canales de las LUT obligatorias — 2026-12-15
+
+- Además de exigir la presencia de las seis LUT de transformación y `gamt`, el lector ahora analiza sus estructuras antes de aceptar un perfil de salida.
+- Comprueba que A2B mapee cuatro canales de dispositivo a tres de PCS, B2A tres de PCS a cuatro de dispositivo, y `gamt` tres canales PCS a un indicador de gamut.
+- Las pruebas cubren perfiles v2/v4 incompletos y LUT con recuentos de canales incorrectos.
+
 ## ICC/PDF/X: aplicar requisitos LUT a todas las versiones ICC v4 — 2026-12-15
 
 - La comprobación de tags obligatorios de perfiles de salida N-componentes se aplica a ICC v4.2, v4.3 y v4.4, no solo a v4.4.
-- Se amplía el fixture v4 para incluir estructuras LUT y se agrega una regresión que elimina `A2B0` y verifica el rechazo.
+- Se amplían los fixtures v2 y v4 con estructuras LUT; las regresiones eliminan `A2B0` en ambas versiones y alteran canales de las LUT de transformación y gamut para verificar el rechazo.
 - El requisito se basa en ICC.1:2010 §8.5.2 e ICC.1:2022 §8.5.2; los perfiles monocromos tienen requisitos diferentes, pero no se admiten como OutputIntent CMYK de este generador.
 
 ## ICC/PDF/X: endurecer registros mluc y texto UTF-16 — 2026-12-15
