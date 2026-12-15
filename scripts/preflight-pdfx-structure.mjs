@@ -1593,7 +1593,7 @@ function assertIccProfileIntegrity(bytes, profile) {
   for (let index = 0; index < tagCount; index++) {
     const offset = 132 + index * 12;
     const signature = bytes.toString("latin1", offset, offset + 4);
-    assert(/^[\\x20-\\x7e]{4}$/.test(signature),
+    assert(/^[\x20-\x7e]{4}$/.test(signature),
       profile + ": firma de tag ICC inválida en posición " + index);
     assert(!signatures.has(signature),
       profile + ": firma de tag ICC duplicada " + signature);
