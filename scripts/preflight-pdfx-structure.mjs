@@ -425,7 +425,10 @@ function assertResourcesColorSpaces(resources, objects, profile, pageIndex, visi
         if (entry) {
           const dictionary = entry.stream?.dict ?? entry.value;
           if (dictionary && typeof dictionary === "object" && dictionary["/N"] !== undefined) {
-            assert(profile !== "pdfx-1a" || Number(dictionary["/N"]) !== 3,
+            const components = Number(dictionary["/N"]);
+            assert([1, 3, 4].includes(components),
+              profile + ": ICCBased /N debe ser 1, 3 o 4 en " + context + " " + (pageIndex + 1) + " (" + label + ")");
+            assert(profile !== "pdfx-1a" || components !== 3,
               profile + ": ICC RGB de tres componentes no permitido en " + context + " " + (pageIndex + 1) + " (" + label + ")");
           } else if (entry.value !== undefined) {
             inspectColorSpace(entry.value, label, seen);
@@ -484,6 +487,39 @@ function assertResourcesColorSpaces(resources, objects, profile, pageIndex, visi
     }
   }
 }
+
+function testColorSpaceProfileRules() {
+  const objects = {
+    "obj:90 0 R": { stream: { dict: { "/N": 3 } } },
+    "obj:91 0 R": { stream: { dict: { "/N": 2 } } },
+  };
+  const managedRgb = { "/ColorSpace": {
+    "/ICC_RGB": ["/ICCBased", "90 0 R"],
+    "/Calibrated": "/CalRGB",
+    "/LabSpace": "/Lab",
+  } };
+  assertResourcesColorSpaces(managedRgb, objects, "pdfx-3", 0);
+  assertResourcesColorSpaces(managedRgb, objects, "pdfx-4", 0);
+  for (const [definition, profiles, expected] of [
+    ["/CalRGB", ["pdfx-1a"], "CalRGB"],
+    ["/Lab", ["pdfx-1a"], "Lab"],
+    [["/ICCBased", "90 0 R"], ["pdfx-1a"], "ICC RGB"],
+    [["/ICCBased", "91 0 R"], ["pdfx-1a", "pdfx-3", "pdfx-4"], "ICC /N"],
+    ["/DeviceRGB", ["pdfx-1a", "pdfx-3", "pdfx-4"], "DeviceRGB"],
+  ]) {
+    for (const profile of profiles) {
+      let rejected = false;
+      try { assertResourcesColorSpaces({ "/ColorSpace": { "/Test": definition } }, objects, profile, 0); }
+      catch (error) {
+        rejected = String(error).includes(expected);
+        if (!rejected) throw error;
+      }
+      assert(rejected, profile + " aceptó espacio de color no permitido: " + expected);
+    }
+  }
+  process.stdout.write("PASS PDF/X: ICCBased Gray/RGB/CMYK y espacios Lab/CalRGB según perfil y OutputIntent.\\n");
+}
+testColorSpaceProfileRules();
 
 function assertNestedFormRgbPainting(resources, objects, profile, pageIndex, pdfPath,
   visited = new Set(), context = "página", readStream = null) {
