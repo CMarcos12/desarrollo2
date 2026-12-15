@@ -1,5 +1,12 @@
 # MiConversorPDF 2.1
 
+## PDF/X: diccionario de CMap incrustado — 2026-12-15
+
+- Para `/Encoding` basado en un stream CMap, el preflight exige `/Type /CMap`, `/CMapName` de tipo nombre y `/CIDSystemInfo` con `Registry`, `Ordering` y `Supplement` válidos.
+- Al tratarse de una fuente Type0 con un único CIDFont descendiente, se exige que `Registry` y `Ordering` coincidan entre el CMap incrustado y el CIDFont. Los CMaps predefinidos por nombre, incluidos `Identity-H` y `Identity-V`, no se someten a esta comparación de diccionarios incrustados.
+- Las pruebas incluyen CMap válido, nombre predefinido, tipo incorrecto, nombre ausente, información de colección incompatible y suplemento ausente. No se analiza todavía el programa CMap ni sus rangos/mappings.
+
+
 ## PDF/X: campos obligatorios de CIDFont — 2026-12-15
 
 - El preflight exige `/Type /Font`, `/Subtype` CIDFontType0 o CIDFontType2 y `/BaseFont` de tipo nombre en cada descendiente Type0.
