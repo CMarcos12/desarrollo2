@@ -169,31 +169,37 @@ function assertType0DescendantArray(descendants, profile, label) {
 }
 
 function assertType0Encoding(encoding, objects, profile, label) {
-  const isName = typeof encoding === "string" && encoding.startsWith("/") && encoding.length > 1 && !/\s/.test(encoding);
+  // /Encoding may be a CMap name directly or an indirect object resolving to
+  // a CMap name; an indirect stream is the embedded-CMap alternative.
+  const resolved = dereference(encoding, objects, profile, "Encoding CMap " + label);
+  const isName = typeof resolved === "string" && resolved.startsWith("/") &&
+    resolved.length > 1 && !/\s/.test(resolved);
   const entry = indirectEntry(encoding, objects, profile, "Encoding CMap " + label);
   const isEmbeddedCMap = Boolean(entry?.stream && entry.stream.dict &&
     typeof entry.stream.dict === "object");
   assert(isName || isEmbeddedCMap,
-    profile + ": Encoding de fuente Type0 debe ser un nombre CMap o un stream CMap " + label);
+    profile + ": Encoding de fuente Type0 debe ser un nombre CMap (directo o indirecto) o un stream CMap " + label);
 }
 
 function testType0EncodingValidation() {
   const objects = {
     "obj:1 0 R": { stream: { dict: { "/Type": "/CMap" } } },
     "obj:2 0 R": { value: { "/Type": "/NotAStream" } },
+    "obj:3 0 R": { value: "/Identity-H" },
   };
-  assertType0Encoding("/Identity-H", objects, "pdfx-4", "CMap predefinido");
+  assertType0Encoding("/Identity-H", objects, "pdfx-4", "CMap predefinido directo");
+  assertType0Encoding("3 0 R", objects, "pdfx-4", "CMap predefinido indirecto");
   assertType0Encoding("1 0 R", objects, "pdfx-4", "CMap incrustado");
   for (const encoding of [undefined, null, "Identity-H", [], {}, "2 0 R"]) {
     let rejected = false;
     try { assertType0Encoding(encoding, objects, "pdfx-4", "fixture inválido"); }
     catch (error) {
-      rejected = String(error).includes("Encoding de fuente Type0 debe ser un nombre CMap o un stream CMap");
+      rejected = String(error).includes("Encoding de fuente Type0 debe ser un nombre CMap (directo o indirecto) o un stream CMap");
       if (!rejected) throw error;
     }
     assert(rejected, "PDF/X aceptó Encoding Type0 inválido: " + JSON.stringify(encoding));
   }
-  process.stdout.write("PASS PDF/X: Encoding Type0 debe ser nombre CMap o stream CMap.\\n");
+  process.stdout.write("PASS PDF/X: Encoding Type0 admite nombre CMap directo/indirecto o stream CMap.\\n");
 }
 testType0EncodingValidation();
 
