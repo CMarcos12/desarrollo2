@@ -1593,7 +1593,7 @@ try {
     try {
       inspect(colorAppearancePath, profile);
     } catch (error) {
-      rgbAppearanceRejected = String(error).includes("espacio de color /DeviceRGB no permitido");
+      rgbAppearanceRejected = String(error).includes("DeviceRGB directo no coincide con el OutputIntent CMYK");
       if (!rgbAppearanceRejected) throw error;
     }
     assert(rgbAppearanceRejected, profile + ": el preflight aceptó DeviceRGB en apariencia /AP con OutputIntent CMYK");
