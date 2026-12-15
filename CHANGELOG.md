@@ -1004,3 +1004,13 @@ El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XM
 - Las curvas paramétricas FunctionType 1–4 ahora rechazan el parámetro `a` no positivo, que puede hacer indefinida la rama de potencia.
 - FunctionType 3/4 rechaza `d < -b/a`, condición que ICC.1:2022 identifica expresamente como capaz de producir valores complejos o indefinidos.
 - Se agregan pruebas negativas para `a = 0`, `a < 0` y umbral inválido, más un caso positivo de referencia.
+
+
+## PDF/X: rangos y contadores de CMaps incrustados — 2026-12-15
+
+- El preflight de CMaps de fuentes Type0 conserva los strings hexadecimales como tokens y valida los contadores declarados en `begincodespacerange`, `begincidchar` y `begincidrange`.
+- Se comprueban la longitud de los códigos, el orden de los rangos, la cantidad exacta de entradas, los CID dentro de rango y el destino máximo de los rangos CID.
+- Se exige estructura `begincmap/endcmap` balanceada, sin bloques anidados, duplicados ni cierres fuera de orden.
+- Cuando el programa contiene `usecmap`, el operando debe coincidir con el `/UseCMap` resuelto del diccionario, incluidas referencias indirectas.
+- Se añadieron casos sintéticos positivos y negativos para contadores incorrectos, rangos de longitud desigual, CID fuera de rango y discrepancias `usecmap`.
+- La comprobación es sintáctica/estructural; no demuestra equivalencia semántica de todos los mappings ni reemplaza un preflight PDF/X independiente.
