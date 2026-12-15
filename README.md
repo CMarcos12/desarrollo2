@@ -1,5 +1,10 @@
 # MiConversorPDF 2.1
 
+## PDF/X: validación estricta de fechas Info
+
+El preflight de PDF/X valida que `/CreationDate` y `/ModDate` del diccionario Info utilicen la sintaxis de fecha PDF (`D:YYYY...`) y que sus componentes gregorianos, horas y desplazamientos horarios estén dentro de rango. Se incluyen casos válidos e inválidos para los tres perfiles. La comprobación complementa el control de metadatos, pero no sustituye un preflight normativo independiente.
+
+
 ## PDF/X: tintas DeviceN y funciones calculadoras — 2026-12-15
 
 - Cada espacio `/DeviceN` generado incluye un diccionario `/Colorants` con una entrada `/Separation` indirecta por cada tinta, su alternativo CMYK y su función de transformación individual. El atributo evita fixups del motor Kura y mantiene compatibilidad con PDF 1.4/1.6: no se declara `/Subtype`, introducido en PDF 1.6.

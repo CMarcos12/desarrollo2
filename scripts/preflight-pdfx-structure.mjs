@@ -3033,6 +3033,65 @@ function outputIntentAlternateComponentCount(value, objects, profile, depth = 0)
   }
 }
 
+function isValidPdfDate(value) {
+  if (typeof value !== "string") return false;
+  const match = /^D:(\\d{4})(\\d{2})?(\\d{2})?(\\d{2})?(\\d{2})?(\\d{2})?(Z|([+-])(\\d{2})'(\\d{2})')?$/.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = match[2] === undefined ? null : Number(match[2]);
+  const day = match[3] === undefined ? null : Number(match[3]);
+  const hour = match[4] === undefined ? null : Number(match[4]);
+  const minute = match[5] === undefined ? null : Number(match[5]);
+  const second = match[6] === undefined ? null : Number(match[6]);
+  if (year < 1 || year > 9999) return false;
+  if (month !== null && (month < 1 || month > 12)) return false;
+  if (day !== null) {
+    if (month === null || day < 1) return false;
+    const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+    const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    if (day > days[month - 1]) return false;
+  }
+  if (hour !== null && (hour < 0 || hour > 23)) return false;
+  if (minute !== null && (minute < 0 || minute > 59)) return false;
+  if (second !== null && (second < 0 || second > 59)) return false;
+  if (match[8] !== undefined) {
+    const offsetHours = Number(match[9]);
+    const offsetMinutes = Number(match[10]);
+    if (offsetHours > 23 || offsetMinutes > 59) return false;
+  }
+  return true;
+}
+
+function testPdfDateValidation() {
+  for (const valid of [
+    "D:2026",
+    "D:202612",
+    "D:20261215",
+    "D:20261215000000Z",
+    "D:20261215000000+03'00'",
+    "D:20240229000000-03'30'",
+  ]) {
+    assert(isValidPdfDate(valid), "fecha PDF válida rechazada: " + valid);
+  }
+  for (const invalid of [
+    "20261215",
+    "D:00000000",
+    "D:20261315",
+    "D:20260230",
+    "D:20260431",
+    "D:20261215246000Z",
+    "D:20261215006000Z",
+    "D:20261215000060Z",
+    "D:20261215000000+24'00'",
+    "D:20261215000000+01'60'",
+    "D:20261215000000+0100",
+  ]) {
+    assert(!isValidPdfDate(invalid), "fecha PDF inválida aceptada: " + invalid);
+  }
+  process.stdout.write("PASS PDF/X: CreationDate y ModDate usan fechas PDF válidas y rangos gregorianos.\\n");
+}
+testPdfDateValidation();
+
 function assertCatalogOutputIntentAndInfo(qpdfJson, profile, expected, metadataXml) {
   const objects = qpdfJson.qpdf[1];
   const trailer = dereference(objects.trailer?.value, objects, profile, "trailer PDF/X");
@@ -3065,8 +3124,13 @@ function assertCatalogOutputIntentAndInfo(qpdfJson, profile, expected, metadataX
   const info = dereference(trailer?.["/Info"], objects, profile, "trailer /Info");
   assert(info && typeof info === "object", profile + ": falta diccionario /Info real en el trailer");
   for (const key of ["/Title", "/Creator", "/Producer", "/CreationDate", "/ModDate"]) {
-    assert(typeof decodeQpdfString(info[key]) === "string" && decodeQpdfString(info[key]).trim().length > 0,
+    const value = decodeQpdfString(info[key]);
+    assert(typeof value === "string" && value.trim().length > 0,
       profile + ": " + key + " ausente o vacío en el diccionario /Info real");
+    if (key === "/CreationDate" || key === "/ModDate") {
+      assert(isValidPdfDate(value),
+        profile + ": " + key + " debe usar la sintaxis de fecha PDF y valores de calendario válidos; recibido: " + value);
+    }
   }
   assert(info["/Trapped"] === "/True" || info["/Trapped"] === "/False",
     profile + ": /Trapped debe ser /True o /False en el diccionario /Info real");

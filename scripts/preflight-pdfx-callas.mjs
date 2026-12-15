@@ -58,7 +58,7 @@ function runCallas(profile, kfpx, invalid = false) {
     expected: invalid ? "reject" : "accept",
     stdout: result.stdout || "",
     stderr: result.stderr || "",
-  }, null, 2) + "\n", "utf8");
+  }, null, 2) + "\\n", "utf8");
 
   // callas return codes: 0=no hits, 1=info, 2=warning, 3=error.
   if (!invalid) {
