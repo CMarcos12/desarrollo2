@@ -1517,12 +1517,13 @@ function testCatalogOutputIntentValidation() {
   objects["obj:2 0 R"].value["/ModDate"] = "u:D:20261215000000Z";
   objects["obj:3 0 R"].value["/OutputConditionIdentifier"] = "u:FOGRA39";
   const valid = { qpdf: [{ jsonversion: 2 }, objects] };
-  assertCatalogOutputIntentAndInfo(valid, profile, expected);
+  const xmpFixture = '<?xpacket begin="x"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:pdfxid="http://www.npes.org/pdfx/ns/id/"><pdfxid:GTS_PDFXVersion>' + expected.id + '</pdfxid:GTS_PDFXVersion></rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>';
+  assertCatalogOutputIntentAndInfo(valid, profile, expected, xmpFixture);
   const invalidObjects = { ...objects,
     "obj:1 0 R": { value: { "/Type": "/Catalog", "/OutputIntents": [], "/Metadata": "5 0 R" } },
   };
   let rejected = false;
-  try { assertCatalogOutputIntentAndInfo({ qpdf: [{ jsonversion: 2 }, invalidObjects] }, profile, expected); }
+  try { assertCatalogOutputIntentAndInfo({ qpdf: [{ jsonversion: 2 }, invalidObjects] }, profile, expected, xmpFixture); }
   catch (error) {
     rejected = String(error).includes("exactamente un OutputIntent");
     if (!rejected) throw error;
