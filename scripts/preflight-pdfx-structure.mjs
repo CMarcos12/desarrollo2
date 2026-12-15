@@ -62,20 +62,29 @@ function inspect(path, profile) {
     // Inspect only page content streams for painting operators; searching the entire
     // PDF also scans ICC/XMP/font streams and can produce unrelated matches.
     const pageListing = execFileSync("qpdf", ["--show-pages", path], { encoding: "utf8" });
-    const contentRefs = [];
+    const pageContentRefs = [];
+    let currentPage = null;
     let inContent = false;
     for (const line of pageListing.split(/\r?\n/)) {
-      if (/^\s*page\s+\d+:/i.test(line)) { inContent = false; continue; }
+      if (/^\s*page\s+\d+:/i.test(line)) {
+        currentPage = [];
+        pageContentRefs.push(currentPage);
+        inContent = false;
+        continue;
+      }
       if (/^\s*content:\s*$/i.test(line)) { inContent = true; continue; }
-      if (inContent) {
+      if (inContent && currentPage) {
         const ref = /^\s*(\d+)\s+\d+\s+R\s*$/.exec(line);
-        if (ref) contentRefs.push(ref[1]);
+        if (ref) currentPage.push(ref[1]);
       }
     }
+    const pageCount = [...pdf.matchAll(/\/Type\s*\/Page\b/g)].length;
+    assert(pageCount > 0 && pageContentRefs.length === pageCount, profile + ": qpdf y el árbol de páginas discrepan en el número de páginas");
+    assert(pageContentRefs.every((refs) => refs.length > 0), profile + ": una o más páginas carecen de streams de contenido resolubles");
+    const contentRefs = pageContentRefs.flat();
     const pageContent = contentRefs.map((ref) =>
       execFileSync("qpdf", ["--show-object=" + ref, "--filtered-stream-data", path]).toString("latin1")
     ).join("\\n");
-    assert(contentRefs.length > 0, profile + ": no se pudieron resolver los streams de contenido de página");
     if (profile === "pdfx-1a") {
       assert(!/\/(?:DeviceRGB|CalRGB|Lab)\b/.test(pdf), profile + ": espacio de color RGB/Lab no permitido");
       assert(!/\b(?:rg|RG)\s/.test(pageContent), profile + ": operador de color RGB no permitido en el contenido de página");
@@ -83,8 +92,8 @@ function inspect(path, profile) {
       assert(pdf.includes("<pdfxid:GTS_PDFXConformance>PDF/X-1a:2003</pdfxid:GTS_PDFXConformance>"), profile + ": falta conformidad XMP PDF/X-1a");
     }
 
-    const pages = [...pdf.matchAll(/\/Type\s*\/Page\b/g)].length;
-    assert(pages > 0, profile + ": no se encontraron páginas");
+    const pages = pageCount;
+    assert(pages === 2, profile + ": el fixture multipágina debe contener exactamente dos páginas");
     const media = [...pdf.matchAll(/\/MediaBox\s*\[([^\]]+)\]/g)];
     const trim = [...pdf.matchAll(/\/TrimBox\s*\[([^\]]+)\]/g)];
     const bleed = [...pdf.matchAll(/\/BleedBox\s*\[([^\]]+)\]/g)];
@@ -172,6 +181,22 @@ try {
     }
     assert(iccRejected, profile + ": el preflight aceptó un ICC con /N 3");
     process.stdout.write("PASS " + profile + ": control negativo ICC /N 3 rechazado.\n");
+    const trimMatch = /\/TrimBox\s*\[([^\]]+)\]/.exec(original);
+    assert(trimMatch, profile + ": no se pudo crear el control negativo de TrimBox");
+    const trimValues = trimMatch[1].trim().split(/\s+/);
+    const invalidTrim = original.replace(trimMatch[0], "/TrimBox [-1 " + trimValues.slice(1).join(" ") + "]");
+    const invalidTrimPath = join(negativeDirectory, profile + "-invalid-trimbox.pdf");
+    writeFileSync(invalidTrimPath, Buffer.from(invalidTrim, "latin1"));
+    let trimRejected = false;
+    try {
+      inspect(invalidTrimPath, profile);
+    } catch (error) {
+      trimRejected = String(error).includes("TrimBox/ArtBox fuera de MediaBox");
+      if (!trimRejected) throw error;
+    }
+    assert(trimRejected, profile + ": el preflight aceptó un TrimBox fuera de MediaBox");
+    process.stdout.write("PASS " + profile + ": control negativo TrimBox fuera de MediaBox rechazado.\n");
+
 
   }
 } finally {
