@@ -422,3 +422,7 @@ La incrustación interpreta los indicadores `OS/2 fsType`: rechaza fuentes con i
 ### Tintas planas (Separation)
 
 La API exporta `spotColor(name, alternateCmyk, tint, { overprint })`. Los colores planos se conservan como espacios PDF `/Separation` con función de tinta Type 2 y color alternativo DeviceCMYK; no se convierten silenciosamente en proceso CMYK. Los nombres se codifican como PDF Names, se rechazan definiciones contradictorias del mismo colorante y el informe de preflight cuenta operadores `scn/SCN`. `overprint: true` activa el estado de sobreimpresión para relleno y trazo.
+
+### Tintas multicanal DeviceN
+
+La API exporta `deviceNColor(names, alternatesCmyk, tints, { overprint })` para conservar dos a ocho colorantes como un espacio `/DeviceN`. Genera un tint transform Type 4 con una mezcla CMYK alternativa multiplicativa (fallback de visualización; las tintas siguen siendo colorantes independientes en el PDF), conserva cada cobertura y permite sobreimpresión. Rechaza nombres duplicados, cantidades desalineadas y alternativos/tintes inválidos.

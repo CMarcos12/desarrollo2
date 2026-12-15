@@ -37,6 +37,55 @@ export function spotColor(
   }
   return { kind: "spot", name: name.trim(), alternate: { ...alternate }, tint, overprint: options.overprint ?? false };
 }
+export interface DeviceNColor {
+  readonly kind: "deviceN";
+  readonly names: readonly string[];
+  readonly alternates: readonly { c: number; m: number; y: number; k: number }[];
+  readonly tints: readonly number[];
+  readonly overprint?: boolean;
+}
+
+export function isDeviceNColor(value: Color): value is DeviceNColor {
+  return value !== null && typeof value === "object" && !Array.isArray(value) && "kind" in value && value.kind === "deviceN";
+}
+
+function deviceNAlternate(value: DeviceNColor): { c: number; m: number; y: number; k: number } {
+  const keys = ["c", "m", "y", "k"] as const;
+  const result = { c: 0, m: 0, y: 0, k: 0 };
+  for (const key of keys) {
+    let remaining = 1;
+    for (let i = 0; i < value.names.length; i++) remaining *= 1 - value.tints[i] * value.alternates[i][key] / 100;
+    result[key] = (1 - remaining) * 100;
+  }
+  return result;
+}
+
+export function deviceNColor(
+  names: string[],
+  alternates: { c: number; m: number; y: number; k: number }[],
+  tints: number[],
+  options: { overprint?: boolean } = {},
+): DeviceNColor {
+  if (!Array.isArray(names) || names.length < 2 || names.length > 8) throw new Error("DeviceN requiere entre 2 y 8 nombres de tinta.");
+  const normalized = names.map((name) => {
+    if (typeof name !== "string" || !name.trim() || name.length > 127 || /[\u0000-\u001f\u007f]/u.test(name)) {
+      throw new Error("Cada nombre de tinta DeviceN debe contener entre 1 y 127 caracteres imprimibles.");
+    }
+    return name.trim();
+  });
+  if (new Set(normalized).size !== normalized.length) throw new Error("DeviceN no admite nombres de tinta duplicados.");
+  if (!Array.isArray(alternates) || alternates.length !== names.length) throw new Error("DeviceN requiere un color alternativo CMYK por cada tinta.");
+  if (!Array.isArray(tints) || tints.length !== names.length) throw new Error("DeviceN requiere un tint entre 0 y 1 por cada tinta.");
+  for (const alternate of alternates) {
+    if (!alternate || typeof alternate !== "object") throw new Error("Cada alternativo DeviceN debe ser CMYK.");
+    assertComponents([alternate.c, alternate.m, alternate.y, alternate.k], 0, 100, "CMYK alternativo DeviceN");
+  }
+  for (const tint of tints) assertComponents([tint], 0, 1, "Tint DeviceN");
+  if (!options || typeof options !== "object") throw new Error("Las opciones DeviceN deben ser un objeto.");
+  if (options.overprint !== undefined && typeof options.overprint !== "boolean") throw new Error("La opción overprint DeviceN debe ser booleana.");
+  return { kind: "deviceN", names: normalized, alternates: alternates.map((a) => ({ ...a })), tints: [...tints], overprint: options.overprint ?? false };
+}
+
 
 const NAMED: Record<string, string> = {
   black: "#000000", white: "#ffffff", red: "#ff0000", green: "#008000", blue: "#0000ff",
@@ -51,6 +100,7 @@ function assertComponents(values: number[], min: number, max: number, label: str
 
 export function toRgb(c: Color): [number, number, number] {
   if (isSpotColor(c)) return toRgb(c.alternate);
+  if (isDeviceNColor(c)) return toRgb(deviceNAlternate(c));
   if (Array.isArray(c)) {
     if (c.length !== 3) throw new Error("RGB requiere exactamente tres componentes");
     assertComponents(c, 0, 255, "RGB");
@@ -77,6 +127,7 @@ export function toRgb(c: Color): [number, number, number] {
 /** Devuelve CMYK en rango 0-1. */
 export function toCmyk(c: Color): [number, number, number, number] {
   if (isSpotColor(c)) return toCmyk(c.alternate);
+  if (isDeviceNColor(c)) return toCmyk(deviceNAlternate(c));
   if (c !== null && typeof c === "object" && !Array.isArray(c)) {
     const values = [c.c, c.m, c.y, c.k];
     assertComponents(values, 0, 100, "CMYK");

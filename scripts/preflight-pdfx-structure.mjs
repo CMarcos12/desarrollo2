@@ -3551,6 +3551,7 @@ function inspect(path, profile) {
     const pageContent = pageContents.join("\\n");
     assertNoUnmanagedDeviceRgbPainting(pageContent, profile, "contenido de página");
     assert(/\/CS\d+ cs 0\.85 scn/.test(pageContent), profile + ": el stream de página debe usar el espacio Separation con el tint 0.85");
+    assert(/\/CS\d+ cs 0\.55 0\.7 scn/.test(pageContent), profile + ": el stream de página debe usar el espacio DeviceN con ambos tintes");
     if (profile === "pdfx-1a") {
       assert(/\/GTS_PDFXConformance\s*\(PDF\/X-1a:2003\)/.test(pdf), profile + ": falta GTS_PDFXConformance en Info");
       assert(pdf.includes("<pdfxid:GTS_PDFXConformance>PDF/X-1a:2003</pdfxid:GTS_PDFXConformance>"), profile + ": falta conformidad XMP PDF/X-1a");

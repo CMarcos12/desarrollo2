@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { PdfDocument, buildSrgbProfile, FontCatalog, IccProfile, ColorTransform, convertDocx, appendDocx, readDocx, renderDocx, spotColor } from "../dist/index.js";
+import { PdfDocument, buildSrgbProfile, FontCatalog, IccProfile, ColorTransform, convertDocx, appendDocx, readDocx, renderDocx, spotColor, deviceNColor } from "../dist/index.js";
 import { Clut } from "../dist/icc-profile.js";
 function setIccD50Header(profile) {
  [0.9642,1,0.8249].forEach((value,index)=>profile.writeInt32BE(Math.round(value*65536),68+index*4));
@@ -1279,6 +1279,25 @@ test("Separation spot inks emit named color spaces, tint transforms and overprin
  const conflict=new PdfDocument();
  conflict.rect(1,1,5,5,{fill:spotColor("Same Ink",{c:0,m:0,y:0,k:100})});
  assert.throws(()=>conflict.rect(8,1,5,5,{fill:spotColor("Same Ink",{c:0,m:100,y:0,k:0})}),/dos colores alternativos/);
+});
+test("DeviceN inks preserve multiple colorants and Type 4 tint transforms",()=>{
+ const ink=deviceNColor(
+  ["PANTONE 185 C","PANTONE 286 C"],
+  [{c:0,m:91,y:76,k:0},{c:100,m:66,y:0,k:2}],
+  [0.55,0.7],
+  {overprint:true},
+ );
+ const doc=new PdfDocument({compress:false});
+ doc.rect(12,12,80,32,{fill:ink});
+ assert.equal(doc.report().colorOperators.spot,1);
+ const pdf=doc.toBuffer().toString("latin1");
+ assert.match(pdf,/\/DeviceN\s+\[\/PANTONE#20185#20C\s+\/PANTONE#20286#20C\]\s+\/DeviceCMYK\s+\d+\s+\d+\s+R/);
+ assert.match(pdf,/\/FunctionType\s+4\s+\/Domain\s+\[0 1 0 1\]\s+\/Range\s+\[0 1 0 1 0 1 0 1\]/);
+ assert.match(pdf,/0.55 0.7 scn/);
+ assert.match(pdf,/\/OP\s+true\s+\/op\s+true\s+\/OPM\s+1/);
+ assert.throws(()=>deviceNColor(["Ink","Ink"],[{c:0,m:0,y:0,k:100},{c:0,m:0,y:0,k:100}],[1,1]),/nombres de tinta duplicados/);
+ assert.throws(()=>deviceNColor(["Ink A","Ink B"],[{c:0,m:0,y:0,k:100}],[1,1]),/un color alternativo CMYK por cada tinta/);
+ assert.throws(()=>deviceNColor(["Ink A","Ink B"],[{c:0,m:0,y:0,k:100},{c:0,m:0,y:0,k:100}],[1]),/un tint entre 0 y 1 por cada tinta/);
 });
 test("image placement rejects invalid geometry before writing PDF operations",()=>{
  const doc=new PdfDocument({pageSize:"A4"});

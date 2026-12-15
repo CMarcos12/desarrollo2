@@ -3,7 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { PdfWriter, num, pdfText } from "./pdf.js";
 import { TtfFont } from "./ttf.js";
 import { layoutParagraph, prepareLayout, FontProvider, ResolvedFont, Span, Style, Line, Token, FontKey } from "./textlayout.js";
-import { Color, SpotColor, isSpotColor, toRgb, toCmyk, rgbBytesToCmyk, cmykBytesToRgb } from "./color.js";
+import { Color, SpotColor, DeviceNColor, isSpotColor, isDeviceNColor, toRgb, toCmyk, rgbBytesToCmyk, cmykBytesToRgb } from "./color.js";
 import { decodePng, isPng, DecodedImage } from "./png.js";
 import { decodeGif, isGif } from "./gif.js";
 import { decodeBmp, isBmp } from "./bmp.js";
@@ -211,6 +211,7 @@ export class PdfDocument {
   private readonly provider: FontProvider = { pick: (cp, key, lang, family) => this.pickFont(cp, key, lang, family) };
   private readonly images = new Map<string, ImgRes>();
   private readonly spotSpaces = new Map<string, { resource: string; object: number; alternate: string }>();
+  private readonly deviceNSpaces = new Map<string, { resource: string; object: number }>();
   private readonly pages: PageData[] = [];
   private page!: PageData;
   private cursor = 0;
@@ -520,11 +521,46 @@ export class PdfDocument {
     this.page.colorSpaces.set(entry.resource, entry.object);
     return entry.resource;
   }
+  private registerDeviceNColor(c: DeviceNColor): string {
+    const key = JSON.stringify({ names: c.names, alternates: c.alternates });
+    let entry = this.deviceNSpaces.get(key);
+    if (!entry) {
+      const n = c.names.length;
+      const components = ["c", "m", "y", "k"] as const;
+      const expressions = components.map((component, componentIndex) => {
+        const terms = [`${n} copy`];
+        for (let i = n - 1; i >= 0; i--) {
+          terms.push(`${num(c.alternates[i][component] / 100)} mul 1 exch sub`);
+          if (i !== n - 1) terms.push("mul");
+        }
+        terms.push("1 exch sub 0 max 1 min");
+        if (componentIndex !== components.length - 1) terms.push(`${n + 1} -1 roll`);
+        return terms.join(" ");
+      });
+      const program = "{ " + expressions.join(" ") + " " + Array(n).fill("pop").join(" ") + " }";
+      const domain = Array(n).fill("0 1").join(" ");
+      const fn = this.w.addStream(`/FunctionType 4 /Domain [${domain}] /Range [0 1 0 1 0 1 0 1]`, Buffer.from(program, "ascii"), false);
+      const encodedNames = c.names.map((name) => "/" + [...Buffer.from(name, "utf8")].map((b) => {
+        const ch = String.fromCharCode(b);
+        return /[A-Za-z0-9_.-]/.test(ch) ? ch : "#" + b.toString(16).padStart(2, "0").toUpperCase();
+      }).join("")).join(" ");
+      const object = this.w.add(`[/DeviceN [${encodedNames}] /DeviceCMYK ${fn} 0 R]`);
+      entry = { resource: "CS" + (this.spotSpaces.size + this.deviceNSpaces.size + 1), object };
+      this.deviceNSpaces.set(key, entry);
+    }
+    this.page.colorSpaces.set(entry.resource, entry.object);
+    return entry.resource;
+  }
   private fillOp(c: Color): string {
     if (isSpotColor(c)) {
       const resource = this.registerSpotColor(c);
       if (c.overprint) this.pageOverprint.add(this.page);
       return `${c.overprint ? "/GSov gs " : ""}/${resource} cs ${num(c.tint)} scn`;
+    }
+    if (isDeviceNColor(c)) {
+      const resource = this.registerDeviceNColor(c);
+      if (c.overprint) this.pageOverprint.add(this.page);
+      return `${c.overprint ? "/GSov gs " : ""}/${resource} cs ${c.tints.map(num).join(" ")} scn`;
     }
     if (this.spec.colorSpace === "cmyk") return this.cmykOf(c).map(num).join(" ") + " k";
     return this.rgbOf(c).map((v) => num(v / 255)).join(" ") + " rg";
@@ -534,6 +570,11 @@ export class PdfDocument {
       const resource = this.registerSpotColor(c);
       if (c.overprint) this.pageOverprint.add(this.page);
       return `${c.overprint ? "/GSov gs " : ""}/${resource} CS ${num(c.tint)} SCN`;
+    }
+    if (isDeviceNColor(c)) {
+      const resource = this.registerDeviceNColor(c);
+      if (c.overprint) this.pageOverprint.add(this.page);
+      return `${c.overprint ? "/GSov gs " : ""}/${resource} CS ${c.tints.map(num).join(" ")} SCN`;
     }
     if (this.spec.colorSpace === "cmyk") return this.cmykOf(c).map(num).join(" ") + " K";
     return this.rgbOf(c).map((v) => num(v / 255)).join(" ") + " RG";
@@ -728,7 +769,7 @@ export class PdfDocument {
   }
 
   private get overprint(): boolean { return this.options.overprintBlackText ?? this.spec.colorSpace === "cmyk"; }
-  private isPureK(c: Color): boolean { if (isSpotColor(c)) return false; const k = this.cmykOf(c); return k[0] === 0 && k[1] === 0 && k[2] === 0 && k[3] === 1; }
+  private isPureK(c: Color): boolean { if (isSpotColor(c) || isDeviceNColor(c)) return false; const k = this.cmykOf(c); return k[0] === 0 && k[1] === 0 && k[2] === 0 && k[3] === 1; }
 
   private lineAlign(st: TextStyle): Align { return st.align ?? "start"; }
 
