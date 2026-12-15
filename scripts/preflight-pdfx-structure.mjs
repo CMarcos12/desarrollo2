@@ -350,8 +350,8 @@ function validateCalculatorFunctionProgram(program, profile, label) {
   const operators = new Set([
     "abs", "add", "and", "atan", "ceiling", "copy", "cos", "cvi", "cvr", "div",
     "dup", "eq", "exch", "exp", "false", "floor", "ge", "gt", "idiv", "if",
-    "ifelse", "index", " le", "ln", "log", "lt", "mod", "mul", "ne", " neg",
-    "not", "or", "pop", "roll", "round", "sin", "sqrt", " sub", "true",
+    "ifelse", "index", "le", "ln", "log", "lt", "mod", "mul", "ne", "neg",
+    "not", "or", "pop", "roll", "round", "sin", "sqrt", "sub", "true",
     "truncate"
   ]);
   let depth = 0;
