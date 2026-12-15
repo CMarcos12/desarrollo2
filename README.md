@@ -339,3 +339,7 @@ Se corrigió un falso rechazo detectado por CI: las firmas de tipo válidas de l
 
 ### FunctionType 2: tipo de dato del exponente
 El preflight exige que `/N` sea un valor numérico PDF finito; no convierte cadenas numéricas en números. La batería incluye un caso negativo para `/N` como cadena y casos válidos para exponentes enteros, fraccionarios, cero y negativos cuando el dominio lo permite.
+
+
+### Longitud de streams de fuentes
+El preflight exige que `/Length` sea un entero numérico PDF seguro, no una cadena numérica ni un valor fraccionario. La regla se aplica al valor ya resuelto, por lo que también cubre longitudes indirectas.
