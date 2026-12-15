@@ -588,3 +588,9 @@ El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XM
 ## PDF/X: coherencia de salida en funciones stitching — 2026-12-15
 - FunctionType 3 comprueba el intervalo de entrada de cada subfunción, la igualdad de sus dimensiones de salida y la coherencia de /Range cuando se declara.
 - Se agregan fixtures válidos e inválidos para detectar subfunciones que producen distinto número de componentes.
+
+
+## PDF/X: validación sintáctica de tint transforms FunctionType 4 — 2026-12-15
+- Se analiza el stream decodificado de las funciones calculadoras para detectar operadores desconocidos y procedimientos mal balanceados.
+- Se imponen límites de tamaño, tokens y anidamiento, con fixtures positivos y negativos.
+- La comprobación no ejecuta el programa ni sustituye la validación PDF/X normativa.
