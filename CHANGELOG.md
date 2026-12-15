@@ -434,3 +434,9 @@
 - El preflight recorre los objetos PDF indirectos y rechaza diccionarios de acción interactiva (JavaScript, URI, Launch, formularios enviados/restablecidos y otras acciones) y cualquier /AcroForm en PDF/X-1a, PDF/X-3 y PDF/X-4.
 - Se agregan controles negativos sintéticos para acciones JavaScript, URI, Launch y formularios.
 - Se documenta que veraPDF valida PDF/A y PDF/UA, no PDF/X; su ejecución no se usa como certificación PDF/X. La validación normativa independiente de PDF/X sigue pendiente.
+
+
+### Integración opcional de preflight callas PDF/X
+- Se añade `scripts/preflight-pdfx-callas.mjs` y `npm run preflight:pdfx:callas` para ejecutar perfiles externos KFPX de verificación PDF/X-1a, PDF/X-3 y PDF/X-4 con callas pdfToolbox CLI.
+- El runner usa `--analyze` para impedir fixups y trata advertencias o errores como fallo estricto; requiere ejecutable licenciado y perfiles KFPX configurados mediante variables de entorno.
+- La integración está implementada, pero no ejecutada por falta de licencia/binario y perfiles externos disponibles en el entorno CI actual.
