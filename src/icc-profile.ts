@@ -327,9 +327,6 @@ export class IccProfile {
       if (offset % 4 !== 0) {
         throw new Error(`Etiqueta ICC no alineada a 4 bytes: ${signature}`);
       }
-      if (!/^[\x20-\x7e]{4}$/.test(signature)) {
-        throw new Error("Firma de etiqueta ICC no imprimible");
-      }
       this.tags.set(signature, { o: offset, size });
     }
     // ICC permite compartir el mismo bloque de datos entre etiquetas, pero no
