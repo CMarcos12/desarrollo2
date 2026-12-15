@@ -83,7 +83,7 @@ function readCurve(b: Buffer, o: number, limit = b.length): { fn: Fn; size: numb
       // only a fixed set of evaluation points can miss narrow reversals in
       // large tables, so validate the complete encoded sequence exactly.
       if (i > 0 && t[i] < t[i - 1]) {
-        throw new Error("Curva ICC no monótona: tabla de muestras");
+        throw new Error("Tabla de curva ICC no monótona");
       }
     }
     return { fn: checkedToneCurve(tableCurve(t)), size: 12 + n * 2 };
