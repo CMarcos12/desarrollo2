@@ -54,7 +54,7 @@ function collectPageResources(qpdfJson, profile) {
       : inheritedResources;
     if (node["/Type"] === "/Page") {
       assert(resources && typeof resources === "object", profile + ": página sin Resources propios ni heredados");
-      pages.push(resources);
+      pages.push({ resources, node });
       return;
     }
     assert(node["/Type"] === "/Pages" && Array.isArray(node["/Kids"]), profile + ": nodo Pages sin Kids válidos");
@@ -147,6 +147,54 @@ function assertPageFontsEmbedded(resources, objects, profile, pageIndex) {
   assertResourcesFontsEmbedded(resources, objects, profile, pageIndex);
 }
 
+// Annotation appearance streams (/AP) are separate Form XObjects. They may
+// carry their own Resources dictionary, so page/Form/Pattern traversal alone
+// does not prove that fonts used to paint an appearance are embedded.
+function assertAppearanceFontsEmbedded(page, objects, profile, pageIndex) {
+  const annotations = dereference(page.node["/Annots"], objects, profile, "Annots página " + (pageIndex + 1));
+  if (annotations === undefined || annotations === null) return;
+  assert(Array.isArray(annotations), profile + ": Annots inválido en página " + (pageIndex + 1));
+  const visited = new Set();
+
+  function visit(value, label) {
+    if (typeof value === "string") {
+      const match = /^(?:obj:)?(\d+)\s+(\d+)\s+R$/.exec(value);
+      if (!match) return;
+      const identity = match[1] + " " + match[2];
+      if (visited.has(identity)) return;
+      visited.add(identity);
+      const entry = indirectEntry(value, objects, profile, label);
+      if (entry?.stream?.dict) {
+        const dictionary = entry.stream.dict;
+        if (dictionary["/Resources"]) {
+          const resources = dereference(dictionary["/Resources"], objects, profile, label + " Resources");
+          assertResourcesFontsEmbedded(resources, objects, profile, pageIndex, new Set(), "apariencia " + label);
+        }
+        visit(dictionary, label);
+      } else if (entry?.value !== undefined) {
+        visit(entry.value, label);
+      }
+      return;
+    }
+    if (Array.isArray(value)) {
+      value.forEach((item, index) => visit(item, label + "[" + index + "]"));
+      return;
+    }
+    if (!value || typeof value !== "object") return;
+    if (value["/Resources"]) {
+      const resources = dereference(value["/Resources"], objects, profile, label + " Resources");
+      assertResourcesFontsEmbedded(resources, objects, profile, pageIndex, new Set(), "apariencia " + label);
+    }
+    for (const [key, child] of Object.entries(value)) visit(child, label + "/" + key);
+  }
+
+  annotations.forEach((annotationReference, index) => {
+    const annotation = dereference(annotationReference, objects, profile, "anotación " + (index + 1));
+    if (!annotation || typeof annotation !== "object") return;
+    if (annotation["/AP"] !== undefined) visit(annotation["/AP"], "anotación " + (index + 1) + " /AP");
+  });
+}
+
 function inspect(path, profile) {
   const expected = profiles[profile];
   assert(expected, "perfil desconocido: " + profile);
@@ -216,7 +264,10 @@ function inspect(path, profile) {
     const pageCount = [...pdf.matchAll(/\/Type\s*\/Page\b/g)].length;
     assert(pageCount > 0 && pageContentRefs.length === pageCount, profile + ": qpdf y el árbol de páginas discrepan en el número de páginas");
     assert(inheritedPageResources.length === pageCount, profile + ": qpdf JSON y el árbol de páginas discrepan en el número de páginas");
-    inheritedPageResources.forEach((resources, pageIndex) => assertPageFontsEmbedded(resources, qpdfJson.qpdf[1], profile, pageIndex));
+    inheritedPageResources.forEach((page, pageIndex) => {
+      assertPageFontsEmbedded(page.resources, qpdfJson.qpdf[1], profile, pageIndex);
+      assertAppearanceFontsEmbedded(page, qpdfJson.qpdf[1], profile, pageIndex);
+    });
     assert(pageContentRefs.every((refs) => refs.length > 0), profile + ": una o más páginas carecen de streams de contenido resolubles");
     const pageContents = pageContentRefs.map((refs, pageIndex) => {
       const streams = refs.map((ref) =>
