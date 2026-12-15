@@ -391,6 +391,8 @@ function testSpotColorAndOverprintValidation() {
     assert(rejected, "PDF/X aceptó espacio Separation/DeviceN inválido: " + expected);
   }
   assertOverprintState({ "/OP": true, "/op": true, "/OPM": 1 }, "pdfx-1a", "valid");
+  assert(!inspectPageTransparency({}, {}, "pdfx-1a", 0).hasSoftMask,
+    "PDF/X no debe exigir un ExtGState /GSov cuando el documento no declara sobreimpresión");
   for (const state of [{ "/OP": 1 }, { "/op": "true" }, { "/OPM": 2 }]) {
     let rejected = false;
     try { assertOverprintState(state, "pdfx-1a", "invalid"); }
