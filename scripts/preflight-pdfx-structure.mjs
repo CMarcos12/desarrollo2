@@ -2027,6 +2027,14 @@ function testCatalogOutputIntentValidation() {
   };
   assertCatalogOutputIntentAndInfo(
     { qpdf: [{ jsonversion: 2 }, optionalAlternateObjects] }, profile, expected, xmpFixture);
+  const fourComponentAlternateObjects = {
+    ...objects,
+    "obj:4 0 R": { stream: { dict: { "/N": 4,
+      "/Alternate": ["/DeviceN", ["/Cyan", "/Magenta", "/Yellow", "/Black"],
+        "/DeviceCMYK", "6 0 R"] } } },
+  };
+  assertCatalogOutputIntentAndInfo(
+    { qpdf: [{ jsonversion: 2 }, fourComponentAlternateObjects] }, profile, expected, xmpFixture);
 
   for (const [dictionary, expectedMessage] of [
     [{ "/N": 3, "/Alternate": "/DeviceCMYK" }, "debe declarar /N 4"],
