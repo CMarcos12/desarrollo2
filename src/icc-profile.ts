@@ -395,9 +395,24 @@ function encodePcs(enc: Lut["pcsEnc"], X: number, Y: number, Z: number): number[
   return [L / 100, (a + 128) / 255, (b + 128) / 255];
 }
 
-const inv3 = (m: number[]): number[] => {
+function matrixDeterminant(m: number[]): number {
   const [a, b, c, d, e, f, g, h, i] = m;
-  const det = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
+  return a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
+}
+
+/** Evita invertir matrices ICC singulares o numéricamente indistinguibles de una singular. */
+function assertInvertibleMatrix(m: number[], label: string): void {
+  const scale = Math.max(...m.map((value) => Math.abs(value)));
+  const det = matrixDeterminant(m);
+  if (!Number.isFinite(det) || scale === 0 || Math.abs(det) <= Number.EPSILON * scale ** 3 * 16) {
+    throw new Error(`${label}: matriz RGB ICC singular o numéricamente no invertible`);
+  }
+}
+
+const inv3 = (m: number[]): number[] => {
+  assertInvertibleMatrix(m, "Inversión de matriz");
+  const [a, b, c, d, e, f, g, h, i] = m;
+  const det = matrixDeterminant(m);
   return [(e * i - f * h) / det, (c * h - b * i) / det, (b * f - c * e) / det, (f * g - d * i) / det, (a * i - c * g) / det, (c * d - a * f) / det, (d * h - e * g) / det, (b * g - a * h) / det, (a * e - b * d) / det];
 };
 
@@ -479,6 +494,7 @@ export class IccProfile {
         const col = (t: string): number[] => { const o = this.tags.get(t)!.o + 8; return [s15(buf, o), s15(buf, o + 4), s15(buf, o + 8)]; };
         const r = col("rXYZ"), g = col("gXYZ"), b = col("bXYZ");
         this.matrix = [r[0], g[0], b[0], r[1], g[1], b[1], r[2], g[2], b[2]];
+        assertInvertibleMatrix(this.matrix, "Perfil ICC RGB");
         this.trc = ["rTRC", "gTRC", "bTRC"].map((t) => { const tag = this.tags.get(t)!; return readCurve(buf, tag.o, tag.o + tag.size).fn; });
       }
     } else if (this.space === "GRAY" && this.tags.has("kTRC")) {

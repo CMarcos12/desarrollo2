@@ -1,5 +1,9 @@
 ## ICC/PDF/X: rechazo explícito de versiones ICC no implementadas — 15-12-2026
 
+### Correcciones de gestión ICC
+- Se rechazan perfiles RGB matriz/TRC cuya matriz XYZ sea singular o esté tan cerca de la singularidad que su inversión resulte numéricamente inestable. La comprobación se realiza al cargar el perfil y también antes de cualquier inversión matricial.
+- Se añadió una regresión negativa que convierte en colineales dos primarios XYZ de un perfil sRGB sintético y verifica que el perfil sea rechazado.
+
 - El parser ICC ahora limita la aceptación a perfiles de versión mayor 2 y 4, que son las versiones que implementa.
 - Rechaza explícitamente perfiles de una versión mayor desconocida en lugar de procesarlos parcialmente.
 - Añadida prueba positiva del perfil sRGB generado y prueba negativa con versión mayor 5.

@@ -1274,3 +1274,22 @@ test("text layout never splits a grapheme when wrapping an overlong word",()=>{
   assert.ok(validBoundaries.has(offset),"a line boundary must fall between complete grapheme clusters");
  }
 });
+
+
+test("ICC rechaza matrices RGB singulares antes de permitir una conversión inestable", () => {
+  const profile = buildSrgbProfile();
+  const count = profile.readUInt32BE(128);
+  const entries = new Map();
+  for (let i = 0; i < count; i++) {
+    const p = 132 + i * 12;
+    entries.set(profile.toString("latin1", p, p + 4), {
+      offset: profile.readUInt32BE(p + 4),
+      size: profile.readUInt32BE(p + 8),
+    });
+  }
+  const red = entries.get("rXYZ");
+  const green = entries.get("gXYZ");
+  assert.ok(red && green, "el fixture sRGB debe contener rXYZ y gXYZ");
+  profile.copy(profile, green.offset, red.offset, red.offset + red.size);
+  assert.throws(() => IccProfile.parse(profile), /matriz RGB ICC singular o numéricamente no invertible/);
+});
