@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { deflateSync } from "node:zlib";
+import assert from "node:assert/strict";
 function crc32(data) {
   let value = 0xffffffff;
   for (const byte of data) {
@@ -52,6 +53,18 @@ const fonts = {
 };
 mkdirSync(output, { recursive: true });
 for (const profile of ["pdfx-1a", "pdfx-3", "pdfx-4"]) {
+  assert.throws(
+    () => new PdfDocument({ profile, iccCmyk: cmykBytes, colorManagement: false }),
+    /no permite desactivar la gestión ICC/,
+    profile + " must not disable output-intent color management",
+  );
+  const mismatchedCmyk = Buffer.from(cmykBytes);
+  mismatchedCmyk[0] ^= 1;
+  assert.throws(
+    () => new PdfDocument({ profile, iccCmyk: cmykBytes, colorManagement: { cmykProfile: mismatchedCmyk } }),
+    /coincidir exactamente con el ICC del OutputIntent/,
+    profile + " must not convert images to a different CMYK profile than its OutputIntent",
+  );
   const document = new PdfDocument({
     profile,
     iccCmyk: cmykBytes,
