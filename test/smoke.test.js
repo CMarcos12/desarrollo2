@@ -571,7 +571,7 @@ test("ICC: validates every entry in large sampled TRC tables",()=>{
     const value=i===1001?0:Math.round(i*65535/(samples-1));
     profile.writeUInt16BE(value,offset+12+i*2);
   }
-  assert.throws(()=>IccProfile.parse(profile),/Tabla de curva ICC no monótona/);
+  assert.throws(()=>IccProfile.parse(profile),/Curva ICC no monótona/);
 });
 test("ICC: two-dimensional CLUT interpolation is bilinear",()=>{
  const clut=new Clut([2,2],1,new Float32Array([0,1,2,3]));
