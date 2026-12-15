@@ -1816,7 +1816,7 @@ function assertIccBasedProfile(reference, objects, profile, label, readStream = 
   for (let index = 0; index < tagCount; index++) {
     const offset = 132 + index * 12;
     const tag = bytes.toString("latin1", offset, offset + 4);
-    assert(/^[\\x20-\\x7e]{4}$/.test(tag) && !signatures.has(tag),
+    assert(/^[\x20-\x7e]{4}$/.test(tag) && !signatures.has(tag),
       profile + ": firma de tag ICCBased inválida o duplicada en " + label);
     signatures.add(tag);
     const dataOffset = bytes.readUInt32BE(offset + 4);
@@ -1825,7 +1825,7 @@ function assertIccBasedProfile(reference, objects, profile, label, readStream = 
       dataOffset + dataSize <= declaredSize,
       profile + ": tag ICCBased " + tag + " apunta fuera del stream o está mal alineado en " + label);
     const type = bytes.toString("latin1", dataOffset, dataOffset + 4);
-    assert(/^[\\x20-\\x7e]{4}$/.test(type) &&
+    assert(/^[\x20-\x7e]{4}$/.test(type) &&
       bytes.subarray(dataOffset + 4, dataOffset + 8).every((byte) => byte === 0),
       profile + ": tipo de tag ICCBased o bytes reservados inválidos en " + label);
     spans.push({ start: dataOffset, end: dataOffset + dataSize });
@@ -2001,6 +2001,12 @@ function testColorSpaceProfileRules() {
     () => validIcc);
   assertResourcesColorSpaces(iccResources, iccObjects, "pdfx-4", 0, new Set(), "página",
     () => validIcc);
+  for (const [signature, count] of [["GRAY", 1], ["CMYK", 4]]) {
+    const profileBytes = minimalIcc(signature);
+    const profileObjects = { "obj:97 0 R": { stream: { dict: { "/N": count } } } };
+    assertResourcesColorSpaces(iccResources, profileObjects, "pdfx-3", 0, new Set(), "página",
+      () => profileBytes);
+  }
   for (const [mutate, expected] of [
     [(bytes) => bytes.write("nope", 36, "latin1"), "acsp"],
     [(bytes) => bytes.writeUInt32BE(bytes.length + 1, 0), "tamaño ICCBased"],
