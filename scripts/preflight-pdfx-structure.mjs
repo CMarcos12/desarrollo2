@@ -1424,6 +1424,48 @@ function assertSpotColorSpaceSyntax(value, objects, profile, label, seen = new S
       assert(processComponents === processNames.length,
         profile + ": DeviceN /Process /ColorSpace no coincide con la cantidad de /Components en " + label);
     }
+    const mixingHints = dereference(attributes["/MixingHints"], objects, profile,
+      "DeviceN MixingHints " + label);
+    if (mixingHints !== undefined) {
+      assert(mixingHints && typeof mixingHints === "object" && !Array.isArray(mixingHints),
+        profile + ": DeviceN /MixingHints debe ser un diccionario en " + label);
+      const printingOrder = dereference(mixingHints["/PrintingOrder"], objects, profile,
+        "DeviceN PrintingOrder " + label);
+      if (printingOrder !== undefined) {
+        assert(Array.isArray(printingOrder) &&
+          printingOrder.every((name) => typeof name === "string" && name.startsWith("/")) &&
+          new Set(printingOrder).size === printingOrder.length,
+        profile + ": DeviceN /MixingHints /PrintingOrder debe ser una lista de nombres únicos en " + label);
+        assert(printingOrder.every((name) => colorants.includes(name)),
+          profile + ": DeviceN /MixingHints /PrintingOrder contiene un colorante no declarado en " + label);
+      }
+      const solidities = dereference(mixingHints["/Solidities"], objects, profile,
+        "DeviceN Solidities " + label);
+      if (solidities !== undefined) {
+        assert(solidities && typeof solidities === "object" && !Array.isArray(solidities),
+          profile + ": DeviceN /MixingHints /Solidities debe ser un diccionario en " + label);
+        for (const [name, solidity] of Object.entries(solidities)) {
+          assert(colorants.includes(name),
+            profile + ": DeviceN /MixingHints /Solidities declara un colorante no declarado " + name + " en " + label);
+          assert(typeof solidity === "number" && Number.isFinite(solidity) && solidity >= 0 && solidity <= 1,
+            profile + ": DeviceN /MixingHints /Solidities " + name + " debe estar entre 0 y 1 en " + label);
+        }
+      }
+      const dotGain = dereference(mixingHints["/DotGain"], objects, profile,
+        "DeviceN DotGain " + label);
+      if (dotGain !== undefined) {
+        assert(dotGain && typeof dotGain === "object" && !Array.isArray(dotGain),
+          profile + ": DeviceN /MixingHints /DotGain debe ser un diccionario en " + label);
+        for (const [name, functionReference] of Object.entries(dotGain)) {
+          assert(colorants.includes(name),
+            profile + ": DeviceN /MixingHints /DotGain declara un colorante no declarado " + name + " en " + label);
+          const dotGainFunction = functionDictionary(functionReference,
+            "DeviceN DotGain " + label + "/" + name, 0, 1);
+          assert(outputArity(dotGainFunction) === 1,
+            profile + ": DeviceN /MixingHints /DotGain debe producir un componente en " + label + "/" + name);
+        }
+      }
+    }
   }
 }
 
@@ -1672,8 +1714,27 @@ function testSpotColorAndOverprintValidation() {
   const validDeviceNAttributes = ["/DeviceN", ["/Cyan", "/SpotOrange"], "/DeviceCMYK", "10 0 R", {
     "/Colorants": { "/SpotOrange": ["/Separation", "/SpotOrange", "/DeviceCMYK", "10 0 R"] },
     "/Process": { "/Components": ["/Cyan"], "/ColorSpace": "/DeviceGray" },
+    "/MixingHints": { "/PrintingOrder": ["/Cyan", "/SpotOrange"],
+      "/Solidities": { "/Cyan": 1, "/SpotOrange": 0.65 } },
   }];
   assertSpotColorSpaceSyntax(validDeviceNAttributes, objects, "pdfx-4", "DeviceN attributes valid");
+  for (const [mixingHints, expected] of [
+    [{ "/PrintingOrder": ["/Cyan", "/Unknown"] }, "PrintingOrder contiene un colorante no declarado"],
+    [{ "/PrintingOrder": ["/Cyan", "/Cyan"] }, "PrintingOrder debe ser una lista de nombres únicos"],
+    [{ "/Solidities": { "/SpotOrange": 1.2 } }, "debe estar entre 0 y 1"],
+    [{ "/Solidities": { "/Unknown": 0.5 } }, "declara un colorante no declarado"],
+    [[], "MixingHints debe ser un diccionario"],
+  ]) {
+    let rejected = false;
+    try {
+      assertSpotColorSpaceSyntax(["/DeviceN", ["/Cyan", "/SpotOrange"], "/DeviceCMYK", "10 0 R",
+        { "/MixingHints": mixingHints }], objects, "pdfx-4", "DeviceN mixing hints");
+    } catch (error) {
+      rejected = String(error).includes(expected);
+      if (!rejected) throw error;
+    }
+    assert(rejected, "PDF/X aceptó DeviceN /MixingHints inválido: " + expected);
+  }
   for (const [attributes, expected] of [
     [{ "/Colorants": { "/UnlistedSpot": ["/Separation", "/UnlistedSpot", "/DeviceCMYK", "10 0 R"] } },
       "no aparece en la lista de colorantes"],
