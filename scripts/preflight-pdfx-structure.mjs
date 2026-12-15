@@ -352,7 +352,7 @@ function testEmbeddedCMapDictionaryValidation() {
     ["12 0 R", "stream Encoding debe declarar /Type /CMap"],
     ["13 0 R", "UseCMap debe ser un nombre CMap"],
     ["14 0 R", "ciclo detectado en la cadena UseCMap"],
-    ["17 0 R", "CMap stream debe declarar /CMapName"],
+    ["17 0 R", "stream Encoding debe declarar /CMapName de tipo nombre"],
   ];
   for (const [encoding, expected] of invalid) {
     let rejected = false;
