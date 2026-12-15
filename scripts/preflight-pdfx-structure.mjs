@@ -1567,6 +1567,95 @@ function testCatalogOutputIntentValidation() {
 }
 testCatalogOutputIntentValidation();
 
+function assertIccProfileIntegrity(bytes, profile) {
+  assert(Buffer.isBuffer(bytes) && bytes.length >= 132,
+    profile + ": perfil ICC truncado antes de la tabla de tags");
+  const declaredSize = bytes.readUInt32BE(0);
+  assert(declaredSize >= 132 && declaredSize <= bytes.length,
+    profile + ": tamaño ICC declarado fuera del stream");
+  assert(bytes.toString("latin1", 36, 40) === "acsp",
+    profile + ": firma ICC acsp ausente");
+  assert([2, 4].includes(bytes[8]),
+    profile + ": versión ICC no admitida; se requiere ICC v2 o v4");
+  assert(bytes.toString("latin1", 12, 16) === "prtr",
+    profile + ": el perfil ICC de OutputIntent no es de clase output (prtr)");
+  assert(bytes.toString("latin1", 16, 20) === "CMYK",
+    profile + ": el perfil ICC incrustado no es CMYK");
+  assert(["Lab ", "XYZ "].includes(bytes.toString("latin1", 20, 24)),
+    profile + ": PCS ICC no es Lab ni XYZ");
+
+  const tagCount = bytes.readUInt32BE(128);
+  const tableEnd = 132 + tagCount * 12;
+  assert(Number.isSafeInteger(tagCount) && tagCount > 0 && tableEnd <= declaredSize,
+    profile + ": tabla de tags ICC truncada o cantidad de tags inválida");
+  const signatures = new Set();
+  const spans = [];
+  for (let index = 0; index < tagCount; index++) {
+    const offset = 132 + index * 12;
+    const signature = bytes.toString("latin1", offset, offset + 4);
+    assert(/^[\\x20-\\x7e]{4}$/.test(signature),
+      profile + ": firma de tag ICC inválida en posición " + index);
+    assert(!signatures.has(signature),
+      profile + ": firma de tag ICC duplicada " + signature);
+    signatures.add(signature);
+    const dataOffset = bytes.readUInt32BE(offset + 4);
+    const dataSize = bytes.readUInt32BE(offset + 8);
+    assert(dataOffset >= tableEnd && dataOffset % 4 === 0 && dataSize >= 8 &&
+      dataOffset + dataSize <= declaredSize,
+    profile + ": tag ICC " + signature + " apunta fuera del perfil o está mal alineado");
+    spans.push({ signature, start: dataOffset, end: dataOffset + dataSize });
+  }
+  spans.sort((a, b) => a.start - b.start || a.end - b.end);
+  for (let index = 1; index < spans.length; index++) {
+    const previous = spans[index - 1];
+    const current = spans[index];
+    const shared = previous.start === current.start && previous.end === current.end;
+    assert(shared || current.start >= previous.end,
+      profile + ": datos de tags ICC se solapan parcialmente (" +
+      previous.signature + "/" + current.signature + ")");
+  }
+}
+
+function testIccProfileIntegrity() {
+  const makeProfile = () => {
+    const bytes = Buffer.alloc(180);
+    bytes.writeUInt32BE(bytes.length, 0);
+    bytes[8] = 4;
+    bytes.write("prtr", 12, "latin1");
+    bytes.write("CMYK", 16, "latin1");
+    bytes.write("XYZ ", 20, "latin1");
+    bytes.write("acsp", 36, "latin1");
+    bytes.writeUInt32BE(2, 128);
+    bytes.write("desc", 132, "latin1");
+    bytes.writeUInt32BE(156, 136);
+    bytes.writeUInt32BE(12, 140);
+    bytes.write("cprt", 144, "latin1");
+    bytes.writeUInt32BE(168, 148);
+    bytes.writeUInt32BE(12, 152);
+    bytes.write("desc", 156, "latin1");
+    bytes.write("cprt", 168, "latin1");
+    return bytes;
+  };
+  assertIccProfileIntegrity(makeProfile(), "pdfx-4");
+  const invalidCases = [
+    [bytes => bytes.writeUInt32BE(1, 128), "tabla de tags ICC truncada"],
+    [bytes => bytes.write("desc", 144, "latin1"), "firma de tag ICC duplicada"],
+    [bytes => bytes.writeUInt32BE(179, 136), "mal alineado"],
+    [bytes => bytes.writeUInt32BE(1, 8), "versión ICC no admitida"],
+    [bytes => bytes.writeUInt32BE(1, 148), "fuera del perfil"],
+  ];
+  for (const [mutate, expected] of invalidCases) {
+    const bytes = makeProfile();
+    mutate(bytes);
+    let rejected = false;
+    try { assertIccProfileIntegrity(bytes, "pdfx-4"); }
+    catch (error) { rejected = String(error).includes(expected); if (!rejected) throw error; }
+    assert(rejected, "PDF/X aceptó un perfil ICC inválido: " + expected);
+  }
+  process.stdout.write("PASS PDF/X: cabecera ICC v2/v4, tabla de tags, offsets, alineación y solapamientos.\\n");
+}
+testIccProfileIntegrity();
+
 function inspect(path, profile) {
   const expected = profiles[profile];
   assert(expected, "perfil desconocido: " + profile);
@@ -1606,13 +1695,7 @@ function inspect(path, profile) {
     assert(Number.isSafeInteger(Number(iccObjectNumber)) && Number(iccObjectNumber) > 0,
       profile + ": referencia ICC de OutputIntent no tiene número de objeto válido");
     const iccBytes = execFileSync("qpdf", ["--show-object=" + iccObjectNumber, "--filtered-stream-data", path], { maxBuffer: 64 * 1024 * 1024 });
-    assert(iccBytes.length >= 132, profile + ": perfil ICC truncado (menos de 132 bytes)");
-    const declaredIccSize = iccBytes.readUInt32BE(0);
-    assert(declaredIccSize >= 132 && declaredIccSize <= iccBytes.length, profile + ": tamaño ICC declarado fuera del stream");
-    assert(iccBytes.toString("latin1", 36, 40) === "acsp", profile + ": firma ICC acsp ausente");
-    assert(iccBytes.toString("latin1", 16, 20) === "CMYK", profile + ": el perfil ICC incrustado no es CMYK");
-    assert(iccBytes.toString("latin1", 12, 16) === "prtr", profile + ": el perfil ICC de OutputIntent no es de clase output (prtr)");
-    assert(["Lab ", "XYZ "].includes(iccBytes.toString("latin1", 20, 24)), profile + ": PCS ICC no es Lab ni XYZ");
+    assertIccProfileIntegrity(iccBytes, profile);
     assert(/\/OutputConditionIdentifier\s*(?:\(\s*[^)]|<\s*[0-9A-Fa-f])/.test(pdf), profile + ": OutputConditionIdentifier vacío");
 
     assert(pdf.includes("/GTS_PDFXVersion (" + expected.id + ")"), profile + ": identificación PDF/X incorrecta o ausente en Info");
