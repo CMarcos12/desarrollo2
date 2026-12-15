@@ -1,3 +1,8 @@
+## PDF/X: validación de cabecera de tipo en tags ICC — 2026-12-15
+
+- El preflight comprueba que cada tag ICC tenga una firma de tipo imprimible y que sus cuatro bytes reservados sean cero, además de validar offsets, tamaños, alineación, duplicados y solapamientos.
+- Se añade una regresión negativa para bytes reservados no nulos en la cabecera de un tag ICC.
+
 ## PDF/X: límites Type 3 inclusivos y exponente Type 2 cero — 2026-12-15
 
 - FunctionType 3 acepta `/Bounds` iguales a los extremos inferior o superior de `/Domain`, siempre que estén ordenados de forma estrictamente creciente y dentro del dominio.
