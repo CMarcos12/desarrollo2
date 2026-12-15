@@ -1,3 +1,10 @@
+## PDF/X: tipos PDF estrictos en imágenes y transparencias — 2026-12-15
+
+- El preflight ya no convierte cadenas numéricas a números al validar Width, Height, BitsPerComponent, máscaras color-key, máscaras stencil, SMask y SMaskInData.
+- Los parámetros alfa de ExtGState deben ser objetos numéricos PDF finitos, no cadenas convertibles.
+- Se incorporan fixtures negativos para dimensiones/BPC en texto y muestras de máscaras con tipos incorrectos.
+- Esto evita que valores JSON mal tipados pasen por coerción de JavaScript; la inspección estructural sigue sin reemplazar la validación externa de PDF/X.
+
 ## PDF/X: análisis estático de pila en tint transforms FunctionType 4 — 2026-12-15
 
 - El preflight analiza la pila de operandos de los programas calculadores: detecta underflow, exige que el número final de valores coincida con la aridad de `/Range` y comprueba que ambas ramas de `ifelse` dejen la misma profundidad.

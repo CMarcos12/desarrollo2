@@ -1945,10 +1945,12 @@ function assertImageXObjects(resources, objects, profile, pageIndex, visited = n
       if (!xobject || typeof xobject !== "object") continue;
       if (xobject["/Subtype"] === "/Image") {
         const label = "imagen " + name + " en " + context + " página " + (pageIndex + 1);
-        assert(Number.isInteger(Number(xobject["/Width"])) && Number(xobject["/Width"]) > 0 &&
-          Number.isInteger(Number(xobject["/Height"])) && Number(xobject["/Height"]) > 0,
-        profile + ": Width/Height inválidos en " + label);
-        const bits = Number(xobject["/BitsPerComponent"]);
+        assert(typeof xobject["/Width"] === "number" && Number.isSafeInteger(xobject["/Width"]) && xobject["/Width"] > 0 &&
+          typeof xobject["/Height"] === "number" && Number.isSafeInteger(xobject["/Height"]) && xobject["/Height"] > 0,
+        profile + ": Width/Height deben ser enteros PDF positivos en " + label);
+        const bits = xobject["/BitsPerComponent"];
+        assert(typeof bits === "number" && Number.isInteger(bits),
+          profile + ": BitsPerComponent debe ser un entero PDF en " + label);
         const imageMask = xobject["/ImageMask"] === true;
         if (imageMask) {
           assert(bits === 1 && xobject["/ColorSpace"] === undefined,
@@ -1966,20 +1968,21 @@ function assertImageXObjects(resources, objects, profile, pageIndex, visited = n
               xobject["/ColorSpace"], resources, objects, profile, label);
             const maximum = Math.pow(2, bits) - 1;
             assert(components !== null && mask.length === components * 2 &&
-              mask.every((v) => Number.isInteger(Number(v)) && Number(v) >= 0 && Number(v) <= maximum),
-            profile + ": máscara de color-key debe contener dos enteros dentro del rango de muestra por componente (" +
+              mask.every((v) => typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= maximum),
+            profile + ": máscara de color-key debe contener números enteros PDF dentro del rango de muestra por componente (" +
               (components === null ? "espacio de color no resuelto" : components + " componentes; 0.." + maximum) + ") en " + label);
             for (let component = 0; component < components; component++) {
-              assert(Number(mask[component * 2]) <= Number(mask[component * 2 + 1]),
+              assert(mask[component * 2] <= mask[component * 2 + 1],
                 profile + ": rango invertido en máscara de color-key, componente " + (component + 1) + " en " + label);
             }
           } else {
             assert(mask && typeof mask === "object" && mask["/Subtype"] === "/Image" && mask["/ImageMask"] === true,
               profile + ": /Mask indirecta debe referenciar una imagen stencil /ImageMask en " + label);
-            assert(Number(mask["/BitsPerComponent"]) === 1 && mask["/ColorSpace"] === undefined,
+            assert(mask["/BitsPerComponent"] === 1 && mask["/ColorSpace"] === undefined,
               profile + ": máscara stencil /Mask debe usar un bit y no declarar ColorSpace en " + label);
-            assert(Number(mask["/Width"]) === Number(xobject["/Width"]) &&
-              Number(mask["/Height"]) === Number(xobject["/Height"]),
+            assert(typeof mask["/Width"] === "number" && Number.isSafeInteger(mask["/Width"]) &&
+              typeof mask["/Height"] === "number" && Number.isSafeInteger(mask["/Height"]) &&
+              mask["/Width"] === xobject["/Width"] && mask["/Height"] === xobject["/Height"],
             profile + ": dimensiones de máscara stencil /Mask no coinciden con la imagen en " + label);
           }
         }
@@ -1989,19 +1992,21 @@ function assertImageXObjects(resources, objects, profile, pageIndex, visited = n
           const softMask = dereference(xobject["/SMask"], objects, profile, "SMask de " + label);
           assert(softMask && softMask["/Subtype"] === "/Image" && softMask["/ImageMask"] !== true,
             profile + ": /SMask debe referenciar una imagen de máscara válida en " + label);
-          assert(Number(softMask["/BitsPerComponent"]) === 8,
+          assert(softMask["/BitsPerComponent"] === 8,
             profile + ": /SMask debe usar 8 bits por componente en " + label);
-          assert(Number(softMask["/Width"]) === Number(xobject["/Width"]) && Number(softMask["/Height"]) === Number(xobject["/Height"]),
+          assert(typeof softMask["/Width"] === "number" && Number.isSafeInteger(softMask["/Width"]) &&
+            typeof softMask["/Height"] === "number" && Number.isSafeInteger(softMask["/Height"]) &&
+            softMask["/Width"] === xobject["/Width"] && softMask["/Height"] === xobject["/Height"],
             profile + ": dimensiones de /SMask no coinciden con la imagen en " + label);
           const softColor = dereference(softMask["/ColorSpace"], objects, profile, "ColorSpace SMask " + label);
           assert(softColor === "/DeviceGray" ||
             (Array.isArray(softColor) && softColor[0] === "/ICCBased" &&
-              Number(dereference(softColor[1], objects, profile, "ICC SMask " + label)?.["/N"]) === 1),
+              dereference(softColor[1], objects, profile, "ICC SMask " + label)?.["/N"] === 1),
           profile + ": /SMask debe usar espacio de color Gray en " + label);
         }
         if (xobject["/SMaskInData"] !== undefined) {
-          const mode = Number(xobject["/SMaskInData"]);
-          assert([0, 1, 2].includes(mode), profile + ": /SMaskInData fuera del rango 0..2 en " + label);
+          const mode = xobject["/SMaskInData"];
+          assert(typeof mode === "number" && Number.isInteger(mode) && [0, 1, 2].includes(mode), profile + ": /SMaskInData fuera del rango 0..2 en " + label);
           assert(profile === "pdfx-4" || mode === 0,
             profile + ": transparencia JPX /SMaskInData no permitida fuera de PDF/X-4 en " + label);
         }
@@ -2048,6 +2053,7 @@ function testColorKeyMaskRanges() {
     [image("/DeviceGray", [0, 256]), "fuera del rango"],
     [image("/DeviceGray", [20, 10]), "rango invertido"],
     [image("/DeviceGray", [0.5, 10]), "enteros"],
+    [image("/DeviceGray", ["0", 10]), "números enteros PDF"],
   ];
   for (const [resources, expected] of invalid) {
     let rejected = false;
@@ -2078,6 +2084,8 @@ function testImageMaskValidation() {
   assertImageXObjects({ "/XObject": { "/NoSoftMask": "5 0 R" } }, objects, "pdfx-1a", 0);
   for (const [resources, profile, expected] of [
     [{ "/XObject": { "/Bad": { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 8 } } }, "pdfx-1a", "sin ColorSpace"],
+    [{ "/XObject": { "/BadWidth": { "/Subtype": "/Image", "/Width": "1", "/Height": 1, "/BitsPerComponent": 8, "/ColorSpace": "/DeviceGray" } } }, "pdfx-1a", "Width/Height deben ser enteros PDF"],
+    [{ "/XObject": { "/BadBpc": { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": "8", "/ColorSpace": "/DeviceGray" } } }, "pdfx-1a", "BitsPerComponent debe ser un entero PDF"],
     [{ "/XObject": { "/BadMask": { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 8, "/ImageMask": true, "/ColorSpace": "/DeviceGray" } } }, "pdfx-1a", "ImageMask"],
     [{ "/XObject": { "/BadSoft": "3 0 R" } }, "pdfx-1a", "/SMask de imagen no permitido"],
     [{ "/XObject": { "/BadDimensions": "4 0 R" } }, "pdfx-4", "dimensiones de /SMask no coinciden"],
@@ -2109,8 +2117,8 @@ function inspectPageTransparency(resources, objects, profile, pageIndex, visited
       assertOverprintState(state, profile, name);
       for (const key of ["/ca", "/CA"]) {
         if (state[key] !== undefined) {
-          const alpha = Number(state[key]);
-          assert(Number.isFinite(alpha) && alpha >= 0 && alpha <= 1,
+          const alpha = state[key];
+          assert(typeof alpha === "number" && Number.isFinite(alpha) && alpha >= 0 && alpha <= 1,
             profile + ": alpha " + key + " fuera del intervalo [0,1] (" + name + ")");
           if (profile !== "pdfx-4" && alpha !== 1) invalid("alpha " + key + " distinto de 1 (" + name + ")");
         }
