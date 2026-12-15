@@ -750,6 +750,35 @@ function testNestedFormRgbPaintingDetection() {
 }
 testNestedFormRgbPaintingDetection();
 
+function imageColorComponentCount(colorSpace, resources, objects, profile, label, seen = new Set()) {
+  colorSpace = dereference(colorSpace, objects, profile, "ColorSpace " + label);
+  if (typeof colorSpace === "string") {
+    if (seen.has(colorSpace)) return null;
+    seen.add(colorSpace);
+    const aliases = dereference(resources?.["/ColorSpace"], objects, profile, "ColorSpace resources " + label);
+    if (aliases && Object.prototype.hasOwnProperty.call(aliases, colorSpace)) {
+      return imageColorComponentCount(aliases[colorSpace], resources, objects, profile, label, seen);
+    }
+    return ({ "/DeviceGray": 1, "/DeviceRGB": 3, "/DeviceCMYK": 4 })[colorSpace] ?? null;
+  }
+  if (!Array.isArray(colorSpace)) return null;
+  switch (colorSpace[0]) {
+    case "/CalGray": case "/Indexed": case "/I": case "/Separation":
+      return 1;
+    case "/CalRGB": case "/Lab":
+      return 3;
+    case "/DeviceN":
+      return Array.isArray(colorSpace[1]) && colorSpace[1].length > 0 ? colorSpace[1].length : null;
+    case "/ICCBased": {
+      const profileStream = dereference(colorSpace[1], objects, profile, "ICC image ColorSpace " + label);
+      const count = Number(profileStream?.["/N"]);
+      return Number.isInteger(count) && count >= 1 && count <= 15 ? count : null;
+    }
+    default:
+      return null;
+  }
+}
+
 function assertImageXObjects(resources, objects, profile, pageIndex, visited = new Set(), context = "página") {
   if (!resources || typeof resources !== "object" || visited.has(resources)) return;
   visited.add(resources);
@@ -778,8 +807,17 @@ function assertImageXObjects(resources, objects, profile, pageIndex, visited = n
         if (xobject["/Mask"] !== undefined) {
           const mask = dereference(xobject["/Mask"], objects, profile, "Mask de " + label);
           if (Array.isArray(mask)) {
-            assert(mask.length > 0 && mask.length % 2 === 0 && mask.every((v) => Number.isFinite(Number(v))),
-              profile + ": máscara de color-key inválida en " + label);
+            const components = imageColorComponentCount(
+              xobject["/ColorSpace"], resources, objects, profile, label);
+            const maximum = Math.pow(2, bits) - 1;
+            assert(components !== null && mask.length === components * 2 &&
+              mask.every((v) => Number.isInteger(Number(v)) && Number(v) >= 0 && Number(v) <= maximum),
+            profile + ": máscara de color-key debe contener dos enteros dentro del rango de muestra por componente (" +
+              (components === null ? "espacio de color no resuelto" : components + " componentes; 0.." + maximum) + ") en " + label);
+            for (let component = 0; component < components; component++) {
+              assert(Number(mask[component * 2]) <= Number(mask[component * 2 + 1]),
+                profile + ": rango invertido en máscara de color-key, componente " + (component + 1) + " en " + label);
+            }
           } else {
             assert(mask && typeof mask === "object" && mask["/Subtype"] === "/Image" && mask["/ImageMask"] === true,
               profile + ": /Mask indirecta debe referenciar una imagen stencil /ImageMask en " + label);
@@ -836,6 +874,33 @@ function assertImageXObjects(resources, objects, profile, pageIndex, visited = n
     }
   }
 }
+
+function testColorKeyMaskRanges() {
+  const image = (colorSpace, mask, bits = 8) => ({
+    "/XObject": { "/ColorKey": { "/Subtype": "/Image", "/Width": 1, "/Height": 1,
+      "/BitsPerComponent": bits, "/ColorSpace": colorSpace, "/Mask": mask } },
+  });
+  assertImageXObjects(image("/DeviceGray", [0, 255]), {}, "pdfx-1a", 0);
+  assertImageXObjects(image("/DeviceRGB", [0, 255, 10, 200, 20, 180]), {}, "pdfx-3", 0);
+  assertImageXObjects(image("/DeviceGray", [0, 15], 4), {}, "pdfx-1a", 0);
+  const invalid = [
+    [image("/DeviceRGB", [0, 255]), "dos valores por componente"],
+    [image("/DeviceGray", [0, 256]), "fuera del rango"],
+    [image("/DeviceGray", [20, 10]), "rango invertido"],
+    [image("/DeviceGray", [0.5, 10]), "enteros"],
+  ];
+  for (const [resources, expected] of invalid) {
+    let rejected = false;
+    try { assertImageXObjects(resources, {}, "pdfx-1a", 0); }
+    catch (error) {
+      rejected = String(error).includes("máscara de color-key");
+      if (!rejected) throw error;
+    }
+    assert(rejected, "PDF/X aceptó máscara color-key inválida: " + expected);
+  }
+  process.stdout.write("PASS PDF/X: rangos color-key por componente y profundidad de bits.\\n");
+}
+testColorKeyMaskRanges();
 
 function testImageMaskValidation() {
   const objects = {
