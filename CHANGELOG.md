@@ -1,3 +1,8 @@
+## PDF/X: coherencia del nombre Separation en DeviceN — 2026-12-15
+
+- Se verifica que la clave de cada entrada DeviceN `/Colorants` coincida con el nombre del espacio `/Separation` correspondiente.
+- Se añade un fixture negativo para detectar alias de colorante inconsistentes.
+
 ## PDF/X: validación DeviceN MixingHints — 2026-12-15
 
 - Se incorporan controles para `/MixingHints /PrintingOrder`, `/Solidities` y `/DotGain`.

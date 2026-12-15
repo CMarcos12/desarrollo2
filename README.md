@@ -2,6 +2,8 @@
 
 ## PDF/X: atributos DeviceN y colorantes de proceso
 
+Para cada entrada de `/Colorants`, también se exige que el nombre de la clave coincida con el nombre de colorante del espacio `/Separation` asociado.
+
 También se inspeccionan los atributos opcionales `/MixingHints`: orden de impresión, solidez por colorante y funciones de ganancia de punto. Se rechazan nombres no declarados, duplicados y valores de solidez fuera del intervalo permitido.
 
 El preflight valida la coherencia de los atributos opcionales `/Colorants` y `/Process` de espacios DeviceN. Comprueba que los nombres de colorantes estén declarados en el espacio DeviceN, que cada entrada de `/Colorants` sea un espacio Separation y que `/Process /Components` sea una lista única, declarada y dimensionalmente compatible con `/Process /ColorSpace`.
