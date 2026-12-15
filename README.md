@@ -4,14 +4,14 @@
 
 - `/Encoding` y `/UseCMap`, cuando contienen nombres, se contrastan con los nombres de CMaps predefinidos de la tabla 118 de PDF 32000-1:2008; ya no se acepta cualquier nombre arbitrario.
 - La lista incluye las colecciones CJK y `Identity-H`/`Identity-V`; se agregan regresiones para nombres japoneses/Unicode válidos y nombres desconocidos.
-- Los streams CMap incrustados siguen el camino de validación de su diccionario; la interpretación de los mappings internos y de `usecmap` dentro del programa PostScript sigue pendiente.
+- Los streams CMap incrustados validan la envoltura `begincmap/endcmap`, los contadores y operandos hexadecimales de codespace/CID, los rangos y los destinos CID, además de la coherencia de `usecmap` con `/UseCMap`. La evaluación semántica completa de todos los mappings y su equivalencia con el CIDFont sigue pendiente.
 
 
 ## PDF/X: diccionario de CMap incrustado — 2026-12-15
 
 - Para `/Encoding` basado en un stream CMap, el preflight exige `/Type /CMap`, `/CMapName` de tipo nombre y `/CIDSystemInfo` con `Registry`, `Ordering` y `Supplement` válidos.
 - Al tratarse de una fuente Type0 con un único CIDFont descendiente, se exige que `Registry` y `Ordering` coincidan entre el CMap incrustado y el CIDFont. Los CMaps predefinidos por nombre, incluidos `Identity-H` y `Identity-V`, no se someten a esta comparación de diccionarios incrustados.
-- Las pruebas incluyen CMap válido, nombre predefinido, tipo incorrecto, nombre ausente, información de colección incompatible y suplemento ausente. No se analiza todavía el programa CMap ni sus rangos/mappings.
+- Las pruebas incluyen CMap válido, nombre predefinido, tipo incorrecto, nombre ausente, información de colección incompatible, suplemento ausente, contadores/rangos incoherentes y CID fuera de rango. El análisis es estructural y no ejecuta el programa CMap.
 
 
 ## PDF/X: campos obligatorios de CIDFont — 2026-12-15
@@ -382,4 +382,4 @@ El preflight exige que `/DescendantFonts` sea un array con exactamente un diccio
 
 
 ### PDF/X: Encoding obligatorio en fuentes Type0
-El preflight exige que cada fuente Type0 incluya `/Encoding` con un nombre CMap o una referencia indirecta a un stream CMap. Se añaden fixtures positivos para CMap predefinido e incrustado y negativos para clave ausente, tipos incorrectos y referencias que no resuelven a streams. Esta comprobación valida la forma del objeto, no interpreta los códigos, rangos ni mappings internos del CMap.
+El preflight exige que cada fuente Type0 incluya `/Encoding` con un nombre CMap o una referencia indirecta a un stream CMap. En los streams incrustados también comprueba los contadores, códigos hexadecimales, rangos de codespace/CID y límites de CID. Se añaden fixtures positivos y negativos para estas estructuras. La comprobación no evalúa semánticamente todos los mappings ni sustituye un validador normativo PDF/X.
