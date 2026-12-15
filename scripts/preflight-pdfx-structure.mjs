@@ -100,7 +100,7 @@ function testPageTreeBoxInheritance() {
       "/TrimBox": [20, 20, 575, 822],
     } },
   };
-  const result = collectPageResources({ qpdf: [{ jsonversion: 2 }, objects] }, "pdfx-4");
+  const result = collectPageResources({ qpdf: [{ jsonversion: 2, pdfversion: expected.version }, objects] }, "pdfx-4");
   assert(result.length === 2, "test de herencia: cantidad de páginas incorrecta");
   assert(JSON.stringify(result[0].boxes.media) === JSON.stringify([0, 0, 612, 792]),
     "test de herencia: MediaBox no heredado del nodo Pages");
@@ -2754,7 +2754,7 @@ function testPdfxObjectRestrictions() {
     "obj:1 0 R": { value: { "/Type": "/Catalog", "/Pages": "2 0 R" } },
     "obj:2 0 R": { value: { "/Type": "/Pages", "/Kids": [], "/Count": 0 } },
   };
-  const valid = { qpdf: [{ jsonversion: 2 }, baseObjects] };
+  const valid = { qpdf: [{ jsonversion: 2, pdfversion: expected.version }, baseObjects] };
   assertPdfxObjectRestrictions(valid, "pdfx-1a");
   assertPdfxObjectRestrictions(valid, "pdfx-4");
   const invalidCases = [
@@ -3119,7 +3119,7 @@ function testCatalogOutputIntentValidation() {
   objects["obj:2 0 R"].value["/ModDate"] = "u:D:20261215000000Z";
   objects["obj:3 0 R"].value["/OutputConditionIdentifier"] = "u:FOGRA39";
   if (profile === "pdfx-1a") objects["obj:2 0 R"].value["/GTS_PDFXConformance"] = "u:PDF/X-1a:2003";
-  const valid = { qpdf: [{ jsonversion: 2 }, objects] };
+  const valid = { qpdf: [{ jsonversion: 2, pdfversion: expected.version }, objects] };
   const conformanceXmp = profile === "pdfx-1a" ? "<pdfxid:GTS_PDFXConformance>PDF/X-1a:2003</pdfxid:GTS_PDFXConformance>" : "";
   const xmpFixture = '<?xpacket begin="x"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:pdf="http://ns.adobe.com/pdf/1.3/" xmlns:xmpMM="http://ns.adobe.com/xap/1.0/mm/" xmlns:pdfxid="http://www.npes.org/pdfx/ns/id/"><pdf:Trapped>False</pdf:Trapped><xmpMM:DocumentID>uuid:12345678-1234-4234-8234-123456789abc</xmpMM:DocumentID><xmpMM:InstanceID>uuid:22345678-1234-4234-8234-123456789abc</xmpMM:InstanceID><xmpMM:VersionID>1</xmpMM:VersionID><xmpMM:RenditionClass>default</xmpMM:RenditionClass><pdfxid:GTS_PDFXVersion>' + expected.id + '</pdfxid:GTS_PDFXVersion>' + conformanceXmp + '</rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>';
   assertCatalogOutputIntentAndInfo(valid, profile, expected, xmpFixture);
@@ -3131,7 +3131,7 @@ function testCatalogOutputIntentValidation() {
     "obj:4 0 R": { stream: { dict: { "/N": 4 } } },
   };
   assertCatalogOutputIntentAndInfo(
-    { qpdf: [{ jsonversion: 2 }, optionalAlternateObjects] }, profile, expected, xmpFixture);
+    { qpdf: [{ jsonversion: 2, pdfversion: expected.version }, optionalAlternateObjects] }, profile, expected, xmpFixture);
   const fourComponentAlternateObjects = {
     ...objects,
     "obj:4 0 R": { stream: { dict: { "/N": 4,
@@ -3139,7 +3139,7 @@ function testCatalogOutputIntentValidation() {
         "/DeviceCMYK", "6 0 R"] } } },
   };
   assertCatalogOutputIntentAndInfo(
-    { qpdf: [{ jsonversion: 2 }, fourComponentAlternateObjects] }, profile, expected, xmpFixture);
+    { qpdf: [{ jsonversion: 2, pdfversion: expected.version }, fourComponentAlternateObjects] }, profile, expected, xmpFixture);
   const indirectAlternateObjects = {
     ...objects,
     "obj:4 0 R": { stream: { dict: { "/N": 4, "/Alternate": "7 0 R" } } },
@@ -3147,7 +3147,7 @@ function testCatalogOutputIntentValidation() {
       "/DeviceCMYK", "6 0 R"] },
   };
   assertCatalogOutputIntentAndInfo(
-    { qpdf: [{ jsonversion: 2 }, indirectAlternateObjects] }, profile, expected, xmpFixture);
+    { qpdf: [{ jsonversion: 2, pdfversion: expected.version }, indirectAlternateObjects] }, profile, expected, xmpFixture);
 
   for (const [dictionary, expectedMessage] of [
     [{ "/N": 3, "/Alternate": "/DeviceCMYK" }, "debe declarar /N 4"],
@@ -3162,7 +3162,7 @@ function testCatalogOutputIntentValidation() {
     let iccRejected = false;
     try {
       assertCatalogOutputIntentAndInfo(
-        { qpdf: [{ jsonversion: 2 }, invalidIccObjects] }, profile, expected, xmpFixture);
+        { qpdf: [{ jsonversion: 2, pdfversion: expected.version }, invalidIccObjects] }, profile, expected, xmpFixture);
     } catch (error) {
       iccRejected = String(error).includes(expectedMessage);
       if (!iccRejected) throw error;
@@ -3174,7 +3174,7 @@ function testCatalogOutputIntentValidation() {
     "obj:1 0 R": { value: { "/Type": "/Catalog", "/OutputIntents": [], "/Metadata": "5 0 R" } },
   };
   let rejected = false;
-  try { assertCatalogOutputIntentAndInfo({ qpdf: [{ jsonversion: 2 }, invalidObjects] }, profile, expected, xmpFixture); }
+  try { assertCatalogOutputIntentAndInfo({ qpdf: [{ jsonversion: 2, pdfversion: expected.version }, invalidObjects] }, profile, expected, xmpFixture); }
   catch (error) {
     rejected = String(error).includes("exactamente un OutputIntent");
     if (!rejected) throw error;
