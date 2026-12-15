@@ -837,3 +837,6 @@ El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XM
 
 
 - La lectura de mAB/mBA ahora calcula los intervalos ocupados por las curvas B/M/A, la matriz y la CLUT y rechaza bloques internos solapados, con una prueba negativa específica.
+
+
+- El pipeline mAB/mBA también rechaza omitir la CLUT cuando los números de canales de entrada y salida difieren; sin esa etapa no existe una transformación válida entre, por ejemplo, PCS RGB y dispositivo CMYK. Se añade una regresión para este caso.

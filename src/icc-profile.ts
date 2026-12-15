@@ -336,6 +336,9 @@ function readMabba(b: Buffer, o: number, isBtoA: boolean, pcsIsXyz: boolean, tag
       throw new Error("Bloques ICC mAB/mBA solapados: " + previous.name + " y " + current.name);
     }
   }
+  if (!clut && inCh !== outCh) {
+    throw new Error("LUT ICC mAB/mBA sin CLUT requiere el mismo número de canales de entrada y salida");
+  }
   const applyC = (cs: Fn[] | null, v: number[]): number[] => (cs ? v.map((x, i) => cs[i](x)) : v);
   const applyMat = (v: number[]): number[] =>
     mat ? [0, 1, 2].map((r) => mat![r * 3] * v[0] + mat![r * 3 + 1] * v[1] + mat![r * 3 + 2] * v[2] + mat![9 + r]) : v;
