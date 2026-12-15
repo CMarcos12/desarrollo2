@@ -1,3 +1,10 @@
+## PDF/X: límites Type 3 inclusivos y exponente Type 2 cero — 2026-12-15
+
+- FunctionType 3 acepta `/Bounds` iguales a los extremos inferior o superior de `/Domain`, siempre que estén ordenados de forma estrictamente creciente y dentro del dominio.
+- Se exige un dominio no degenerado cuando hay más de una subfunción; el caso de una única subfunción conserva la posibilidad de dominio degenerado.
+- FunctionType 2 acepta `/N = 0` (valor numérico finito); se elimina una expectativa de prueba que lo clasificaba incorrectamente como inválido.
+- Se agregan regresiones positivas para ambos extremos de `/Bounds` y para `/N = 0`, y una negativa para varias subfunciones sobre dominio degenerado.
+
 ## PDF/X: cabecera ICC — rendering intent y bytes reservados — 2026-12-15
 
 - Se valida que el rendering intent ICC de la cabecera esté dentro del conjunto definido (0–3).
