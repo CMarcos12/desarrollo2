@@ -1319,17 +1319,17 @@ function buildMinimalPdfxOutputProfile(version = 2) {
   {name:"cprt",type:isV4?"mluc":"text",size:isV4?30:9},
   {name:"wtpt",type:"XYZ ",size:20},
  ];
- if(isV4){
+ {
   for(const name of ["A2B0","A2B1","A2B2"]) tags.push({name,data:buildMft1Tag(4,3,2,new Array(48).fill(128))});
   for(const name of ["B2A0","B2A1","B2A2"]) tags.push({name,data:buildMft1Tag(3,4,2,new Array(32).fill(128))});
-  tags.push({name:"gamt",data:buildMft1Tag(3,3,2,new Array(24).fill(128))});
+  tags.push({name:"gamt",data:buildMft1Tag(3,1,2,new Array(8).fill(128))});
  }
  let offset=132+tags.length*12;
  for(const tag of tags){tag.size=tag.data?.length??tag.size;tag.offset=offset;offset+=(tag.size+3)&~3;}
  const profile=Buffer.alloc(offset);
  profile.writeUInt32BE(offset,0);profile[8]=version;profile[9]=isV4?0x30:0x10;
  profile.write("prtr",12,"latin1");profile.write("CMYK",16,"latin1");
- profile.write("XYZ ",20,"latin1");profile.write("acsp",36,"latin1");
+ profile.write("Lab ",20,"latin1");profile.write("acsp",36,"latin1");
  setIccD50Header(profile);profile.writeUInt32BE(0,64);
  profile.writeUInt32BE(tags.length,128);
  tags.forEach((tag,index)=>{
@@ -1373,6 +1373,9 @@ test("ICC: valida tags obligatorios y estructura de perfiles de salida PDF/X",()
  assert.throws(()=>IccProfile.parse(badMlucSurrogate).validatePdfxOutputProfile(),/surrogate incompleto/);
  const missing=Buffer.from(valid);missing.write("xxxx",132,"latin1");
  assert.throws(()=>IccProfile.parse(missing).validatePdfxOutputProfile(),/carece del tag obligatorio desc/);
+ const incompleteV2=Buffer.from(valid);
+ incompleteV2.write("xxxx",132+3*12,"latin1");
+ assert.throws(()=>IccProfile.parse(incompleteV2).validatePdfxOutputProfile(),/carece del tag obligatorio A2B0/);
  const badDescription=Buffer.from(valid);badDescription.write("text",168,"latin1");
  assert.throws(()=>IccProfile.parse(badDescription).validatePdfxOutputProfile(),/Tag ICC desc/);
  const badCopyright=Buffer.from(valid);badCopyright.write("desc",184,"latin1");
