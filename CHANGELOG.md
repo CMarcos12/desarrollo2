@@ -1,3 +1,10 @@
+## Preflight estructural PDF/X: validación del perfil ICC y restricciones por perfil — 2026-12-15
+- El preflight resuelve la referencia `/DestOutputProfile` y analiza el stream ICC real: longitud declarada, firma `acsp`, espacio de color CMYK, PCS Lab/XYZ y consistencia de `/N 4` con `/Alternate /DeviceCMYK`.
+- Se exige exactamente un OutputIntent y un identificador de condición de salida no vacío.
+- PDF/X-1a comprueba además que no aparezcan espacios ni operadores RGB y exige `GTS_PDFXConformance` tanto en Info como en XMP.
+- PDF/X-1a y PDF/X-3 endurecen la detección de máscaras, alpha, grupos y modos de fusión de transparencia.
+- Estas comprobaciones son preflight estructural propio; no equivalen a validación normativa independiente ISO 15930. CI pendiente para este cambio.
+
 ## Validación de PNG y endurecimiento del lector de fuentes — 2026-12-14
 - El lector PNG rechaza chunks de metadatos duplicados o fuera de orden, paletas incompatibles con el tipo/profundidad de color y el bit reservado inválido de los nombres de chunk.
 - El lector TrueType/OpenType comprueba directorios TTC/SFNT, rangos y duplicados de tablas, tamaños mínimos, unidades por em, recuentos de glifos/métricas y offsets monotónicos de `loca` dentro de `glyf`.
