@@ -1,3 +1,11 @@
+## Endurecimiento PDF/X: condición de salida, sobreimpresión y auditoría de color — 2026-12-15
+- El constructor rechaza `OutputConditionIdentifier` vacío, compuesto solo por espacios o con tipo distinto de texto.
+- Los fixtures PDF/X comprueban que la sobreimpresión de relleno y trazo del texto negro se active por defecto (/OP true /op true /OPM 1).
+- Se comprueba que `overprintBlackText: false` no genere un estado gráfico de sobreimpresión innecesario.
+- El preflight exige exactamente un OutputIntent PDF/X y que la versión de conformidad en Info coincida con el perfil esperado.
+- La auditoría de operadores RGB de PDF/X-1a se limita a los streams de contenido de página, evitando falsos positivos al escanear streams ICC, XMP o de fuentes.
+- La validación CI de esta tanda está en curso; las comprobaciones estructurales no sustituyen la certificación ISO 15930 independiente.
+
 ## Endurecimiento del generador PDF/X e ICC — 2026-12-15
 - El constructor PDF/X valida cabecera, tamaño declarado, firma ICC `acsp`, clase Output `prtr`, espacio CMYK y PCS Lab/XYZ antes de crear el OutputIntent.
 - Se rechazan perfiles ICC de monitor aunque declaren CMYK; no basta con que el parser reconozca cuatro canales.
