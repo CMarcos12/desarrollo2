@@ -623,6 +623,28 @@ function testSpotColorAndOverprintValidation() {
   assertSpotColorSpaceSyntax(["/DeviceN", ["/Cyan", "/PANTONE_123"], "/DeviceCMYK", "29 0 R"],
     { ...objects, "obj:29 0 R": { stream: { dict: { "/FunctionType": 4, "/Domain": [0, 1, 0, 1],
       "/Range": [0, 1, 0, 1, 0, 1, 0, 1] } } } }, "pdfx-3", "DeviceN fixture", new Set(), () => "dup");
+  for (const [value, expected, stream] of [
+    [["/DeviceN", ["/Cyan", "/Magenta"], "/DeviceCMYK", "30 0 R"],
+      "requiere 2 entradas", "dup"],
+    [["/Separation", "/Spot", "/DeviceCMYK", "31 0 R"],
+      "dimensión de salida", null],
+  ]) {
+    const invalidArityObjects = {
+      "obj:30 0 R": { stream: { dict: { "/FunctionType": 4, "/Domain": [0, 1],
+        "/Range": [0, 1, 0, 1, 0, 1, 0, 1] } } },
+      "obj:31 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1,
+        "/C0": [0, 0, 0], "/C1": [1, 1, 1] } },
+    };
+    let rejected = false;
+    try {
+      assertSpotColorSpaceSyntax(value, invalidArityObjects, "pdfx-4", "invalid tint transform arity",
+        new Set(), stream === null ? null : () => stream);
+    } catch (error) {
+      rejected = String(error).includes(expected);
+      if (!rejected) throw error;
+    }
+    assert(rejected, "PDF/X aceptó tint transform con aridad incompatible: " + expected);
+  }
   const validFunctionFixtures = {
     "obj:21 0 R": { stream: { dict: { "/FunctionType": 0, "/Domain": [0, 1], "/Range": [0, 1], "/Size": [4], "/BitsPerSample": 8 } } },
     "obj:22 0 R": { value: { "/FunctionType": 3, "/Domain": [0, 1], "/Functions": ["23 0 R", "24 0 R"], "/Bounds": [0.5], "/Encode": [0, 1, 0, 1] } },
@@ -634,14 +656,14 @@ function testSpotColorAndOverprintValidation() {
     "obj:28 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1 } },
     "obj:29 0 R": { stream: { dict: { "/FunctionType": 4, "/Domain": [0, 1, 0, 1], "/Range": [0, 1, 0, 1, 0, 1, 0, 1] } } },
   };
-  assertSpotColorSpaceSyntax(["/Separation", "/Spot", "/DeviceCMYK", "21 0 R"],
+  assertSpotColorSpaceSyntax(["/Separation", "/Spot", "/DeviceGray", "21 0 R"],
     validFunctionFixtures, "pdfx-4", "valid FunctionType 0", new Set(),
     () => Buffer.from([0, 85, 170, 255]));
   for (const reference of ["22 0 R", "26 0 R"]) {
-    assertSpotColorSpaceSyntax(["/Separation", "/Spot", "/DeviceCMYK", reference],
+    assertSpotColorSpaceSyntax(["/Separation", "/Spot", "/DeviceGray", reference],
       validFunctionFixtures, "pdfx-4", "valid FunctionType " + reference);
   }
-  assertSpotColorSpaceSyntax(["/Separation", "/Spot", "/DeviceCMYK", "25 0 R"],
+  assertSpotColorSpaceSyntax(["/Separation", "/Spot", "/DeviceGray", "25 0 R"],
     validFunctionFixtures, "pdfx-4", "valid FunctionType 4", new Set(),
     () => "dup 0.5 mul");
   const invalidFunctions = {
