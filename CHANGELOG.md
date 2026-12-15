@@ -1,3 +1,10 @@
+## ICC/PDF/X: validar invariantes de cabecera durante la lectura del perfil — 2026-12-15
+
+- El lector ICC de producción ahora valida la codificación BCD de la versión, los bytes reservados de versión, el iluminante PCS D50, el rendering intent y los bytes reservados de la cabecera.
+- Se alinea el análisis usado por el generador con las comprobaciones que ya aplicaba el preflight estructural PDF/X, evitando aceptar y embeber perfiles que después serían rechazados.
+- Se agregan regresiones para versiones BCD inválidas, alteraciones en cada componente D50, rendering intent fuera de rango y bytes reservados no nulos.
+- Los perfiles ICC sintéticos de pruebas se actualizan para declarar correctamente el iluminante PCS D50.
+
 ## ICC/PDF/X: exigir tamaño exacto del perfil también durante la generación — 2026-12-15
 
 - El lector ICC de producción ahora exige que el tamaño declarado en la cabecera coincida exactamente con la longitud del buffer; rechaza tanto bytes sobrantes como declaraciones truncadas o superiores.
