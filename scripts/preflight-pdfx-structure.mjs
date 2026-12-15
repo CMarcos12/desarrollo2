@@ -255,11 +255,19 @@ function assertNoUnmanagedDeviceRgbPainting(content, profile, context) {
     profile + ": operador de color RGB no permitido en " + context +
     (rgbOperator ? " (token " + JSON.stringify(rgbOperator[0].trim()) +
       "; contexto " + JSON.stringify(withoutInlineImageData.slice(Math.max(0, rgbOperator.index - 100), rgbOperator.index + 100)) + ")" : ""));
-  assert(!/\/(?:DeviceRGB|CalRGB)\s+(?:cs|CS)\b/.test(withoutInlineImageData),
-    profile + ": espacio de color RGB directo no permitido en " + context);
+  assert(!/\/DeviceRGB\s+(?:cs|CS)\b/.test(withoutInlineImageData),
+    profile + ": DeviceRGB directo no permitido con OutputIntent CMYK en " + context);
+  if (profile === "pdfx-1a") {
+    assert(!/\/CalRGB\s+(?:cs|CS)\b/.test(withoutInlineImageData),
+      profile + ": CalRGB no permitido en " + context);
+  }
   for (const dictionary of inlineImageDictionaries) {
-    assert(!/\/(?:CS|ColorSpace)\s+\/(?:RGB|DeviceRGB|CalRGB)\b/.test(dictionary),
-      profile + ": espacio de color RGB en imagen inline no permitido en " + context);
+    assert(!/\/(?:CS|ColorSpace)\s+\/(?:RGB|DeviceRGB)\b/.test(dictionary),
+      profile + ": DeviceRGB en imagen inline no permitido con OutputIntent CMYK en " + context);
+    if (profile === "pdfx-1a") {
+      assert(!/\/(?:CS|ColorSpace)\s+\/CalRGB\b/.test(dictionary),
+        profile + ": CalRGB en imagen inline no permitido en " + context);
+    }
   }
 }
 
