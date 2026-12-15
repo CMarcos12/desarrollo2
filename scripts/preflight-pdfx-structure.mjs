@@ -2201,6 +2201,11 @@ function assertIccProfileIntegrity(bytes, profile) {
     assert(dataOffset >= tableEnd && dataOffset % 4 === 0 && dataSize >= 8 &&
       dataOffset + dataSize <= declaredSize,
     profile + ": tag ICC " + signature + " apunta fuera del perfil o está mal alineado");
+    const typeSignature = bytes.toString("latin1", dataOffset, dataOffset + 4);
+    assert(/^[\\x20-\\x7e]{4}$/.test(typeSignature),
+      profile + ": firma de tipo de tag ICC inválida en " + signature);
+    assert(bytes.subarray(dataOffset + 4, dataOffset + 8).every((byte) => byte === 0),
+      profile + ": bytes reservados del tipo de tag ICC deben ser cero en " + signature);
     spans.push({ signature, start: dataOffset, end: dataOffset + dataSize });
   }
   spans.sort((a, b) => a.start - b.start || a.end - b.end);
@@ -2242,6 +2247,7 @@ function testIccProfileIntegrity() {
     [bytes => bytes.writeUInt32BE(1, 8), "versión ICC no admitida"],
     [bytes => bytes.writeUInt32BE(4, 64), "rendering intent ICC fuera"],
     [bytes => { bytes[100] = 1; }, "bytes reservados de cabecera ICC"],
+    [bytes => { bytes[160] = 1; }, "bytes reservados del tipo de tag ICC"],
     [bytes => bytes.writeUInt32BE(1, 148), "fuera del perfil"],
   ];
   for (const [mutate, expected] of invalidCases) {
