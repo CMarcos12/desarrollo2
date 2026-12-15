@@ -3607,7 +3607,7 @@ function inspect(path, profile) {
   }
 }
 
-const files = readdirSync(directory).filter((name) => /^pdfx-(?:1a|3|4)\\.pdf$/.test(name)).sort();
+const files = readdirSync(directory).filter((name) => /^pdfx-(?:1a|3|4)\.pdf$/.test(name)).sort();
 assert(files.length === 3, "se esperaban exactamente tres fixtures PDF/X");
 for (const profile of Object.keys(profiles)) {
   const path = join(directory, profile + ".pdf");
