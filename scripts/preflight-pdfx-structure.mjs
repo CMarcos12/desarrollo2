@@ -108,7 +108,7 @@ function testPageTreeBoxInheritance() {
     "test de herencia: CropBox no heredado del nodo Pages");
   assert(JSON.stringify(result[1].boxes.media) === JSON.stringify([0, 0, 595, 842]),
     "test de herencia: MediaBox de Page no reemplaza el valor heredado");
-  assert(result[1].boxes.trim === null,
+  assert(result[0].boxes.trim === null,
     "test de herencia: TrimBox no debe heredarse del nodo Pages");
   assert(JSON.stringify(result[1].boxes.trim) === JSON.stringify([20, 20, 575, 822]),
     "test de herencia: TrimBox propio de Page no se conserva");
