@@ -2078,6 +2078,7 @@ function testCatalogOutputIntentValidation() {
   assert(rejected, "PDF/X aceptó un Catalog sin OutputIntent real aunque otro objeto pudiera contenerlo");
   process.stdout.write("PASS " + profile + ": OutputIntent, ICC, Info, ID y XMP comprobados desde Catalog/trailer reales.\\n");
   }
+}
 testCatalogOutputIntentValidation();
 
 function assertIccProfileIntegrity(bytes, profile) {
