@@ -1992,7 +1992,7 @@ function assertCatalogOutputIntentAndInfo(qpdfJson, profile, expected, metadataX
 }
 
 function testCatalogOutputIntentValidation() {
-  const profile = "pdfx-4";
+  for (const profile of Object.keys(profiles)) {
   const expected = profiles[profile];
   const objects = {
     trailer: { value: { "/Root": "1 0 R", "/Info": "2 0 R", "/ID": ["id-one", "id-two"] } },
@@ -2016,8 +2016,10 @@ function testCatalogOutputIntentValidation() {
   objects["obj:2 0 R"].value["/CreationDate"] = "u:D:20261215000000Z";
   objects["obj:2 0 R"].value["/ModDate"] = "u:D:20261215000000Z";
   objects["obj:3 0 R"].value["/OutputConditionIdentifier"] = "u:FOGRA39";
+  if (profile === "pdfx-1a") objects["obj:2 0 R"].value["/GTS_PDFXConformance"] = "u:PDF/X-1a:2003";
   const valid = { qpdf: [{ jsonversion: 2 }, objects] };
-  const xmpFixture = '<?xpacket begin="x"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:pdfxid="http://www.npes.org/pdfx/ns/id/"><pdfxid:GTS_PDFXVersion>' + expected.id + '</pdfxid:GTS_PDFXVersion></rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>';
+  const conformanceXmp = profile === "pdfx-1a" ? "<pdfxid:GTS_PDFXConformance>PDF/X-1a:2003</pdfxid:GTS_PDFXConformance>" : "";
+  const xmpFixture = '<?xpacket begin="x"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:pdfxid="http://www.npes.org/pdfx/ns/id/"><pdfxid:GTS_PDFXVersion>' + expected.id + '</pdfxid:GTS_PDFXVersion>' + conformanceXmp + '</rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>';
   assertCatalogOutputIntentAndInfo(valid, profile, expected, xmpFixture);
 
   // /Alternate is optional for an ICC profile stream. A valid CMYK profile
@@ -2074,8 +2076,8 @@ function testCatalogOutputIntentValidation() {
     if (!rejected) throw error;
   }
   assert(rejected, "PDF/X aceptó un Catalog sin OutputIntent real aunque otro objeto pudiera contenerlo");
-  process.stdout.write("PASS PDF/X: OutputIntent, ICC, Info, ID y XMP comprobados desde Catalog/trailer reales.\n");
-}
+  process.stdout.write("PASS " + profile + ": OutputIntent, ICC, Info, ID y XMP comprobados desde Catalog/trailer reales.\\n");
+  }
 testCatalogOutputIntentValidation();
 
 function assertIccProfileIntegrity(bytes, profile) {
