@@ -54,7 +54,7 @@ function collectPageResources(qpdfJson, profile) {
       : inheritedResources;
     if (node["/Type"] === "/Page") {
       assert(resources && typeof resources === "object", profile + ": página sin Resources propios ni heredados");
-      pages.push({ resources, node });
+      pages.push({ resources, node, reference });
       return;
     }
     assert(node["/Type"] === "/Pages" && Array.isArray(node["/Kids"]), profile + ": nodo Pages sin Kids válidos");
@@ -193,6 +193,80 @@ function assertAppearanceFontsEmbedded(page, objects, profile, pageIndex) {
     if (!annotation || typeof annotation !== "object") return;
     if (annotation["/AP"] !== undefined) visit(annotation["/AP"], "anotación " + (index + 1) + " /AP");
   });
+}
+
+function appendUnembeddedAppearanceFixture(sourcePath, outputPath, profile) {
+  const temp = mkdtempSync(join(tmpdir(), "miconversor-pdfx-appearance-"));
+  try {
+    const qdfPath = join(temp, "source.qdf.pdf");
+    execFileSync("qpdf", ["--qdf", "--object-streams=disable", "--stream-data=uncompress", sourcePath, qdfPath], { stdio: "pipe" });
+    const qdf = readFileSync(qdfPath);
+    const qdfText = qdf.toString("latin1");
+    const json = JSON.parse(execFileSync("qpdf", ["--json", "--json-stream-data=none", sourcePath], { encoding: "utf8" }));
+    const pages = collectPageResources(json, profile);
+    assert(pages.length > 0, profile + ": no se encontró página para fixture /AP");
+    const pageRef = /^(?:obj:)?(\d+)\s+(\d+)\s+R$/.exec(pages[0].reference);
+    assert(pageRef, profile + ": referencia de página inválida para fixture /AP");
+    const pageObject = Number(pageRef[1]);
+    const pageGeneration = Number(pageRef[2]);
+    const pagePattern = new RegExp("(?:^|\\n)" + pageObject + "\\s+" + pageGeneration + "\\s+obj\\s*");
+    const pageMatch = pagePattern.exec(qdfText);
+    assert(pageMatch, profile + ": no se pudo localizar el objeto Page en QDF");
+    const dictionaryStart = pageMatch.index + pageMatch[0].length;
+    const open = qdfText.indexOf("<<", dictionaryStart);
+    assert(open >= 0, profile + ": diccionario Page ausente en QDF");
+    let depth = 0;
+    let close = -1;
+    for (let i = open; i < qdfText.length - 1; i++) {
+      if (qdfText[i] === "<" && qdfText[i + 1] === "<") { depth++; i++; continue; }
+      if (qdfText[i] === ">" && qdfText[i + 1] === ">") {
+        depth--;
+        if (depth === 0) { close = i; break; }
+        i++;
+      }
+    }
+    assert(close > open, profile + ": diccionario Page no balanceado en QDF");
+    const pageDictionary = qdfText.slice(open, close + 2);
+    assert(!/\/Annots\b/.test(pageDictionary), profile + ": fixture base ya contiene Annots");
+    const previousXref = /startxref\s+(\d+)\s+%%EOF\s*$/.exec(qdfText);
+    assert(previousXref, profile + ": no se pudo localizar startxref del fixture base");
+    const root = /\/Root\s+(\d+\s+\d+\s+R)/.exec(qdfText.slice(0, Number(previousXref[1])));
+    assert(root, profile + ": trailer base no contiene Root");
+    const maxObject = Math.max(...[...qdfText.matchAll(/(?:^|\n)(\d+)\s+\d+\s+obj\b/g)].map((m) => Number(m[1])));
+    const annotationId = maxObject + 1;
+    const appearanceId = maxObject + 2;
+    const fontId = maxObject + 3;
+    const annotationRef = annotationId + " 0 R";
+    const appearanceRef = appearanceId + " 0 R";
+    const fontRef = fontId + " 0 R";
+    const updatedPage = pageDictionary.slice(0, -2) + " /Annots [" + annotationRef + "] >>";
+    const appearanceContent = "BT /F1 12 Tf 2 12 Td (X) Tj ET";
+    const appearanceStream = Buffer.from(appearanceContent, "latin1");
+    const newObjects = [
+      { id: pageObject, generation: pageGeneration, body: updatedPage },
+      { id: annotationId, generation: 0, body: "<< /Type /Annot /Subtype /Stamp /Rect [10 10 40 30] /F 4 /AP << /N " + appearanceRef + " >> >>" },
+      { id: appearanceId, generation: 0, body: "<< /Type /XObject /Subtype /Form /FormType 1 /BBox [0 0 40 20] /Resources << /Font << /F1 " + fontRef + " >> >> /Length " + appearanceStream.length + " >>\nstream\n" + appearanceContent + "\nendstream" },
+      { id: fontId, generation: 0, body: "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>" },
+    ];
+    const chunks = [];
+    const offsets = new Map();
+    let appended = "";
+    for (const object of newObjects) {
+      offsets.set(object.id, qdf.length + Buffer.byteLength(appended, "latin1"));
+      appended += object.id + " " + object.generation + " obj\n" + object.body + "\nendobj\n";
+    }
+    const xrefOffset = qdf.length + Buffer.byteLength(appended, "latin1");
+    const pageOffset = offsets.get(pageObject);
+    const annotationOffset = offsets.get(annotationId);
+    const xref = "xref\n" +
+      pageObject + " 1\n" + String(pageOffset).padStart(10, "0") + " " + String(pageGeneration).padStart(5, "0") + " n \n" +
+      annotationId + " 3\n" +
+      [annotationOffset, offsets.get(appearanceId), offsets.get(fontId)].map((offset) => String(offset).padStart(10, "0") + " 00000 n \n").join("");
+    const trailer = "trailer\n<< /Size " + (fontId + 1) + " /Root " + root[1] + " /Prev " + previousXref[1] + " >>\nstartxref\n" + xrefOffset + "\n%%EOF\n";
+    writeFileSync(outputPath, Buffer.concat([qdf, Buffer.from(appended + xref + trailer, "latin1")]));
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
 }
 
 function inspect(path, profile) {
@@ -392,6 +466,17 @@ try {
     }
     assert(trimRejected, profile + ": el preflight aceptó un TrimBox fuera de MediaBox");
     process.stdout.write("PASS " + profile + ": control negativo TrimBox fuera de MediaBox rechazado.\n");
+    const appearancePath = join(negativeDirectory, profile + "-unembedded-appearance-font.pdf");
+    appendUnembeddedAppearanceFixture(join(directory, profile + ".pdf"), appearancePath, profile);
+    let appearanceRejected = false;
+    try {
+      inspect(appearancePath, profile);
+    } catch (error) {
+      appearanceRejected = String(error).includes("fuente no incrustada");
+      if (!appearanceRejected) throw error;
+    }
+    assert(appearanceRejected, profile + ": el preflight aceptó una fuente no incrustada en una apariencia /AP");
+    process.stdout.write("PASS " + profile + ": control negativo fuente no incrustada en apariencia /AP rechazado.\n");
 
 
   }
