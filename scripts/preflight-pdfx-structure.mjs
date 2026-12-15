@@ -504,7 +504,7 @@ function testColorSpaceProfileRules() {
     ["/CalRGB", ["pdfx-1a"], "CalRGB"],
     ["/Lab", ["pdfx-1a"], "Lab"],
     [["/ICCBased", "90 0 R"], ["pdfx-1a"], "ICC RGB"],
-    [["/ICCBased", "91 0 R"], ["pdfx-1a", "pdfx-3", "pdfx-4"], "ICC /N"],
+    [["/ICCBased", "91 0 R"], ["pdfx-1a", "pdfx-3", "pdfx-4"], "ICCBased /N"],
     ["/DeviceRGB", ["pdfx-1a", "pdfx-3", "pdfx-4"], "DeviceRGB"],
   ]) {
     for (const profile of profiles) {
