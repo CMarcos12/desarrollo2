@@ -1117,6 +1117,21 @@ function testPdfxObjectRestrictions() {
     }
     assert(rejected, "PDF/X-1a aceptó una restricción prohibida: " + expected);
   }
+  for (const catalogAddition of [
+    { "/Names": { "/EmbeddedFiles": { "/Names": [] } } },
+    { "/AF": ["3 0 R"] },
+  ]) {
+    const objects = { ...baseObjects,
+      "obj:1 0 R": { value: { "/Type": "/Catalog", "/Pages": "2 0 R", ...catalogAddition } },
+    };
+    let rejected = false;
+    try { assertPdfxObjectRestrictions({ qpdf: [valid.qpdf[0], objects] }, "pdfx-4"); }
+    catch (error) {
+      rejected = String(error).includes("archivos incrustados");
+      if (!rejected) throw error;
+    }
+    assert(rejected, "PDF/X-4 aceptó un árbol de archivos incrustados o Associated Files");
+  }
   const layerObjects = { ...baseObjects, "obj:3 0 R": { value: { "/Type": "/OCG" } } };
   assertPdfxObjectRestrictions({ qpdf: [valid.qpdf[0], layerObjects] }, "pdfx-4");
   process.stdout.write("PASS PDF/X: archivos incrustados, LZW, alternates, transfer curves y capas por perfil.\n");
