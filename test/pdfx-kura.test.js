@@ -110,3 +110,23 @@ test("Kura informa del fixture ausente antes de invocar el CLI", () => {
     rmSync(run.temporary, { recursive: true, force: true });
   }
 });
+
+test("Kura informa cuando el ejecutable configurado no existe", () => {
+  const temporary = mkdtempSync(join(tmpdir(), "pdfx-kura-missing-cli-"));
+  try {
+    const fixtures = join(temporary, "fixtures");
+    mkdirSync(fixtures);
+    for (const [profile] of profiles) writeFileSync(join(fixtures, profile + ".pdf"), "%PDF-test");
+    const env = {
+      ...process.env,
+      PDFX_FIXTURE_DIRECTORY: fixtures,
+      KURA_CLI: join(temporary, "missing-kura"),
+    };
+    const result = spawnSync(process.execPath, [runner], { cwd: root, env, encoding: "utf8" });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /no se pudo ejecutar/);
+    assert.match(result.stderr, /ENOENT/);
+  } finally {
+    rmSync(temporary, { recursive: true, force: true });
+  }
+});
