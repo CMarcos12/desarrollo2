@@ -404,7 +404,11 @@ function assertResourcesColorSpaces(resources, objects, profile, pageIndex, visi
   visited.add(resources);
   function inspectColorSpace(value, label, seen = new Set()) {
     if (typeof value === "string") {
-      if (value === "/DeviceRGB" || value === "/CalRGB" || value === "/Lab") {
+      if (value === "/DeviceRGB") {
+        assert(false, profile + ": DeviceRGB directo no coincide con el OutputIntent CMYK en " + context + " " + (pageIndex + 1) + " (" + label + ")");
+        return;
+      }
+      if (value === "/CalRGB" || value === "/Lab") {
         assert(profile !== "pdfx-1a", profile + ": espacio de color " + value + " no permitido en " + context + " " + (pageIndex + 1) + " (" + label + ")");
         return;
       }
