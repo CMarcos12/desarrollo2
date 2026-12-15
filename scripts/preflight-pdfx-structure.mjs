@@ -233,7 +233,7 @@ function assertType0Encoding(encoding, objects, profile, label) {
 function assertEmbeddedCMapDictionary(encoding, cidFont, objects, profile, label, visited = new Set()) {
   const entry = indirectEntry(encoding, objects, profile, "CMap stream " + label);
   if (!entry?.stream) return;
-  const match = /^(?:obj:)?(\\d+)\\s+(\\d+)\\s+R$/.exec(encoding);
+  const match = /^(?:obj:)?(\d+)\s+(\d+)\s+R$/.exec(encoding);
   const identity = match ? match[1] + " " + match[2] : null;
   assert(identity && !visited.has(identity),
     profile + ": ciclo detectado en la cadena UseCMap " + label);
