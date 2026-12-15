@@ -583,3 +583,8 @@ El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XM
 - FunctionType 4: exige /Range y stream calculador.
 - FunctionType 2 y 3 requieren un único intervalo /Domain; se agregan casos negativos para streams y parámetros ausentes o incoherentes.
 - El programa PostScript de FunctionType 4 todavía no se interpreta ni se evalúa semánticamente; no equivale a certificación normativa.
+
+
+## PDF/X: coherencia de salida en funciones stitching — 2026-12-15
+- FunctionType 3 comprueba el intervalo de entrada de cada subfunción, la igualdad de sus dimensiones de salida y la coherencia de /Range cuando se declara.
+- Se agregan fixtures válidos e inválidos para detectar subfunciones que producen distinto número de componentes.
