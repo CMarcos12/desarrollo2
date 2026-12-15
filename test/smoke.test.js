@@ -451,6 +451,24 @@ test("PDF/X: XMP identification is emitted for all supported revisions",()=>{
  }
 });
 
+test("ICC: rejects invalid TRC gamma and non-monotonic transfer curves",()=>{
+ const base=Buffer.from(buildSrgbProfile());
+ const tag=base.indexOf(Buffer.from("rTRC"),132);
+ assert.ok(tag>=132,"sRGB fixture must expose an RGB TRC");
+ const offset=base.readUInt32BE(tag+4);
+ const type=base.toString("latin1",offset,offset+4);
+ const invalid=Buffer.from(base);
+ if(type==="curv"){
+  const count=invalid.readUInt32BE(offset+8);
+  if(count===1) invalid.writeUInt16BE(0,offset+12);
+  else if(count>1){
+   invalid.writeUInt16BE(65535,offset+12);
+   invalid.writeUInt16BE(0,offset+14);
+  } else assert.fail("fixture TRC must contain a non-identity curve");
+ } else if(type==="para") invalid.writeInt32BE(0,offset+12);
+ else assert.fail(`unexpected sRGB TRC type: ${type}`);
+ assert.throws(()=>IccProfile.parse(invalid),/Gamma ICC debe ser un valor positivo|Gamma de curva paramétrica ICC debe ser positivo|Curva ICC no monótona/);
+});
 test("ICC: curve parsing respects tag boundaries and rejects hostile curve counts",()=>{
  const profile=buildSrgbProfile();
  const tag=profile.indexOf(Buffer.from("rTRC"),132);

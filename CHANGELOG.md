@@ -763,3 +763,10 @@ El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XM
 - El lector ICC ya no intenta construir silenciosamente una transformación matricial RGB cuando falta alguna de sus seis etiquetas XYZ/TRC: rechaza el perfil con la lista de etiquetas ausentes.
 - Las etiquetas XYZ de una transformación matricial deben declarar el tipo de dato `XYZ ` y tener el tamaño mínimo; los perfiles RGB basados exclusivamente en LUT siguen admitidos.
 - Se añade una regresión negativa sobre un perfil sRGB con una etiqueta TRC ausente. Esta validación del parser no sustituye un preflight PDF/X independiente.
+
+
+## PDF/X: validación numérica de curvas ICC — 2026-12-15
+
+- Las curvas TRC ICC `curv` y `para` se comprueban en el dominio normalizado antes de usarse: deben ser finitas, no decrecientes y permanecer en el rango [0, 1].
+- Se rechazan gammas nulos o negativos, que podían producir conversiones degeneradas o no invertibles.
+- Se añade una regresión negativa sobre un perfil sRGB manipulado para incluir una curva inválida. No sustituye la validación PDF/X independiente.

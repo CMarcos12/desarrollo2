@@ -33,22 +33,40 @@ function tableCurve(t: Float64Array): Fn {
   };
 }
 
+/** Rechaza curvas TRC que puedan producir NaN, infinito, valores fuera de rango o inversión ambigua. */
+function checkedToneCurve(fn: Fn): Fn {
+  const samples = 1024;
+  let previous = fn(0);
+  if (!Number.isFinite(previous) || previous < 0 || previous > 1) {
+    throw new Error("Curva ICC no finita o fuera del rango normalizado");
+  }
+  for (let i = 1; i <= samples; i++) {
+    const value = fn(i / samples);
+    if (!Number.isFinite(value) || value < 0 || value > 1 || value + 1e-9 < previous) {
+      throw new Error("Curva ICC no monótona, no finita o fuera del rango normalizado");
+    }
+    previous = value;
+  }
+  return fn;
+}
+
 /** Lee una curva 'curv' o 'para' y devuelve la función y su tamaño en bytes. */
 function readCurve(b: Buffer, o: number, limit = b.length): { fn: Fn; size: number } {
   if (!Number.isSafeInteger(o) || o < 0 || limit > b.length || o > limit - 12) throw new Error("Curva ICC truncada");
   const sig = b.toString("latin1", o, o + 4);
   if (sig === "curv") {
     const n = b.readUInt32BE(o + 8);
-    if (n === 0) return { fn: (x) => x, size: 12 };
+    if (n === 0) return { fn: checkedToneCurve((x) => x), size: 12 };
     if (n === 1) {
       if (o > limit - 14) throw new Error("Curva ICC truncada");
       const g = b.readUInt16BE(o + 12) / 256;
-      return { fn: (x) => Math.pow(x, g), size: 14 };
+      if (!Number.isFinite(g) || g <= 0) throw new Error("Gamma ICC debe ser un valor positivo");
+      return { fn: checkedToneCurve((x) => Math.pow(x, g)), size: 14 };
     }
     if (n > Math.floor((limit - o - 12) / 2)) throw new Error("Tabla de curva ICC fuera de los límites del perfil");
     const t = new Float64Array(n);
     for (let i = 0; i < n; i++) t[i] = b.readUInt16BE(o + 12 + i * 2) / 65535;
-    return { fn: tableCurve(t), size: 12 + n * 2 };
+    return { fn: checkedToneCurve(tableCurve(t)), size: 12 + n * 2 };
   }
   if (sig === "para") {
     const type = b.readUInt16BE(o + 8);
@@ -56,7 +74,8 @@ function readCurve(b: Buffer, o: number, limit = b.length): { fn: Fn; size: numb
     if (cnt === undefined || o > limit - 12 - cnt * 4) throw new Error("Curva paramétrica ICC truncada o no válida");
     const p: number[] = [];
     for (let i = 0; i < cnt; i++) p.push(s15(b, o + 12 + i * 4));
-    return { fn: parametric(type, p), size: 12 + cnt * 4 };
+    if (!Number.isFinite(p[0]) || p[0] <= 0) throw new Error("Gamma de curva paramétrica ICC debe ser positivo");
+    return { fn: checkedToneCurve(parametric(type, p)), size: 12 + cnt * 4 };
   }
   throw new Error(`Curva ICC desconocida: ${sig}`);
 }
