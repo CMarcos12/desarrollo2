@@ -253,3 +253,10 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - Cada firma de etiqueta debe ser única e imprimible; offsets alineados a cuatro bytes, bloques con tamaño mínimo y dentro del perfil. Se rechazan solapamientos parciales y se permiten referencias compartidas al mismo bloque.
 - Controles negativos añadidos para tabla truncada, firma duplicada, offset desalineado, versión no admitida y bloque fuera de rango.
 - Pendiente: confirmar el nuevo control con CI Node 18/20/22/24 y fixtures FOGRA reales; la verificación externa PDF/X con callas sigue dependiendo de CLI licenciado y perfiles KFPX.
+
+
+## PDF/X: validación de streams de fuentes — 15/12/2026
+
+- El preflight exige que FontFile/FontFile2/FontFile3 resuelvan a streams incrustados y declaren una longitud positiva.
+- Los CharProcs Type3 deben resolver a streams con longitud entera no negativa; se conserva la posibilidad de glifos vacíos.
+- Añadidos casos negativos para referencias no-stream, longitud ausente y programa estándar vacío. CI del commit pendiente; la comprobación no inspecciona tablas internas de fuentes y no sustituye callas.
