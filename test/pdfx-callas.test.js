@@ -9,21 +9,26 @@ const root = resolve(".");
 const runner = resolve("scripts/preflight-pdfx-callas.mjs");
 const profiles = ["pdfx-1a", "pdfx-3", "pdfx-4"];
 
-function execute(fakeExitCode = 0, omitFixtures = false) {
+function execute(positiveExitCode = 0, omitFixtures = false, negativeExitCode = 2, omitNegativeFixture = false) {
   const temporary = mkdtempSync(join(tmpdir(), "pdfx-callas-test-"));
   const fixtures = join(temporary, "fixtures");
   if (!omitFixtures) {
     mkdirSync(fixtures);
-    for (const profile of profiles) writeFileSync(join(fixtures, profile + ".pdf"), "%PDF-test");
+    for (const profile of profiles) {
+      writeFileSync(join(fixtures, profile + ".pdf"), "%PDF-test");
+      if (profile !== omitNegativeFixture) writeFileSync(join(fixtures, profile + "-invalid.pdf"), "%PDF-invalid-test");
+    }
   }
   const log = join(temporary, "calls.jsonl");
   const cli = join(temporary, "fake-pdftoolbox.mjs");
   writeFileSync(cli, `#!/usr/bin/env node
 import { appendFileSync } from "node:fs";
-appendFileSync(process.env.CALLAS_TEST_LOG, JSON.stringify(process.argv.slice(2)) + "\\n");
-process.stdout.write("fixture finding: sample informational result\\n");
+const args = process.argv.slice(2);
+appendFileSync(process.env.CALLAS_TEST_LOG, JSON.stringify(args) + "\\n");
+const isNegative = args[args.length - 1].endsWith("-invalid.pdf");
+process.stdout.write("fixture finding: sample diagnostic result\\n");
 process.stderr.write("fixture diagnostic: sample detail\\n");
-process.exitCode = Number(process.env.CALLAS_TEST_EXIT || 0);
+process.exitCode = Number(isNegative ? process.env.CALLAS_TEST_NEGATIVE_EXIT : process.env.CALLAS_TEST_EXIT);
 `);
   chmodSync(cli, 0o755);
   const env = {
@@ -34,42 +39,60 @@ process.exitCode = Number(process.env.CALLAS_TEST_EXIT || 0);
     PDFX_3_PROFILE: join(temporary, "pdfx-3.kfpx"),
     PDFX_4_PROFILE: join(temporary, "pdfx-4.kfpx"),
     CALLAS_TEST_LOG: log,
-    CALLAS_TEST_EXIT: String(fakeExitCode),
+    CALLAS_TEST_EXIT: String(positiveExitCode),
+    CALLAS_TEST_NEGATIVE_EXIT: String(negativeExitCode),
   };
   for (const name of ["PDFX_1A_PROFILE", "PDFX_3_PROFILE", "PDFX_4_PROFILE"]) writeFileSync(env[name], "fixture profile");
   const result = spawnSync(process.execPath, [runner], { cwd: root, env, encoding: "utf8" });
-  const calls = existsSync(log) ? readFileSync(log, "utf8").trim().split("\n").filter(Boolean).map((line) => JSON.parse(line)) : [];
+  const calls = existsSync(log)
+    ? readFileSync(log, "utf8").trim().split("\n").filter(Boolean).map((line) => JSON.parse(line))
+    : [];
   return { temporary, result, calls, fixtures };
 }
 
-test("callas preflight analiza los tres perfiles sin ocultar los hallazgos", () => {
-  const run = execute(0);
+test("callas acepta positivos y rechaza negativos para los tres perfiles", () => {
+  const run = execute(0, false, 2);
   try {
     assert.equal(run.result.status, 0, run.result.stderr);
-    assert.match(run.result.stdout, /PASS callas pdfx-1a/);
-    assert.match(run.result.stdout, /PASS callas pdfx-3/);
-    assert.match(run.result.stdout, /PASS callas pdfx-4/);
-    assert.equal(run.calls.length, 3);
+    for (const profile of profiles) {
+      assert.match(run.result.stdout, new RegExp("PASS callas valid fixture " + profile));
+      assert.match(run.result.stdout, new RegExp("PASS callas rejected negative fixture " + profile));
+    }
+    assert.equal(run.calls.length, 6);
     for (let i = 0; i < profiles.length; i++) {
-      const args = run.calls[i];
-      assert.ok(args.includes("--analyze"), "callas debe ejecutarse sin fixups");
-      assert.ok(args.includes("--uncompressimg"), "callas debe analizar los datos de imagen");
-      assert.ok(!args.includes("--nohits"), "no se deben ocultar los hallazgos");
-      assert.ok(!args.includes("--nosummary"), "no se debe ocultar el resumen");
-      assert.equal(args.at(-2), join(run.temporary, profiles[i] + ".kfpx"));
-      assert.equal(args.at(-1), join(run.fixtures, profiles[i] + ".pdf"));
+      const positive = run.calls[i];
+      const negative = run.calls[i + 3];
+      for (const args of [positive, negative]) {
+        assert.ok(args.includes("--analyze"), "callas debe ejecutarse sin fixups");
+        assert.ok(args.includes("--uncompressimg"), "callas debe analizar los datos de imagen");
+        assert.ok(!args.includes("--nohits"), "no se deben ocultar los hallazgos");
+        assert.ok(!args.includes("--nosummary"), "no se debe ocultar el resumen");
+        assert.equal(args.at(-2), join(run.temporary, profiles[i] + ".kfpx"));
+      }
+      assert.equal(positive.at(-1), join(run.fixtures, profiles[i] + ".pdf"));
+      assert.equal(negative.at(-1), join(run.fixtures, profiles[i] + "-invalid.pdf"));
     }
   } finally {
     rmSync(run.temporary, { recursive: true, force: true });
   }
 });
 
+test("callas acepta códigos informativos para los fixtures positivos", () => {
+  const run = execute(1);
+  try {
+    assert.equal(run.result.status, 0, run.result.stderr);
+    assert.match(run.result.stdout, /PASS callas valid fixture pdfx-1a \(return code 1\)/);
+  } finally {
+    rmSync(run.temporary, { recursive: true, force: true });
+  }
+});
+
 for (const code of [2, 3, 100]) {
-  test("callas falla de forma estricta y conserva el diagnóstico (código " + code + ")", () => {
+  test("callas falla de forma estricta en un fixture positivo (código " + code + ")", () => {
     const run = execute(code);
     try {
       assert.notEqual(run.result.status, 0);
-      assert.match(run.result.stderr, /callas rechazó pdfx-1a/);
+      assert.match(run.result.stderr, /callas rechazó pdfx-1a.pdf/);
       assert.match(run.result.stderr, /fixture finding/);
       assert.match(run.result.stderr, /fixture diagnostic/);
       assert.equal(run.calls.length, 1, "debe detenerse en el primer perfil rechazado");
@@ -78,6 +101,28 @@ for (const code of [2, 3, 100]) {
     }
   });
 }
+
+test("callas debe detectar al menos una advertencia o error en cada fixture negativo", () => {
+  const run = execute(0, false, 0);
+  try {
+    assert.notEqual(run.result.status, 0);
+    assert.match(run.result.stderr, /callas no rechazó el fixture negativo pdfx-1a-invalid.pdf/);
+    assert.equal(run.calls.length, 4);
+  } finally {
+    rmSync(run.temporary, { recursive: true, force: true });
+  }
+});
+
+test("callas informa cuando falta un fixture negativo", () => {
+  const run = execute(0, false, 2, "pdfx-3");
+  try {
+    assert.notEqual(run.result.status, 0);
+    assert.match(run.result.stderr, /Falta fixture PDF\/X generado: .*pdfx-3-invalid.pdf/);
+    assert.equal(run.calls.length, 4);
+  } finally {
+    rmSync(run.temporary, { recursive: true, force: true });
+  }
+});
 
 test("callas informa claramente cuando no existe el directorio de fixtures", () => {
   const run = execute(0, true);
