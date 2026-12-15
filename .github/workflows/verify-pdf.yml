@@ -12,7 +12,9 @@ permissions:
 
 concurrency:
   group: pdf-verification-${{ github.event_name }}-${{ github.ref }}
-  # Keep a running verification alive: its structural PDF/X job is expensive to provision.\n  # GitHub will retain only the newest pending run for this group.\n  cancel-in-progress: false
+  # Keep a running verification alive: its structural PDF/X job is expensive to provision.
+  # GitHub will retain only the newest pending run for this group.
+  cancel-in-progress: false
 
 jobs:
   build-and-test:
