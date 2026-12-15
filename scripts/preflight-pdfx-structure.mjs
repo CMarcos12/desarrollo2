@@ -113,7 +113,13 @@ function inspect(path, profile) {
     }
     assert(/\/FontDescriptor\b/.test(pdf), profile + ": no se encontró descriptor de fuente");
     assert(/\/(?:FontFile|FontFile2|FontFile3)\s+\d+\s+\d+\s+R/.test(pdf), profile + ": no se encontró programa de fuente incrustado");
-    assert(/\/OP\s+true\s+\/op\s+true\s+\/OPM\s+1\b/.test(pdf), profile + ": falta sobreimpresión de relleno/trazo para el texto negro del fixture");
+    const overprintStates = [...pdf.matchAll(/\/Type\s*\/ExtGState\b([\s\S]*?)>>/g)].map((match) => match[1]);
+    assert(overprintStates.length > 0, profile + ": falta el estado gráfico de sobreimpresión para el texto negro del fixture");
+    for (const state of overprintStates) {
+      assert(/\/OP\s+true\b/.test(state), profile + ": el estado de sobreimpresión no activa OP");
+      assert(/\/op\s+true\b/.test(state), profile + ": el estado de sobreimpresión no activa op");
+      assert(/\/OPM\s+1\b/.test(state), profile + ": el estado de sobreimpresión no usa OPM 1");
+    }
     const hasSoftMask = /\/SMask\s+\d+\s+\d+\s+R/.test(pdf);
     if (!expected.transparency) {
       assert(!hasSoftMask, profile + ": máscara de transparencia no permitida");
