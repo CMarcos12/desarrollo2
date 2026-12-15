@@ -1452,7 +1452,7 @@ function testSpotColorAndOverprintValidation() {
     "obj:28 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1 } },
     "obj:29 0 R": { stream: { dict: { "/FunctionType": 4, "/Domain": [0, 1, 0, 1], "/Range": [0, 1, 0, 1, 0, 1, 0, 1] } } },
     "obj:63 0 R": { stream: { dict: { "/FunctionType": 4, "/Domain": [0, 1, 0, 1], "/Range": [0, 1] } } },
-    "obj:64 0 R": { stream: { dict: { "/FunctionType": 4, "/Domain": [0, 1, 0, 1, 0, 1, 0, 1], "/Range": [0, 1, 0, 1] } } },
+    "obj:64 0 R": { stream: { dict: { "/FunctionType": 4, "/Domain": [0, 1, 0, 1, 0, 1, 0, 1], "/Range": [0, 1] } } },
     "obj:52 0 R": { value: { "/FunctionType": 2, "/Domain": [1, 2], "/N": -1 } },
     "obj:53 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 0.5 } },
     "obj:56 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 0 } },
