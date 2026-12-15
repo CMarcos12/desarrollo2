@@ -914,7 +914,7 @@ function assertAppearanceFontsEmbedded(page, objects, profile, pageIndex, pdfPat
   assert(Array.isArray(annotations), profile + ": Annots inválido en página " + (pageIndex + 1));
   const visited = new Set();
 
-  function visit(value, label) {
+  function visit(value, label, nonPrint = false) {
     if (typeof value === "string") {
       const match = /^(?:obj:)?(\d+)\s+(\d+)\s+R$/.exec(value);
       if (!match) return;
@@ -926,7 +926,9 @@ function assertAppearanceFontsEmbedded(page, objects, profile, pageIndex, pdfPat
         const dictionary = entry.stream.dict;
         if (dictionary["/Subtype"] === "/Form" || dictionary["/PatternType"] === 1) {
           const streamContent = execFileSync("qpdf", ["--show-object=" + match[1] + "," + match[2], "--filtered-stream-data", pdfPath]).toString("latin1");
-          assertNoUnmanagedDeviceRgbPainting(streamContent, profile, "stream de apariencia (" + label + ")");
+          if (!(profile === "pdfx-4" && nonPrint)) {
+            assertNoUnmanagedDeviceRgbPainting(streamContent, profile, "stream de apariencia (" + label + ")");
+          }
         }
         const appearanceGroup = dereference(dictionary["/Group"], objects, profile, label + " Group");
         if (appearanceGroup?.["/S"] === "/Transparency") {
@@ -935,14 +937,16 @@ function assertAppearanceFontsEmbedded(page, objects, profile, pageIndex, pdfPat
         if (dictionary["/Resources"]) {
           const resources = dereference(dictionary["/Resources"], objects, profile, label + " Resources");
           const context = "apariencia " + label;
-          assertResourcesFontsEmbedded(resources, objects, profile, pageIndex, new Set(), context);
-          assertResourcesColorSpaces(resources, objects, profile, pageIndex, new Set(), context);
+          if (!(profile === "pdfx-4" && nonPrint)) {
+            assertResourcesFontsEmbedded(resources, objects, profile, pageIndex, new Set(), context);
+            assertResourcesColorSpaces(resources, objects, profile, pageIndex, new Set(), context);
+          }
           assertImageXObjects(resources, objects, profile, pageIndex, new Set(), context);
           inspectPageTransparency(resources, objects, profile, pageIndex, new Set(), context);
         }
-        visit(dictionary, label);
+        visit(dictionary, label, nonPrint);
       } else if (entry?.value !== undefined) {
-        visit(entry.value, label);
+        visit(entry.value, label, nonPrint);
       }
       return;
     }
@@ -958,17 +962,23 @@ function assertAppearanceFontsEmbedded(page, objects, profile, pageIndex, pdfPat
     if (value["/Resources"]) {
       const resources = dereference(value["/Resources"], objects, profile, label + " Resources");
       const context = "apariencia " + label;
-      assertResourcesFontsEmbedded(resources, objects, profile, pageIndex, new Set(), context);
-      assertResourcesColorSpaces(resources, objects, profile, pageIndex, new Set(), context);
+      if (!(profile === "pdfx-4" && nonPrint)) {
+        assertResourcesFontsEmbedded(resources, objects, profile, pageIndex, new Set(), context);
+        assertResourcesColorSpaces(resources, objects, profile, pageIndex, new Set(), context);
+      }
       inspectPageTransparency(resources, objects, profile, pageIndex, new Set(), context);
     }
-    for (const [key, child] of Object.entries(value)) visit(child, label + "/" + key);
+    for (const [key, child] of Object.entries(value)) visit(child, label + "/" + key, nonPrint);
   }
 
   annotations.forEach((annotationReference, index) => {
     const annotation = dereference(annotationReference, objects, profile, "anotación " + (index + 1));
     if (!annotation || typeof annotation !== "object") return;
-    if (annotation["/AP"] !== undefined) visit(annotation["/AP"], "anotación " + (index + 1) + " /AP");
+    if (annotation["/AP"] !== undefined) {
+      const flags = Number(annotation["/F"] ?? 0);
+      const nonPrint = Number.isInteger(flags) && flags >= 0 && (flags & 4) === 0;
+      visit(annotation["/AP"], "anotación " + (index + 1) + " /AP", nonPrint);
+    }
   });
 }
 
@@ -1053,7 +1063,7 @@ function appendAppearanceFixture(sourcePath, outputPath, profile, kind = "unembe
           : "/ColorSpace << /CS1 /DeviceRGB >>";
     const newObjects = [
       { id: pageObject, generation: pageGeneration, body: updatedPage },
-      { id: annotationId, generation: 0, body: "<< /Type /Annot /Subtype /Stamp /Rect [10 10 40 30] /F 4 /AP << /N " + appearanceRef + " >> >>" },
+      { id: annotationId, generation: 0, body: "<< /Type /Annot /Subtype /Stamp /Rect [10 10 40 30] /F 0 /AP << /N " + appearanceRef + " >> >>" },
       { id: appearanceId, generation: 0, body: "<< /Type /XObject /Subtype /Form /FormType 1 /BBox [0 0 40 20] " + (kind === "transparency-group" ? "/Group << /S /Transparency /CS /DeviceCMYK >> " : "") + "/Resources << " + appearanceResources + " >> /Length " + appearanceStream.length + " >>\nstream\n" + appearanceContent + "\nendstream" },
       { id: extraId, generation: 0, body: kind === "unembedded-font"
         ? "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"
@@ -1708,8 +1718,13 @@ try {
       appearanceRejected = String(error).includes("fuente no incrustada");
       if (!appearanceRejected) throw error;
     }
-    assert(appearanceRejected, profile + ": el preflight aceptó una fuente no incrustada en una apariencia /AP");
-    process.stdout.write("PASS " + profile + ": control negativo fuente no incrustada en apariencia /AP rechazado.\n");
+    if (profile === "pdfx-4") {
+      assert(!appearanceRejected, profile + ": una fuente exclusiva de una anotación no imprimible no debe activar las restricciones de fuentes de elementos imprimibles");
+      process.stdout.write("PASS " + profile + ": fuente no incrustada exclusiva de apariencia no imprimible permitida.\\n");
+    } else {
+      assert(appearanceRejected, profile + ": el preflight aceptó una fuente no incrustada en una apariencia /AP");
+      process.stdout.write("PASS " + profile + ": control negativo fuente no incrustada en apariencia /AP rechazado.\\n");
+    }
 
     const transparencyAppearancePath = join(negativeDirectory, profile + "-transparency-appearance.pdf");
     appendAppearanceFixture(join(directory, profile + ".pdf"), transparencyAppearancePath, profile, "transparency");
@@ -1783,8 +1798,13 @@ try {
       rgbOperatorRejected = String(error).includes("operador de color RGB no permitido en stream de apariencia");
       if (!rgbOperatorRejected) throw error;
     }
-    assert(rgbOperatorRejected, profile + ": el preflight aceptó DeviceRGB directo en apariencia /AP con OutputIntent CMYK");
-    process.stdout.write("PASS " + profile + ": DeviceRGB directo en apariencia /AP rechazado con OutputIntent CMYK.\n");
+    if (profile === "pdfx-4") {
+      assert(!rgbOperatorRejected, profile + ": DeviceRGB en apariencia de anotación no imprimible debe quedar fuera de las restricciones de color de elementos imprimibles");
+      process.stdout.write("PASS " + profile + ": DeviceRGB en apariencia no imprimible permitido.\\n");
+    } else {
+      assert(rgbOperatorRejected, profile + ": el preflight aceptó DeviceRGB directo en apariencia /AP con OutputIntent CMYK");
+      process.stdout.write("PASS " + profile + ": DeviceRGB directo en apariencia /AP rechazado con OutputIntent CMYK.\\n");
+    }
 
     const colorAppearancePath = join(negativeDirectory, profile + "-rgb-appearance.pdf");
     appendAppearanceFixture(join(directory, profile + ".pdf"), colorAppearancePath, profile, "device-rgb");
@@ -1795,8 +1815,13 @@ try {
       rgbAppearanceRejected = String(error).includes("DeviceRGB directo no coincide con el OutputIntent CMYK");
       if (!rgbAppearanceRejected) throw error;
     }
-    assert(rgbAppearanceRejected, profile + ": el preflight aceptó DeviceRGB en apariencia /AP con OutputIntent CMYK");
-    process.stdout.write("PASS " + profile + ": DeviceRGB en apariencia /AP rechazado con OutputIntent CMYK.\n");
+    if (profile === "pdfx-4") {
+      assert(!rgbAppearanceRejected, profile + ": DeviceRGB en apariencia de anotación no imprimible debe quedar fuera de las restricciones de color de elementos imprimibles");
+      process.stdout.write("PASS " + profile + ": ColorSpace DeviceRGB en apariencia no imprimible permitido.\\n");
+    } else {
+      assert(rgbAppearanceRejected, profile + ": el preflight aceptó DeviceRGB en apariencia /AP con OutputIntent CMYK");
+      process.stdout.write("PASS " + profile + ": DeviceRGB en apariencia /AP rechazado con OutputIntent CMYK.\\n");
+    }
 
 
   }
