@@ -5,6 +5,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { PdfDocument, buildSrgbProfile, FontCatalog, IccProfile, ColorTransform, convertDocx, appendDocx, readDocx, renderDocx } from "../dist/index.js";
 import { Clut } from "../dist/icc-profile.js";
+function setIccD50Header(profile) {
+ [0.9642,1,0.8249].forEach((value,index)=>profile.writeInt32BE(Math.round(value*65536),68+index*4));
+}
 import { ZipReader } from "../dist/zip.js";
 import { decodePng, pngInfo } from "../dist/png.js";
 import { decodeGif, isGif } from "../dist/gif.js";
@@ -37,7 +40,7 @@ function buildGrayOutputMbaProfile(){
  for(let i=0;i<8;i++) [26,51,77,102].forEach((value,c)=>{tag[172+i*4+c]=value;});
  for(let i=0;i<4;i++) curve(204+i*12);
  const offset=144,total=offset+tag.length,b=Buffer.alloc(total);
- b.writeUInt32BE(total,0);b[8]=4;b.write("mntr",12,"latin1");b.write("CMYK",16,"latin1");b.write("XYZ ",20,"latin1");b.write("acsp",36,"latin1");
+ b.writeUInt32BE(total,0);b[8]=4;b.write("mntr",12,"latin1");b.write("CMYK",16,"latin1");b.write("XYZ ",20,"latin1");b.write("acsp",36,"latin1");setIccD50Header(b);
  b.writeUInt32BE(1,128);b.write("B2A0",132,"latin1");b.writeUInt32BE(offset,136);b.writeUInt32BE(tag.length,140);tag.copy(b,offset);
  return b;
 }
@@ -58,7 +61,7 @@ function buildGrayXyzMft2Profile(){
  for(let i=0;i<8;i++) clutValues.push((i>>2)&1);
  const tag=buildMft2Tag(3,1,2,clutValues,matrix);
  const offset=144,total=offset+tag.length,b=Buffer.alloc(total);
- b.writeUInt32BE(total,0);b[8]=4;b.write("mntr",12,"latin1");b.write("GRAY",16,"latin1");b.write("XYZ ",20,"latin1");b.write("acsp",36,"latin1");
+ b.writeUInt32BE(total,0);b[8]=4;b.write("mntr",12,"latin1");b.write("GRAY",16,"latin1");b.write("XYZ ",20,"latin1");b.write("acsp",36,"latin1");setIccD50Header(b);
  b.writeUInt32BE(1,128);b.write("B2A0",132,"latin1");b.writeUInt32BE(offset,136);b.writeUInt32BE(tag.length,140);tag.copy(b,offset);
  return b;
 }
@@ -69,7 +72,7 @@ function buildGrayLutProfile(){
  const b2a=buildMft1Tag(3,1,2,b2bValues);
  const aOffset=156,bOffset=(aOffset+a2b.length+3)&~3,total=bOffset+b2a.length;
  const b=Buffer.alloc(total);b.writeUInt32BE(total,0);b[8]=4;
- b.write("mntr",12,"latin1");b.write("GRAY",16,"latin1");b.write("Lab ",20,"latin1");b.write("acsp",36,"latin1");
+ b.write("mntr",12,"latin1");b.write("GRAY",16,"latin1");b.write("Lab ",20,"latin1");b.write("acsp",36,"latin1");setIccD50Header(b);
  b.writeUInt32BE(2,128);
  b.write("A2B0",132,"latin1");b.writeUInt32BE(aOffset,136);b.writeUInt32BE(a2b.length,140);
  b.write("B2A0",144,"latin1");b.writeUInt32BE(bOffset,148);b.writeUInt32BE(b2a.length,152);
@@ -83,7 +86,7 @@ function buildGrayProfile(whitePoint=[0.9642,1,0.8249]){
  b.write("mntr",12,"latin1");
  b.write("GRAY",16,"latin1");
  b.write("XYZ ",20,"latin1");
- b.write("acsp",36,"latin1");
+ b.write("acsp",36,"latin1");setIccD50Header(b);
  b.writeUInt32BE(2,128);
  b.write("kTRC",132,"latin1");
  b.writeUInt32BE(156,136);
@@ -291,6 +294,20 @@ test("ICC: accepts supported v2/v4 profiles and rejects unknown major versions",
  const unsupported=Buffer.from(base);
  unsupported[8]=5;
  assert.throws(()=>IccProfile.parse(unsupported),/Versión ICC no soportada: 5/);
+});
+test("ICC: validates BCD version, D50 PCS illuminant, rendering intent and reserved header bytes",()=>{
+ const base=Buffer.from(buildSrgbProfile());
+ assert.doesNotThrow(()=>IccProfile.parse(base));
+ const invalid=[];
+ for(const [offset,value] of [[9,0xa0],[9,0x0a],[10,1],[11,1]]) {
+  const profile=Buffer.from(base);profile[offset]=value;invalid.push(profile);
+ }
+ for(const offset of [68,72,76]) {
+  const profile=Buffer.from(base);profile.writeInt32BE(profile.readInt32BE(offset)+65536,offset);invalid.push(profile);
+ }
+ const badIntent=Buffer.from(base);badIntent.writeUInt32BE(4,64);invalid.push(badIntent);
+ for(const offset of [100,127]) {const profile=Buffer.from(base);profile[offset]=1;invalid.push(profile);}
+ for(const profile of invalid) assert.throws(()=>IccProfile.parse(profile));
 });
 test("ICC: rejects incomplete RGB matrix/TRC transforms with a precise error",()=>{
  const base=Buffer.from(buildSrgbProfile());
