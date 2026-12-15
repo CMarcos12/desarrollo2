@@ -926,8 +926,8 @@ function testImageMaskValidation() {
     [{ "/XObject": { "/BadMask": { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 8, "/ImageMask": true, "/ColorSpace": "/DeviceGray" } } }, "pdfx-1a", "ImageMask"],
     [{ "/XObject": { "/BadSoft": "3 0 R" } }, "pdfx-1a", "/SMask de imagen no permitido"],
     [{ "/XObject": { "/BadDimensions": "4 0 R" } }, "pdfx-4", "dimensiones de /SMask no coinciden"],
-    [{ "/XObject": { "/BadStencilSize": "6 0 R" } }, "pdfx-1a", "dimensiones de máscara stencil"],
-    [{ "/XObject": { "/BadStencilColor": "7 0 R" } }, "pdfx-1a", "máscara stencil /Mask debe usar un bit"],
+    [{ "/XObject": { "/BadStencilSize": { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 8, "/ColorSpace": "/DeviceGray", "/Mask": "6 0 R" } } }, "pdfx-1a", "dimensiones de máscara stencil"],
+    [{ "/XObject": { "/BadStencilColor": { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 8, "/ColorSpace": "/DeviceGray", "/Mask": "7 0 R" } } }, "pdfx-1a", "máscara stencil /Mask debe usar un bit"],
   ]) {
     let rejected = false;
     try { assertImageXObjects(resources, objects, profile, 0); }
