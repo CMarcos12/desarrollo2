@@ -554,6 +554,96 @@ function appendAppearanceFixture(sourcePath, outputPath, profile, kind = "unembe
   }
 }
 
+
+const PDF_ACTION_TYPES = new Set([
+  "/GoTo", "/GoToR", "/GoToE", "/Launch", "/Thread", "/URI", "/Sound",
+  "/Movie", "/Hide", "/Named", "/SubmitForm", "/ResetForm", "/ImportData",
+  "/JavaScript", "/SetOCGState", "/Rendition", "/Trans", "/GoTo3DView",
+]);
+
+function assertNoInteractiveActions(qpdfJson, profile) {
+  assert(Array.isArray(qpdfJson.qpdf) && qpdfJson.qpdf.length === 2,
+    profile + ": no se puede inspeccionar el catálogo para acciones interactivas");
+  const objects = qpdfJson.qpdf[1];
+  const trailer = dereference(objects.trailer?.value, objects, profile, "trailer interactivo");
+  const catalog = dereference(trailer?.["/Root"], objects, profile, "Catalog interactivo");
+  assert(catalog && typeof catalog === "object", profile + ": Catalog ilegible");
+  assert(catalog["/AcroForm"] === undefined,
+    profile + ": /AcroForm no permitido; los campos de formulario interactivos no son válidos en PDF/X");
+
+  const visited = new Set();
+  function inspectValue(value, label) {
+    if (typeof value === "string") {
+      const match = /^(?:obj:)?(\d+)\s+(\d+)\s+R$/.exec(value);
+      if (!match) return;
+      const identity = match[1] + " " + match[2];
+      if (visited.has(identity)) return;
+      visited.add(identity);
+      const entry = indirectEntry(value, objects, profile, label);
+      if (entry?.value !== undefined) inspectValue(entry.value, label + " (" + identity + ")");
+      if (entry?.stream?.dict) inspectValue(entry.stream.dict, label + " stream dictionary (" + identity + ")");
+      return;
+    }
+    if (Array.isArray(value)) {
+      value.forEach((child, index) => inspectValue(child, label + "[" + index + "]"));
+      return;
+    }
+    if (!value || typeof value !== "object") return;
+    if (typeof value["/S"] === "string" && PDF_ACTION_TYPES.has(value["/S"])) {
+      assert(false, profile + ": acción interactiva " + value["/S"] + " no permitida en " + label);
+    }
+    for (const [key, child] of Object.entries(value)) inspectValue(child, label + "/" + key);
+  }
+
+  // Inspect every indirect object, not just the page tree: actions can be
+  // hidden in annotation dictionaries, name trees, additional actions and forms.
+  for (const [key, entry] of Object.entries(objects)) {
+    if (key === "trailer") continue;
+    if (entry?.value !== undefined) inspectValue(entry.value, key);
+    if (entry?.stream?.dict) inspectValue(entry.stream.dict, key + " stream");
+  }
+}
+
+function testInteractiveActionDetection() {
+  const base = {
+    qpdf: [{ jsonversion: 2 }, {
+      trailer: { value: { "/Root": "1 0 R" } },
+      "obj:1 0 R": { value: { "/Type": "/Catalog", "/Pages": "2 0 R" } },
+      "obj:2 0 R": { value: { "/Type": "/Pages", "/Kids": [], "/Count": 0 } },
+    }],
+  };
+  assertNoInteractiveActions(base, "pdfx-1a");
+  for (const [profile, action] of [
+    ["pdfx-1a", { "/S": "/JavaScript", "/JS": "app.alert('x')" }],
+    ["pdfx-3", { "/S": "/URI", "/URI": "https://example.invalid/" }],
+    ["pdfx-4", { "/S": "/Launch", "/F": "payload.exe" }],
+  ]) {
+    const objects = { ...base.qpdf[1],
+      "obj:3 0 R": { value: action },
+    };
+    const invalid = { qpdf: [base.qpdf[0], objects] };
+    let rejected = false;
+    try { assertNoInteractiveActions(invalid, profile); }
+    catch (error) {
+      rejected = String(error).includes("acción interactiva");
+      if (!rejected) throw error;
+    }
+    assert(rejected, profile + ": se aceptó una acción interactiva " + action["/S"]);
+  }
+  const formObjects = { ...base.qpdf[1],
+    "obj:1 0 R": { value: { "/Type": "/Catalog", "/Pages": "2 0 R", "/AcroForm": { "/Fields": [] } } },
+  };
+  let formRejected = false;
+  try { assertNoInteractiveActions({ qpdf: [base.qpdf[0], formObjects] }, "pdfx-4"); }
+  catch (error) {
+    formRejected = String(error).includes("/AcroForm no permitido");
+    if (!formRejected) throw error;
+  }
+  assert(formRejected, "PDF/X-4 aceptó /AcroForm");
+  process.stdout.write("PASS PDF/X: acciones interactivas y AcroForm rechazados en los tres perfiles.\n");
+}
+testInteractiveActionDetection();
+
 function inspect(path, profile) {
   const expected = profiles[profile];
   assert(expected, "perfil desconocido: " + profile);
@@ -602,6 +692,7 @@ function inspect(path, profile) {
     // Inspect only page content streams for painting operators; searching the entire
     // PDF also scans ICC/XMP/font streams and can produce unrelated matches.
     const qpdfJson = JSON.parse(execFileSync("qpdf", ["--json", "--json-stream-data=none", path], { encoding: "utf8" }));
+    assertNoInteractiveActions(qpdfJson, profile);
     const inheritedPageResources = collectPageResources(qpdfJson, profile);
     const pageListing = execFileSync("qpdf", ["--show-pages", path], { encoding: "utf8" });
     const pageContentRefs = [];
