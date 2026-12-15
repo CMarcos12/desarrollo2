@@ -87,6 +87,16 @@ function readCurve(b: Buffer, o: number, limit = b.length): { fn: Fn; size: numb
     const p: number[] = [];
     for (let i = 0; i < cnt; i++) p.push(s15(b, o + 12 + i * 4));
     if (!Number.isFinite(p[0]) || p[0] <= 0) throw new Error("Gamma de curva paramétrica ICC debe ser positivo");
+    // ICC.1:2022 notes that non-positive a values and a type-3/4
+    // threshold below -b/a can make the power branch undefined (complex).
+    // Reject those parameter sets rather than silently accepting a sampled
+    // curve whose behavior is undefined over part of [0,1].
+    if (type >= 1 && (!Number.isFinite(p[1]) || p[1] <= 0)) {
+      throw new Error("Parámetro a de curva paramétrica ICC debe ser positivo");
+    }
+    if ((type === 3 || type === 4) && p[4] < -p[2] / p[1]) {
+      throw new Error("Umbral d de curva paramétrica ICC produce una potencia indefinida");
+    }
     return { fn: checkedToneCurve(parametric(type, p)), size: 12 + cnt * 4 };
   }
   throw new Error(`Curva ICC desconocida: ${sig}`);

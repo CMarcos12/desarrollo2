@@ -852,3 +852,10 @@ El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XM
 
 - Las curvas ICC paramétricas ahora recortan los resultados al intervalo normalizado [0,1], en lugar de rechazar perfiles cuyo resultado matemático sale de ese rango.
 - Se añade una regresión sintética FunctionType 2 con salida superior a 1 para comprobar que el perfil se acepta y aplica el recorte definido por ICC. Se mantienen los controles de finitud y monotonía tras el recorte.
+
+
+## ICC: rechazar dominios paramétricos indefinidos — 2026-12-15
+
+- Las curvas paramétricas FunctionType 1–4 ahora rechazan el parámetro `a` no positivo, que puede hacer indefinida la rama de potencia.
+- FunctionType 3/4 rechaza `d < -b/a`, condición que ICC.1:2022 identifica expresamente como capaz de producir valores complejos o indefinidos.
+- Se agregan pruebas negativas para `a = 0`, `a < 0` y umbral inválido, más un caso positivo de referencia.

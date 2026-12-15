@@ -671,6 +671,27 @@ test("ICC: parametric curve output is clipped to the normalized range",()=>{
  profile.writeInt32BE(32768,offset+24);
  assert.doesNotThrow(()=>IccProfile.parse(profile));
 });
+test("ICC: rejects undefined parametric curve parameter domains",()=>{
+ const makeProfile=(type,params)=>{
+  const base=Buffer.from(buildSrgbProfile());
+  const count=base.readUInt32BE(128);
+  let record=-1;
+  for(let i=0;i<count;i++){const p=132+i*12;if(base.toString("latin1",p,p+4)==="rTRC"){record=p;break;}}
+  assert.ok(record>=132);
+  const offset=(base.length+3)&~3;
+  const profile=Buffer.alloc(offset+12+params.length*4);
+  base.copy(profile);profile.writeUInt32BE(profile.length,0);
+  profile.writeUInt32BE(offset,record+4);profile.writeUInt32BE(12+params.length*4,record+8);
+  profile.write("para",offset,"latin1");profile.writeUInt32BE(0,offset+4);
+  profile.writeUInt16BE(type,offset+8);profile.writeUInt16BE(0,offset+10);
+  params.forEach((value,index)=>profile.writeInt32BE(Math.round(value*65536),offset+12+index*4));
+  return profile;
+ };
+ assert.throws(()=>IccProfile.parse(makeProfile(1,[1,0,0])),/parámetro a.*positivo/i);
+ assert.throws(()=>IccProfile.parse(makeProfile(1,[1,-1,1])),/parámetro a.*positivo/i);
+ assert.throws(()=>IccProfile.parse(makeProfile(3,[1,1,0,1,-0.1])),/umbral d.*indefinida/i);
+ assert.doesNotThrow(()=>IccProfile.parse(makeProfile(3,[1,1,0,1,0])));
+});
 test("ICC: parametric curve reserved uint16 field must be zero",()=>{
  const base=Buffer.from(buildSrgbProfile());
  const count=base.readUInt32BE(128);
