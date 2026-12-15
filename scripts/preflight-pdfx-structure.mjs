@@ -432,7 +432,7 @@ function assertSpotColorAlternatesConsistent(qpdfJson, profile) {
     if (typeof value === "string") {
       const match = /^(?:obj:)?(\d+)\s+(\d+)\s+R$/.exec(value);
       if (!match) return;
-      const identity = match[1] + " " + match[2] + (nonPrint ? "|non-print" : "|print");
+      const identity = match[1] + " " + match[2];
       if (visited.has(identity)) return;
       visited.add(identity);
       const entry = indirectEntry(value, objects, profile, label);
@@ -932,7 +932,7 @@ function assertAppearanceFontsEmbedded(page, objects, profile, pageIndex, pdfPat
     if (typeof value === "string") {
       const match = /^(?:obj:)?(\d+)\s+(\d+)\s+R$/.exec(value);
       if (!match) return;
-      const identity = match[1] + " " + match[2];
+      const identity = match[1] + " " + match[2] + (nonPrint ? "|non-print" : "|print");
       if (visited.has(identity)) return;
       visited.add(identity);
       const entry = indirectEntry(value, objects, profile, label);
