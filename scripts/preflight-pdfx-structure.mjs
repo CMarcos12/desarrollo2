@@ -290,6 +290,108 @@ function testPdfx1aRgbPaintingDetection() {
 }
 testPdfx1aRgbPaintingDetection();
 
+function assertSpotColorSpaceSyntax(value, objects, profile, label, seen = new Set()) {
+  if (!Array.isArray(value) || seen.has(value)) return;
+  seen.add(value);
+  const kind = value[0];
+  if (kind !== "/Separation" && kind !== "/DeviceN") return;
+  const functionDictionary = (reference, description) => {
+    const entry = indirectEntry(reference, objects, profile, description);
+    const dictionary = entry?.stream?.dict ?? entry?.value ?? reference;
+    assert(dictionary && typeof dictionary === "object" && !Array.isArray(dictionary),
+      profile + ": tint transform ausente o ilegible en " + label);
+    const type = Number(dictionary["/FunctionType"]);
+    assert([0, 2, 3, 4].includes(type),
+      profile + ": tint transform de " + label + " no declara FunctionType PDF válido (0, 2, 3 o 4)");
+    return dictionary;
+  };
+  if (kind === "/Separation") {
+    assert(value.length === 4,
+      profile + ": espacio Separation " + label + " debe contener nombre, alternativo y tint transform");
+    assert(typeof value[1] === "string" && value[1].startsWith("/"),
+      profile + ": Separation " + label + " tiene nombre de colorante inválido");
+    assert(value[2] !== undefined && value[2] !== "/Pattern",
+      profile + ": Separation " + label + " carece de espacio alternativo válido");
+    functionDictionary(value[3], "tint transform Separation " + label);
+    return;
+  }
+  assert(value.length === 4 || value.length === 5,
+    profile + ": DeviceN " + label + " debe contener colorantes, alternativo, tint transform y atributos opcionales");
+  const colorants = value[1];
+  assert(Array.isArray(colorants) && colorants.length > 0 &&
+    colorants.every((name) => typeof name === "string" && name.startsWith("/")),
+  profile + ": DeviceN " + label + " debe declarar una lista no vacía de nombres de colorante");
+  assert(new Set(colorants).size === colorants.length,
+    profile + ": DeviceN " + label + " contiene nombres de colorante duplicados");
+  assert(value[2] !== undefined && value[2] !== "/Pattern",
+    profile + ": DeviceN " + label + " carece de espacio alternativo válido");
+  functionDictionary(value[3], "tint transform DeviceN " + label);
+  if (value[4] !== undefined) {
+    const attributes = dereference(value[4], objects, profile, "atributos DeviceN " + label);
+    assert(attributes && typeof attributes === "object" && !Array.isArray(attributes),
+      profile + ": atributos DeviceN " + label + " no forman un diccionario");
+    if (attributes["/Subtype"] === "/NChannel") {
+      assert(profile === "pdfx-4",
+        profile + ": atributos DeviceN /NChannel requieren PDF/X-4 (PDF 1.6)");
+    }
+    const colorantsDictionary = dereference(attributes["/Colorants"], objects, profile, "DeviceN Colorants " + label);
+    if (colorantsDictionary && typeof colorantsDictionary === "object") {
+      for (const [name, separation] of Object.entries(colorantsDictionary)) {
+        assertSpotColorSpaceSyntax(separation, objects, profile, label + "/Colorants" + name, seen);
+        assert(Array.isArray(separation) && separation[0] === "/Separation",
+          profile + ": DeviceN Colorants " + name + " debe ser un espacio Separation");
+      }
+    }
+  }
+}
+
+function assertOverprintState(state, profile, label) {
+  if (!state || typeof state !== "object") return;
+  for (const key of ["/OP", "/op"]) {
+    if (state[key] !== undefined) {
+      assert(typeof state[key] === "boolean",
+        profile + ": " + key + " debe ser booleano en ExtGState " + label);
+    }
+  }
+  if (state["/OPM"] !== undefined) {
+    assert(Number.isInteger(Number(state["/OPM"])) && [0, 1].includes(Number(state["/OPM"])),
+      profile + ": /OPM debe ser 0 o 1 en ExtGState " + label);
+  }
+}
+
+function testSpotColorAndOverprintValidation() {
+  const objects = {
+    "obj:10 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/C0": [0, 0, 0, 0], "/C1": [1, 0, 0, 0], "/N": 1 } },
+  };
+  assertSpotColorSpaceSyntax(["/Separation", "/PANTONE_123", "/DeviceCMYK", "10 0 R"], objects, "pdfx-1a", "spot fixture");
+  assertSpotColorSpaceSyntax(["/DeviceN", ["/Cyan", "/PANTONE_123"], "/DeviceCMYK", "10 0 R"], objects, "pdfx-3", "DeviceN fixture");
+  for (const [value, expected] of [
+    [["/Separation", "/Spot", "/DeviceCMYK"], "tint transform"],
+    [["/DeviceN", ["/Cyan", "/Cyan"], "/DeviceCMYK", "10 0 R"], "duplicados"],
+    [["/DeviceN", ["/Cyan"], "/DeviceCMYK", "10 0 R", { "/Subtype": "/NChannel" }], "PDF/X-4"],
+  ]) {
+    let rejected = false;
+    try { assertSpotColorSpaceSyntax(value, objects, expected === "PDF/X-4" ? "pdfx-1a" : "pdfx-3", "negative fixture"); }
+    catch (error) {
+      rejected = String(error).includes(expected);
+      if (!rejected) throw error;
+    }
+    assert(rejected, "PDF/X aceptó espacio Separation/DeviceN inválido: " + expected);
+  }
+  assertOverprintState({ "/OP": true, "/op": true, "/OPM": 1 }, "pdfx-1a", "valid");
+  for (const state of [{ "/OP": 1 }, { "/op": "true" }, { "/OPM": 2 }]) {
+    let rejected = false;
+    try { assertOverprintState(state, "pdfx-1a", "invalid"); }
+    catch (error) {
+      rejected = String(error).includes("/OP") || String(error).includes("/op");
+      if (!rejected) throw error;
+    }
+    assert(rejected, "PDF/X aceptó un ExtGState con overprint inválido");
+  }
+  process.stdout.write("PASS PDF/X: estructura Separation/DeviceN y parámetros OP/op/OPM.\n");
+}
+testSpotColorAndOverprintValidation();
+
 function assertResourcesColorSpaces(resources, objects, profile, pageIndex, visited = new Set(), context = "página") {
   if (!resources || typeof resources !== "object" || visited.has(resources)) return;
   visited.add(resources);
@@ -317,6 +419,7 @@ function assertResourcesColorSpaces(resources, objects, profile, pageIndex, visi
       return;
     }
     if (Array.isArray(value)) {
+      assertSpotColorSpaceSyntax(value, objects, profile, label);
       if (seen.has(value)) return;
       seen.add(value);
       for (const child of value) inspectColorSpace(child, label, seen);
@@ -376,6 +479,7 @@ function inspectPageTransparency(resources, objects, profile, pageIndex, visited
     for (const [name, reference] of Object.entries(states)) {
       const state = dereference(reference, objects, profile, "ExtGState " + name);
       if (!state || typeof state !== "object") continue;
+      assertOverprintState(state, profile, name);
       for (const key of ["/ca", "/CA"]) {
         if (state[key] !== undefined) {
           const alpha = Number(state[key]);
