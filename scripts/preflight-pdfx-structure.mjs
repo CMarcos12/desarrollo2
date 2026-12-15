@@ -135,6 +135,20 @@ try {
     }
     assert(rejected, profile + ": el preflight aceptó /Trapped inválido");
     process.stdout.write("PASS " + profile + ": control negativo /Trapped inválido rechazado.\n");
+    const invalidIcc = original.replace(/\/N\s+4\b/, "/N 3");
+    assert(invalidIcc !== original, profile + ": no se pudo crear el control negativo ICC");
+    const invalidIccPath = join(negativeDirectory, profile + "-invalid-icc-components.pdf");
+    writeFileSync(invalidIccPath, Buffer.from(invalidIcc, "latin1"));
+    let iccRejected = false;
+    try {
+      inspect(invalidIccPath, profile);
+    } catch (error) {
+      iccRejected = String(error).includes("falta perfil ICC CMYK de cuatro componentes");
+      if (!iccRejected) throw error;
+    }
+    assert(iccRejected, profile + ": el preflight aceptó un ICC con /N 3");
+    process.stdout.write("PASS " + profile + ": control negativo ICC /N 3 rechazado.\n");
+
   }
 } finally {
   rmSync(negativeDirectory, { recursive: true, force: true });
