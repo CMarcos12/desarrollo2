@@ -54,9 +54,9 @@ function deviceNAlternate(value: DeviceNColor): { c: number; m: number; y: numbe
   const keys = ["c", "m", "y", "k"] as const;
   const result = { c: 0, m: 0, y: 0, k: 0 };
   for (const key of keys) {
-    let remaining = 1;
-    for (let i = 0; i < value.names.length; i++) remaining *= 1 - value.tints[i] * value.alternates[i][key] / 100;
-    result[key] = (1 - remaining) * 100;
+    let coverage = 0;
+    for (let i = 0; i < value.names.length; i++) coverage += value.tints[i] * value.alternates[i][key];
+    result[key] = Math.min(100, coverage);
   }
   return result;
 }

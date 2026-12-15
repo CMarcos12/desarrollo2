@@ -425,4 +425,4 @@ La API exporta `spotColor(name, alternateCmyk, tint, { overprint })`. Los colore
 
 ### Tintas multicanal DeviceN
 
-La API exporta `deviceNColor(names, alternatesCmyk, tints, { overprint })` para conservar dos a ocho colorantes como un espacio `/DeviceN`. Genera un tint transform Type 4 con una mezcla CMYK alternativa multiplicativa (fallback de visualización; las tintas siguen siendo colorantes independientes en el PDF), conserva cada cobertura y permite sobreimpresión. Rechaza nombres duplicados, cantidades desalineadas y alternativos/tintes inválidos.
+La API exporta `deviceNColor(names, alternatesCmyk, tints, { overprint })` para conservar dos a ocho colorantes como un espacio `/DeviceN`. Genera un tint transform Type 4 con una suma CMYK alternativa con recorte al rango permitido (fallback de visualización; las tintas siguen siendo colorantes independientes en el PDF), conserva cada cobertura y permite sobreimpresión. Rechaza nombres duplicados, cantidades desalineadas y alternativos/tintes inválidos.

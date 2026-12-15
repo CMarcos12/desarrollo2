@@ -1,7 +1,7 @@
 ## PDF/X: tintas multicanal DeviceN — 2026-12-15
 
 - Se incorpora `deviceNColor()` para preservar dos a ocho colorantes independientes en un espacio PDF `/DeviceN`.
-- Se genera una función de tinta Type 4 con alternativo CMYK multiplicativo, se conservan las coberturas individuales y se admite sobreimpresión.
+- Se genera una función de tinta Type 4 con alternativo CMYK aditivo, con clipping al rango [0,1], se conservan las coberturas individuales y se admite sobreimpresión.
 - Fixtures de PDF/X-1a, PDF/X-3 y PDF/X-4 incluyen Separation y DeviceN; el preflight verifica los operadores y las funciones de tinta.
 
 ## PDF/X: tintas planas Separation — 2026-12-15
