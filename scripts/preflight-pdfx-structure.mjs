@@ -1778,9 +1778,10 @@ function assertResourcesColorSpaces(resources, objects, profile, pageIndex, visi
         if (entry) {
           const dictionary = entry.stream?.dict ?? entry.value;
           if (dictionary && typeof dictionary === "object" && dictionary["/N"] !== undefined) {
-            const components = Number(dictionary["/N"]);
-            assert([1, 3, 4].includes(components),
-              profile + ": ICCBased /N debe ser 1, 3 o 4 en " + context + " " + (pageIndex + 1) + " (" + label + ")");
+            const components = dictionary["/N"];
+            assert(typeof components === "number" && Number.isSafeInteger(components) &&
+              [1, 3, 4].includes(components),
+              profile + ": ICCBased /N debe ser un entero PDF 1, 3 o 4 en " + context + " " + (pageIndex + 1) + " (" + label + ")");
             assert(profile !== "pdfx-1a" || components !== 3,
               profile + ": ICC RGB de tres componentes no permitido en " + context + " " + (pageIndex + 1) + " (" + label + ")");
           } else if (entry.value !== undefined) {
@@ -1851,6 +1852,9 @@ function testColorSpaceProfileRules() {
     "obj:91 0 R": { stream: { dict: { "/N": 2 } } },
     "obj:92 0 R": { stream: { dict: { "/N": 1 } } },
     "obj:93 0 R": { stream: { dict: { "/N": 4 } } },
+    "obj:94 0 R": { stream: { dict: { "/N": "3" } } },
+    "obj:95 0 R": { stream: { dict: { "/N": 3.5 } } },
+    "obj:96 0 R": { stream: { dict: { "/N": 0 } } },
   };
   const managedRgb = { "/ColorSpace": {
     "/ICC_RGB": ["/ICCBased", "90 0 R"],
@@ -1867,6 +1871,9 @@ function testColorSpaceProfileRules() {
     [["/ICCBased", "92 0 R"], ["pdfx-1a"], "ICCBased no permitido"],
     [["/ICCBased", "93 0 R"], ["pdfx-1a"], "ICCBased no permitido"],
     [["/ICCBased", "91 0 R"], ["pdfx-1a", "pdfx-3", "pdfx-4"], "ICCBased /N"],
+    [["/ICCBased", "94 0 R"], ["pdfx-3", "pdfx-4"], "ICCBased /N"],
+    [["/ICCBased", "95 0 R"], ["pdfx-3", "pdfx-4"], "ICCBased /N"],
+    [["/ICCBased", "96 0 R"], ["pdfx-3", "pdfx-4"], "ICCBased /N"],
     ["/DeviceRGB", ["pdfx-1a", "pdfx-3", "pdfx-4"], "DeviceRGB"],
   ]) {
     for (const profile of profiles) {
