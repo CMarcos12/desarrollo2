@@ -1,3 +1,9 @@
+## ICC/PDF/X: exigir tamaño exacto del perfil también durante la generación — 2026-12-15
+
+- El lector ICC de producción ahora exige que el tamaño declarado en la cabecera coincida exactamente con la longitud del buffer; rechaza tanto bytes sobrantes como declaraciones truncadas o superiores.
+- Se alinea la validación usada por el generador con el preflight estructural PDF/X, evitando incrustar perfiles que luego serían rechazados.
+- Se añaden regresiones para los tres tipos de discrepancia y se conserva una prueba positiva con el perfil sRGB válido.
+
 ## ICC/PDF/X: exigir tabla contigua y relleno nulo en perfiles ICC v4.4 — 2026-12-15
 
 - El preflight comprueba que los elementos de datos ICC v4.4 formen una secuencia contigua inmediatamente después de la tabla de tags.
