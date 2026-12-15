@@ -486,3 +486,10 @@
 ### Integración callas: análisis de colorantes de imagen
 - El runner callas añade `--uncompressimg` junto con `--analyze` para que las comprobaciones de colorantes puedan analizar los datos de imagen, sin aplicar fixups ni modificar los fixtures.
 - La opción puede incrementar el tiempo de análisis; el CLI aplica un timeout de 180 segundos por fixture.
+
+
+### Estado ampliado del preflight PDF/X — 15-12-2026
+
+El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XMP/Info/cajas/fuentes, acciones y formularios, espacios de color según el OutputIntent CMYK, ICCBased `/N` (1/3/4), tintas `/Separation` y `/DeviceN`, consistencia de alternativos y tint transforms de cada Separation repetida, sobreimpresión `/OP`/`/op`/`/OPM`/`/GSov`, máscaras `/ImageMask`/`/Mask`/`/SMask`, anotaciones fuera de TrimBox/ArtBox, archivos incrustados, streams externos, LZW, imágenes alternativas, curvas de transferencia, PostScript XObjects y restricciones de capas/transparencia por perfil. PDF/X-1a/3 rechazan grupos de transparencia; PDF/X-4 los admite. DeviceRGB directo se rechaza en los tres perfiles porque el OutputIntent de los fixtures generados es CMYK; los espacios gestionados Lab/CalRGB/ICCBased RGB se tratan según el perfil.
+
+**Estado de CI:** en el run PR #49511186887, Node.js 18/20/22/24, generación de fixtures, veraPDF PDF/A-1b/2b/3b y `qpdf --check` finalizaron correctamente. El preflight estructural llegó a validar los tres fixtures base, pero el test de apariencias falló al localizar el objeto Page en el QDF. Se corrigió el escape del patrón de referencias QDF y se simplificó la extracción del ICC usando el objeto real resuelto desde el JSON de qpdf; la nueva ejecución debe confirmar ambas correcciones. La integración callas sigue pendiente de binario/licencia y perfiles KFPX externos; no se declara certificación PDF/X.
