@@ -1,3 +1,10 @@
+## ICC/PDF/X: exigir tabla contigua y relleno nulo en perfiles ICC v4.4 — 2026-12-15
+
+- El preflight comprueba que los elementos de datos ICC v4.4 formen una secuencia contigua inmediatamente después de la tabla de tags.
+- Se permiten hasta tres bytes de alineación por elemento, pero deben ser nulos; el último elemento, incluido su relleno, debe terminar exactamente al final del perfil.
+- Se conservan las referencias compartidas al mismo bloque de datos y se limita esta regla de estructura de tabla a ICC v4.4.
+- Se agregan regresiones para huecos, relleno no nulo, truncamiento del último tag y bytes sobrantes.
+
 ## ICC/PDF/X: completar requisitos de tags ICC sin romper perfiles anteriores — 2026-12-15
 
 - Se exigen `desc`, `cprt` y `wtpt` como tags comunes en perfiles de salida.
