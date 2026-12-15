@@ -95,7 +95,7 @@ for (const profile of ["pdfx-1a", "pdfx-3", "pdfx-4"]) {
   assert.match(raw, /\/ExtGState\s*<<\s*\/GSov\s+\d+\s+\d+\s+R\s*>>/, profile + " must expose the black-text overprint graphics state");
   assert.match(raw, /\/OP\s+true\s+\/op\s+true\s+\/OPM\s+1/, profile + " must enable fill and stroke overprint with OPM 1");
   assert.match(raw, /\/Separation \/PANTONE#20185#20C \/DeviceCMYK/, profile + " must preserve the named spot ink as a Separation color space");
-  assert.match(raw, /\/ColorSpace\s*<<\s*\/CS1\s+\d+\s+\d+\s+R\s*>>/, profile + " must register the spot ink in page resources");
+  assert.match(raw, /\/ColorSpace\s*<<[^>]*\/CS1\s+\d+\s+\d+\s+R[^>]*>>/, profile + " must register the spot ink in page resources");
   assert.match(raw, /\/DeviceN\s+\[\/PANTONE#20185#20C\s+\/PANTONE#20286#20C\]\s+\/DeviceCMYK/, profile + " must preserve the DeviceN ink set");
   assert.doesNotMatch(raw, /\/CIDSet\b/, profile + " must omit optional CIDSet metadata that is not required by ISO 15930");
   const noOverprint = new PdfDocument({
