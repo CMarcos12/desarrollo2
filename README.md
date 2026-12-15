@@ -307,3 +307,7 @@ Cuando una función PDF Type 2 o Type 3 declara `/Range`, el preflight comprueba
 
 ### PDF/X: límites degenerados y funciones Type 3 unitarias
 La validación de `/Domain` y `/Range` respeta la regla del PDF Reference de que cada par puede tener límites iguales. También admite una función Type 3 con una sola subfunción y `/Bounds []`, caso permitido por la especificación. Para stitching con varias subfunciones se mantienen las comprobaciones de particiones ordenadas y dentro del dominio. Se añadieron fixtures positivos y negativos para estos límites.
+
+
+### PDF/X: validación de muestras Type 0 con referencias indirectas
+El cálculo del tamaño esperado del stream muestreado usa ahora los valores ya resueltos de `/Size`, `/Range` y `/BitsPerSample`. Esto evita confundir una referencia indirecta con el array de dimensiones. La regresión incluye parámetros indirectos y bytes de muestra suficientes; la ejecución CI posterior es la que confirma el resultado.
