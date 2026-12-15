@@ -321,6 +321,10 @@ function assertAppearanceFontsEmbedded(page, objects, profile, pageIndex) {
       const entry = indirectEntry(value, objects, profile, label);
       if (entry?.stream?.dict) {
         const dictionary = entry.stream.dict;
+        const appearanceGroup = dereference(dictionary["/Group"], objects, profile, label + " Group");
+        if (appearanceGroup?.["/S"] === "/Transparency") {
+          assert(profile === "pdfx-4", profile + ": grupo de transparencia en apariencia no permitido (" + label + ")");
+        }
         if (dictionary["/Resources"]) {
           const resources = dereference(dictionary["/Resources"], objects, profile, label + " Resources");
           const context = "apariencia " + label;
@@ -339,6 +343,10 @@ function assertAppearanceFontsEmbedded(page, objects, profile, pageIndex) {
       return;
     }
     if (!value || typeof value !== "object") return;
+    const appearanceGroup = dereference(value["/Group"], objects, profile, label + " Group");
+    if (appearanceGroup?.["/S"] === "/Transparency") {
+      assert(profile === "pdfx-4", profile + ": grupo de transparencia en apariencia no permitido (" + label + ")");
+    }
     if (value["/Resources"]) {
       const resources = dereference(value["/Resources"], objects, profile, label + " Resources");
       const context = "apariencia " + label;
@@ -421,7 +429,7 @@ function appendAppearanceFixture(sourcePath, outputPath, profile, kind = "unembe
     const newObjects = [
       { id: pageObject, generation: pageGeneration, body: updatedPage },
       { id: annotationId, generation: 0, body: "<< /Type /Annot /Subtype /Stamp /Rect [10 10 40 30] /F 4 /AP << /N " + appearanceRef + " >> >>" },
-      { id: appearanceId, generation: 0, body: "<< /Type /XObject /Subtype /Form /FormType 1 /BBox [0 0 40 20] /Resources << " + appearanceResources + " >> /Length " + appearanceStream.length + " >>\nstream\n" + appearanceContent + "\nendstream" },
+      { id: appearanceId, generation: 0, body: "<< /Type /XObject /Subtype /Form /FormType 1 /BBox [0 0 40 20] " + (kind === "transparency-group" ? "/Group << /S /Transparency /CS /DeviceRGB >> " : "") + "/Resources << " + appearanceResources + " >> /Length " + appearanceStream.length + " >>\nstream\n" + appearanceContent + "\nendstream" },
       { id: extraId, generation: 0, body: kind === "unembedded-font"
         ? "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"
         : kind === "transparency"
@@ -699,6 +707,23 @@ try {
     } else {
       assert(transparencyAppearanceRejected, profile + ": el preflight aceptó alpha parcial en apariencia /AP");
       process.stdout.write("PASS " + profile + ": control negativo alpha parcial en apariencia /AP rechazado.\n");
+    }
+
+    const transparencyGroupPath = join(negativeDirectory, profile + "-transparency-group-appearance.pdf");
+    appendAppearanceFixture(join(directory, profile + ".pdf"), transparencyGroupPath, profile, "transparency-group");
+    let transparencyGroupRejected = false;
+    try {
+      inspect(transparencyGroupPath, profile);
+    } catch (error) {
+      transparencyGroupRejected = String(error).includes("grupo de transparencia en apariencia no permitido");
+      if (!transparencyGroupRejected) throw error;
+    }
+    if (profile === "pdfx-4") {
+      assert(!transparencyGroupRejected, profile + ": PDF/X-4 debe permitir grupos de transparencia en apariencias");
+      process.stdout.write("PASS " + profile + ": grupo de transparencia en apariencia /AP permitido.\n");
+    } else {
+      assert(transparencyGroupRejected, profile + ": el preflight aceptó un grupo de transparencia en apariencia /AP");
+      process.stdout.write("PASS " + profile + ": grupo de transparencia en apariencia /AP rechazado.\n");
     }
 
     const blendAppearancePath = join(negativeDirectory, profile + "-blend-mode-appearance.pdf");
