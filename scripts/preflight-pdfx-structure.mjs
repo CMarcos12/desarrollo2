@@ -1506,8 +1506,10 @@ function inspect(path, profile) {
     const iccDictionary = iccEntry.stream.dict;
     assert(Number(iccDictionary["/N"]) === 4 && iccDictionary["/Alternate"] === "/DeviceCMYK",
       profile + ": diccionario ICC no declara CMYK de cuatro componentes");
-    const iccRef = /^(?:obj:)?(\\d+)\\s+(\\d+)\\s+R$/.exec(iccReference);
-    assert(iccRef, profile + ": referencia ICC de OutputIntent no tiene formato indirecto válido");
+    const iccObjectNumber = String(iccReference).replace(/^obj:/, "").trim().split(" ")[0];
+    assert(Number.isSafeInteger(Number(iccObjectNumber)) && Number(iccObjectNumber) > 0,
+      profile + ": referencia ICC de OutputIntent no tiene número de objeto válido");
+    const iccBytes = execFileSync("qpdf", ["--show-object=" + iccObjectNumber, "--filtered-stream-data", path], { maxBuffer: 64 * 1024 * 1024 });
     const iccBytes = execFileSync("qpdf", ["--show-object=" + iccRef[1], "--filtered-stream-data", path], { maxBuffer: 64 * 1024 * 1024 });
     assert(iccBytes.length >= 132, profile + ": perfil ICC truncado (menos de 132 bytes)");
     const declaredIccSize = iccBytes.readUInt32BE(0);
