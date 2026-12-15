@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { PdfDocument, buildSrgbProfile, FontCatalog, IccProfile, ColorTransform, convertDocx, appendDocx, readDocx, renderDocx } from "../dist/index.js";
+import { PdfDocument, buildSrgbProfile, FontCatalog, IccProfile, ColorTransform, convertDocx, appendDocx, readDocx, renderDocx, spotColor } from "../dist/index.js";
 import { Clut } from "../dist/icc-profile.js";
 function setIccD50Header(profile) {
  [0.9642,1,0.8249].forEach((value,index)=>profile.writeInt32BE(Math.round(value*65536),68+index*4));
@@ -1260,6 +1260,26 @@ test("image preflight reports both axes and visible cropped pixel resolution",()
  assert.equal(image.uses,1);
 });
 
+test("Separation spot inks emit named color spaces, tint transforms and overprint",()=>{
+ const ink=spotColor("PANTONE 185 C",{c:0,m:91,y:76,k:0},0.75,{overprint:true});
+ const doc=new PdfDocument();
+ doc.rect(12,12,80,32,{fill:ink});
+ doc.line(12,52,92,52,{stroke:ink,lineWidth:2});
+ const report=doc.report();
+ assert.equal(report.colorOperators.spot,2);
+ const pdf=doc.toBuffer().toString("latin1");
+ assert.match(pdf,/\/ColorSpace\s*<<\s*\/CS1\s+\d+\s+\d+\s+R\s*>>/);
+ assert.match(pdf,/\/Separation\s+\/PANTONE#20185#20C\s+\/DeviceCMYK\s+\d+\s+\d+\s+R/);
+ assert.match(pdf,/\/FunctionType\s+2\s+\/Domain\s+\[0 1\]\s+\/C0\s+\[0 0 0 0\]\s+\/C1\s+\[0 0.91 0.76 0\]\s+\/N\s+1/);
+ assert.match(pdf,/0.75 scn/);
+ assert.match(pdf,/0.75 SCN/);
+ assert.match(pdf,/\/OP\s+true\s+\/op\s+true\s+\/OPM\s+1/);
+ assert.throws(()=>spotColor(" ",{c:0,m:0,y:0,k:100}),/nombre de tinta plana/);
+ assert.throws(()=>spotColor("Bad",{c:0,m:0,y:0,k:100},1.1),/Tint de tinta plana/);
+ const conflict=new PdfDocument();
+ conflict.rect(1,1,5,5,{fill:spotColor("Same Ink",{c:0,m:0,y:0,k:100})});
+ assert.throws(()=>conflict.rect(8,1,5,5,{fill:spotColor("Same Ink",{c:0,m:100,y:0,k:0})}),/dos colores alternativos/);
+});
 test("image placement rejects invalid geometry before writing PDF operations",()=>{
  const doc=new PdfDocument({pageSize:"A4"});
  for(const options of [

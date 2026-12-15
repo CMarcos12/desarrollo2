@@ -33,7 +33,7 @@ function transparentPng() {
   ]);
 }
 const alphaFixture = transparentPng();
-import { PdfDocument, IccProfile, buildSrgbProfile } from "../dist/index.js";
+import { PdfDocument, IccProfile, buildSrgbProfile, spotColor } from "../dist/index.js";
 
 const output = ".tmp/pdfx";
 const cmykPath = "/usr/share/color/icc/colord/FOGRA39L_coated.icc";
@@ -85,6 +85,7 @@ for (const profile of ["pdfx-1a", "pdfx-3", "pdfx-4"]) {
   document.heading("MiConversorPDF · " + profile, 1);
   document.paragraph("Prueba PDF/X con ICC FOGRA39 y texto Unicode: áéíóú, ñ, ü, € y Ω.", { size: 11 });
   document.image(alphaFixture, { width: 24, height: 24 });
+  document.rect(48, 190, 84, 22, { fill: spotColor("PANTONE 185 C", { c: 0, m: 91, y: 76, k: 0 }, 0.85, { overprint: true }) });
   document.pageBreak();
   document.heading("Segunda página · " + profile, 2);
   document.paragraph("La segunda página permite comprobar cajas, recursos y contenido sin depender de una única página.", { size: 10 });
@@ -92,6 +93,9 @@ for (const profile of ["pdfx-1a", "pdfx-3", "pdfx-4"]) {
   const raw = pdf.toString("latin1");
   assert.match(raw, /\/ExtGState\s*<<\s*\/GSov\s+\d+\s+\d+\s+R\s*>>/, profile + " must expose the black-text overprint graphics state");
   assert.match(raw, /\/OP\s+true\s+\/op\s+true\s+\/OPM\s+1/, profile + " must enable fill and stroke overprint with OPM 1");
+  assert.match(raw, /\/Separation \/PANTONE#20185#20C \/DeviceCMYK/, profile + " must preserve the named spot ink as a Separation color space");
+  assert.match(raw, /\/ColorSpace\s*<<\s*\/CS1\s+\d+\s+\d+\s+R\s*>>/, profile + " must register the spot ink in page resources");
+  assert.match(raw, /0\.85 scn/, profile + " must preserve the spot tint value");
   assert.doesNotMatch(raw, /\/CIDSet\b/, profile + " must omit optional CIDSet metadata that is not required by ISO 15930");
   const noOverprint = new PdfDocument({
     profile, iccCmyk: cmykBytes, outputConditionIdentifier: "FOGRA39L coated",

@@ -1,3 +1,9 @@
+## PDF/X: tintas planas Separation — 2026-12-15
+
+- Se incorpora `spotColor()` para emitir tintas planas PDF `/Separation` con función Type 2 y alternativo DeviceCMYK.
+- Se registran los color spaces en recursos de página, se conservan tintes y se permite sobreimpresión por objeto.
+- El preflight report cuenta operadores `scn/SCN`; fixtures PDF/X-1a, X-3 y X-4 incluyen un colorante PANTONE de prueba y verifican su estructura.
+
 ## PDF/X: licencias de incrustación de fuentes — 2026-12-15
 
 - Se respeta `OS/2 fsType`: no se crean subconjuntos cuando está activo `0x0100`; se incrusta el programa TrueType completo y se preservan los GID en `CIDToGIDMap`.

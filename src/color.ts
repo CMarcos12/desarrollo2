@@ -1,7 +1,41 @@
+export interface SpotColor {
+  readonly kind: "spot";
+  /** Nombre exacto del colorante (p. ej. "PANTONE 185 C"). */
+  readonly name: string;
+  /** Color alternativo CMYK 0-100 para visualización y fallback. */
+  readonly alternate: { c: number; m: number; y: number; k: number };
+  /** Cobertura de tinta: 0 = sin tinta, 1 = sólido. */
+  readonly tint: number;
+  /** Si es true, el objeto activa sobreimpresión de relleno y trazo. */
+  readonly overprint?: boolean;
+}
 export type Color =
   | string // "#rrggbb", "#rgb" o nombre básico
   | [number, number, number] // RGB 0-255
-  | { c: number; m: number; y: number; k: number }; // CMYK 0-100
+  | { c: number; m: number; y: number; k: number } // CMYK 0-100
+  | SpotColor;
+
+export function isSpotColor(value: Color): value is SpotColor {
+  return value !== null && typeof value === "object" && !Array.isArray(value) && "kind" in value && value.kind === "spot";
+}
+
+export function spotColor(
+  name: string,
+  alternate: { c: number; m: number; y: number; k: number },
+  tint = 1,
+  options: { overprint?: boolean } = {},
+): SpotColor {
+  if (typeof name !== "string" || !name.trim() || name.length > 127 || /[\\u0000-\\u001f\\u007f]/u.test(name)) {
+    throw new Error("El nombre de tinta plana debe contener entre 1 y 127 caracteres imprimibles.");
+  }
+  if (!alternate || typeof alternate !== "object") throw new Error("El color alternativo de la tinta plana debe ser CMYK.");
+  assertComponents([alternate.c, alternate.m, alternate.y, alternate.k], 0, 100, "CMYK alternativo");
+  assertComponents([tint], 0, 1, "Tint de tinta plana");
+  if (options.overprint !== undefined && typeof options.overprint !== "boolean") {
+    throw new Error("La opción overprint de tinta plana debe ser booleana.");
+  }
+  return { kind: "spot", name: name.trim(), alternate: { ...alternate }, tint, overprint: options.overprint ?? false };
+}
 
 const NAMED: Record<string, string> = {
   black: "#000000", white: "#ffffff", red: "#ff0000", green: "#008000", blue: "#0000ff",
@@ -15,6 +49,7 @@ function assertComponents(values: number[], min: number, max: number, label: str
 }
 
 export function toRgb(c: Color): [number, number, number] {
+  if (isSpotColor(c)) return toRgb(c.alternate);
   if (Array.isArray(c)) {
     if (c.length !== 3) throw new Error("RGB requiere exactamente tres componentes");
     assertComponents(c, 0, 255, "RGB");
@@ -40,6 +75,7 @@ export function toRgb(c: Color): [number, number, number] {
 
 /** Devuelve CMYK en rango 0-1. */
 export function toCmyk(c: Color): [number, number, number, number] {
+  if (isSpotColor(c)) return toCmyk(c.alternate);
   if (c !== null && typeof c === "object" && !Array.isArray(c)) {
     const values = [c.c, c.m, c.y, c.k];
     assertComponents(values, 0, 100, "CMYK");

@@ -3,7 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { PdfWriter, num, pdfText } from "./pdf.js";
 import { TtfFont } from "./ttf.js";
 import { layoutParagraph, prepareLayout, FontProvider, ResolvedFont, Span, Style, Line, Token, FontKey } from "./textlayout.js";
-import { Color, toRgb, toCmyk, rgbBytesToCmyk, cmykBytesToRgb } from "./color.js";
+import { Color, SpotColor, isSpotColor, toRgb, toCmyk, rgbBytesToCmyk, cmykBytesToRgb } from "./color.js";
 import { decodePng, isPng, DecodedImage } from "./png.js";
 import { decodeGif, isGif } from "./gif.js";
 import { decodeBmp, isBmp } from "./bmp.js";
@@ -151,7 +151,7 @@ export interface PreflightReport {
   fonts: { name: string; embedded: boolean; glyphs: number }[];
   images: { name: string; pixels: string; colorSpace: string; profile: string; converted: boolean; hasAlpha: boolean; minPpi: number | null; maxPpi: number | null; tac: number | null; uses: number }[];
   /** Operadores de color usados en el contenido de las páginas. */
-  colorOperators: { rgb: number; cmyk: number; gray: number };
+  colorOperators: { rgb: number; cmyk: number; gray: number; spot: number };
   warnings: string[];
   /** true si no se detectaron problemas para el perfil elegido. */
   ok: boolean;
@@ -181,7 +181,7 @@ export interface TableOptions {
 
 interface FontEntry { ttf: TtfFont; used: Set<number>; texts: Map<number, string>; res: string; alloc: Map<string, number>; dups: Map<number, number>; nextDup: number }
 interface Excl { x: number; y: number; w: number; h: number; mode: "square" | "topbottom"; dt: number; db: number; dl: number; dr: number }
-interface PageData { floats: Excl[]; ops: string[]; fonts: Set<FontEntry>; images: Map<string, number>; w: number; h: number }
+interface PageData { floats: Excl[]; ops: string[]; fonts: Set<FontEntry>; images: Map<string, number>; colorSpaces: Map<string, number>; w: number; h: number }
 interface ImgRes { name: string; obj: number; w: number; h: number; cs: string; dpi: number | null; hasAlpha: boolean; converted: boolean; profile: string; tac: number | null; placements: { w: number; h: number; pixelW: number; pixelH: number }[] }
 
 function niceNum(x: number, round: boolean): number {
@@ -210,6 +210,7 @@ export class PdfDocument {
   private readonly pickCache = new Map<string, ResolvedFont>();
   private readonly provider: FontProvider = { pick: (cp, key, lang, family) => this.pickFont(cp, key, lang, family) };
   private readonly images = new Map<string, ImgRes>();
+  private readonly spotSpaces = new Map<string, { resource: string; object: number; alternate: string }>();
   private readonly pages: PageData[] = [];
   private page!: PageData;
   private cursor = 0;
@@ -400,7 +401,7 @@ export class PdfDocument {
     if (this.m.left + this.m.right >= pw || this.m.top + this.m.bottom >= ph) {
       throw new Error("Los márgenes deben dejar un área imprimible positiva dentro de la página.");
     }
-    this.page = { floats: [], ops: [], fonts: new Set(), images: new Map(), w: pw, h: ph };
+    this.page = { floats: [], ops: [], fonts: new Set(), images: new Map(), colorSpaces: new Map(), w: pw, h: ph };
     this.pages.push(this.page);
     this.cursor = this.m.top;
     this.naturalTop = false;
@@ -498,11 +499,41 @@ export class PdfDocument {
   flushSpace(): void { if (this.pendingAfter) { this.cursor += this.pendingAfter; this.pendingAfter = 0; } }
 
   // ------------------------------------------------------------------ color
+  private registerSpotColor(c: SpotColor): string {
+    const alternate = this.cmykOf(c.alternate);
+    const alternateKey = alternate.map(num).join(",");
+    let entry = this.spotSpaces.get(c.name);
+    if (entry && entry.alternate !== alternateKey) {
+      throw new Error(`La tinta plana "${c.name}" se declaró con dos colores alternativos CMYK diferentes.`);
+    }
+    if (!entry) {
+      const fn = this.w.add(`<< /FunctionType 2 /Domain [0 1] /C0 [0 0 0 0] /C1 [${alternate.map(num).join(" ")}] /N 1 >>`);
+      const encodedName = "/" + [...Buffer.from(c.name, "utf8")].map((b) => {
+        const ch = String.fromCharCode(b);
+        return /[A-Za-z0-9_.-]/.test(ch) ? ch : "#" + b.toString(16).padStart(2, "0").toUpperCase();
+      }).join("");
+      const object = this.w.add(`[/Separation ${encodedName} /DeviceCMYK ${fn} 0 R]`);
+      entry = { resource: "CS" + (this.spotSpaces.size + 1), object, alternate: alternateKey };
+      this.spotSpaces.set(c.name, entry);
+    }
+    this.page.colorSpaces.set(entry.resource, entry.object);
+    return entry.resource;
+  }
   private fillOp(c: Color): string {
+    if (isSpotColor(c)) {
+      const resource = this.registerSpotColor(c);
+      if (c.overprint) this.pageOverprint.add(this.page);
+      return `${c.overprint ? "/GSov gs " : ""}/${resource} cs ${num(c.tint)} scn`;
+    }
     if (this.spec.colorSpace === "cmyk") return this.cmykOf(c).map(num).join(" ") + " k";
     return this.rgbOf(c).map((v) => num(v / 255)).join(" ") + " rg";
   }
   private strokeOp(c: Color): string {
+    if (isSpotColor(c)) {
+      const resource = this.registerSpotColor(c);
+      if (c.overprint) this.pageOverprint.add(this.page);
+      return `${c.overprint ? "/GSov gs " : ""}/${resource} CS ${num(c.tint)} SCN`;
+    }
     if (this.spec.colorSpace === "cmyk") return this.cmykOf(c).map(num).join(" ") + " K";
     return this.rgbOf(c).map((v) => num(v / 255)).join(" ") + " RG";
   }
@@ -696,7 +727,7 @@ export class PdfDocument {
   }
 
   private get overprint(): boolean { return this.options.overprintBlackText ?? this.spec.colorSpace === "cmyk"; }
-  private isPureK(c: Color): boolean { const k = this.cmykOf(c); return k[0] === 0 && k[1] === 0 && k[2] === 0 && k[3] === 1; }
+  private isPureK(c: Color): boolean { if (isSpotColor(c)) return false; const k = this.cmykOf(c); return k[0] === 0 && k[1] === 0 && k[2] === 0 && k[3] === 1; }
 
   private lineAlign(st: TextStyle): Align { return st.align ?? "start"; }
 
@@ -1367,7 +1398,9 @@ export class PdfDocument {
       const fnt = [...pg.fonts].map((en) => `/${en.res} ${fontObjs.get(en)} 0 R`).join(" ");
       const xo = [...pg.images].map(([n, ob]) => `/${n} ${ob} 0 R`).join(" ");
       const gsRes = this.pageOverprint.has(pg) ? `/ExtGState << /GSov ${gsOv} 0 R >>` : "";
-      const res = `<< /ProcSet [/PDF /Text /ImageB /ImageC] ${fnt ? `/Font << ${fnt} >>` : ""} ${xo ? `/XObject << ${xo} >>` : ""} ${gsRes} >>`;
+      const colorSpaces = [...pg.colorSpaces].map(([name, object]) => `/${name} ${object} 0 R`).join(" ");
+      const colorRes = colorSpaces ? `/ColorSpace << ${colorSpaces} >>` : "";
+      const res = `<< /ProcSet [/PDF /Text /ImageB /ImageC] ${fnt ? `/Font << ${fnt} >>` : ""} ${xo ? `/XObject << ${xo} >>` : ""} ${colorRes} ${gsRes} >>`;
       const mw = pg.w + 2 * b, mh = pg.h + 2 * b;
       const boxes = sp.pdfx || b ? ` /TrimBox [${num(b)} ${num(b)} ${num(b + pg.w)} ${num(b + pg.h)}] /BleedBox [0 0 ${num(mw)} ${num(mh)}]` : "";
       pageObjs.push(w.add(`<< /Type /Page /Parent ${this.pagesObj} 0 R /MediaBox [0 0 ${num(mw)} ${num(mh)}]${boxes} /Resources ${res} /Contents ${content} 0 R >>`));
@@ -1407,11 +1440,12 @@ export class PdfDocument {
    */
   report(): PreflightReport {
     const sp = this.spec, warnings: string[] = [];
-    let rgb = 0, cmyk = 0, gray = 0;
+    let rgb = 0, cmyk = 0, gray = 0, spot = 0;
     for (const pg of this.pages) for (const op of pg.ops) {
       rgb += (op.match(/ (?:rg|RG)$/gm) ?? []).length;
       cmyk += (op.match(/ (?:k|K)$/gm) ?? []).length;
       gray += (op.match(/ (?:g|G)$/gm) ?? []).length;
+      spot += (op.match(/ (?:scn|SCN)$/gm) ?? []).length;
     }
     const images = [...this.images.values()].map((im) => {
       const ppis = im.placements.flatMap((p) => [(p.pixelW / p.w) * 72, (p.pixelH / p.h) * 72]).filter((v) => Number.isFinite(v));
@@ -1429,7 +1463,7 @@ export class PdfDocument {
     if (sp.colorSpace === "cmyk" && rgb > 0) warnings.push(`Se encontraron ${rgb} operadores de color RGB en un perfil CMYK.`);
     if ((sp.pdfa || sp.pdfx) && ![...this.entries.values()].every((e) => e.used.size >= 0)) warnings.push("Fuentes sin incrustar.");
     const fonts = [...this.entries.values()].map((e) => ({ name: e.ttf.postScriptName, embedded: true, glyphs: e.used.size }));
-    return { profile: this.options.profile ?? "pdf", colorSpace: sp.colorSpace, pages: this.pages.length, fonts, images, colorOperators: { rgb, cmyk, gray }, warnings, ok: warnings.length === 0 };
+    return { profile: this.options.profile ?? "pdf", colorSpace: sp.colorSpace, pages: this.pages.length, fonts, images, colorOperators: { rgb, cmyk, gray, spot }, warnings, ok: warnings.length === 0 };
   }
 
   save(path: string): void {

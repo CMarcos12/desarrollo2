@@ -418,3 +418,7 @@ The PDF/X XMP Media Management packet also includes a non-empty `xmpMM:Rendition
 ### Respeto de licencias de fuentes OpenType
 
 La incrustación interpreta los indicadores `OS/2 fsType`: rechaza fuentes con incrustación restringida o solo bitmap; respeta `0x0100` (no subsetting) incrustando el programa completo y generando `CIDToGIDMap` contra los GID originales. `/CIDSet` solo se emite cuando se ha creado un subconjunto y el perfil lo requiere. Las caras TTC con restricción de no-subsetting se rechazan con un mensaje claro porque esta versión aún no extrae una cara TTC completa a SFNT independiente.
+
+### Tintas planas (Separation)
+
+La API exporta `spotColor(name, alternateCmyk, tint, { overprint })`. Los colores planos se conservan como espacios PDF `/Separation` con función de tinta Type 2 y color alternativo DeviceCMYK; no se convierten silenciosamente en proceso CMYK. Los nombres se codifican como PDF Names, se rechazan definiciones contradictorias del mismo colorante y el informe de preflight cuenta operadores `scn/SCN`. `overprint: true` activa el estado de sobreimpresión para relleno y trazo.
