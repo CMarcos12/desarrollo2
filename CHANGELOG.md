@@ -1,3 +1,10 @@
+## ICC/PDF/X: validar versión BCD y bytes reservados de cabecera — 2026-12-15
+
+- La cabecera ICC ahora valida que los nibbles de la versión menor y de corrección estén codificados como BCD.
+- Se rechazan los bytes reservados 10 y 11 de la versión cuando no son cero.
+- Se agregan regresiones para BCD inválido y para cada byte reservado alterado.
+- La validación se aplica a los perfiles ICC v2/v4 usados por OutputIntent en PDF/X-1a, PDF/X-3 y PDF/X-4, conforme a ICC.1:2022, apartado 7.2.4.
+
 ## ICC/PDF/X: exigir tamaño exacto del perfil ICC incrustado — 2026-12-15
 
 - El preflight ahora exige que el tamaño declarado en la cabecera ICC coincida exactamente con la longitud del stream incrustado.
