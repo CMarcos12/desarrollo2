@@ -2754,7 +2754,7 @@ function testPdfxObjectRestrictions() {
     "obj:1 0 R": { value: { "/Type": "/Catalog", "/Pages": "2 0 R" } },
     "obj:2 0 R": { value: { "/Type": "/Pages", "/Kids": [], "/Count": 0 } },
   };
-  const valid = { qpdf: [{ jsonversion: 2, pdfversion: expected.version }, baseObjects] };
+  const valid = { qpdf: [{ jsonversion: 2, pdfversion: "1.4" }, baseObjects] };
   assertPdfxObjectRestrictions(valid, "pdfx-1a");
   assertPdfxObjectRestrictions(valid, "pdfx-4");
   const invalidCases = [
