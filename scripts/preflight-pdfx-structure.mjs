@@ -230,7 +230,7 @@ function appendUnembeddedAppearanceFixture(sourcePath, outputPath, profile) {
     assert(!/\/Annots\b/.test(pageDictionary), profile + ": fixture base ya contiene Annots");
     const previousXref = /startxref\s+(\d+)\s+%%EOF\s*$/.exec(qdfText);
     assert(previousXref, profile + ": no se pudo localizar startxref del fixture base");
-    const root = /\/Root\s+(\d+\s+\d+\s+R)/.exec(qdfText.slice(0, Number(previousXref[1])));
+    const root = /\/Root\s+(\d+\s+\d+\s+R)/.exec(qdfText);
     assert(root, profile + ": trailer base no contiene Root");
     const maxObject = Math.max(...[...qdfText.matchAll(/(?:^|\n)(\d+)\s+\d+\s+obj\b/g)].map((m) => Number(m[1])));
     const annotationId = maxObject + 1;
