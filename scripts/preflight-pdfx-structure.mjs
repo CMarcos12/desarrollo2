@@ -432,7 +432,7 @@ function assertSpotColorAlternatesConsistent(qpdfJson, profile) {
     if (typeof value === "string") {
       const match = /^(?:obj:)?(\d+)\s+(\d+)\s+R$/.exec(value);
       if (!match) return;
-      const identity = match[1] + " " + match[2];
+      const identity = match[1] + " " + match[2] + (nonPrint ? "|non-print" : "|print");
       if (visited.has(identity)) return;
       visited.add(identity);
       const entry = indirectEntry(value, objects, profile, label);
@@ -908,6 +908,20 @@ function assertPageFontsEmbedded(resources, objects, profile, pageIndex) {
 // Annotation appearance streams (/AP) are separate Form XObjects. They may
 // carry their own Resources dictionary, so page/Form/Pattern traversal alone
 // does not prove that fonts used to paint an appearance are embedded.
+function isNonPrintAnnotation(annotation) {
+  const flags = Number(annotation?.["/F"] ?? 0);
+  return Number.isInteger(flags) && flags >= 0 && (flags & 4) === 0;
+}
+
+function testNonPrintAnnotationFlags() {
+  assert(isNonPrintAnnotation({ "/F": 0 }), "anotación sin flag Print debe clasificarse como no imprimible");
+  assert(isNonPrintAnnotation({}), "el valor predeterminado de /F debe ser no imprimible");
+  assert(!isNonPrintAnnotation({ "/F": 4 }), "anotación con flag Print no debe clasificarse como no imprimible");
+  assert(!isNonPrintAnnotation({ "/F": "invalid" }), "flags malformados no deben activar exenciones de elementos no imprimibles");
+  process.stdout.write("PASS PDF/X-4: clasificación de anotaciones imprimibles/no imprimibles.\\n");
+}
+testNonPrintAnnotationFlags();
+
 function assertAppearanceFontsEmbedded(page, objects, profile, pageIndex, pdfPath) {
   const annotations = dereference(page.node["/Annots"], objects, profile, "Annots página " + (pageIndex + 1));
   if (annotations === undefined || annotations === null) return;
@@ -951,7 +965,7 @@ function assertAppearanceFontsEmbedded(page, objects, profile, pageIndex, pdfPat
       return;
     }
     if (Array.isArray(value)) {
-      value.forEach((item, index) => visit(item, label + "[" + index + "]"));
+      value.forEach((item, index) => visit(item, label + "[" + index + "]", nonPrint));
       return;
     }
     if (!value || typeof value !== "object") return;
@@ -975,9 +989,7 @@ function assertAppearanceFontsEmbedded(page, objects, profile, pageIndex, pdfPat
     const annotation = dereference(annotationReference, objects, profile, "anotación " + (index + 1));
     if (!annotation || typeof annotation !== "object") return;
     if (annotation["/AP"] !== undefined) {
-      const flags = Number(annotation["/F"] ?? 0);
-      const nonPrint = Number.isInteger(flags) && flags >= 0 && (flags & 4) === 0;
-      visit(annotation["/AP"], "anotación " + (index + 1) + " /AP", nonPrint);
+      visit(annotation["/AP"], "anotación " + (index + 1) + " /AP", isNonPrintAnnotation(annotation));
     }
   });
 }
