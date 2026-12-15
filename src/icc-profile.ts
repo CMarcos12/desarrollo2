@@ -543,6 +543,81 @@ export class IccProfile {
     }
   }
 
+
+  /**
+   * Comprueba los tags comunes obligatorios de un perfil ICC de salida PDF/X.
+   * Se mantiene separado del parser genérico porque perfiles de origen y fixtures
+   * de transformación no tienen por qué ser perfiles de salida de imprenta.
+   */
+  validatePdfxOutputProfile(): void {
+    if (this.space !== "CMYK") {
+      throw new Error("PDF/X requiere un perfil ICC de salida CMYK");
+    }
+    const required = ["desc", "cprt", "wtpt"];
+    if (this.buf[8] === 4 && (this.buf[9] >> 4) === 4) {
+      required.push("A2B0", "A2B1", "A2B2", "B2A0", "B2A1", "B2A2", "gamt");
+    }
+    for (const signature of required) {
+      if (!this.tags.has(signature)) {
+        throw new Error(`Perfil ICC de salida CMYK carece del tag obligatorio ${signature}`);
+      }
+    }
+
+    const validateTextTag = (signature: "desc" | "cprt"): void => {
+      const tag = this.tags.get(signature)!;
+      const type = this.buf.toString("latin1", tag.o, tag.o + 4);
+      if (type === "desc") {
+        if (signature !== "desc" || tag.size < 13) {
+          throw new Error(`Tag ICC ${signature} debe contener una descripción desc válida`);
+        }
+        const count = this.buf.readUInt32BE(tag.o + 8);
+        if (count < 1 || count > tag.size - 12 ||
+            this.buf[tag.o + 12 + count - 1] !== 0) {
+          throw new Error("Tag ICC desc contiene una longitud o terminación inválida");
+        }
+        return;
+      }
+      if (type === "text") {
+        if (signature !== "cprt" || tag.size < 9 ||
+            this.buf[tag.o + tag.size - 1] !== 0) {
+          throw new Error("Tag ICC cprt debe contener texto terminado en NUL");
+        }
+        return;
+      }
+      if (type !== "mluc" || tag.size < 16) {
+        throw new Error(`Tag ICC ${signature} debe ser desc/mluc o text/mluc según corresponda`);
+      }
+      const count = this.buf.readUInt32BE(tag.o + 8);
+      const recordSize = this.buf.readUInt32BE(tag.o + 12);
+      if (count < 1 || recordSize !== 12 || count > Math.floor((tag.size - 16) / 12)) {
+        throw new Error(`Tag ICC ${signature} mluc tiene una tabla de registros inválida`);
+      }
+      for (let index = 0; index < count; index++) {
+        const record = tag.o + 16 + index * 12;
+        const length = this.buf.readUInt32BE(record + 4);
+        const offset = this.buf.readUInt32BE(record + 8);
+        if (length < 2 || length % 2 !== 0 || offset < 16 + count * 12 ||
+            offset > tag.size || length > tag.size - offset) {
+          throw new Error(`Tag ICC ${signature} mluc contiene una cadena fuera de límites`);
+        }
+      }
+    };
+    validateTextTag("desc");
+    validateTextTag("cprt");
+
+    const white = this.tags.get("wtpt")!;
+    if (white.size < 20 || this.buf.toString("latin1", white.o, white.o + 4) !== "XYZ ") {
+      throw new Error("Tag ICC wtpt debe contener un valor XYZ válido");
+    }
+    if (this.buf.readUInt32BE(white.o + 4) !== 0) {
+      throw new Error("Tag ICC wtpt contiene bytes reservados distintos de cero");
+    }
+    const xyz = [0, 1, 2].map((index) => s15(this.buf, white.o + 8 + index * 4));
+    if (xyz.some((value) => !Number.isFinite(value) || value <= 0)) {
+      throw new Error("Tag ICC wtpt debe contener valores XYZ positivos y finitos");
+    }
+  }
+
   static parse(b: Buffer): IccProfile { return new IccProfile(b); }
 
   private lut(dir: "A2B" | "B2A", intent: Intent): Lut | null {
