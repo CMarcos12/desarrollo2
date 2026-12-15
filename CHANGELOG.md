@@ -1,3 +1,9 @@
+## PDF/X: completar reglas ICCBased de PDF 32000-1 — 2026-12-15
+
+- Se admiten perfiles ICCBased Lab de tres componentes y se validan las clases permitidas por la tabla 68: `scnr`, `mntr`, `prtr` y `spac`.
+- Se validan fecha/hora de cabecera ICC, PCS D50 y el número de componentes del `/Alternate`.
+- Se amplían las pruebas con perfiles Gray, RGB, CMYK y Lab, clase prohibida y alternativo incompatible.
+
 ## PDF/X-3 y PDF/X-4: integridad de perfiles ICCBased — 2026-12-15
 
 - Los espacios ICCBased ahora requieren un stream indirecto real, con `/N` entero 1, 3 o 4 y firma ICC `GRAY`, `RGB ` o `CMYK` coincidente.

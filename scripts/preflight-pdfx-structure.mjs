@@ -1757,6 +1757,29 @@ function testSpotColorAlternateConsistency() {
 }
 testSpotColorAlternateConsistency();
 
+function iccAlternateComponentCount(value, objects, profile, label, depth = 0) {
+  assert(depth <= 8, profile + ": ICCBased /Alternate anidado excede profundidad permitida en " + label);
+  value = dereference(value, objects, profile, "ICCBased /Alternate " + label);
+  if (typeof value === "string") {
+    return ({ "/DeviceGray": 1, "/DeviceRGB": 3, "/DeviceCMYK": 4,
+      "/CalGray": 1, "/CalRGB": 3, "/Lab": 3 })[value] ?? null;
+  }
+  if (!Array.isArray(value)) return null;
+  switch (value[0]) {
+    case "/CalGray": case "/Indexed": case "/I": case "/Separation": return 1;
+    case "/CalRGB": case "/Lab": return 3;
+    case "/DeviceN":
+      return Array.isArray(value[1]) && value[1].length > 0 ? value[1].length : null;
+    case "/ICCBased": {
+      const entry = indirectEntry(value[1], objects, profile, "ICCBased /Alternate " + label);
+      const count = entry?.stream?.dict?.["/N"];
+      return typeof count === "number" && Number.isSafeInteger(count) && count >= 1 && count <= 15
+        ? count : null;
+    }
+    default: return null;
+  }
+}
+
 function assertIccBasedProfile(reference, objects, profile, label, readStream = null) {
   const entry = indirectEntry(reference, objects, profile, "perfil ICCBased " + label);
   assert(entry?.stream && entry.stream.dict && typeof entry.stream.dict === "object",
@@ -1793,13 +1816,33 @@ function assertIccBasedProfile(reference, objects, profile, label, readStream = 
     (versionMinor >> 4) <= 9 && (versionMinor & 0x0f) <= 9 &&
     bytes[10] === 0 && bytes[11] === 0,
     profile + ": versión ICCBased no admitida o cabecera reservada inválida en " + label);
+  const profileClass = bytes.toString("latin1", 12, 16);
+  assert(["scnr", "mntr", "prtr", "spac"].includes(profileClass),
+    profile + ": clase ICCBased debe ser input, display, output o color-space (scnr/mntr/prtr/spac) en " + label);
   const signature = bytes.toString("latin1", 16, 20);
-  const expectedComponents = ({ "GRAY": 1, "RGB ": 3, "CMYK": 4 })[signature];
+  const expectedComponents = ({ "GRAY": 1, "RGB ": 3, "CMYK": 4, "Lab ": 3 })[signature];
   assert(expectedComponents === components,
     profile + ": la firma de espacio ICCBased " + JSON.stringify(signature) +
     " no coincide con /N " + components + " en " + label);
   assert(["XYZ ", "Lab "].includes(bytes.toString("latin1", 20, 24)),
     profile + ": PCS ICCBased debe ser XYZ o Lab en " + label);
+  const [year, month, day, hour, minute, second] =
+    [24, 26, 28, 30, 32, 34].map((offset) => bytes.readUInt16BE(offset));
+  const leapYear = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const daysInMonth = [31, leapYear ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  assert(year >= 1 && month >= 1 && month <= 12 &&
+    day >= 1 && day <= (daysInMonth[month - 1] ?? 0) &&
+    hour <= 23 && minute <= 59 && second <= 59,
+    profile + ": fecha/hora de cabecera ICCBased inválida en " + label);
+  const pcsIlluminant = [68, 72, 76].map((offset) =>
+    Math.round((bytes.readInt32BE(offset) / 65536) * 10000) / 10000);
+  assert(pcsIlluminant[0] === 0.9642 && pcsIlluminant[1] === 1.0000 && pcsIlluminant[2] === 0.8249,
+    profile + ": iluminante PCS ICCBased debe ser D50 en " + label);
+  if (dictionary["/Alternate"] !== undefined) {
+    const alternateComponents = iccAlternateComponentCount(dictionary["/Alternate"], objects, profile, label);
+    assert(alternateComponents === components,
+      profile + ": ICCBased /Alternate debe tener " + components + " componentes en " + label);
+  }
   assert((bytes.readUInt32BE(44) & ~0x3) === 0,
     profile + ": ICCBased contiene bits reservados de profileFlags en " + label);
   assert(bytes.readUInt32BE(64) <= 3,
@@ -1978,15 +2021,19 @@ function testColorSpaceProfileRules() {
       assert(rejected, profile + " aceptó espacio de color no permitido: " + expected);
     }
   }
-  function minimalIcc(signature) {
+  function minimalIcc(signature, profileClass = "mntr") {
     const bytes = Buffer.alloc(152);
     bytes.writeUInt32BE(bytes.length, 0);
     bytes[8] = 2;
     bytes[9] = 0x10;
-    bytes.write("mntr", 12, "latin1");
+    bytes.write(profileClass, 12, "latin1");
     bytes.write(signature, 16, "latin1");
     bytes.write("XYZ ", 20, "latin1");
+    [2026, 12, 15, 0, 0, 0].forEach((value, index) => bytes.writeUInt16BE(value, 24 + index * 2));
     bytes.write("acsp", 36, "latin1");
+    bytes.writeInt32BE(63190, 68);
+    bytes.writeInt32BE(65536, 72);
+    bytes.writeInt32BE(54061, 76);
     bytes.writeUInt32BE(1, 128);
     bytes.write("desc", 132, "latin1");
     bytes.writeUInt32BE(144, 136);
@@ -2007,6 +2054,33 @@ function testColorSpaceProfileRules() {
     assertResourcesColorSpaces(iccResources, profileObjects, "pdfx-3", 0, new Set(), "página",
       () => profileBytes);
   }
+  const labProfile = minimalIcc("Lab ", "spac");
+  const labObjects = { "obj:97 0 R": { stream: { dict: { "/N": 3 } } } };
+  assertResourcesColorSpaces(iccResources, labObjects, "pdfx-4", 0, new Set(), "página",
+    () => labProfile);
+  const alternateObjects = { "obj:97 0 R": { stream: { dict: { "/N": 3, "/Alternate": "/DeviceRGB" } } } };
+  assertResourcesColorSpaces(iccResources, alternateObjects, "pdfx-3", 0, new Set(), "página",
+    () => validIcc);
+  let alternateRejected = false;
+  try {
+    assertResourcesColorSpaces(iccResources,
+      { "obj:97 0 R": { stream: { dict: { "/N": 3, "/Alternate": "/DeviceCMYK" } } } },
+      "pdfx-3", 0, new Set(), "página", () => validIcc);
+  } catch (error) {
+    alternateRejected = String(error).includes("ICCBased /Alternate debe tener 3 componentes");
+    if (!alternateRejected) throw error;
+  }
+  assert(alternateRejected, "PDF/X-3 aceptó ICCBased /Alternate con cantidad de componentes incorrecta");
+  let classRejected = false;
+  try {
+    const invalidClass = minimalIcc("RGB ", "link");
+    assertResourcesColorSpaces(iccResources, iccObjects, "pdfx-4", 0, new Set(), "página",
+      () => invalidClass);
+  } catch (error) {
+    classRejected = String(error).includes("clase ICCBased debe ser input");
+    if (!classRejected) throw error;
+  }
+  assert(classRejected, "PDF/X-4 aceptó una clase ICCBased no permitida");
   for (const [mutate, expected] of [
     [(bytes) => bytes.write("nope", 36, "latin1"), "acsp"],
     [(bytes) => bytes.writeUInt32BE(bytes.length + 1, 0), "tamaño ICCBased"],
@@ -2034,7 +2108,7 @@ function testColorSpaceProfileRules() {
     if (!mismatchRejected) throw error;
   }
   assert(mismatchRejected, "PDF/X-4 aceptó ICCBased /N incompatible con la firma de espacio ICC");
-  process.stdout.write("PASS PDF/X: ICCBased valida stream, cabecera, /N, PCS, rangos y tabla de tags.\\n");
+  process.stdout.write("PASS PDF/X: ICCBased valida clase, fecha, D50, /N, /Alternate, PCS, rangos y tabla de tags.\\n");
   process.stdout.write("PASS PDF/X: ICCBased Gray/RGB/CMYK y espacios Lab/CalRGB según perfil y OutputIntent.\\n");
 }
 testColorSpaceProfileRules();

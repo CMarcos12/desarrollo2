@@ -1,5 +1,10 @@
 # MiConversorPDF 2.1
 
+## PDF/X: clases y semántica de perfiles ICCBased
+
+El preflight admite las clases ICC permitidas por PDF 32000-1 para espacios ICCBased (input, display, output y color-space), incluye los perfiles Lab de tres componentes y comprueba la fecha de cabecera, el iluminante PCS D50 y la correspondencia de componentes del `/Alternate`. Referencia: PDF 32000-1:2008, 8.6.5.5 y tabla 68.
+
+
 ## PDF/X: integridad de perfiles ICCBased
 
 En PDF/X-3 y PDF/X-4, el preflight inspecciona los streams ICCBased incrustados, comprueba la correspondencia entre la firma de espacio y `/N`, la versión ICC, el PCS, los rangos y la integridad de la tabla de tags. PDF/X-1a continúa rechazando ICCBased. Estas verificaciones estructurales no sustituyen la validación normativa independiente.
