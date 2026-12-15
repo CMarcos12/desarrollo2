@@ -485,6 +485,17 @@ function testSpotColorAndOverprintValidation() {
   };
   assertSpotColorSpaceSyntax(["/Separation", "/PANTONE_123", "/DeviceCMYK", "10 0 R"], objects, "pdfx-1a", "spot fixture");
   assertSpotColorSpaceSyntax(["/DeviceN", ["/Cyan", "/PANTONE_123"], "/DeviceCMYK", "10 0 R"], objects, "pdfx-3", "DeviceN fixture");
+  const validFunctionFixtures = {
+    "obj:21 0 R": { stream: { dict: { "/FunctionType": 0, "/Domain": [0, 1], "/Range": [0, 1], "/Size": [4], "/BitsPerSample": 8 } } },
+    "obj:22 0 R": { value: { "/FunctionType": 3, "/Domain": [0, 1], "/Functions": ["23 0 R", "24 0 R"], "/Bounds": [0.5], "/Encode": [0, 1, 0, 1] } },
+    "obj:23 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1 } },
+    "obj:24 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1 } },
+    "obj:25 0 R": { stream: { dict: { "/FunctionType": 4, "/Domain": [0, 1], "/Range": [0, 1] } } },
+  };
+  for (const reference of ["21 0 R", "22 0 R", "25 0 R"]) {
+    assertSpotColorSpaceSyntax(["/Separation", "/Spot", "/DeviceCMYK", reference],
+      validFunctionFixtures, "pdfx-4", "valid FunctionType " + reference);
+  }
   const invalidFunctions = {
     "obj:11 0 R": { value: { "/FunctionType": "2", "/Domain": [0, 1], "/N": 1 } },
     "obj:12 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 0 } },
