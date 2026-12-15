@@ -419,17 +419,21 @@ function appendAppearanceFixture(sourcePath, outputPath, profile, kind = "unembe
       ? "BT /F1 12 Tf 2 12 Td (X) Tj ET"
       : kind === "transparency" || kind === "blend-mode" || kind === "invalid-alpha"
         ? "/GS1 gs"
-        : "/CS1 cs 1 0 0 scn";
+        : kind === "transparency-group"
+          ? "q Q"
+          : "/CS1 cs 1 0 0 scn";
     const appearanceStream = Buffer.from(appearanceContent, "latin1");
     const appearanceResources = kind === "unembedded-font"
       ? "/Font << /F1 " + extraRef + " >>"
       : kind === "transparency" || kind === "blend-mode" || kind === "invalid-alpha"
         ? "/ExtGState << /GS1 " + extraRef + " >>"
-        : "/ColorSpace << /CS1 /DeviceRGB >>";
+        : kind === "transparency-group"
+          ? ""
+          : "/ColorSpace << /CS1 /DeviceRGB >>";
     const newObjects = [
       { id: pageObject, generation: pageGeneration, body: updatedPage },
       { id: annotationId, generation: 0, body: "<< /Type /Annot /Subtype /Stamp /Rect [10 10 40 30] /F 4 /AP << /N " + appearanceRef + " >> >>" },
-      { id: appearanceId, generation: 0, body: "<< /Type /XObject /Subtype /Form /FormType 1 /BBox [0 0 40 20] " + (kind === "transparency-group" ? "/Group << /S /Transparency /CS /DeviceRGB >> " : "") + "/Resources << " + appearanceResources + " >> /Length " + appearanceStream.length + " >>\nstream\n" + appearanceContent + "\nendstream" },
+      { id: appearanceId, generation: 0, body: "<< /Type /XObject /Subtype /Form /FormType 1 /BBox [0 0 40 20] " + (kind === "transparency-group" ? /Group << /S /Transparency /CS /DeviceCMYK >>  : "") + "/Resources << " + appearanceResources + " >> /Length " + appearanceStream.length + " >>\nstream\n" + appearanceContent + "\nendstream" },
       { id: extraId, generation: 0, body: kind === "unembedded-font"
         ? "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"
         : kind === "transparency"
