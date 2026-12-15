@@ -1262,7 +1262,7 @@ test("image preflight reports both axes and visible cropped pixel resolution",()
 
 test("Separation spot inks emit named color spaces, tint transforms and overprint",()=>{
  const ink=spotColor("PANTONE 185 C",{c:0,m:91,y:76,k:0},0.75,{overprint:true});
- const doc=new PdfDocument();
+ const doc=new PdfDocument({compress:false});
  doc.rect(12,12,80,32,{fill:ink});
  doc.line(12,52,92,52,{stroke:ink,lineWidth:2});
  const report=doc.report();
