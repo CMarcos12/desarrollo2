@@ -246,7 +246,23 @@ export class PdfDocument {
     if (this.spec.pdfx && !options.iccCmyk)
       throw new Error("PDF/X necesita un perfil ICC CMYK incrustable (iccCmyk) para su OutputIntent.");
     if (options.iccCmyk) {
-      const profile = IccProfile.parse(options.iccCmyk);
+      const bytes = options.iccCmyk;
+      if (bytes.length < 132 || bytes.readUInt32BE(0) < 132 || bytes.readUInt32BE(0) > bytes.length ||
+          bytes.toString("latin1", 36, 40) !== "acsp") {
+        throw new Error("El perfil ICC indicado está truncado o no tiene una cabecera ICC válida.");
+      }
+      if (this.spec.pdfx) {
+        if (bytes.toString("latin1", 12, 16) !== "prtr") {
+          throw new Error("PDF/X requiere un perfil ICC de clase Output (prtr) para el OutputIntent; los perfiles de monitor (mntr) no son válidos.");
+        }
+        if (bytes.toString("latin1", 16, 20) !== "CMYK") {
+          throw new Error("PDF/X requiere un perfil ICC de salida CMYK de cuatro componentes.");
+        }
+        if (!["Lab ", "XYZ "].includes(bytes.toString("latin1", 20, 24))) {
+          throw new Error("PDF/X requiere que el PCS del perfil ICC sea Lab o XYZ.");
+        }
+      }
+      const profile = IccProfile.parse(bytes);
       if (profile.space !== "CMYK") throw new Error("El archivo ICC indicado no es un perfil CMYK válido.");
     }
     this.w.version = this.spec.version;
