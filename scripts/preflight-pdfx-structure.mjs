@@ -376,6 +376,8 @@ function validateEncodingCMapProgram(programBytes, dictionary, profile, label) {
   ]);
   const blockEnds = new Set([...blockSpecs.values()].map((spec) => spec.end));
   const seenBlocks = new Set();
+  const codeSpaces = [];
+  const mappedRanges = [];
   const hexValue = (token) => {
     const match = /^<([0-9A-Fa-f\s]*)>$/.exec(token);
     if (!match) return null;
@@ -423,16 +425,20 @@ function validateEncodingCMapProgram(programBytes, dictionary, profile, label) {
           const last = hexValue(entries[offset + 1]);
           assert(last && last.bytes === first.bytes && first.value <= last.value,
             profile + ": rango hexadecimal inválido o de longitudes distintas en " + token + " " + label);
+          if (token === "begincodespacerange") {
+            codeSpaces.push({ bytes: first.bytes, start: first.value, end: last.value });
+          } else {
+            const cid = integer(entries[offset + 2]);
+            assert(cid !== null && cid + Number(last.value - first.value) <= 65535,
+              profile + ": destino CID fuera de rango en begincidrange " + label);
+            mappedRanges.push({ bytes: first.bytes, start: first.value, end: last.value });
+          }
         }
         if (token === "begincidchar") {
           const cid = integer(entries[offset + 1]);
           assert(cid !== null && cid <= 65535,
             profile + ": CID fuera de rango en begincidchar " + label);
-        } else if (token === "begincidrange") {
-          const cid = integer(entries[offset + 2]);
-          const last = hexValue(entries[offset + 1]);
-          assert(cid !== null && cid + Number(last.value - first.value) <= 65535,
-            profile + ": destino CID fuera de rango en begincidrange " + label);
+          mappedRanges.push({ bytes: first.bytes, start: first.value, end: first.value });
         }
       }
       index = endIndex;
@@ -443,6 +449,23 @@ function validateEncodingCMapProgram(programBytes, dictionary, profile, label) {
   }
   assert(cmapDepth === 0 && cmapStarts === 1 && cmapEnds === 1,
     profile + ": el programa debe contener exactamente un par begincmap/endcmap " + label);
+  if (mappedRanges.length) {
+    assert(codeSpaces.length > 0,
+      profile + ": CMap con mappings CID debe declarar al menos un codespace " + label);
+    for (const mapping of mappedRanges) {
+      assert(codeSpaces.some((space) => space.bytes === mapping.bytes &&
+        mapping.start >= space.start && mapping.end <= space.end),
+      profile + ": mapping CID fuera de todos los rangos codespace declarados " + label);
+    }
+    const orderedMappings = mappedRanges.slice().sort((a, b) =>
+      a.bytes - b.bytes || (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
+    for (let index = 1; index < orderedMappings.length; index++) {
+      const previous = orderedMappings[index - 1];
+      const current = orderedMappings[index];
+      assert(previous.bytes !== current.bytes || previous.end < current.start,
+        profile + ": rangos de códigos CID solapados " + label);
+    }
+  }
 
   const useCMapIndex = tokens.indexOf("usecmap");
   if (useCMapIndex >= 0) {
@@ -479,6 +502,8 @@ function testEncodingCMapProgramValidation() {
     [Buffer.from("begincmap 2 begincodespacerange <00> <ff> endcodespacerange endcmap", "latin1"), "contador de begincodespacerange no coincide"],
     [Buffer.from("begincmap 1 begincodespacerange <0000> <ff> endcodespacerange endcmap", "latin1"), "rango hexadecimal inválido"],
     [Buffer.from("begincmap 1 begincidchar <01> 65536 endcidchar endcmap", "latin1"), "CID fuera de rango"],
+    [Buffer.from("begincmap 1 begincodespacerange <00> <7f> endcodespacerange 1 begincidchar <80> 1 endcidchar endcmap", "latin1"), "mapping CID fuera de todos los rangos codespace"],
+    [Buffer.from("begincmap 1 begincodespacerange <00> <ff> endcodespacerange 1 begincidchar <01> 1 endcidchar 1 begincidrange <01> <02> 3 endcidrange endcmap", "latin1"), "rangos de códigos CID solapados"],
     [Buffer.from("begincmap /Other-H usecmap endcmap", "latin1"), "operando usecmap no coincide"],
   ];
   for (const [program, expected] of invalid) {
