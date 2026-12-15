@@ -285,3 +285,5 @@ El preflight estructural comprueba parámetros de funciones PDF Type 0, 2, 3 y 4
 
 ### FunctionType 4: validación sintáctica del programa calculador
 El preflight lee el stream decodificado de las funciones calculadoras y valida el tamaño máximo, cantidad de tokens, operadores reconocidos y balance/profundidad de procedimientos. Es una comprobación sintáctica acotada; no ejecuta el programa ni demuestra ausencia de errores de pila, tipos o resultados fuera de rango. La validación PDF/X normativa independiente sigue siendo necesaria.
+
+El control de FunctionType 0 también calcula el tamaño mínimo del stream muestreado a partir de `/Size`, `/Range` y `/BitsPerSample`, y rechaza datos truncados; aplica un límite de 64 MiB a la lectura del stream. Esto no evalúa la interpolación ni reemplaza un validador PDF/X independiente.
