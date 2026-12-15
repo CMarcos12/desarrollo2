@@ -1312,10 +1312,18 @@ test("text layout never splits a grapheme when wrapping an overlong word",()=>{
 
 
 
+function iccTagOffset(profile, signature) {
+ const count=profile.readUInt32BE(128);
+ for(let index=0;index<count;index++){
+  const entry=132+index*12;
+  if(profile.toString("latin1",entry,entry+4)===signature) return profile.readUInt32BE(entry+4);
+ }
+ throw new Error("Missing ICC tag "+signature);
+}
 function buildMinimalPdfxOutputProfile(version = 2) {
  const isV4=version===4;
  const tags = [
-  {name:"desc",type:isV4?"mluc":"desc",size:isV4?30:13},
+  {name:"desc",type:isV4?"mluc":"desc",size:isV4?30:91},
   {name:"cprt",type:isV4?"mluc":"text",size:isV4?30:9},
   {name:"wtpt",type:"XYZ ",size:20},
  ];
@@ -1339,7 +1347,10 @@ function buildMinimalPdfxOutputProfile(version = 2) {
   profile.writeUInt32BE(tag.size,entry+8);
   if(tag.data){tag.data.copy(profile,tag.offset);return;}
   profile.write(tag.type,tag.offset,"latin1");
-  if(tag.type==="desc"){profile.writeUInt32BE(1,tag.offset+8);profile[tag.offset+12]=0;}
+  if(tag.type==="desc"){
+   profile.writeUInt32BE(1,tag.offset+8);profile[tag.offset+12]=0;
+   profile.writeUInt32BE(0,tag.offset+13);profile.writeUInt32BE(0,tag.offset+17);
+  }
   if(tag.type==="text")profile[tag.offset+8]=0;
   if(tag.type==="mluc"){
    profile.writeUInt32BE(1,tag.offset+8);profile.writeUInt32BE(12,tag.offset+12);
@@ -1361,15 +1372,15 @@ test("ICC: valida tags obligatorios y estructura de perfiles de salida PDF/X",()
  const a2b0=132+3*12;
  incompleteV4.write("xxxx",a2b0,"latin1");
  assert.throws(()=>IccProfile.parse(incompleteV4).validatePdfxOutputProfile(),/carece del tag obligatorio A2B0/);
- const v4Legacy=Buffer.from(validV4);v4Legacy.write("desc",168,"latin1");
+ const v4Legacy=Buffer.from(validV4);v4Legacy.write("desc",iccTagOffset(validV4,"desc"),"latin1");
  assert.throws(()=>IccProfile.parse(v4Legacy).validatePdfxOutputProfile(),/incompatible con ICC v4/);
  const v2Mluc=Buffer.from(valid);v2Mluc.write("mluc",168,"latin1");
  assert.throws(()=>IccProfile.parse(v2Mluc).validatePdfxOutputProfile(),/incompatible con ICC v2/);
- const badMlucLanguage=Buffer.from(validV4);badMlucLanguage.write("EN",184,"latin1");
+ const badMlucLanguage=Buffer.from(validV4);badMlucLanguage.write("EN",iccTagOffset(validV4,"desc")+16,"latin1");
  assert.throws(()=>IccProfile.parse(badMlucLanguage).validatePdfxOutputProfile(),/mluc contiene un registro/);
- const badMlucOffset=Buffer.from(validV4);badMlucOffset.writeUInt32BE(29,192);
+ const badMlucOffset=Buffer.from(validV4);badMlucOffset.writeUInt32BE(29,iccTagOffset(validV4,"desc")+24);
  assert.throws(()=>IccProfile.parse(badMlucOffset).validatePdfxOutputProfile(),/mluc contiene un registro/);
- const badMlucSurrogate=Buffer.from(validV4);badMlucSurrogate.writeUInt16BE(0xd800,196);
+ const badMlucSurrogate=Buffer.from(validV4);badMlucSurrogate.writeUInt16BE(0xd800,iccTagOffset(validV4,"desc")+28);
  assert.throws(()=>IccProfile.parse(badMlucSurrogate).validatePdfxOutputProfile(),/surrogate incompleto/);
  const missing=Buffer.from(valid);missing.write("xxxx",132,"latin1");
  assert.throws(()=>IccProfile.parse(missing).validatePdfxOutputProfile(),/carece del tag obligatorio desc/);
@@ -1384,17 +1395,17 @@ test("ICC: valida tags obligatorios y estructura de perfiles de salida PDF/X",()
  const gamutOffset=badGamutChannels.readUInt32BE(132+9*12+4);
  badGamutChannels[gamutOffset+9]=3;
  assert.throws(()=>IccProfile.parse(badGamutChannels).validatePdfxOutputProfile(),/gamt debe transformar tres canales PCS/);
- const badDescription=Buffer.from(valid);badDescription.write("text",168,"latin1");
+ const badDescription=Buffer.from(valid);badDescription.write("text",iccTagOffset(valid,"desc"),"latin1");
  assert.throws(()=>IccProfile.parse(badDescription).validatePdfxOutputProfile(),/Tag ICC desc/);
- const badCopyright=Buffer.from(valid);badCopyright.write("desc",184,"latin1");
+ const badCopyright=Buffer.from(valid);badCopyright.write("desc",iccTagOffset(valid,"cprt"),"latin1");
  assert.throws(()=>IccProfile.parse(badCopyright).validatePdfxOutputProfile(),/cprt.*descripción|Tag ICC cprt/);
- const badWhiteType=Buffer.from(valid);badWhiteType.write("text",196,"latin1");
+ const badWhiteType=Buffer.from(valid);badWhiteType.write("text",iccTagOffset(valid,"wtpt"),"latin1");
  assert.throws(()=>IccProfile.parse(badWhiteType).validatePdfxOutputProfile(),/wtpt.*XYZ/);
- const badWhiteValue=Buffer.from(valid);badWhiteValue.writeInt32BE(0,204);
+ const badWhiteValue=Buffer.from(valid);badWhiteValue.writeInt32BE(0,iccTagOffset(valid,"wtpt")+8);
  assert.throws(()=>IccProfile.parse(badWhiteValue).validatePdfxOutputProfile(),/wtpt.*positivos/);
- const badWhiteReserved=Buffer.from(valid);badWhiteReserved.writeUInt32BE(1,200);
+ const badWhiteReserved=Buffer.from(valid);badWhiteReserved.writeUInt32BE(1,iccTagOffset(valid,"wtpt")+4);
  assert.throws(()=>IccProfile.parse(badWhiteReserved).validatePdfxOutputProfile(),/wtpt.*reservados/);
- const badDescriptionReserved=Buffer.from(valid);badDescriptionReserved.writeUInt32BE(1,172);
+ const badDescriptionReserved=Buffer.from(valid);badDescriptionReserved.writeUInt32BE(1,iccTagOffset(valid,"desc")+4);
  assert.throws(()=>IccProfile.parse(badDescriptionReserved).validatePdfxOutputProfile(),/desc.*reservados/);
  assert.throws(()=>new PdfDocument({profile:"pdfx-1a",iccCmyk:missing}),/carece del tag obligatorio desc/);
 });
