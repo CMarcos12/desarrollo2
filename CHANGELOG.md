@@ -1,3 +1,9 @@
+## PDF/X: extracción completa de caras TTC con no-subsetting — 2026-12-15
+
+- Las fuentes TTC con `OS/2 fsType 0x0100` ya no se rechazan: se reconstruye una cara SFNT autónoma con todas sus tablas y glifos, recalculando checksums y `checkSumAdjustment`.
+- Se omite únicamente `DSIG`, cuya firma deja de ser válida al reconstruir el contenedor. La fuente completa conserva GID originales y no genera `CIDSet` de subset.
+- Se añade un fixture TTC sintético y una prueba que vuelve a parsear el SFNT extraído, verifica el checksum global y comprueba los bytes incrustados en FontFile2.
+
 ## PDF/X: fixtures negativos validados por Kura — 2026-12-15
 
 - Se generan fixtures negativos sintácticamente válidos para PDF/X-1a, PDF/X-3 y PDF/X-4, eliminando la clave obligatoria `/OutputIntents` del Catalog mediante una sustitución de igual longitud que conserva los offsets de xref.

@@ -21,6 +21,7 @@ export class TtfFont {
   lineDescent = 0;
   fsType = 0;
   isCollection = false;
+  private sfntOffset = 0;
   postScriptName = "Font";
   private locaLong = false;
   /** Tras `subset()`: glifo original → glifo nuevo. */
@@ -51,6 +52,7 @@ export class TtfFont {
       if (base > data.length - 12) throw new Error("Fuente dañada: offset SFNT fuera de la colección");
       tag = data.readUInt32BE(base);
     }
+    this.sfntOffset = base;
     if (tag === 0x4f54544f) this.isCff = true;
     else if (tag !== 0x00010000 && tag !== 0x74727565) throw new Error("Archivo de fuente no válido (se esperaba TrueType u OpenType)");
     const n = data.readUInt16BE(base + 4);
@@ -138,8 +140,6 @@ export class TtfFont {
       throw new Error("Esta fuente prohíbe su incrustación en documentos (fsType). Usa otra fuente.");
     if (this.fsType & 0x0200)
       throw new Error("Esta fuente solo permite incrustación de mapas de bits (fsType); el conversor necesita contornos vectoriales.");
-    if ((this.fsType & 0x0100) && this.isCollection)
-      throw new Error("Esta fuente TTC prohíbe el subsetting; proporciona la cara como TTF independiente para incrustarla completa.");
   }
 
   private parseName(): void {
@@ -330,6 +330,53 @@ export class TtfFont {
       }
       out.push(offset);
     }
+    return out;
+  }
+
+  /**
+   * Extrae una cara TTC como SFNT autónomo sin eliminar tablas ni glifos.
+   * DSIG se omite porque su firma deja de ser válida al reconstruir el contenedor.
+   */
+  fullFont(): Buffer {
+    if (!this.isCollection) return this.data;
+    const entries = [...this.tables.entries()]
+      .filter(([tag]) => tag !== "DSIG")
+      .map(([tag, table]) => [tag, Buffer.from(this.data.subarray(table.offset, table.offset + table.length))] as [string, Buffer]);
+    const head = entries.find(([tag]) => tag === "head");
+    if (!head || head[1].length < 12) throw new Error("Fuente TTC dañada: falta una tabla head válida.");
+    head[1].writeUInt32BE(0, 8);
+    entries.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
+    const count = entries.length;
+    let power = 1, selector = 0;
+    while (power * 2 <= count) { power *= 2; selector++; }
+    let offset = 12 + count * 16;
+    const header = Buffer.alloc(offset);
+    header.writeUInt32BE(this.data.readUInt32BE(this.sfntOffset), 0);
+    header.writeUInt16BE(count, 4);
+    header.writeUInt16BE(power * 16, 6);
+    header.writeUInt16BE(selector, 8);
+    header.writeUInt16BE(count * 16 - power * 16, 10);
+    const bodies: Buffer[] = [];
+    let headOffset = -1;
+    entries.forEach(([tag, table], index) => {
+      const padded = Buffer.alloc((table.length + 3) & ~3);
+      table.copy(padded);
+      let checksum = 0;
+      for (let p = 0; p < padded.length; p += 4) checksum = (checksum + padded.readUInt32BE(p)) >>> 0;
+      const record = 12 + index * 16;
+      header.write(tag, record, "latin1");
+      header.writeUInt32BE(checksum, record + 4);
+      header.writeUInt32BE(offset, record + 8);
+      header.writeUInt32BE(table.length, record + 12);
+      if (tag === "head") headOffset = offset;
+      bodies.push(padded);
+      offset += padded.length;
+    });
+    if (headOffset < 0) throw new Error("Fuente TTC dañada: no se pudo reconstruir la tabla head.");
+    const out = Buffer.concat([header, ...bodies]);
+    let wholeChecksum = 0;
+    for (let p = 0; p < out.length; p += 4) wholeChecksum = (wholeChecksum + out.readUInt32BE(p)) >>> 0;
+    out.writeUInt32BE((0xB1B0AFBA - wholeChecksum) >>> 0, headOffset + 8);
     return out;
   }
 

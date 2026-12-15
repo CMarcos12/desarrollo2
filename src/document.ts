@@ -1399,7 +1399,7 @@ export class PdfDocument {
       sub = noSubsetting ? Buffer.from(t.table("CFF ")!) : t.subsetCff(en.used);
       ff = w.addStream("/Subtype /CIDFontType0C", sub);
     } else {
-      sub = noSubsetting ? t.data : t.subset(en.used);
+      sub = noSubsetting ? t.fullFont() : t.subset(en.used);
       ff = w.addStream(`/Length1 ${sub.length}`, sub);
     }
     const flags = 32 | (t.isFixedPitch ? 1 : 0) | (t.italicAngle !== 0 ? 64 : 0);

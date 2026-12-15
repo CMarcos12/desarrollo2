@@ -1360,6 +1360,55 @@ test("TrueType embedding honors OS/2 fsType no-subsetting and bitmap-only flags"
  const embedded=inflateSync(pdf.subarray(streamStart,streamStart+compressedLength));
  assert.deepEqual(embedded,noSubset,"no-subsetting license must embed the original full font program byte-for-byte");
 });
+test("TTC faces with no-subsetting licenses are extracted as complete standalone SFNT fonts",()=>{
+ const original=readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+ const parsed=new TtfFont(original);
+ const os2=parsed.tables.get("OS/2");
+ assert.ok(os2,"fixture TTF must expose OS/2");
+ const noSubset=Buffer.from(original);
+ noSubset.writeUInt16BE(0x0100,os2.offset+8);
+ const faceOffset=16;
+ const ttc=Buffer.alloc(faceOffset+noSubset.length);
+ ttc.writeUInt32BE(0x74746366,0);
+ ttc.writeUInt32BE(0x00010000,4);
+ ttc.writeUInt32BE(1,8);
+ ttc.writeUInt32BE(faceOffset,12);
+ noSubset.copy(ttc,faceOffset);
+ const tableCount=ttc.readUInt16BE(faceOffset+4);
+ for(let i=0;i<tableCount;i++){
+  const record=faceOffset+12+i*16;
+  ttc.writeUInt32BE(ttc.readUInt32BE(record+8)+faceOffset,record+8);
+ }
+ const collection=new TtfFont(ttc);
+ assert.equal(collection.isCollection,true);
+ assert.equal(collection.noSubsetting,true);
+ const full=collection.fullFont();
+ assert.equal(full.readUInt32BE(0),0x00010000,"the embedded face must be standalone TrueType SFNT, not TTC");
+ const extracted=new TtfFont(full);
+ assert.equal(extracted.isCollection,false);
+ assert.equal(extracted.noSubsetting,true);
+ assert.equal(extracted.numGlyphs,collection.numGlyphs);
+ let checksum=0;
+ for(let i=0;i<full.length;i+=4)checksum=(checksum+full.readUInt32BE(i))>>>0;
+ assert.equal(checksum,0xB1B0AFBA,"the extracted SFNT checksum adjustment must be valid");
+ const doc=new PdfDocument({fonts:{regular:ttc}});
+ doc.paragraph("Complete TTC face embedding");
+ const pdf=doc.toBuffer();
+ const latin=pdf.toString("latin1");
+ assert.ok(!latin.includes("/CIDSet"),"full TTC face must not claim a subset CIDSet");
+ const lengthAt=pdf.indexOf(Buffer.from("/Length1 "));
+ assert.notEqual(lengthAt,-1);
+ const dictEnd=pdf.indexOf(Buffer.from(">>"),lengthAt);
+ const dict=latin.slice(lengthAt,dictEnd);
+ const compressedLength=Number(/\\/Length\\s+(\\d+)/.exec(dict)?.[1]);
+ const fontLength=Number(/\\/Length1\\s+(\\d+)/.exec(dict)?.[1]);
+ assert.ok(Number.isInteger(compressedLength)&&compressedLength>0);
+ assert.equal(fontLength,full.length);
+ const streamToken=Buffer.from("stream\\n");
+ const streamStart=pdf.indexOf(streamToken,dictEnd)+streamToken.length;
+ const embedded=inflateSync(pdf.subarray(streamStart,streamStart+compressedLength));
+ assert.deepEqual(embedded,full,"the complete TTC face tables must be embedded without glyph subsetting");
+});
 test("text layout never splits a grapheme when wrapping an overlong word",()=>{
  const font=new TtfFont(readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"));
  const provider={pick:()=>({ttf:font,fauxBold:false,fauxItalic:false})};
