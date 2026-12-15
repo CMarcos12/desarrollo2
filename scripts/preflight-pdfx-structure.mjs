@@ -29,8 +29,8 @@ function inspect(path, profile) {
     assert(/\/S\s*\/GTS_PDFX\b/.test(pdf), profile + ": OutputIntent no usa GTS_PDFX");
     assert(/\/DestOutputProfile\s+\d+\s+\d+\s+R/.test(pdf), profile + ": falta referencia al ICC de salida");
     assert(/\/N\s+4\b/.test(pdf), profile + ": falta perfil ICC CMYK de cuatro componentes");
-    const outputIntents = [...pdf.matchAll(/\/Type\s*\/OutputIntent\b/g)];
-    assert(outputIntents.length === 1, profile + ": debe existir exactamente un OutputIntent");
+    const pdfxIntents = [...pdf.matchAll(/\/S\s*\/GTS_PDFX\b/g)];
+    assert(pdfxIntents.length === 1, profile + ": debe existir exactamente un OutputIntent GTS_PDFX");
     const iccRef = pdf.match(/\/DestOutputProfile\s+(\d+)\s+\d+\s+R/);
     assert(iccRef, profile + ": no se pudo resolver DestOutputProfile");
     const iccObject = new RegExp("\\b" + iccRef[1] + "\\s+0\\s+obj\\s*<<([\\s\\S]*?)>>\\s*stream\\r?\\n([\\s\\S]*?)\\r?\\nendstream").exec(pdf);
@@ -44,7 +44,7 @@ function inspect(path, profile) {
     assert(iccBytes.toString("latin1", 16, 20) === "CMYK", profile + ": el perfil ICC incrustado no es CMYK");
     assert(iccBytes.toString("latin1", 12, 16) === "prtr", profile + ": el perfil ICC de OutputIntent no es de clase output (prtr)");
     assert(["Lab ", "XYZ "].includes(iccBytes.toString("latin1", 20, 24)), profile + ": PCS ICC no es Lab ni XYZ");
-    assert(/\/OutputConditionIdentifier\s*\(\s*[^)]/.test(pdf), profile + ": OutputConditionIdentifier vacío");
+    assert(/\/OutputConditionIdentifier\s*(?:\(\s*[^)]|<\s*[0-9A-Fa-f])/.test(pdf), profile + ": OutputConditionIdentifier vacío");
 
     assert(/\/GTS_PDFXVersion\s*\(/.test(pdf), profile + ": falta identificación PDF/X en Info");
     assert(/\/Trapped\s*\/(?:True|False)\b/.test(pdf), profile + ": falta /Trapped en Info");
@@ -95,7 +95,7 @@ function inspect(path, profile) {
     assert(/\/FontDescriptor\b/.test(pdf), profile + ": no se encontró descriptor de fuente");
     assert(/\/(?:FontFile|FontFile2|FontFile3)\s+\d+\s+\d+\s+R/.test(pdf), profile + ": no se encontró programa de fuente incrustado");
     if (!expected.transparency) {
-      assert(!/\/SMask\s+(?:\d+\s+\d+\s+R|\/None)/.test(pdf), profile + ": máscara de transparencia no permitida");
+      assert(!/\/SMask\s+\d+\s+\d+\s+R/.test(pdf), profile + ": máscara de transparencia no permitida");
       assert(!/\/(?:ca|CA)\s+(?!1(?:\.0+)?\b)(?:0?\.\d+|\d+(?:\.\d+)?)\b/.test(pdf), profile + ": alpha/transparencia no permitida");
       assert(!/\/S\s*\/Transparency\b/.test(pdf), profile + ": grupo de transparencia no permitido");
       assert(!/\/BM\s+\/(?!Normal\b|Compatible\b)[A-Za-z]+/.test(pdf), profile + ": modo de fusión/transparencia no permitido");
