@@ -54,6 +54,11 @@ const fonts = {
 mkdirSync(output, { recursive: true });
 for (const profile of ["pdfx-1a", "pdfx-3", "pdfx-4"]) {
   assert.throws(
+    () => new PdfDocument({ profile, iccCmyk: cmykBytes, outputConditionIdentifier: "   " }),
+    /OutputConditionIdentifier no vacío/,
+    profile + " must reject an empty output condition identifier",
+  );
+  assert.throws(
     () => new PdfDocument({ profile, iccCmyk: cmykBytes, colorManagement: false }),
     /no permite desactivar la gestión ICC/,
     profile + " must not disable output-intent color management",
@@ -80,6 +85,15 @@ for (const profile of ["pdfx-1a", "pdfx-3", "pdfx-4"]) {
   document.image(alphaFixture, { width: 24, height: 24 });
   const pdf = document.toBuffer();
   const raw = pdf.toString("latin1");
+  assert.match(raw, /\/ExtGState\s*<<\s*\/GSov\s+\d+\s+\d+\s+R\s*>>/, profile + " must expose the black-text overprint graphics state");
+  assert.match(raw, /\/OP\s+true\s+\/op\s+true\s+\/OPM\s+1/, profile + " must enable fill and stroke overprint with OPM 1");
+  const noOverprint = new PdfDocument({
+    profile, iccCmyk: cmykBytes, outputConditionIdentifier: "FOGRA39L coated",
+    overprintBlackText: false, fonts,
+  });
+  noOverprint.paragraph("Black text without overprint.", { size: 11 });
+  const noOverprintPdf = noOverprint.toBuffer().toString("latin1");
+  assert.doesNotMatch(noOverprintPdf, /\/OP\s+true\s+\/op\s+true/, profile + " must honor overprintBlackText=false");
   if (!raw.includes("/DestOutputProfile")) throw new Error(profile + " omitted the embedded ICC output profile");
   if (!raw.includes("/Metadata")) throw new Error(profile + " omitted its XMP metadata stream");
   const xmpVersion = profile === "pdfx-1a" ? "PDF/X-1a:2003" : profile === "pdfx-3" ? "PDF/X-3:2003" : "PDF/X-4";
