@@ -41,7 +41,7 @@ function collectPageResources(qpdfJson, profile) {
   const visited = new Set();
 
   function visit(reference, inheritedResources, inheritedMediaBox, inheritedCropBox) {
-    const match = typeof reference === "string" && /^(?:obj:)?(\\d+)\\s+(\\d+)\\s+R$/.exec(reference);
+    const match = typeof reference === "string" && /^(?:obj:)?(\d+)\s+(\d+)\s+R$/.exec(reference);
     assert(match, profile + ": nodo del árbol de páginas no es una referencia indirecta");
     const identity = match[1] + " " + match[2];
     assert(!visited.has(identity), profile + ": ciclo detectado en el árbol de páginas");
