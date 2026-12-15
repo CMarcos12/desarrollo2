@@ -25,12 +25,13 @@ export function spotColor(
   tint = 1,
   options: { overprint?: boolean } = {},
 ): SpotColor {
-  if (typeof name !== "string" || !name.trim() || name.length > 127 || /[\\u0000-\\u001f\\u007f]/u.test(name)) {
+  if (typeof name !== "string" || !name.trim() || name.length > 127 || /[\u0000-\u001f\u007f]/u.test(name)) {
     throw new Error("El nombre de tinta plana debe contener entre 1 y 127 caracteres imprimibles.");
   }
   if (!alternate || typeof alternate !== "object") throw new Error("El color alternativo de la tinta plana debe ser CMYK.");
   assertComponents([alternate.c, alternate.m, alternate.y, alternate.k], 0, 100, "CMYK alternativo");
   assertComponents([tint], 0, 1, "Tint de tinta plana");
+  if (!options || typeof options !== "object") throw new Error("Las opciones de tinta plana deben ser un objeto.");
   if (options.overprint !== undefined && typeof options.overprint !== "boolean") {
     throw new Error("La opción overprint de tinta plana debe ser booleana.");
   }

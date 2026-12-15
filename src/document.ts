@@ -380,6 +380,7 @@ export class PdfDocument {
     return this.cmx ? this.cmx.convertColor([r / 255, g / 255, b / 255]) : toCmyk(c);
   }
   private rgbOf(c: Color): number[] {
+    if (isSpotColor(c)) return toRgb(c.alternate);
     if (typeof c === "object" && !Array.isArray(c) && this.cmxBack) {
       return this.cmxBack.convertColor([c.c / 100, c.m / 100, c.y / 100, c.k / 100]).map((v) => Math.round(v * 255));
     }
