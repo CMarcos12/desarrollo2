@@ -335,3 +335,7 @@ Además de la tabla de tags y sus offsets, el preflight verifica la firma de tip
 
 ### Corrección del reconocimiento de firmas ICC
 Se corrigió un falso rechazo detectado por CI: las firmas de tipo válidas de los tags ICC ahora se comparan con el rango ASCII imprimible correcto. La comprobación de los bytes reservados se mantiene activa.
+
+
+### FunctionType 2: tipo de dato del exponente
+El preflight exige que `/N` sea un valor numérico PDF finito; no convierte cadenas numéricas en números. La batería incluye un caso negativo para `/N` como cadena y casos válidos para exponentes enteros, fraccionarios, cero y negativos cuando el dominio lo permite.
