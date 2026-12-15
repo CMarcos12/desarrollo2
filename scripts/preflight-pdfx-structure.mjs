@@ -1490,17 +1490,25 @@ function inspect(path, profile) {
     const outputIntents = [...pdf.matchAll(/\/Type\s*\/OutputIntent\b/g)];
     const pdfxIntents = [...pdf.matchAll(/\/S\s*\/GTS_PDFX\b/g)];
     assert(outputIntents.length === 1 && pdfxIntents.length === 1, profile + ": debe existir exactamente un OutputIntent y debe ser GTS_PDFX");
-    const iccRef = pdf.match(/\/DestOutputProfile\s+(\d+)\s+(\d+)\s+R/);
-    assert(iccRef, profile + ": no se pudo resolver DestOutputProfile");
-    // Resolve the ICC object through qpdf JSON and ask qpdf for its decoded stream.
-    // Parsing binary stream boundaries with a regular expression is fragile:
-    // QDF formatting and nested dictionaries may vary between qpdf releases.
-    const iccEntry = qpdfJson.qpdf?.[1]?.["obj:" + iccRef[1] + " " + iccRef[2] + " R"];
+    // Resolve the ICC through the original qpdf JSON object graph. QDF may renumber
+    // objects, so references parsed from the normalized copy must not be reused
+    // against the original input file.
+    const qpdfObjects = qpdfJson.qpdf?.[1];
+    assert(qpdfObjects && qpdfJson.qpdf?.[0]?.jsonversion === 2, profile + ": qpdf JSON v2 no disponible para resolver el OutputIntent");
+    const trailerJson = dereference(qpdfObjects.trailer?.value, qpdfObjects, profile, "trailer ICC");
+    const catalogJson = dereference(trailerJson?.["/Root"], qpdfObjects, profile, "Catalog ICC");
+    const intentsJson = dereference(catalogJson?.["/OutputIntents"], qpdfObjects, profile, "OutputIntents ICC");
+    assert(Array.isArray(intentsJson) && intentsJson.length === 1, profile + ": OutputIntent ICC no resoluble desde Catalog");
+    const intentJson = dereference(intentsJson[0], qpdfObjects, profile, "OutputIntent ICC");
+    const iccReference = intentJson?.["/DestOutputProfile"];
+    const iccEntry = indirectEntry(iccReference, qpdfObjects, profile, "DestOutputProfile ICC");
     assert(iccEntry?.stream && iccEntry.stream.dict, profile + ": DestOutputProfile no referencia un stream ICC resoluble");
     const iccDictionary = iccEntry.stream.dict;
     assert(Number(iccDictionary["/N"]) === 4 && iccDictionary["/Alternate"] === "/DeviceCMYK",
       profile + ": diccionario ICC no declara CMYK de cuatro componentes");
-    const iccBytes = execFileSync("qpdf", ["--show-object=" + iccRef[1], "--filtered-stream-data", path]);
+    const iccRef = /^(?:obj:)?(\\d+)\\s+(\\d+)\\s+R$/.exec(iccReference);
+    assert(iccRef, profile + ": referencia ICC de OutputIntent no tiene formato indirecto válido");
+    const iccBytes = execFileSync("qpdf", ["--show-object=" + iccRef[1], "--filtered-stream-data", path], { maxBuffer: 64 * 1024 * 1024 });
     assert(iccBytes.length >= 132, profile + ": perfil ICC truncado (menos de 132 bytes)");
     const declaredIccSize = iccBytes.readUInt32BE(0);
     assert(declaredIccSize >= 132 && declaredIccSize <= iccBytes.length, profile + ": tamaño ICC declarado fuera del stream");
