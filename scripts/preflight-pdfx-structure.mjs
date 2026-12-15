@@ -2173,7 +2173,7 @@ function testImageMaskValidation() {
     "obj:8 0 R": { stream: { dict: { "/Subtype": "/Image", "/Width": 2, "/Height": 2, "/BitsPerComponent": 4, "/ColorSpace": "/DeviceGray" } } },
     "obj:9 0 R": { stream: { dict: { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 4, "/ColorSpace": "/DeviceGray" } } },
     "obj:10 0 R": { stream: { dict: { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 8, "/ColorSpace": "/DeviceGray", "/Matte": [0.1, 0.2] } } },
-    "obj:11 0 R": { stream: { dict: { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 8, "/ColorSpace": "/DeviceGray", "/Matte": [0.1, 0.2, 0.3] } } },
+    "obj:11 0 R": { stream: { dict: { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 8, "/ColorSpace": "/DeviceGray", "/Matte": [0.1, "0.2", 0.3] } } },
     "obj:5 0 R": { stream: { dict: { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 8, "/ColorSpace": "/DeviceGray", "/SMask": "/None" } } },
     "obj:6 0 R": { stream: { dict: { "/Subtype": "/Image", "/Width": 2, "/Height": 1, "/BitsPerComponent": 1, "/ImageMask": true } } },
     "obj:7 0 R": { stream: { dict: { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 1, "/ImageMask": true, "/ColorSpace": "/DeviceGray" } } },
