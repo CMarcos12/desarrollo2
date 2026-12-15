@@ -197,12 +197,32 @@ function assertType0DescendantArray(descendants, profile, label) {
     profile + ": DescendantFonts debe ser un array con exactamente un CIDFont " + label);
 }
 
+const PREDEFINED_CMAP_NAMES = new Set([
+  "GB-EUC-H", "GB-EUC-V", "GBpc-EUC-H", "GBpc-EUC-V", "GBK-EUC-H", "GBK-EUC-V",
+  "GBKp-EUC-H", "GBKp-EUC-V", "GBK2K-H", "GBK2K-V", "UniGB-UCS2-H", "UniGB-UCS2-V",
+  "UniGB-UTF16-H", "UniGB-UTF16-V",
+  "B5pc-H", "B5pc-V", "HKscs-B5-H", "HKscs-B5-V", "ETen-B5-H", "ETen-B5-V",
+  "ETenms-B5-H", "ETenms-B5-V", "CNS-EUC-H", "CNS-EUC-V", "UniCNS-UCS2-H",
+  "UniCNS-UCS2-V", "UniCNS-UTF16-H", "UniCNS-UTF16-V",
+  "83pv-RKSJ-H", "90ms-RKSJ-H", "90ms-RKSJ-V", "90msp-RKSJ-H", "90msp-RKSJ-V",
+  "90pv-RKSJ-H", "Add-RKSJ-H", "Add-RKSJ-V", "EUC-H", "EUC-V", "Ext-RKSJ-H",
+  "Ext-RKSJ-V", "H", "V", "UniJIS-UCS2-H", "UniJIS-UCS2-V", "UniJIS-UCS2-HW-H",
+  "UniJIS-UCS2-HW-V", "UniJIS-UTF16-H", "UniJIS-UTF16-V",
+  "KSC-EUC-H", "KSC-EUC-V", "KSCms-UHC-H", "KSCms-UHC-V", "KSCms-UHC-HW-H",
+  "KSCms-UHC-HW-V", "KSCpc-EUC-H", "UniKS-UCS2-H", "UniKS-UCS2-V",
+  "UniKS-UTF16-H", "UniKS-UTF16-V", "Identity-H", "Identity-V",
+]);
+
+function isPredefinedCMapName(value) {
+  return typeof value === "string" && value.startsWith("/") &&
+    PREDEFINED_CMAP_NAMES.has(value.slice(1));
+}
+
 function assertType0Encoding(encoding, objects, profile, label) {
   // /Encoding may be a CMap name directly or an indirect object resolving to
   // a CMap name; an indirect stream is the embedded-CMap alternative.
   const resolved = dereference(encoding, objects, profile, "Encoding CMap " + label);
-  const isName = typeof resolved === "string" && resolved.startsWith("/") &&
-    resolved.length > 1 && !/\s/.test(resolved);
+  const isName = isPredefinedCMapName(resolved);
   const entry = indirectEntry(encoding, objects, profile, "Encoding CMap " + label);
   const isEmbeddedCMap = Boolean(entry?.stream && entry.stream.dict &&
     typeof entry.stream.dict === "object");
@@ -217,7 +237,7 @@ function assertEmbeddedCMapDictionary(encoding, cidFont, objects, profile, label
   assert(dict && typeof dict === "object" && dict["/Type"] === "/CMap",
     profile + ": stream Encoding debe declarar /Type /CMap " + label);
   assert(typeof dict["/CMapName"] === "string" && dict["/CMapName"].startsWith("/") &&
-    dict["/CMapName"].length > 1 && !/\\s/.test(dict["/CMapName"]),
+    dict["/CMapName"].length > 1 && !/\s/.test(dict["/CMapName"]),
   profile + ": stream Encoding debe declarar /CMapName de tipo nombre " + label);
   if (Object.prototype.hasOwnProperty.call(dict, "/WMode")) {
     assert(dict["/WMode"] === 0 || dict["/WMode"] === 1,
@@ -227,8 +247,7 @@ function assertEmbeddedCMapDictionary(encoding, cidFont, objects, profile, label
     const useCMap = dict["/UseCMap"];
     const useEntry = indirectEntry(useCMap, objects, profile, "UseCMap " + label);
     const resolvedUseCMap = dereference(useCMap, objects, profile, "UseCMap " + label);
-    const isPredefinedName = typeof resolvedUseCMap === "string" && resolvedUseCMap.startsWith("/") &&
-      resolvedUseCMap.length > 1 && !/\\s/.test(resolvedUseCMap);
+    const isPredefinedName = isPredefinedCMapName(resolvedUseCMap);
     const isCMapStream = Boolean(useEntry?.stream && useEntry.stream.dict &&
       typeof useEntry.stream.dict === "object" && useEntry.stream.dict["/Type"] === "/CMap");
     assert(isPredefinedName || isCMapStream,
@@ -286,6 +305,9 @@ function testEmbeddedCMapDictionaryValidation() {
     "obj:12 0 R": { stream: { dict: {
       "/Type": "/CMap", "/CMapName": "/Example-H", "/CIDSystemInfo": cidSystemInfo, "/UseCMap": "9 0 R",
     } } },
+    "obj:13 0 R": { stream: { dict: {
+      "/Type": "/CMap", "/CMapName": "/Example-H", "/CIDSystemInfo": cidSystemInfo, "/UseCMap": "/Not-A-Predefined-CMap",
+    } } },
   };
   assertEmbeddedCMapDictionary("1 0 R", cidFont, objects, "pdfx-4", "CMap válido");
   assertEmbeddedCMapDictionary("6 0 R", cidFont, objects, "pdfx-4", "WMode y UseCMap válidos");
@@ -304,6 +326,7 @@ function testEmbeddedCMapDictionaryValidation() {
     ["10 0 R", "WMode de CMap debe ser el entero 0"],
     ["11 0 R", "UseCMap debe ser un nombre CMap"],
     ["12 0 R", "UseCMap debe ser un nombre CMap"],
+    ["13 0 R", "UseCMap debe ser un nombre CMap"],
   ];
   for (const [encoding, expected] of invalid) {
     let rejected = false;
@@ -325,9 +348,11 @@ function testType0EncodingValidation() {
     "obj:3 0 R": { value: "/Identity-H" },
   };
   assertType0Encoding("/Identity-H", objects, "pdfx-4", "CMap predefinido directo");
+  assertType0Encoding("/90ms-RKSJ-H", objects, "pdfx-4", "CMap CJK predefinido");
+  assertType0Encoding("/UniJIS-UTF16-V", objects, "pdfx-4", "CMap Unicode vertical");
   assertType0Encoding("3 0 R", objects, "pdfx-4", "CMap predefinido indirecto");
   assertType0Encoding("1 0 R", objects, "pdfx-4", "CMap incrustado");
-  for (const encoding of [undefined, null, "Identity-H", [], {}, "2 0 R"]) {
+  for (const encoding of [undefined, null, "Identity-H", "/Not-A-Predefined-CMap", "/Identity-H extra", [], {}, "2 0 R"]) {
     let rejected = false;
     try { assertType0Encoding(encoding, objects, "pdfx-4", "fixture inválido"); }
     catch (error) {
