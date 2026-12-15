@@ -1,3 +1,11 @@
+## PDF/X: diagnóstico estricto del preflight independiente callas — 15-12-2026
+
+- El adaptador callas deja de usar `--nohits` y `--nosummary`, que ocultaban precisamente los hallazgos y el resumen que deben permitir corregir los PDFs rechazados.
+- Se amplía el buffer de salida y los errores ahora conservan stdout/stderr con los hallazgos accionables. Se verifica que el ejecutable y cada perfil KFPX sean archivos reales, no directorios.
+- Se permite aislar los fixtures mediante `PDFX_FIXTURE_DIRECTORY` sin cambiar el comportamiento de CI por defecto.
+- Se agregan pruebas del adaptador con CLI simulado: códigos 0/1 aceptables, 2/3 (warning/error) y 100 (fallo) rechazados, argumentos de análisis sin fixups y preservación de diagnósticos.
+- La documentación oficial de callas confirma que `--analyze` desactiva fixups y que `--nohits`/`--nosummary` suprimen información de resultados. La validación independiente real continúa pendiente de CLI licenciado, perfiles KFPX y runner.
+
 ## PDF/X: registro de CMaps predefinidos — 2026-12-15
 
 - `/Encoding` y `/UseCMap`, cuando contienen nombres, se contrastan con los nombres de CMaps predefinidos de la tabla 118 de PDF 32000-1:2008; ya no se acepta cualquier nombre arbitrario.

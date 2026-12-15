@@ -1,8 +1,8 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 
-const directory = resolve(".tmp/pdfx");
+const directory = resolve(process.env.PDFX_FIXTURE_DIRECTORY || ".tmp/pdfx");
 const profiles = [
   ["pdfx-1a", "PDFX_1A_PROFILE"],
   ["pdfx-3", "PDFX_3_PROFILE"],
@@ -15,7 +15,7 @@ function requiredPath(name, label) {
     throw new Error("Falta " + name + ": configura la ruta al perfil KFPX de callas para " + label + ".");
   }
   const path = resolve(value);
-  if (!existsSync(path)) throw new Error(name + " no existe: " + path);
+  if (!existsSync(path) || !statSync(path).isFile()) throw new Error(name + " no es un archivo existente: " + path);
   return path;
 }
 
@@ -24,7 +24,7 @@ if (!executable) {
   throw new Error("Falta PDFTOOLBOX_CLI. Instala y activa callas pdfToolbox CLI; este preflight independiente requiere licencia.");
 }
 const cli = resolve(executable);
-if (!existsSync(cli)) throw new Error("No existe PDFTOOLBOX_CLI: " + cli);
+if (!existsSync(cli) || !statSync(cli).isFile()) throw new Error("PDFTOOLBOX_CLI no es un archivo existente: " + cli);
 
 const fixtures = readdirSync(directory).filter((name) => name.endsWith(".pdf"));
 for (const [profile, variable] of profiles) {
@@ -36,9 +36,9 @@ for (const [profile, variable] of profiles) {
   // --analyze disables all fixups: this is validation-only and must never
   // rewrite the generated fixture while collecting compliance findings.
   const result = spawnSync(cli, [
-    "--analyze", "--noprogress", "--nosummary", "--nohits", "--uncompressimg", "--timeout=180",
+    "--analyze", "--noprogress", "--uncompressimg", "--timeout=180",
     kfpx, pdf,
-  ], { encoding: "utf8", windowsHide: true });
+  ], { encoding: "utf8", windowsHide: true, maxBuffer: 16 * 1024 * 1024 });
   if (result.error) throw new Error("No se pudo ejecutar callas para " + profile + ": " + result.error.message);
   const output = [result.stdout, result.stderr].filter(Boolean).join("\n").trim();
   // callas return codes: 0=no hits, 1=info, 2=warning, 3=error.
@@ -46,7 +46,8 @@ for (const [profile, variable] of profiles) {
   if (result.status !== 0 && result.status !== 1) {
     throw new Error(
       "callas rechazó " + profile + " (código " + result.status + "). " +
-      "Código 2 o superior indica advertencias/errores o fallo de ejecución.\n" + output,
+      "Solo se aceptan 0 (sin hallazgos) y 1 (solo informativos); 2 o 3 indican advertencias/errores y los demás códigos un fallo de ejecución.\n" +
+      (output ? "Hallazgos y diagnóstico de callas:\n" + output : "callas no devolvió detalles de hallazgos."),
     );
   }
   process.stdout.write("PASS callas " + profile + " (return code " + result.status + ")\n");

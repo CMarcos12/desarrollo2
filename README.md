@@ -174,6 +174,10 @@ El preflight del OutputIntent exige `/N 4` y comprueba la integridad del perfil 
 
 El preflight estructural también puede ejecutarse directamente con `npm run preflight:pdfx:structure` después de generar los fixtures mediante `node scripts/generate-pdfx-fixtures.mjs`; requiere `qpdf` y `python3`. En GitHub Actions, la validación PDF/X estructural se ejecuta ahora en el job independiente `PDF/X structural preflight (1a, 3 and 4)`, separado de la tarea veraPDF de PDF/A. La tarea licenciada de callas permanece como job adicional condicionado a la configuración del CLI, runner y perfiles KFPX; si esos recursos no están configurados, la validación normativa externa sigue pendiente.
 
+
+
+El job opcional de callas usa `--analyze` para impedir fixups. El runner conserva en la salida los hallazgos y el resumen del perfil (no usa `--nohits` ni `--nosummary`), acepta únicamente códigos 0 —sin hallazgos— y 1 —solo informativos— y falla ante advertencias, errores o fallos de ejecución. Para probar el adaptador sin licencia se ejecuta `node --test test/pdfx-callas.test.js`, que simula los códigos 0, 2, 3 y 100 y verifica que los diagnósticos no se pierdan. El directorio de fixtures puede cambiarse con `PDFX_FIXTURE_DIRECTORY`; por defecto es `.tmp/pdfx`. Consulta la [documentación oficial de callas sobre procesamiento CLI](https://help.callassoftware.com/a/657645-processing) y sus [códigos de resultado](https://help.callassoftware.com/m/pdftoolbox/c/192208).
+
 La tarea instala `colord-data`, analiza el perfil CMYK FOGRA39, ejecuta conversiones ICC y genera PDF/X-1a, PDF/X-3 y PDF/X-4 con OutputIntent e ICC incrustado. `qpdf --check` pasó para los tres fixtures PDF/X en CI #49394510391. Comprueba la estructura PDF, no sustituye un preflight normativo PDF/X.
 
 ## Limitaciones conocidas
