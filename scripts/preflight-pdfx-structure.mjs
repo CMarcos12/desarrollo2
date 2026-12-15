@@ -863,7 +863,7 @@ function appendAppearanceFixture(sourcePath, outputPath, profile, kind = "unembe
       }
     }
     assert(close > open, profile + ": diccionario Page no balanceado en QDF");
-    const pageDictionary = qdfText.slice(open, close + 2);
+    let pageDictionary = qdfText.slice(open, close + 2);
     assert(!/\/Annots\b/.test(pageDictionary), profile + ": fixture base ya contiene Annots");
     const previousXref = /startxref\s+(\d+)\s+%%EOF\s*$/.exec(qdfText);
     assert(previousXref, profile + ": no se pudo localizar startxref del fixture base");
@@ -880,6 +880,17 @@ function appendAppearanceFixture(sourcePath, outputPath, profile, kind = "unembe
     const annotationRef = annotationId + " 0 R";
     const appearanceRef = appearanceId + " 0 R";
     const extraRef = extraId + " 0 R";
+    // The synthetic annotation must be outside the print area; otherwise the
+    // PDF/X annotation rule would reject the fixture before its /AP test runs.
+    const trimMatch = /\/TrimBox\s*\[([^\]]+)\]/.exec(pageDictionary);
+    assert(trimMatch, profile + ": fixture base lacks a direct TrimBox");
+    const trimValues = trimMatch[1].trim().split(/\s+/).map(Number);
+    assert(trimValues.length === 4 && trimValues.every(Number.isFinite),
+      profile + ": fixture TrimBox is malformed");
+    const insetTrim = [trimValues[0] + 50, trimValues[1] + 50, trimValues[2] - 50, trimValues[3] - 50];
+    assert(insetTrim[2] > insetTrim[0] && insetTrim[3] > insetTrim[1],
+      profile + ": page is too small to place a test annotation outside the TrimBox");
+    pageDictionary = pageDictionary.replace(trimMatch[0], "/TrimBox [" + insetTrim.join(" ") + "]");
     const updatedPage = pageDictionary.slice(0, -2) + " /Annots [" + annotationRef + "] >>";
     const appearanceContent = kind === "unembedded-font"
       ? "BT /F1 12 Tf 2 12 Td (X) Tj ET"
