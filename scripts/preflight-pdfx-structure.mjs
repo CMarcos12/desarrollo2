@@ -21,13 +21,30 @@ function inspect(path, profile) {
   try {
     const qdf = join(temp, "document.qdf.pdf");
     execFileSync("qpdf", ["--qdf", "--object-streams=disable", "--stream-data=uncompress", path, qdf], { stdio: "pipe" });
-    const qdfBytes = readFileSync(qdf);\n    const pdf = qdfBytes.toString("latin1");
+    const qdfBytes = readFileSync(qdf);
+    const pdf = qdfBytes.toString("latin1");
     assert(pdf.startsWith("%PDF-" + expected.version), profile + ": versión PDF incorrecta; se esperaba " + expected.version);
     assert(/\/Type\s*\/Catalog\b/.test(pdf), profile + ": falta Catalog");
     assert(/\/Type\s*\/OutputIntent\b/.test(pdf), profile + ": falta OutputIntent");
     assert(/\/S\s*\/GTS_PDFX\b/.test(pdf), profile + ": OutputIntent no usa GTS_PDFX");
     assert(/\/DestOutputProfile\s+\d+\s+\d+\s+R/.test(pdf), profile + ": falta referencia al ICC de salida");
     assert(/\/N\s+4\b/.test(pdf), profile + ": falta perfil ICC CMYK de cuatro componentes");
+    const outputIntents = [...pdf.matchAll(/\/Type\s*\/OutputIntent\b/g)];
+    assert(outputIntents.length === 1, profile + ": debe existir exactamente un OutputIntent");
+    const iccRef = pdf.match(/\/DestOutputProfile\s+(\d+)\s+\d+\s+R/);
+    assert(iccRef, profile + ": no se pudo resolver DestOutputProfile");
+    const iccObject = new RegExp("\\b" + iccRef[1] + "\\s+0\\s+obj\\s*<<([\\s\\S]*?)>>\\s*stream\\r?\\n([\\s\\S]*?)\\r?\\nendstream").exec(pdf);
+    assert(iccObject, profile + ": no se pudo extraer el stream ICC del OutputIntent");
+    assert(/\/N\s+4\b/.test(iccObject[1]) && /\/Alternate\s+\/DeviceCMYK\b/.test(iccObject[1]), profile + ": diccionario ICC no declara CMYK de cuatro componentes");
+    const iccBytes = Buffer.from(iccObject[2], "latin1");
+    assert(iccBytes.length >= 132, profile + ": perfil ICC truncado (menos de 132 bytes)");
+    const declaredIccSize = iccBytes.readUInt32BE(0);
+    assert(declaredIccSize >= 132 && declaredIccSize <= iccBytes.length, profile + ": tamaño ICC declarado fuera del stream");
+    assert(iccBytes.toString("latin1", 36, 40) === "acsp", profile + ": firma ICC acsp ausente");
+    assert(iccBytes.toString("latin1", 16, 20) === "CMYK", profile + ": el perfil ICC incrustado no es CMYK");
+    assert(["Lab ", "XYZ "].includes(iccBytes.toString("latin1", 20, 24)), profile + ": PCS ICC no es Lab ni XYZ");
+    assert(/\/OutputConditionIdentifier\s*\(\s*[^)]/.test(pdf), profile + ": OutputConditionIdentifier vacío");
+
     assert(/\/OutputConditionIdentifier\s*\(/.test(pdf), profile + ": falta OutputConditionIdentifier");
     assert(/\/GTS_PDFXVersion\s*\(/.test(pdf), profile + ": falta identificación PDF/X en Info");
     assert(/\/Trapped\s*\/(?:True|False)\b/.test(pdf), profile + ": falta /Trapped en Info");
@@ -56,8 +73,10 @@ function inspect(path, profile) {
     assert(/\/FontDescriptor\b/.test(pdf), profile + ": no se encontró descriptor de fuente");
     assert(/\/(?:FontFile|FontFile2|FontFile3)\s+\d+\s+\d+\s+R/.test(pdf), profile + ": no se encontró programa de fuente incrustado");
     if (!expected.transparency) {
-      assert(!/\/SMask\s+\d+\s+\d+\s+R/.test(pdf), profile + ": máscara de transparencia no permitida");
-      assert(!/\/(?:ca|CA)\s+(?:0(?:\.\d+)?|0?\.\d+)\b/.test(pdf), profile + ": alpha/transparencia no permitida");
+      assert(!/\/SMask\s+(?:\d+\s+\d+\s+R|\/None)/.test(pdf), profile + ": máscara de transparencia no permitida");
+      assert(!/\/(?:ca|CA)\s+(?!1(?:\.0+)?\b)(?:0?\.\d+|\d+(?:\.\d+)?)\b/.test(pdf), profile + ": alpha/transparencia no permitida");
+      assert(!/\/S\s*\/Transparency\b/.test(pdf), profile + ": grupo de transparencia no permitido");
+      assert(!/\/BM\s+\/(?!Normal\b|Compatible\b)[A-Za-z]+/.test(pdf), profile + ": modo de fusión/transparencia no permitido");
     }
     process.stdout.write("PASS " + profile + ": estructura PDF/X, OutputIntent/ICC, XMP/Info, cajas y fuentes (" + pages + " página(s)).\n");
   } finally {
