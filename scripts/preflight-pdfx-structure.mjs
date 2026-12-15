@@ -20,7 +20,7 @@ function inspect(path, profile) {
   const temp = mkdtempSync(join(tmpdir(), "miconversor-pdfx-"));
   try {
     const qdf = join(temp, "document.qdf.pdf");
-    execFileSync("qpdf", ["--qdf", "--object-streams=disable", "--stream-data=uncompress", path, qdf], { stdio: "pipe" });
+    execFileSync("qpdf", ["--warning-exit-0", "--qdf", "--object-streams=disable", "--stream-data=uncompress", path, qdf], { stdio: "pipe" });
     const qdfBytes = readFileSync(qdf);
     const pdf = qdfBytes.toString("latin1");
     assert(pdf.startsWith("%PDF-" + expected.version), profile + ": versión PDF incorrecta; se esperaba " + expected.version);
