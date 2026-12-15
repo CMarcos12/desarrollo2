@@ -1,3 +1,9 @@
+## PDF/X: validación de cabecera PDF original — 15-12-2026
+
+- El preflight comprueba ahora los primeros bytes del archivo PDF original antes de que qpdf lo normalice a QDF. Así no depende exclusivamente de la versión del documento reescrito por la herramienta.
+- Se agregan controles positivos para PDF 1.4/1.6 y negativos para versiones incompatibles, cabeceras malformadas y archivos sin cabecera.
+- La comprobación mantiene la distinción entre la versión física de cabecera y el posible override /Version del Catalog.
+
 ## PDF/X: diagnóstico estricto del preflight independiente callas — 15-12-2026
 
 - El adaptador callas deja de usar `--nohits` y `--nosummary`, que ocultaban precisamente los hallazgos y el resumen que deben permitir corregir los PDFs rechazados.
