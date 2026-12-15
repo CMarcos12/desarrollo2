@@ -167,6 +167,13 @@ test("PDF/X: refuses an output-condition label without an embedded destination I
   assert.throws(()=>new PdfDocument({profile,outputConditionIdentifier:"FOGRA39"}),/PDF\/X necesita un perfil ICC CMYK/);
  }
 });
+test("PDF/X: rejects monitor-class ICC profiles as output intents before parsing color transforms",()=>{
+ const monitor=Buffer.from(buildSrgbProfile());
+ monitor.write("CMYK",16,"latin1");
+ for(const profile of ["pdfx-1a","pdfx-3","pdfx-4"]){
+  assert.throws(()=>new PdfDocument({profile,iccCmyk:monitor}),/clase Output \(prtr\)/);
+ }
+});
 test("builds an sRGB ICC profile with a valid ICC signature",()=>{const profile=buildSrgbProfile();assert.ok(Buffer.isBuffer(profile));assert.ok(profile.length>=132);assert.equal(profile.toString("latin1",36,40),"acsp");});
 test("ZIP: lee una entrada válida y valida tamaños y CRC-32",()=>{const z=new ZipReader(zip("word/document.xml","<w:document/>"));assert.equal(z.text("word/document.xml"),"<w:document/>");assert.equal(z.read("missing"),null);});
 test("ZIP: CRC-32 usa el vector de comprobación estándar ISO-HDLC",()=>{
