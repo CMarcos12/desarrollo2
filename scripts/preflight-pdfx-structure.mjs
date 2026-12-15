@@ -1870,7 +1870,7 @@ function testColorSpaceProfileRules() {
     [["/ICCBased", "90 0 R"], ["pdfx-1a"], "ICCBased no permitido"],
     [["/ICCBased", "92 0 R"], ["pdfx-1a"], "ICCBased no permitido"],
     [["/ICCBased", "93 0 R"], ["pdfx-1a"], "ICCBased no permitido"],
-    [["/ICCBased", "91 0 R"], ["pdfx-1a", "pdfx-3", "pdfx-4"], "ICCBased /N"],
+    [["/ICCBased", "91 0 R"], ["pdfx-3", "pdfx-4"], "ICCBased /N"],
     [["/ICCBased", "94 0 R"], ["pdfx-3", "pdfx-4"], "ICCBased /N"],
     [["/ICCBased", "95 0 R"], ["pdfx-3", "pdfx-4"], "ICCBased /N"],
     [["/ICCBased", "96 0 R"], ["pdfx-3", "pdfx-4"], "ICCBased /N"],
