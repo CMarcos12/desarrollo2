@@ -1638,7 +1638,7 @@ function testIccProfileIntegrity() {
   };
   assertIccProfileIntegrity(makeProfile(), "pdfx-4");
   const invalidCases = [
-    [bytes => bytes.writeUInt32BE(1, 128), "tabla de tags ICC truncada"],
+    [bytes => bytes.writeUInt32BE(0xffffffff, 128), "tabla de tags ICC truncada"],
     [bytes => bytes.write("desc", 144, "latin1"), "firma de tag ICC duplicada"],
     [bytes => bytes.writeUInt32BE(179, 136), "mal alineado"],
     [bytes => bytes.writeUInt32BE(1, 8), "versión ICC no admitida"],
