@@ -457,3 +457,10 @@
 ### PDF/X: corrección de aserción del control RGB en apariencias
 - La ejecución CI detectó que el preflight rechazaba correctamente el operador `rg` en una apariencia PDF/X-1a, pero el test negativo comparaba un texto de diagnóstico distinto (`operador RGB` frente a `operador de color RGB`) y propagaba el error esperado como fallo.
 - Se alinea la aserción con el diagnóstico real. Se conserva la detección del operador RGB y se mantienen las pruebas de cadenas literales, comentarios, cadenas hexadecimales e imágenes inline para evitar falsos positivos.
+
+
+### PDF/X: tintas, sobreimpresión y máscaras de imagen
+- Se valida la estructura de espacios `/Separation` y `/DeviceN`, sus nombres de colorantes, tint transforms y atributos `/NChannel` (restringidos a PDF/X-4).
+- Se comprueban los tipos de `/OP` y `/op`, el rango de `/OPM` y el diccionario real del recurso `/GSov` de cada página.
+- Se incorporan comprobaciones de XObject de imagen: dimensiones, profundidad de bits, `/ImageMask`, `/Mask`, `/SMask` y `/SMaskInData`, con restricciones por perfil.
+- Se agregan fixtures sintéticos positivos y negativos para colorantes, sobreimpresión y máscaras.
