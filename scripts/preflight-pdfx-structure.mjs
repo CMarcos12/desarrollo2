@@ -1474,6 +1474,7 @@ testCatalogOutputIntentValidation();
 function inspect(path, profile) {
   const expected = profiles[profile];
   assert(expected, "perfil desconocido: " + profile);
+  const qpdfJson = JSON.parse(execFileSync("qpdf", ["--json", "--json-stream-data=none", path], { encoding: "utf8" }));
   const temp = mkdtempSync(join(tmpdir(), "miconversor-pdfx-"));
   try {
     const qdf = join(temp, "document.qdf.pdf");
@@ -1494,7 +1495,6 @@ function inspect(path, profile) {
     // Resolve the ICC object through qpdf JSON and ask qpdf for its decoded stream.
     // Parsing binary stream boundaries with a regular expression is fragile:
     // QDF formatting and nested dictionaries may vary between qpdf releases.
-    const qpdfJson = JSON.parse(execFileSync("qpdf", ["--json", "--json-stream-data=none", path], { encoding: "utf8" }));
     const iccEntry = qpdfJson.qpdf?.[1]?.["obj:" + iccRef[1] + " " + iccRef[2] + " R"];
     assert(iccEntry?.stream && iccEntry.stream.dict, profile + ": DestOutputProfile no referencia un stream ICC resoluble");
     const iccDictionary = iccEntry.stream.dict;
