@@ -4,7 +4,7 @@
 
 - `/Encoding` y `/UseCMap`, cuando contienen nombres, se contrastan con los nombres de CMaps predefinidos de la tabla 118 de PDF 32000-1:2008; ya no se acepta cualquier nombre arbitrario.
 - La lista incluye las colecciones CJK y `Identity-H`/`Identity-V`; se agregan regresiones para nombres japoneses/Unicode válidos y nombres desconocidos.
-- Los streams CMap incrustados validan la envoltura `begincmap/endcmap`, los contadores y operandos hexadecimales de codespace/CID, los rangos y los destinos CID, además de la coherencia de `usecmap` con `/UseCMap`. Los mappings CID deben quedar dentro de un codespace compatible y no solaparse; la evaluación semántica completa de cada mapping y su correspondencia efectiva con los glifos CIDFont sigue pendiente.
+- Los streams CMap incrustados validan la envoltura `begincmap/endcmap`, los contadores y operandos hexadecimales de codespace/CID, los rangos y los destinos CID, además de la coherencia de `usecmap` con `/UseCMap`. Los códigos deben medir entre uno y cuatro bytes; los rangos codespace no pueden solaparse y los mappings CID deben quedar dentro de un codespace compatible y no solaparse; la evaluación semántica completa de cada mapping y su correspondencia efectiva con los glifos CIDFont sigue pendiente.
 
 
 ## PDF/X: diccionario de CMap incrustado — 2026-12-15
