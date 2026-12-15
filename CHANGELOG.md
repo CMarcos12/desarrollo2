@@ -1,3 +1,10 @@
+## PDF/X: validar bits reservados de cabecera ICC — 2026-12-15
+
+- El preflight del perfil ICC de salida ahora comprueba que los bits reservados de `profileFlags` sean cero; sólo se admiten los indicadores ICC definidos para perfil incrustado y uso independiente.
+- Se añadieron controles negativos para bits reservados bajos y altos, aplicables al preflight compartido por PDF/X-1a, PDF/X-3 y PDF/X-4.
+- Se simplificó la validación del rendering intent al intervalo entero permitido 0–3.
+- Esta comprobación estructural complementa, pero no sustituye, la validación normativa independiente de PDF/X.
+
 ## PDF/X: verificación ejecutable de tint transforms DeviceN — 2026-12-15
 
 - La CI detectó que una aserción antigua esperaba `12 4 roll`, aunque el generador emite cuatro rotaciones `n+1 1 roll` válidas para preservar los tintes originales entre los cuatro componentes CMYK.
