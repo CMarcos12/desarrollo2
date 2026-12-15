@@ -1928,8 +1928,13 @@ function assertCatalogOutputIntentAndInfo(qpdfJson, profile, expected, metadataX
   const profileEntry = indirectEntry(intent["/DestOutputProfile"], objects, profile, "DestOutputProfile del Catalog");
   assert(profileEntry?.stream, profile + ": DestOutputProfile del Catalog no es un stream ICC incrustado");
   const profileDictionary = profileEntry.stream.dict;
-  assert(Number(profileDictionary?.["/N"]) === 4 && profileDictionary?.["/Alternate"] === "/DeviceCMYK",
-    profile + ": DestOutputProfile real debe declarar /N 4 y /Alternate /DeviceCMYK");
+  assert(Number(profileDictionary?.["/N"]) === 4,
+    profile + ": DestOutputProfile real debe declarar /N 4 para CMYK");
+  // ICC stream /Alternate is optional in PDF. If supplied, it must describe
+  // the same four-component CMYK space; absence alone is not non-conformance.
+  assert(profileDictionary?.["/Alternate"] === undefined ||
+    profileDictionary["/Alternate"] === "/DeviceCMYK",
+  profile + ": DestOutputProfile /Alternate, cuando existe, debe ser /DeviceCMYK");
 
   const info = dereference(trailer?.["/Info"], objects, profile, "trailer /Info");
   assert(info && typeof info === "object", profile + ": falta diccionario /Info real en el trailer");
@@ -1987,6 +1992,35 @@ function testCatalogOutputIntentValidation() {
   const valid = { qpdf: [{ jsonversion: 2 }, objects] };
   const xmpFixture = '<?xpacket begin="x"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:pdfxid="http://www.npes.org/pdfx/ns/id/"><pdfxid:GTS_PDFXVersion>' + expected.id + '</pdfxid:GTS_PDFXVersion></rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>';
   assertCatalogOutputIntentAndInfo(valid, profile, expected, xmpFixture);
+
+  // /Alternate is optional for an ICC profile stream. A valid CMYK profile
+  // without that fallback must not be rejected by a PDF/X preflight.
+  const optionalAlternateObjects = {
+    ...objects,
+    "obj:4 0 R": { stream: { dict: { "/N": 4 } } },
+  };
+  assertCatalogOutputIntentAndInfo(
+    { qpdf: [{ jsonversion: 2 }, optionalAlternateObjects] }, profile, expected, xmpFixture);
+
+  for (const [dictionary, expectedMessage] of [
+    [{ "/N": 3, "/Alternate": "/DeviceCMYK" }, "debe declarar /N 4"],
+    [{ "/N": 4, "/Alternate": "/DeviceRGB" }, "/Alternate, cuando existe"],
+  ]) {
+    const invalidIccObjects = {
+      ...objects,
+      "obj:4 0 R": { stream: { dict: dictionary } },
+    };
+    let iccRejected = false;
+    try {
+      assertCatalogOutputIntentAndInfo(
+        { qpdf: [{ jsonversion: 2 }, invalidIccObjects] }, profile, expected, xmpFixture);
+    } catch (error) {
+      iccRejected = String(error).includes(expectedMessage);
+      if (!iccRejected) throw error;
+    }
+    assert(iccRejected, "PDF/X aceptó diccionario ICC inválido: " + expectedMessage);
+  }
+
   const invalidObjects = { ...objects,
     "obj:1 0 R": { value: { "/Type": "/Catalog", "/OutputIntents": [], "/Metadata": "5 0 R" } },
   };
@@ -2123,8 +2157,11 @@ function inspect(path, profile) {
     const iccEntry = indirectEntry(iccReference, qpdfObjects, profile, "DestOutputProfile ICC");
     assert(iccEntry?.stream && iccEntry.stream.dict, profile + ": DestOutputProfile no referencia un stream ICC resoluble");
     const iccDictionary = iccEntry.stream.dict;
-    assert(Number(iccDictionary["/N"]) === 4 && iccDictionary["/Alternate"] === "/DeviceCMYK",
-      profile + ": diccionario ICC no declara CMYK de cuatro componentes");
+    assert(Number(iccDictionary["/N"]) === 4,
+      profile + ": diccionario ICC no declara cuatro componentes CMYK");
+    assert(iccDictionary["/Alternate"] === undefined ||
+      iccDictionary["/Alternate"] === "/DeviceCMYK",
+    profile + ": ICC /Alternate, cuando existe, debe ser /DeviceCMYK");
     const iccObjectNumber = String(iccReference).replace(/^obj:/, "").trim().split(" ")[0];
     assert(Number.isSafeInteger(Number(iccObjectNumber)) && Number(iccObjectNumber) > 0,
       profile + ": referencia ICC de OutputIntent no tiene número de objeto válido");
