@@ -231,7 +231,11 @@ function appendUnembeddedAppearanceFixture(sourcePath, outputPath, profile) {
     const previousXref = /startxref\s+(\d+)\s+%%EOF\s*$/.exec(qdfText);
     assert(previousXref, profile + ": no se pudo localizar startxref del fixture base");
     const root = /\/Root\s+(\d+\s+\d+\s+R)/.exec(qdfText);
+    const info = /\/Info\s+(\d+\s+\d+\s+R)/.exec(qdfText);
+    const fileId = /\/ID\s*(\[[^\]]+\])/.exec(qdfText);
     assert(root, profile + ": trailer base no contiene Root");
+    assert(info, profile + ": trailer base no contiene Info");
+    assert(fileId, profile + ": trailer base no contiene ID");
     const maxObject = Math.max(...[...qdfText.matchAll(/(?:^|\n)(\d+)\s+\d+\s+obj\b/g)].map((m) => Number(m[1])));
     const annotationId = maxObject + 1;
     const appearanceId = maxObject + 2;
@@ -262,7 +266,7 @@ function appendUnembeddedAppearanceFixture(sourcePath, outputPath, profile) {
       pageObject + " 1\n" + String(pageOffset).padStart(10, "0") + " " + String(pageGeneration).padStart(5, "0") + " n \n" +
       annotationId + " 3\n" +
       [annotationOffset, offsets.get(appearanceId), offsets.get(fontId)].map((offset) => String(offset).padStart(10, "0") + " 00000 n \n").join("");
-    const trailer = "trailer\n<< /Size " + (fontId + 1) + " /Root " + root[1] + " /Prev " + previousXref[1] + " >>\nstartxref\n" + xrefOffset + "\n%%EOF\n";
+    const trailer = "trailer\n<< /Size " + (fontId + 1) + " /Root " + root[1] + " /Info " + info[1] + " /ID " + fileId[1] + " /Prev " + previousXref[1] + " >>\nstartxref\n" + xrefOffset + "\n%%EOF\n";
     writeFileSync(outputPath, Buffer.concat([qdf, Buffer.from(appended + xref + trailer, "latin1")]));
   } finally {
     rmSync(temp, { recursive: true, force: true });
