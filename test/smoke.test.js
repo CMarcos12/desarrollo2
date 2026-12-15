@@ -25,6 +25,22 @@ function buildMft1Tag(inCh,outCh,grid,clutValues){
  for(let c=0;c<outCh;c++) for(let i=0;i<256;i++) tag[p++]=i;
  return tag;
 }
+function buildGrayOutputMbaProfile(){
+ const tag=Buffer.alloc(252);tag.write("mBA ",0,"latin1");tag[8]=3;tag[9]=4;
+ tag.writeUInt32BE(32,12);tag.writeUInt32BE(68,16);tag.writeUInt32BE(116,20);tag.writeUInt32BE(152,24);tag.writeUInt32BE(204,28);
+ const curve=(offset)=>{tag.write("curv",offset,"latin1");tag.writeUInt32BE(0,offset+4);tag.writeUInt32BE(0,offset+8);};
+ for(let i=0;i<3;i++) curve(32+i*12);
+ const matrix=[1,0,0,0,1,0,0,0,1,0,0,0];
+ for(let i=0;i<12;i++) tag.writeInt32BE(matrix[i]*65536,68+i*4);
+ for(let i=0;i<3;i++) curve(116+i*12);
+ tag[152]=2;tag[153]=2;tag[154]=2;tag[168]=1;
+ for(let i=0;i<8;i++) [26,51,77,102].forEach((value,c)=>{tag[172+i*4+c]=value;});
+ for(let i=0;i<4;i++) curve(204+i*12);
+ const offset=144,total=offset+tag.length,b=Buffer.alloc(total);
+ b.writeUInt32BE(total,0);b[8]=4;b.write("mntr",12,"latin1");b.write("CMYK",16,"latin1");b.write("XYZ ",20,"latin1");b.write("acsp",36,"latin1");
+ b.writeUInt32BE(1,128);b.write("B2A0",132,"latin1");b.writeUInt32BE(offset,136);b.writeUInt32BE(tag.length,140);tag.copy(b,offset);
+ return b;
+}
 function buildMft2Tag(inCh,outCh,grid,clutValues,matrix=[1,0,0,0,1,0,0,0,1]){
  const size=52+inCh*4+Math.pow(grid,inCh)*outCh*2+outCh*4;
  const tag=Buffer.alloc(size);
@@ -546,6 +562,11 @@ test("ICC: two-dimensional CLUT interpolation is bilinear",()=>{
  assert.equal(out[0],1.5);
  clut.eval([1,0],out);
  assert.equal(out[0],2);
+});
+test("ICC: mBA output matrix and M curves use PCS channel counts for CMYK",()=>{
+ const profile=IccProfile.parse(buildGrayOutputMbaProfile());
+ const device=profile.fromXyz([0.2,0.4,0.6],"relative");
+ assert.deepEqual(device,[26/255,51/255,77/255,102/255]);
 });
 test("ICC: mft2 PCS XYZ applies its matrix before input curves",()=>{
  const profile=IccProfile.parse(buildGrayXyzMft2Profile());

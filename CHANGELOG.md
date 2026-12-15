@@ -819,3 +819,10 @@ El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XM
 - El lector mft2 ahora interpreta PCS XYZ con codificación XYZ de 16 bits y aplica la matriz 3×3 en el flujo PCS→dispositivo antes de las curvas de entrada.
 - Se rechazan LUT mft1 con PCS XYZ, cuya codificación PCS XYZ de 8 bits no está definida por ICC. También se validan los bytes reservados y que la matriz sea identidad cuando la entrada no es PCS XYZ.
 - Se agregan pruebas de regresión con un perfil GRAY/XYZ mft2 que requiere una matriz no identidad para producir el valor esperado.
+
+
+## ICC: corregir el pipeline mBA para perfiles de salida multicanal — 2026-12-15
+
+- En transformaciones PCS→dispositivo, las curvas M del tag mBA corresponden a los tres canales PCS que entran en la CLUT, no al número de canales del dispositivo de salida.
+- La matriz 3×4 de mBA ahora se acepta para salidas CMYK (tres canales PCS de entrada y cuatro canales de dispositivo), sin imponer erróneamente tres canales de salida.
+- Se agrega una regresión sintética de perfil CMYK/XYZ mBA con curvas B/M/A y matriz, que verifica la salida de cuatro canales.

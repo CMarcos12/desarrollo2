@@ -288,12 +288,13 @@ function readMabba(b: Buffer, o: number, isBtoA: boolean, pcsIsXyz: boolean, tag
     }
     return out;
   };
-  const chB = curves(offB, isBtoA ? inCh : outCh), chM = curves(offM, outCh);
+  const chB = curves(offB, isBtoA ? inCh : outCh);
+  const chM = curves(offM, isBtoA ? inCh : outCh);
   const chA = curves(offA, isBtoA ? outCh : inCh);
   let mat: number[] | null = null;
   if (offMat) {
     const p = o + offMat;
-    if (offMat < 32 || inCh !== 3 || outCh !== 3 || p > limit - 48) throw new Error("Matriz ICC fuera de los límites del tag");
+    if (offMat < 32 || (isBtoA ? inCh !== 3 : outCh !== 3) || p > limit - 48) throw new Error("Matriz ICC fuera de los límites del tag");
     mat = [];
     for (let i = 0; i < 12; i++) mat.push(s15(b, p + i * 4));
   }
