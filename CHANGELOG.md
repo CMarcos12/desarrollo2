@@ -1,3 +1,11 @@
+## Apariencias de anotaciones: controles negativos de color y transparencia — 2026-12-15
+- Se generalizó el generador de fixtures incrementales /AP para introducir recursos de fuente, ExtGState o ColorSpace manteniendo el trailer y el xref válidos.
+- PDF/X-1a y PDF/X-3 rechazan alpha parcial (/ca y /CA = 0.5) en recursos ExtGState de apariencias; PDF/X-4 lo permite.
+- PDF/X-1a rechaza DeviceRGB en recursos ColorSpace de apariencias; PDF/X-3 y PDF/X-4 lo permiten con OutputIntent.
+- Se corrigió el índice del objeto adicional en la tabla xref incremental para que el mismo generador sirva los tres tipos de fixture.
+- CI #49495498748 (push) y #49495509148 (PR): PASS en Node.js 18/20/22/24, veraPDF PDF/A-1b/2b/3b, qpdf y preflight estructural PDF/X.
+- Pruebas estructurales y fixtures automatizados; no certifican conformidad independiente ISO 15930.
+
 ## PDF/X: referencias ICC indirectas y apariencias de anotaciones — 2026-12-15
 - La inspección de espacios de color ahora sigue referencias indirectas a nombres, arrays y perfiles ICC; para PDF/X-1a rechaza perfiles ICC RGB de tres componentes.
 - Los valores alpha /ca y /CA se validan como números finitos dentro de [0,1]; en PDF/X-1a y PDF/X-3 deben ser 1.
