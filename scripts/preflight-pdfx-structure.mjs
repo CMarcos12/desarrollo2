@@ -20,7 +20,7 @@ function inspect(path, profile) {
   const temp = mkdtempSync(join(tmpdir(), "miconversor-pdfx-"));
   try {
     const qdf = join(temp, "document.qdf.pdf");
-    execFileSync("qpdf", ["--warning-exit-0", "--qdf", "--object-streams=disable", "--stream-data=uncompress", path, qdf], { stdio: "pipe" });
+    execFileSync("qpdf", ["--qdf", "--object-streams=disable", "--stream-data=uncompress", path, qdf], { stdio: "pipe" });
     const qdfBytes = readFileSync(qdf);
     const pdf = qdfBytes.toString("latin1");
     assert(pdf.startsWith("%PDF-" + expected.version), profile + ": versión PDF incorrecta; se esperaba " + expected.version);
@@ -61,7 +61,7 @@ function inspect(path, profile) {
 
     // Inspect only page content streams for painting operators; searching the entire
     // PDF also scans ICC/XMP/font streams and can produce unrelated matches.
-    const pageListing = execFileSync("qpdf", ["--warning-exit-0", "--show-pages", path], { encoding: "utf8" });
+    const pageListing = execFileSync("qpdf", ["--show-pages", path], { encoding: "utf8" });
     const pageContentRefs = [];
     let currentPage = null;
     let inContent = false;
@@ -83,7 +83,7 @@ function inspect(path, profile) {
     assert(pageContentRefs.every((refs) => refs.length > 0), profile + ": una o más páginas carecen de streams de contenido resolubles");
     const contentRefs = pageContentRefs.flat();
     const pageContent = contentRefs.map((ref) =>
-      execFileSync("qpdf", ["--warning-exit-0", "--show-object=" + ref, "--filtered-stream-data", path]).toString("latin1")
+      execFileSync("qpdf", ["--show-object=" + ref, "--filtered-stream-data", path]).toString("latin1")
     ).join("\\n");
     if (profile === "pdfx-1a") {
       assert(!/\/(?:DeviceRGB|CalRGB|Lab)\b/.test(pdf), profile + ": espacio de color RGB/Lab no permitido");
@@ -186,10 +186,13 @@ try {
     const trimValues = trimMatch[1].trim().split(/\s+/);
     const invalidTrim = original.replace(trimMatch[0], "/TrimBox [-1 " + trimValues.slice(1).join(" ") + "]");
     const invalidTrimPath = join(negativeDirectory, profile + "-invalid-trimbox.pdf");
+    const normalizedTrimPath = join(negativeDirectory, profile + "-invalid-trimbox-normalized.pdf");
     writeFileSync(invalidTrimPath, Buffer.from(invalidTrim, "latin1"));
+    // Repair xref offsets only for this deliberately mutated negative fixture.
+    execFileSync("qpdf", ["--warning-exit-0", "--qdf", "--object-streams=disable", invalidTrimPath, normalizedTrimPath], { stdio: "pipe" });
     let trimRejected = false;
     try {
-      inspect(invalidTrimPath, profile);
+      inspect(normalizedTrimPath, profile);
     } catch (error) {
       trimRejected = String(error).includes("TrimBox/ArtBox fuera de MediaBox");
       if (!trimRejected) throw error;
