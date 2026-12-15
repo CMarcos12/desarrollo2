@@ -450,6 +450,11 @@ function validateEncodingCMapProgram(programBytes, dictionary, profile, label) {
   }
   assert(cmapDepth === 0 && cmapStarts === 1 && cmapEnds === 1,
     profile + ": el programa debe contener exactamente un par begincmap/endcmap " + label);
+  // Encoding CMaps must define their input code space locally or inherit it.
+  const inheritsCodeSpace = tokens.includes("usecmap") ||
+    Object.prototype.hasOwnProperty.call(dictionary, "/UseCMap");
+  assert(codeSpaces.length > 0 || inheritsCodeSpace,
+    profile + ": CMap Encoding sin codespace: declare begincodespacerange o herede un CMap base mediante usecmap//UseCMap " + label);
   const orderedCodeSpaces = codeSpaces.slice().sort((a, b) =>
     a.bytes - b.bytes || (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
   for (let index = 1; index < orderedCodeSpaces.length; index++) {
@@ -493,12 +498,12 @@ function validateEncodingCMapProgram(programBytes, dictionary, profile, label) {
   }
 }
 function testEncodingCMapProgramValidation() {
-  const valid = Buffer.from("/CIDInit /ProcSet findresource begin\nbegincmap\nendcmap\n0 usefont\nend", "latin1");
+  const valid = Buffer.from("/CIDInit /ProcSet findresource begin\nbegincmap\n1 begincodespacerange <00> <ff> endcodespacerange\nendcmap\n0 usefont\nend", "latin1");
   validateEncodingCMapProgram(valid, {}, "pdfx-4", "programa válido");
   validateEncodingCMapProgram(Buffer.from(
     "begincmap 1 begincodespacerange <00> <ff> endcodespacerange 1 begincidchar <01> 1 endcidchar endcmap", "latin1"),
     {}, "pdfx-4", "bloques CMap balanceados");
-  validateEncodingCMapProgram(Buffer.from("begincmap\n% beginbfchar\n( beginbfchar ) pop\nendcmap", "latin1"),
+  validateEncodingCMapProgram(Buffer.from("begincmap\n1 begincodespacerange <00> <ff> endcodespacerange\n% beginbfchar\n( beginbfchar ) pop\nendcmap", "latin1"),
     {}, "pdfx-4", "operadores dentro de comentario/cadena");
   const invalid = [
     [Buffer.from("beginbfchar\nendbfchar", "latin1"), "beginbfchar"],
@@ -515,6 +520,7 @@ function testEncodingCMapProgramValidation() {
     [Buffer.from("begincmap 1 begincidchar <01> 65536 endcidchar endcmap", "latin1"), "CID fuera de rango"],
     [Buffer.from("begincmap 1 begincodespacerange <00> <7f> endcodespacerange 1 begincidchar <80> 1 endcidchar endcmap", "latin1"), "mapping CID fuera de todos los rangos codespace"],
     [Buffer.from("begincmap 1 begincodespacerange <00> <ff> endcodespacerange 1 begincidchar <01> 1 endcidchar 1 begincidrange <01> <02> 3 endcidrange endcmap", "latin1"), "rangos de códigos CID solapados"],
+    [Buffer.from("begincmap endcmap", "latin1"), "CMap Encoding sin codespace"],
     [Buffer.from("begincmap /Other-H usecmap endcmap", "latin1"), "operando usecmap no coincide", { "/UseCMap": "/Base-H" }],
   ];
   for (const [program, expected, dictionary = {}] of invalid) {
@@ -528,6 +534,8 @@ function testEncodingCMapProgramValidation() {
   }
   validateEncodingCMapProgram(Buffer.from("begincmap /Base-H usecmap endcmap", "latin1"),
     { "/UseCMap": "/Base-H" }, "pdfx-4", "usecmap declarado");
+  validateEncodingCMapProgram(Buffer.from("begincmap endcmap", "latin1"),
+    { "/UseCMap": "2 0 R" }, "pdfx-4", "codespace heredado por diccionario");
   process.stdout.write("PASS PDF/X: operadores prohibidos, usefont y correspondencia de usecmap en CMap Type0.\n");
 }
 testEncodingCMapProgramValidation();

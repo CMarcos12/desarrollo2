@@ -1,3 +1,9 @@
+## PDF/X: exigir codespace local o heredado en CMap Encoding — 2026-12-15
+
+- El preflight ya no acepta un CMap de Encoding vacío y sin rangos de codespace: exige `begincodespacerange` o una herencia explícita mediante `usecmap`/`/UseCMap`.
+- Se agregan regresiones negativas para CMaps sin codespace ni base y positivas para herencia mediante operador PostScript y diccionario PDF.
+- La comprobación evita aceptar codificaciones Type0 sin definición del conjunto de códigos de entrada; no sustituye la interpretación semántica completa del CMap ni la validación normativa externa PDF/X.
+
 ## ICC/PDF/X: completar validación de etiquetas desc/text ICC v2 — 2026-12-15
 
 - La etiqueta `desc` v2 ahora valida la sección ASCII, los campos de idioma/Unicode y el bloque scriptCode completo, con sus límites y contador.
