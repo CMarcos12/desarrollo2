@@ -1,3 +1,8 @@
+## PDF/X: completar metadatos y rangos de ICCBased — 2026-12-15
+
+- Si el perfil ICCBased declara `/Metadata`, se exige un stream indirecto con `/Type /Metadata` y `/Subtype /XML`.
+- Se agregan regresiones negativas para rangos incompletos o invertidos, fecha ICC fuera de calendario e iluminante PCS distinto de D50.
+
 ## PDF/X: completar reglas ICCBased de PDF 32000-1 — 2026-12-15
 
 - Se admiten perfiles ICCBased Lab de tres componentes y se validan las clases permitidas por la tabla 68: `scnr`, `mntr`, `prtr` y `spac`.

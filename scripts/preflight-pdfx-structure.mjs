@@ -1799,6 +1799,12 @@ function assertIccBasedProfile(reference, objects, profile, label, readStream = 
         profile + ": ICCBased /Range contiene límites invertidos en " + label);
     }
   }
+  if (dictionary["/Metadata"] !== undefined) {
+    const metadata = indirectEntry(dictionary["/Metadata"], objects, profile, "Metadata ICCBased " + label);
+    assert(metadata?.stream && metadata.stream.dict?.["/Type"] === "/Metadata" &&
+      metadata.stream.dict?.["/Subtype"] === "/XML",
+      profile + ": ICCBased /Metadata debe referenciar un stream /Type /Metadata /Subtype /XML en " + label);
+  }
   if (typeof readStream !== "function") return components;
 
   const raw = readStream(reference, "perfil ICCBased " + label);
@@ -2071,6 +2077,54 @@ function testColorSpaceProfileRules() {
     if (!alternateRejected) throw error;
   }
   assert(alternateRejected, "PDF/X-3 aceptó ICCBased /Alternate con cantidad de componentes incorrecta");
+  for (const [range, expected] of [
+    [[0, 1, 0], "debe contener dos números"],
+    [[0.5, 0.4, 0, 1, 0, 1], "límites invertidos"],
+  ]) {
+    let rangeRejected = false;
+    try {
+      assertResourcesColorSpaces(iccResources,
+        { "obj:97 0 R": { stream: { dict: { "/N": 3, "/Range": range } } } },
+        "pdfx-4", 0, new Set(), "página", () => validIcc);
+    } catch (error) {
+      rangeRejected = String(error).includes(expected);
+      if (!rangeRejected) throw error;
+    }
+    assert(rangeRejected, "PDF/X-4 aceptó ICCBased /Range inválido: " + expected);
+  }
+  const metadataObjects = {
+    "obj:97 0 R": { stream: { dict: { "/N": 3, "/Metadata": "98 0 R" } } },
+    "obj:98 0 R": { stream: { dict: { "/Type": "/Metadata", "/Subtype": "/XML" } } },
+  };
+  assertResourcesColorSpaces(iccResources, metadataObjects, "pdfx-3", 0, new Set(), "página",
+    () => validIcc);
+  let metadataRejected = false;
+  try {
+    assertResourcesColorSpaces(iccResources, {
+      "obj:97 0 R": { stream: { dict: { "/N": 3, "/Metadata": "98 0 R" } } },
+      "obj:98 0 R": { stream: { dict: { "/Type": "/Metadata", "/Subtype": "/Text" } } },
+    }, "pdfx-3", 0, new Set(), "página", () => validIcc);
+  } catch (error) {
+    metadataRejected = String(error).includes("ICCBased /Metadata debe referenciar");
+    if (!metadataRejected) throw error;
+  }
+  assert(metadataRejected, "PDF/X-3 aceptó un ICCBased /Metadata con subtipo incorrecto");
+  for (const [mutate, expected] of [
+    [(bytes) => bytes.writeUInt16BE(13, 26), "fecha/hora de cabecera ICCBased inválida"],
+    [(bytes) => bytes.writeInt32BE(0, 68), "iluminante PCS ICCBased debe ser D50"],
+  ]) {
+    const invalidBytes = Buffer.from(validIcc);
+    mutate(invalidBytes);
+    let rejected = false;
+    try {
+      assertResourcesColorSpaces(iccResources, iccObjects, "pdfx-3", 0, new Set(), "página",
+        () => invalidBytes);
+    } catch (error) {
+      rejected = String(error).includes(expected);
+      if (!rejected) throw error;
+    }
+    assert(rejected, "PDF/X-3 aceptó un ICCBased con cabecera inválida: " + expected);
+  }
   let classRejected = false;
   try {
     const invalidClass = minimalIcc("RGB ", "link");
@@ -2108,7 +2162,7 @@ function testColorSpaceProfileRules() {
     if (!mismatchRejected) throw error;
   }
   assert(mismatchRejected, "PDF/X-4 aceptó ICCBased /N incompatible con la firma de espacio ICC");
-  process.stdout.write("PASS PDF/X: ICCBased valida clase, fecha, D50, /N, /Alternate, PCS, rangos y tabla de tags.\\n");
+  process.stdout.write("PASS PDF/X: ICCBased valida clase, fecha, D50, /N, /Alternate, /Metadata, PCS, rangos y tabla de tags.\\n");
   process.stdout.write("PASS PDF/X: ICCBased Gray/RGB/CMYK y espacios Lab/CalRGB según perfil y OutputIntent.\\n");
 }
 testColorSpaceProfileRules();

@@ -1,5 +1,9 @@
 # MiConversorPDF 2.1
 
+## PDF/X: metadatos y rangos de ICCBased
+
+Cuando un stream ICCBased declara `/Metadata`, el preflight exige una referencia indirecta a un stream XML de metadatos. También se prueban rangos incompletos e invertidos, fechas ICC inválidas e iluminantes PCS distintos de D50.
+
 ## PDF/X: clases y semántica de perfiles ICCBased
 
 El preflight admite las clases ICC permitidas por PDF 32000-1 para espacios ICCBased (input, display, output y color-space), incluye los perfiles Lab de tres componentes y comprueba la fecha de cabecera, el iluminante PCS D50 y la correspondencia de componentes del `/Alternate`. Referencia: PDF 32000-1:2008, 8.6.5.5 y tabla 68.
