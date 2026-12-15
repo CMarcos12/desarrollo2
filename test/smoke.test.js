@@ -184,6 +184,19 @@ test("PDF/X: rejects monitor-class ICC profiles as output intents before parsing
   assert.throws(()=>new PdfDocument({profile,iccCmyk:monitor}),/clase Output \(prtr\)/);
  }
 });
+test("image preflight reports only alpha masks retained in the generated PDF",()=>{
+ const rgba=tinyPng({width:1,height:1,colorType:6,raw:Buffer.from([0,200,40,20,128])});
+ const flattened=new PdfDocument({profile:"pdfa-1b"});
+ flattened.image(rgba,{width:72,height:72});
+ const flatReport=flattened.report();
+ assert.equal(flatReport.images[0].hasAlpha,false,"flattened alpha must not be reported as retained PDF transparency");
+ assert.ok(!flattened.toBuffer().toString("latin1").includes("/SMask"),"PDF/A-1 must flatten the source alpha channel");
+ const transparent=new PdfDocument({profile:"pdf"});
+ transparent.image(rgba,{width:72,height:72});
+ const alphaReport=transparent.report();
+ assert.equal(alphaReport.images[0].hasAlpha,true,"an emitted soft mask must be reported as retained transparency");
+ assert.ok(transparent.toBuffer().toString("latin1").includes("/SMask"),"profiles supporting transparency must retain the soft mask");
+});
 test("builds an sRGB ICC profile with a valid ICC signature",()=>{const profile=buildSrgbProfile();assert.ok(Buffer.isBuffer(profile));assert.ok(profile.length>=132);assert.equal(profile.toString("latin1",36,40),"acsp");});
 test("ZIP: lee una entrada válida y valida tamaños y CRC-32",()=>{const z=new ZipReader(zip("word/document.xml","<w:document/>"));assert.equal(z.text("word/document.xml"),"<w:document/>");assert.equal(z.read("missing"),null);});
 test("ZIP: CRC-32 usa el vector de comprobación estándar ISO-HDLC",()=>{
