@@ -1911,6 +1911,7 @@ testCatalogPdfVersionValidation();
 
 function outputIntentAlternateComponentCount(value, objects, profile, depth = 0) {
   assert(depth <= 8, profile + ": /Alternate ICC excede la profundidad permitida");
+  value = dereference(value, objects, profile, "ICC /Alternate");
   if (typeof value === "string") {
     return ({ "/DeviceGray": 1, "/DeviceRGB": 3, "/DeviceCMYK": 4,
       "/CalGray": 1, "/CalRGB": 3, "/Lab": 3 })[value] ?? null;
