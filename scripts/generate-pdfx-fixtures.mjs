@@ -62,7 +62,7 @@ for (const profile of ["pdfx-1a", "pdfx-3", "pdfx-4"]) {
   mismatchedCmyk[0] ^= 1;
   assert.throws(
     () => new PdfDocument({ profile, iccCmyk: cmykBytes, colorManagement: { cmykProfile: mismatchedCmyk } }),
-    /coincidir exactamente con el ICC del OutputIntent/,
+    /coincida exactamente con el ICC del OutputIntent/,
     profile + " must not convert images to a different CMYK profile than its OutputIntent",
   );
   const document = new PdfDocument({
