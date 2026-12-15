@@ -1,3 +1,11 @@
+## Endurecimiento del generador PDF/X e ICC — 2026-12-15
+- El constructor PDF/X valida cabecera, tamaño declarado, firma ICC `acsp`, clase Output `prtr`, espacio CMYK y PCS Lab/XYZ antes de crear el OutputIntent.
+- Se rechazan perfiles ICC de monitor aunque declaren CMYK; no basta con que el parser reconozca cuatro canales.
+- Los perfiles ICC incrustados en imágenes que estén corruptos o no coincidan con los componentes de la imagen producen un error en PDF/X.
+- Los fallos de conversión ICC ya no se silencian mediante una conversión aproximada de respaldo en PDF/X.
+- Añadida prueba de regresión para rechazar perfiles de monitor en PDF/X-1a, PDF/X-3 y PDF/X-4.
+- La validación normativa independiente PDF/X sigue pendiente; estas restricciones son validación de entrada y preflight estructural.
+
 ## Ajuste de transparencia y OutputIntent — 2026-12-15
 - El preflight admite `/SMask /None` (ausencia explícita de máscara) y sigue rechazando referencias a máscaras suaves en PDF/X-1a/3.
 - La identificación de OutputIntent cuenta específicamente los de subtipo `GTS_PDFX`, sin confundirlos con otros tipos.
