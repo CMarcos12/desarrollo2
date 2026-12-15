@@ -1,5 +1,9 @@
 # MiConversorPDF 2.1
 
+## PDF/X: espacios de mezcla en grupos de transparencia
+
+El preflight inspecciona también el `/CS` declarado por grupos de transparencia en Form XObjects, patrones y grupos de soft mask. Esto evita que un espacio de mezcla DeviceRGB escape a las reglas de color aplicadas a los recursos de página.
+
 ## PDF/X: metadatos y rangos de ICCBased
 
 Los nombres alternativos no estándar también se resuelven contra el diccionario de recursos `/ColorSpace`; se rechazan aliases inexistentes sin descartar nombres válidos definidos por el documento.

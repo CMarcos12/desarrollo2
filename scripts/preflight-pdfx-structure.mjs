@@ -1962,6 +1962,10 @@ function assertResourcesColorSpaces(resources, objects, profile, pageIndex, visi
         assertResourcesColorSpaces(nested, objects, profile, pageIndex, visited, context + "/XObject " + name, readStream);
       }
       if (xobject?.["/ColorSpace"] !== undefined) inspectColorSpace(xobject["/ColorSpace"], "XObject " + name);
+      const group = dereference(xobject?.["/Group"], objects, profile, "Group XObject " + name);
+      if (group?.["/S"] === "/Transparency" && group["/CS"] !== undefined) {
+        inspectColorSpace(group["/CS"], "Transparency Group XObject " + name + " /CS");
+      }
     }
   }
   const patterns = dereference(resources["/Pattern"], objects, profile, "Pattern resources " + context);
@@ -1973,6 +1977,10 @@ function assertResourcesColorSpaces(resources, objects, profile, pageIndex, visi
         assertResourcesColorSpaces(nested, objects, profile, pageIndex, visited, context + "/Pattern " + name, readStream);
       }
       if (pattern?.["/ColorSpace"] !== undefined) inspectColorSpace(pattern["/ColorSpace"], "Pattern " + name);
+      const group = dereference(pattern?.["/Group"], objects, profile, "Pattern Group " + name);
+      if (group?.["/S"] === "/Transparency" && group["/CS"] !== undefined) {
+        inspectColorSpace(group["/CS"], "Transparency Group Pattern " + name + " /CS");
+      }
     }
   }
   const states = dereference(resources["/ExtGState"], objects, profile, "ExtGState resources " + context);
@@ -1981,13 +1989,44 @@ function assertResourcesColorSpaces(resources, objects, profile, pageIndex, visi
       const state = dereference(reference, objects, profile, "ExtGState " + name);
       const mask = dereference(state?.["/SMask"], objects, profile, "SMask " + name);
       const group = dereference(mask?.["/G"], objects, profile, "SMask group " + name);
+      if (group?.["/S"] === "/Transparency" && group["/CS"] !== undefined) {
+        inspectColorSpace(group["/CS"], "Transparency Group SMask " + name + " /CS");
+      }
       if (group?.["/Resources"]) {
-        const nested = dereference(group["/Resources"], objects, profile, "SMask Resources " + name);
-        assertResourcesColorSpaces(nested, objects, profile, pageIndex, visited, context + "/SMask " + name, readStream);
+        const nested = dereference(group["/Resources"], objects, profile, pageIndex, visited, context + "/SMask " + name, readStream);
       }
     }
   }
 }
+
+function testTransparencyGroupColorSpaces() {
+  const group = (colorSpace) => ({
+    "/S": "/Transparency", "/I": true, "/CS": colorSpace, "/Resources": {},
+  });
+  const fixtures = [
+    ["XObject", { "/XObject": { "/Form": { "/Subtype": "/Form", "/Group": group("/DeviceRGB") } } }],
+    ["Pattern", { "/Pattern": { "/Pattern1": { "/PatternType": 1, "/Group": group("/DeviceRGB") } } }],
+    ["soft mask", { "/ExtGState": { "/GS1": { "/SMask": { "/S": "/Luminosity", "/G": group("/DeviceRGB") } } } }],
+  ];
+  for (const [kind, resources] of fixtures) {
+    let rejected = false;
+    try { assertResourcesColorSpaces(resources, {}, "pdfx-4", 0); }
+    catch (error) {
+      rejected = String(error).includes("DeviceRGB directo no coincide");
+      if (!rejected) throw error;
+    }
+    assert(rejected, "PDF/X-4 aceptó DeviceRGB como blending color space en transparency group " + kind);
+  }
+  for (const [kind, resources] of [
+    ["XObject", { "/XObject": { "/Form": { "/Subtype": "/Form", "/Group": group("/DeviceCMYK") } } }],
+    ["Pattern", { "/Pattern": { "/Pattern1": { "/PatternType": 1, "/Group": group("/DeviceCMYK") } } }],
+    ["soft mask", { "/ExtGState": { "/GS1": { "/SMask": { "/S": "/Luminosity", "/G": group("/DeviceCMYK") } } } }],
+  ]) {
+    assertResourcesColorSpaces(resources, {}, "pdfx-4", 0);
+  }
+  process.stdout.write("PASS PDF/X-4: blending color spaces en Form XObjects, patrones y soft-mask transparency groups.\\n");
+}
+testTransparencyGroupColorSpaces();
 
 function testColorSpaceProfileRules() {
   const objects = {

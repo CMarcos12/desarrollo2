@@ -1,3 +1,9 @@
+## PDF/X-4: validar espacios de mezcla en grupos de transparencia — 2026-12-15
+
+- Se inspecciona el `/CS` de grupos de transparencia asociados a Form XObjects, patrones y grupos de soft mask.
+- Se agregan regresiones para rechazar DeviceRGB como espacio de mezcla cuando el OutputIntent de los perfiles generados es CMYK y aceptar DeviceCMYK.
+- La comprobación se integra en el recorrido de recursos y reutiliza la validación ICCBased, sin confundirla con la mera presencia de un OutputIntent.
+
 ## PDF/X: resolución de aliases ICCBased /Alternate — 2026-12-15
 
 - Los nombres no estándar de `/Alternate` se resuelven en el diccionario de recursos `/ColorSpace`, incluyendo recursos heredados de página o Form XObject.
