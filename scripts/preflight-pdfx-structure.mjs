@@ -61,7 +61,7 @@ function inspect(path, profile) {
 
     // Inspect only page content streams for painting operators; searching the entire
     // PDF also scans ICC/XMP/font streams and can produce unrelated matches.
-    const pageListing = execFileSync("qpdf", ["--show-pages", path], { encoding: "utf8" });
+    const pageListing = execFileSync("qpdf", ["--warning-exit-0", "--show-pages", path], { encoding: "utf8" });
     const pageContentRefs = [];
     let currentPage = null;
     let inContent = false;
@@ -83,7 +83,7 @@ function inspect(path, profile) {
     assert(pageContentRefs.every((refs) => refs.length > 0), profile + ": una o más páginas carecen de streams de contenido resolubles");
     const contentRefs = pageContentRefs.flat();
     const pageContent = contentRefs.map((ref) =>
-      execFileSync("qpdf", ["--show-object=" + ref, "--filtered-stream-data", path]).toString("latin1")
+      execFileSync("qpdf", ["--warning-exit-0", "--show-object=" + ref, "--filtered-stream-data", path]).toString("latin1")
     ).join("\\n");
     if (profile === "pdfx-1a") {
       assert(!/\/(?:DeviceRGB|CalRGB|Lab)\b/.test(pdf), profile + ": espacio de color RGB/Lab no permitido");
