@@ -131,7 +131,7 @@ jobs:
           done
 
       - name: Run profile-specific PDF/X structural preflight
-        run: node scripts/preflight-pdfx-structure.mjs
+        run: npm run preflight:pdfx:structure
 
       - name: Upload PDF/X fixtures
         if: always()
