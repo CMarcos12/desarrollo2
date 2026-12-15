@@ -5,6 +5,11 @@
 La CI ejecuta también **Kura 1.4.1** (paquete `kura-pdf`, instalado solo en el runner) en modo `--check` contra los fixtures PDF/X-1a, PDF/X-3 y PDF/X-4 generados con FOGRA39. Se exige `compliant: true` y cero hallazgos. Esta es una segunda implementación externa útil para detectar divergencias; **no se presenta como certificación independiente**, porque Kura documenta que su modo de comprobación no sustituye un validador independiente. La validación normativa independiente sigue pendiente de callas pdfToolbox con licencia y perfiles KFPX configurados. Kura se instala en el entorno efímero de CI y no se incorpora como dependencia de ejecución ni se distribuye con el paquete. Referencias: [Kura CLI](https://github.com/alam00000/bentopdf-kura/blob/main/docs/cli.md), [metodología de conformidad](https://github.com/alam00000/bentopdf-kura/blob/main/docs/conformance.md) y [modo de comprobación](https://github.com/alam00000/bentopdf-kura/blob/main/docs/check-mode.md).
 
 
+### PDF/X font descriptor note
+
+The generator emits `/CIDSet` for PDF/A-1 subsets where ISO 19005-1 requires it. It omits that optional entry for PDF/X output: ISO 15930 requires the fonts used for printing to be embedded, but does not make `/CIDSet` a PDF/X conformance requirement. Avoiding an optional subset map that a second engine cannot independently reconcile prevents a misleading font-coverage declaration; the embedded font program, CID mapping, widths and Unicode map remain preflighted. The PDF/X CI fixture asserts this behavior and Kura check mode cross-checks all three profiles. This does not replace validation by a licensed independent PDF/X validator.
+
+
 ## PDF/X: registro de CMaps predefinidos — 2026-12-15
 
 - `/Encoding` y `/UseCMap`, cuando contienen nombres, se contrastan con los nombres de CMaps predefinidos de la tabla 118 de PDF 32000-1:2008; ya no se acepta cualquier nombre arbitrario.

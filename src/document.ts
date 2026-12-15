@@ -1309,7 +1309,7 @@ export class PdfDocument {
     const cids = [...gids.map((g) => t.codeOf(g)), ...en.dups.keys()];
     const cidBits = Buffer.alloc((Math.max(...cids) >> 3) + 1);
     for (const c of cids) cidBits[c >> 3] |= 0x80 >> (c & 7);
-    const withCidSet = this.spec.pdfa === 1 || (!t.isCff && !this.spec.pdfa); // obligatorio en PDF/A-1; opcional (y se omite) en PDF/A-2/3; en CFF el programa conserva todos los glifos
+    const withCidSet = this.spec.pdfa === 1 || (!this.spec.pdfa && !this.spec.pdfx && !t.isCff); // obligatorio en PDF/A-1; opcional en PDF/A-2/3 y PDF/X; se omite en PDF/X para no declarar una cobertura CID que el perfil no exige
     const cidSetRef = withCidSet ? ` /CIDSet ${w.addStream("", cidBits)} 0 R` : "";
     const fd = w.add(`<< /Type /FontDescriptor /FontName /${base} /Flags ${flags} /FontBBox [${t.bbox.map(r).join(" ")}] /ItalicAngle ${t.italicAngle} /Ascent ${r(t.lineAscent)} /Descent ${r(-t.lineDescent)} /CapHeight ${r(t.capHeight)} /StemV 80${cidSetRef} /${t.isCff ? "FontFile3" : "FontFile2"} ${ff} 0 R >>`);
     const W = [...gids.map((g) => `${t.codeOf(g)} [${r(t.advance(g))}]`), ...[...en.dups.entries()].sort((a, b) => a[0] - b[0]).map(([c, g]) => `${c} [${r(t.advance(g))}]`)].join(" ");

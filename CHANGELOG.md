@@ -1,3 +1,9 @@
+## PDF/X: fuentes CID y Kura — 2026-12-15
+
+- Se deja de emitir `/CIDSet` opcional en los perfiles PDF/X: ISO 15930 exige fuentes incrustadas, pero no convierte `/CIDSet` en requisito PDF/X. Se conserva su emisión para PDF/A-1, donde sí es obligatorio.
+- Los fixtures PDF/X ahora comprueban que no se declara ese mapa opcional; los flujos de fuente, CIDToGIDMap, anchos y ToUnicode siguen sujetos a preflight.
+- El job de contraste Kura usa Node.js 22, que satisface su requisito `engines.node >=22`.
+
 ## PDF/X: contraste externo de fixtures con Kura — 2026-12-15
 
 - La CI instala Kura 1.4.1 únicamente en el runner y ejecuta `--check` sobre PDF/X-1a, PDF/X-3 y PDF/X-4, conservando los informes JSON como artefactos.

@@ -92,6 +92,7 @@ for (const profile of ["pdfx-1a", "pdfx-3", "pdfx-4"]) {
   const raw = pdf.toString("latin1");
   assert.match(raw, /\/ExtGState\s*<<\s*\/GSov\s+\d+\s+\d+\s+R\s*>>/, profile + " must expose the black-text overprint graphics state");
   assert.match(raw, /\/OP\s+true\s+\/op\s+true\s+\/OPM\s+1/, profile + " must enable fill and stroke overprint with OPM 1");
+  assert.doesNotMatch(raw, /\/CIDSet\b/, profile + " must omit optional CIDSet metadata that is not required by ISO 15930");
   const noOverprint = new PdfDocument({
     profile, iccCmyk: cmykBytes, outputConditionIdentifier: "FOGRA39L coated",
     overprintBlackText: false, fonts,
