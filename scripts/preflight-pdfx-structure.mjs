@@ -356,7 +356,7 @@ function assertAppearanceFontsEmbedded(page, objects, profile, pageIndex) {
   });
 }
 
-function appendUnembeddedAppearanceFixture(sourcePath, outputPath, profile) {
+function appendAppearanceFixture(sourcePath, outputPath, profile, kind = "unembedded-font") {
   const temp = mkdtempSync(join(tmpdir(), "miconversor-pdfx-appearance-"));
   try {
     const qdfPath = join(temp, "source.qdf.pdf");
@@ -402,18 +402,31 @@ function appendUnembeddedAppearanceFixture(sourcePath, outputPath, profile) {
     const maxObject = Math.max(...[...qdfText.matchAll(/(?:^|\n)(\d+)\s+\d+\s+obj\b/g)].map((m) => Number(m[1])));
     const annotationId = maxObject + 1;
     const appearanceId = maxObject + 2;
-    const fontId = maxObject + 3;
+    const extraId = maxObject + 3;
     const annotationRef = annotationId + " 0 R";
     const appearanceRef = appearanceId + " 0 R";
-    const fontRef = fontId + " 0 R";
+    const extraRef = extraId + " 0 R";
     const updatedPage = pageDictionary.slice(0, -2) + " /Annots [" + annotationRef + "] >>";
-    const appearanceContent = "BT /F1 12 Tf 2 12 Td (X) Tj ET";
+    const appearanceContent = kind === "unembedded-font"
+      ? "BT /F1 12 Tf 2 12 Td (X) Tj ET"
+      : kind === "transparency"
+        ? "/GS1 gs"
+        : "/CS1 cs 1 0 0 scn";
     const appearanceStream = Buffer.from(appearanceContent, "latin1");
+    const appearanceResources = kind === "unembedded-font"
+      ? "/Font << /F1 " + extraRef + " >>"
+      : kind === "transparency"
+        ? "/ExtGState << /GS1 " + extraRef + " >>"
+        : "/ColorSpace << /CS1 /DeviceRGB >>";
     const newObjects = [
       { id: pageObject, generation: pageGeneration, body: updatedPage },
       { id: annotationId, generation: 0, body: "<< /Type /Annot /Subtype /Stamp /Rect [10 10 40 30] /F 4 /AP << /N " + appearanceRef + " >> >>" },
-      { id: appearanceId, generation: 0, body: "<< /Type /XObject /Subtype /Form /FormType 1 /BBox [0 0 40 20] /Resources << /Font << /F1 " + fontRef + " >> >> /Length " + appearanceStream.length + " >>\nstream\n" + appearanceContent + "\nendstream" },
-      { id: fontId, generation: 0, body: "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>" },
+      { id: appearanceId, generation: 0, body: "<< /Type /XObject /Subtype /Form /FormType 1 /BBox [0 0 40 20] /Resources << " + appearanceResources + " >> /Length " + appearanceStream.length + " >>\nstream\n" + appearanceContent + "\nendstream" },
+      { id: extraId, generation: 0, body: kind === "unembedded-font"
+        ? "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"
+        : kind === "transparency"
+          ? "<< /Type /ExtGState /ca 0.5 /CA 0.5 >>"
+          : "<< /Type /ColorSpace /Value /DeviceRGB >>" },
     ];
     const chunks = [];
     const offsets = new Map();
@@ -656,7 +669,7 @@ try {
     assert(trimRejected, profile + ": el preflight aceptó un TrimBox fuera de MediaBox");
     process.stdout.write("PASS " + profile + ": control negativo TrimBox fuera de MediaBox rechazado.\n");
     const appearancePath = join(negativeDirectory, profile + "-unembedded-appearance-font.pdf");
-    appendUnembeddedAppearanceFixture(join(directory, profile + ".pdf"), appearancePath, profile);
+    appendAppearanceFixture(join(directory, profile + ".pdf"), appearancePath, profile, "unembedded-font");
     let appearanceRejected = false;
     try {
       inspect(appearancePath, profile);
@@ -666,6 +679,40 @@ try {
     }
     assert(appearanceRejected, profile + ": el preflight aceptó una fuente no incrustada en una apariencia /AP");
     process.stdout.write("PASS " + profile + ": control negativo fuente no incrustada en apariencia /AP rechazado.\n");
+
+    const transparencyAppearancePath = join(negativeDirectory, profile + "-transparency-appearance.pdf");
+    appendAppearanceFixture(join(directory, profile + ".pdf"), transparencyAppearancePath, profile, "transparency");
+    let transparencyAppearanceRejected = false;
+    try {
+      inspect(transparencyAppearancePath, profile);
+    } catch (error) {
+      transparencyAppearanceRejected = String(error).includes("alpha /ca distinto de 1");
+      if (!transparencyAppearanceRejected) throw error;
+    }
+    if (profile === "pdfx-4") {
+      assert(!transparencyAppearanceRejected, profile + ": PDF/X-4 debe conservar transparencia alpha en apariencias");
+      process.stdout.write("PASS " + profile + ": transparencia alpha en apariencia /AP permitida.\n");
+    } else {
+      assert(transparencyAppearanceRejected, profile + ": el preflight aceptó alpha parcial en apariencia /AP");
+      process.stdout.write("PASS " + profile + ": control negativo alpha parcial en apariencia /AP rechazado.\n");
+    }
+
+    const colorAppearancePath = join(negativeDirectory, profile + "-rgb-appearance.pdf");
+    appendAppearanceFixture(join(directory, profile + ".pdf"), colorAppearancePath, profile, "device-rgb");
+    let rgbAppearanceRejected = false;
+    try {
+      inspect(colorAppearancePath, profile);
+    } catch (error) {
+      rgbAppearanceRejected = String(error).includes("espacio de color /DeviceRGB no permitido");
+      if (!rgbAppearanceRejected) throw error;
+    }
+    if (profile === "pdfx-1a") {
+      assert(rgbAppearanceRejected, profile + ": el preflight aceptó DeviceRGB en apariencia /AP");
+      process.stdout.write("PASS " + profile + ": DeviceRGB en apariencia /AP rechazado.\n");
+    } else {
+      assert(!rgbAppearanceRejected, profile + ": PDF/X-3 y PDF/X-4 deben permitir DeviceRGB con OutputIntent");
+      process.stdout.write("PASS " + profile + ": DeviceRGB en apariencia /AP permitido.\n");
+    }
 
 
   }
