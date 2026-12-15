@@ -1,3 +1,10 @@
+## ICC/PDF/X: exigir tamaño exacto del perfil ICC incrustado — 2026-12-15
+
+- El preflight ahora exige que el tamaño declarado en la cabecera ICC coincida exactamente con la longitud del stream incrustado.
+- Se rechazan perfiles con bytes sobrantes o con un tamaño declarado menor que el contenido real.
+- Se añaden controles negativos para ambas direcciones de discrepancia en la validación estructural compartida por PDF/X-1a, PDF/X-3 y PDF/X-4.
+- La regla sigue ICC.1:2022, apartado 7.2.2: el campo Profile size debe ser el tamaño exacto del perfil, incluidos encabezado, tabla de tags y datos etiquetados.
+
 ## PDF/X: coordenadas estrictas en rectángulos de anotación — 2026-12-15
 
 - Los rectángulos `/Rect` de anotaciones ahora requieren exactamente cuatro números PDF finitos.
