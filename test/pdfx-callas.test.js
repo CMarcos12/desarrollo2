@@ -15,7 +15,7 @@ function execute(fakeExitCode = 0) {
   mkdirSync(fixtures);
   for (const profile of profiles) writeFileSync(join(fixtures, profile + ".pdf"), "%PDF-test");
   const log = join(temporary, "calls.jsonl");
-  const cli = join(temporary, "fake-pdftoolbox");
+  const cli = join(temporary, "fake-pdftoolbox.mjs");
   writeFileSync(cli, `#!/usr/bin/env node
 import { appendFileSync } from "node:fs";
 appendFileSync(process.env.CALLAS_TEST_LOG, JSON.stringify(process.argv.slice(2)) + "\\n");
