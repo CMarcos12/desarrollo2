@@ -2720,8 +2720,12 @@ function assertIccProfileIntegrity(bytes, profile) {
     spans.push({ signature, start: dataOffset, end: dataOffset + dataSize });
   }
   // ICC.1:2022 8.2 and 8.5.2: common and N-component output-profile tags.
-  const requiredTags = ["desc", "cprt", "wtpt", "A2B0", "A2B1", "A2B2",
-    "B2A0", "B2A1", "B2A2", "gamt"];
+  const requiredTags = ["desc", "cprt", "wtpt"];
+  // ICC.1:2022 8.5.2 applies the full N-component LUT tag set to v4.4.
+  // Earlier v2/v4 revisions remain supported under their respective rules.
+  if (bytes[8] === 4 && (bytes[9] >> 4) === 4) {
+    requiredTags.push("A2B0", "A2B1", "A2B2", "B2A0", "B2A1", "B2A2", "gamt");
+  }
   for (const signature of requiredTags) {
     assert(signatures.has(signature),
       profile + ": perfil ICC de salida CMYK carece del tag obligatorio " + signature);
@@ -2764,6 +2768,12 @@ function testIccProfileIntegrity() {
     return bytes;
   };
   assertIccProfileIntegrity(makeProfile(), "pdfx-4");
+  // Older profiles retain the common required tags without imposing v4.4 LUT requirements.
+  const legacy = makeProfile();
+  legacy[8] = 2;
+  legacy[9] = 0;
+  for (let index = 3; index < 10; index++) legacy.write("old!", 132 + index * 12, "latin1");
+  assertIccProfileIntegrity(legacy, "pdfx-4-legacy");
   const invalidCases = [
     [bytes => bytes.writeUInt32BE(0xffffffff, 128), "tabla de tags ICC truncada"],
     [bytes => bytes.writeUInt32BE(bytes.length - 4, 0), "tamaño ICC declarado debe coincidir exactamente"],
