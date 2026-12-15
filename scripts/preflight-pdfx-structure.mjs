@@ -341,6 +341,25 @@ function testPdfxDeviceRgbPaintingDetection() {
 }
 testPdfxDeviceRgbPaintingDetection();
 
+function validateSampledFunctionStream(dictionary, programBytes, profile, label) {
+  assert(Buffer.isBuffer(programBytes),
+    profile + ": no se pudo leer el stream muestreado FunctionType 0 en " + label);
+  const sizes = dictionary["/Size"];
+  const range = dictionary["/Range"];
+  const bits = dictionary["/BitsPerSample"];
+  const outputComponents = Array.isArray(range) ? range.length / 2 : 0;
+  let samples = outputComponents;
+  for (const dimension of sizes) {
+    samples *= dimension;
+    assert(Number.isSafeInteger(samples) && samples <= 64 * 1024 * 1024 * 8 / bits,
+      profile + ": FunctionType 0 excede el límite de 64 MiB de muestras en " + label);
+  }
+  const expectedBytes = Math.ceil(samples * bits / 8);
+  assert(programBytes.length >= expectedBytes,
+    profile + ": stream FunctionType 0 truncado en " + label +
+    " (esperados al menos " + expectedBytes + " bytes, recibidos " + programBytes.length + ")");
+}
+
 function validateCalculatorFunctionProgram(program, profile, label) {
   assert(typeof program === "string" && Buffer.byteLength(program, "latin1") <= 1024 * 1024,
     profile + ": programa FunctionType 4 ausente o supera 1 MiB en " + label);
@@ -446,6 +465,9 @@ function assertSpotColorSpaceSyntax(value, objects, profile, label, seen = new S
         assert(Array.isArray(decode) && decode.length === range.length && decode.every(Number.isFinite),
           profile + ": FunctionType 0 /Decode debe corresponder a /Range en " + label);
       }
+      assert(typeof readStream === "function",
+        profile + ": no se pudo leer el stream muestreado FunctionType 0 en " + label);
+      validateSampledFunctionStream(dictionary, readStream(reference, description), profile, label);
     } else if (type === 2) {
       assert(domain.length === 2,
         profile + ": FunctionType 2 requiere un único intervalo /Domain en " + label);
@@ -570,7 +592,10 @@ function testSpotColorAndOverprintValidation() {
     "obj:27 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1 } },
     "obj:28 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1 } },
   };
-  for (const reference of ["21 0 R", "22 0 R", "26 0 R"]) {
+  assertSpotColorSpaceSyntax(["/Separation", "/Spot", "/DeviceCMYK", "21 0 R"],
+    validFunctionFixtures, "pdfx-4", "valid FunctionType 0", new Set(),
+    () => Buffer.from([0, 85, 170, 255]));
+  for (const reference of ["22 0 R", "26 0 R"]) {
     assertSpotColorSpaceSyntax(["/Separation", "/Spot", "/DeviceCMYK", reference],
       validFunctionFixtures, "pdfx-4", "valid FunctionType " + reference);
   }
@@ -586,6 +611,7 @@ function testSpotColorAndOverprintValidation() {
   Object.assign(invalidFunctions, {
     "obj:15 0 R": { value: { "/FunctionType": 0, "/Domain": [0, 1], "/Range": [0, 1], "/Size": [4], "/BitsPerSample": 8 } },
     "obj:16 0 R": { stream: { dict: { "/FunctionType": 0, "/Domain": [0, 1], "/Range": [0, 1], "/BitsPerSample": 8 } } },
+    "obj:34 0 R": { stream: { dict: { "/FunctionType": 0, "/Domain": [0, 1], "/Range": [0, 1], "/Size": [4], "/BitsPerSample": 8 } } },
     "obj:17 0 R": { value: { "/FunctionType": 3, "/Domain": [0, 1], "/Functions": ["18 0 R", "19 0 R"], "/Bounds": [1.2], "/Encode": [0, 1, 0, 1] } },
     "obj:18 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1 } },
     "obj:19 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1 } },
@@ -618,6 +644,15 @@ function testSpotColorAndOverprintValidation() {
     }
     assert(rejected, "PDF/X aceptó tint transform defectuoso (" + reference + "): " + expected);
   }
+  let sampledRejected = false;
+  try {
+    assertSpotColorSpaceSyntax(["/Separation", "/Spot", "/DeviceCMYK", "34 0 R"],
+      invalidFunctions, "pdfx-4", "truncated sampled function", new Set(), () => Buffer.from([1, 2]));
+  } catch (error) {
+    sampledRejected = String(error).includes("truncado");
+    if (!sampledRejected) throw error;
+  }
+  assert(sampledRejected, "PDF/X aceptó un stream FunctionType 0 truncado");
   for (const [reference, program, expected] of [
     ["32 0 R", "dup { 1 add", "sin cerrar"],
     ["33 0 R", "dup system 1 add", "no permitido"]
@@ -2078,8 +2113,8 @@ function inspect(path, profile) {
         (reference, description) => {
           const match = typeof reference === "string" && /^(?:obj:)?(\d+)\s+(\d+)\s+R$/.exec(reference);
           assert(match, profile + ": referencia FunctionType 4 inválida en " + description);
-          return execFileSync("qpdf", ["--show-object=" + match[1] + "," + match[2], "--filtered-stream-data", path])
-            .toString("latin1");
+          return execFileSync("qpdf", ["--show-object=" + match[1] + "," + match[2], "--filtered-stream-data", path],
+            { maxBuffer: 64 * 1024 * 1024 });
         });
       assertNestedFormRgbPainting(page.resources, qpdfJson.qpdf[1], profile, pageIndex, path);
       assertImageXObjects(page.resources, qpdfJson.qpdf[1], profile, pageIndex);
