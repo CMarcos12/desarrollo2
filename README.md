@@ -4,14 +4,14 @@
 
 - `/Encoding` y `/UseCMap`, cuando contienen nombres, se contrastan con los nombres de CMaps predefinidos de la tabla 118 de PDF 32000-1:2008; ya no se acepta cualquier nombre arbitrario.
 - La lista incluye las colecciones CJK y `Identity-H`/`Identity-V`; se agregan regresiones para nombres japoneses/Unicode válidos y nombres desconocidos.
-- Los streams CMap incrustados validan la envoltura `begincmap/endcmap`, los contadores y operandos hexadecimales de codespace/CID, los rangos y los destinos CID, además de la coherencia de `usecmap` con `/UseCMap`. La evaluación semántica completa de todos los mappings y su equivalencia con el CIDFont sigue pendiente.
+- Los streams CMap incrustados validan la envoltura `begincmap/endcmap`, los contadores y operandos hexadecimales de codespace/CID, los rangos y los destinos CID, además de la coherencia de `usecmap` con `/UseCMap`. Los mappings CID deben quedar dentro de un codespace compatible y no solaparse; la evaluación semántica completa de cada mapping y su correspondencia efectiva con los glifos CIDFont sigue pendiente.
 
 
 ## PDF/X: diccionario de CMap incrustado — 2026-12-15
 
 - Para `/Encoding` basado en un stream CMap, el preflight exige `/Type /CMap`, `/CMapName` de tipo nombre y `/CIDSystemInfo` con `Registry`, `Ordering` y `Supplement` válidos.
 - Al tratarse de una fuente Type0 con un único CIDFont descendiente, se exige que `Registry` y `Ordering` coincidan entre el CMap incrustado y el CIDFont. Los CMaps predefinidos por nombre, incluidos `Identity-H` y `Identity-V`, no se someten a esta comparación de diccionarios incrustados.
-- Las pruebas incluyen CMap válido, nombre predefinido, tipo incorrecto, nombre ausente, información de colección incompatible, suplemento ausente, contadores/rangos incoherentes y CID fuera de rango. El análisis es estructural y no ejecuta el programa CMap.
+- Las pruebas incluyen CMap válido, nombre predefinido, tipo incorrecto, nombre ausente, información de colección incompatible, suplemento ausente, contadores/rangos incoherentes y CID fuera de rango. El análisis es estructural, no ejecuta el programa CMap ni demuestra la correspondencia de cada CID con los glifos de la fuente.
 
 
 ## PDF/X: campos obligatorios de CIDFont — 2026-12-15
