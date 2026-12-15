@@ -324,7 +324,26 @@ export class IccProfile {
       if (size < 4 || offset < minTagOffset || offset > declaredSize || size > declaredSize - offset) {
         throw new Error(`Etiqueta ICC fuera de los límites del perfil: ${signature}`);
       }
+      if (offset % 4 !== 0) {
+        throw new Error(`Etiqueta ICC no alineada a 4 bytes: ${signature}`);
+      }
+      if (!/^[\\x20-\\x7e]{4}$/.test(signature)) {
+        throw new Error("Firma de etiqueta ICC no imprimible");
+      }
       this.tags.set(signature, { o: offset, size });
+    }
+    // ICC permite compartir el mismo bloque de datos entre etiquetas, pero no
+    // permite rangos parcialmente solapados: pueden hacer que un tag se lea
+    // como parte de otro y ocultar datos malformados.
+    const ranges = [...this.tags.entries()]
+      .map(([signature, tag]) => ({ signature, start: tag.o, end: tag.o + tag.size }))
+      .sort((a, b) => a.start - b.start || a.end - b.end);
+    for (let i = 1; i < ranges.length; i++) {
+      const previous = ranges[i - 1], current = ranges[i];
+      if (current.start < previous.end &&
+          (current.start !== previous.start || current.end !== previous.end)) {
+        throw new Error(`Etiquetas ICC solapadas parcialmente: ${previous.signature} y ${current.signature}`);
+      }
     }
     if (this.space === "RGB " && this.tags.has("rXYZ")) {
       const col = (t: string): number[] => { const o = this.tags.get(t)!.o + 8; return [s15(buf, o), s15(buf, o + 4), s15(buf, o + 8)]; };

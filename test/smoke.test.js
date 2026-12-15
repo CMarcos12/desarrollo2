@@ -198,6 +198,25 @@ test("image preflight reports only alpha masks retained in the generated PDF",()
  assert.ok(transparent.toBuffer().toString("latin1").includes("/SMask"),"profiles supporting transparency must retain the soft mask");
 });
 test("builds an sRGB ICC profile with a valid ICC signature",()=>{const profile=buildSrgbProfile();assert.ok(Buffer.isBuffer(profile));assert.ok(profile.length>=132);assert.equal(profile.toString("latin1",36,40),"acsp");});
+test("ICC: rejects unaligned tag offsets and partial tag-data overlaps",()=>{
+ const base=Buffer.from(buildSrgbProfile());
+ const count=base.readUInt32BE(128);
+ assert.ok(count>=2,"fixture must contain multiple ICC tags");
+ const first=132,second=144;
+ const firstOffset=base.readUInt32BE(first+4),firstSize=base.readUInt32BE(first+8);
+ assert.ok(firstSize>4,"fixture first ICC tag must be large enough for overlap test");
+ const unaligned=Buffer.from(base);
+ unaligned.writeUInt32BE(firstOffset+1,second+4);
+ assert.throws(()=>IccProfile.parse(unaligned),/Etiqueta ICC no alineada a 4 bytes/);
+ const overlap=Buffer.from(base);
+ overlap.writeUInt32BE(firstOffset+4,second+4);
+ assert.throws(()=>IccProfile.parse(overlap),/Etiquetas ICC solapadas parcialmente/);
+ const shared=Buffer.from(base);
+ shared.writeUInt32BE(firstOffset,second+4);
+ shared.writeUInt32BE(firstSize,second+8);
+ assert.doesNotThrow(()=>IccProfile.parse(shared),"ICC may share an identical tag-data block");
+});
+
 test("ZIP: lee una entrada válida y valida tamaños y CRC-32",()=>{const z=new ZipReader(zip("word/document.xml","<w:document/>"));assert.equal(z.text("word/document.xml"),"<w:document/>");assert.equal(z.read("missing"),null);});
 test("ZIP: CRC-32 usa el vector de comprobación estándar ISO-HDLC",()=>{
  const fixture=zip("crc.txt","123456789");
