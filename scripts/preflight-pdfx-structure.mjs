@@ -351,9 +351,24 @@ function assertSpotColorSpaceSyntax(value, objects, profile, label, seen = new S
     const dictionary = entry?.stream?.dict ?? entry?.value ?? reference;
     assert(dictionary && typeof dictionary === "object" && !Array.isArray(dictionary),
       profile + ": tint transform ausente o ilegible en " + label);
-    const type = Number(dictionary["/FunctionType"]);
-    assert([0, 2, 3, 4].includes(type),
-      profile + ": tint transform de " + label + " no declara FunctionType PDF válido (0, 2, 3 o 4)");
+    const type = dictionary["/FunctionType"];
+    assert(Number.isInteger(type) && [0, 2, 3, 4].includes(type),
+      profile + ": tint transform de " + label + " no declara FunctionType PDF entero válido (0, 2, 3 o 4)");
+    const domain = dictionary["/Domain"];
+    assert(Array.isArray(domain) && domain.length >= 2 && domain.length % 2 === 0 &&
+      domain.every(Number.isFinite) &&
+      domain.every((value, index) => index % 2 !== 1 || value > domain[index - 1]),
+    profile + ": /Domain inválido en tint transform " + label);
+    if (type === 2) {
+      const exponent = dictionary["/N"];
+      assert(typeof exponent === "number" && Number.isFinite(exponent) && exponent > 0,
+        profile + ": FunctionType 2 requiere /N numérico positivo en " + label);
+      const c0 = dictionary["/C0"] ?? [0];
+      const c1 = dictionary["/C1"] ?? [1];
+      assert(Array.isArray(c0) && Array.isArray(c1) && c0.length > 0 &&
+        c0.length === c1.length && c0.every(Number.isFinite) && c1.every(Number.isFinite),
+      profile + ": FunctionType 2 requiere /C0 y /C1 finitos y de igual dimensión en " + label);
+    }
     return dictionary;
   };
   if (kind === "/Separation") {
@@ -417,6 +432,28 @@ function testSpotColorAndOverprintValidation() {
   };
   assertSpotColorSpaceSyntax(["/Separation", "/PANTONE_123", "/DeviceCMYK", "10 0 R"], objects, "pdfx-1a", "spot fixture");
   assertSpotColorSpaceSyntax(["/DeviceN", ["/Cyan", "/PANTONE_123"], "/DeviceCMYK", "10 0 R"], objects, "pdfx-3", "DeviceN fixture");
+  const invalidFunctions = {
+    "obj:11 0 R": { value: { "/FunctionType": "2", "/Domain": [0, 1], "/N": 1 } },
+    "obj:12 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 0 } },
+    "obj:13 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1, "/C0": [0, 0], "/C1": [1] } },
+    "obj:14 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1, 1, 0], "/N": 1 } },
+  };
+  for (const [reference, expected] of [
+    ["11 0 R", "FunctionType PDF entero"],
+    ["12 0 R", "/N numérico positivo"],
+    ["13 0 R", "/C0 y /C1"],
+    ["14 0 R", "/Domain inválido"],
+  ]) {
+    let rejected = false;
+    try {
+      assertSpotColorSpaceSyntax(["/Separation", "/Spot", "/DeviceCMYK", reference],
+        invalidFunctions, "pdfx-4", "invalid function fixture");
+    } catch (error) {
+      rejected = String(error).includes(expected);
+      if (!rejected) throw error;
+    }
+    assert(rejected, "PDF/X aceptó tint transform FunctionType 2 defectuoso: " + expected);
+  }
   for (const [value, expected] of [
     [["/Separation", "/Spot", "/DeviceCMYK"], "tint transform"],
     [["/DeviceN", ["/Cyan", "/Cyan"], "/DeviceCMYK", "10 0 R"], "duplicados"],
