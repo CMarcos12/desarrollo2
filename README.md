@@ -261,3 +261,6 @@ El preflight refuerza la inspección de programas tipográficos: `/FontFile`, `/
 ### PDF/X: validación de máscaras color-key de imágenes — 15-12-2026
 
 El preflight comprueba ahora que las máscaras /Mask basadas en rangos contienen exactamente dos límites por componente del espacio de color de la imagen. Los límites deben ser enteros, estar dentro del rango representable por /BitsPerComponent y mantener el mínimo menor o igual al máximo. Se resuelven espacios básicos DeviceGray/RGB/CMYK, alias de recursos, ICCBased, Indexed, Separation y DeviceN. Se agregan regresiones para máscaras válidas de gris/RGB y casos inválidos por cantidad de límites, rango, orden y valores fraccionarios. Esta validación es estructural y no reemplaza un preflight normativo independiente.
+
+
+El control de imágenes también verifica las máscaras stencil indirectas: deben ser imágenes `/ImageMask true`, de un bit, sin `/ColorSpace` y con las mismas dimensiones que la imagen enmascarada. Se añadieron fixtures negativos para dimensiones discordantes y ColorSpace indebido.
