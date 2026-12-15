@@ -389,8 +389,12 @@ function validateCalculatorFunctionProgram(program, profile, label) {
       assert(depth >= 0, profile + ": llave de cierre inesperada en FunctionType 4 " + label);
       continue;
     }
-    if (/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(token) ||
-        token === "true" || token === "false") continue;
+    if (/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(token)) {
+      assert(Number.isFinite(Number(token)),
+        profile + ": literal numérico no finito en FunctionType 4 (" + token + ") en " + label);
+      continue;
+    }
+    if (token === "true" || token === "false") continue;
     assert(operators.has(token),
       profile + ": operador o token no permitido en FunctionType 4 (" + token + ") en " + label);
   }
@@ -688,6 +692,7 @@ function testSpotColorAndOverprintValidation() {
     "obj:20 0 R": { value: { "/FunctionType": 4, "/Domain": [0, 1], "/Range": [0, 1] } },
     "obj:32 0 R": { stream: { dict: { "/FunctionType": 4, "/Domain": [0, 1], "/Range": [0, 1] } } },
     "obj:33 0 R": { stream: { dict: { "/FunctionType": 4, "/Domain": [0, 1], "/Range": [0, 1] } } },
+    "obj:35 0 R": { stream: { dict: { "/FunctionType": 4, "/Domain": [0, 1], "/Range": [0, 1] } } },
 
     "obj:29 0 R": { value: { "/FunctionType": 3, "/Domain": [0, 1], "/Functions": ["30 0 R", "31 0 R"], "/Bounds": [0.5], "/Encode": [0, 1, 0, 1], "/Range": [0, 1] } },
     "obj:30 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1 } },
@@ -725,7 +730,8 @@ function testSpotColorAndOverprintValidation() {
   assert(sampledRejected, "PDF/X aceptó un stream FunctionType 0 truncado");
   for (const [reference, program, expected] of [
     ["32 0 R", "dup { 1 add", "sin cerrar"],
-    ["33 0 R", "dup system 1 add", "no permitido"]
+    ["33 0 R", "dup system 1 add", "no permitido"],
+    ["35 0 R", "1e999 dup", "literal numérico no finito"]
   ]) {
     let rejected = false;
     try {
