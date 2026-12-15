@@ -268,6 +268,19 @@ function appendUnembeddedAppearanceFixture(sourcePath, outputPath, profile) {
       [annotationOffset, offsets.get(appearanceId), offsets.get(fontId)].map((offset) => String(offset).padStart(10, "0") + " 00000 n \n").join("");
     const trailer = "trailer\n<< /Size " + (fontId + 1) + " /Root " + root[1] + " /Info " + info[1] + " /ID " + fileId[1] + " /Prev " + previousXref[1] + " >>\nstartxref\n" + xrefOffset + "\n%%EOF\n";
     writeFileSync(outputPath, Buffer.concat([qdf, Buffer.from(appended + xref + trailer, "latin1")]));
+    const mutatedJson = JSON.parse(execFileSync("qpdf", ["--json", "--json-stream-data=none", outputPath], { encoding: "utf8" }));
+    const mutatedPages = collectPageResources(mutatedJson, profile);
+    const mutatedAnnots = dereference(mutatedPages[0].node["/Annots"], mutatedJson.qpdf[1], profile, "Annots fixture /AP");
+    assert(Array.isArray(mutatedAnnots) && mutatedAnnots.length === 1,
+      profile + ": qpdf no reconoce la anotación añadida al fixture incremental");
+    const mutatedAnnotation = dereference(mutatedAnnots[0], mutatedJson.qpdf[1], profile, "anotación fixture /AP");
+    const mutatedAppearance = dereference(mutatedAnnotation?.["/AP"], mutatedJson.qpdf[1], profile, "AP fixture");
+    assert(mutatedAppearance && typeof mutatedAppearance === "object" && mutatedAppearance["/N"],
+      profile + ": qpdf no reconoce el diccionario /AP del fixture incremental");
+    const appearanceEntry = indirectEntry(mutatedAppearance["/N"], mutatedJson.qpdf[1], profile, "appearance fixture /N");
+    const appearanceDictionary = appearanceEntry?.value ?? appearanceEntry?.stream?.dict;
+    assert(appearanceEntry?.stream && appearanceDictionary?.["/Resources"],
+      profile + ": qpdf no reconoce los recursos de la apariencia incremental");
   } finally {
     rmSync(temp, { recursive: true, force: true });
   }
