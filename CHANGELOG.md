@@ -1,3 +1,11 @@
+## Control negativo de fuentes en apariencias PDF/X — 2026-12-15
+- Se añade un fixture incremental por perfil con una anotación Stamp cuya apariencia Form XObject utiliza Helvetica Type1 sin FontDescriptor ni programa incrustado.
+- El generador resuelve los números de objeto desde el PDF QDF normalizado y conserva /Root, /Info, /ID y /Prev en el trailer incremental.
+- Antes de ejecutar el preflight se comprueba que qpdf reconoce la anotación, /AP y los recursos de la apariencia; así se evita un falso positivo por un fixture mal formado o ignorado.
+- Los controles negativos de fuente no incrustada en /AP pasan en PDF/X-1a, PDF/X-3 y PDF/X-4.
+- CI #49491730613 (push) y #49491739182 (PR): PASS en Node.js 18/20/22/24, veraPDF PDF/A-1b/2b/3b, qpdf y preflight PDF/X.
+- La prueba valida la detección estructural de fuentes en apariencias; no certifica conformidad normativa ISO 15930.
+
 ## Fuentes en apariencias de anotaciones PDF/X — 2026-12-15
 - El preflight conserva el nodo de página del árbol Catalog/Pages y recorre /Annots → /AP → streams de apariencia.
 - Cuando una apariencia define recursos propios, se inspeccionan sus fuentes y los recursos anidados asociados.
