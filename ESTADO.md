@@ -278,3 +278,11 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - La ejecución anterior detectó este defecto de fixture (no del control en sí); se requiere repetir CI para confirmar el caso corregido.
 
 - Sobreimpresión: endurecido `/OPM` para aceptar solo número entero 0 o 1; cadenas como `"1"` son rechazadas. Prueba negativa agregada.
+
+
+## PDF/X: parámetros de tint transforms — 15/12/2026
+
+- \`/FunctionType\` ahora debe ser un entero PDF válido (0, 2, 3 o 4), sin coerción desde texto.
+- Para FunctionType 2 se comprueba \`/Domain\` con pares finitos y crecientes, \`/N\` positivo y \`/C0\`/\`/C1\` finitos y de igual dimensión; se respetan defaults cuando se omiten.
+- Regresiones negativas para FunctionType textual, exponente no positivo, vectores incompatibles y dominio invertido.
+- Alcance aún parcial: falta validar de forma específica los parámetros/streams de funciones tipo 0, 3 y 4 y contrastar con preflight externo PDF/X. La CI de esta punta debe confirmar la nueva tanda.
