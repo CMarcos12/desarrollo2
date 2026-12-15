@@ -1,3 +1,10 @@
+## PDF/X: DeviceN /Colorants y preflight de FunctionType 4 — 2026-12-15
+
+- La generación DeviceN incorpora un diccionario `/Colorants` con las definiciones `/Separation` individuales, referencias indirectas y alternativos CMYK correspondientes a cada tinta.
+- El preflight resuelve y valida los espacios Separation referenciados desde `/Colorants`; se conserva la compatibilidad PDF 1.4 al no introducir el atributo `/Subtype` de PDF 1.6.
+- Se corrige el análisis de FunctionType 4: se desenvuelve y analiza el cuerpo del procedimiento PDF delimitado por llaves, comprobando la profundidad de pila y la dimensión de salida.
+- CI #49617525081: Node.js 18/20/22/24 PASS; preflight estructural PDF/X-1a/3/4 PASS; Kura 1.4.1 PASS en X-1a/X-3/X-4 con cero hallazgos; veraPDF PDF/A-1b/2b/3b PASS. La validación normativa independiente PDF/X con callas sigue pendiente de licencia y perfiles KFPX.
+
 ## PDF/X: tintas multicanal DeviceN — 2026-12-15
 
 - Se incorpora `deviceNColor()` para preservar dos a ocho colorantes independientes en un espacio PDF `/DeviceN`.
