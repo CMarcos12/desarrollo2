@@ -5,12 +5,6 @@
 - Se agregan pruebas negativas para cada tag requerido en v4.4 y una prueba de compatibilidad con un perfil de revisión anterior.
 - La comprobación es de presencia estructural; no afirma validar semánticamente cada transformación LUT.
 
-## ICC/PDF/X: exigir los tags obligatorios del perfil de salida CMYK — 2026-12-15
-
-- El preflight verifica la presencia de los tags comunes `desc`, `cprt` y `wtpt`, además de `A2B0/1/2`, `B2A0/1/2` y `gamt` para perfiles ICC de salida CMYK N-component LUT-based.
-- Se amplía el fixture ICC estructural y se agregan regresiones negativas individuales para cada tag obligatorio ausente.
-- La regla sigue ICC.1:2022, apartados 8.2 y 8.5.2. No sustituye la validación semántica de los datos LUT ni un preflight independiente.
-
 ## ICC/PDF/X: exigir iluminante D50 en el PCS del perfil de salida — 2026-12-15
 
 - La cabecera ICC del OutputIntent ahora valida los tres componentes XYZ del iluminante PCS en formato s15Fixed16 comprobando los valores redondeados a cuatro decimales: X=0.9642, Y=1.0000 y Z=0.8249.
