@@ -569,9 +569,16 @@ export class IccProfile {
       if (!this.buf.subarray(tag.o + 4, tag.o + 8).every((byte) => byte === 0)) {
         throw new Error(`Tag ICC ${signature} contiene bytes reservados distintos de cero`);
       }
+      const majorVersion = this.buf[8];
+      const expectedType = majorVersion === 2
+        ? (signature === "desc" ? "desc" : "text")
+        : "mluc";
+      if (type !== expectedType) {
+        throw new Error(`Tag ICC ${signature} incompatible con ICC v${majorVersion}: se esperaba ${expectedType} y se encontró ${type}`);
+      }
       if (type === "desc") {
-        if (signature !== "desc" || tag.size < 13) {
-          throw new Error(`Tag ICC ${signature} debe contener una descripción desc válida`);
+        if (tag.size < 13) {
+          throw new Error("Tag ICC desc debe contener una descripción desc válida");
         }
         const count = this.buf.readUInt32BE(tag.o + 8);
         if (count < 1 || count > tag.size - 12 ||
@@ -581,16 +588,13 @@ export class IccProfile {
         return;
       }
       if (type === "text") {
-        if (signature !== "cprt") {
-          throw new Error(`Tag ICC ${signature} no admite el tipo text`);
-        }
         if (tag.size < 9 || this.buf[tag.o + tag.size - 1] !== 0) {
           throw new Error("Tag ICC cprt debe contener texto terminado en NUL");
         }
         return;
       }
-      if (type !== "mluc" || tag.size < 16) {
-        throw new Error(`Tag ICC ${signature} debe ser desc/mluc o text/mluc según corresponda`);
+      if (type !== "mluc" || tag.size < 28) {
+        throw new Error(`Tag ICC ${signature} mluc truncado`);
       }
       const count = this.buf.readUInt32BE(tag.o + 8);
       const recordSize = this.buf.readUInt32BE(tag.o + 12);
@@ -599,11 +603,14 @@ export class IccProfile {
       }
       for (let index = 0; index < count; index++) {
         const record = tag.o + 16 + index * 12;
+        const language = this.buf.toString("latin1", record, record + 2);
+        const country = this.buf.toString("latin1", record + 2, record + 4);
         const length = this.buf.readUInt32BE(record + 4);
         const offset = this.buf.readUInt32BE(record + 8);
-        if (length < 2 || length % 2 !== 0 || offset < 16 + count * 12 ||
-            offset > tag.size || length > tag.size - offset) {
-          throw new Error(`Tag ICC ${signature} mluc contiene una cadena fuera de límites`);
+        if (!/^[a-z]{2}$/.test(language) || !/^[A-Z]{2}$/.test(country) ||
+            length < 2 || length % 2 !== 0 || offset % 2 !== 0 ||
+            offset < 16 + count * 12 || offset > tag.size || length > tag.size - offset) {
+          throw new Error(`Tag ICC ${signature} mluc contiene un registro o una cadena fuera de límites`);
         }
       }
     };
