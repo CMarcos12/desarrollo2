@@ -536,3 +536,10 @@ El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XM
 - `qpdf --check` en los tres fixtures PDF/X: PASS.
 - Preflight estructural PDF/X-1a, PDF/X-3 y PDF/X-4: PASS; también pasan los controles negativos independientes de metadatos, ICC, cajas, fuentes, transparencia, DeviceRGB, apariencias, anotaciones, archivos incrustados, LZW, transfer curves, capas, tintas planas, tint transforms, sobreimpresión y máscaras.
 - El job de callas quedó omitido por falta del CLI licenciado y perfiles KFPX. Por ello, este PASS no equivale a certificación independiente ISO 15930; el estado de los tres perfiles sigue siendo «preflight estructural automatizado aprobado, preflight normativo externo pendiente».
+
+
+### PDF/X: integridad estructural del perfil ICC — 15-12-2026
+
+- Se valida la versión ICC (v2/v4), el tamaño declarado y la tabla completa de etiquetas del perfil de salida.
+- Se rechazan tablas truncadas, firmas duplicadas/no imprimibles, offsets desalineados, bloques fuera de rango y solapamientos parciales; se permiten etiquetas que compartan exactamente el mismo bloque.
+- Se agregan controles negativos sintéticos para las estructuras ICC inválidas. Esta comprobación no constituye certificación ISO 15930 ni evaluación colorimétrica.
