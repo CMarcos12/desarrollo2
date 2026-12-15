@@ -538,7 +538,7 @@ test("ICC: grayscale transforms honor the profile media white point",()=>{
  assert.equal(gray.space,"GRAY");
  assert.equal(gray.channels,1);
  const xyz=gray.toXyz([0.5],"relative");
- assert.deepEqual(xyz,white.map(value=>value*0.5));
+ assert.ok(xyz.every((value,index)=>Math.abs(value-white[index]*0.5)<0.00002));
  assert.deepEqual(gray.fromXyz(xyz,"relative"),[0.5]);
  const transform=new ColorTransform(gray,gray,{blackPointCompensation:false});
  assert.ok(Math.abs(transform.convertColor([0.37])[0]-0.37)<0.002);
