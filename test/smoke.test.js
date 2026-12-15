@@ -1347,7 +1347,7 @@ test("ICC: valida tags obligatorios y estructura de perfiles de salida PDF/X",()
  const missing=Buffer.from(valid);missing.write("xxxx",132,"latin1");
  assert.throws(()=>IccProfile.parse(missing).validatePdfxOutputProfile(),/carece del tag obligatorio desc/);
  const badDescription=Buffer.from(valid);badDescription.write("text",168,"latin1");
- assert.throws(()=>IccProfile.parse(badDescription).validatePdfxOutputProfile(),/desc.*descripción|Tag ICC desc/);
+ assert.throws(()=>IccProfile.parse(badDescription).validatePdfxOutputProfile(),/Tag ICC desc/);
  const badCopyright=Buffer.from(valid);badCopyright.write("desc",184,"latin1");
  assert.throws(()=>IccProfile.parse(badCopyright).validatePdfxOutputProfile(),/cprt.*descripción|Tag ICC cprt/);
  const badWhiteType=Buffer.from(valid);badWhiteType.write("text",196,"latin1");
