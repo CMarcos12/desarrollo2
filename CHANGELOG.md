@@ -446,3 +446,9 @@
 - Se evita que coincidencias de texto en streams u objetos ajenos puedan simular un OutputIntent válido: ahora se resuelve el `/Catalog` y se exige exactamente un `/OutputIntent` real con `/S /GTS_PDFX`, condición de salida y perfil ICC CMYK incrustado.
 - Se validan desde el trailer y los objetos referenciados el diccionario `/Info`, identificadores `/ID` y stream XMP `/Metadata /XML`, además de las comprobaciones de contenido ya existentes.
 - Se añade un fixture sintético que demuestra el rechazo de un Catalog sin OutputIntent, aunque el PDF contenga otros objetos.
+
+
+### PDF/X: decodificación de strings del formato qpdf JSON
+- La primera CI con comprobaciones de Catalog detectó que qpdf representa strings Unicode con el prefijo `u:` (y cadenas binarias con `b:`); el comparador de metadatos esperaba el texto ya decodificado.
+- Se añade decodificación explícita antes de comparar OutputConditionIdentifier, Info y los identificadores de archivo, y se ajusta el fixture sintético para reproducir la representación real.
+- La tanda anterior pasó Node.js 18/20/22/24, pero el preflight estructural falló en esta comprobación; la corrección queda pendiente de una nueva ejecución completa de CI.
