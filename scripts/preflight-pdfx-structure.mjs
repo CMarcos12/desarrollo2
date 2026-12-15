@@ -197,6 +197,71 @@ function assertType0Encoding(encoding, objects, profile, label) {
     profile + ": Encoding de fuente Type0 debe ser un nombre CMap (directo o indirecto) o un stream CMap " + label);
 }
 
+function assertEmbeddedCMapDictionary(encoding, cidFont, objects, profile, label) {
+  const entry = indirectEntry(encoding, objects, profile, "CMap stream " + label);
+  if (!entry?.stream) return;
+  const dict = entry.stream.dict;
+  assert(dict && typeof dict === "object" && dict["/Type"] === "/CMap",
+    profile + ": stream Encoding debe declarar /Type /CMap " + label);
+  assert(typeof dict["/CMapName"] === "string" && dict["/CMapName"].startsWith("/") &&
+    dict["/CMapName"].length > 1 && !/\\s/.test(dict["/CMapName"]),
+  profile + ": stream Encoding debe declarar /CMapName de tipo nombre " + label);
+  const cmapInfo = dereference(dict["/CIDSystemInfo"], objects, profile, "CIDSystemInfo CMap " + label);
+  assert(cmapInfo && typeof cmapInfo === "object" && !Array.isArray(cmapInfo) &&
+    typeof cmapInfo["/Registry"] === "string" && cmapInfo["/Registry"].length > 0 &&
+    typeof cmapInfo["/Ordering"] === "string" && cmapInfo["/Ordering"].length > 0 &&
+    Number.isSafeInteger(cmapInfo["/Supplement"]) && cmapInfo["/Supplement"] >= 0,
+  profile + ": CMap stream requiere CIDSystemInfo válido para un único CIDFont " + label);
+  const fontInfo = dereference(cidFont?.["/CIDSystemInfo"], objects, profile, "CIDSystemInfo CIDFont " + label);
+  assert(fontInfo && typeof fontInfo === "object" &&
+    (fontInfo["/Registry"] === cmapInfo["/Registry"] &&
+      fontInfo["/Ordering"] === cmapInfo["/Ordering"]),
+  profile + ": CIDSystemInfo del CMap y CIDFont deben compartir Registry y Ordering " + label);
+}
+
+function testEmbeddedCMapDictionaryValidation() {
+  const cidSystemInfo = { "/Registry": "Adobe", "/Ordering": "Identity", "/Supplement": 0 };
+  const cidFont = { "/CIDSystemInfo": cidSystemInfo };
+  const objects = {
+    "obj:1 0 R": { stream: { dict: {
+      "/Type": "/CMap", "/CMapName": "/Example-H", "/CIDSystemInfo": cidSystemInfo,
+    } } },
+    "obj:2 0 R": { stream: { dict: {
+      "/Type": "/Wrong", "/CMapName": "/Example-H", "/CIDSystemInfo": cidSystemInfo,
+    } } },
+    "obj:3 0 R": { stream: { dict: {
+      "/Type": "/CMap", "/CIDSystemInfo": cidSystemInfo,
+    } } },
+    "obj:4 0 R": { stream: { dict: {
+      "/Type": "/CMap", "/CMapName": "/Example-H",
+      "/CIDSystemInfo": { "/Registry": "Adobe", "/Ordering": "Japan1", "/Supplement": 7 },
+    } } },
+    "obj:5 0 R": { stream: { dict: {
+      "/Type": "/CMap", "/CMapName": "/Example-H",
+      "/CIDSystemInfo": { "/Registry": "Adobe", "/Ordering": "Identity" },
+    } } },
+  };
+  assertEmbeddedCMapDictionary("1 0 R", cidFont, objects, "pdfx-4", "CMap válido");
+  assertEmbeddedCMapDictionary("/Identity-H", cidFont, objects, "pdfx-4", "CMap predefinido");
+  const invalid = [
+    ["2 0 R", "stream Encoding debe declarar /Type /CMap"],
+    ["3 0 R", "stream Encoding debe declarar /CMapName"],
+    ["4 0 R", "deben compartir Registry y Ordering"],
+    ["5 0 R", "CMap stream requiere CIDSystemInfo válido"],
+  ];
+  for (const [encoding, expected] of invalid) {
+    let rejected = false;
+    try { assertEmbeddedCMapDictionary(encoding, cidFont, objects, "pdfx-4", "fixture inválido"); }
+    catch (error) {
+      rejected = String(error).includes(expected);
+      if (!rejected) throw error;
+    }
+    assert(rejected, "PDF/X aceptó un CMap incrustado defectuoso: " + encoding);
+  }
+  process.stdout.write("PASS PDF/X: diccionario CMap incrustado y compatibilidad CIDSystemInfo.\\n");
+}
+testEmbeddedCMapDictionaryValidation();
+
 function testType0EncodingValidation() {
   const objects = {
     "obj:1 0 R": { stream: { dict: { "/Type": "/CMap" } } },
@@ -286,6 +351,8 @@ function assertResourcesFontsEmbedded(resources, objects, profile, pageIndex, vi
         fontPrograms = descendants.map((item) => dereference(item, objects, profile, "fuente descendiente " + resourceName));
         for (const descendant of fontPrograms) {
           assertCidFontDescendant(descendant, objects, profile, resourceName + " en " + context + " " + (pageIndex + 1));
+          assertEmbeddedCMapDictionary(font["/Encoding"], descendant, objects, profile,
+            resourceName + " en " + context + " " + (pageIndex + 1));
         }
       }
       for (const programFont of fontPrograms) {
