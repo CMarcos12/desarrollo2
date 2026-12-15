@@ -1024,3 +1024,9 @@ El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XM
 - Los códigos CMap deben medir entre uno y cuatro bytes; también se rechazan rangos codespace solapados.
 - Se amplían los casos negativos con códigos fuera de codespace y mappings solapados.
 - El control sigue siendo estructural: no resuelve cada CID frente al contenido binario real de la fuente ni evalúa la semántica completa del CMap.
+
+## PDF/X: corrección del fixture ICC de gamut — 2026-12-15
+
+- La matriz Node.js detectó que el negativo de `gamt` cambiaba la cantidad de canales de salida sin ampliar el CLUT, por lo que el parser lo rechazaba antes de llegar a la regla de aridad de gamut.
+- El fixture ahora construye una LUT mft1 completa y estructuralmente legible con tres canales de salida; así aísla la condición que pretende probar: `gamt` debe transformar PCS de tres canales en un indicador de un canal.
+- La corrección requiere una nueva matriz CI antes de considerarse validada.
