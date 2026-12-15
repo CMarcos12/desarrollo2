@@ -2850,9 +2850,9 @@ function testIccProfileIntegrity() {
     [bytes => { bytes[100] = 1; }, "bytes reservados de cabecera ICC"],
     [bytes => bytes.write("bad!", offsets.get("desc") + 4, "latin1"), "bytes reservados del tipo de tag ICC"],
     [bytes => bytes.writeUInt32BE(1, 136), "fuera del perfil"],
-    [bytes => bytes.writeUInt32BE(offsets.get("A2B1") + 4, 132 + 4), "datos contiguos, sin huecos"],
+    [bytes => bytes.writeUInt32BE(offsets.get("A2B1") + 4, 132 + 4 * 12 + 4), "datos contiguos, sin huecos"],
     [bytes => { bytes[offsets.get("desc") + 13] = 1; }, "bytes de relleno ICC v4.4 deben ser nulos"],
-    [bytes => bytes.writeUInt32BE(5, 132 + 9 * 12 + 8), "último tag ICC v4.4 debe terminar al final"],
+    [bytes => bytes.writeUInt32BE(8, 132 + 9 * 12 + 8), "último tag ICC v4.4 debe terminar al final"],
     ...["desc", "cprt", "wtpt", "A2B0", "A2B1", "A2B2",
       "B2A0", "B2A1", "B2A2", "gamt"].map((tag, index) => [
       bytes => bytes.write("miss", 132 + index * 12, "latin1"),
