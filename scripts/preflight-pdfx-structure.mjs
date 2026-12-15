@@ -238,8 +238,7 @@ function maskPdfStringsAndComments(content) {
   return output.join("");
 }
 
-function assertNoPdfx1aRgbPainting(content, profile, context) {
-  if (profile !== "pdfx-1a") return;
+function assertNoUnmanagedDeviceRgbPainting(content, profile, context) {
   const executable = maskPdfStringsAndComments(content);
   const inlineImageDictionaries = [];
   const withoutInlineImageData = executable.replace(/\bBI\b([\s\S]*?)\bID\b([\s\S]*?)\bEI\b/g,
@@ -265,11 +264,11 @@ function assertNoPdfx1aRgbPainting(content, profile, context) {
 }
 
 function testPdfx1aRgbPaintingDetection() {
-  assertNoPdfx1aRgbPainting("BT (literal text rg RG) Tj ET", "pdfx-1a", "string literal must not be parsed as operators");
-  assertNoPdfx1aRgbPainting("% comment with rg operator\n0 g", "pdfx-1a", "comment must not be parsed as operators");
-  assertNoPdfx1aRgbPainting("BT <726720> Tj ET", "pdfx-1a", "hex string must not be parsed as operators");
-  assertNoPdfx1aRgbPainting("0 0 0 rg", "pdfx-3", "fixture permitido PDF/X-3");
-  assertNoPdfx1aRgbPainting("0 0 0 rg", "pdfx-4", "fixture permitido PDF/X-4");
+  assertNoUnmanagedDeviceRgbPainting("BT (literal text rg RG) Tj ET", "pdfx-1a", "string literal must not be parsed as operators");
+  assertNoUnmanagedDeviceRgbPainting("% comment with rg operator\n0 g", "pdfx-1a", "comment must not be parsed as operators");
+  assertNoUnmanagedDeviceRgbPainting("BT <726720> Tj ET", "pdfx-1a", "hex string must not be parsed as operators");
+  assertNoUnmanagedDeviceRgbPainting("0 0 0 rg", "pdfx-3", "fixture permitido PDF/X-3");
+  assertNoUnmanagedDeviceRgbPainting("0 0 0 rg", "pdfx-4", "fixture permitido PDF/X-4");
   for (const [content, label] of [
     ["1 0 0 rg", "fill RGB"],
     ["1 0 0 RG", "stroke RGB"],
@@ -279,7 +278,7 @@ function testPdfx1aRgbPaintingDetection() {
     ["BI /W 1 /H 1 /ColorSpace /DeviceRGB /BPC 8 ID x EI", "inline DeviceRGB image"],
   ]) {
     let rejected = false;
-    try { assertNoPdfx1aRgbPainting(content, "pdfx-1a", "fixture " + label); }
+    try { assertNoUnmanagedDeviceRgbPainting(content, "pdfx-1a", "fixture " + label); }
     catch (error) {
       rejected = String(error).includes("no permitido");
       if (!rejected) throw error;
@@ -471,7 +470,7 @@ function assertResourcesColorSpaces(resources, objects, profile, pageIndex, visi
 
 function assertNestedFormRgbPainting(resources, objects, profile, pageIndex, pdfPath,
   visited = new Set(), context = "página", readStream = null) {
-  if (profile !== "pdfx-1a" || !resources || typeof resources !== "object" || visited.has(resources)) return;
+  if (!resources || typeof resources !== "object" || visited.has(resources)) return;
   visited.add(resources);
   const streamContent = (reference, label) => {
     if (readStream) return readStream(reference, label);
@@ -488,7 +487,7 @@ function assertNestedFormRgbPainting(resources, objects, profile, pageIndex, pdf
     const isForm = dictionary["/Subtype"] === "/Form";
     const isTilingPattern = dictionary["/PatternType"] === 1;
     if ((expectedKind === "form" && !isForm) || (expectedKind === "pattern" && !isTilingPattern)) return;
-    assertNoPdfx1aRgbPainting(streamContent(reference, label), profile, label);
+    assertNoUnmanagedDeviceRgbPainting(streamContent(reference, label), profile, label);
     if (dictionary["/Resources"]) {
       const nested = dereference(dictionary["/Resources"], objects, profile, label + " Resources");
       assertNestedFormRgbPainting(nested, objects, profile, pageIndex, pdfPath, visited,
@@ -769,7 +768,7 @@ function assertAppearanceFontsEmbedded(page, objects, profile, pageIndex, pdfPat
         if (profile === "pdfx-1a" &&
             (dictionary["/Subtype"] === "/Form" || dictionary["/PatternType"] === 1)) {
           const streamContent = execFileSync("qpdf", ["--show-object=" + match[1] + "," + match[2], "--filtered-stream-data", pdfPath]).toString("latin1");
-          assertNoPdfx1aRgbPainting(streamContent, profile, "stream de apariencia (" + label + ")");
+          assertNoUnmanagedDeviceRgbPainting(streamContent, profile, "stream de apariencia (" + label + ")");
         }
         const appearanceGroup = dereference(dictionary["/Group"], objects, profile, label + " Group");
         if (appearanceGroup?.["/S"] === "/Transparency") {
@@ -1368,7 +1367,7 @@ function inspect(path, profile) {
     });
     const pageContent = pageContents.join("\\n");
     if (profile === "pdfx-1a") {
-      assertNoPdfx1aRgbPainting(pageContent, profile, "contenido de página");
+      assertNoUnmanagedDeviceRgbPainting(pageContent, profile, "contenido de página");
       assert(/\/GTS_PDFXConformance\s*\(PDF\/X-1a:2003\)/.test(pdf), profile + ": falta GTS_PDFXConformance en Info");
       assert(pdf.includes("<pdfxid:GTS_PDFXConformance>PDF/X-1a:2003</pdfxid:GTS_PDFXConformance>"), profile + ": falta conformidad XMP PDF/X-1a");
     }
