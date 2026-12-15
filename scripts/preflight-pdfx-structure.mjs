@@ -520,23 +520,33 @@ function assertNestedFormRgbPainting(resources, objects, profile, pageIndex, pdf
 
 function testNestedFormRgbPaintingDetection() {
   const objects = {
-    "obj:1 0 R": { stream: { dict: { "/Type": "/XObject", "/Subtype": "/Form", "/Resources": {} } } },
+    "obj:1 0 R": { stream: { dict: { "/Type": "/XObject", "/Subtype": "/Form", "/Resources": { "/XObject": { "/Nested": "3 0 R" } } } } },
     "obj:2 0 R": { stream: { dict: { "/PatternType": 1, "/Resources": {} } } },
+    "obj:3 0 R": { stream: { dict: { "/Type": "/XObject", "/Subtype": "/Form", "/Resources": {} } } },
+    "obj:4 0 R": { stream: { dict: { "/Type": "/XObject", "/Subtype": "/Form", "/Resources": {} } } },
+    "obj:5 0 R": { value: { "/SMask": { "/G": "4 0 R" } } },
   };
-  const resources = { "/XObject": { "/Fm1": "1 0 R" }, "/Pattern": { "/P1": "2 0 R" } };
-  let rejected = false;
-  try {
-    assertNestedFormRgbPainting(resources, objects, "pdfx-1a", 0, "fixture.pdf",
-      new Set(), "página", () => "1 0 0 rg");
-  } catch (error) {
-    rejected = String(error).includes("operador de color RGB no permitido");
-    if (!rejected) throw error;
+  const expectRgbRejection = (resources, reader, label) => {
+    let rejected = false;
+    try {
+      assertNestedFormRgbPainting(resources, objects, "pdfx-1a", 0, "fixture.pdf",
+        new Set(), label, reader);
+    } catch (error) {
+      rejected = String(error).includes("operador de color RGB no permitido");
+      if (!rejected) throw error;
+    }
+    assert(rejected, "PDF/X-1a aceptó operadores RGB en " + label);
+  };
+  expectRgbRejection({ "/XObject": { "/Fm1": "1 0 R" } },
+    (reference) => reference === "1 0 R" ? "0 g" : "1 0 0 rg", "Form XObject anidado");
+  expectRgbRejection({ "/Pattern": { "/P1": "2 0 R" } },
+    () => "1 0 0 rg", "patrón de mosaico");
+  expectRgbRejection({ "/ExtGState": { "/GS1": "5 0 R" } },
+    () => "1 0 0 rg", "grupo de soft mask");
+  for (const profile of ["pdfx-3", "pdfx-4"]) {
+    assertNestedFormRgbPainting({ "/XObject": { "/Fm1": "1 0 R" } }, objects, profile,
+      0, "fixture.pdf", new Set(), "página", () => "1 0 0 rg");
   }
-  assert(rejected, "PDF/X-1a aceptó operadores RGB en un Form XObject o patrón anidado");
-  assertNestedFormRgbPainting(resources, objects, "pdfx-3", 0, "fixture.pdf",
-    new Set(), "página", () => "1 0 0 rg");
-  assertNestedFormRgbPainting(resources, objects, "pdfx-4", 0, "fixture.pdf",
-    new Set(), "página", () => "1 0 0 rg");
   process.stdout.write("PASS PDF/X-1a: inspección de operadores RGB en Form XObjects, patrones y soft masks.\n");
 }
 testNestedFormRgbPaintingDetection();
