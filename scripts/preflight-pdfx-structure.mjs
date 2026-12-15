@@ -1606,12 +1606,12 @@ function testSpotColorAndOverprintValidation() {
   assertSpotColorSpaceSyntax(["/Separation", "/Spot", "/DeviceGray", "25 0 R"],
     validFunctionFixtures, "pdfx-4", "constant true ifelse branch", new Set(),
     () => "true { 0.5 mul } { pop pop } ifelse");
-  assertSpotColorSpaceSyntax(["/Separation", "/Spot", "/DeviceGray", "63 0 R"],
-    validFunctionFixtures, "pdfx-4", "dynamic index operand", new Set(), () => "index");
+  assertSpotColorSpaceSyntax(["/DeviceN", ["/A", "/B"], "/DeviceGray", "63 0 R"],
+    validFunctionFixtures, "pdfx-4", "dynamic index operand", new Set(), () => "index pop");
   assertSpotColorSpaceSyntax(["/DeviceN", ["/A", "/B", "/C", "/D"], "/DeviceCMYK", "64 0 R"],
     validFunctionFixtures, "pdfx-4", "dynamic roll operands", new Set(), () => "roll");
   // A data-dependent copy has a runtime-dependent stack depth; do not claim a static arity proof.
-  assertSpotColorSpaceSyntax(["/Separation", "/Spot", "/DeviceGray", "25 0 R"],
+  assertSpotColorSpaceSyntax(["/DeviceN", ["/A", "/B"], "/DeviceGray", "63 0 R"],
     validFunctionFixtures, "pdfx-4", "dynamic copy stack depth", new Set(), () => "copy");
   for (const [value, expected] of [
     [["/Separation", "/Spot", "/DeviceCMYK"], "tint transform"],
