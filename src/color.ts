@@ -13,7 +13,8 @@ export type Color =
   | string // "#rrggbb", "#rgb" o nombre básico
   | [number, number, number] // RGB 0-255
   | { c: number; m: number; y: number; k: number } // CMYK 0-100
-  | SpotColor;
+  | SpotColor
+  | DeviceNColor;
 
 export function isSpotColor(value: Color): value is SpotColor {
   return value !== null && typeof value === "object" && !Array.isArray(value) && "kind" in value && value.kind === "spot";
