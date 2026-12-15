@@ -42,11 +42,19 @@ function inspect(path, profile) {
     assert(declaredIccSize >= 132 && declaredIccSize <= iccBytes.length, profile + ": tamaño ICC declarado fuera del stream");
     assert(iccBytes.toString("latin1", 36, 40) === "acsp", profile + ": firma ICC acsp ausente");
     assert(iccBytes.toString("latin1", 16, 20) === "CMYK", profile + ": el perfil ICC incrustado no es CMYK");
+    assert(iccBytes.toString("latin1", 12, 16) === "prtr", profile + ": el perfil ICC de OutputIntent no es de clase output (prtr)");
     assert(["Lab ", "XYZ "].includes(iccBytes.toString("latin1", 20, 24)), profile + ": PCS ICC no es Lab ni XYZ");
     assert(/\/OutputConditionIdentifier\s*\(\s*[^)]/.test(pdf), profile + ": OutputConditionIdentifier vacío");
 
     assert(/\/GTS_PDFXVersion\s*\(/.test(pdf), profile + ": falta identificación PDF/X en Info");
     assert(/\/Trapped\s*\/(?:True|False)\b/.test(pdf), profile + ": falta /Trapped en Info");
+    assert(/\/Title\s*(?:\(|<)/.test(pdf), profile + ": falta Title en Info");
+    assert(/\/Creator\s*(?:\(|<)/.test(pdf), profile + ": falta Creator en Info");
+    assert(/\/Producer\s*(?:\(|<)/.test(pdf), profile + ": falta Producer en Info");
+    assert(/\/CreationDate\s*\(/.test(pdf) && /\/ModDate\s*\(/.test(pdf), profile + ": faltan CreationDate o ModDate en Info");
+    assert(/\/ID\s*\[\s*<[0-9A-Fa-f]+>\s*<[0-9A-Fa-f]+>\s*\]/.test(pdf), profile + ": falta identificador de archivo en trailer");
+    assert(!/\/Encrypt\b/.test(pdf), profile + ": el cifrado no está permitido en PDF/X");
+
     assert(pdf.includes("<pdfxid:GTS_PDFXVersion>" + expected.id + "</pdfxid:GTS_PDFXVersion>"), profile + ": identificación XMP incorrecta o ausente");
     assert(/\/Type\s*\/Metadata\b/.test(pdf), profile + ": falta stream XMP");
     if (profile === "pdfx-1a") {
