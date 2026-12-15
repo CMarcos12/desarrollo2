@@ -310,7 +310,9 @@ function validateEncodingCMapProgram(programBytes, dictionary, profile, label) {
     profile + ": no se pudo leer el programa del CMap incrustado " + label);
   const source = programBytes.toString("latin1");
   const executable = maskPdfStringsAndComments(source);
-  const tokens = executable.match(/\/[A-Za-z0-9_.+-]+|[A-Za-z0-9_.+-]+|[\[\]{}]/g) ?? [];
+  // Keep hexadecimal strings as atomic tokens. CMap block operators carry an
+  // explicit preceding count; merely balancing begin/end keywords is not enough.
+  const tokens = executable.match(/<([0-9A-Fa-f\s]*)>|\/[A-Za-z0-9_.+-]+|[A-Za-z0-9_.+-]+|[\[\]{}]/g) ?? [];
   const forbidden = new Set([
     "beginrearrangedfont", "endrearrangedfont", "beginusematrix", "endusematrix",
     "beginbfchar", "endbfchar",
@@ -319,28 +321,85 @@ function validateEncodingCMapProgram(programBytes, dictionary, profile, label) {
     assert(!forbidden.has(token),
       profile + ": operador CMap no permitido en Encoding Type0 (" + token + ") " + label);
   }
-  const blockPairs = new Map([
-    ["begincmap", "endcmap"],
-    ["begincodespacerange", "endcodespacerange"],
-    ["begincidchar", "endcidchar"],
-    ["begincidrange", "endcidrange"],
+
+  const blockSpecs = new Map([
+    ["begincodespacerange", { end: "endcodespacerange", width: 2 }],
+    ["begincidchar", { end: "endcidchar", width: 2 }],
+    ["begincidrange", { end: "endcidrange", width: 3 }],
   ]);
-  const blockEnds = new Set(blockPairs.values());
-  const blockStack = [];
-  for (const token of tokens) {
-    if (blockPairs.has(token)) {
-      blockStack.push(blockPairs.get(token));
-    } else if (blockEnds.has(token)) {
-      assert(blockStack.length > 0 && blockStack.pop() === token,
-        profile + ": bloque CMap sin apertura correspondiente o cerrado fuera de orden (" + token + ") " + label);
+  const blockEnds = new Set([...blockSpecs.values()].map((spec) => spec.end));
+  const seenBlocks = new Set();
+  const hexValue = (token) => {
+    const match = /^<([0-9A-Fa-f\s]*)>$/.exec(token);
+    if (!match) return null;
+    const compact = match[1].replace(/\s/g, "");
+    if (!compact.length || compact.length % 2 !== 0) return null;
+    return { bytes: compact.length / 2, value: BigInt("0x" + compact) };
+  };
+  const integer = (token) => /^(?:0|[1-9]\d*)$/.test(token) ? Number(token) : null;
+
+  let cmapDepth = 0;
+  for (let index = 0; index < tokens.length; index++) {
+    const token = tokens[index];
+    if (token === "begincmap") {
+      assert(cmapDepth === 0, profile + ": CMap contiene begincmap anidado " + label);
+      cmapDepth++;
+      continue;
     }
+    if (token === "endcmap") {
+      assert(cmapDepth === 1, profile + ": endcmap sin begincmap correspondiente " + label);
+      cmapDepth--;
+      continue;
+    }
+    const spec = blockSpecs.get(token);
+    if (spec) {
+      assert(cmapDepth === 1, profile + ": bloque CMap fuera de begincmap/endcmap " + label);
+      assert(!seenBlocks.has(token), profile + ": bloque CMap duplicado (" + token + ") " + label);
+      seenBlocks.add(token);
+      const count = integer(tokens[index - 1]);
+      assert(count !== null && Number.isSafeInteger(count) && count >= 0 && count <= 65536,
+        profile + ": " + token + " requiere un contador entero no negativo inmediatamente anterior " + label);
+      const endIndex = tokens.indexOf(spec.end, index + 1);
+      assert(endIndex >= 0, profile + ": bloque CMap sin cierre correspondiente (" + spec.end + ") " + label);
+      const entries = tokens.slice(index + 1, endIndex);
+      assert(entries.length === count * spec.width,
+        profile + ": contador de " + token + " no coincide con sus entradas declaradas " + label);
+      for (let entry = 0; entry < count; entry++) {
+        const offset = entry * spec.width;
+        const first = hexValue(entries[offset]);
+        assert(first, profile + ": código hexadecimal inválido en " + token + " " + label);
+        if (token === "begincodespacerange" || token === "begincidrange") {
+          const last = hexValue(entries[offset + 1]);
+          assert(last && last.bytes === first.bytes && first.value <= last.value,
+            profile + ": rango hexadecimal inválido o de longitudes distintas en " + token + " " + label);
+        }
+        if (token === "begincidchar") {
+          const cid = integer(entries[offset + 1]);
+          assert(cid !== null && cid <= 65535,
+            profile + ": CID fuera de rango en begincidchar " + label);
+        } else if (token === "begincidrange") {
+          const cid = integer(entries[offset + 2]);
+          const last = hexValue(entries[offset + 1]);
+          assert(cid !== null && cid + Number(last.value - first.value) <= 65535,
+            profile + ": destino CID fuera de rango en begincidrange " + label);
+        }
+      }
+      index = endIndex;
+      continue;
+    }
+    assert(!blockEnds.has(token),
+      profile + ": bloque CMap cerrado fuera de orden (" + token + ") " + label);
   }
-  assert(blockStack.length === 0,
-    profile + ": bloque CMap sin cierre correspondiente (" + blockStack.at(-1) + ") " + label);
+  assert(cmapDepth === 0, profile + ": bloque CMap sin cierre endcmap " + label);
+
   const useCMapIndex = tokens.indexOf("usecmap");
   if (useCMapIndex >= 0) {
     assert(Object.prototype.hasOwnProperty.call(dictionary, "/UseCMap"),
       profile + ": el programa CMap usa usecmap pero falta /UseCMap en su diccionario " + label);
+    const operand = tokens[useCMapIndex - 1];
+    assert(typeof operand === "string" && operand.startsWith("/") &&
+      operand.slice(1) === String(dictionary["/UseCMap"]).replace(/^\//, ""),
+      profile + ": el operando usecmap no coincide con /UseCMap " + label);
   }
   for (let index = 0; index < tokens.length; index++) {
     if (tokens[index] === "usefont") {
@@ -349,12 +408,11 @@ function validateEncodingCMapProgram(programBytes, dictionary, profile, label) {
     }
   }
 }
-
 function testEncodingCMapProgramValidation() {
   const valid = Buffer.from("/CIDInit /ProcSet findresource begin\n0 usefont\nend", "latin1");
   validateEncodingCMapProgram(valid, {}, "pdfx-4", "programa válido");
   validateEncodingCMapProgram(Buffer.from(
-    "begincmap begincodespacerange endcodespacerange begincidchar endcidchar endcmap", "latin1"),
+    "begincmap 1 begincodespacerange <00> <ff> endcodespacerange 1 begincidchar <01> 1 endcidchar endcmap", "latin1"),
     {}, "pdfx-4", "bloques CMap balanceados");
   validateEncodingCMapProgram(Buffer.from("% beginbfchar\n( beginbfchar ) pop\n", "latin1"),
     {}, "pdfx-4", "operadores dentro de comentario/cadena");
@@ -363,9 +421,13 @@ function testEncodingCMapProgramValidation() {
     [Buffer.from("1 usefont", "latin1"), "usefont debe especificar"],
     [Buffer.from("/Base-H usecmap", "latin1"), "usa usecmap pero falta /UseCMap"],
     [Buffer.from("beginusematrix", "latin1"), "beginusematrix"],
-    [Buffer.from("begincmap begincidchar endcmap endcidchar", "latin1"), "cerrado fuera de orden"],
-    [Buffer.from("begincodespacerange", "latin1"), "sin cierre correspondiente"],
-    [Buffer.from("endcidrange", "latin1"), "cerrado fuera de orden"],
+    [Buffer.from("begincmap 1 begincidchar <01> 1 endcmap endcidchar", "latin1"), "cerrado fuera de orden"],
+    [Buffer.from("begincmap 1 begincodespacerange <00> <ff> endcmap", "latin1"), "sin cierre correspondiente"],
+    [Buffer.from("begincmap endcidrange endcmap", "latin1"), "cerrado fuera de orden"],
+    [Buffer.from("begincmap 2 begincodespacerange <00> <ff> endcodespacerange endcmap", "latin1"), "contador de begincodespacerange no coincide"],
+    [Buffer.from("begincmap 1 begincodespacerange <0000> <ff> endcodespacerange endcmap", "latin1"), "rango hexadecimal inválido"],
+    [Buffer.from("begincmap 1 begincidchar <01> 65536 endcidchar endcmap", "latin1"), "CID fuera de rango"],
+    [Buffer.from("begincmap /Other-H usecmap endcmap", "latin1"), "operando usecmap no coincide"],
   ];
   for (const [program, expected] of invalid) {
     let rejected = false;
