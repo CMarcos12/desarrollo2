@@ -246,3 +246,8 @@ CI PR [#49516640247](https://github.com/CMarcos12/desarrollo2/actions/runs/49516
 La generación ahora rechaza explícitamente caracteres de control no permitidos por XML 1.0 en los campos de metadatos que se incorporan a XMP (Title, Author, Subject, Keywords y Creator). Esto evita emitir paquetes XMP malformados cuando los metadatos proceden de documentos de entrada. Los caracteres XML válidos siguen escapándose en el texto. Se agregaron pruebas para los cinco campos y para el escape de `&`, `<` y `>`.
 
 CI PR [#49516640247](https://github.com/CMarcos12/desarrollo2/actions/runs/49516640247): PASS en Node.js 18/20/22/24, veraPDF PDF/A-1b/2b/3b, qpdf y preflight estructural PDF/X-1a/3/4. callas continúa omitido por falta de CLI licenciado y perfiles KFPX; no se declara certificación normativa ISO 15930.
+
+
+### PDF/X: integridad de la tabla de etiquetas ICC — 15-12-2026
+
+El preflight estructural valida ahora la estructura interna del perfil ICC de salida, no solo su firma `acsp`, clase `prtr`, espacio CMYK y PCS. Comprueba versiones ICC v2/v4, que la tabla de etiquetas quepa dentro del tamaño declarado, firmas de etiqueta imprimibles y únicas, offsets alineados a 4 bytes, tamaños mínimos, límites de cada bloque y ausencia de solapamientos parciales (se permite compartir exactamente el mismo bloque de datos). Se incluyen controles negativos sintéticos para tabla truncada, firmas duplicadas, offsets desalineados y referencias fuera del perfil. Esta inspección verifica integridad estructural ICC; no sustituye la validación colorimétrica ni un preflight normativo independiente PDF/X.
