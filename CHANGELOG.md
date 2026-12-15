@@ -1,3 +1,9 @@
+## PDF/X: resolución de referencias indirectas en colorantes Separation — 2026-12-15
+- Se corrigen las expresiones que reconocen referencias indirectas dentro del control de consistencia global de colorantes spot; antes, el escape doble impedía resolver objetos `n g R` desde qpdf JSON.
+- La comparación ahora sigue los diccionarios reales de espacios alternativos y tint transforms, incluidos objetos indirectos, en vez de comparar únicamente el texto de las referencias.
+- Se alinea la aserción negativa del tint transform con el diagnóstico emitido por el preflight.
+- La validación CI del commit está pendiente. Esta corrección amplía la cobertura estructural y no equivale a certificación independiente ISO 15930.
+
 ## Herencia de cajas del árbol de páginas PDF — 2026-12-15
 - Se añade una prueba sintética de `collectPageResources` con un nodo `/Pages` que define `/MediaBox` y `/CropBox` heredables.
 - Se verifica que una página herede ambas cajas, que un `/MediaBox` local tenga precedencia y que `/TrimBox` no se herede desde `/Pages`.
