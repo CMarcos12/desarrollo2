@@ -2772,7 +2772,7 @@ function testIccProfileIntegrity() {
   const legacy = makeProfile();
   legacy[8] = 2;
   legacy[9] = 0;
-  for (let index = 3; index < 10; index++) legacy.write("old!", 132 + index * 12, "latin1");
+  for (let index = 3; index < 10; index++) legacy.write("x" + index + "!!", 132 + index * 12, "latin1");
   assertIccProfileIntegrity(legacy, "pdfx-4-legacy");
   const invalidCases = [
     [bytes => bytes.writeUInt32BE(0xffffffff, 128), "tabla de tags ICC truncada"],
