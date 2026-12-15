@@ -121,8 +121,8 @@ function assertFontProgramStream(reference, objects, profile, label, allowEmpty 
   assert(entry?.stream && entry.stream.dict && typeof entry.stream.dict === "object",
     profile + ": programa de fuente no es un stream incrustado válido " + label);
   const rawLength = dereference(entry.stream.dict["/Length"], objects, profile, "Length de fuente " + label);
-  assert(Number.isSafeInteger(Number(rawLength)) && Number(rawLength) >= 0 &&
-    (allowEmpty || Number(rawLength) > 0),
+  assert(typeof rawLength === "number" && Number.isSafeInteger(rawLength) && rawLength >= 0 &&
+    (allowEmpty || rawLength > 0),
   profile + ": longitud inválida o vacía del programa de fuente " + label);
   return entry;
 }
@@ -133,6 +133,8 @@ function testFontProgramStreamValidation() {
     "obj:2 0 R": { stream: { dict: { "/Length": 0 } } },
     "obj:3 0 R": { value: { "/Length": 128 } },
     "obj:4 0 R": { stream: { dict: {} } },
+    "obj:5 0 R": { stream: { dict: { "/Length": "128" } } },
+    "obj:6 0 R": { stream: { dict: { "/Length": 128.5 } } },
   };
   assertFontProgramStream("1 0 R", objects, "pdfx-4", "TrueType");
   assertFontProgramStream("2 0 R", objects, "pdfx-4", "Type3 empty glyph", true);
@@ -140,6 +142,8 @@ function testFontProgramStreamValidation() {
     ["2 0 R", "longitud inválida o vacía"],
     ["3 0 R", "no es un stream incrustado válido"],
     ["4 0 R", "longitud inválida o vacía"],
+    ["5 0 R", "longitud inválida o vacía"],
+    ["6 0 R", "longitud inválida o vacía"],
   ]) {
     let rejected = false;
     try { assertFontProgramStream(reference, objects, "pdfx-4", "negative fixture"); }
