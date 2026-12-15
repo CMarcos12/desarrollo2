@@ -305,7 +305,7 @@ function assertPageFontsEmbedded(resources, objects, profile, pageIndex) {
 // Annotation appearance streams (/AP) are separate Form XObjects. They may
 // carry their own Resources dictionary, so page/Form/Pattern traversal alone
 // does not prove that fonts used to paint an appearance are embedded.
-function assertAppearanceFontsEmbedded(page, objects, profile, pageIndex) {
+function assertAppearanceFontsEmbedded(page, objects, profile, pageIndex, pdfPath) {
   const annotations = dereference(page.node["/Annots"], objects, profile, "Annots página " + (pageIndex + 1));
   if (annotations === undefined || annotations === null) return;
   assert(Array.isArray(annotations), profile + ": Annots inválido en página " + (pageIndex + 1));
@@ -321,6 +321,11 @@ function assertAppearanceFontsEmbedded(page, objects, profile, pageIndex) {
       const entry = indirectEntry(value, objects, profile, label);
       if (entry?.stream?.dict) {
         const dictionary = entry.stream.dict;
+        if (profile === "pdfx-1a") {
+          const streamContent = execFileSync("qpdf", ["--show-object=" + match[1], "--filtered-stream-data", pdfPath]).toString("latin1");
+          assert(!/\\b(?:rg|RG)\\s/.test(streamContent),
+            profile + ": operador RGB no permitido en stream de apariencia (" + label + ")");
+        }
         const appearanceGroup = dereference(dictionary["/Group"], objects, profile, label + " Group");
         if (appearanceGroup?.["/S"] === "/Transparency") {
           assert(profile === "pdfx-4", profile + ": grupo de transparencia en apariencia no permitido (" + label + ")");
@@ -421,13 +426,15 @@ function appendAppearanceFixture(sourcePath, outputPath, profile, kind = "unembe
         ? "/GS1 gs"
         : kind === "transparency-group"
           ? "q Q"
-          : "/CS1 cs 1 0 0 scn";
+          : kind === "rgb-operators"
+            ? "1 0 0 rg"
+            : "/CS1 cs 1 0 0 scn";
     const appearanceStream = Buffer.from(appearanceContent, "latin1");
     const appearanceResources = kind === "unembedded-font"
       ? "/Font << /F1 " + extraRef + " >>"
       : kind === "transparency" || kind === "blend-mode" || kind === "invalid-alpha"
         ? "/ExtGState << /GS1 " + extraRef + " >>"
-        : kind === "transparency-group"
+        : kind === "transparency-group" || kind === "rgb-operators"
           ? ""
           : "/ColorSpace << /CS1 /DeviceRGB >>";
     const newObjects = [
@@ -549,7 +556,7 @@ function inspect(path, profile) {
     assert(inheritedPageResources.length === pageCount, profile + ": qpdf JSON y el árbol de páginas discrepan en el número de páginas");
     const pageTransparency = inheritedPageResources.map((page, pageIndex) => {
       assertPageFontsEmbedded(page.resources, qpdfJson.qpdf[1], profile, pageIndex);
-      assertAppearanceFontsEmbedded(page, qpdfJson.qpdf[1], profile, pageIndex);
+      assertAppearanceFontsEmbedded(page, qpdfJson.qpdf[1], profile, pageIndex, path);
       assertResourcesColorSpaces(page.resources, qpdfJson.qpdf[1], profile, pageIndex);
       const pageGroup = dereference(page.node["/Group"], qpdfJson.qpdf[1], profile, "Group página " + (pageIndex + 1));
       if (pageGroup?.["/S"] === "/Transparency") {
@@ -758,6 +765,23 @@ try {
     }
     assert(invalidAlphaRejected, profile + ": el preflight aceptó alpha fuera de [0,1] en /AP");
     process.stdout.write("PASS " + profile + ": alpha fuera de [0,1] en apariencia /AP rechazado.\n");
+
+    const rgbOperatorAppearancePath = join(negativeDirectory, profile + "-rgb-operator-appearance.pdf");
+    appendAppearanceFixture(join(directory, profile + ".pdf"), rgbOperatorAppearancePath, profile, "rgb-operators");
+    let rgbOperatorRejected = false;
+    try {
+      inspect(rgbOperatorAppearancePath, profile);
+    } catch (error) {
+      rgbOperatorRejected = String(error).includes("operador RGB no permitido en stream de apariencia");
+      if (!rgbOperatorRejected) throw error;
+    }
+    if (profile === "pdfx-1a") {
+      assert(rgbOperatorRejected, profile + ": el preflight aceptó operadores RGB directos en apariencia /AP");
+      process.stdout.write("PASS " + profile + ": operadores RGB directos en apariencia /AP rechazados.\n");
+    } else {
+      assert(!rgbOperatorRejected, profile + ": PDF/X-3 y PDF/X-4 deben permitir operadores RGB en apariencias");
+      process.stdout.write("PASS " + profile + ": operadores RGB directos en apariencia /AP permitidos.\n");
+    }
 
     const colorAppearancePath = join(negativeDirectory, profile + "-rgb-appearance.pdf");
     appendAppearanceFixture(join(directory, profile + ".pdf"), colorAppearancePath, profile, "device-rgb");
