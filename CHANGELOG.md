@@ -1,3 +1,9 @@
+## PDF/X-3 y PDF/X-4: tipado estricto de ICCBased /N — 2026-12-15
+
+- El número de componentes `/N` de un perfil ICCBased en recursos de página debe ser un entero PDF real (1, 3 o 4); ya no se aceptan cadenas numéricas ni valores fraccionarios/cero por coerción.
+- Se añadieron controles negativos para `/N "3"`, `/N 3.5` y `/N 0` en PDF/X-3 y PDF/X-4.
+- PDF/X-1a sigue rechazando el espacio ICCBased por completo, independientemente de `/N`.
+
 ## PDF/X-1a: cerrar espacios de color independientes del dispositivo — 2026-12-15
 
 - El preflight de recursos de color rechaza ahora `CalGray`, `CalRGB`, `Lab` e `ICCBased` en PDF/X-1a, en lugar de limitar la regla ICCBased a perfiles RGB de tres componentes.
