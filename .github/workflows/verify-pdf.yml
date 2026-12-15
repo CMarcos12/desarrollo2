@@ -5,9 +5,6 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
     branches:
       - main
-  push:
-    branches:
-      - work/continue-pdf-library
   workflow_dispatch:
 
 permissions:
@@ -19,7 +16,6 @@ concurrency:
 
 jobs:
   build-and-test:
-    if: ${{ github.event_name != 'push' }}
     name: Build and test (Node ${{ matrix.node-version }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -105,7 +101,6 @@ jobs:
         run: npm run preflight:pdfx:callas
 
   pdfx-structural:
-    if: ${{ always() && (github.event_name == 'push' || needs.build-and-test.result == 'success') }}
     name: PDF/X structural preflight (1a, 3 and 4)
     needs: build-and-test
     runs-on: ubuntu-latest
@@ -162,7 +157,6 @@ jobs:
           if-no-files-found: ignore
 
   pdfa-verapdf:
-    if: ${{ github.event_name != 'push' }}
     name: PDF/A conformance (veraPDF)
     needs: build-and-test
     runs-on: ubuntu-latest
