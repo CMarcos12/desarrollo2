@@ -542,7 +542,7 @@ function testSpotColorAndOverprintValidation() {
   };
   Object.assign(invalidFunctions, {
     "obj:15 0 R": { value: { "/FunctionType": 0, "/Domain": [0, 1], "/Range": [0, 1], "/Size": [4], "/BitsPerSample": 8 } },
-    "obj:16 0 R": { stream: { dict: { "/FunctionType": 0, "/Domain": [0, 1], "/Range": [0, 1], "/Size": [4], "/BitsPerSample": 8 } } },
+    "obj:16 0 R": { stream: { dict: { "/FunctionType": 0, "/Domain": [0, 1], "/Range": [0, 1], "/BitsPerSample": 8 } } },
     "obj:17 0 R": { value: { "/FunctionType": 3, "/Domain": [0, 1], "/Functions": ["18 0 R", "19 0 R"], "/Bounds": [1.2], "/Encode": [0, 1, 0, 1] } },
     "obj:18 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1 } },
     "obj:19 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1 } },
@@ -570,7 +570,7 @@ function testSpotColorAndOverprintValidation() {
       rejected = String(error).includes(expected);
       if (!rejected) throw error;
     }
-    assert(rejected, "PDF/X aceptó tint transform FunctionType 2 defectuoso: " + expected);
+    assert(rejected, "PDF/X aceptó tint transform defectuoso (" + reference + "): " + expected);
   }
   for (const [value, expected] of [
     [["/Separation", "/Spot", "/DeviceCMYK"], "tint transform"],
