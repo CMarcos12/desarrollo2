@@ -1,3 +1,10 @@
+## PDF/X: evitar falsos rechazos en análisis de FunctionType 4 — 2026-12-15
+
+- Las condiciones booleanas literales ejecutan solo la rama seleccionada; las condiciones derivadas de entradas siguen requiriendo ramas con igual profundidad de pila.
+- `index` y `roll` admiten operandos dependientes de datos sin inventar valores constantes.
+- Cuando `copy` tiene profundidad dependiente de datos, el preflight conserva el análisis léxico pero omite la conclusión de aridad de pila que no puede demostrar estáticamente.
+- Se añaden fixtures positivos para ramas no ejecutadas y operadores con operandos dinámicos.
+
 ## PDF/X: validar tipo entero de flags de anotación — 2026-12-15
 
 - El diccionario de anotación ahora exige que `/F`, cuando aparece, sea un entero PDF no negativo; no se aceptan cadenas numéricas ni fracciones.

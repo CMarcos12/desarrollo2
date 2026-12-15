@@ -1074,6 +1074,12 @@ function validateCalculatorFunctionProgram(program, profile, label, inputCount, 
       if (op === "copy" || op === "index") {
         requireOperands(stack, 1, op);
         const count = stack.pop();
+        if (count === unknown && op === "copy") return null;
+        if (count === unknown && op === "index") {
+          requireOperands(stack, 1, op);
+          stack.push(unknown);
+          continue;
+        }
         assert(Number.isInteger(count) && count >= 0,
           profile + ": " + op + " requiere un entero no negativo conocido en " + label);
         if (op === "copy") {
@@ -1088,6 +1094,14 @@ function validateCalculatorFunctionProgram(program, profile, label, inputCount, 
       if (op === "roll") {
         requireOperands(stack, 2, op);
         const shift = stack.pop(), count = stack.pop();
+        if (count === unknown || shift === unknown) {
+          if (count !== unknown) {
+            assert(Number.isInteger(count) && count >= 0,
+              profile + ": roll requiere cantidad entera no negativa en " + label);
+            requireOperands(stack, count, op);
+          }
+          continue;
+        }
         assert(Number.isInteger(count) && count >= 0 && Number.isInteger(shift),
           profile + ": roll requiere enteros conocidos en " + label);
         requireOperands(stack, count, op);
@@ -1107,14 +1121,28 @@ function validateCalculatorFunctionProgram(program, profile, label, inputCount, 
           profile + ": " + op + " requiere procedimiento(s) entre llaves en " + label);
         assert(typeof condition === "boolean" || condition === unknown,
           profile + ": " + op + " requiere condición booleana en " + label);
-        const whenTrue = execute(trueProc.procedure, stack, recursion + 1);
-        const whenFalse = op === "if"
-          ? stack.slice()
-          : execute(falseProc.procedure, stack, recursion + 1);
-        assert(whenTrue.length === whenFalse.length,
-          profile + ": ramas " + op + " dejan pilas de distinta profundidad en " + label);
-        stack.splice(0, stack.length, ...whenTrue.map((value, index) =>
-          value === whenFalse[index] ? value : unknown));
+        if (condition === true) {
+          const selected = execute(trueProc.procedure, stack, recursion + 1);
+          if (selected === null) return null;
+          stack.splice(0, stack.length, ...selected);
+        } else if (condition === false && op === "if") {
+          // A false if leaves the operand stack unchanged.
+        } else if (condition === false) {
+          const selected = execute(falseProc.procedure, stack, recursion + 1);
+          if (selected === null) return null;
+          stack.splice(0, stack.length, ...selected);
+        } else {
+          const whenTrue = execute(trueProc.procedure, stack, recursion + 1);
+          if (whenTrue === null) return null;
+          const whenFalse = op === "if"
+            ? stack.slice()
+            : execute(falseProc.procedure, stack, recursion + 1);
+          if (whenFalse === null) return null;
+          assert(whenTrue.length === whenFalse.length,
+            profile + ": ramas " + op + " dejan pilas de distinta profundidad en " + label);
+          stack.splice(0, stack.length, ...whenTrue.map((value, index) =>
+            value === whenFalse[index] ? value : unknown));
+        }
         continue;
       }
       const unary = new Set(["abs", "ceiling", "cos", "cvi", "cvr", "floor", "ln", "log",
@@ -1128,9 +1156,11 @@ function validateCalculatorFunctionProgram(program, profile, label, inputCount, 
     return stack;
   };
   const result = execute(nodes, new Array(inputCount).fill(unknown));
-  assert(result.length === outputCount,
-    profile + ": FunctionType 4 deja " + result.length + " valores en la pila; /Range exige " +
-    outputCount + " en " + label);
+  if (result !== null) {
+    assert(result.length === outputCount,
+      profile + ": FunctionType 4 deja " + result.length + " valores en la pila; /Range exige " +
+      outputCount + " en " + label);
+  }
 }
 
 function assertSpotColorSpaceSyntax(value, objects, profile, label, seen = new Set(), readStream = null) {
@@ -1421,6 +1451,8 @@ function testSpotColorAndOverprintValidation() {
     "obj:27 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1 } },
     "obj:28 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1 } },
     "obj:29 0 R": { stream: { dict: { "/FunctionType": 4, "/Domain": [0, 1, 0, 1], "/Range": [0, 1, 0, 1, 0, 1, 0, 1] } } },
+    "obj:63 0 R": { stream: { dict: { "/FunctionType": 4, "/Domain": [0, 1, 0, 1], "/Range": [0, 1] } } },
+    "obj:64 0 R": { stream: { dict: { "/FunctionType": 4, "/Domain": [0, 1, 0, 1, 0, 1, 0, 1], "/Range": [0, 1, 0, 1] } } },
     "obj:52 0 R": { value: { "/FunctionType": 2, "/Domain": [1, 2], "/N": -1 } },
     "obj:53 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 0.5 } },
     "obj:56 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 0 } },
@@ -1567,10 +1599,20 @@ function testSpotColorAndOverprintValidation() {
     }
     assert(rejected, "PDF/X aceptó FunctionType 4 con pila incorrecta: " + expected);
   }
-  // Conditional procedures must preserve the same stack depth on both paths.
+  // Literal conditions execute only the selected branch; the other procedure is not run.
   assertSpotColorSpaceSyntax(["/Separation", "/Spot", "/DeviceGray", "25 0 R"],
-    validFunctionFixtures, "pdfx-4", "balanced calculator branches", new Set(),
-    () => "true { 0.5 mul } { 0.25 mul } ifelse");
+    validFunctionFixtures, "pdfx-4", "constant false calculator branch", new Set(),
+    () => "false { pop pop } if");
+  assertSpotColorSpaceSyntax(["/Separation", "/Spot", "/DeviceGray", "25 0 R"],
+    validFunctionFixtures, "pdfx-4", "constant true ifelse branch", new Set(),
+    () => "true { 0.5 mul } { pop pop } ifelse");
+  assertSpotColorSpaceSyntax(["/Separation", "/Spot", "/DeviceGray", "63 0 R"],
+    validFunctionFixtures, "pdfx-4", "dynamic index operand", new Set(), () => "index");
+  assertSpotColorSpaceSyntax(["/DeviceN", ["/A", "/B", "/C", "/D"], "/DeviceCMYK", "64 0 R"],
+    validFunctionFixtures, "pdfx-4", "dynamic roll operands", new Set(), () => "roll");
+  // A data-dependent copy has a runtime-dependent stack depth; do not claim a static arity proof.
+  assertSpotColorSpaceSyntax(["/Separation", "/Spot", "/DeviceGray", "25 0 R"],
+    validFunctionFixtures, "pdfx-4", "dynamic copy stack depth", new Set(), () => "copy");
   for (const [value, expected] of [
     [["/Separation", "/Spot", "/DeviceCMYK"], "tint transform"],
     [["/DeviceN", ["/Cyan", "/Cyan"], "/DeviceCMYK", "10 0 R"], "duplicados"],
