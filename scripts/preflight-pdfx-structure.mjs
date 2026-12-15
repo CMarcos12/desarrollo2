@@ -169,12 +169,19 @@ function assertResourcesColorSpaces(resources, objects, profile, pageIndex, visi
         assert(profile !== "pdfx-1a", profile + ": espacio de color " + value + " no permitido en " + context + " " + (pageIndex + 1) + " (" + label + ")");
         return;
       }
-      const entry = indirectEntry(value, objects, profile, "ColorSpace " + label);
-      if (entry) {
-        const dictionary = entry.stream?.dict ?? entry.value;
-        if (dictionary && typeof dictionary === "object" && dictionary["/N"] !== undefined) {
-          assert(profile !== "pdfx-1a" || Number(dictionary["/N"]) !== 3,
-            profile + ": ICC RGB de tres componentes no permitido en " + context + " " + (pageIndex + 1) + " (" + label + ")");
+      const reference = /^(?:obj:)?\\d+\\s+\\d+\\s+R$/.test(value);
+      if (reference) {
+        if (seen.has(value)) return;
+        seen.add(value);
+        const entry = indirectEntry(value, objects, profile, "ColorSpace " + label);
+        if (entry) {
+          const dictionary = entry.stream?.dict ?? entry.value;
+          if (dictionary && typeof dictionary === "object" && dictionary["/N"] !== undefined) {
+            assert(profile !== "pdfx-1a" || Number(dictionary["/N"]) !== 3,
+              profile + ": ICC RGB de tres componentes no permitido en " + context + " " + (pageIndex + 1) + " (" + label + ")");
+          } else if (entry.value !== undefined) {
+            inspectColorSpace(entry.value, label, seen);
+          }
         }
       }
       return;
@@ -240,7 +247,12 @@ function inspectPageTransparency(resources, objects, profile, pageIndex, visited
       const state = dereference(reference, objects, profile, "ExtGState " + name);
       if (!state || typeof state !== "object") continue;
       for (const key of ["/ca", "/CA"]) {
-        if (state[key] !== undefined && Number(state[key]) !== 1) invalid("alpha " + key + " distinto de 1 (" + name + ")");
+        if (state[key] !== undefined) {
+          const alpha = Number(state[key]);
+          assert(Number.isFinite(alpha) && alpha >= 0 && alpha <= 1,
+            profile + ": alpha " + key + " fuera del intervalo [0,1] (" + name + ")");
+          if (profile !== "pdfx-4" && alpha !== 1) invalid("alpha " + key + " distinto de 1 (" + name + ")");
+        }
       }
       if (state["/BM"] !== undefined) {
         const modes = Array.isArray(state["/BM"]) ? state["/BM"] : [state["/BM"]];
@@ -504,6 +516,10 @@ function inspect(path, profile) {
       assertPageFontsEmbedded(page.resources, qpdfJson.qpdf[1], profile, pageIndex);
       assertAppearanceFontsEmbedded(page, qpdfJson.qpdf[1], profile, pageIndex);
       assertResourcesColorSpaces(page.resources, qpdfJson.qpdf[1], profile, pageIndex);
+      const pageGroup = dereference(page.node["/Group"], qpdfJson.qpdf[1], profile, "Group página " + (pageIndex + 1));
+      if (pageGroup?.["/S"] === "/Transparency") {
+        assert(profile === "pdfx-4", profile + ": grupo de transparencia de página no permitido en página " + (pageIndex + 1));
+      }
       return inspectPageTransparency(page.resources, qpdfJson.qpdf[1], profile, pageIndex);
     });
     assert(pageContentRefs.every((refs) => refs.length > 0), profile + ": una o más páginas carecen de streams de contenido resolubles");
