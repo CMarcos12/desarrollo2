@@ -428,3 +428,9 @@
 - Rechaza máscaras y estados de transparencia en PDF/X-1a y PDF/X-3.
 - Cada perfil incluye una variante negativa de fixture con `/Trapped` inválido que debe ser rechazada.
 - Estas verificaciones son estructurales, no una validación normativa ISO 15930. Acrobat Preflight o callas pdfToolbox siguen pendientes; no se declara certificación PDF/X.
+
+
+### PDF/X: acciones interactivas y formularios
+- El preflight recorre los objetos PDF indirectos y rechaza diccionarios de acción interactiva (JavaScript, URI, Launch, formularios enviados/restablecidos y otras acciones) y cualquier /AcroForm en PDF/X-1a, PDF/X-3 y PDF/X-4.
+- Se agregan controles negativos sintéticos para acciones JavaScript, URI, Launch y formularios.
+- Se documenta que veraPDF valida PDF/A y PDF/UA, no PDF/X; su ejecución no se usa como certificación PDF/X. La validación normativa independiente de PDF/X sigue pendiente.
