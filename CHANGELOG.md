@@ -1,3 +1,10 @@
+## ICC/PDF/X: rechazo explícito de versiones ICC no implementadas — 15-12-2026
+
+- El parser ICC ahora limita la aceptación a perfiles de versión mayor 2 y 4, que son las versiones que implementa.
+- Rechaza explícitamente perfiles de una versión mayor desconocida en lugar de procesarlos parcialmente.
+- Añadida prueba positiva del perfil sRGB generado y prueba negativa con versión mayor 5.
+- Esta comprobación mejora la robustez de lectura del ICC de destino PDF/X; no constituye por sí sola una validación de conformidad PDF/X.
+
 ## ICC/PDF/X: integridad estructural de la tabla de etiquetas — 15-12-2026
 
 - El parser ICC rechaza offsets de etiquetas que no estén alineados a cuatro bytes y firmas de etiqueta no imprimibles.

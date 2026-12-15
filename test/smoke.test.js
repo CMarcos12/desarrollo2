@@ -198,6 +198,14 @@ test("image preflight reports only alpha masks retained in the generated PDF",()
  assert.ok(transparent.toBuffer().toString("latin1").includes("/SMask"),"profiles supporting transparency must retain the soft mask");
 });
 test("builds an sRGB ICC profile with a valid ICC signature",()=>{const profile=buildSrgbProfile();assert.ok(Buffer.isBuffer(profile));assert.ok(profile.length>=132);assert.equal(profile.toString("latin1",36,40),"acsp");});
+test("ICC: accepts supported v2/v4 profiles and rejects unknown major versions",()=>{
+ const base=Buffer.from(buildSrgbProfile());
+ assert.ok([2,4].includes(base[8]),"generated sRGB fixture must use a supported ICC version");
+ assert.doesNotThrow(()=>IccProfile.parse(base));
+ const unsupported=Buffer.from(base);
+ unsupported[8]=5;
+ assert.throws(()=>IccProfile.parse(unsupported),/Versión ICC no soportada: 5/);
+});
 test("ICC: rejects unaligned tag offsets and partial tag-data overlaps",()=>{
  const base=Buffer.from(buildSrgbProfile());
  const count=base.readUInt32BE(128);

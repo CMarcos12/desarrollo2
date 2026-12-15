@@ -308,6 +308,11 @@ export class IccProfile {
     const declaredSize = buf.readUInt32BE(0);
     if (declaredSize < 132 || declaredSize > buf.length) throw new Error("Tamaño ICC declarado fuera de los límites del archivo");
     this.version = buf[8];
+    // Este lector implementa los formatos de perfil ICC v2 y v4. No debe
+    // interpretar silenciosamente una versión mayor con reglas que desconoce.
+    if (this.version !== 2 && this.version !== 4) {
+      throw new Error(`Versión ICC no soportada: ${this.version}. Se admiten ICC v2 y v4.`);
+    }
     this.space = buf.toString("latin1", 16, 20);
     this.pcs = buf.toString("latin1", 20, 24);
     this.channels = ({ "GRAY": 1, "RGB ": 3, "CMYK": 4, "Lab ": 3 } as Record<string, number>)[this.space] ?? 0;
