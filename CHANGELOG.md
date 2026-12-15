@@ -1,3 +1,10 @@
+## Preflight PDF/X: árbol de páginas y fuentes por página — 2026-12-15
+- Corregida la lectura de referencias indirectas de qpdf JSON v2 y restaurada la expresión de extracción del stream ICC.
+- El preflight recorre el árbol Catalog/Pages/Kids, detecta ciclos y resuelve recursos de página heredados.
+- Se inspeccionan fuentes Type0 y sus descendientes, descriptores y programas incrustados; también se valida la estructura CharProcs de fuentes Type3.
+- CI #49488888008: PASS en Node.js 18/20/22/24, veraPDF PDF/A-1b/2b/3b, qpdf y preflight estructural de PDF/X-1a/3/4.
+- El resultado cubre los fixtures CI actuales y no constituye certificación independiente ISO 15930.
+
 ## Verificación CI del preflight PDF/X multipágina — 2026-12-15
 - GitHub Actions #49486585696 completó correctamente los jobs de Node.js 18, 20, 22 y 24.
 - veraPDF PASS para PDF/A-1b, PDF/A-2b y PDF/A-3b; qpdf PASS para la sintaxis de los tres fixtures PDF/X; preflight estructural PDF/X PASS.
