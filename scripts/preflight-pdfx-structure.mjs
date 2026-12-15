@@ -2666,8 +2666,8 @@ function assertIccProfileIntegrity(bytes, profile) {
   assert(Buffer.isBuffer(bytes) && bytes.length >= 132,
     profile + ": perfil ICC truncado antes de la tabla de tags");
   const declaredSize = bytes.readUInt32BE(0);
-  assert(declaredSize >= 132 && declaredSize <= bytes.length,
-    profile + ": tamaño ICC declarado fuera del stream");
+  assert(declaredSize >= 132 && declaredSize === bytes.length,
+    profile + ": tamaño ICC declarado debe coincidir exactamente con la longitud del stream");
   assert(bytes.toString("latin1", 36, 40) === "acsp",
     profile + ": firma ICC acsp ausente");
   assert([2, 4].includes(bytes[8]),
@@ -2744,6 +2744,8 @@ function testIccProfileIntegrity() {
   assertIccProfileIntegrity(makeProfile(), "pdfx-4");
   const invalidCases = [
     [bytes => bytes.writeUInt32BE(0xffffffff, 128), "tabla de tags ICC truncada"],
+    [bytes => bytes.writeUInt32BE(bytes.length - 4, 0), "tamaño ICC declarado debe coincidir exactamente"],
+    [bytes => bytes.writeUInt32BE(bytes.length + 4, 0), "tamaño ICC declarado debe coincidir exactamente"],
     [bytes => bytes.write("desc", 144, "latin1"), "firma de tag ICC duplicada"],
     [bytes => bytes.writeUInt32BE(179, 136), "mal alineado"],
     [bytes => bytes.writeUInt32BE(1, 8), "versión ICC no admitida"],
