@@ -23,7 +23,7 @@ import { appendFileSync } from "node:fs";
 appendFileSync(process.env.CALLAS_TEST_LOG, JSON.stringify(process.argv.slice(2)) + "\\n");
 process.stdout.write("fixture finding: sample informational result\\n");
 process.stderr.write("fixture diagnostic: sample detail\\n");
-process.exit(Number(process.env.CALLAS_TEST_EXIT || 0));
+process.exitCode = Number(process.env.CALLAS_TEST_EXIT || 0);
 `);
   chmodSync(cli, 0o755);
   const env = {
