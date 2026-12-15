@@ -555,6 +555,24 @@ test("ICC: rejects invalid TRC gamma and non-monotonic transfer curves",()=>{
  else assert.fail(`unexpected sRGB TRC type: ${type}`);
  assert.throws(()=>IccProfile.parse(invalid),/Gamma ICC debe ser un valor positivo|Gamma de curva paramétrica ICC debe ser positivo|Curva ICC no monótona/);
 });
+test("ICC: validates every entry in large sampled TRC tables",()=>{
+  const base=Buffer.from(buildSrgbProfile());
+  const count=base.readUInt32BE(128);
+  let record=-1;
+  for(let i=0;i<count;i++){const p=132+i*12;if(base.toString("latin1",p,p+4)==="rTRC"){record=p;break;}}
+  assert.ok(record>=132);
+  const samples=2049,offset=(base.length+3)&~3,size=12+samples*2;
+  const profile=Buffer.alloc(offset+size);
+  base.copy(profile);profile.writeUInt32BE(profile.length,0);
+  profile.writeUInt32BE(offset,record+4);profile.writeUInt32BE(size,record+8);
+  profile.write("curv",offset,"latin1");profile.writeUInt32BE(0,offset+4);
+  profile.writeUInt32BE(samples,offset+8);
+  for(let i=0;i<samples;i++){
+    const value=i===1001?0:Math.round(i*65535/(samples-1));
+    profile.writeUInt16BE(value,offset+12+i*2);
+  }
+  assert.throws(()=>IccProfile.parse(profile),/Tabla de curva ICC no monótona/);
+});
 test("ICC: two-dimensional CLUT interpolation is bilinear",()=>{
  const clut=new Clut([2,2],1,new Float32Array([0,1,2,3]));
  const out=new Float64Array(1);

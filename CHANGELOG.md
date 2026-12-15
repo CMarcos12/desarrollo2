@@ -1,3 +1,9 @@
+## ICC: validar todos los puntos de las TRC muestreadas — 2026-12-15
+
+- Las curvas ICC `curv` con tablas de más de 1024 entradas ahora se comprueban punto por punto para detectar cualquier retroceso local.
+- La validación anterior evaluaba la curva en una cuadrícula fija y podía no detectar una inversión estrecha entre muestras de evaluación, aunque la interpolación lineal utilizara ese valor defectuoso.
+- Se agrega una regresión con 2049 entradas y una anomalía deliberadamente situada entre los puntos de muestreo de la cuadrícula anterior.
+
 ## PDF/X: validar entradas de programas de fuentes incrustadas — 2026-12-15
 
 - Cada `FontDescriptor` de fuente no Type3 debe declarar exactamente una entrada entre `/FontFile`, `/FontFile2` y `/FontFile3`; ya no basta con encontrar una entrada válida e ignorar otras conflictivas.

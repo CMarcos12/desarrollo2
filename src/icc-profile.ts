@@ -77,7 +77,15 @@ function readCurve(b: Buffer, o: number, limit = b.length): { fn: Fn; size: numb
     }
     if (n > Math.floor((limit - o - 12) / 2)) throw new Error("Tabla de curva ICC fuera de los límites del perfil");
     const t = new Float64Array(n);
-    for (let i = 0; i < n; i++) t[i] = b.readUInt16BE(o + 12 + i * 2) / 65535;
+    for (let i = 0; i < n; i++) {
+      t[i] = b.readUInt16BE(o + 12 + i * 2) / 65535;
+      // A sampled TRC is piecewise linear between every stored entry. Checking
+      // only a fixed set of evaluation points can miss narrow reversals in
+      // large tables, so validate the complete encoded sequence exactly.
+      if (i > 0 && t[i] < t[i - 1]) {
+        throw new Error("Tabla de curva ICC no monótona");
+      }
+    }
     return { fn: checkedToneCurve(tableCurve(t)), size: 12 + n * 2 };
   }
   if (sig === "para") {
