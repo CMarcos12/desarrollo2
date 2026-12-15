@@ -1,5 +1,13 @@
 # MiConversorPDF 2.1
 
+## PDF/X: tintas DeviceN y funciones calculadoras — 2026-12-15
+
+- Cada espacio `/DeviceN` generado incluye un diccionario `/Colorants` con una entrada `/Separation` indirecta por cada tinta, su alternativo CMYK y su función de transformación individual. El atributo evita fixups del motor Kura y mantiene compatibilidad con PDF 1.4/1.6: no se declara `/Subtype`, introducido en PDF 1.6.
+- El preflight resuelve las referencias indirectas del diccionario `/Colorants` y valida cada espacio `/Separation`.
+- Los streams FunctionType 4 se analizan como un único procedimiento calculador entre llaves; el análisis estático ejecuta su cuerpo sobre la pila abstracta y comprueba la aridad exigida por `/Range`.
+- CI #49617525081: matriz Node.js 18/20/22/24 PASS; preflight estructural PDF/X-1a/3/4 PASS; Kura 1.4.1 PASS en los tres perfiles con cero hallazgos; veraPDF PDF/A-1b/2b/3b PASS. callas sigue pendiente de licencia/configuración. Estos resultados no constituyen certificación normativa independiente PDF/X.
+
+
 ## PDF/X: contraste adicional con Kura — 2026-12-15
 
 La CI ejecuta también **Kura 1.4.1** (paquete `kura-pdf`, instalado solo en el runner) en modo `--check` contra los fixtures PDF/X-1a, PDF/X-3 y PDF/X-4 generados con FOGRA39. Se exige `compliant: true` y cero hallazgos. Esta es una segunda implementación externa útil para detectar divergencias; **no se presenta como certificación independiente**, porque Kura documenta que su modo de comprobación no sustituye un validador independiente. La validación normativa independiente sigue pendiente de callas pdfToolbox con licencia y perfiles KFPX configurados. Kura se instala en el entorno efímero de CI y no se incorpora como dependencia de ejecución ni se distribuye con el paquete. Referencias: [Kura CLI](https://github.com/alam00000/bentopdf-kura/blob/main/docs/cli.md), [metodología de conformidad](https://github.com/alam00000/bentopdf-kura/blob/main/docs/conformance.md) y [modo de comprobación](https://github.com/alam00000/bentopdf-kura/blob/main/docs/check-mode.md).
