@@ -65,37 +65,86 @@ function collectPageResources(qpdfJson, profile) {
   return pages;
 }
 
-function assertPageFontsEmbedded(resources, objects, profile, pageIndex) {
-  const fonts = dereference(resources["/Font"], objects, profile, "Font resources página " + (pageIndex + 1));
-  assert(fonts && typeof fonts === "object" && Object.keys(fonts).length > 0,
-    profile + ": página " + (pageIndex + 1) + " no declara recursos de fuentes");
-  for (const [resourceName, fontReference] of Object.entries(fonts)) {
-    const font = dereference(fontReference, objects, profile, "fuente " + resourceName);
-    assert(font && typeof font === "object", profile + ": recurso de fuente ilegible " + resourceName + " en página " + (pageIndex + 1));
-    let fontPrograms = [font];
-    if (font["/Subtype"] === "/Type0") {
-      const descendants = dereference(font["/DescendantFonts"], objects, profile, "DescendantFonts " + resourceName);
-      assert(Array.isArray(descendants) && descendants.length > 0,
-        profile + ": fuente Type0 sin fuentes descendientes " + resourceName + " en página " + (pageIndex + 1));
-      fontPrograms = descendants.map((item) => dereference(item, objects, profile, "fuente descendiente " + resourceName));
-    }
-    for (const programFont of fontPrograms) {
-      assert(programFont && typeof programFont === "object",
-        profile + ": fuente descendiente ilegible " + resourceName + " en página " + (pageIndex + 1));
-      if (programFont["/Subtype"] === "/Type3") {
-        assert(programFont["/CharProcs"], profile + ": fuente Type3 sin CharProcs " + resourceName + " en página " + (pageIndex + 1));
-        continue;
+function assertResourcesFontsEmbedded(resources, objects, profile, pageIndex, visited = new Set(), context = "página") {
+  assert(resources && typeof resources === "object", profile + ": Resources ilegibles en " + context + " " + (pageIndex + 1));
+  if (visited.has(resources)) return;
+  visited.add(resources);
+  const fonts = dereference(resources["/Font"], objects, profile, "Font resources " + context + " " + (pageIndex + 1));
+  if (fonts !== undefined && fonts !== null) {
+    assert(typeof fonts === "object", profile + ": diccionario Font inválido en " + context + " " + (pageIndex + 1));
+    for (const [resourceName, fontReference] of Object.entries(fonts)) {
+      const font = dereference(fontReference, objects, profile, "fuente " + resourceName);
+      assert(font && typeof font === "object", profile + ": recurso de fuente ilegible " + resourceName + " en " + context + " " + (pageIndex + 1));
+      let fontPrograms = [font];
+      if (font["/Subtype"] === "/Type0") {
+        const descendants = dereference(font["/DescendantFonts"], objects, profile, "DescendantFonts " + resourceName);
+        assert(Array.isArray(descendants) && descendants.length > 0,
+          profile + ": fuente Type0 sin fuentes descendientes " + resourceName + " en " + context + " " + (pageIndex + 1));
+        fontPrograms = descendants.map((item) => dereference(item, objects, profile, "fuente descendiente " + resourceName));
       }
-      const descriptor = dereference(programFont["/FontDescriptor"], objects, profile, "FontDescriptor " + resourceName);
-      assert(descriptor && typeof descriptor === "object",
-        profile + ": fuente no incrustada " + resourceName + " en página " + (pageIndex + 1));
-      const embedded = ["/FontFile", "/FontFile2", "/FontFile3"].some((key) => {
-        const entry = indirectEntry(descriptor[key], objects, profile, key + " " + resourceName);
-        return Boolean(entry?.stream);
-      });
-      assert(embedded, profile + ": programa de fuente ausente " + resourceName + " en página " + (pageIndex + 1));
+      for (const programFont of fontPrograms) {
+        assert(programFont && typeof programFont === "object",
+          profile + ": fuente descendiente ilegible " + resourceName + " en " + context + " " + (pageIndex + 1));
+        if (programFont["/Subtype"] === "/Type3") {
+          const charProcs = dereference(programFont["/CharProcs"], objects, profile, "CharProcs " + resourceName);
+          assert(charProcs && typeof charProcs === "object" && Object.keys(charProcs).length > 0,
+            profile + ": fuente Type3 sin CharProcs " + resourceName + " en " + context + " " + (pageIndex + 1));
+          for (const [glyphName, glyphRef] of Object.entries(charProcs)) {
+            const glyph = indirectEntry(glyphRef, objects, profile, "CharProc " + glyphName);
+            assert(glyph?.stream, profile + ": CharProc no resoluble " + glyphName + " en " + context + " " + (pageIndex + 1));
+          }
+          continue;
+        }
+        const descriptor = dereference(programFont["/FontDescriptor"], objects, profile, "FontDescriptor " + resourceName);
+        assert(descriptor && typeof descriptor === "object",
+          profile + ": fuente no incrustada " + resourceName + " en " + context + " " + (pageIndex + 1));
+        const embedded = ["/FontFile", "/FontFile2", "/FontFile3"].some((key) => {
+          const entry = indirectEntry(descriptor[key], objects, profile, key + " " + resourceName);
+          return Boolean(entry?.stream);
+        });
+        assert(embedded, profile + ": programa de fuente ausente " + resourceName + " en " + context + " " + (pageIndex + 1));
+      }
     }
   }
+
+  // Text can also be painted inside Form XObjects and tiling patterns. Their
+  // resource dictionaries are independent from the page's resource dictionary.
+  const xobjects = dereference(resources["/XObject"], objects, profile, "XObject resources " + context);
+  if (xobjects && typeof xobjects === "object") {
+    for (const [name, reference] of Object.entries(xobjects)) {
+      const form = dereference(reference, objects, profile, "XObject " + name);
+      if (form?.["/Subtype"] === "/Form" && form["/Resources"]) {
+        const nested = dereference(form["/Resources"], objects, profile, "Form Resources " + name);
+        assertResourcesFontsEmbedded(nested, objects, profile, pageIndex, visited, context + "/Form " + name);
+      }
+    }
+  }
+  const patterns = dereference(resources["/Pattern"], objects, profile, "Pattern resources " + context);
+  if (patterns && typeof patterns === "object") {
+    for (const [name, reference] of Object.entries(patterns)) {
+      const pattern = dereference(reference, objects, profile, "Pattern " + name);
+      if (pattern?.["/PatternType"] === 1 && pattern["/Resources"]) {
+        const nested = dereference(pattern["/Resources"], objects, profile, "Pattern Resources " + name);
+        assertResourcesFontsEmbedded(nested, objects, profile, pageIndex, visited, context + "/Pattern " + name);
+      }
+    }
+  }
+  const states = dereference(resources["/ExtGState"], objects, profile, "ExtGState resources " + context);
+  if (states && typeof states === "object") {
+    for (const [name, reference] of Object.entries(states)) {
+      const state = dereference(reference, objects, profile, "ExtGState " + name);
+      const mask = dereference(state?.["/SMask"], objects, profile, "SMask " + name);
+      const group = dereference(mask?.["/G"], objects, profile, "SMask group " + name);
+      if (group?.["/Resources"]) {
+        const nested = dereference(group["/Resources"], objects, profile, "SMask group Resources " + name);
+        assertResourcesFontsEmbedded(nested, objects, profile, pageIndex, visited, context + "/SMask " + name);
+      }
+    }
+  }
+}
+
+function assertPageFontsEmbedded(resources, objects, profile, pageIndex) {
+  assertResourcesFontsEmbedded(resources, objects, profile, pageIndex);
 }
 
 function inspect(path, profile) {
