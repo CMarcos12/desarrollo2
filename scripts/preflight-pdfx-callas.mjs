@@ -29,31 +29,48 @@ if (!existsSync(cli) || !statSync(cli).isFile()) throw new Error("PDFTOOLBOX_CLI
 if (!existsSync(directory) || !statSync(directory).isDirectory()) {
   throw new Error("No existe el directorio de fixtures PDF/X o no es un directorio: " + directory);
 }
-const fixtures = readdirSync(directory).filter((name) => name.endsWith(".pdf"));
-for (const [profile, variable] of profiles) {
-  const pdf = resolve(directory, profile + ".pdf");
-  if (!fixtures.includes(profile + ".pdf") || !existsSync(pdf)) {
+const fixtures = new Set(readdirSync(directory));
+
+function runCallas(profile, kfpx, invalid = false) {
+  const suffix = invalid ? "-invalid" : "";
+  const fileName = profile + suffix + ".pdf";
+  const pdf = resolve(directory, fileName);
+  if (!fixtures.has(fileName) || !existsSync(pdf) || !statSync(pdf).isFile()) {
     throw new Error("Falta fixture PDF/X generado: " + pdf);
   }
-  const kfpx = requiredPath(variable, profile);
-  // --analyze disables all fixups: this is validation-only and must never
-  // rewrite the generated fixture while collecting compliance findings.
+  // --analyze disables all fixups: callas must never rewrite the fixtures.
   const result = spawnSync(cli, [
     "--analyze", "--noprogress", "--uncompressimg", "--timeout=180",
     kfpx, pdf,
   ], { encoding: "utf8", windowsHide: true, maxBuffer: 16 * 1024 * 1024 });
-  if (result.error) throw new Error("No se pudo ejecutar callas para " + profile + ": " + result.error.message);
+  if (result.error) throw new Error("No se pudo ejecutar callas para " + fileName + ": " + result.error.message);
   const output = [result.stdout, result.stderr].filter(Boolean).join("\n").trim();
+
   // callas return codes: 0=no hits, 1=info, 2=warning, 3=error.
-  // In strict mode warnings are failures; only 0 and informational-only 1 pass.
-  if (result.status !== 0 && result.status !== 1) {
-    throw new Error(
-      "callas rechazó " + profile + " (código " + result.status + "). " +
-      "Solo se aceptan 0 (sin hallazgos) y 1 (solo informativos); 2 o 3 indican advertencias/errores y los demás códigos un fallo de ejecución.\n" +
-      (output ? "Hallazgos y diagnóstico de callas:\n" + output : "callas no devolvió detalles de hallazgos."),
-    );
+  if (!invalid) {
+    if (result.status !== 0 && result.status !== 1) {
+      throw new Error(
+        "callas rechazó " + fileName + " (código " + result.status + "). " +
+        "Solo se aceptan 0 (sin hallazgos) y 1 (solo informativos); 2 o 3 indican advertencias/errores y los demás códigos un fallo de ejecución.\n" +
+        (output ? "Hallazgos y diagnóstico de callas:\n" + output : "callas no devolvió detalles de hallazgos."),
+      );
+    }
+    process.stdout.write("PASS callas valid fixture " + profile + " (return code " + result.status + ")\n");
+  } else {
+    if (result.status !== 2 && result.status !== 3) {
+      throw new Error(
+        "callas no rechazó el fixture negativo " + fileName + " (código " + result.status + "). " +
+        "Se esperaba 2 (warning) o 3 (error).\n" +
+        (output ? "Diagnóstico de callas:\n" + output : "callas no devolvió detalles de hallazgos."),
+      );
+    }
+    process.stdout.write("PASS callas rejected negative fixture " + profile + " (return code " + result.status + ")\n");
   }
-  process.stdout.write("PASS callas " + profile + " (return code " + result.status + ")\n");
   if (output) process.stdout.write(output + "\n");
 }
-process.stdout.write("PASS: los tres fixtures PDF/X superaron los perfiles independientes callas configurados.\n");
+
+const configuredProfiles = profiles.map(([profile, variable]) => [profile, requiredPath(variable, profile)]);
+for (const [profile, kfpx] of configuredProfiles) runCallas(profile, kfpx, false);
+for (const [profile, kfpx] of configuredProfiles) runCallas(profile, kfpx, true);
+
+process.stdout.write("PASS: callas accepted all valid PDF/X fixtures and rejected all negative fixtures.\n");
