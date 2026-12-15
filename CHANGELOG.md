@@ -1,3 +1,10 @@
+## ICC/PDF/X: completar requisitos de tags ICC sin romper perfiles anteriores — 2026-12-15
+
+- Se exigen `desc`, `cprt` y `wtpt` como tags comunes en perfiles de salida.
+- El conjunto LUT completo `A2B0/1/2`, `B2A0/1/2` y `gamt` se exige únicamente a perfiles ICC v4.4, conforme a ICC.1:2022 8.5.2; no se aplica retroactivamente a perfiles v2 ni a revisiones v4 anteriores.
+- Se agregan pruebas negativas para cada tag requerido en v4.4 y una prueba de compatibilidad con un perfil de revisión anterior.
+- La comprobación es de presencia estructural; no afirma validar semánticamente cada transformación LUT.
+
 ## ICC/PDF/X: exigir los tags obligatorios del perfil de salida CMYK — 2026-12-15
 
 - El preflight verifica la presencia de los tags comunes `desc`, `cprt` y `wtpt`, además de `A2B0/1/2`, `B2A0/1/2` y `gamt` para perfiles ICC de salida CMYK N-component LUT-based.
