@@ -532,6 +532,18 @@ function inspectPageTransparency(resources, objects, profile, pageIndex, visited
   return result;
 }
 
+function assertPageBlackTextOverprint(page, objects, profile, pageIndex) {
+  const states = dereference(page.resources["/ExtGState"], objects, profile,
+    "ExtGState de página " + (pageIndex + 1));
+  assert(states && typeof states === "object" && states["/GSov"] !== undefined,
+    profile + ": falta recurso ExtGState /GSov en página " + (pageIndex + 1));
+  const overprint = dereference(states["/GSov"], objects, profile,
+    "ExtGState /GSov página " + (pageIndex + 1));
+  assert(overprint && overprint["/OP"] === true && overprint["/op"] === true &&
+    Number(overprint["/OPM"]) === 1,
+  profile + ": /GSov debe tener /OP true, /op true y /OPM 1 en página " + (pageIndex + 1));
+}
+
 function assertPageFontsEmbedded(resources, objects, profile, pageIndex) {
   assertResourcesFontsEmbedded(resources, objects, profile, pageIndex);
 }
@@ -976,6 +988,7 @@ function inspect(path, profile) {
     assert(inheritedPageResources.length === pageCount, profile + ": qpdf JSON y el árbol de páginas discrepan en el número de páginas");
     const pageTransparency = inheritedPageResources.map((page, pageIndex) => {
       assertPageFontsEmbedded(page.resources, qpdfJson.qpdf[1], profile, pageIndex);
+      assertPageBlackTextOverprint(page, qpdfJson.qpdf[1], profile, pageIndex);
       assertAppearanceFontsEmbedded(page, qpdfJson.qpdf[1], profile, pageIndex, path);
       assertResourcesColorSpaces(page.resources, qpdfJson.qpdf[1], profile, pageIndex);
       const pageGroup = dereference(page.node["/Group"], qpdfJson.qpdf[1], profile, "Group página " + (pageIndex + 1));
