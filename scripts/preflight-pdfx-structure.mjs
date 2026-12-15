@@ -1087,7 +1087,7 @@ try {
     try {
       inspect(rgbOperatorAppearancePath, profile);
     } catch (error) {
-      rgbOperatorRejected = String(error).includes("operador RGB no permitido en stream de apariencia");
+      rgbOperatorRejected = String(error).includes("operador de color RGB no permitido en stream de apariencia");
       if (!rgbOperatorRejected) throw error;
     }
     if (profile === "pdfx-1a") {
