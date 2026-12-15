@@ -85,6 +85,9 @@ for (const profile of ["pdfx-1a", "pdfx-3", "pdfx-4"]) {
   document.heading("MiConversorPDF · " + profile, 1);
   document.paragraph("Prueba PDF/X con ICC FOGRA39 y texto Unicode: áéíóú, ñ, ü, € y Ω.", { size: 11 });
   document.image(alphaFixture, { width: 24, height: 24 });
+  document.pageBreak();
+  document.heading("Segunda página · " + profile, 2);
+  document.paragraph("La segunda página permite comprobar cajas, recursos y contenido sin depender de una única página.", { size: 10 });
   const pdf = document.toBuffer();
   const raw = pdf.toString("latin1");
   assert.match(raw, /\/ExtGState\s*<<\s*\/GSov\s+\d+\s+\d+\s+R\s*>>/, profile + " must expose the black-text overprint graphics state");
