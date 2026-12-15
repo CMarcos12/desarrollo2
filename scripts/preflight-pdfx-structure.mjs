@@ -1396,7 +1396,53 @@ function decodeQpdfString(value) {
   return value;
 }
 
-function assertCatalogOutputIntentAndInfo(qpdfJson, profile, expected) {
+
+function assertXmpMetadata(xml, profile, expected) {
+  const parser = [
+    "import sys, xml.etree.ElementTree as ET",
+    "data = sys.stdin.buffer.read()",
+    "upper = data.upper()",
+    "if b'<!DOCTYPE' in upper or b'<!ENTITY' in upper: raise ValueError('DTD/entity declarations are not permitted in XMP')",
+    "root = ET.fromstring(data)",
+    "if root.tag != '{adobe:ns:meta/}xmpmeta': raise ValueError('root element is not x:xmpmeta')",
+    "rdf = root.find('{http://www.w3.org/1999/02/22-rdf-syntax-ns#}RDF')",
+    "if rdf is None: raise ValueError('missing rdf:RDF element')",
+    "ns = '{http://www.npes.org/pdfx/ns/id/}'",
+    "values = {}",
+    "for node in rdf.iter(): values.setdefault(node.tag, []).append((node.text or '').strip())",
+    "expected = sys.argv[1]",
+    "if values.get(ns + 'GTS_PDFXVersion', []) != [expected]: raise ValueError('GTS_PDFXVersion missing, duplicated, or inconsistent')",
+    "if expected == 'PDF/X-1a:2003' and values.get(ns + 'GTS_PDFXConformance', []) != ['PDF/X-1a:2003']: raise ValueError('GTS_PDFXConformance missing or inconsistent')",
+    "if expected != 'PDF/X-1a:2003' and values.get(ns + 'GTS_PDFXConformance'): raise ValueError('GTS_PDFXConformance must not be emitted for this profile')",
+  ].join("\n");
+  try {
+    execFileSync("python3", ["-c", parser, expected.id], {
+      input: Buffer.from(xml), encoding: "utf8", stdio: ["pipe", "pipe", "pipe"],
+    });
+  } catch (error) {
+    const detail = String(error.stderr ?? error.message ?? error).trim().split("\n").slice(-1)[0];
+    assert(false, profile + ": XMP no es XML/RDF válido o su identificación PDF/X es incorrecta: " + detail);
+  }
+}
+
+function testXmpMetadataValidation() {
+  const valid = '<?xpacket begin="x"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:pdfxid="http://www.npes.org/pdfx/ns/id/"><pdfxid:GTS_PDFXVersion>PDF/X-1a:2003</pdfxid:GTS_PDFXVersion><pdfxid:GTS_PDFXConformance>PDF/X-1a:2003</pdfxid:GTS_PDFXConformance></rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>';
+  assertXmpMetadata(valid, "pdfx-1a", profiles["pdfx-1a"]);
+  for (const invalid of [
+    valid.replace("</rdf:RDF>", ""),
+    valid.replace("<pdfxid:GTS_PDFXVersion>PDF/X-1a:2003</pdfxid:GTS_PDFXVersion>", ""),
+    valid.replace("<rdf:RDF", '<!DOCTYPE x [<!ENTITY x "boom">]><rdf:RDF'),
+  ]) {
+    let rejected = false;
+    try { assertXmpMetadata(invalid, "pdfx-1a", profiles["pdfx-1a"]); }
+    catch (error) { rejected = String(error).includes("XMP no es XML/RDF válido"); if (!rejected) throw error; }
+    assert(rejected, "PDF/X aceptó XMP malformado, con identificación ausente o con DTD");
+  }
+  process.stdout.write("PASS PDF/X: XML/RDF XMP bien formado, identificación PDF/X exacta y DTD bloqueado.\n");
+}
+testXmpMetadataValidation();
+
+function assertCatalogOutputIntentAndInfo(qpdfJson, profile, expected, metadataXml) {
   const objects = qpdfJson.qpdf[1];
   const trailer = dereference(objects.trailer?.value, objects, profile, "trailer PDF/X");
   const catalog = dereference(trailer?.["/Root"], objects, profile, "Catalog PDF/X");
@@ -1440,6 +1486,9 @@ function assertCatalogOutputIntentAndInfo(qpdfJson, profile, expected) {
   assert(metadataEntry?.stream && metadataEntry.stream.dict?.["/Type"] === "/Metadata" &&
     metadataEntry.stream.dict?.["/Subtype"] === "/XML",
   profile + ": Catalog debe referenciar un stream /Metadata /XML real");
+  assert(typeof metadataXml === "string" && metadataXml.length > 0,
+    profile + ": no se pudo leer el stream XMP real del Catalog");
+  assertXmpMetadata(metadataXml, profile, expected);
 }
 
 function testCatalogOutputIntentValidation() {
@@ -1548,7 +1597,12 @@ function inspect(path, profile) {
     assertNoInteractiveActions(qpdfJson, profile);
     assertPdfxObjectRestrictions(qpdfJson, profile);
     assertSpotColorAlternatesConsistent(qpdfJson, profile);
-    assertCatalogOutputIntentAndInfo(qpdfJson, profile, expected);
+    const metadataRef = catalogJson["/Metadata"];
+    const metadataMatch = typeof metadataRef === "string" && /^(?:obj:)?(\d+)\s+\d+\s+R$/.exec(metadataRef);
+    assert(metadataMatch, profile + ": referencia Catalog/Metadata inválida");
+    const metadataXml = execFileSync("qpdf", ["--show-object=" + metadataMatch[1], "--filtered-stream-data", path],
+      { maxBuffer: 8 * 1024 * 1024 }).toString("utf8");
+    assertCatalogOutputIntentAndInfo(qpdfJson, profile, expected, metadataXml);
     const inheritedPageResources = collectPageResources(qpdfJson, profile);
     const pageListing = execFileSync("qpdf", ["--show-pages", path], { encoding: "utf8" });
     const pageContentRefs = [];
