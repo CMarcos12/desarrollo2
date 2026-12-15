@@ -461,12 +461,12 @@ function validateEncodingCMapProgram(programBytes, dictionary, profile, label) {
   }
 }
 function testEncodingCMapProgramValidation() {
-  const valid = Buffer.from("/CIDInit /ProcSet findresource begin\n0 usefont\nend", "latin1");
+  const valid = Buffer.from("/CIDInit /ProcSet findresource begin\nbegincmap\nendcmap\n0 usefont\nend", "latin1");
   validateEncodingCMapProgram(valid, {}, "pdfx-4", "programa válido");
   validateEncodingCMapProgram(Buffer.from(
     "begincmap 1 begincodespacerange <00> <ff> endcodespacerange 1 begincidchar <01> 1 endcidchar endcmap", "latin1"),
     {}, "pdfx-4", "bloques CMap balanceados");
-  validateEncodingCMapProgram(Buffer.from("% beginbfchar\n( beginbfchar ) pop\n", "latin1"),
+  validateEncodingCMapProgram(Buffer.from("begincmap\n% beginbfchar\n( beginbfchar ) pop\nendcmap", "latin1"),
     {}, "pdfx-4", "operadores dentro de comentario/cadena");
   const invalid = [
     [Buffer.from("beginbfchar\nendbfchar", "latin1"), "beginbfchar"],
@@ -487,7 +487,7 @@ function testEncodingCMapProgramValidation() {
     catch (error) { rejected = String(error).includes(expected); if (!rejected) throw error; }
     assert(rejected, "PDF/X aceptó un programa CMap inválido: " + expected);
   }
-  validateEncodingCMapProgram(Buffer.from("/Base-H usecmap", "latin1"),
+  validateEncodingCMapProgram(Buffer.from("begincmap /Base-H usecmap endcmap", "latin1"),
     { "/UseCMap": "/Base-H" }, "pdfx-4", "usecmap declarado");
   process.stdout.write("PASS PDF/X: operadores prohibidos, usefont y correspondencia de usecmap en CMap Type0.\n");
 }
