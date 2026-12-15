@@ -691,3 +691,10 @@ El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XM
 - Se validan las dimensiones de entrada y salida de los tint transforms frente a los colorantes y al espacio alternativo.
 - Se admite derivar la aridad de FunctionType 3 desde sus subfunciones cuando `/Range` no está declarado.
 - Se agregan regresiones de aridad inválida y se amplía la lista de operadores calculadores reconocidos con `bitshift`.
+
+
+### PDF/X: cardinalidad exacta de DescendantFonts — 15-12-2026
+
+- Las fuentes Type0 deben declarar exactamente un descendiente CIDFont en `/DescendantFonts`.
+- Se rechazan arrays vacíos, arrays con más de un elemento y valores que no sean arrays.
+- Se conservan las comprobaciones de tipo `/CIDFontType0` y `/CIDFontType2`, con fixtures positivos y negativos.
