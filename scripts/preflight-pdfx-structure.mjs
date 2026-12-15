@@ -94,6 +94,7 @@ function inspect(path, profile) {
     }
     assert(/\/FontDescriptor\b/.test(pdf), profile + ": no se encontró descriptor de fuente");
     assert(/\/(?:FontFile|FontFile2|FontFile3)\s+\d+\s+\d+\s+R/.test(pdf), profile + ": no se encontró programa de fuente incrustado");
+    assert(/\/OP\s+true\s+\/op\s+true\s+\/OPM\s+1\b/.test(pdf), profile + ": falta sobreimpresión de relleno/trazo para el texto negro del fixture");
     const hasSoftMask = /\/SMask\s+\d+\s+\d+\s+R/.test(pdf);
     if (!expected.transparency) {
       assert(!hasSoftMask, profile + ": máscara de transparencia no permitida");
