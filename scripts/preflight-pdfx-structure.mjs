@@ -766,8 +766,9 @@ function assertAppearanceFontsEmbedded(page, objects, profile, pageIndex, pdfPat
       const entry = indirectEntry(value, objects, profile, label);
       if (entry?.stream?.dict) {
         const dictionary = entry.stream.dict;
-        if (profile === "pdfx-1a") {
-          const streamContent = execFileSync("qpdf", ["--show-object=" + match[1], "--filtered-stream-data", pdfPath]).toString("latin1");
+        if (profile === "pdfx-1a" &&
+            (dictionary["/Subtype"] === "/Form" || dictionary["/PatternType"] === 1)) {
+          const streamContent = execFileSync("qpdf", ["--show-object=" + match[1] + "," + match[2], "--filtered-stream-data", pdfPath]).toString("latin1");
           assertNoPdfx1aRgbPainting(streamContent, profile, "stream de apariencia (" + label + ")");
         }
         const appearanceGroup = dereference(dictionary["/Group"], objects, profile, label + " Group");
