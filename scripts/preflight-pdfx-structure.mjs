@@ -469,6 +469,78 @@ function assertResourcesColorSpaces(resources, objects, profile, pageIndex, visi
   }
 }
 
+function assertNestedFormRgbPainting(resources, objects, profile, pageIndex, pdfPath,
+  visited = new Set(), context = "página", readStream = null) {
+  if (profile !== "pdfx-1a" || !resources || typeof resources !== "object" || visited.has(resources)) return;
+  visited.add(resources);
+  const streamContent = (reference, label) => {
+    if (readStream) return readStream(reference, label);
+    const match = typeof reference === "string" && /^(?:obj:)?(\d+)\s+(\d+)\s+R$/.exec(reference);
+    assert(match, profile + ": referencia de stream inválida en " + label);
+    const entry = indirectEntry(reference, objects, profile, label);
+    assert(entry?.stream, profile + ": objeto de contenido no es un stream en " + label);
+    return execFileSync("qpdf", ["--show-object=" + match[1] + "," + match[2], "--filtered-stream-data", pdfPath]).toString("latin1");
+  };
+  function inspectStream(reference, label, expectedKind) {
+    const entry = indirectEntry(reference, objects, profile, label);
+    if (!entry?.stream) return;
+    const dictionary = entry.stream.dict ?? {};
+    const isForm = dictionary["/Subtype"] === "/Form";
+    const isTilingPattern = dictionary["/PatternType"] === 1;
+    if ((expectedKind === "form" && !isForm) || (expectedKind === "pattern" && !isTilingPattern)) return;
+    assertNoPdfx1aRgbPainting(streamContent(reference, label), profile, label);
+    if (dictionary["/Resources"]) {
+      const nested = dereference(dictionary["/Resources"], objects, profile, label + " Resources");
+      assertNestedFormRgbPainting(nested, objects, profile, pageIndex, pdfPath, visited,
+        context + "/" + label, readStream);
+    }
+  }
+
+  const xobjects = dereference(resources["/XObject"], objects, profile, "XObject " + context);
+  if (xobjects && typeof xobjects === "object") {
+    for (const [name, reference] of Object.entries(xobjects)) {
+      inspectStream(reference, "Form XObject " + name + " en " + context, "form");
+    }
+  }
+  const patterns = dereference(resources["/Pattern"], objects, profile, "Pattern " + context);
+  if (patterns && typeof patterns === "object") {
+    for (const [name, reference] of Object.entries(patterns)) {
+      inspectStream(reference, "tiling Pattern " + name + " en " + context, "pattern");
+    }
+  }
+  const states = dereference(resources["/ExtGState"], objects, profile, "ExtGState " + context);
+  if (states && typeof states === "object") {
+    for (const [name, reference] of Object.entries(states)) {
+      const state = dereference(reference, objects, profile, "ExtGState " + name);
+      const mask = dereference(state?.["/SMask"], objects, profile, "SMask " + name);
+      if (mask?.["/G"]) inspectStream(mask["/G"], "soft-mask Form " + name + " en " + context, "form");
+    }
+  }
+}
+
+function testNestedFormRgbPaintingDetection() {
+  const objects = {
+    "obj:1 0 R": { stream: { dict: { "/Type": "/XObject", "/Subtype": "/Form", "/Resources": {} } } },
+    "obj:2 0 R": { stream: { dict: { "/PatternType": 1, "/Resources": {} } } },
+  };
+  const resources = { "/XObject": { "/Fm1": "1 0 R" }, "/Pattern": { "/P1": "2 0 R" } };
+  let rejected = false;
+  try {
+    assertNestedFormRgbPainting(resources, objects, "pdfx-1a", 0, "fixture.pdf",
+      new Set(), "página", () => "1 0 0 rg");
+  } catch (error) {
+    rejected = String(error).includes("operador de color RGB no permitido");
+    if (!rejected) throw error;
+  }
+  assert(rejected, "PDF/X-1a aceptó operadores RGB en un Form XObject o patrón anidado");
+  assertNestedFormRgbPainting(resources, objects, "pdfx-3", 0, "fixture.pdf",
+    new Set(), "página", () => "1 0 0 rg");
+  assertNestedFormRgbPainting(resources, objects, "pdfx-4", 0, "fixture.pdf",
+    new Set(), "página", () => "1 0 0 rg");
+  process.stdout.write("PASS PDF/X-1a: inspección de operadores RGB en Form XObjects, patrones y soft masks.\n");
+}
+testNestedFormRgbPaintingDetection();
+
 function assertImageXObjects(resources, objects, profile, pageIndex, visited = new Set(), context = "página") {
   if (!resources || typeof resources !== "object" || visited.has(resources)) return;
   visited.add(resources);
@@ -1109,6 +1181,7 @@ function inspect(path, profile) {
       assertPageBlackTextOverprint(page, qpdfJson.qpdf[1], profile, pageIndex);
       assertAppearanceFontsEmbedded(page, qpdfJson.qpdf[1], profile, pageIndex, path);
       assertResourcesColorSpaces(page.resources, qpdfJson.qpdf[1], profile, pageIndex);
+      assertNestedFormRgbPainting(page.resources, qpdfJson.qpdf[1], profile, pageIndex, path);
       assertImageXObjects(page.resources, qpdfJson.qpdf[1], profile, pageIndex);
       const pageGroup = dereference(page.node["/Group"], qpdfJson.qpdf[1], profile, "Group página " + (pageIndex + 1));
       if (pageGroup?.["/S"] === "/Transparency") {
