@@ -1394,7 +1394,9 @@ function assertSpotColorSpaceSyntax(value, objects, profile, label, seen = new S
     }
     const colorantsDictionary = dereference(attributes["/Colorants"], objects, profile, "DeviceN Colorants " + label);
     if (colorantsDictionary && typeof colorantsDictionary === "object") {
-      for (const [name, separation] of Object.entries(colorantsDictionary)) {
+      for (const [name, separationReference] of Object.entries(colorantsDictionary)) {
+        const separation = dereference(separationReference, objects, profile,
+          "DeviceN Colorants " + label + "/" + name);
         assertSpotColorSpaceSyntax(separation, objects, profile, label + "/Colorants" + name, seen, readStream);
         assert(Array.isArray(separation) && separation[0] === "/Separation",
           profile + ": DeviceN Colorants " + name + " debe ser un espacio Separation");
