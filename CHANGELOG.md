@@ -1,3 +1,10 @@
+## PDF/X: coordenadas de cajas con tipos PDF estrictos — 2026-12-15
+
+- MediaBox, CropBox, TrimBox, BleedBox y ArtBox ahora requieren cuatro números PDF finitos.
+- Se elimina la conversión implícita de cadenas mediante `Number()`, que podía aceptar coordenadas mal tipadas.
+- Se agregan regresiones para coordenadas textuales, infinitas y valores válidos.
+- La comprobación conserva los controles geométricos de área y contención existentes.
+
 ## PDF/X: tipos numéricos estrictos en /N de ICC — 2026-12-15
 
 - El preflight deja de convertir cadenas numéricas o valores fraccionarios en el componente /N de perfiles ICC.
