@@ -283,7 +283,7 @@ function validateEncodingCMapProgram(programBytes, dictionary, profile, label) {
     profile + ": no se pudo leer el programa del CMap incrustado " + label);
   const source = programBytes.toString("latin1");
   const executable = maskPdfStringsAndComments(source);
-  const tokens = executable.match(/\\/[A-Za-z0-9_.+-]+|[A-Za-z0-9_.+-]+|[\\[\\]{}]/g) ?? [];
+  const tokens = executable.match(/\/[A-Za-z0-9_.+-]+|[A-Za-z0-9_.+-]+|[\[\]{}]/g) ?? [];
   const forbidden = new Set([
     "beginrearrangedfont", "endrearrangedfont", "beginusematrix", "endusematrix",
     "beginbfchar", "endbfchar",
@@ -304,6 +304,29 @@ function validateEncodingCMapProgram(programBytes, dictionary, profile, label) {
     }
   }
 }
+
+function testEncodingCMapProgramValidation() {
+  const valid = Buffer.from("/CIDInit /ProcSet findresource begin\\n0 usefont\\nend", "latin1");
+  validateEncodingCMapProgram(valid, {}, "pdfx-4", "programa válido");
+  validateEncodingCMapProgram(Buffer.from("% beginbfchar\\n( beginbfchar ) pop\\n", "latin1"),
+    {}, "pdfx-4", "operadores dentro de comentario/cadena");
+  const invalid = [
+    [Buffer.from("beginbfchar\\nendbfchar", "latin1"), "beginbfchar"],
+    [Buffer.from("1 usefont", "latin1"), "usefont debe especificar"],
+    [Buffer.from("/Base-H usecmap", "latin1"), "usa usecmap pero falta /UseCMap"],
+    [Buffer.from("beginusematrix", "latin1"), "beginusematrix"],
+  ];
+  for (const [program, expected] of invalid) {
+    let rejected = false;
+    try { validateEncodingCMapProgram(program, {}, "pdfx-4", "programa inválido"); }
+    catch (error) { rejected = String(error).includes(expected); if (!rejected) throw error; }
+    assert(rejected, "PDF/X aceptó un programa CMap inválido: " + expected);
+  }
+  validateEncodingCMapProgram(Buffer.from("/Base-H usecmap", "latin1"),
+    { "/UseCMap": "/Base-H" }, "pdfx-4", "usecmap declarado");
+  process.stdout.write("PASS PDF/X: operadores prohibidos, usefont y correspondencia de usecmap en CMap Type0.\\n");
+}
+testEncodingCMapProgramValidation();
 
 function testEmbeddedCMapDictionaryValidation() {
   const cidSystemInfo = { "/Registry": "Adobe", "/Ordering": "Identity", "/Supplement": 0 };
