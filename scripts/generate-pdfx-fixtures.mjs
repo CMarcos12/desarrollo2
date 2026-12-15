@@ -1,4 +1,37 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { deflateSync } from "node:zlib";
+function crc32(data) {
+  let value = 0xffffffff;
+  for (const byte of data) {
+    value ^= byte;
+    for (let bit = 0; bit < 8; bit++) value = (value >>> 1) ^ (value & 1 ? 0xedb88320 : 0);
+  }
+  return (value ^ 0xffffffff) >>> 0;
+}
+function pngChunk(type, data = Buffer.alloc(0)) {
+  const name = Buffer.from(type, "ascii");
+  const output = Buffer.alloc(12 + data.length);
+  output.writeUInt32BE(data.length, 0);
+  name.copy(output, 4);
+  data.copy(output, 8);
+  output.writeUInt32BE(crc32(Buffer.concat([name, data])), 8 + data.length);
+  return output;
+}
+function transparentPng() {
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(1, 0);
+  header.writeUInt32BE(1, 4);
+  header[8] = 8;
+  header[9] = 6; // RGBA
+  const pixels = Buffer.from([0, 200, 40, 20, 128]); // filter byte + RGBA
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    pngChunk("IHDR", header),
+    pngChunk("IDAT", deflateSync(pixels)),
+    pngChunk("IEND"),
+  ]);
+}
+const alphaFixture = transparentPng();
 import { PdfDocument, IccProfile, buildSrgbProfile } from "../dist/index.js";
 
 const output = ".tmp/pdfx";
@@ -31,6 +64,7 @@ for (const profile of ["pdfx-1a", "pdfx-3", "pdfx-4"]) {
   });
   document.heading("MiConversorPDF · " + profile, 1);
   document.paragraph("Prueba PDF/X con ICC FOGRA39 y texto Unicode: áéíóú, ñ, ü, € y Ω.", { size: 11 });
+  document.image(alphaFixture, { width: 24, height: 24 });
   const pdf = document.toBuffer();
   const raw = pdf.toString("latin1");
   if (!raw.includes("/DestOutputProfile")) throw new Error(profile + " omitted the embedded ICC output profile");
