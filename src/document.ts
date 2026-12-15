@@ -535,7 +535,7 @@ export class PdfDocument {
           terms.push(`${num(c.alternates[i][component] / 100)} mul`);
           if (i !== n - 1) terms.push("add");
         }
-        terms.push(`${n + 1} 1 roll`);
+        terms.push(`${n + 1} -1 roll`);
         return terms.join(" ");
       });
       const program = "{ " + expressions.join(" ") + " " + Array(n).fill("pop").join(" ") + " }";
