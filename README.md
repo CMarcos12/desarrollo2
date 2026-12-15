@@ -315,3 +315,7 @@ El cálculo del tamaño esperado del stream muestreado usa ahora los valores ya 
 
 ### PDF/X: dimensión de salida Type 2
 Para funciones exponenciales PDF Type 2, si `/Range` está presente, su cantidad de pares debe coincidir con la dimensión común de `/C0` y `/C1`. Se añadió una regresión negativa para una función escalar con un `/Range` de dos componentes. La clave `/Range` continúa siendo opcional para este tipo de función.
+
+
+### PDF/X: exponentes Type 2 y restricciones del dominio
+El preflight acepta exponentes `/N` negativos cuando el intervalo `/Domain` excluye el cero, y exponentes no enteros cuando el dominio es no negativo. `/N` debe ser numérico y finito. Se incorporan regresiones positivas y negativas para estas condiciones, evitando rechazar funciones válidas por exigir erróneamente `/N > 0`.
