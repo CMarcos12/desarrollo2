@@ -392,6 +392,17 @@ test("PDF/A: emits versioned XMP identification and an sRGB output intent",()=>{
  }
 });
 
+test("XMP: rejects XML 1.0 forbidden control characters in metadata text",()=>{
+  for(const field of ["title","author","subject","keywords","creator"]){
+    assert.throws(
+      ()=>new PdfDocument({profile:"pdfa-2b",[field]:"invalid\\u0001metadata"}).toBuffer(),
+      /metadatos XMP.*XML 1\\.0/
+    );
+  }
+  const safe=new PdfDocument({profile:"pdfa-2b",title:"A&B <valid>"}).toBuffer().toString("utf8");
+  assert.match(safe,/A&amp;B &lt;valid&gt;/);
+});
+
 test("PDF/X: XMP identification is emitted for all supported revisions",()=>{
  for(const [profile,id] of [["pdfx-1a","PDF/X-1a:2003"],["pdfx-3","PDF/X-3:2003"],["pdfx-4","PDF/X-4"]]){
   // The fixture-generation CI job supplies the real CMYK ICC profile; here

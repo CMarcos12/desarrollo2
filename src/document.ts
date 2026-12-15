@@ -1272,7 +1272,12 @@ export class PdfDocument {
   }
 
   private xmp(title: string): string {
-    const e = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const e = (s: string): string => {
+      if (/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\uFFFE\\uFFFF]/u.test(s)) {
+        throw new Error("Los metadatos XMP contienen caracteres no permitidos por XML 1.0.");
+      }
+      return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    };
     const iso = this.date.toISOString().replace(/\.\d{3}Z$/, "+00:00");
     const o = this.options;
     let d = `<rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title><rdf:Alt><rdf:li xml:lang="x-default">${e(title)}</rdf:li></rdf:Alt></dc:title>`;
