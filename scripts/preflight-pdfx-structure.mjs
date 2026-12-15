@@ -2496,8 +2496,8 @@ function outputIntentAlternateComponentCount(value, objects, profile, depth = 0)
       return Array.isArray(value[1]) && value[1].length > 0 ? value[1].length : null;
     case "/ICCBased": {
       const entry = indirectEntry(value[1], objects, profile, "ICC /Alternate");
-      const count = Number(entry?.stream?.dict?.["/N"]);
-      return Number.isInteger(count) && count >= 1 && count <= 15 ? count : null;
+      const count = entry?.stream?.dict?.["/N"];
+      return typeof count === "number" && Number.isInteger(count) && count >= 1 && count <= 15 ? count : null;
     }
     default: return null;
   }
@@ -2522,8 +2522,9 @@ function assertCatalogOutputIntentAndInfo(qpdfJson, profile, expected, metadataX
   const profileEntry = indirectEntry(intent["/DestOutputProfile"], objects, profile, "DestOutputProfile del Catalog");
   assert(profileEntry?.stream, profile + ": DestOutputProfile del Catalog no es un stream ICC incrustado");
   const profileDictionary = profileEntry.stream.dict;
-  assert(Number(profileDictionary?.["/N"]) === 4,
-    profile + ": DestOutputProfile real debe declarar /N 4 para CMYK");
+  assert(typeof profileDictionary?.["/N"] === "number" &&
+    Number.isInteger(profileDictionary["/N"]) && profileDictionary["/N"] === 4,
+    profile + ": DestOutputProfile real debe declarar /N 4 para CMYK (entero PDF, no cadena ni valor fraccionario)");
   // ICC stream /Alternate is optional. If supplied, it must be a valid
   // non-Pattern color space with the same four components as this CMYK ICC.
   if (profileDictionary?.["/Alternate"] !== undefined) {
@@ -2617,6 +2618,8 @@ function testCatalogOutputIntentValidation() {
 
   for (const [dictionary, expectedMessage] of [
     [{ "/N": 3, "/Alternate": "/DeviceCMYK" }, "debe declarar /N 4"],
+    [{ "/N": "4", "/Alternate": "/DeviceCMYK" }, "debe declarar /N 4"],
+    [{ "/N": 4.5, "/Alternate": "/DeviceCMYK" }, "debe declarar /N 4"],
     [{ "/N": 4, "/Alternate": "/DeviceRGB" }, "/Alternate debe ser un espacio válido de cuatro componentes"],
   ]) {
     const invalidIccObjects = {
@@ -2785,8 +2788,9 @@ function inspect(path, profile) {
     const iccEntry = indirectEntry(iccReference, qpdfObjects, profile, "DestOutputProfile ICC");
     assert(iccEntry?.stream && iccEntry.stream.dict, profile + ": DestOutputProfile no referencia un stream ICC resoluble");
     const iccDictionary = iccEntry.stream.dict;
-    assert(Number(iccDictionary["/N"]) === 4,
-      profile + ": diccionario ICC no declara cuatro componentes CMYK");
+    assert(typeof iccDictionary["/N"] === "number" && Number.isInteger(iccDictionary["/N"]) &&
+      iccDictionary["/N"] === 4,
+      profile + ": diccionario ICC no declara cuatro componentes CMYK como entero PDF");
     if (iccDictionary["/Alternate"] !== undefined) {
       assert(outputIntentAlternateComponentCount(iccDictionary["/Alternate"], qpdfObjects, profile) === 4,
         profile + ": ICC /Alternate debe ser un espacio válido de cuatro componentes");
