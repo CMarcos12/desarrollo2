@@ -566,6 +566,9 @@ export class IccProfile {
     const validateTextTag = (signature: "desc" | "cprt"): void => {
       const tag = this.tags.get(signature)!;
       const type = this.buf.toString("latin1", tag.o, tag.o + 4);
+      if (!this.buf.subarray(tag.o + 4, tag.o + 8).every((byte) => byte === 0)) {
+        throw new Error(`Tag ICC ${signature} contiene bytes reservados distintos de cero`);
+      }
       if (type === "desc") {
         if (signature !== "desc" || tag.size < 13) {
           throw new Error(`Tag ICC ${signature} debe contener una descripción desc válida`);
