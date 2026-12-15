@@ -1,3 +1,11 @@
+## Preflight PDF/X: cajas heredadas, color y transparencia por página — 2026-12-15
+- El árbol Catalog/Pages propaga únicamente MediaBox y CropBox, atributos heredables; TrimBox, BleedBox y ArtBox se validan en el nodo Page correspondiente.
+- La geometría se valida por página con MediaBox/CropBox efectivos y relaciones de contención de TrimBox/ArtBox y BleedBox.
+- Los espacios DeviceRGB, CalRGB, Lab e ICC RGB se inspeccionan desde los diccionarios ColorSpace y recursos anidados de páginas, XObjects, patrones y grupos de máscaras, en lugar de una búsqueda global en los bytes del PDF.
+- La auditoría de transparencia recorre ExtGState, XObjects y patrones por página: alpha, soft masks, grupos de transparencia y modos de fusión. PDF/X-4 conserva el soft mask del fixture RGBA; PDF/X-1a y PDF/X-3 lo rechazan.
+- CI #49493309366 (push) y #49493316635 (PR): PASS en Node.js 18/20/22/24, veraPDF PDF/A-1b/2b/3b, qpdf y preflight estructural PDF/X.
+- Estas comprobaciones cubren los fixtures automatizados; no constituyen certificación normativa independiente ISO 15930.
+
 ## Control negativo de fuentes en apariencias PDF/X — 2026-12-15
 - Se añade un fixture incremental por perfil con una anotación Stamp cuya apariencia Form XObject utiliza Helvetica Type1 sin FontDescriptor ni programa incrustado.
 - El generador resuelve los números de objeto desde el PDF QDF normalizado y conserva /Root, /Info, /ID y /Prev en el trailer incremental.
