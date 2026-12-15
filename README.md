@@ -267,3 +267,8 @@ El control de imágenes también verifica las máscaras stencil indirectas: debe
 
 
 El control de sobreimpresión también exige que `/OPM` esté representado como valor numérico entero 0 o 1; no se aceptan cadenas numéricas, aunque puedan convertirse a número. Se añadió una regresión negativa para `/OPM` textual.
+
+
+### PDF/X: validación de tint transforms exponenciales — 15-12-2026
+
+El preflight ya no convierte \`/FunctionType\` desde cadenas: exige un entero PDF entre 0, 2, 3 y 4. Para funciones exponenciales (tipo 2), valida \`/Domain\` como pares finitos estrictamente crecientes, \`/N\` como exponente numérico positivo y \`/C0\`/\`/C1\` como vectores finitos de igual dimensión (aplicando los valores predeterminados definidos por PDF cuando se omiten). Se agregaron controles negativos para tipo textual, exponente nulo, vectores incompatibles y dominio invertido. Es una comprobación estructural parcial del tint transform; las funciones tipo 0, 3 y 4 aún requieren validación específica de sus parámetros y streams, y sigue siendo necesario el preflight externo independiente.
