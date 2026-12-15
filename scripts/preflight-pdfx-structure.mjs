@@ -1711,13 +1711,18 @@ function testSpotColorAndOverprintValidation() {
     }
     assert(rejected, "PDF/X aceptó un ExtGState con overprint inválido");
   }
-  const validDeviceNAttributes = ["/DeviceN", ["/Cyan", "/SpotOrange"], "/DeviceCMYK", "10 0 R", {
+  const deviceNObjects = {
+    ...objects,
+    "obj:32 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1, 0, 1], "/N": 1,
+      "/C0": [0, 0, 0, 0], "/C1": [1, 0, 0, 0] } },
+  };
+  const validDeviceNAttributes = ["/DeviceN", ["/Cyan", "/SpotOrange"], "/DeviceCMYK", "32 0 R", {
     "/Colorants": { "/SpotOrange": ["/Separation", "/SpotOrange", "/DeviceCMYK", "10 0 R"] },
     "/Process": { "/Components": ["/Cyan"], "/ColorSpace": "/DeviceGray" },
     "/MixingHints": { "/PrintingOrder": ["/Cyan", "/SpotOrange"],
       "/Solidities": { "/Cyan": 1, "/SpotOrange": 0.65 } },
   }];
-  assertSpotColorSpaceSyntax(validDeviceNAttributes, objects, "pdfx-4", "DeviceN attributes valid");
+  assertSpotColorSpaceSyntax(validDeviceNAttributes, deviceNObjects, "pdfx-4", "DeviceN attributes valid");
   for (const [mixingHints, expected] of [
     [{ "/PrintingOrder": ["/Cyan", "/Unknown"] }, "PrintingOrder contiene un colorante no declarado"],
     [{ "/PrintingOrder": ["/Cyan", "/Cyan"] }, "PrintingOrder debe ser una lista de nombres únicos"],
@@ -1727,8 +1732,8 @@ function testSpotColorAndOverprintValidation() {
   ]) {
     let rejected = false;
     try {
-      assertSpotColorSpaceSyntax(["/DeviceN", ["/Cyan", "/SpotOrange"], "/DeviceCMYK", "10 0 R",
-        { "/MixingHints": mixingHints }], objects, "pdfx-4", "DeviceN mixing hints");
+      assertSpotColorSpaceSyntax(["/DeviceN", ["/Cyan", "/SpotOrange"], "/DeviceCMYK", "32 0 R",
+        { "/MixingHints": mixingHints }], deviceNObjects, "pdfx-4", "DeviceN mixing hints");
     } catch (error) {
       rejected = String(error).includes(expected);
       if (!rejected) throw error;
@@ -1746,8 +1751,8 @@ function testSpotColorAndOverprintValidation() {
   ]) {
     let rejected = false;
     try {
-      assertSpotColorSpaceSyntax(["/DeviceN", ["/Cyan", "/SpotOrange"], "/DeviceCMYK", "10 0 R", attributes],
-        objects, "pdfx-4", "DeviceN invalid attributes");
+      assertSpotColorSpaceSyntax(["/DeviceN", ["/Cyan", "/SpotOrange"], "/DeviceCMYK", "32 0 R", attributes],
+        deviceNObjects, "pdfx-4", "DeviceN invalid attributes");
     } catch (error) {
       rejected = String(error).includes(expected);
       if (!rejected) throw error;
