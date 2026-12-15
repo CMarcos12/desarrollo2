@@ -36,7 +36,7 @@ for (const [profile, variable] of profiles) {
   // --analyze disables all fixups: this is validation-only and must never
   // rewrite the generated fixture while collecting compliance findings.
   const result = spawnSync(cli, [
-    "--analyze", "--noprogress", "--nosummary", "--nohits", "--timeout=180",
+    "--analyze", "--noprogress", "--nosummary", "--nohits", "--uncompressimg", "--timeout=180",
     kfpx, pdf,
   ], { encoding: "utf8", windowsHide: true });
   if (result.error) throw new Error("No se pudo ejecutar callas para " + profile + ": " + result.error.message);
