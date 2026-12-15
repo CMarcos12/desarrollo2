@@ -1,3 +1,9 @@
+## PDF/X: lectura robusta del stream ICC de OutputIntent — 2026-12-15
+- La ejecución #49509644258 pasó las pruebas de Node.js 18/20/22/24 y veraPDF para PDF/A-1b/2b/3b, pero reveló que la extracción del ICC CMYK dependía de una expresión regular sobre el formato binario QDF de qpdf.
+- El preflight ahora resuelve el objeto ICC y su diccionario desde qpdf JSON, y obtiene los bytes decodificados mediante `qpdf --show-object=... --filtered-stream-data`.
+- Se elimina la dependencia de límites de diccionario/stream y formato de objeto específicos de una versión de qpdf.
+- La repetición de CI está pendiente. `qpdf --check` por sí solo sigue sin ser certificación PDF/X.
+
 ## PDF/X: resolución de referencias indirectas en colorantes Separation — 2026-12-15
 - Se corrigen las expresiones que reconocen referencias indirectas dentro del control de consistencia global de colorantes spot; antes, el escape doble impedía resolver objetos `n g R` desde qpdf JSON.
 - La comparación ahora sigue los diccionarios reales de espacios alternativos y tint transforms, incluidos objetos indirectos, en vez de comparar únicamente el texto de las referencias.
