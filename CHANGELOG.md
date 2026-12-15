@@ -1,3 +1,10 @@
+## PDF/X: tipos numéricos estrictos en /N de ICC — 2026-12-15
+
+- El preflight deja de convertir cadenas numéricas o valores fraccionarios en el componente /N de perfiles ICC.
+- Se exige un entero PDF exacto para /N tanto en el OutputIntent CMYK como en los espacios ICCBased usados como /Alternate.
+- Se agregan casos negativos para /N textual y fraccionario en los tres perfiles.
+- La corrección evita aceptar diccionarios PDF mal tipados por coerción de JavaScript; no amplía ni declara certificación normativa independiente.
+
 ## ICC: validar todos los puntos de las TRC muestreadas — 2026-12-15
 
 - Las curvas ICC `curv` con tablas de más de 1024 entradas ahora se comprueban punto por punto para detectar cualquier retroceso local.
