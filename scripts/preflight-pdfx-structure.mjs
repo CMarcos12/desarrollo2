@@ -169,7 +169,7 @@ function assertType0DescendantArray(descendants, profile, label) {
 }
 
 function assertType0Encoding(encoding, objects, profile, label) {
-  const isName = typeof encoding === "string" && encoding.startsWith("/") && encoding.length > 1 && !/\\s/.test(encoding);
+  const isName = typeof encoding === "string" && encoding.startsWith("/") && encoding.length > 1 && !/\s/.test(encoding);
   const entry = indirectEntry(encoding, objects, profile, "Encoding CMap " + label);
   const isEmbeddedCMap = Boolean(entry?.stream && entry.stream.dict &&
     typeof entry.stream.dict === "object");
