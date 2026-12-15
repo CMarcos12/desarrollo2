@@ -805,3 +805,10 @@ El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XM
 - La conversión inversa normaliza la luminancia con el componente Y del mismo `wtpt`.
 - Se valida la firma, longitud, campo reservado y valores XYZ del punto blanco cuando está presente; se conserva D50 como compatibilidad para perfiles grises heredados sin esa etiqueta.
 - Se agregan pruebas de ida y vuelta con blanco no D50 y casos negativos de `wtpt` malformado.
+
+
+## ICC: interpolación CLUT de uno y dos canales — 2026-12-15
+
+- Se incorpora interpolación lineal para CLUT ICC de una dimensión y bilineal para CLUT de dos dimensiones; se mantiene la interpolación tetraédrica para tres dimensiones y la extensión de cuatro dimensiones.
+- Esto habilita rutas LUT de perfiles ICC GRAY (A2B/B2A) que antes eran aceptadas por el parser pero fallaban al evaluar su CLUT.
+- Se agrega un perfil gris sintético mft1 con A2B0/B2A0 para probar conversión de color y buffers de píxeles de extremo a extremo.

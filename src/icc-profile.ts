@@ -151,6 +151,29 @@ export class Clut {
     for (let d = n - 1; d >= 0; d--) { strides[d] = s / o; s *= this.grid[d]; }
     // trabajamos con índices de "celda" (sin multiplicar por outCh) y multiplicamos al leer
     const cell = strides.map((v) => v * o);
+    if (n === 1) {
+      const g = this.grid[0], f = clamp(inp[0]) * (g - 1);
+      const i = Math.min(Math.floor(f), g - 2), r = f - i;
+      for (let c = 0; c < o; c++) {
+        const a = this.data[i * o + c], b = this.data[(i + 1) * o + c];
+        out[c] = a + (b - a) * r;
+      }
+      return;
+    }
+    if (n === 2) {
+      const [gx, gy] = this.grid;
+      const fx = clamp(inp[0]) * (gx - 1), fy = clamp(inp[1]) * (gy - 1);
+      const x = Math.min(Math.floor(fx), gx - 2), y = Math.min(Math.floor(fy), gy - 2);
+      const rx = fx - x, ry = fy - y;
+      const base = x * cell[0] + y * cell[1];
+      for (let c = 0; c < o; c++) {
+        const a = this.data[base + c], b = this.data[base + cell[0] + c];
+        const d = this.data[base + cell[1] + c], e = this.data[base + cell[0] + cell[1] + c];
+        const top = a + (b - a) * rx, bottom = d + (e - d) * rx;
+        out[c] = top + (bottom - top) * ry;
+      }
+      return;
+    }
     if (n === 3) { this.tetra(0, cell, clamp(inp[0]), clamp(inp[1]), clamp(inp[2]), out); return; }
     if (n === 4) {
       const g0 = this.grid[0];

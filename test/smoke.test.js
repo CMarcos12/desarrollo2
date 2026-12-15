@@ -13,6 +13,31 @@ import { prepareLayout } from "../dist/textlayout.js";
 import { TtfFont } from "../dist/ttf.js";
 import { parseXml, textOf } from "../dist/xml.js";
 const require = createRequire(import.meta.url);
+function buildMft1Tag(inCh,outCh,grid,clutValues){
+ const size=48+inCh*256+Math.pow(grid,inCh)*outCh+outCh*256;
+ const tag=Buffer.alloc(size);
+ tag.write("mft1",0,"latin1");tag[8]=inCh;tag[9]=outCh;tag[10]=grid;
+ for(let i=0;i<9;i++) tag.writeInt32BE(i%4===0?65536:0,12+i*4);
+ let p=48;
+ for(let c=0;c<inCh;c++) for(let i=0;i<256;i++) tag[p++]=i;
+ for(const value of clutValues) tag[p++]=value;
+ for(let c=0;c<outCh;c++) for(let i=0;i<256;i++) tag[p++]=i;
+ return tag;
+}
+function buildGrayLutProfile(){
+ const a2b=buildMft1Tag(1,3,2,[0,128,128,255,128,128]);
+ const b2bValues=[];
+ for(let i=0;i<8;i++) b2bValues.push((i>>2)&1?255:0);
+ const b2a=buildMft1Tag(3,1,2,b2bValues);
+ const aOffset=156,bOffset=(aOffset+a2b.length+3)&~3,total=bOffset+b2a.length;
+ const b=Buffer.alloc(total);b.writeUInt32BE(total,0);b[8]=4;
+ b.write("mntr",12,"latin1");b.write("GRAY",16,"latin1");b.write("Lab ",20,"latin1");b.write("acsp",36,"latin1");
+ b.writeUInt32BE(2,128);
+ b.write("A2B0",132,"latin1");b.writeUInt32BE(aOffset,136);b.writeUInt32BE(a2b.length,140);
+ b.write("B2A0",144,"latin1");b.writeUInt32BE(bOffset,148);b.writeUInt32BE(b2a.length,152);
+ a2b.copy(b,aOffset);b2a.copy(b,bOffset);
+ return b;
+}
 function buildGrayProfile(whitePoint=[0.9642,1,0.8249]){
  const b=Buffer.alloc(192);
  b.writeUInt32BE(192,0);
@@ -491,6 +516,21 @@ test("ICC: rejects invalid TRC gamma and non-monotonic transfer curves",()=>{
  } else if(type==="para") invalid.writeInt32BE(0,offset+12);
  else assert.fail(`unexpected sRGB TRC type: ${type}`);
  assert.throws(()=>IccProfile.parse(invalid),/Gamma ICC debe ser un valor positivo|Gamma de curva paramétrica ICC debe ser positivo|Curva ICC no monótona/);
+});
+test("ICC: grayscale mft1 profiles interpolate one-channel A2B and B2A CLUTs",()=>{
+ const gray=IccProfile.parse(buildGrayLutProfile());
+ assert.equal(gray.space,"GRAY");
+ assert.equal(gray.channels,1);
+ const xyz=gray.toXyz([0.5],"relative");
+ assert.ok(xyz.every(Number.isFinite));
+ assert.ok(Math.abs(xyz[1]-0.184)<0.01);
+ const grayValue=gray.fromXyz(xyz,"relative");
+ assert.ok(Math.abs(grayValue[0]-0.5)<0.02);
+ const transform=new ColorTransform(gray,gray,{blackPointCompensation:false});
+ assert.ok(Math.abs(transform.convertColor([0.37])[0]-0.37)<0.02);
+ const bytes=transform.convertBytes(new Uint8Array([0,64,128,192,255]));
+ assert.ok(Math.abs(bytes[2]-128)<=3);
+ assert.ok(Math.abs(bytes[4]-255)<=3);
 });
 test("ICC: grayscale transforms honor the profile media white point",()=>{
  const white=[0.9,1.1,0.75];
