@@ -1400,11 +1400,11 @@ test("TTC faces with no-subsetting licenses are extracted as complete standalone
  assert.notEqual(lengthAt,-1);
  const dictEnd=pdf.indexOf(Buffer.from(">>"),lengthAt);
  const dict=latin.slice(lengthAt,dictEnd);
- const compressedLength=Number(/\\/Length\\s+(\\d+)/.exec(dict)?.[1]);
- const fontLength=Number(/\\/Length1\\s+(\\d+)/.exec(dict)?.[1]);
+ const compressedLength=Number(/\/Length\s+(\d+)/.exec(dict)?.[1]);
+ const fontLength=Number(/\/Length1\s+(\d+)/.exec(dict)?.[1]);
  assert.ok(Number.isInteger(compressedLength)&&compressedLength>0);
  assert.equal(fontLength,full.length);
- const streamToken=Buffer.from("stream\\n");
+ const streamToken=Buffer.from("stream\n");
  const streamStart=pdf.indexOf(streamToken,dictEnd)+streamToken.length;
  const embedded=inflateSync(pdf.subarray(streamStart,streamStart+compressedLength));
  assert.deepEqual(embedded,full,"the complete TTC face tables must be embedded without glyph subsetting");
