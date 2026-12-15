@@ -444,9 +444,12 @@ function assertSpotColorSpaceSyntax(value, objects, profile, label, seen = new S
         if (Array.isArray(outputRange) && outputRange.length % 2 === 0) return outputRange.length / 2;
         const children = functionValue["/Functions"];
         if (!Array.isArray(children) || children.length === 0) return null;
-        const childEntry = indirectEntry(children[0], objects, profile, "FunctionType 3 output arity");
-        const childDictionary = childEntry?.stream?.dict ?? childEntry?.value;
-        return childDictionary ? outputArity(childDictionary, childEntry) : null;
+        const child = children[0];
+        const childEntry = typeof child === "string"
+          ? indirectEntry(child, objects, profile, "FunctionType 3 output arity") : null;
+        const childDictionary = childEntry?.stream?.dict ?? childEntry?.value ?? child;
+        return childDictionary && typeof childDictionary === "object"
+          ? outputArity(childDictionary, childEntry) : null;
       }
       return null;
     };
