@@ -307,3 +307,5 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - Se limita el programa a 1 MiB, 100000 tokens y 64 niveles de anidamiento para reducir riesgo de consumo excesivo.
 - Fixtures positivos y negativos cubren un programa aritmético válido, procedimiento sin cerrar y operador desconocido.
 - Alcance: análisis sintáctico solamente; no ejecuta ni prueba semántica/stack del programa. No sustituye preflight PDF/X independiente.
+
+- FunctionType 0: el preflight lee los bytes muestreados decodificados y comprueba que el stream contenga al menos la cantidad de bytes derivada de `/Size`, `/Range` y `/BitsPerSample`; limita la muestra a 64 MiB. Se agrega fixture de stream truncado.
