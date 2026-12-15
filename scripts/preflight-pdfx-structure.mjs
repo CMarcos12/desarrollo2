@@ -40,8 +40,8 @@ function collectPageResources(qpdfJson, profile) {
   const pages = [];
   const visited = new Set();
 
-  function visit(reference, inheritedResources) {
-    const match = typeof reference === "string" && /^(?:obj:)?(\d+)\s+(\d+)\s+R$/.exec(reference);
+  function visit(reference, inheritedResources, inheritedMediaBox, inheritedCropBox) {
+    const match = typeof reference === "string" && /^(?:obj:)?(\\d+)\\s+(\\d+)\\s+R$/.exec(reference);
     assert(match, profile + ": nodo del árbol de páginas no es una referencia indirecta");
     const identity = match[1] + " " + match[2];
     assert(!visited.has(identity), profile + ": ciclo detectado en el árbol de páginas");
@@ -52,16 +52,33 @@ function collectPageResources(qpdfJson, profile) {
     const resources = Object.prototype.hasOwnProperty.call(node, "/Resources")
       ? dereference(node["/Resources"], objects, profile, "Resources")
       : inheritedResources;
+    // PDF page-tree inheritance applies to MediaBox and CropBox, not TrimBox,
+    // BleedBox or ArtBox. The latter three are read only from the leaf Page.
+    const mediaBox = Object.prototype.hasOwnProperty.call(node, "/MediaBox")
+      ? dereference(node["/MediaBox"], objects, profile, "MediaBox")
+      : inheritedMediaBox;
+    const cropBox = Object.prototype.hasOwnProperty.call(node, "/CropBox")
+      ? dereference(node["/CropBox"], objects, profile, "CropBox")
+      : inheritedCropBox;
     if (node["/Type"] === "/Page") {
       assert(resources && typeof resources === "object", profile + ": página sin Resources propios ni heredados");
-      pages.push({ resources, node, reference });
+      pages.push({
+        resources, node, reference,
+        boxes: {
+          media: mediaBox,
+          crop: cropBox,
+          trim: Object.prototype.hasOwnProperty.call(node, "/TrimBox") ? dereference(node["/TrimBox"], objects, profile, "TrimBox") : null,
+          bleed: Object.prototype.hasOwnProperty.call(node, "/BleedBox") ? dereference(node["/BleedBox"], objects, profile, "BleedBox") : null,
+          art: Object.prototype.hasOwnProperty.call(node, "/ArtBox") ? dereference(node["/ArtBox"], objects, profile, "ArtBox") : null,
+        },
+      });
       return;
     }
     assert(node["/Type"] === "/Pages" && Array.isArray(node["/Kids"]), profile + ": nodo Pages sin Kids válidos");
-    for (const child of node["/Kids"]) visit(child, resources);
+    for (const child of node["/Kids"]) visit(child, resources, mediaBox, cropBox);
   }
 
-  visit(rootPages, null);
+  visit(rootPages, null, null, null);
   return pages;
 }
 
@@ -379,29 +396,35 @@ function inspect(path, profile) {
 
     const pages = pageCount;
     assert(pages === 2, profile + ": el fixture multipágina debe contener exactamente dos páginas");
-    const media = [...pdf.matchAll(/\/MediaBox\s*\[([^\]]+)\]/g)];
-    const trim = [...pdf.matchAll(/\/TrimBox\s*\[([^\]]+)\]/g)];
-    const bleed = [...pdf.matchAll(/\/BleedBox\s*\[([^\]]+)\]/g)];
-    const art = [...pdf.matchAll(/\/ArtBox\s*\[([^\]]+)\]/g)];
-    assert(media.length === pages, profile + ": MediaBox ausente en una o más páginas");
-    assert(trim.length <= pages && bleed.length <= pages && art.length <= pages, profile + ": cajas de página duplicadas o inesperadas");
-    const box = (match, label, page) => {
-      const values = match[1].trim().split(/\s+/).map(Number);
-      assert(values.length === 4 && values.every(Number.isFinite), profile + ": " + label + " inválido en página " + (page + 1));
-      assert(values[2] > values[0] && values[3] > values[1], profile + ": " + label + " sin área en página " + (page + 1));
-      return values;
-    };
+    const pageBoxes = inheritedPageResources.map((page, pageIndex) => {
+      const parseBox = (value, label) => {
+        if (value === undefined || value === null) return null;
+        assert(Array.isArray(value) && value.length === 4, profile + ": " + label + " inválido en página " + (pageIndex + 1));
+        const values = value.map(Number);
+        assert(values.every(Number.isFinite), profile + ": " + label + " contiene coordenadas no numéricas en página " + (pageIndex + 1));
+        assert(values[2] > values[0] && values[3] > values[1], profile + ": " + label + " sin área en página " + (pageIndex + 1));
+        return values;
+      };
+      return {
+        media: parseBox(page.boxes.media, "MediaBox"),
+        crop: parseBox(page.boxes.crop, "CropBox"),
+        trim: parseBox(page.boxes.trim, "TrimBox"),
+        bleed: parseBox(page.boxes.bleed, "BleedBox"),
+        art: parseBox(page.boxes.art, "ArtBox"),
+      };
+    });
     const contains = (outer, inner) => inner[0] >= outer[0] && inner[1] >= outer[1] && inner[2] <= outer[2] && inner[3] <= outer[3];
     for (let i = 0; i < pages; i++) {
-      const m = box(media[i], "MediaBox", i);
-      const t = trim[i] ? box(trim[i], "TrimBox", i) : null;
-      const b = bleed[i] ? box(bleed[i], "BleedBox", i) : null;
-      const a = art[i] ? box(art[i], "ArtBox", i) : null;
+      const { media: m, crop: cropBox, trim: t, bleed: b, art: a } = pageBoxes[i];
+      assert(m, profile + ": MediaBox ausente incluso tras resolver herencia en página " + (i + 1));
+      if (cropBox) assert(contains(m, cropBox), profile + ": CropBox fuera de MediaBox en página " + (i + 1));
       assert(Boolean(t) !== Boolean(a), profile + ": cada página debe tener TrimBox o ArtBox, pero no ambos (página " + (i + 1) + ")");
       const productionBox = t ?? a;
       assert(contains(m, productionBox), profile + ": TrimBox/ArtBox fuera de MediaBox en página " + (i + 1));
+      if (cropBox) assert(contains(cropBox, productionBox), profile + ": TrimBox/ArtBox fuera de CropBox en página " + (i + 1));
       if (b) {
         assert(contains(m, b), profile + ": BleedBox fuera de MediaBox en página " + (i + 1));
+        if (cropBox) assert(contains(cropBox, b), profile + ": BleedBox fuera de CropBox en página " + (i + 1));
         assert(contains(b, productionBox), profile + ": BleedBox no contiene TrimBox/ArtBox en página " + (i + 1));
       }
     }
