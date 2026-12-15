@@ -1,3 +1,10 @@
+## PDF/X: coordenadas estrictas en rectángulos de anotación — 2026-12-15
+
+- Los rectángulos `/Rect` de anotaciones ahora requieren exactamente cuatro números PDF finitos.
+- Se elimina la coerción de cadenas e infinitos mediante `Number()`, que podía ocultar diccionarios mal tipados.
+- Se agregan regresiones para coordenadas textuales, infinitas y coordenadas reales fraccionarias válidas.
+- Se conserva la comprobación de área y de intersección con el área imprimible para PDF/X-1a, PDF/X-3 y PDF/X-4.
+
 ## PDF/X: coordenadas de cajas con tipos PDF estrictos — 2026-12-15
 
 - MediaBox, CropBox, TrimBox, BleedBox y ArtBox ahora requieren cuatro números PDF finitos.
