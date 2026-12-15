@@ -1,3 +1,10 @@
+## Preflight PDF/X multipágina y controles geométricos — 2026-12-15
+- Los fixtures PDF/X-1a, PDF/X-3 y PDF/X-4 ahora contienen dos páginas con contenido real, para evitar que las comprobaciones dependan de un único objeto Page.
+- El preflight compara el recuento de páginas del árbol PDF con el inventario de qpdf y exige streams de contenido resolubles en cada página.
+- Se añade un control negativo por perfil que desplaza TrimBox fuera de MediaBox y exige que el preflight lo rechace.
+- Se mantiene la comprobación geométrica de TrimBox/ArtBox y BleedBox frente a MediaBox en cada página.
+- CI pendiente para este cambio; son controles estructurales, no certificación ISO 15930.
+
 ## Endurecimiento PDF/X: condición de salida, sobreimpresión y auditoría de color — 2026-12-15
 - El constructor rechaza `OutputConditionIdentifier` vacío, compuesto solo por espacios o con tipo distinto de texto.
 - Los fixtures PDF/X comprueban que la sobreimpresión de relleno y trazo del texto negro se active por defecto (/OP true /op true /OPM 1).
