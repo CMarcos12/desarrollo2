@@ -1020,5 +1020,7 @@ El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XM
 
 - Los mappings `begincidchar` y `begincidrange` deben quedar contenidos en un rango `begincodespacerange` de igual longitud de código.
 - Se rechazan rangos de códigos fuente solapados y mappings CID sin codespace compatible.
+
+- Los códigos CMap deben medir entre uno y cuatro bytes; también se rechazan rangos codespace solapados.
 - Se amplían los casos negativos con códigos fuera de codespace y mappings solapados.
 - El control sigue siendo estructural: no resuelve cada CID frente al contenido binario real de la fuente ni evalúa la semántica completa del CMap.
