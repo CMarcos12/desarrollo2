@@ -411,7 +411,7 @@ function assertSpotColorAlternatesConsistent(qpdfJson, profile) {
   function canonical(value, depth = 0) {
     if (depth > 12) return "[depth-limit]";
     if (typeof value === "string") {
-      const match = /^(?:obj:)?(\\d+)\\s+(\\d+)\\s+R$/.exec(value);
+      const match = /^(?:obj:)?(\d+)\\s+(\d+)\\s+R$/.exec(value);
       if (!match) return value;
       const identity = match[1] + " " + match[2];
       const entry = indirectEntry(value, objects, profile, "alternate color space " + identity);
@@ -430,7 +430,7 @@ function assertSpotColorAlternatesConsistent(qpdfJson, profile) {
   }
   function walk(value, label) {
     if (typeof value === "string") {
-      const match = /^(?:obj:)?(\\d+)\\s+(\\d+)\\s+R$/.exec(value);
+      const match = /^(?:obj:)?(\d+)\\s+(\d+)\\s+R$/.exec(value);
       if (!match) return;
       const identity = match[1] + " " + match[2];
       if (visited.has(identity)) return;
@@ -502,7 +502,7 @@ function testSpotColorAlternateConsistency() {
   let tintRejected = false;
   try { assertSpotColorAlternatesConsistent({ qpdf: [base.qpdf[0], differentTintObjects] }, "pdfx-4"); }
   catch (error) {
-    tintRejected = String(error).includes("usa espacios alternativos distintos");
+    tintRejected = String(error).includes("usa alternativos/tint transforms distintos");
     if (!tintRejected) throw error;
   }
   assert(tintRejected, "PDF/X aceptó el mismo spot color con tint transforms distintos");
