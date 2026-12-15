@@ -1355,6 +1355,12 @@ test("ICC: valida tags obligatorios y estructura de perfiles de salida PDF/X",()
  assert.throws(()=>IccProfile.parse(v4Legacy).validatePdfxOutputProfile(),/incompatible con ICC v4/);
  const v2Mluc=Buffer.from(valid);v2Mluc.write("mluc",168,"latin1");
  assert.throws(()=>IccProfile.parse(v2Mluc).validatePdfxOutputProfile(),/incompatible con ICC v2/);
+ const badMlucLanguage=Buffer.from(validV4);badMlucLanguage.write("EN",184,"latin1");
+ assert.throws(()=>IccProfile.parse(badMlucLanguage).validatePdfxOutputProfile(),/mluc contiene un registro/);
+ const badMlucOffset=Buffer.from(validV4);badMlucOffset.writeUInt32BE(29,192);
+ assert.throws(()=>IccProfile.parse(badMlucOffset).validatePdfxOutputProfile(),/mluc contiene un registro/);
+ const badMlucSurrogate=Buffer.from(validV4);badMlucSurrogate.writeUInt16BE(0xd800,196);
+ assert.throws(()=>IccProfile.parse(badMlucSurrogate).validatePdfxOutputProfile(),/surrogate incompleto/);
  const missing=Buffer.from(valid);missing.write("xxxx",132,"latin1");
  assert.throws(()=>IccProfile.parse(missing).validatePdfxOutputProfile(),/carece del tag obligatorio desc/);
  const badDescription=Buffer.from(valid);badDescription.write("text",168,"latin1");
