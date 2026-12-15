@@ -268,3 +268,5 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - Se comprueba que cada límite sea entero, no exceda el máximo representable por /BitsPerComponent y que cada intervalo esté ordenado.
 - Resolución de DeviceGray/RGB/CMYK, alias /ColorSpace, ICCBased, Indexed, Separation y DeviceN.
 - Pruebas negativas/positivas incorporadas al preflight estructural. CI del commit nuevo pendiente.
+
+- Complemento: máscaras stencil indirectas verificadas por tipo, BPC=1, ausencia de ColorSpace y dimensiones coincidentes; regresiones negativas añadidas.
