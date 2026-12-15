@@ -167,6 +167,16 @@ test("PDF/X: refuses an output-condition label without an embedded destination I
   assert.throws(()=>new PdfDocument({profile,outputConditionIdentifier:"FOGRA39"}),/PDF\/X necesita un perfil ICC CMYK/);
  }
 });
+test("PDF/X: rejects truncated or unsigned ICC output profiles for all variants",()=>{
+ const invalid=Buffer.alloc(160);
+ invalid.writeUInt32BE(160,0);
+ invalid.write("prtr",12,"latin1");
+ invalid.write("CMYK",16,"latin1");
+ invalid.write("Lab ",20,"latin1");
+ for(const profile of ["pdfx-1a","pdfx-3","pdfx-4"]){
+  assert.throws(()=>new PdfDocument({profile,iccCmyk:invalid}),/firma ICC acsp/);
+ }
+});
 test("PDF/X: rejects monitor-class ICC profiles as output intents before parsing color transforms",()=>{
  const monitor=Buffer.from(buildSrgbProfile());
  monitor.write("CMYK",16,"latin1");
