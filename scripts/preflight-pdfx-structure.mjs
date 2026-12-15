@@ -241,11 +241,23 @@ function maskPdfStringsAndComments(content) {
 function assertNoPdfx1aRgbPainting(content, profile, context) {
   if (profile !== "pdfx-1a") return;
   const executable = maskPdfStringsAndComments(content);
-  assert(!/(?:^|\s)(?:rg|RG)(?=\s|$)/.test(executable),
-    profile + ": operador de color RGB no permitido en " + context);
-  assert(!/\/(?:DeviceRGB|CalRGB)\s+(?:cs|CS)\b/.test(executable),
+  const inlineImageDictionaries = [];
+  const withoutInlineImageData = executable.replace(/\bBI\b([\s\S]*?)\bID\b([\s\S]*?)\bEI\b/g,
+    (_whole, dictionary) => {
+      inlineImageDictionaries.push(dictionary);
+      return " ";
+    });
+  // Some malformed streams omit EI; still inspect the available image dictionary.
+  for (const match of withoutInlineImageData.matchAll(/\bBI\b([\s\S]*?)\bID\b/g)) {
+    inlineImageDictionaries.push(match[1]);
+  }
+  const rgbOperator = /(?:^|\s)(?:rg|RG)(?=\s|$)/.exec(withoutInlineImageData);
+  assert(!rgbOperator,
+    profile + ": operador de color RGB no permitido en " + context +
+    (rgbOperator ? " (token " + JSON.stringify(rgbOperator[0].trim()) +
+      "; contexto " + JSON.stringify(withoutInlineImageData.slice(Math.max(0, rgbOperator.index - 100), rgbOperator.index + 100)) + ")" : ""));
+  assert(!/\/(?:DeviceRGB|CalRGB)\s+(?:cs|CS)\b/.test(withoutInlineImageData),
     profile + ": espacio de color RGB directo no permitido en " + context);
-  const inlineImageDictionaries = [...executable.matchAll(/\bBI\b([\s\S]*?)\bID\b/g)].map((match) => match[1]);
   for (const dictionary of inlineImageDictionaries) {
     assert(!/\/(?:CS|ColorSpace)\s+\/(?:RGB|DeviceRGB|CalRGB)\b/.test(dictionary),
       profile + ": espacio de color RGB en imagen inline no permitido en " + context);
