@@ -300,3 +300,10 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - FunctionType 3 ahora verifica que cada subfunción tenga un único intervalo de entrada y que todas produzcan la misma cantidad de componentes.
 - Si el FunctionType 3 declara /Range, su dimensión debe coincidir con la salida de las subfunciones.
 - Se añaden fixtures positivos y negativos para una función stitching con subfunciones de aridad incompatible. Es una validación estructural adicional; no interpreta programas Type 4 ni sustituye el preflight PDF/X independiente.
+
+
+## PDF/X: sintaxis de programas FunctionType 4 — 2026-12-15
+- El preflight obtiene el stream calculador decodificado mediante qpdf y comprueba tokens, operadores permitidos, llaves balanceadas y profundidad máxima de procedimientos.
+- Se limita el programa a 1 MiB, 100000 tokens y 64 niveles de anidamiento para reducir riesgo de consumo excesivo.
+- Fixtures positivos y negativos cubren un programa aritmético válido, procedimiento sin cerrar y operador desconocido.
+- Alcance: análisis sintáctico solamente; no ejecuta ni prueba semántica/stack del programa. No sustituye preflight PDF/X independiente.
