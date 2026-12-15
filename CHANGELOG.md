@@ -1,6 +1,6 @@
 ## PDF/X: referencias indirectas en funciones de tintas — 2026-12-15
 
-- El preflight resuelve entradas de función que pueden ser objetos indirectos: `/Domain`, `/Range`, `/Size`, `/Encode`, `/Decode`, `/Bounds`, `/Functions`, `/C0` y `/C1`.
+- El preflight resuelve entradas de función que pueden ser objetos indirectos: `/Domain`, `/Range`, `/Size`, `/Encode`, `/Decode`, `/Bounds`, `/Functions`, `/C0`, `/C1`, `/FunctionType`, `/BitsPerSample`, `/Order` y `/N`.
 - Se agregan pruebas positivas para funciones Type 0 y Type 2 cuyos parámetros de matriz se almacenan en referencias indirectas, sin limitarse a los arrays embebidos directamente en el diccionario.
 - La validación sigue siendo estructural: no evalúa la interpolación de Type 0 ni ejecuta semánticamente programas Type 4.
 
