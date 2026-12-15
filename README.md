@@ -162,3 +162,10 @@ La revisión adicional de apariencias de anotaciones detectó y corrigió la omi
 La inspección de apariencias también valida los grupos de transparencia declarados directamente en el Form XObject (`951a25d`): PDF/X-1a y X-3 los rechazan; PDF/X-4 los permite. Además, el commit `e4bc843` inspecciona operadores de pintura RGB directos (`rg`/`RG`) en streams `/AP`, incluso cuando el stream termina inmediatamente después del operador. El fixture confirma rechazo en PDF/X-1a y aceptación en PDF/X-3/4. CI #49498811072 (push) y #49498820680 (PR): PASS en Node.js 18/20/22/24, veraPDF PDF/A-1b/2b/3b, qpdf y preflight estructural.
 
 El preflight también prueba de forma aislada la herencia del árbol de páginas: `/MediaBox` y `/CropBox` heredados desde `/Pages`, precedencia de un `/MediaBox` definido en `/Page` y ausencia de herencia para `/TrimBox`. El test sintético `testPageTreeBoxInheritance` pasó en CI #49500150392 (push) y #49500158488 (PR), junto con Node.js 18/20/22/24, veraPDF PDF/A-1b/2b/3b, qpdf y los controles estructurales PDF/X.
+
+
+### PDF/X: detección de funciones interactivas
+
+El preflight estructural recorre los objetos indirectos del documento y rechaza diccionarios de acción PDF (incluidas JavaScript, URI, Launch, SubmitForm y otras acciones interactivas) y la presencia de `/AcroForm`. La inspección incluye objetos alcanzables desde anotaciones, árboles de nombres y acciones adicionales, no solo el catálogo. Se añaden controles negativos unitarios independientes para PDF/X-1a, PDF/X-3 y PDF/X-4.
+
+Estas comprobaciones amplían el preflight propio, pero no sustituyen una validación normativa independiente ISO 15930. veraPDF publica perfiles para PDF/A y PDF/UA, no perfiles PDF/X; por tanto, su PASS de PDF/A no se presenta como evidencia PDF/X. La certificación de los fixtures PDF/X con un preflight comercial independiente continúa pendiente.
