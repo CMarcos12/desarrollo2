@@ -452,7 +452,7 @@ function assertSpotColorSpaceSyntax(value, objects, profile, label, seen = new S
     const domain = getFunctionValue("/Domain");
     assert(Array.isArray(domain) && domain.length >= 2 && domain.length % 2 === 0 &&
       domain.every(Number.isFinite) &&
-      domain.every((value, index) => index % 2 !== 1 || value > domain[index - 1]),
+      domain.every((value, index) => index % 2 !== 1 || value >= domain[index - 1]),
     profile + ": /Domain inválido en tint transform " + label);
     if (expectedInputs !== null) {
       assert(domain.length / 2 === expectedInputs,
@@ -462,7 +462,7 @@ function assertSpotColorSpaceSyntax(value, objects, profile, label, seen = new S
     const range = getFunctionValue("/Range");
     const assertRange = () => assert(Array.isArray(range) && range.length >= 2 &&
       range.length % 2 === 0 && range.every(Number.isFinite) &&
-      range.every((value, index) => index % 2 !== 1 || value > range[index - 1]),
+      range.every((value, index) => index % 2 !== 1 || value >= range[index - 1]),
     profile + ": /Range inválido o ausente en tint transform " + label);
     if (range !== undefined) assertRange();
     if (type === 0) {
@@ -510,11 +510,11 @@ function assertSpotColorSpaceSyntax(value, objects, profile, label, seen = new S
       const functions = getFunctionValue("/Functions");
       const bounds = getFunctionValue("/Bounds");
       const encode = getFunctionValue("/Encode");
-      assert(Array.isArray(functions) && functions.length >= 2 &&
+      assert(Array.isArray(functions) && functions.length > 0 &&
         Array.isArray(bounds) && bounds.length === functions.length - 1 &&
         bounds.every(Number.isFinite) &&
         bounds.every((value, index) => index === 0 ? value > domain[0] : value > bounds[index - 1]) &&
-        bounds[bounds.length - 1] < domain[1],
+        (bounds.length === 0 || bounds[bounds.length - 1] < domain[1]),
       profile + ": FunctionType 3 requiere /Functions y /Bounds coherentes en " + label);
       assert(Array.isArray(encode) && encode.length === functions.length * 2 &&
         encode.every(Number.isFinite),
@@ -706,6 +706,8 @@ function testSpotColorAndOverprintValidation() {
   assertSpotColorSpaceSyntax(["/Separation", "/Spot", "/DeviceGray", "40 0 R"],
     indirectFunctionFixtures, "pdfx-4", "FunctionType 0 with indirect arrays", new Set(),
     () => Buffer.from([0, 85, 170, 255]));
+  assertSpotColorSpaceSyntax(["/Separation", "/Spot", "/DeviceGray", "50 0 R"],
+    invalidFunctions, "pdfx-4", "single-function Type 3 and equal Domain/Range bounds");
   const invalidFunctions = {
     "obj:11 0 R": { value: { "/FunctionType": "2", "/Domain": [0, 1], "/N": 1 } },
     "obj:12 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 0 } },
@@ -724,7 +726,8 @@ function testSpotColorAndOverprintValidation() {
     "obj:33 0 R": { stream: { dict: { "/FunctionType": 4, "/Domain": [0, 1], "/Range": [0, 1] } } },
     "obj:35 0 R": { stream: { dict: { "/FunctionType": 4, "/Domain": [0, 1], "/Range": [0, 1] } } },
     "obj:48 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1, "/Range": [1, 0] } },
-    "obj:49 0 R": { value: { "/FunctionType": 3, "/Domain": [0, 1], "/Functions": ["23 0 R", "24 0 R"], "/Bounds": [0.5], "/Encode": [0, 1, 0, 1], "/Range": [0, 0] } },
+    "obj:49 0 R": { value: { "/FunctionType": 3, "/Domain": [0, 1], "/Functions": ["23 0 R", "24 0 R"], "/Bounds": [0.5], "/Encode": [0, 1, 0, 1], "/Range": [1, 0] } },
+    "obj:50 0 R": { value: { "/FunctionType": 3, "/Domain": [0, 0], "/Functions": ["23 0 R"], "/Bounds": [], "/Encode": [0, 1], "/Range": [0, 0] } },
 
     "obj:29 0 R": { value: { "/FunctionType": 3, "/Domain": [0, 1], "/Functions": ["30 0 R", "31 0 R"], "/Bounds": [0.5], "/Encode": [0, 1, 0, 1], "/Range": [0, 1] } },
     "obj:30 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1 } },
