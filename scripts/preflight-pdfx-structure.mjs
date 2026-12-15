@@ -517,7 +517,9 @@ function assertSpotColorSpaceSyntax(value, objects, profile, label, seen = new S
         profile + ": FunctionType 4 requiere un stream de función calculadora en " + label);
       assert(typeof readStream === "function",
         profile + ": no se pudo leer el programa FunctionType 4 para validarlo en " + label);
-      validateCalculatorFunctionProgram(readStream(reference, description), profile, label);
+      const calculatorProgram = readStream(reference, description);
+      validateCalculatorFunctionProgram(Buffer.isBuffer(calculatorProgram)
+        ? calculatorProgram.toString("latin1") : calculatorProgram, profile, label);
     }
     return dictionary;
   };
