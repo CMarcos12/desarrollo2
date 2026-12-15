@@ -1,3 +1,9 @@
+## PDF/X: rechazo de literales no finitos en funciones calculadoras — 2026-12-15
+
+- El análisis léxico de FunctionType 4 ahora rechaza literales numéricos que desbordan la representación finita (por ejemplo, `1e999`), en lugar de tratarlos como números válidos.
+- Se añade un control negativo para evitar que un programa calculador con operandos no finitos pase el preflight estructural.
+- Esta comprobación no sustituye la interpretación semántica completa ni la ejecución controlada de funciones calculadoras PDF.
+
 ## PDF/X: pruebas de OutputIntent aisladas por perfil — 2026-12-15
 
 - La validación unitaria del Catalog, OutputIntent, ICC, diccionario Info, trailer ID y XMP ahora se ejecuta por separado para PDF/X-1a, PDF/X-3 y PDF/X-4.
