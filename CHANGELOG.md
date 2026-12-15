@@ -1,3 +1,8 @@
+## PDF/X: configuración exacta del preflight callas — 2026-12-15
+
+- Documentados el runner requerido (`self-hosted, linux, x64`), la activación de licencia y las cuatro variables de repositorio `PDFTOOLBOX_CLI`, `PDFX_1A_PROFILE`, `PDFX_3_PROFILE` y `PDFX_4_PROFILE`.
+- El job usa análisis sin fixups; acepta códigos 0/1 y rechaza advertencias/errores (2/3). Si faltan variables, queda skipped y no se afirma validación normativa independiente.
+
 ## PDF/X: DeviceN /Colorants y preflight de FunctionType 4 — 2026-12-15
 
 - La generación DeviceN incorpora un diccionario `/Colorants` con las definiciones `/Separation` individuales, referencias indirectas y alternativos CMYK correspondientes a cada tinta.

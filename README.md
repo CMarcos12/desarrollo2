@@ -434,3 +434,15 @@ La API exporta `spotColor(name, alternateCmyk, tint, { overprint })`. Los colore
 ### Tintas multicanal DeviceN
 
 La API exporta `deviceNColor(names, alternatesCmyk, tints, { overprint })` para conservar dos a ocho colorantes como un espacio `/DeviceN`. Genera un tint transform Type 4 con una suma CMYK alternativa con recorte al rango permitido (fallback de visualización; las tintas siguen siendo colorantes independientes en el PDF), conserva cada cobertura y permite sobreimpresión. Rechaza nombres duplicados, cantidades desalineadas y alternativos/tintes inválidos.
+
+## Activar el preflight normativo independiente con callas
+
+El job `pdfx-callas-independent` se ejecuta en un runner propio con etiquetas `self-hosted, linux, x64`; no utiliza el runner hospedado de GitHub porque callas pdfToolbox requiere licencia y perfiles KFPX instalados. Para habilitarlo, configura estas **variables del repositorio** (son rutas locales del runner, no secretos):
+
+- `PDFTOOLBOX_CLI`: ruta absoluta al ejecutable de callas pdfToolbox CLI.
+- `PDFX_1A_PROFILE`: ruta absoluta al perfil KFPX de PDF/X-1a.
+- `PDFX_3_PROFILE`: ruta absoluta al perfil KFPX de PDF/X-3.
+- `PDFX_4_PROFILE`: ruta absoluta al perfil KFPX de PDF/X-4.
+
+El runner debe tener callas instalado, la licencia activada y los tres perfiles accesibles para el usuario del servicio de GitHub Actions. El script comprueba que cada ruta exista y ejecuta `--analyze` sin fixups, por lo que no modifica los fixtures. Acepta los códigos 0 (sin hallazgos) y 1 (solo informativos); los códigos 2/3 y los fallos de ejecución hacen fallar el job. Si falta cualquiera de las cuatro variables, GitHub marca el job como **skipped**: en ese estado no existe evidencia de preflight normativo independiente callas. Kura 1.4.1 y el preflight estructural continúan ejecutándose en CI, pero no sustituyen esa validación licenciada.
+
