@@ -168,6 +168,35 @@ function assertType0DescendantArray(descendants, profile, label) {
     profile + ": DescendantFonts debe ser un array con exactamente un CIDFont " + label);
 }
 
+function assertType0Encoding(encoding, objects, profile, label) {
+  const isName = typeof encoding === "string" && /^\\/[^\\s()[\\]{}<>%]+$/.test(encoding);
+  const entry = indirectEntry(encoding, objects, profile, "Encoding CMap " + label);
+  const isEmbeddedCMap = Boolean(entry?.stream && entry.stream.dict &&
+    typeof entry.stream.dict === "object");
+  assert(isName || isEmbeddedCMap,
+    profile + ": Encoding de fuente Type0 debe ser un nombre CMap o un stream CMap " + label);
+}
+
+function testType0EncodingValidation() {
+  const objects = {
+    "obj:1 0 R": { stream: { dict: { "/Type": "/CMap" } } },
+    "obj:2 0 R": { value: { "/Type": "/NotAStream" } },
+  };
+  assertType0Encoding("/Identity-H", objects, "pdfx-4", "CMap predefinido");
+  assertType0Encoding("1 0 R", objects, "pdfx-4", "CMap incrustado");
+  for (const encoding of [undefined, null, "Identity-H", [], {}, "2 0 R"]) {
+    let rejected = false;
+    try { assertType0Encoding(encoding, objects, "pdfx-4", "fixture inválido"); }
+    catch (error) {
+      rejected = String(error).includes("Encoding de fuente Type0 debe ser un nombre CMap o un stream CMap");
+      if (!rejected) throw error;
+    }
+    assert(rejected, "PDF/X aceptó Encoding Type0 inválido: " + JSON.stringify(encoding));
+  }
+  process.stdout.write("PASS PDF/X: Encoding Type0 debe ser nombre CMap o stream CMap.\\n");
+}
+testType0EncodingValidation();
+
 function testType0DescendantArrayValidation() {
   assertType0DescendantArray(["1 0 R"], "pdfx-4", "fixture válido");
   for (const descendants of [[], ["1 0 R", "2 0 R"], null, "1 0 R"]) {
@@ -210,6 +239,8 @@ function assertResourcesFontsEmbedded(resources, objects, profile, pageIndex, vi
       assert(font && typeof font === "object", profile + ": recurso de fuente ilegible " + resourceName + " en " + context + " " + (pageIndex + 1));
       let fontPrograms = [font];
       if (font["/Subtype"] === "/Type0") {
+        assertType0Encoding(font["/Encoding"], objects, profile,
+          resourceName + " en " + context + " " + (pageIndex + 1));
         const descendants = dereference(font["/DescendantFonts"], objects, profile, "DescendantFonts " + resourceName);
         assertType0DescendantArray(descendants, profile,
           resourceName + " en " + context + " " + (pageIndex + 1));
