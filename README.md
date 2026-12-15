@@ -142,6 +142,8 @@ El constructor valida el encabezado ICC antes de crear el PDF/X: el perfil debe 
 
 ## Validación PDF/X e ICC en CI
 
+El preflight estructural también puede ejecutarse directamente con `npm run preflight:pdfx:structure` después de generar los fixtures mediante `node scripts/generate-pdfx-fixtures.mjs`; requiere `qpdf` y `python3`. En GitHub Actions, la validación PDF/X estructural se ejecuta ahora en el job independiente `PDF/X structural preflight (1a, 3 and 4)`, separado de la tarea veraPDF de PDF/A. La tarea licenciada de callas permanece como job adicional condicionado a la configuración del CLI, runner y perfiles KFPX; si esos recursos no están configurados, la validación normativa externa sigue pendiente.
+
 La tarea instala `colord-data`, analiza el perfil CMYK FOGRA39, ejecuta conversiones ICC y genera PDF/X-1a, PDF/X-3 y PDF/X-4 con OutputIntent e ICC incrustado. `qpdf --check` pasó para los tres fixtures PDF/X en CI #49394510391. Comprueba la estructura PDF, no sustituye un preflight normativo PDF/X.
 
 ## Limitaciones conocidas
