@@ -271,31 +271,36 @@ function assertNoUnmanagedDeviceRgbPainting(content, profile, context) {
   }
 }
 
-function testPdfx1aRgbPaintingDetection() {
-  assertNoUnmanagedDeviceRgbPainting("BT (literal text rg RG) Tj ET", "pdfx-1a", "string literal must not be parsed as operators");
-  assertNoUnmanagedDeviceRgbPainting("% comment with rg operator\n0 g", "pdfx-1a", "comment must not be parsed as operators");
-  assertNoUnmanagedDeviceRgbPainting("BT <726720> Tj ET", "pdfx-1a", "hex string must not be parsed as operators");
-  assertNoUnmanagedDeviceRgbPainting("0 0 0 rg", "pdfx-3", "fixture permitido PDF/X-3");
-  assertNoUnmanagedDeviceRgbPainting("0 0 0 rg", "pdfx-4", "fixture permitido PDF/X-4");
-  for (const [content, label] of [
-    ["1 0 0 rg", "fill RGB"],
-    ["1 0 0 RG", "stroke RGB"],
-    ["/DeviceRGB cs 1 0 0 sc", "DeviceRGB nonstroking"],
-    ["/CalRGB CS 1 0 0 SC", "CalRGB stroking"],
-    ["BI /W 1 /H 1 /CS /RGB /BPC 8 ID x EI", "inline RGB image"],
-    ["BI /W 1 /H 1 /ColorSpace /DeviceRGB /BPC 8 ID x EI", "inline DeviceRGB image"],
-  ]) {
-    let rejected = false;
-    try { assertNoUnmanagedDeviceRgbPainting(content, "pdfx-1a", "fixture " + label); }
-    catch (error) {
-      rejected = String(error).includes("no permitido");
-      if (!rejected) throw error;
+function testPdfxDeviceRgbPaintingDetection() {
+  for (const profile of ["pdfx-1a", "pdfx-3", "pdfx-4"]) {
+    assertNoUnmanagedDeviceRgbPainting("BT (literal text rg RG) Tj ET", profile, "string literal");
+    assertNoUnmanagedDeviceRgbPainting("% comment with rg operator\n0 g", profile, "comment");
+    assertNoUnmanagedDeviceRgbPainting("BT <726720> Tj ET", profile, "hex string");
+    for (const [content, label] of [
+      ["1 0 0 rg", "DeviceRGB fill"],
+      ["1 0 0 RG", "DeviceRGB stroke"],
+      ["/DeviceRGB cs 1 0 0 sc", "DeviceRGB nonstroking"],
+      ["BI /W 1 /H 1 /CS /RGB /BPC 8 ID x EI", "inline DeviceRGB image"],
+      ["BI /W 1 /H 1 /ColorSpace /DeviceRGB /BPC 8 ID x EI", "inline DeviceRGB image"],
+    ]) {
+      let rejected = false;
+      try { assertNoUnmanagedDeviceRgbPainting(content, profile, "fixture " + label); }
+      catch (error) {
+        rejected = String(error).includes("no permitido");
+        if (!rejected) throw error;
+      }
+      assert(rejected, profile + " aceptó " + label + " con OutputIntent CMYK");
     }
-    assert(rejected, "PDF/X-1a aceptó " + label);
   }
-  process.stdout.write("PASS PDF/X-1a: detección de operadores RGB, cs/CS e imágenes inline.\\n");
+  assertNoUnmanagedDeviceRgbPainting("/CalRGB CS 1 0 0 SC", "pdfx-3", "CalRGB permitido PDF/X-3");
+  assertNoUnmanagedDeviceRgbPainting("/CalRGB CS 1 0 0 SC", "pdfx-4", "CalRGB permitido PDF/X-4");
+  let calRgbRejected = false;
+  try { assertNoUnmanagedDeviceRgbPainting("/CalRGB CS 1 0 0 SC", "pdfx-1a", "CalRGB prohibido PDF/X-1a"); }
+  catch (error) { calRgbRejected = String(error).includes("CalRGB no permitido"); if (!calRgbRejected) throw error; }
+  assert(calRgbRejected, "PDF/X-1a aceptó CalRGB");
+  process.stdout.write("PASS PDF/X-1a/3/4: DeviceRGB directo rechazado con OutputIntent CMYK; CalRGB solo en X-3/X-4.\\n");
 }
-testPdfx1aRgbPaintingDetection();
+testPdfxDeviceRgbPaintingDetection();
 
 function assertSpotColorSpaceSyntax(value, objects, profile, label, seen = new Set()) {
   if (!Array.isArray(value) || seen.has(value)) return;
