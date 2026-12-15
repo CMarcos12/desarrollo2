@@ -1,3 +1,10 @@
+## PDF/X: validar parámetros opcionales de imagen — 2026-12-15
+
+- Se comprueban los tipos booleanos de `/ImageMask` y `/Interpolate`.
+- `/Decode` debe ser una matriz de pares numéricos finitos con dos valores por componente (o dos para ImageMask).
+- `/Intent` debe ser uno de los cuatro nombres PDF de rendering intent.
+- Se añaden fixtures válidos y negativos para estos parámetros.
+
 ## PDF/X: evitar falsos rechazos en análisis de FunctionType 4 — 2026-12-15
 
 - Las condiciones booleanas literales ejecutan solo la rama seleccionada; las condiciones derivadas de entradas siguen requiriendo ramas con igual profundidad de pila.

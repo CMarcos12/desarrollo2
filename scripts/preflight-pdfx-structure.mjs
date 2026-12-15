@@ -1993,6 +1993,26 @@ function assertImageXObjects(resources, objects, profile, pageIndex, visited = n
         const bits = xobject["/BitsPerComponent"];
         assert(typeof bits === "number" && Number.isInteger(bits),
           profile + ": BitsPerComponent debe ser un entero PDF en " + label);
+        if (xobject["/ImageMask"] !== undefined) {
+          assert(typeof xobject["/ImageMask"] === "boolean",
+            profile + ": ImageMask debe ser booleano PDF en " + label);
+        }
+        if (xobject["/Interpolate"] !== undefined) {
+          assert(typeof xobject["/Interpolate"] === "boolean",
+            profile + ": Interpolate debe ser booleano PDF en " + label);
+        }
+        if (xobject["/Intent"] !== undefined) {
+          assert(["/Perceptual", "/RelativeColorimetric", "/Saturation", "/AbsoluteColorimetric"].includes(xobject["/Intent"]),
+            profile + ": Intent de imagen no es un nombre de rendering intent válido en " + label);
+        }
+        if (xobject["/Decode"] !== undefined) {
+          const decode = xobject["/Decode"];
+          const components = xobject["/ImageMask"] === true ? 1 :
+            imageColorComponentCount(xobject["/ColorSpace"], resources, objects, profile, label);
+          assert(Array.isArray(decode) && components !== null && decode.length === components * 2 &&
+            decode.every((value) => typeof value === "number" && Number.isFinite(value)),
+          profile + ": Decode debe contener pares numéricos PDF finitos por componente en " + label);
+        }
         const imageMask = xobject["/ImageMask"] === true;
         if (imageMask) {
           assert(bits === 1 && xobject["/ColorSpace"] === undefined,
@@ -2124,10 +2144,20 @@ function testImageMaskValidation() {
   assertImageXObjects({ "/XObject": { "/Mask": "2 0 R" } }, objects, "pdfx-1a", 0);
   assertImageXObjects({ "/XObject": { "/ImAlpha": "3 0 R" } }, objects, "pdfx-4", 0);
   assertImageXObjects({ "/XObject": { "/NoSoftMask": "5 0 R" } }, objects, "pdfx-1a", 0);
+  assertImageXObjects({ "/XObject": { "/DecodeReverse": {
+    "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 8,
+    "/ColorSpace": "/DeviceGray", "/Decode": [1, 0], "/Interpolate": true,
+    "/Intent": "/RelativeColorimetric"
+  } } }, {}, "pdfx-4", 0);
   for (const [resources, profile, expected] of [
     [{ "/XObject": { "/Bad": { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 8 } } }, "pdfx-1a", "sin ColorSpace"],
     [{ "/XObject": { "/BadWidth": { "/Subtype": "/Image", "/Width": "1", "/Height": 1, "/BitsPerComponent": 8, "/ColorSpace": "/DeviceGray" } } }, "pdfx-1a", "Width/Height deben ser enteros PDF"],
     [{ "/XObject": { "/BadBpc": { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": "8", "/ColorSpace": "/DeviceGray" } } }, "pdfx-1a", "BitsPerComponent debe ser un entero PDF"],
+    [{ "/XObject": { "/BadMaskFlag": { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 8, "/ColorSpace": "/DeviceGray", "/ImageMask": "true" } } }, "pdfx-1a", "ImageMask debe ser booleano PDF"],
+    [{ "/XObject": { "/BadInterpolate": { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 8, "/ColorSpace": "/DeviceGray", "/Interpolate": 1 } } }, "pdfx-1a", "Interpolate debe ser booleano PDF"],
+    [{ "/XObject": { "/BadDecodeLength": { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 8, "/ColorSpace": "/DeviceRGB", "/Decode": [0, 1] } } }, "pdfx-1a", "Decode debe contener pares numéricos"],
+    [{ "/XObject": { "/BadDecodeType": { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 8, "/ColorSpace": "/DeviceGray", "/Decode": ["0", 1] } } }, "pdfx-1a", "Decode debe contener pares numéricos"],
+    [{ "/XObject": { "/BadIntent": { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 8, "/ColorSpace": "/DeviceGray", "/Intent": "/Fast" } } }, "pdfx-1a", "Intent de imagen no es un nombre"],
     [{ "/XObject": { "/BadMask": { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 8, "/ImageMask": true, "/ColorSpace": "/DeviceGray" } } }, "pdfx-1a", "ImageMask"],
     [{ "/XObject": { "/BadSoft": "3 0 R" } }, "pdfx-1a", "/SMask de imagen no permitido"],
     [{ "/XObject": { "/BadDimensions": "4 0 R" } }, "pdfx-4", "dimensiones de /SMask no coinciden"],
