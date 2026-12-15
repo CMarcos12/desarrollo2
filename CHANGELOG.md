@@ -1,3 +1,10 @@
+## PDF/X: verificación ejecutable de tint transforms DeviceN — 2026-12-15
+
+- La CI detectó que una aserción antigua esperaba `12 4 roll`, aunque el generador emite cuatro rotaciones `n+1 1 roll` válidas para preservar los tintes originales entre los cuatro componentes CMYK.
+- Se conserva el operador PostScript correcto: `n+1 1 roll` mueve cada resultado calculado al inicio del bloque, dejando los `n) tintes disponibles para el siguiente componente.
+- La regresión ahora interpreta el programa FunctionType 4 realmente incrustado (copy, mul, exch, add, roll y pop), comprueba que deja exactamente cuatro salidas y compara numéricamente cada componente con la suma de tintes por alternativo CMYK.
+- La ejecución completa de CI sobre esta corrección está pendiente; no se declara certificación PDF/X.
+
 ## PDF/X: endurecer el análisis de versiones PDF — 2026-12-15
 
 - Se conserva la comprobación de la cabecera binaria `%PDF-x.y` contra la versión exacta requerida por cada perfil.
