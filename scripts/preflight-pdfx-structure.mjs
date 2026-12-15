@@ -1863,6 +1863,10 @@ function testColorSpaceProfileRules() {
   } };
   assertResourcesColorSpaces(managedRgb, objects, "pdfx-3", 0);
   assertResourcesColorSpaces(managedRgb, objects, "pdfx-4", 0);
+  for (const profile of ["pdfx-3", "pdfx-4"]) {
+    assertResourcesColorSpaces({ "/ColorSpace": { "/ICCBasedGray": ["/ICCBased", "92 0 R"] } }, objects, profile, 0);
+    assertResourcesColorSpaces({ "/ColorSpace": { "/ICCBasedCMYK": ["/ICCBased", "93 0 R"] } }, objects, profile, 0);
+  }
   for (const [definition, profiles, expected] of [
     ["/CalRGB", ["pdfx-1a"], "CalRGB"],
     ["/CalGray", ["pdfx-1a"], "CalGray"],
