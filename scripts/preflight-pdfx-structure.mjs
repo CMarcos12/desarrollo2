@@ -740,6 +740,7 @@ function testSpotColorAndOverprintValidation() {
     singleFunctionStitchingFixture, "pdfx-4", "single-function Type 3 and equal Domain/Range bounds");
   const invalidFunctions = {
     "obj:11 0 R": { value: { "/FunctionType": "2", "/Domain": [0, 1], "/N": 1 } },
+    "obj:60 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": "1" } },
 
     "obj:13 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1, "/C0": [0, 0], "/C1": [1] } },
     "obj:14 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1, 1, 0], "/N": 1 } },
@@ -768,6 +769,7 @@ function testSpotColorAndOverprintValidation() {
   });
   for (const [reference, expected] of [
     ["11 0 R", "FunctionType PDF entero"],
+    ["60 0 R", "FunctionType 2 requiere /N numérico finito"],
     ["54 0 R", "requiere /Domain que excluya cero"],
     ["55 0 R", "requiere /Domain no negativo"],
     ["13 0 R", "/C0 y /C1"],
