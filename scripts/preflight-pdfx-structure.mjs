@@ -2149,12 +2149,13 @@ function assertAnnotationRules(page, objects, profile, pageIndex) {
     assert(!PDFX_FORBIDDEN_ANNOTATION_TYPES.has(annotation["/Subtype"]),
       profile + ": tipo de anotación " + annotation["/Subtype"] + " no permitido en PDF/X");
     const rect = annotation["/Rect"];
-    assert(Array.isArray(rect) && rect.length === 4 && rect.every((v) => Number.isFinite(Number(v))),
-      profile + ": anotación " + (i + 1) + " sin Rect válido");
-    const [x0, y0, x1, y1] = rect.map(Number);
+    assert(Array.isArray(rect) && rect.length === 4 &&
+      rect.every((value) => typeof value === "number" && Number.isFinite(value)),
+      profile + ": anotación " + (i + 1) + " sin Rect de cuatro números PDF finitos");
+    const [x0, y0, x1, y1] = rect;
     assert(x1 > x0 && y1 > y0,
       profile + ": Rect de anotación " + (i + 1) + " no tiene área");
-    const [tx0, ty0, tx1, ty1] = trim.map(Number);
+    const [tx0, ty0, tx1, ty1] = trim;
     const overlapsPrintArea = x0 < tx1 && x1 > tx0 && y0 < ty1 && y1 > ty0;
     assert(!overlapsPrintArea,
       profile + ": anotación " + (i + 1) + " intersecta el área imprimible (TrimBox/ArtBox)");
@@ -2192,10 +2193,19 @@ function testAnnotationRules() {
     "obj:1 0 R": { value: { "/Subtype": "/Stamp", "/Rect": [10, 10, 40, 30], "/F": 4 } },
     "obj:2 0 R": { value: { "/Subtype": "/Stamp", "/Rect": [100, 100, 120, 120], "/F": 4 } },
     "obj:3 0 R": { value: { "/Subtype": "/3D", "/Rect": [10, 10, 40, 30] } },
+    "obj:4 0 R": { value: { "/Subtype": "/Stamp", "/Rect": ["10", 10, 40, 30], "/F": 4 } },
+    "obj:5 0 R": { value: { "/Subtype": "/Stamp", "/Rect": [10, 10, Infinity, 30], "/F": 4 } },
+    "obj:6 0 R": { value: { "/Subtype": "/Stamp", "/Rect": [10, 10, 40.5, 30.25], "/F": 4 } },
   };
   const page = { node: { "/Annots": ["1 0 R"] }, boxes: { trim: [50, 50, 550, 750], art: null } };
   assertAnnotationRules(page, objects, "pdfx-1a", 0);
-  for (const [reference, expected] of [["2 0 R", "área imprimible"], ["3 0 R", "no permitido"]]) {
+  assertAnnotationRules({ ...page, node: { "/Annots": ["6 0 R"] } }, objects, "pdfx-1a", 0);
+  for (const [reference, expected] of [
+    ["2 0 R", "área imprimible"],
+    ["3 0 R", "no permitido"],
+    ["4 0 R", "cuatro números PDF finitos"],
+    ["5 0 R", "cuatro números PDF finitos"],
+  ]) {
     let rejected = false;
     try { assertAnnotationRules({ ...page, node: { "/Annots": [reference] } }, objects, "pdfx-1a", 0); }
     catch (error) {
