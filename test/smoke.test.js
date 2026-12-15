@@ -13,6 +13,24 @@ import { prepareLayout } from "../dist/textlayout.js";
 import { TtfFont } from "../dist/ttf.js";
 import { parseXml, textOf } from "../dist/xml.js";
 const require = createRequire(import.meta.url);
+function buildGrayProfile(){
+ const b=Buffer.alloc(158);
+ b.writeUInt32BE(158,0);
+ b[8]=4;
+ b.write("mntr",12,"latin1");
+ b.write("GRAY",16,"latin1");
+ b.write("XYZ ",20,"latin1");
+ b.write("acsp",36,"latin1");
+ b.writeUInt32BE(1,128);
+ b.write("kTRC",132,"latin1");
+ b.writeUInt32BE(144,136);
+ b.writeUInt32BE(14,140);
+ b.write("curv",144,"latin1");
+ b.writeUInt32BE(0,148);
+ b.writeUInt32BE(1,152);
+ b.writeUInt16BE(256,156);
+ return b;
+}
 function crc32(data){let c=0xffffffff;for(const b of data){c^=b;for(let i=0;i<8;i++)c=(c>>>1)^(c&1?0xedb88320:0);}return(c^0xffffffff)>>>0;}
 function zipDeflated(name,text,withDescriptor=false,descriptorSignature=true,dataOverride=null){
  const n=Buffer.from(name),d=dataOverride??Buffer.from(text),compressed=deflateRawSync(d),crc=crc32(d),flags=withDescriptor?8:0;
@@ -468,6 +486,18 @@ test("ICC: rejects invalid TRC gamma and non-monotonic transfer curves",()=>{
  } else if(type==="para") invalid.writeInt32BE(0,offset+12);
  else assert.fail(`unexpected sRGB TRC type: ${type}`);
  assert.throws(()=>IccProfile.parse(invalid),/Gamma ICC debe ser un valor positivo|Gamma de curva paramétrica ICC debe ser positivo|Curva ICC no monótona/);
+});
+test("ICC: grayscale profiles parse and convert through XYZ in both directions",()=>{
+ const gray=IccProfile.parse(buildGrayProfile());
+ assert.equal(gray.space,"GRAY");
+ assert.equal(gray.channels,1);
+ assert.deepEqual(gray.toXyz([0.5],"relative"),[0.9642*0.5,0.5,0.8249*0.5]);
+ assert.deepEqual(gray.fromXyz([0.9642*0.5,0.5,0.8249*0.5],"relative"),[0.5]);
+ const transform=new ColorTransform(gray,gray,{blackPointCompensation:false});
+ assert.ok(Math.abs(transform.convertColor([0.37])[0]-0.37)<0.002);
+ const bytes=transform.convertBytes(new Uint8Array([0,64,128,255]));
+ assert.deepEqual(Array.from(bytes),[0,64,128,255]);
+ assert.throws(()=>transform.convertColor([]),/se esperaban 1 componentes/);
 });
 test("ICC: color transforms reject malformed component vectors and pixel buffers",()=>{
  const profile=IccProfile.parse(buildSrgbProfile());

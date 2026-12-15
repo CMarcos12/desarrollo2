@@ -789,3 +789,11 @@ El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XM
 - Las conversiones ICC públicas rechazan vectores con cantidad de canales incorrecta, componentes no finitos o valores fuera de [0,1].
 - La conversión de buffers de píxeles verifica que su longitud sea múltiplo del número de canales antes de reservar o procesar la salida.
 - Se añaden pruebas de regresión positivas y negativas para vectores RGB y buffers entrelazados.
+
+
+## ICC: soporte de perfiles de escala de grises — 2026-12-15
+
+- Se corrige la comparación de la firma de espacio `GRAY` (cuatro bytes), que impedía activar el lector de `kTRC`.
+- Se implementa la conversión de XYZ D50 a perfiles grises mediante luminancia Y e inversión de la curva TRC.
+- Las transformaciones con entrada de un canal ejecutan la ruta directa y ya no intentan evaluar una CLUT RGB/CMYK inexistente.
+- Se añaden pruebas de perfil gris mínimo, conversión bidireccional y buffers de 8 bits.

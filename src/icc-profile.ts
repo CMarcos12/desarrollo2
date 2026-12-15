@@ -395,9 +395,11 @@ export class IccProfile {
         this.matrix = [r[0], g[0], b[0], r[1], g[1], b[1], r[2], g[2], b[2]];
         this.trc = ["rTRC", "gTRC", "bTRC"].map((t) => { const tag = this.tags.get(t)!; return readCurve(buf, tag.o, tag.o + tag.size).fn; });
       }
-    } else if (this.space === "GRAY " && this.tags.has("kTRC")) {
-      { const tag = this.tags.get("kTRC")!; this.trc = [readCurve(buf, tag.o, tag.o + tag.size).fn]; }
-    }  }
+    } else if (this.space === "GRAY" && this.tags.has("kTRC")) {
+      const tag = this.tags.get("kTRC")!;
+      this.trc = [readCurve(buf, tag.o, tag.o + tag.size).fn];
+    }
+  }
 
   static parse(b: Buffer): IccProfile { return new IccProfile(b); }
 
@@ -443,6 +445,10 @@ export class IccProfile {
       const m = inv3(this.matrix);
       const lin = [m[0] * xyz[0] + m[1] * xyz[1] + m[2] * xyz[2], m[3] * xyz[0] + m[4] * xyz[1] + m[5] * xyz[2], m[6] * xyz[0] + m[7] * xyz[1] + m[8] * xyz[2]];
       return lin.map((x, i) => invertCache(this.trc![i], i, this)(Math.min(1, Math.max(0, x))));
+    }
+    if (this.trc && this.space === "GRAY") {
+      const luminance = Math.min(1, Math.max(0, xyz[1] / D50[1]));
+      return [invertCache(this.trc[0], 0, this)(luminance)];
     }
     throw new Error("El perfil ICC no permite convertir hacia el dispositivo");
   }
@@ -521,7 +527,8 @@ export class ColorTransform {
       throw new Error(`Color ICC: se esperaban ${this.inCh} componentes finitos en el intervalo [0,1]`);
     }
     const o = new Float64Array(this.outCh);
-    this.link!.eval(v, o);
+    if (this.link) this.link.eval(v, o);
+    else this.exact(v, o);
     return Array.from(o, (x) => Math.min(1, Math.max(0, x)));
   }
 
@@ -537,7 +544,8 @@ export class ColorTransform {
       let key = 0;
       for (let c = 0; c < this.inCh; c++) { const v = input[p * this.inCh + c]; inp[c] = v / 255; key = key * 256 + v; }
       if (key !== lastKey) {
-        this.link!.eval(inp, tmp);
+        if (this.link) this.link.eval(inp, tmp);
+        else this.exact(inp, tmp);
         lastOut = Array.from(tmp, (x) => Math.round(Math.min(1, Math.max(0, x)) * 255));
         lastKey = key;
       }
