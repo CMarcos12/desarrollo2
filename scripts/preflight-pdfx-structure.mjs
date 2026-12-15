@@ -1715,12 +1715,15 @@ function testSpotColorAndOverprintValidation() {
     ...objects,
     "obj:32 0 R": { stream: { dict: { "/FunctionType": 4, "/Domain": [0, 1, 0, 1],
       "/Range": [0, 1, 0, 1, 0, 1, 0, 1] } } },
+    "obj:33 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1,
+      "/C0": [0], "/C1": [1] } },
   };
   const validDeviceNAttributes = ["/DeviceN", ["/Cyan", "/SpotOrange"], "/DeviceCMYK", "32 0 R", {
     "/Colorants": { "/SpotOrange": ["/Separation", "/SpotOrange", "/DeviceCMYK", "10 0 R"] },
     "/Process": { "/Components": ["/Cyan"], "/ColorSpace": "/DeviceGray" },
     "/MixingHints": { "/PrintingOrder": ["/Cyan", "/SpotOrange"],
-      "/Solidities": { "/Cyan": 1, "/SpotOrange": 0.65 } },
+      "/Solidities": { "/Cyan": 1, "/SpotOrange": 0.65 },
+      "/DotGain": { "/Cyan": "33 0 R" } },
   }];
   assertSpotColorSpaceSyntax(validDeviceNAttributes, deviceNObjects, "pdfx-4",
     "DeviceN attributes valid", new Set(), () => "{ pop pop 0 0 0 0 }");
@@ -1729,6 +1732,8 @@ function testSpotColorAndOverprintValidation() {
     [{ "/PrintingOrder": ["/Cyan", "/Cyan"] }, "PrintingOrder debe ser una lista de nombres únicos"],
     [{ "/Solidities": { "/SpotOrange": 1.2 } }, "debe estar entre 0 y 1"],
     [{ "/Solidities": { "/Unknown": 0.5 } }, "declara un colorante no declarado"],
+    [{ "/DotGain": { "/Unknown": "33 0 R" } }, "DotGain declara un colorante no declarado"],
+    [{ "/DotGain": { "/Cyan": "10 0 R" } }, "DotGain debe producir un componente"],
     [[], "MixingHints debe ser un diccionario"],
   ]) {
     let rejected = false;
@@ -1746,7 +1751,7 @@ function testSpotColorAndOverprintValidation() {
     [{ "/Colorants": { "/UnlistedSpot": ["/Separation", "/UnlistedSpot", "/DeviceCMYK", "10 0 R"] } },
       "no aparece en la lista de colorantes"],
     [{ "/Process": { "/Components": ["/Magenta"], "/ColorSpace": "/DeviceGray" } },
-      "colorante ausente de la lista DeviceN"],
+      "DeviceN /Process /Components contiene"],
     [{ "/Process": { "/Components": ["/Cyan", "/Magenta"], "/ColorSpace": "/DeviceGray" } },
       "no coincide con la cantidad de /Components"],
     [{ "/Colorants": [] }, "debe ser un diccionario"],
