@@ -520,7 +520,10 @@ function testEncodingCMapProgramValidation() {
   for (const [program, expected] of invalid) {
     let rejected = false;
     try { validateEncodingCMapProgram(program, {}, "pdfx-4", "programa inválido"); }
-    catch (error) { rejected = String(error).includes(expected); if (!rejected) throw error; }
+    catch (error) {
+      rejected = String(error).includes(expected);
+      if (!rejected) throw new Error("Fixture CMap esperaba " + JSON.stringify(expected) + " pero recibió: " + error.message);
+    }
     assert(rejected, "PDF/X aceptó un programa CMap inválido: " + expected);
   }
   validateEncodingCMapProgram(Buffer.from("begincmap /Base-H usecmap endcmap", "latin1"),
