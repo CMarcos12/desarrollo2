@@ -163,6 +163,26 @@ function assertCidFontDescendant(font, profile, label) {
   profile + ": DescendantFonts debe contener CIDFontType0 o CIDFontType2 " + label);
 }
 
+function assertType0DescendantArray(descendants, profile, label) {
+  assert(Array.isArray(descendants) && descendants.length === 1,
+    profile + ": DescendantFonts debe ser un array con exactamente un CIDFont " + label);
+}
+
+function testType0DescendantArrayValidation() {
+  assertType0DescendantArray(["1 0 R"], "pdfx-4", "fixture válido");
+  for (const descendants of [[], ["1 0 R", "2 0 R"], null, "1 0 R"]) {
+    let rejected = false;
+    try { assertType0DescendantArray(descendants, "pdfx-4", "fixture inválido"); }
+    catch (error) {
+      rejected = String(error).includes("DescendantFonts debe ser un array con exactamente un CIDFont");
+      if (!rejected) throw error;
+    }
+    assert(rejected, "PDF/X aceptó cardinalidad inválida de DescendantFonts: " + JSON.stringify(descendants));
+  }
+  process.stdout.write("PASS PDF/X: DescendantFonts contiene exactamente un CIDFont.\\n");
+}
+testType0DescendantArrayValidation();
+
 function testCidFontDescendantValidation() {
   assertCidFontDescendant({ "/Subtype": "/CIDFontType0" }, "pdfx-4", "fixture CIDFontType0");
   assertCidFontDescendant({ "/Subtype": "/CIDFontType2" }, "pdfx-4", "fixture CIDFontType2");
@@ -191,8 +211,8 @@ function assertResourcesFontsEmbedded(resources, objects, profile, pageIndex, vi
       let fontPrograms = [font];
       if (font["/Subtype"] === "/Type0") {
         const descendants = dereference(font["/DescendantFonts"], objects, profile, "DescendantFonts " + resourceName);
-        assert(Array.isArray(descendants) && descendants.length > 0,
-          profile + ": fuente Type0 sin fuentes descendientes " + resourceName + " en " + context + " " + (pageIndex + 1));
+        assertType0DescendantArray(descendants, profile,
+          resourceName + " en " + context + " " + (pageIndex + 1));
         fontPrograms = descendants.map((item) => dereference(item, objects, profile, "fuente descendiente " + resourceName));
         for (const descendant of fontPrograms) {
           assertCidFontDescendant(descendant, profile, resourceName + " en " + context + " " + (pageIndex + 1));
