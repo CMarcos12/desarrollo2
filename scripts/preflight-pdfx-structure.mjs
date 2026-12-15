@@ -2836,7 +2836,7 @@ function decodeQpdfString(value) {
 }
 
 
-function assertXmpMetadata(xml, profile, expected) {
+function assertXmpMetadata(xml, profile, expected, expectedTrapped = "False") {
   const parser = [
     "import sys, xml.etree.ElementTree as ET",
     "data = sys.stdin.buffer.read()",
@@ -2847,15 +2847,18 @@ function assertXmpMetadata(xml, profile, expected) {
     "rdf = root.find('{http://www.w3.org/1999/02/22-rdf-syntax-ns#}RDF')",
     "if rdf is None: raise ValueError('missing rdf:RDF element')",
     "ns = '{http://www.npes.org/pdfx/ns/id/}'",
+    "pdfns = '{http://ns.adobe.com/pdf/1.3/}'",
     "values = {}",
     "for node in rdf.iter(): values.setdefault(node.tag, []).append((node.text or '').strip())",
     "expected = sys.argv[1]",
     "if values.get(ns + 'GTS_PDFXVersion', []) != [expected]: raise ValueError('GTS_PDFXVersion missing, duplicated, or inconsistent')",
+    "trapped = sys.argv[2]",
+    "if trapped not in ('True', 'False') or values.get(pdfns + 'Trapped', []) != [trapped]: raise ValueError('pdf:Trapped missing, duplicated, invalid, or inconsistent with Info')",
     "if expected == 'PDF/X-1a:2003' and values.get(ns + 'GTS_PDFXConformance', []) != ['PDF/X-1a:2003']: raise ValueError('GTS_PDFXConformance missing or inconsistent')",
     "if expected != 'PDF/X-1a:2003' and values.get(ns + 'GTS_PDFXConformance'): raise ValueError('GTS_PDFXConformance must not be emitted for this profile')",
   ].join("\n");
   try {
-    execFileSync("python3", ["-c", parser, expected.id], {
+    execFileSync("python3", ["-c", parser, expected.id, expectedTrapped], {
       input: Buffer.from(xml), encoding: "utf8", stdio: ["pipe", "pipe", "pipe"],
     });
   } catch (error) {
@@ -2865,11 +2868,13 @@ function assertXmpMetadata(xml, profile, expected) {
 }
 
 function testXmpMetadataValidation() {
-  const valid = '<?xpacket begin="x"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:pdfxid="http://www.npes.org/pdfx/ns/id/"><pdfxid:GTS_PDFXVersion>PDF/X-1a:2003</pdfxid:GTS_PDFXVersion><pdfxid:GTS_PDFXConformance>PDF/X-1a:2003</pdfxid:GTS_PDFXConformance></rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>';
+  const valid = '<?xpacket begin="x"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:pdf="http://ns.adobe.com/pdf/1.3/" xmlns:pdfxid="http://www.npes.org/pdfx/ns/id/"><pdf:Trapped>False</pdf:Trapped><pdfxid:GTS_PDFXVersion>PDF/X-1a:2003</pdfxid:GTS_PDFXVersion><pdfxid:GTS_PDFXConformance>PDF/X-1a:2003</pdfxid:GTS_PDFXConformance></rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>';
   assertXmpMetadata(valid, "pdfx-1a", profiles["pdfx-1a"]);
   for (const invalid of [
     valid.replace("</rdf:RDF>", ""),
     valid.replace("<pdfxid:GTS_PDFXVersion>PDF/X-1a:2003</pdfxid:GTS_PDFXVersion>", ""),
+    valid.replace("<pdf:Trapped>False</pdf:Trapped>", ""),
+    valid.replace("<pdf:Trapped>False</pdf:Trapped>", "<pdf:Trapped>Maybe</pdf:Trapped>"),
     valid.replace("<rdf:RDF", '<!DOCTYPE x [<!ENTITY x "boom">]><rdf:RDF'),
   ]) {
     let rejected = false;
@@ -3027,7 +3032,8 @@ function assertCatalogOutputIntentAndInfo(qpdfJson, profile, expected, metadataX
   profile + ": Catalog debe referenciar un stream /Metadata /XML real");
   assert(typeof metadataXml === "string" && metadataXml.length > 0,
     profile + ": no se pudo leer el stream XMP real del Catalog");
-  assertXmpMetadata(metadataXml, profile, expected);
+  const infoTrapped = info["/Trapped"] === "/True" ? "True" : "False";
+  assertXmpMetadata(metadataXml, profile, expected, infoTrapped);
 }
 
 function testCatalogOutputIntentValidation() {
@@ -3058,7 +3064,7 @@ function testCatalogOutputIntentValidation() {
   if (profile === "pdfx-1a") objects["obj:2 0 R"].value["/GTS_PDFXConformance"] = "u:PDF/X-1a:2003";
   const valid = { qpdf: [{ jsonversion: 2 }, objects] };
   const conformanceXmp = profile === "pdfx-1a" ? "<pdfxid:GTS_PDFXConformance>PDF/X-1a:2003</pdfxid:GTS_PDFXConformance>" : "";
-  const xmpFixture = '<?xpacket begin="x"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:pdfxid="http://www.npes.org/pdfx/ns/id/"><pdfxid:GTS_PDFXVersion>' + expected.id + '</pdfxid:GTS_PDFXVersion>' + conformanceXmp + '</rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>';
+  const xmpFixture = '<?xpacket begin="x"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:pdf="http://ns.adobe.com/pdf/1.3/" xmlns:pdfxid="http://www.npes.org/pdfx/ns/id/"><pdf:Trapped>False</pdf:Trapped><pdfxid:GTS_PDFXVersion>' + expected.id + '</pdfxid:GTS_PDFXVersion>' + conformanceXmp + '</rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>';
   assertCatalogOutputIntentAndInfo(valid, profile, expected, xmpFixture);
 
   // /Alternate is optional for an ICC profile stream. A valid CMYK profile

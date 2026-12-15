@@ -1,3 +1,9 @@
+## PDF/X: sincronización de `pdf:Trapped` — 2026-12-15
+
+- Se añade `pdf:Trapped` al paquete XMP PDF/X y se mantiene sincronizado con `/Trapped` del diccionario Info.
+- El preflight valida presencia única, valor booleano permitido y coherencia XMP/Info; los fixtures prueban el valor esperado.
+- Corrección del último hallazgo Kura en PDF/X-4; X1a y X3 ya habían pasado el contraste externo.
+
 ## PDF/X: fuentes CID y Kura — 2026-12-15
 
 - Se deja de emitir `/CIDSet` opcional en los perfiles PDF/X: ISO 15930 exige fuentes incrustadas, pero no convierte `/CIDSet` en requisito PDF/X. Se conserva su emisión para PDF/A-1, donde sí es obligatorio.

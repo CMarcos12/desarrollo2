@@ -398,3 +398,7 @@ El preflight exige que `/DescendantFonts` sea un array con exactamente un diccio
 
 ### PDF/X: Encoding obligatorio en fuentes Type0
 El preflight exige que cada fuente Type0 incluya `/Encoding` con un nombre CMap o una referencia indirecta a un stream CMap. En los streams incrustados también comprueba los contadores, códigos hexadecimales, rangos de codespace/CID y límites de CID. Se añaden fixtures positivos y negativos para estas estructuras. La comprobación no evalúa semánticamente todos los mappings ni sustituye un validador normativo PDF/X.
+
+### XMP `pdf:Trapped` synchronization
+
+PDF/X output now writes the `pdf:Trapped` XMP property alongside the `/Trapped` Info entry. The structural preflight requires exactly one Boolean XMP value and verifies that it matches the Info dictionary, preventing metadata disagreement. This also satisfies the additional Kura check-mode finding observed on PDF/X-4 fixtures.
