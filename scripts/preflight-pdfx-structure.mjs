@@ -213,8 +213,9 @@ function assertEmbeddedCMapDictionary(encoding, cidFont, objects, profile, label
   if (Object.prototype.hasOwnProperty.call(dict, "/UseCMap")) {
     const useCMap = dict["/UseCMap"];
     const useEntry = indirectEntry(useCMap, objects, profile, "UseCMap " + label);
-    const isPredefinedName = typeof useCMap === "string" && useCMap.startsWith("/") &&
-      useCMap.length > 1 && !/\\s/.test(useCMap);
+    const resolvedUseCMap = dereference(useCMap, objects, profile, "UseCMap " + label);
+    const isPredefinedName = typeof resolvedUseCMap === "string" && resolvedUseCMap.startsWith("/") &&
+      resolvedUseCMap.length > 1 && !/\\s/.test(resolvedUseCMap);
     const isCMapStream = Boolean(useEntry?.stream && useEntry.stream.dict &&
       typeof useEntry.stream.dict === "object" && useEntry.stream.dict["/Type"] === "/CMap");
     assert(isPredefinedName || isCMapStream,
@@ -278,6 +279,8 @@ function testEmbeddedCMapDictionaryValidation() {
   assertEmbeddedCMapDictionary("6 0 R", cidFont, objects, "pdfx-4", "WMode 1 y UseCMap predefinido");
   objects["obj:6 0 R"].stream.dict["/UseCMap"] = "7 0 R";
   assertEmbeddedCMapDictionary("6 0 R", cidFont, objects, "pdfx-4", "UseCMap stream indirecto");
+  objects["obj:6 0 R"].stream.dict["/UseCMap"] = "8 0 R";
+  assertEmbeddedCMapDictionary("6 0 R", cidFont, objects, "pdfx-4", "UseCMap nombre indirecto");
   objects["obj:6 0 R"].stream.dict["/UseCMap"] = "/Identity-H";
   assertEmbeddedCMapDictionary("/Identity-H", cidFont, objects, "pdfx-4", "CMap predefinido");
   const invalid = [
