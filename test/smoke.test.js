@@ -1301,21 +1301,21 @@ test("ICC exige que el tamaño declarado coincida exactamente con el buffer", ()
   const trailingBytes = Buffer.concat([valid, Buffer.from([0])]);
   assert.throws(
     () => IccProfile.parse(trailingBytes),
-    /tamaño ICC declarado debe coincidir exactamente/
+    /Tamaño ICC declarado debe coincidir exactamente/
   );
 
   const undersizedDeclaration = Buffer.from(valid);
   undersizedDeclaration.writeUInt32BE(valid.length - 1, 0);
   assert.throws(
     () => IccProfile.parse(undersizedDeclaration),
-    /tamaño ICC declarado debe coincidir exactamente/
+    /Tamaño ICC declarado debe coincidir exactamente/
   );
 
   const oversizedDeclaration = Buffer.from(valid);
   oversizedDeclaration.writeUInt32BE(valid.length + 1, 0);
   assert.throws(
     () => IccProfile.parse(oversizedDeclaration),
-    /tamaño ICC declarado debe coincidir exactamente/
+    /Tamaño ICC declarado debe coincidir exactamente/
   );
 });
 
