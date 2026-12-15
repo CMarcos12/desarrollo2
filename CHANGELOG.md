@@ -1,3 +1,8 @@
+## PDF/X: regresión para exponentes no numéricos en FunctionType 2 — 2026-12-15
+
+- Se agrega una fixture negativa que entrega `/N` como cadena (`"1"`) y verifica que el preflight la rechace: el exponente debe ser un número PDF finito, no una cadena numérica coercible.
+- Se conserva la cobertura positiva para exponentes enteros, fraccionarios, cero y negativos con dominios compatibles.
+
 ## PDF/X: corrección del validador de firmas de tipo ICC — 2026-12-15
 
 - Se corrige la expresión regular que valida las firmas de tipo de los tags ICC: el escape de los rangos ASCII imprimibles estaba duplicado y rechazaba firmas válidas como `desc`.
