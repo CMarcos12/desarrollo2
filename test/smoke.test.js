@@ -1293,3 +1293,27 @@ test("ICC rechaza matrices RGB singulares antes de permitir una conversión ines
   profile.copy(profile, green.offset, red.offset, red.offset + red.size);
   assert.throws(() => IccProfile.parse(profile), /matriz RGB ICC singular o numéricamente no invertible/);
 });
+
+import { toRgb, toCmyk, rgbBytesToCmyk, cmykBytesToRgb } from "../dist/color.js";
+
+test("RGB/CMYK color conversion rejects malformed channel data", () => {
+  assert.deepEqual(toRgb([12, 34, 56]), [12, 34, 56]);
+  assert.deepEqual(toRgb({ c: 0, m: 0, y: 0, k: 100 }), [0, 0, 0]);
+  assert.deepEqual(toCmyk({ c: 10, m: 20, y: 30, k: 40 }), [0.1, 0.2, 0.3, 0.4]);
+  for (const value of [[1, 2], [1, 2, 3, 4], [-1, 0, 0], [0, 256, 0], [0, NaN, 0], [0, Infinity, 0]]) {
+    assert.throws(() => toRgb(value), /RGB/);
+  }
+  for (const value of [
+    { c: -1, m: 0, y: 0, k: 0 }, { c: 0, m: 101, y: 0, k: 0 },
+    { c: 0, m: 0, y: Infinity, k: 0 }, { c: 0, m: 0, y: 0, k: NaN },
+  ]) {
+    assert.throws(() => toRgb(value), /CMYK/);
+    assert.throws(() => toCmyk(value), /CMYK/);
+  }
+  assert.throws(() => rgbBytesToCmyk(new Uint8Array([1, 2])), /múltiplo de tres/);
+  assert.throws(() => cmykBytesToRgb(new Uint8Array([1, 2, 3])), /múltiplo de cuatro/);
+  assert.throws(() => rgbBytesToCmyk(null), /Buffer RGB/);
+  assert.throws(() => cmykBytesToRgb(null), /Buffer CMYK/);
+  assert.deepEqual([...rgbBytesToCmyk(new Uint8Array([255, 0, 0]))], [0, 255, 255, 0]);
+  assert.deepEqual([...cmykBytesToRgb(new Uint8Array([0, 255, 255, 0]))], [255, 0, 0]);
+});

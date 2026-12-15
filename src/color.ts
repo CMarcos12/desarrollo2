@@ -8,9 +8,21 @@ const NAMED: Record<string, string> = {
   gray: "#808080", grey: "#808080", yellow: "#ffff00", orange: "#ffa500",
 };
 
+function assertComponents(values: number[], min: number, max: number, label: string): void {
+  if (values.some((value) => typeof value !== "number" || !Number.isFinite(value) || value < min || value > max)) {
+    throw new Error(`${label}: los componentes deben ser números finitos entre ${min} y ${max}`);
+  }
+}
+
 export function toRgb(c: Color): [number, number, number] {
-  if (Array.isArray(c)) return c;
-  if (typeof c === "object") {
+  if (Array.isArray(c)) {
+    if (c.length !== 3) throw new Error("RGB requiere exactamente tres componentes");
+    assertComponents(c, 0, 255, "RGB");
+    return c as [number, number, number];
+  }
+  if (c !== null && typeof c === "object") {
+    const values = [c.c, c.m, c.y, c.k];
+    assertComponents(values, 0, 100, "CMYK");
     const k = 1 - c.k / 100;
     return [
       Math.round(255 * (1 - c.c / 100) * k),
@@ -18,6 +30,7 @@ export function toRgb(c: Color): [number, number, number] {
       Math.round(255 * (1 - c.y / 100) * k),
     ];
   }
+  if (typeof c !== "string") throw new Error("Color debe ser una cadena, un triplete RGB o un cuádruple CMYK");
   let h = NAMED[c.toLowerCase()] ?? c;
   if (!/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(h)) throw new Error(`Color no válido: ${c}`);
   h = h.slice(1);
@@ -27,7 +40,11 @@ export function toRgb(c: Color): [number, number, number] {
 
 /** Devuelve CMYK en rango 0-1. */
 export function toCmyk(c: Color): [number, number, number, number] {
-  if (typeof c === "object" && !Array.isArray(c)) return [c.c / 100, c.m / 100, c.y / 100, c.k / 100];
+  if (c !== null && typeof c === "object" && !Array.isArray(c)) {
+    const values = [c.c, c.m, c.y, c.k];
+    assertComponents(values, 0, 100, "CMYK");
+    return [c.c / 100, c.m / 100, c.y / 100, c.k / 100];
+  }
   const [r, g, b] = toRgb(c);
   const k = 255 - Math.max(r, g, b);
   if (k === 255) return [0, 0, 0, 1];
@@ -37,6 +54,9 @@ export function toCmyk(c: Color): [number, number, number, number] {
 
 /** Conversión simple RGB→CMYK de un buffer de píxeles (3 bytes/píxel → 4 bytes/píxel). */
 export function rgbBytesToCmyk(rgb: Uint8Array): Uint8Array {
+  if (!(rgb instanceof Uint8Array) || rgb.length % 3 !== 0) {
+    throw new Error("Buffer RGB: la longitud debe ser múltiplo de tres canales");
+  }
   const n = rgb.length / 3;
   const out = new Uint8Array(n * 4);
   for (let i = 0; i < n; i++) {
@@ -54,6 +74,9 @@ export function rgbBytesToCmyk(rgb: Uint8Array): Uint8Array {
 
 /** Conversión simple CMYK→RGB (4 bytes/píxel → 3 bytes/píxel). */
 export function cmykBytesToRgb(cmyk: Uint8Array): Uint8Array {
+  if (!(cmyk instanceof Uint8Array) || cmyk.length % 4 !== 0) {
+    throw new Error("Buffer CMYK: la longitud debe ser múltiplo de cuatro canales");
+  }
   const n = cmyk.length / 4;
   const out = new Uint8Array(n * 3);
   for (let i = 0; i < n; i++) {

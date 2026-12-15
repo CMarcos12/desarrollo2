@@ -1,3 +1,9 @@
+## Color: validar rangos RGB/CMYK y buffers entrelazados — 2026-12-15
+
+- Las entradas RGB deben contener exactamente tres componentes finitos dentro de [0,255]; las entradas CMYK deben contener cuatro porcentajes finitos dentro de [0,100].
+- Las conversiones de buffers RGB y CMYK rechazan longitudes que no sean múltiplos de sus respectivos canales, en vez de truncar silenciosamente el último píxel.
+- Se agregan regresiones positivas y negativas para valores fuera de rango, NaN, infinito, cantidad de componentes y buffers incompletos.
+
 ## ICC/PDF/X: rechazo explícito de versiones ICC no implementadas — 15-12-2026
 
 ### Correcciones de gestión ICC
