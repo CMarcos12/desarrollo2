@@ -516,6 +516,10 @@ export class ColorTransform {
 
   /** Convierte un color (componentes 0-1). */
   convertColor(v: number[]): number[] {
+    if (!Array.isArray(v) || v.length !== this.inCh ||
+        v.some((component) => !Number.isFinite(component) || component < 0 || component > 1)) {
+      throw new Error(`Color ICC: se esperaban ${this.inCh} componentes finitos en el intervalo [0,1]`);
+    }
     const o = new Float64Array(this.outCh);
     this.link!.eval(v, o);
     return Array.from(o, (x) => Math.min(1, Math.max(0, x)));
@@ -523,6 +527,9 @@ export class ColorTransform {
 
   /** Convierte un buffer de píxeles de 8 bits (entrelazado). */
   convertBytes(input: Uint8Array): Uint8Array {
+    if (!(input instanceof Uint8Array) || input.length % this.inCh !== 0) {
+      throw new Error(`Buffer ICC: la longitud debe ser múltiplo de ${this.inCh} canales`);
+    }
     const n = input.length / this.inCh, out = new Uint8Array(n * this.outCh);
     const tmp = new Float64Array(this.outCh), inp = new Array(this.inCh).fill(0);
     let lastKey = -1, lastOut: number[] = [];

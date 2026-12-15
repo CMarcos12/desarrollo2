@@ -782,3 +782,10 @@ El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XM
 
 - Se comprueba que el campo reservado de las etiquetas de tipo `XYZ ` sea cero antes de leer sus componentes fijos.
 - Se añade una regresión negativa sobre el tag `rXYZ` del perfil sRGB de prueba.
+
+
+## PDF/X: validación de entradas en conversiones ICC — 2026-12-15
+
+- Las conversiones ICC públicas rechazan vectores con cantidad de canales incorrecta, componentes no finitos o valores fuera de [0,1].
+- La conversión de buffers de píxeles verifica que su longitud sea múltiplo del número de canales antes de reservar o procesar la salida.
+- Se añaden pruebas de regresión positivas y negativas para vectores RGB y buffers entrelazados.

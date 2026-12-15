@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { PdfDocument, buildSrgbProfile, FontCatalog, IccProfile, convertDocx, appendDocx, readDocx, renderDocx } from "../dist/index.js";
+import { PdfDocument, buildSrgbProfile, FontCatalog, IccProfile, ColorTransform, convertDocx, appendDocx, readDocx, renderDocx } from "../dist/index.js";
 import { ZipReader } from "../dist/zip.js";
 import { decodePng, pngInfo } from "../dist/png.js";
 import { decodeGif, isGif } from "../dist/gif.js";
@@ -468,6 +468,16 @@ test("ICC: rejects invalid TRC gamma and non-monotonic transfer curves",()=>{
  } else if(type==="para") invalid.writeInt32BE(0,offset+12);
  else assert.fail(`unexpected sRGB TRC type: ${type}`);
  assert.throws(()=>IccProfile.parse(invalid),/Gamma ICC debe ser un valor positivo|Gamma de curva paramétrica ICC debe ser positivo|Curva ICC no monótona/);
+});
+test("ICC: color transforms reject malformed component vectors and pixel buffers",()=>{
+ const profile=IccProfile.parse(buildSrgbProfile());
+ const transform=new ColorTransform(profile,profile,{blackPointCompensation:false});
+ assert.throws(()=>transform.convertColor([0.5,0.5]),/se esperaban 3 componentes/);
+ assert.throws(()=>transform.convertColor([0.5,Number.NaN,0.5]),/componentes finitos/);
+ assert.throws(()=>transform.convertColor([0.5,1.01,0.5]),/intervalo \[0,1\]/);
+ assert.deepEqual(transform.convertColor([0,0,0]),[0,0,0]);
+ assert.throws(()=>transform.convertBytes(new Uint8Array([0,128])),/longitud debe ser múltiplo de 3 canales/);
+ assert.equal(transform.convertBytes(new Uint8Array([0,128,255])).length,3);
 });
 test("ICC: rejects non-zero reserved bytes in XYZ tags",()=>{
  const base=Buffer.from(buildSrgbProfile());
