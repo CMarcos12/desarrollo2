@@ -17,7 +17,7 @@ function execute({ report = { compliant: true, findings: 0, engine: "Kura test d
     if (profile !== omitFixture) writeFileSync(join(fixtures, profile + ".pdf"), "%PDF-test");
   }
   const log = join(temporary, "calls.jsonl");
-  const cli = join(temporary, "fake-kura");
+  const cli = join(temporary, "fake-kura.mjs");
   writeFileSync(cli, `#!/usr/bin/env node
 import { appendFileSync } from "node:fs";
 appendFileSync(process.env.KURA_TEST_LOG, JSON.stringify(process.argv.slice(2)) + "\\n");
