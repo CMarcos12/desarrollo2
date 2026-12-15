@@ -1,3 +1,8 @@
+## PDF/X: tipo entero estricto para `/Length` de fuentes — 2026-12-15
+
+- La comprobación de streams de fuentes ahora exige que `/Length`, incluso cuando se resuelve indirectamente, sea un valor numérico PDF entero seguro y no negativo; ya no acepta cadenas numéricas ni valores fraccionarios por coerción de JavaScript.
+- Se agregan fixtures negativas para `/Length` como cadena (`"128"`) y como número fraccionario (`128.5`).
+
 ## PDF/X: regresión para exponentes no numéricos en FunctionType 2 — 2026-12-15
 
 - Se agrega una fixture negativa que entrega `/N` como cadena (`"1"`) y verifica que el preflight la rechace: el exponente debe ser un número PDF finito, no una cadena numérica coercible.
