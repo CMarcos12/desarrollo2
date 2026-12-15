@@ -554,7 +554,7 @@ export class IccProfile {
       throw new Error("PDF/X requiere un perfil ICC de salida CMYK");
     }
     const required = ["desc", "cprt", "wtpt"];
-    if (this.buf[8] === 4 && (this.buf[9] >> 4) === 4) {
+    if (this.buf[8] === 4) {
       required.push("A2B0", "A2B1", "A2B2", "B2A0", "B2A1", "B2A2", "gamt");
     }
     for (const signature of required) {
