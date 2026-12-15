@@ -176,3 +176,27 @@ Estas comprobaciones amplían el preflight propio, pero no sustituyen una valida
 El preflight estructural recorre los objetos indirectos del documento y rechaza diccionarios de acción PDF (incluidas JavaScript, URI, Launch, SubmitForm y otras acciones interactivas) y la presencia de /AcroForm. La inspección incluye objetos alcanzables desde anotaciones, árboles de nombres y acciones adicionales, no solo el catálogo. Se añaden controles negativos unitarios independientes para PDF/X-1a, PDF/X-3 y PDF/X-4.
 
 Estas comprobaciones amplían el preflight propio, pero no sustituyen una validación normativa independiente ISO 15930. veraPDF publica perfiles para PDF/A y PDF/UA, no perfiles PDF/X; por tanto, su PASS de PDF/A no se presenta como evidencia PDF/X. La certificación de los fixtures PDF/X con un preflight comercial independiente continúa pendiente.
+
+
+### Preflight normativo externo PDF/X con callas (opcional)
+
+Se incorpora `npm run preflight:pdfx:callas` como integración local con callas pdfToolbox CLI. Requiere una instalación activada/licenciada y tres perfiles `.kfpx` de comprobación (no perfiles de conversión):
+
+- `PDFTOOLBOX_CLI`: ruta absoluta al ejecutable pdfToolbox CLI.
+- `PDFX_1A_PROFILE`: perfil KFPX de verificación PDF/X-1a.
+- `PDFX_3_PROFILE`: perfil KFPX de verificación PDF/X-3.
+- `PDFX_4_PROFILE`: perfil KFPX de verificación PDF/X-4.
+
+El comando usa `--analyze` para desactivar las correcciones y no modificar los fixtures. Los códigos callas 0 (sin hallazgos) y 1 (solo información) pasan; advertencias, errores, fallos de licencia y errores de ejecución fallan. Los perfiles de verificación pueden obtenerse o prepararse con callas; la herramienta y sus perfiles no se distribuyen en este repositorio y requieren licencia comercial. Ejemplo en PowerShell:
+
+```powershell
+$env:PDFTOOLBOX_CLI = "C:\\Program Files\\callas pdfToolbox CLI\\pdfToolbox.exe"
+$env:PDFX_1A_PROFILE = "C:\\pdfx-profiles\\Verify-PDFX-1a.kfpx"
+$env:PDFX_3_PROFILE = "C:\\pdfx-profiles\\Verify-PDFX-3.kfpx"
+$env:PDFX_4_PROFILE = "C:\\pdfx-profiles\\Verify-PDFX-4.kfpx"
+npm run build
+node scripts/generate-pdfx-fixtures.mjs
+npm run preflight:pdfx:callas
+```
+
+La integración queda preparada, pero no se afirma que haya sido ejecutada: el repositorio/runner actual no dispone de la instalación licenciada ni de los perfiles KFPX externos. El preflight estructural propio continúa siendo complementario, no certificación ISO 15930.
