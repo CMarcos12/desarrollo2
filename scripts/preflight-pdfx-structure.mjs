@@ -230,9 +230,14 @@ function assertType0Encoding(encoding, objects, profile, label) {
     profile + ": Encoding de fuente Type0 debe ser un nombre CMap (directo o indirecto) o un stream CMap " + label);
 }
 
-function assertEmbeddedCMapDictionary(encoding, cidFont, objects, profile, label) {
+function assertEmbeddedCMapDictionary(encoding, cidFont, objects, profile, label, visited = new Set()) {
   const entry = indirectEntry(encoding, objects, profile, "CMap stream " + label);
   if (!entry?.stream) return;
+  const match = /^(?:obj:)?(\\d+)\\s+(\\d+)\\s+R$/.exec(encoding);
+  const identity = match ? match[1] + " " + match[2] : null;
+  assert(identity && !visited.has(identity),
+    profile + ": ciclo detectado en la cadena UseCMap " + label);
+  visited.add(identity);
   const dict = entry.stream.dict;
   assert(dict && typeof dict === "object" && dict["/Type"] === "/CMap",
     profile + ": stream Encoding debe declarar /Type /CMap " + label);
@@ -249,9 +254,13 @@ function assertEmbeddedCMapDictionary(encoding, cidFont, objects, profile, label
     const resolvedUseCMap = dereference(useCMap, objects, profile, "UseCMap " + label);
     const isPredefinedName = isPredefinedCMapName(resolvedUseCMap);
     const isCMapStream = Boolean(useEntry?.stream && useEntry.stream.dict &&
-      typeof useEntry.stream.dict === "object" && useEntry.stream.dict["/Type"] === "/CMap");
+      typeof useEntry.stream.dict === "object");
     assert(isPredefinedName || isCMapStream,
       profile + ": UseCMap debe ser un nombre CMap o una referencia a un stream CMap " + label);
+    if (isCMapStream) {
+      assertEmbeddedCMapDictionary(useCMap, cidFont, objects, profile,
+        "UseCMap de " + label, visited);
+    }
   }
   const cmapInfo = dereference(dict["/CIDSystemInfo"], objects, profile, "CIDSystemInfo CMap " + label);
   assert(cmapInfo && typeof cmapInfo === "object" && !Array.isArray(cmapInfo) &&
@@ -308,12 +317,21 @@ function testEmbeddedCMapDictionaryValidation() {
     "obj:13 0 R": { stream: { dict: {
       "/Type": "/CMap", "/CMapName": "/Example-H", "/CIDSystemInfo": cidSystemInfo, "/UseCMap": "/Not-A-Predefined-CMap",
     } } },
+    "obj:14 0 R": { stream: { dict: {
+      "/Type": "/CMap", "/CMapName": "/Cycle-H", "/CIDSystemInfo": cidSystemInfo, "/UseCMap": "14 0 R",
+    } } },
+    "obj:15 0 R": { stream: { dict: {
+      "/Type": "/CMap", "/CMapName": "/Broken-Base", "/CIDSystemInfo": cidSystemInfo,
+    } } },
   };
   assertEmbeddedCMapDictionary("1 0 R", cidFont, objects, "pdfx-4", "CMap válido");
   assertEmbeddedCMapDictionary("6 0 R", cidFont, objects, "pdfx-4", "WMode y UseCMap válidos");
   assertEmbeddedCMapDictionary("6 0 R", cidFont, objects, "pdfx-4", "WMode 1 y UseCMap predefinido");
   objects["obj:6 0 R"].stream.dict["/UseCMap"] = "7 0 R";
   assertEmbeddedCMapDictionary("6 0 R", cidFont, objects, "pdfx-4", "UseCMap stream indirecto");
+  objects["obj:6 0 R"].stream.dict["/UseCMap"] = "15 0 R";
+  assertEmbeddedCMapDictionary("6 0 R", cidFont, objects, "pdfx-4", "UseCMap stream base");
+  objects["obj:6 0 R"].stream.dict["/UseCMap"] = "/Identity-H";
   objects["obj:6 0 R"].stream.dict["/UseCMap"] = "8 0 R";
   assertEmbeddedCMapDictionary("6 0 R", cidFont, objects, "pdfx-4", "UseCMap nombre indirecto");
   objects["obj:6 0 R"].stream.dict["/UseCMap"] = "/Identity-H";
@@ -327,6 +345,7 @@ function testEmbeddedCMapDictionaryValidation() {
     ["11 0 R", "UseCMap debe ser un nombre CMap"],
     ["12 0 R", "UseCMap debe ser un nombre CMap"],
     ["13 0 R", "UseCMap debe ser un nombre CMap"],
+    ["14 0 R", "ciclo detectado en la cadena UseCMap"],
   ];
   for (const [encoding, expected] of invalid) {
     let rejected = false;
