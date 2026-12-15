@@ -14,6 +14,90 @@ function assert(condition, message) {
   if (!condition) throw new Error("PDF/X structural preflight: " + message);
 }
 
+function indirectEntry(value, objects, profile, label) {
+  if (typeof value !== "string") return null;
+  const match = /^(\\d+)\\s+(\\d+)\\s+R$/.exec(value);
+  if (!match) return null;
+  const entry = objects["obj:" + match[1] + " " + match[2] + " R"];
+  assert(entry, profile + ": referencia indirecta no resoluble en " + label + ": " + value);
+  return entry;
+}
+
+function dereference(value, objects, profile, label) {
+  const entry = indirectEntry(value, objects, profile, label);
+  if (!entry) return value;
+  return entry.value ?? entry.stream?.dict ?? null;
+}
+
+function collectPageResources(qpdfJson, profile) {
+  assert(Array.isArray(qpdfJson.qpdf) && qpdfJson.qpdf.length === 2, profile + ": salida qpdf JSON v2 inválida");
+  assert(qpdfJson.qpdf[0]?.jsonversion === 2, profile + ": se requiere qpdf JSON versión 2");
+  const objects = qpdfJson.qpdf[1];
+  const trailer = dereference(objects.trailer?.value, objects, profile, "trailer");
+  const catalog = dereference(trailer?.["/Root"], objects, profile, "Catalog");
+  const rootPages = catalog?.["/Pages"];
+  assert(rootPages, profile + ": Catalog no referencia el árbol de páginas");
+  const pages = [];
+  const visited = new Set();
+
+  function visit(reference, inheritedResources) {
+    const match = typeof reference === "string" && /^(\\d+)\\s+(\\d+)\\s+R$/.exec(reference);
+    assert(match, profile + ": nodo del árbol de páginas no es una referencia indirecta");
+    const identity = match[1] + " " + match[2];
+    assert(!visited.has(identity), profile + ": ciclo detectado en el árbol de páginas");
+    visited.add(identity);
+    const entry = indirectEntry(reference, objects, profile, "árbol de páginas");
+    const node = entry?.value;
+    assert(node && typeof node === "object", profile + ": nodo del árbol de páginas no es un diccionario");
+    const resources = Object.prototype.hasOwnProperty.call(node, "/Resources")
+      ? dereference(node["/Resources"], objects, profile, "Resources")
+      : inheritedResources;
+    if (node["/Type"] === "/Page") {
+      assert(resources && typeof resources === "object", profile + ": página sin Resources propios ni heredados");
+      pages.push(resources);
+      return;
+    }
+    assert(node["/Type"] === "/Pages" && Array.isArray(node["/Kids"]), profile + ": nodo Pages sin Kids válidos");
+    for (const child of node["/Kids"]) visit(child, resources);
+  }
+
+  visit(rootPages, null);
+  return pages;
+}
+
+function assertPageFontsEmbedded(resources, objects, profile, pageIndex) {
+  const fonts = dereference(resources["/Font"], objects, profile, "Font resources página " + (pageIndex + 1));
+  assert(fonts && typeof fonts === "object" && Object.keys(fonts).length > 0,
+    profile + ": página " + (pageIndex + 1) + " no declara recursos de fuentes");
+  for (const [resourceName, fontReference] of Object.entries(fonts)) {
+    const font = dereference(fontReference, objects, profile, "fuente " + resourceName);
+    assert(font && typeof font === "object", profile + ": recurso de fuente ilegible " + resourceName + " en página " + (pageIndex + 1));
+    let fontPrograms = [font];
+    if (font["/Subtype"] === "/Type0") {
+      const descendants = dereference(font["/DescendantFonts"], objects, profile, "DescendantFonts " + resourceName);
+      assert(Array.isArray(descendants) && descendants.length > 0,
+        profile + ": fuente Type0 sin fuentes descendientes " + resourceName + " en página " + (pageIndex + 1));
+      fontPrograms = descendants.map((item) => dereference(item, objects, profile, "fuente descendiente " + resourceName));
+    }
+    for (const programFont of fontPrograms) {
+      assert(programFont && typeof programFont === "object",
+        profile + ": fuente descendiente ilegible " + resourceName + " en página " + (pageIndex + 1));
+      if (programFont["/Subtype"] === "/Type3") {
+        assert(programFont["/CharProcs"], profile + ": fuente Type3 sin CharProcs " + resourceName + " en página " + (pageIndex + 1));
+        continue;
+      }
+      const descriptor = dereference(programFont["/FontDescriptor"], objects, profile, "FontDescriptor " + resourceName);
+      assert(descriptor && typeof descriptor === "object",
+        profile + ": fuente no incrustada " + resourceName + " en página " + (pageIndex + 1));
+      const embedded = ["/FontFile", "/FontFile2", "/FontFile3"].some((key) => {
+        const entry = indirectEntry(descriptor[key], objects, profile, key + " " + resourceName);
+        return Boolean(entry?.stream);
+      });
+      assert(embedded, profile + ": programa de fuente ausente " + resourceName + " en página " + (pageIndex + 1));
+    }
+  }
+}
+
 function inspect(path, profile) {
   const expected = profiles[profile];
   assert(expected, "perfil desconocido: " + profile);
@@ -61,6 +145,8 @@ function inspect(path, profile) {
 
     // Inspect only page content streams for painting operators; searching the entire
     // PDF also scans ICC/XMP/font streams and can produce unrelated matches.
+    const qpdfJson = JSON.parse(execFileSync("qpdf", ["--json", "--json-stream-data=none", path], { encoding: "utf8" }));
+    const inheritedPageResources = collectPageResources(qpdfJson, profile);
     const pageListing = execFileSync("qpdf", ["--show-pages", path], { encoding: "utf8" });
     const pageContentRefs = [];
     let currentPage = null;
@@ -80,6 +166,8 @@ function inspect(path, profile) {
     }
     const pageCount = [...pdf.matchAll(/\/Type\s*\/Page\b/g)].length;
     assert(pageCount > 0 && pageContentRefs.length === pageCount, profile + ": qpdf y el árbol de páginas discrepan en el número de páginas");
+    assert(inheritedPageResources.length === pageCount, profile + ": qpdf JSON y el árbol de páginas discrepan en el número de páginas");
+    inheritedPageResources.forEach((resources, pageIndex) => assertPageFontsEmbedded(resources, qpdfJson.qpdf[1], profile, pageIndex));
     assert(pageContentRefs.every((refs) => refs.length > 0), profile + ": una o más páginas carecen de streams de contenido resolubles");
     const pageContents = pageContentRefs.map((refs, pageIndex) => {
       const streams = refs.map((ref) =>
@@ -124,8 +212,7 @@ function inspect(path, profile) {
         assert(contains(b, productionBox), profile + ": BleedBox no contiene TrimBox/ArtBox en página " + (i + 1));
       }
     }
-    assert(/\/FontDescriptor\b/.test(pdf), profile + ": no se encontró descriptor de fuente");
-    assert(/\/(?:FontFile|FontFile2|FontFile3)\s+\d+\s+\d+\s+R/.test(pdf), profile + ": no se encontró programa de fuente incrustado");
+    assert(inheritedPageResources.length > 0, profile + ": no se validaron recursos de fuentes por página");
     assert(/\/GSov\b/.test(pdf), profile + ": falta el recurso gráfico GSov en los recursos de página");
     for (let i = 0; i < pageContents.length; i++) {
       assert(/\/GSov\s+gs\b/.test(pageContents[i]), profile + ": la página " + (i + 1) + " no aplica el estado gráfico de sobreimpresión al texto negro");
