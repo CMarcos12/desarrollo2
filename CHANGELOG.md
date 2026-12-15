@@ -1,3 +1,10 @@
+## PDF/X: referencias ICC indirectas y apariencias de anotaciones — 2026-12-15
+- La inspección de espacios de color ahora sigue referencias indirectas a nombres, arrays y perfiles ICC; para PDF/X-1a rechaza perfiles ICC RGB de tres componentes.
+- Los valores alpha /ca y /CA se validan como números finitos dentro de [0,1]; en PDF/X-1a y PDF/X-3 deben ser 1.
+- Las apariencias de anotaciones /AP ahora se recorren también para revisar espacios de color, alpha, soft masks, modos de fusión y grupos de transparencia, además de las fuentes incrustadas.
+- CI #49494007758/#49494015287 y #49494334414/#49494342245: PASS en Node.js 18/20/22/24, veraPDF PDF/A-1b/2b/3b, qpdf y preflight estructural.
+- Cobertura de fixtures automatizados; no constituye certificación independiente ISO 15930.
+
 ## Preflight PDF/X: cajas heredadas, color y transparencia por página — 2026-12-15
 - El árbol Catalog/Pages propaga únicamente MediaBox y CropBox, atributos heredables; TrimBox, BleedBox y ArtBox se validan en el nodo Page correspondiente.
 - La geometría se valida por página con MediaBox/CropBox efectivos y relaciones de contención de TrimBox/ArtBox y BleedBox.
