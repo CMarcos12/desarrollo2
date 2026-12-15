@@ -116,6 +116,43 @@ function testPageTreeBoxInheritance() {
 }
 testPageTreeBoxInheritance();
 
+function assertFontProgramStream(reference, objects, profile, label, allowEmpty = false) {
+  const entry = indirectEntry(reference, objects, profile, "programa de fuente " + label);
+  assert(entry?.stream && entry.stream.dict && typeof entry.stream.dict === "object",
+    profile + ": programa de fuente no es un stream incrustado válido " + label);
+  const rawLength = dereference(entry.stream.dict["/Length"], objects, profile, "Length de fuente " + label);
+  assert(Number.isSafeInteger(Number(rawLength)) && Number(rawLength) >= 0 &&
+    (allowEmpty || Number(rawLength) > 0),
+  profile + ": longitud inválida o vacía del programa de fuente " + label);
+  return entry;
+}
+
+function testFontProgramStreamValidation() {
+  const objects = {
+    "obj:1 0 R": { stream: { dict: { "/Length": 128 } } },
+    "obj:2 0 R": { stream: { dict: { "/Length": 0 } } },
+    "obj:3 0 R": { value: { "/Length": 128 } },
+    "obj:4 0 R": { stream: { dict: {} } },
+  };
+  assertFontProgramStream("1 0 R", objects, "pdfx-4", "TrueType");
+  assertFontProgramStream("2 0 R", objects, "pdfx-4", "Type3 empty glyph", true);
+  for (const [reference, expected] of [
+    ["2 0 R", "longitud inválida o vacía"],
+    ["3 0 R", "no es un stream incrustado válido"],
+    ["4 0 R", "longitud inválida o vacía"],
+  ]) {
+    let rejected = false;
+    try { assertFontProgramStream(reference, objects, "pdfx-4", "negative fixture"); }
+    catch (error) {
+      rejected = String(error).includes(expected);
+      if (!rejected) throw error;
+    }
+    assert(rejected, "PDF/X aceptó un programa de fuente defectuoso: " + expected);
+  }
+  process.stdout.write("PASS PDF/X: streams de programas de fuentes incrustados y longitudes válidas.\\n");
+}
+testFontProgramStreamValidation();
+
 function assertResourcesFontsEmbedded(resources, objects, profile, pageIndex, visited = new Set(), context = "página") {
   assert(resources && typeof resources === "object", profile + ": Resources ilegibles en " + context + " " + (pageIndex + 1));
   if (visited.has(resources)) return;
@@ -141,19 +178,21 @@ function assertResourcesFontsEmbedded(resources, objects, profile, pageIndex, vi
           assert(charProcs && typeof charProcs === "object" && Object.keys(charProcs).length > 0,
             profile + ": fuente Type3 sin CharProcs " + resourceName + " en " + context + " " + (pageIndex + 1));
           for (const [glyphName, glyphRef] of Object.entries(charProcs)) {
-            const glyph = indirectEntry(glyphRef, objects, profile, "CharProc " + glyphName);
-            assert(glyph?.stream, profile + ": CharProc no resoluble " + glyphName + " en " + context + " " + (pageIndex + 1));
+            assertFontProgramStream(glyphRef, objects, profile,
+              "CharProc " + glyphName + " en " + context + " " + (pageIndex + 1), true);
           }
           continue;
         }
         const descriptor = dereference(programFont["/FontDescriptor"], objects, profile, "FontDescriptor " + resourceName);
         assert(descriptor && typeof descriptor === "object",
           profile + ": fuente no incrustada " + resourceName + " en " + context + " " + (pageIndex + 1));
-        const embedded = ["/FontFile", "/FontFile2", "/FontFile3"].some((key) => {
-          const entry = indirectEntry(descriptor[key], objects, profile, key + " " + resourceName);
-          return Boolean(entry?.stream);
+        const programKey = ["/FontFile", "/FontFile2", "/FontFile3"].find((key) => {
+          const reference = descriptor[key];
+          return Boolean(indirectEntry(reference, objects, profile, key + " " + resourceName)?.stream);
         });
-        assert(embedded, profile + ": programa de fuente ausente " + resourceName + " en " + context + " " + (pageIndex + 1));
+        assert(programKey, profile + ": programa de fuente ausente " + resourceName + " en " + context + " " + (pageIndex + 1));
+        assertFontProgramStream(descriptor[programKey], objects, profile,
+          programKey + " " + resourceName + " en " + context + " " + (pageIndex + 1));
       }
     }
   }
