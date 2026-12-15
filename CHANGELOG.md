@@ -562,3 +562,7 @@ El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XM
 
 - Las máscaras stencil indirectas `/Mask` se validan como imágenes `/ImageMask true` de un bit, sin `/ColorSpace` y con dimensiones coincidentes con la imagen principal.
 - Añadidos controles negativos para dimensiones discordantes y declaración indebida de ColorSpace.
+
+
+- `/OPM` debe ser un valor numérico entero (no una cadena numérica) y solo puede ser 0 o 1.
+- Añadida prueba negativa para `/OPM` representado como texto.
