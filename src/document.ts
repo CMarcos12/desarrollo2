@@ -562,7 +562,7 @@ export class PdfDocument {
         }).join("");
         return `${encodedName} ${separation.object} 0 R`;
       });
-      const attributes = this.w.add(`<< /Subtype /DeviceN /Colorants << ${colorantEntries.join(" ")} >> >>`);
+      const attributes = this.w.add(`<< /Colorants << ${colorantEntries.join(" ")} >> >>`);
       const object = this.w.add(`[/DeviceN [${encodedNames}] /DeviceCMYK ${fn} 0 R ${attributes} 0 R]`);
       entry = { resource: "CS" + (this.spotSpaces.size + this.deviceNSpaces.size + 1), object };
       this.deviceNSpaces.set(key, entry);
