@@ -2670,8 +2670,11 @@ function assertIccProfileIntegrity(bytes, profile) {
     profile + ": tamaño ICC declarado debe coincidir exactamente con la longitud del stream");
   assert(bytes.toString("latin1", 36, 40) === "acsp",
     profile + ": firma ICC acsp ausente");
-  assert([2, 4].includes(bytes[8]),
-    profile + ": versión ICC no admitida; se requiere ICC v2 o v4");
+  assert([2, 4].includes(bytes[8]) &&
+    (bytes[9] >> 4) <= 9 && (bytes[9] & 0x0f) <= 9,
+    profile + ": versión ICC no admitida o codificada fuera de BCD; se requiere ICC v2 o v4");
+  assert(bytes[10] === 0 && bytes[11] === 0,
+    profile + ": bytes reservados de versión ICC (10-11) deben ser cero");
   assert(bytes.toString("latin1", 12, 16) === "prtr",
     profile + ": el perfil ICC de OutputIntent no es de clase output (prtr)");
   assert(bytes.toString("latin1", 16, 20) === "CMYK",
@@ -2749,6 +2752,9 @@ function testIccProfileIntegrity() {
     [bytes => bytes.write("desc", 144, "latin1"), "firma de tag ICC duplicada"],
     [bytes => bytes.writeUInt32BE(179, 136), "mal alineado"],
     [bytes => bytes.writeUInt32BE(1, 8), "versión ICC no admitida"],
+    [bytes => { bytes[9] = 0xfa; }, "codificada fuera de BCD"],
+    [bytes => { bytes[10] = 1; }, "bytes reservados de versión ICC"],
+    [bytes => { bytes[11] = 1; }, "bytes reservados de versión ICC"],
     [bytes => bytes.writeUInt32BE(4, 64), "rendering intent ICC fuera"],
     [bytes => { bytes[100] = 1; }, "bytes reservados de cabecera ICC"],
     [bytes => { bytes[160] = 1; }, "bytes reservados del tipo de tag ICC"],
