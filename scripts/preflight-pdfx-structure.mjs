@@ -404,6 +404,98 @@ function testSpotColorAndOverprintValidation() {
 }
 testSpotColorAndOverprintValidation();
 
+function assertSpotColorAlternatesConsistent(qpdfJson, profile) {
+  const objects = qpdfJson.qpdf[1];
+  const alternates = new Map();
+  const visited = new Set();
+  function canonical(value, depth = 0) {
+    if (depth > 12) return "[depth-limit]";
+    if (typeof value === "string") {
+      const match = /^(?:obj:)?(\\d+)\\s+(\\d+)\\s+R$/.exec(value);
+      if (!match) return value;
+      const identity = match[1] + " " + match[2];
+      const entry = indirectEntry(value, objects, profile, "alternate color space " + identity);
+      if (entry?.value !== undefined) return canonical(entry.value, depth + 1);
+      // Preserve ICC stream identity: two distinct ICC references are not
+      // assumed equivalent without comparing their actual profile bytes.
+      if (entry?.stream?.dict) return "stream-ref:" + identity;
+      return "ref:" + identity;
+    }
+    if (Array.isArray(value)) return "[" + value.map((item) => canonical(item, depth + 1)).join(",") + "]";
+    if (value && typeof value === "object") {
+      return "{" + Object.keys(value).sort().map((key) =>
+        JSON.stringify(key) + ":" + canonical(value[key], depth + 1)).join(",") + "}";
+    }
+    return JSON.stringify(value);
+  }
+  function walk(value, label) {
+    if (typeof value === "string") {
+      const match = /^(?:obj:)?(\\d+)\\s+(\\d+)\\s+R$/.exec(value);
+      if (!match) return;
+      const identity = match[1] + " " + match[2];
+      if (visited.has(identity)) return;
+      visited.add(identity);
+      const entry = indirectEntry(value, objects, profile, label);
+      if (entry?.value !== undefined) walk(entry.value, label + " (" + identity + ")");
+      if (entry?.stream?.dict) walk(entry.stream.dict, label + " stream (" + identity + ")");
+      return;
+    }
+    if (Array.isArray(value)) {
+      if (value[0] === "/Separation" && typeof value[1] === "string" &&
+          value[1] !== "/All" && value[1] !== "/None" && value[2] !== undefined) {
+        const name = value[1];
+        const alternate = canonical(value[2]);
+        if (alternates.has(name)) {
+          assert(alternates.get(name) === alternate,
+            profile + ": el colorante spot " + name + " usa espacios alternativos distintos en el documento");
+        } else {
+          alternates.set(name, alternate);
+        }
+      }
+      value.forEach((child, index) => walk(child, label + "[" + index + "]"));
+      return;
+    }
+    if (!value || typeof value !== "object") return;
+    for (const [key, child] of Object.entries(value)) walk(child, label + "/" + key);
+  }
+  for (const [key, entry] of Object.entries(objects)) {
+    if (key === "trailer") continue;
+    if (entry?.value !== undefined) walk(entry.value, key);
+    if (entry?.stream?.dict) walk(entry.stream.dict, key + " stream");
+  }
+}
+
+function testSpotColorAlternateConsistency() {
+  const base = {
+    qpdf: [{ jsonversion: 2 }, {
+      trailer: { value: { "/Root": "1 0 R" } },
+      "obj:1 0 R": { value: { "/Type": "/Catalog" } },
+      "obj:2 0 R": { value: { "/ColorSpace": {
+        "/SpotA": ["/Separation", "/PANTONE_123", "/DeviceCMYK", "3 0 R"],
+        "/SpotB": ["/Separation", "/PANTONE_123", "/DeviceCMYK", "4 0 R"],
+      } } },
+      "obj:3 0 R": { value: { "/FunctionType": 2, "/N": 1 } },
+      "obj:4 0 R": { value: { "/FunctionType": 2, "/N": 1 } },
+    }],
+  };
+  assertSpotColorAlternatesConsistent(base, "pdfx-4");
+  const invalidObjects = { ...base.qpdf[1],
+    "obj:2 0 R": { value: { "/ColorSpace": {
+      "/SpotA": ["/Separation", "/PANTONE_123", "/DeviceCMYK", "3 0 R"],
+      "/SpotB": ["/Separation", "/PANTONE_123", "/DeviceGray", "4 0 R"],
+    } } },
+  };
+  let rejected = false;
+  try { assertSpotColorAlternatesConsistent({ qpdf: [base.qpdf[0], invalidObjects] }, "pdfx-4"); }
+  catch (error) {
+    rejected = String(error).includes("usa espacios alternativos distintos");
+    if (!rejected) throw error;
+  }
+  assert(rejected, "PDF/X aceptó el mismo spot color con alternativos distintos");
+  process.stdout.write("PASS PDF/X: alternativo consistente para todas las apariciones de cada Separation spot color.\\n");
+}
+testSpotColorAlternateConsistency();
+
 function assertResourcesColorSpaces(resources, objects, profile, pageIndex, visited = new Set(), context = "página") {
   if (!resources || typeof resources !== "object" || visited.has(resources)) return;
   visited.add(resources);
@@ -1385,6 +1477,7 @@ function inspect(path, profile) {
     const qpdfJson = JSON.parse(execFileSync("qpdf", ["--json", "--json-stream-data=none", path], { encoding: "utf8" }));
     assertNoInteractiveActions(qpdfJson, profile);
     assertPdfxObjectRestrictions(qpdfJson, profile);
+    assertSpotColorAlternatesConsistent(qpdfJson, profile);
     assertCatalogOutputIntentAndInfo(qpdfJson, profile, expected);
     const inheritedPageResources = collectPageResources(qpdfJson, profile);
     const pageListing = execFileSync("qpdf", ["--show-pages", path], { encoding: "utf8" });
