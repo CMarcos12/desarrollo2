@@ -1,3 +1,9 @@
+## Apariencias de anotaciones: modos de fusión y límites alpha — 2026-12-15
+- Los fixtures incrementales /AP ahora prueban `/BM /Multiply`: se rechaza en PDF/X-1a y PDF/X-3 y se acepta en PDF/X-4.
+- Se añade alpha fuera del intervalo [0,1] (`/ca 1.5`), que debe rechazarse en los tres perfiles, incluido PDF/X-4.
+- CI #49496254109 (push) y #49496262569 (PR): PASS en Node.js 18/20/22/24, veraPDF PDF/A-1b/2b/3b, qpdf y preflight estructural PDF/X.
+- La prueba cubre apariencias de anotaciones y no constituye certificación independiente ISO 15930.
+
 ## Apariencias de anotaciones: controles negativos de color y transparencia — 2026-12-15
 - Se generalizó el generador de fixtures incrementales /AP para introducir recursos de fuente, ExtGState o ColorSpace manteniendo el trailer y el xref válidos.
 - PDF/X-1a y PDF/X-3 rechazan alpha parcial (/ca y /CA = 0.5) en recursos ExtGState de apariencias; PDF/X-4 lo permite.
