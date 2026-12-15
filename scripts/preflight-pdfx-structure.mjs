@@ -645,6 +645,13 @@ function testInteractiveActionDetection() {
 testInteractiveActionDetection();
 
 
+function decodeQpdfString(value) {
+  if (typeof value !== "string") return null;
+  if (value.startsWith("u:")) return value.slice(2);
+  if (value.startsWith("b:")) return Buffer.from(value.slice(2), "base64").toString("latin1");
+  return value;
+}
+
 function assertCatalogOutputIntentAndInfo(qpdfJson, profile, expected) {
   const objects = qpdfJson.qpdf[1];
   const trailer = dereference(objects.trailer?.value, objects, profile, "trailer PDF/X");
@@ -658,7 +665,7 @@ function assertCatalogOutputIntentAndInfo(qpdfJson, profile, expected) {
   assert(intent["/Type"] === "/OutputIntent", profile + ": el elemento del Catalog no es /Type /OutputIntent");
   assert(intent["/S"] === "/GTS_PDFX", profile + ": OutputIntent del Catalog no usa /GTS_PDFX");
   const condition = intent["/OutputConditionIdentifier"];
-  assert(typeof condition === "string" && condition.trim().length > 0,
+  assert(typeof decodeQpdfString(condition) === "string" && decodeQpdfString(condition).trim().length > 0,
     profile + ": OutputConditionIdentifier ausente o vacío en el OutputIntent real");
   const profileEntry = indirectEntry(intent["/DestOutputProfile"], objects, profile, "DestOutputProfile del Catalog");
   assert(profileEntry?.stream, profile + ": DestOutputProfile del Catalog no es un stream ICC incrustado");
@@ -669,20 +676,20 @@ function assertCatalogOutputIntentAndInfo(qpdfJson, profile, expected) {
   const info = dereference(trailer?.["/Info"], objects, profile, "trailer /Info");
   assert(info && typeof info === "object", profile + ": falta diccionario /Info real en el trailer");
   for (const key of ["/Title", "/Creator", "/Producer", "/CreationDate", "/ModDate"]) {
-    assert(typeof info[key] === "string" && info[key].trim().length > 0,
+    assert(typeof decodeQpdfString(info[key]) === "string" && decodeQpdfString(info[key]).trim().length > 0,
       profile + ": " + key + " ausente o vacío en el diccionario /Info real");
   }
   assert(info["/Trapped"] === "/True" || info["/Trapped"] === "/False",
     profile + ": /Trapped debe ser /True o /False en el diccionario /Info real");
-  assert(info["/GTS_PDFXVersion"] === expected.id,
+  assert(decodeQpdfString(info["/GTS_PDFXVersion"]) === expected.id,
     profile + ": /GTS_PDFXVersion incorrecto o ausente en el diccionario /Info real");
   if (profile === "pdfx-1a") {
-    assert(info["/GTS_PDFXConformance"] === "PDF/X-1a:2003",
+    assert(decodeQpdfString(info["/GTS_PDFXConformance"]) === "PDF/X-1a:2003",
       profile + ": /GTS_PDFXConformance incorrecto o ausente en /Info");
   }
   const fileId = trailer?.["/ID"];
   assert(Array.isArray(fileId) && fileId.length === 2 &&
-    fileId.every((item) => typeof item === "string" && item.length > 0),
+    fileId.every((item) => typeof decodeQpdfString(item) === "string" && decodeQpdfString(item).length > 0),
   profile + ": trailer /ID debe contener dos identificadores no vacíos");
 
   const metadataEntry = indirectEntry(catalog["/Metadata"], objects, profile, "Catalog /Metadata");
@@ -709,6 +716,13 @@ function testCatalogOutputIntentValidation() {
     "obj:4 0 R": { stream: { dict: { "/N": 4, "/Alternate": "/DeviceCMYK" } } },
     "obj:5 0 R": { stream: { dict: { "/Type": "/Metadata", "/Subtype": "/XML" } } },
   };
+  objects["obj:2 0 R"].value["/GTS_PDFXVersion"] = "u:" + expected.id;
+  objects["obj:2 0 R"].value["/Title"] = "u:Fixture";
+  objects["obj:2 0 R"].value["/Creator"] = "u:CI";
+  objects["obj:2 0 R"].value["/Producer"] = "u:CI";
+  objects["obj:2 0 R"].value["/CreationDate"] = "u:D:20261215000000Z";
+  objects["obj:2 0 R"].value["/ModDate"] = "u:D:20261215000000Z";
+  objects["obj:3 0 R"].value["/OutputConditionIdentifier"] = "u:FOGRA39";
   const valid = { qpdf: [{ jsonversion: 2 }, objects] };
   assertCatalogOutputIntentAndInfo(valid, profile, expected);
   const invalidObjects = { ...objects,
