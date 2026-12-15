@@ -1,5 +1,12 @@
 # MiConversorPDF 2.1
 
+## PDF/X: Encoding CMap indirecto en fuentes Type0 — 2026-12-15
+
+- El preflight resuelve `/Encoding` antes de clasificarlo: acepta un nombre CMap directo, un nombre CMap contenido en un objeto indirecto o un stream CMap incrustado.
+- Se añade una regresión positiva para la referencia indirecta a `/Identity-H`; las referencias a objetos indirectos que no sean nombres CMap ni streams siguen rechazándose.
+- La comprobación valida la forma y resolución del objeto, no interpreta los códigos, rangos ni mappings internos del CMap.
+
+
 Convierte **documentos Word (.docx)** —con imágenes, cuadros de texto, formas, gráficos y tablas—, texto, CSV, imágenes y descripciones JSON a **PDF, PDF/A (1b, 2b, 3b), PDF CMYK y PDF/X (1a, 3, 4)**,
 con **gestión de color por perfil ICC** y soporte para **30 idiomas** (incluidos los de derecha a izquierda y las escrituras índicas).
 
