@@ -277,3 +277,7 @@ El preflight ya no convierte `/FunctionType` desde cadenas: exige un entero PDF 
 ### PDF/X: validación de tint transforms — 15-12-2026
 
 El preflight comprueba ahora los parámetros estructurales de las funciones de tintas planas. Para FunctionType 0 exige un stream muestreado, /Domain y /Range válidos, /Size por dimensión, /BitsPerSample admitido y coherencia de /Encode y /Decode cuando aparecen. Para FunctionType 3 valida el intervalo de entrada, la relación entre /Functions, /Bounds y /Encode, y analiza recursivamente las subfunciones con límite de profundidad. Para FunctionType 4 exige /Range y un stream calculador. Se refuerzan además los intervalos de entrada de FunctionType 2 y 3. Las regresiones cubren streams ausentes, /Size ausente y límites fuera del dominio. La comprobación de streams tipo 4 no interpreta aún el programa PostScript calculador ni prueba equivalencia matemática; el preflight externo PDF/X sigue pendiente.
+
+
+### Funciones de transferencia de tintas planas
+El preflight estructural comprueba parámetros de funciones PDF Type 0, 2, 3 y 4; en las funciones stitching (Type 3) también comprueba que las subfunciones tengan una entrada y dimensiones de salida coherentes. La comprobación Type 4 sigue siendo estructural: no ejecuta ni interpreta su programa PostScript. Estas verificaciones no equivalen a un preflight PDF/X normativo independiente.
