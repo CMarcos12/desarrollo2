@@ -469,6 +469,105 @@ function assertResourcesColorSpaces(resources, objects, profile, pageIndex, visi
   }
 }
 
+function assertImageXObjects(resources, objects, profile, pageIndex, visited = new Set(), context = "página") {
+  if (!resources || typeof resources !== "object" || visited.has(resources)) return;
+  visited.add(resources);
+  const xobjects = dereference(resources["/XObject"], objects, profile, "XObject " + context);
+  if (xobjects && typeof xobjects === "object") {
+    for (const [name, reference] of Object.entries(xobjects)) {
+      const entry = indirectEntry(reference, objects, profile, "XObject " + name + " " + context);
+      const xobject = entry?.value ?? entry?.stream?.dict ?? dereference(reference, objects, profile, "XObject " + name);
+      if (!xobject || typeof xobject !== "object") continue;
+      if (xobject["/Subtype"] === "/Image") {
+        const label = "imagen " + name + " en " + context + " página " + (pageIndex + 1);
+        assert(Number.isInteger(Number(xobject["/Width"])) && Number(xobject["/Width"]) > 0 &&
+          Number.isInteger(Number(xobject["/Height"])) && Number(xobject["/Height"]) > 0,
+        profile + ": Width/Height inválidos en " + label);
+        const bits = Number(xobject["/BitsPerComponent"]);
+        const imageMask = xobject["/ImageMask"] === true;
+        if (imageMask) {
+          assert(bits === 1 && xobject["/ColorSpace"] === undefined,
+            profile + ": ImageMask debe usar un bit por componente y no declarar ColorSpace en " + label);
+        } else {
+          assert([1, 2, 4, 8, ...(profile === "pdfx-4" ? [16] : [])].includes(bits),
+            profile + ": BitsPerComponent no válido para el perfil en " + label);
+          assert(xobject["/ColorSpace"] !== undefined,
+            profile + ": imagen sin ColorSpace y sin /ImageMask true en " + label);
+        }
+        if (xobject["/Mask"] !== undefined) {
+          const mask = dereference(xobject["/Mask"], objects, profile, "Mask de " + label);
+          if (Array.isArray(mask)) {
+            assert(mask.length > 0 && mask.length % 2 === 0 && mask.every((v) => Number.isFinite(Number(v))),
+              profile + ": máscara de color-key inválida en " + label);
+          } else {
+            assert(mask && typeof mask === "object" && mask["/Subtype"] === "/Image" && mask["/ImageMask"] === true,
+              profile + ": /Mask indirecta debe referenciar una imagen stencil /ImageMask en " + label);
+          }
+        }
+        if (xobject["/SMask"] !== undefined) {
+          assert(profile === "pdfx-4",
+            profile + ": /SMask de imagen no permitido fuera de PDF/X-4 en " + label);
+          const softMask = dereference(xobject["/SMask"], objects, profile, "SMask de " + label);
+          assert(softMask && softMask["/Subtype"] === "/Image" && softMask["/ImageMask"] !== true,
+            profile + ": /SMask debe referenciar una imagen de máscara válida en " + label);
+          assert(Number(softMask["/BitsPerComponent"]) === 8,
+            profile + ": /SMask debe usar 8 bits por componente en " + label);
+          const softColor = dereference(softMask["/ColorSpace"], objects, profile, "ColorSpace SMask " + label);
+          assert(softColor === "/DeviceGray" ||
+            (Array.isArray(softColor) && softColor[0] === "/ICCBased" &&
+              Number(dereference(softColor[1], objects, profile, "ICC SMask " + label)?.["/N"]) === 1),
+          profile + ": /SMask debe usar espacio de color Gray en " + label);
+        }
+        if (xobject["/SMaskInData"] !== undefined) {
+          const mode = Number(xobject["/SMaskInData"]);
+          assert([0, 1, 2].includes(mode), profile + ": /SMaskInData fuera del rango 0..2 en " + label);
+          assert(profile === "pdfx-4" || mode === 0,
+            profile + ": transparencia JPX /SMaskInData no permitida fuera de PDF/X-4 en " + label);
+        }
+      } else if (xobject["/Subtype"] === "/Form" && xobject["/Resources"]) {
+        const nested = dereference(xobject["/Resources"], objects, profile, "Form Resources " + name);
+        assertImageXObjects(nested, objects, profile, pageIndex, visited, context + "/Form " + name);
+      }
+    }
+  }
+  const patterns = dereference(resources["/Pattern"], objects, profile, "Pattern " + context);
+  if (patterns && typeof patterns === "object") {
+    for (const [name, reference] of Object.entries(patterns)) {
+      const pattern = dereference(reference, objects, profile, "Pattern " + name);
+      if (pattern?.["/PatternType"] === 1 && pattern["/Resources"]) {
+        const nested = dereference(pattern["/Resources"], objects, profile, "Pattern Resources " + name);
+        assertImageXObjects(nested, objects, profile, pageIndex, visited, context + "/Pattern " + name);
+      }
+    }
+  }
+}
+
+function testImageMaskValidation() {
+  const objects = {
+    "obj:1 0 R": { stream: { dict: { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 8, "/ColorSpace": "/DeviceGray" } } },
+    "obj:2 0 R": { stream: { dict: { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 1, "/ImageMask": true } } },
+    "obj:3 0 R": { stream: { dict: { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 8, "/ColorSpace": "/DeviceGray", "/SMask": "1 0 R" } } },
+  };
+  assertImageXObjects({ "/XObject": { "/Im1": "1 0 R" } }, objects, "pdfx-1a", 0);
+  assertImageXObjects({ "/XObject": { "/Mask": "2 0 R" } }, objects, "pdfx-1a", 0);
+  assertImageXObjects({ "/XObject": { "/ImAlpha": "3 0 R" } }, objects, "pdfx-4", 0);
+  for (const [resources, profile, expected] of [
+    [{ "/XObject": { "/Bad": { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 8 } } }, "pdfx-1a", "sin ColorSpace"],
+    [{ "/XObject": { "/BadMask": { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 8, "/ImageMask": true, "/ColorSpace": "/DeviceGray" } } }, "pdfx-1a", "ImageMask"],
+    [{ "/XObject": { "/BadSoft": "3 0 R" } }, "pdfx-1a", "/SMask de imagen no permitido"],
+  ]) {
+    let rejected = false;
+    try { assertImageXObjects(resources, objects, profile, 0); }
+    catch (error) {
+      rejected = String(error).includes(expected);
+      if (!rejected) throw error;
+    }
+    assert(rejected, "PDF/X aceptó una máscara o imagen inválida: " + expected);
+  }
+  process.stdout.write("PASS PDF/X: ImageMask, máscaras explícitas, SMask y dimensiones/BPC.\n");
+}
+testImageMaskValidation();
+
 function inspectPageTransparency(resources, objects, profile, pageIndex, visited = new Set(), context = "página") {
   const result = { hasSoftMask: false };
   if (!resources || typeof resources !== "object" || visited.has(resources)) return result;
@@ -991,6 +1090,7 @@ function inspect(path, profile) {
       assertPageBlackTextOverprint(page, qpdfJson.qpdf[1], profile, pageIndex);
       assertAppearanceFontsEmbedded(page, qpdfJson.qpdf[1], profile, pageIndex, path);
       assertResourcesColorSpaces(page.resources, qpdfJson.qpdf[1], profile, pageIndex);
+      assertImageXObjects(page.resources, qpdfJson.qpdf[1], profile, pageIndex);
       const pageGroup = dereference(page.node["/Group"], qpdfJson.qpdf[1], profile, "Group página " + (pageIndex + 1));
       if (pageGroup?.["/S"] === "/Transparency") {
         assert(profile === "pdfx-4", profile + ": grupo de transparencia de página no permitido en página " + (pageIndex + 1));
