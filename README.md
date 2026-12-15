@@ -256,3 +256,8 @@ El preflight estructural valida ahora la estructura interna del perfil ICC de sa
 ### PDF/X: validación de streams de fuentes incrustadas — 15-12-2026
 
 El preflight refuerza la inspección de programas tipográficos: `/FontFile`, `/FontFile2` y `/FontFile3` deben resolver a streams incrustados con longitud declarada positiva. Para fuentes Type3, cada entrada de `/CharProcs` debe resolver a un stream y su longitud debe ser un entero no negativo; se admite longitud cero para glifos vacíos (por ejemplo, espacios). Se agregan pruebas unitarias para referencias que no son streams, longitudes ausentes y programas estándar vacíos. Esta comprobación estructural no sustituye la evaluación de tablas internas del formato de fuente ni la validación normativa externa.
+
+
+### PDF/X: validación de máscaras color-key de imágenes — 15-12-2026
+
+El preflight comprueba ahora que las máscaras /Mask basadas en rangos contienen exactamente dos límites por componente del espacio de color de la imagen. Los límites deben ser enteros, estar dentro del rango representable por /BitsPerComponent y mantener el mínimo menor o igual al máximo. Se resuelven espacios básicos DeviceGray/RGB/CMYK, alias de recursos, ICCBased, Indexed, Separation y DeviceN. Se agregan regresiones para máscaras válidas de gris/RGB y casos inválidos por cantidad de límites, rango, orden y valores fraccionarios. Esta validación es estructural y no reemplaza un preflight normativo independiente.
