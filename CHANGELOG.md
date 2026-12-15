@@ -1,3 +1,11 @@
+## PDF/X: validar tags ICC obligatorios en el generador — 2026-12-15
+
+- El generador PDF/X ahora exige en el perfil ICC CMYK de OutputIntent los tags obligatorios `desc`, `cprt` y `wtpt`, no solo su cabecera y espacio de color.
+- Se validan los tipos y límites de las etiquetas de descripción, copyright y punto blanco; se rechazan longitudes, terminaciones, registros `mluc`, valores XYZ y bytes reservados malformados.
+- Para ICC v4.4 se mantiene el requisito de presencia del conjunto de tags LUT de perfiles de salida.
+- La regla se aplica mediante un método específico de perfil de salida y no restringe perfiles ICC genéricos usados como origen o en pruebas de transformación.
+- Se añaden regresiones positivas y negativas para tags ausentes, tipos incorrectos y contenido malformado.
+
 ## ICC/PDF/X: validar invariantes de cabecera durante la lectura del perfil — 2026-12-15
 
 - El lector ICC de producción ahora valida la codificación BCD de la versión, los bytes reservados de versión, el iluminante PCS D50, el rendering intent y los bytes reservados de la cabecera.
