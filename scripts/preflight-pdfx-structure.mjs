@@ -61,20 +61,28 @@ function inspect(path, profile) {
     const media = [...pdf.matchAll(/\/MediaBox\s*\[([^\]]+)\]/g)];
     const trim = [...pdf.matchAll(/\/TrimBox\s*\[([^\]]+)\]/g)];
     const bleed = [...pdf.matchAll(/\/BleedBox\s*\[([^\]]+)\]/g)];
+    const art = [...pdf.matchAll(/\/ArtBox\s*\[([^\]]+)\]/g)];
     assert(media.length === pages, profile + ": MediaBox ausente en una o más páginas");
-    assert(trim.length === pages, profile + ": TrimBox ausente en una o más páginas");
-    assert(bleed.length === pages, profile + ": BleedBox ausente en una o más páginas");
+    assert(trim.length <= pages && bleed.length <= pages && art.length <= pages, profile + ": cajas de página duplicadas o inesperadas");
+    const box = (match, label, page) => {
+      const values = match[1].trim().split(/\s+/).map(Number);
+      assert(values.length === 4 && values.every(Number.isFinite), profile + ": " + label + " inválido en página " + (page + 1));
+      assert(values[2] > values[0] && values[3] > values[1], profile + ": " + label + " sin área en página " + (page + 1));
+      return values;
+    };
+    const contains = (outer, inner) => inner[0] >= outer[0] && inner[1] >= outer[1] && inner[2] <= outer[2] && inner[3] <= outer[3];
     for (let i = 0; i < pages; i++) {
-      const box = (match, label) => {
-        const values = match[i][1].trim().split(/\s+/).map(Number);
-        assert(values.length === 4 && values.every(Number.isFinite), profile + ": " + label + " inválido en página " + (i + 1));
-        assert(values[2] > values[0] && values[3] > values[1], profile + ": " + label + " sin área en página " + (i + 1));
-        return values;
-      };
-      const m = box(media, "MediaBox"), t = box(trim, "TrimBox"), b = box(bleed, "BleedBox");
-      assert(t[0] >= m[0] && t[1] >= m[1] && t[2] <= m[2] && t[3] <= m[3], profile + ": TrimBox fuera de MediaBox en página " + (i + 1));
-      assert(b[0] >= m[0] && b[1] >= m[1] && b[2] <= m[2] && b[3] <= m[3], profile + ": BleedBox fuera de MediaBox en página " + (i + 1));
-      assert(b[0] <= t[0] && b[1] <= t[1] && b[2] >= t[2] && b[3] >= t[3], profile + ": BleedBox no contiene TrimBox en página " + (i + 1));
+      const m = box(media[i], "MediaBox", i);
+      const t = trim[i] ? box(trim[i], "TrimBox", i) : null;
+      const b = bleed[i] ? box(bleed[i], "BleedBox", i) : null;
+      const a = art[i] ? box(art[i], "ArtBox", i) : null;
+      assert(Boolean(t) !== Boolean(a), profile + ": cada página debe tener TrimBox o ArtBox, pero no ambos (página " + (i + 1) + ")");
+      const productionBox = t ?? a;
+      assert(contains(m, productionBox), profile + ": TrimBox/ArtBox fuera de MediaBox en página " + (i + 1));
+      if (b) {
+        assert(contains(m, b), profile + ": BleedBox fuera de MediaBox en página " + (i + 1));
+        assert(contains(b, productionBox), profile + ": BleedBox no contiene TrimBox/ArtBox en página " + (i + 1));
+      }
     }
     assert(/\/FontDescriptor\b/.test(pdf), profile + ": no se encontró descriptor de fuente");
     assert(/\/(?:FontFile|FontFile2|FontFile3)\s+\d+\s+\d+\s+R/.test(pdf), profile + ": no se encontró programa de fuente incrustado");
