@@ -102,6 +102,14 @@ jobs:
       - name: Validate all three PDF/X profiles with callas (no fixups)
         run: npm run preflight:pdfx:callas
 
+      - name: Upload independent callas preflight reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pdfx-callas-independent-reports
+          path: .tmp/pdfx/callas-report-*.json
+          if-no-files-found: warn
+
   pdfx-structural:
     name: PDF/X structural preflight (1a, 3 and 4)
     needs: build-and-test

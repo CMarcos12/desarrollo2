@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const directory = resolve(process.env.PDFX_FIXTURE_DIRECTORY || ".tmp/pdfx");
@@ -45,6 +45,20 @@ function runCallas(profile, kfpx, invalid = false) {
   ], { encoding: "utf8", windowsHide: true, maxBuffer: 16 * 1024 * 1024 });
   if (result.error) throw new Error("No se pudo ejecutar callas para " + fileName + ": " + result.error.message);
   const output = [result.stdout, result.stderr].filter(Boolean).join("\n").trim();
+  // Keep machine-readable evidence for every fixture, including failures.
+  // CI uploads these reports so independent findings remain reviewable after the run.
+  const reportPath = resolve(directory, "callas-report-" + profile + suffix + ".json");
+  writeFileSync(reportPath, JSON.stringify({
+    engine: "callas pdfToolbox CLI",
+    profile,
+    fixture: fileName,
+    profileFile: kfpx,
+    exitCode: result.status,
+    signal: result.signal || null,
+    expected: invalid ? "reject" : "accept",
+    stdout: result.stdout || "",
+    stderr: result.stderr || "",
+  }, null, 2) + "\\n", "utf8");
 
   // callas return codes: 0=no hits, 1=info, 2=warning, 3=error.
   if (!invalid) {

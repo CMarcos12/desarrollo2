@@ -50,6 +50,23 @@ process.exitCode = Number(isNegative ? process.env.CALLAS_TEST_NEGATIVE_EXIT : p
   return { temporary, result, calls, fixtures };
 }
 
+function assertReports(run) {
+  for (const profile of profiles) {
+    for (const suffix of ["", "-invalid"]) {
+      const path = join(run.fixtures, "callas-report-" + profile + suffix + ".json");
+      assert.ok(existsSync(path), "debe conservarse el informe de " + profile + suffix);
+      const report = JSON.parse(readFileSync(path, "utf8"));
+      assert.equal(report.engine, "callas pdfToolbox CLI");
+      assert.equal(report.profile, profile);
+      assert.equal(report.fixture, profile + suffix + ".pdf");
+      assert.equal(report.expected, suffix ? "reject" : "accept");
+      assert.equal(typeof report.exitCode, "number");
+      assert.match(report.stdout, /fixture finding/);
+      assert.match(report.stderr, /fixture diagnostic/);
+    }
+  }
+}
+
 test("callas acepta positivos y rechaza negativos para los tres perfiles", () => {
   const run = execute(0, false, 2);
   try {
@@ -59,6 +76,7 @@ test("callas acepta positivos y rechaza negativos para los tres perfiles", () =>
       assert.match(run.result.stdout, new RegExp("PASS callas rejected negative fixture " + profile));
     }
     assert.equal(run.calls.length, 6);
+    assertReports(run);
     for (let i = 0; i < profiles.length; i++) {
       const positive = run.calls[i];
       const negative = run.calls[i + 3];
