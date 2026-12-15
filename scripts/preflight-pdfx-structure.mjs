@@ -1950,6 +1950,16 @@ function assertResourcesColorSpaces(resources, objects, profile, pageIndex, visi
     for (const [key, child] of Object.entries(value)) inspectColorSpace(child, label + "/" + key, seen);
   }
   const colorSpaces = dereference(resources["/ColorSpace"], objects, profile, "ColorSpace resources " + context);
+  function inspectTransparencyGroupColorSpace(value, label) {
+    if (typeof value === "string" &&
+      !["/DeviceGray", "/DeviceRGB", "/DeviceCMYK", "/CalGray", "/CalRGB", "/Lab"].includes(value)) {
+      assert(colorSpaces && Object.prototype.hasOwnProperty.call(colorSpaces, value),
+        profile + ": nombre de espacio de mezcla /CS no resuelto " + value + " en " + label);
+      inspectColorSpace(colorSpaces[value], label + " (alias " + value + ")");
+      return;
+    }
+    inspectColorSpace(value, label);
+  }
   if (colorSpaces && typeof colorSpaces === "object") {
     for (const [name, definition] of Object.entries(colorSpaces)) inspectColorSpace(definition, name);
   }
@@ -1964,7 +1974,7 @@ function assertResourcesColorSpaces(resources, objects, profile, pageIndex, visi
       if (xobject?.["/ColorSpace"] !== undefined) inspectColorSpace(xobject["/ColorSpace"], "XObject " + name);
       const group = dereference(xobject?.["/Group"], objects, profile, "Group XObject " + name);
       if (group?.["/S"] === "/Transparency" && group["/CS"] !== undefined) {
-        inspectColorSpace(group["/CS"], "Transparency Group XObject " + name + " /CS");
+        inspectTransparencyGroupColorSpace(group["/CS"], "Transparency Group XObject " + name + " /CS");
       }
     }
   }
@@ -1979,7 +1989,7 @@ function assertResourcesColorSpaces(resources, objects, profile, pageIndex, visi
       if (pattern?.["/ColorSpace"] !== undefined) inspectColorSpace(pattern["/ColorSpace"], "Pattern " + name);
       const group = dereference(pattern?.["/Group"], objects, profile, "Pattern Group " + name);
       if (group?.["/S"] === "/Transparency" && group["/CS"] !== undefined) {
-        inspectColorSpace(group["/CS"], "Transparency Group Pattern " + name + " /CS");
+        inspectTransparencyGroupColorSpace(group["/CS"], "Transparency Group Pattern " + name + " /CS");
       }
     }
   }
@@ -1990,7 +2000,7 @@ function assertResourcesColorSpaces(resources, objects, profile, pageIndex, visi
       const mask = dereference(state?.["/SMask"], objects, profile, "SMask " + name);
       const group = dereference(mask?.["/G"], objects, profile, "SMask group " + name);
       if (group?.["/S"] === "/Transparency" && group["/CS"] !== undefined) {
-        inspectColorSpace(group["/CS"], "Transparency Group SMask " + name + " /CS");
+        inspectTransparencyGroupColorSpace(group["/CS"], "Transparency Group SMask " + name + " /CS");
       }
       if (group?.["/Resources"]) {
         const nested = dereference(group["/Resources"], objects, profile, "SMask Resources " + name);
@@ -2026,6 +2036,32 @@ function testTransparencyGroupColorSpaces() {
   ]) {
     assertResourcesColorSpaces(resources, {}, "pdfx-4", 0);
   }
+  for (const [kind, resources] of [
+    ["XObject", { "/ColorSpace": { "/CS1": "/DeviceRGB" },
+      "/XObject": { "/Form": { "/Subtype": "/Form", "/Group": group("/CS1") } } }],
+    ["Pattern", { "/ColorSpace": { "/CS1": "/DeviceRGB" },
+      "/Pattern": { "/Pattern1": { "/PatternType": 1, "/Group": group("/CS1") } } }],
+    ["soft mask", { "/ColorSpace": { "/CS1": "/DeviceRGB" },
+      "/ExtGState": { "/GS1": { "/SMask": { "/S": "/Luminosity", "/G": group("/CS1") } } } }],
+  ]) {
+    let aliasRejected = false;
+    try { assertResourcesColorSpaces(resources, {}, "pdfx-4", 0); }
+    catch (error) {
+      aliasRejected = String(error).includes("DeviceRGB directo no coincide");
+      if (!aliasRejected) throw error;
+    }
+    assert(aliasRejected, "PDF/X-4 omitió el alias DeviceRGB del /CS de grupo " + kind);
+  }
+  let missingGroupAliasRejected = false;
+  try {
+    assertResourcesColorSpaces({
+      "/XObject": { "/Form": { "/Subtype": "/Form", "/Group": group("/MissingBlendSpace") } },
+    }, {}, "pdfx-4", 0);
+  } catch (error) {
+    missingGroupAliasRejected = String(error).includes("nombre de espacio de mezcla /CS no resuelto");
+    if (!missingGroupAliasRejected) throw error;
+  }
+  assert(missingGroupAliasRejected, "PDF/X-4 aceptó un nombre /CS de grupo sin definición en recursos");
   const nestedGroup = {
     "/S": "/Transparency", "/CS": "/DeviceRGB",
     "/Resources": { "/ColorSpace": { "/NestedRGB": "/DeviceRGB" } },
