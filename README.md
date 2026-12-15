@@ -158,3 +158,5 @@ La tarea instala `colord-data`, analiza el perfil CMYK FOGRA39, ejecuta conversi
   (prohibición de empezar con signos de cierre / terminar con signos de apertura).
 
 La revisión adicional de apariencias de anotaciones detectó y corrigió la omisión de grupos de transparencia declarados directamente en el Form XObject `/AP` (no en sus recursos). El commit `951a25d` agrega un fixture: PDF/X-1a y PDF/X-3 rechazan `/Group /S /Transparency` en la apariencia y PDF/X-4 lo permite. CI #49497258750 (push) y #49497268654 (PR) pasó en Node.js 18/20/22/24, veraPDF PDF/A-1b/2b/3b, qpdf y preflight estructural PDF/X.
+
+La inspección de apariencias también valida los grupos de transparencia declarados directamente en el Form XObject (`951a25d`): PDF/X-1a y X-3 los rechazan; PDF/X-4 los permite. Además, el commit `e4bc843` inspecciona operadores de pintura RGB directos (`rg`/`RG`) en streams `/AP`, incluso cuando el stream termina inmediatamente después del operador. El fixture confirma rechazo en PDF/X-1a y aceptación en PDF/X-3/4. CI #49498811072 (push) y #49498820680 (PR): PASS en Node.js 18/20/22/24, veraPDF PDF/A-1b/2b/3b, qpdf y preflight estructural.

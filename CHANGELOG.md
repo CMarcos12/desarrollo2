@@ -1,3 +1,11 @@
+## Operadores RGB directos en apariencias de anotaciones — 2026-12-15
+- La inspección de cada stream de apariencia `/AP` recupera su contenido filtrado con qpdf.
+- PDF/X-1a rechaza operadores de pintura `rg` y `RG` en apariencias, incluso cuando el operador queda al final del stream sin salto de línea.
+- PDF/X-3 y PDF/X-4 permiten RGB en apariencias conforme al OutputIntent.
+- El fixture negativo detectó y permitió corregir dos errores del propio control: escape de regex y límite de stream sin whitespace final.
+- CI #49498811072 (push) y #49498820680 (PR): PASS en Node.js 18/20/22/24, veraPDF PDF/A-1b/2b/3b, qpdf y preflight estructural PDF/X.
+- Prueba estructural automatizada; no constituye certificación independiente ISO 15930.
+
 ## Grupo de transparencia declarado en apariencias /AP — 2026-12-15
 - Se amplió la inspección de anotaciones para comprobar `/Group` directamente en cada Form XObject de apariencia, además de los recursos asociados.
 - Se añadió fixture incremental con `/Group << /S /Transparency /CS /DeviceCMYK >>` en la apariencia.
