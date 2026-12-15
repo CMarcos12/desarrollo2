@@ -347,3 +347,7 @@ El preflight exige que `/Length` sea un entero numérico PDF seguro, no una cade
 
 ### PDF/X: cardinalidad de fuentes Type0
 El preflight exige que `/DescendantFonts` sea un array con exactamente un diccionario CIDFont (`/CIDFontType0` o `/CIDFontType2`). Se rechazan arrays vacíos, arrays con varios descendientes y valores que no sean arrays. La regla se acompaña de fixtures sintéticos positivos y negativos. Es una comprobación estructural y no sustituye el preflight normativo independiente.
+
+
+### PDF/X: Encoding obligatorio en fuentes Type0
+El preflight exige que cada fuente Type0 incluya `/Encoding` con un nombre CMap o una referencia indirecta a un stream CMap. Se añaden fixtures positivos para CMap predefinido e incrustado y negativos para clave ausente, tipos incorrectos y referencias que no resuelven a streams. Esta comprobación valida la forma del objeto, no interpreta los códigos, rangos ni mappings internos del CMap.
