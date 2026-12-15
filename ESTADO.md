@@ -276,3 +276,5 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 
 - Se corrigieron los fixtures negativos: ahora una imagen principal referencia realmente la máscara stencil indirecta, en lugar de probar una máscara como XObject independiente.
 - La ejecución anterior detectó este defecto de fixture (no del control en sí); se requiere repetir CI para confirmar el caso corregido.
+
+- Sobreimpresión: endurecido `/OPM` para aceptar solo número entero 0 o 1; cadenas como `"1"` son rechazadas. Prueba negativa agregada.
