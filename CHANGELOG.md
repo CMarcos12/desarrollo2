@@ -1,3 +1,8 @@
+## PDF/X: resolución de nombres /CS en grupos de transparencia — 2026-12-15
+
+- Los nombres simbólicos de espacio de mezcla `/CS` ahora se resuelven contra el diccionario de recursos `/ColorSpace` antes de validar su compatibilidad.
+- Se agregan controles negativos para aliases DeviceRGB en Form XObjects, patrones y soft masks, además de nombres de mezcla sin resolver.
+
 ## PDF/X-4: validar espacios de mezcla en grupos de transparencia — 2026-12-15
 
 - Se inspecciona el `/CS` de grupos de transparencia asociados a Form XObjects, patrones y grupos de soft mask.

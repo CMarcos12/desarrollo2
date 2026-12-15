@@ -2,6 +2,8 @@
 
 ## PDF/X: espacios de mezcla en grupos de transparencia
 
+Los nombres de recursos usados en `/CS` también se resuelven contra `/ColorSpace`. Se rechazan aliases DeviceRGB no compatibles y nombres de espacio de mezcla sin definición.
+
 El preflight inspecciona también el `/CS` declarado por grupos de transparencia en Form XObjects, patrones y grupos de soft mask. Esto evita que un espacio de mezcla DeviceRGB escape a las reglas de color aplicadas a los recursos de página.
 
 ## PDF/X: metadatos y rangos de ICCBased
