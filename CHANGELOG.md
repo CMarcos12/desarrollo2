@@ -1,3 +1,10 @@
+## PDF/X-1a: cerrar espacios de color independientes del dispositivo — 2026-12-15
+
+- El preflight de recursos de color rechaza ahora `CalGray`, `CalRGB`, `Lab` e `ICCBased` en PDF/X-1a, en lugar de limitar la regla ICCBased a perfiles RGB de tres componentes.
+- Se añadieron controles negativos para ICCBased Gray (`/N 1`), RGB (`/N 3`) y CMYK (`/N 4`), además de CalGray.
+- PDF/X-3 y PDF/X-4 conservan la admisión de espacios de color ICCBased con recuentos de componentes válidos.
+- La regla se aplica a los recursos de página y a los recursos anidados inspeccionados por el preflight; la ejecución CI está pendiente.
+
 ## PDF/X: validar bits reservados de cabecera ICC — 2026-12-15
 
 - El preflight del perfil ICC de salida ahora comprueba que los bits reservados de `profileFlags` sean cero; sólo se admiten los indicadores ICC definidos para perfil incrustado y uso independiente.
