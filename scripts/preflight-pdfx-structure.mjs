@@ -190,6 +190,8 @@ function assertCidFontDescendant(font, objects, profile, label) {
   const descriptorEntry = indirectEntry(font["/FontDescriptor"], objects, profile, "FontDescriptor CIDFont " + label);
   assert(descriptorEntry?.value && typeof descriptorEntry.value === "object",
     profile + ": FontDescriptor de CIDFont debe ser un diccionario indirecto " + label);
+  assert(descriptorEntry.value["/Type"] === "/FontDescriptor",
+    profile + ": FontDescriptor de CIDFont debe declarar /Type /FontDescriptor " + label);
 }
 
 function assertType0DescendantArray(descendants, profile, label) {
@@ -465,6 +467,7 @@ function testCidFontDescendantValidation() {
     "obj:2 0 R": { stream: { dict: { "/Length": 4 } } },
     "obj:3 0 R": { value: { "/Not": "/AStream" } },
     "obj:4 0 R": { value: "/Identity" },
+    "obj:5 0 R": { value: { "/Type": "/NotFontDescriptor" } },
   };
   const valid = {
     "/Type": "/Font", "/Subtype": "/CIDFontType2", "/BaseFont": "/DejaVuSans",
@@ -484,6 +487,7 @@ function testCidFontDescendantValidation() {
     [{ ...valid, "/CIDSystemInfo": { "/Registry": "Adobe", "/Ordering": "Identity" } }, "CIDFont requiere CIDSystemInfo"],
     [{ ...valid, "/CIDSystemInfo": { "/Registry": "Adobe", "/Ordering": "Identity", "/Supplement": -1 } }, "CIDFont requiere CIDSystemInfo"],
     [{ ...valid, "/FontDescriptor": { "/Type": "/FontDescriptor" } }, "FontDescriptor de CIDFont debe ser un diccionario indirecto"],
+    [{ ...valid, "/FontDescriptor": "5 0 R" }, "debe declarar /Type /FontDescriptor"],
     [{ ...valid, "/Subtype": "/CIDFontType0", "/CIDToGIDMap": "/Identity" }, "CIDToGIDMap solo está permitido en CIDFontType2"],
     [{ ...valid, "/CIDToGIDMap": "/NotIdentity" }, "CIDToGIDMap debe ser /Identity o un stream indirecto"],
     [{ ...valid, "/CIDToGIDMap": "3 0 R" }, "CIDToGIDMap debe ser /Identity o un stream indirecto"],

@@ -1,3 +1,8 @@
+## PDF/X: exigir el tipo explícito del descriptor CIDFont — 2026-12-15
+
+- La validación de fuentes CID ahora exige que el diccionario indirecto `/FontDescriptor` declare `/Type /FontDescriptor`, como requiere la tabla de descriptores de fuentes de la referencia PDF.
+- Se añade un control negativo para un descriptor indirecto con tipo incorrecto; los descriptores válidos existentes siguen siendo aceptados.
+
 ## Color: validar rangos RGB/CMYK y buffers entrelazados — 2026-12-15
 
 - Las entradas RGB deben contener exactamente tres componentes finitos dentro de [0,255]; las entradas CMYK deben contener cuatro porcentajes finitos dentro de [0,100].
