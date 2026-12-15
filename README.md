@@ -323,3 +323,7 @@ El preflight acepta exponentes `/N` negativos cuando el intervalo `/Domain` excl
 
 ### PDF/X: validación adicional de cabeceras ICC
 El control estructural del perfil ICC de OutputIntent también comprueba el rendering intent (valores 0–3) y que los bytes reservados de la cabecera sean cero. Hay fixtures negativos específicos para ambos defectos.
+
+
+### PDF/X: límites de funciones Type 3 y exponente Type 2
+La validación Type 3 permite límites `/Bounds` en los extremos de `/Domain`, según PDF 32000-1, y mantiene el orden estrictamente creciente. Un dominio degenerado solo se admite con una única subfunción. En Type 2, `/N = 0` es aceptado como exponente numérico finito. Hay regresiones positivas y negativas para estos casos.
