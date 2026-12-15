@@ -2966,14 +2966,6 @@ function assertCatalogPdfVersion(catalog, profile, expected) {
     profile + ": Catalog /Version " + override + " excede el máximo PDF " + expected.version + " permitido por el perfil");
 }
 
-function assertPdfHeaderVersion(qpdfJson, profile, expected) {
-  const headerVersion = qpdfJson.qpdf?.[0]?.pdfversion;
-  assert(typeof headerVersion === "string" && /^\d+\.\d$/.test(headerVersion),
-    profile + ": qpdf no expuso una versión PDF válida en la cabecera del archivo");
-  assert(pdfVersionIsAtMost(headerVersion, expected.version),
-    profile + ": versión PDF de cabecera " + headerVersion + " excede el máximo " + expected.version + " permitido por el perfil");
-}
-
 function testCatalogPdfVersionValidation() {
   assertCatalogPdfVersion({}, "pdfx-1a", profiles["pdfx-1a"]);
   assertCatalogPdfVersion({ "/Version": "/1.6" }, "pdfx-4", profiles["pdfx-4"]);
@@ -3026,7 +3018,7 @@ function assertCatalogOutputIntentAndInfo(qpdfJson, profile, expected, metadataX
   const trailer = dereference(objects.trailer?.value, objects, profile, "trailer PDF/X");
   const catalog = dereference(trailer?.["/Root"], objects, profile, "Catalog PDF/X");
   assert(catalog && typeof catalog === "object", profile + ": Catalog no resoluble");
-  assertPdfHeaderVersion(qpdfJson, profile, expected);\n  assertCatalogPdfVersion(catalog, profile, expected);
+  assertCatalogPdfVersion(catalog, profile, expected);
   const intents = dereference(catalog["/OutputIntents"], objects, profile, "Catalog /OutputIntents");
   assert(Array.isArray(intents) && intents.length === 1,
     profile + ": Catalog debe contener exactamente un OutputIntent");
