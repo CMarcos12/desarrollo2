@@ -1,3 +1,9 @@
+## PDF/X: versión de cabecera comprobada por separado — 2026-12-15
+
+- El preflight valida la versión efectiva declarada en la cabecera PDF mediante `qpdf JSON v2` (`qpdf[0].pdfversion`), además de la posible sobrescritura `/Version` del Catalog.
+- Rechaza versiones ausentes/malformadas y versiones superiores al máximo de cada perfil (1.4 para X-1a/X-3; 1.6 para X-4).
+- Se añaden pruebas positivas y negativas independientes para los tres perfiles. La ejecución de CI de este cambio queda pendiente.
+
 ## PDF/X: extracción completa de caras TTC con no-subsetting — 2026-12-15
 
 - Las fuentes TTC con `OS/2 fsType 0x0100` ya no se rechazan: se reconstruye una cara SFNT autónoma con todas sus tablas y glifos, recalculando checksums y `checkSumAdjustment`.
