@@ -1,3 +1,9 @@
+## PDF/X: validar tipo entero de flags de anotación — 2026-12-15
+
+- El diccionario de anotación ahora exige que `/F`, cuando aparece, sea un entero PDF no negativo; no se aceptan cadenas numéricas ni fracciones.
+- La clasificación de anotaciones no imprimibles usa el mismo criterio estricto, evitando que una coerción habilite exenciones en la inspección de apariencias.
+- Se añaden fixtures negativos para `/F` de tipo cadena y número fraccionario.
+
 ## PDF/X: validar fecha ICC y tipos de tags obligatorios — 2026-12-15
 
 - La cabecera ICC ahora valida la fecha/hora de creación con calendario gregoriano, incluidos años bisiestos y límites de hora/minuto/segundo.

@@ -2175,8 +2175,9 @@ function assertPageFontsEmbedded(resources, objects, profile, pageIndex, readStr
 // carry their own Resources dictionary, so page/Form/Pattern traversal alone
 // does not prove that fonts used to paint an appearance are embedded.
 function isNonPrintAnnotation(annotation) {
-  const flags = Number(annotation?.["/F"] ?? 0);
-  return Number.isInteger(flags) && flags >= 0 && (flags & 4) === 0;
+  const flags = annotation?.["/F"] ?? 0;
+  return typeof flags === "number" && Number.isSafeInteger(flags) &&
+    flags >= 0 && (flags & 4) === 0;
 }
 
 function testNonPrintAnnotationFlags() {
@@ -2184,6 +2185,8 @@ function testNonPrintAnnotationFlags() {
   assert(isNonPrintAnnotation({}), "el valor predeterminado de /F debe ser no imprimible");
   assert(!isNonPrintAnnotation({ "/F": 4 }), "anotación con flag Print no debe clasificarse como no imprimible");
   assert(!isNonPrintAnnotation({ "/F": "invalid" }), "flags malformados no deben activar exenciones de elementos no imprimibles");
+  assert(!isNonPrintAnnotation({ "/F": "0" }), "flags numéricos en cadena no deben activar exenciones");
+  assert(!isNonPrintAnnotation({ "/F": 0.5 }), "flags fraccionarios no deben activar exenciones");
   process.stdout.write("PASS PDF/X-4: clasificación de anotaciones imprimibles/no imprimibles.\\n");
 }
 testNonPrintAnnotationFlags();
@@ -2455,6 +2458,11 @@ function assertAnnotationRules(page, objects, profile, pageIndex) {
     if (!annotation || typeof annotation !== "object") continue;
     assert(!PDFX_FORBIDDEN_ANNOTATION_TYPES.has(annotation["/Subtype"]),
       profile + ": tipo de anotación " + annotation["/Subtype"] + " no permitido en PDF/X");
+    if (annotation["/F"] !== undefined) {
+      assert(typeof annotation["/F"] === "number" &&
+        Number.isSafeInteger(annotation["/F"]) && annotation["/F"] >= 0,
+      profile + ": /F de anotación debe ser un entero PDF no negativo");
+    }
     const rect = annotation["/Rect"];
     assert(Array.isArray(rect) && rect.length === 4 &&
       rect.every((value) => typeof value === "number" && Number.isFinite(value)),
@@ -2503,6 +2511,8 @@ function testAnnotationRules() {
     "obj:4 0 R": { value: { "/Subtype": "/Stamp", "/Rect": ["10", 10, 40, 30], "/F": 4 } },
     "obj:5 0 R": { value: { "/Subtype": "/Stamp", "/Rect": [10, 10, Infinity, 30], "/F": 4 } },
     "obj:6 0 R": { value: { "/Subtype": "/Stamp", "/Rect": [10, 10, 40.5, 30.25], "/F": 4 } },
+    "obj:7 0 R": { value: { "/Subtype": "/Stamp", "/Rect": [10, 10, 40, 30], "/F": "4" } },
+    "obj:8 0 R": { value: { "/Subtype": "/Stamp", "/Rect": [10, 10, 40, 30], "/F": 4.5 } },
   };
   const page = { node: { "/Annots": ["1 0 R"] }, boxes: { trim: [50, 50, 550, 750], art: null } };
   assertAnnotationRules(page, objects, "pdfx-1a", 0);
@@ -2512,6 +2522,8 @@ function testAnnotationRules() {
     ["3 0 R", "no permitido"],
     ["4 0 R", "cuatro números PDF finitos"],
     ["5 0 R", "cuatro números PDF finitos"],
+    ["7 0 R", "/F de anotación debe ser un entero PDF"],
+    ["8 0 R", "/F de anotación debe ser un entero PDF"],
   ]) {
     let rejected = false;
     try { assertAnnotationRules({ ...page, node: { "/Annots": [reference] } }, objects, "pdfx-1a", 0); }

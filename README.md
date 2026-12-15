@@ -8,6 +8,7 @@
 - Los tint transforms FunctionType 4 comprueban estáticamente el subdesbordamiento de pila, la profundidad final frente a `/Range` y el equilibrio de profundidad entre ramas `if`/`ifelse`; esto no ejecuta el lenguaje PostScript ni sustituye la validación externa.
 - Las imágenes y sus máscaras requieren ahora Width/Height/BitsPerComponent y muestras color-key con tipos numéricos PDF estrictos; también se evita coercionar alfa y SMaskInData al validar transparencia.
 - El ICC del OutputIntent valida fecha/hora gregoriana y los tipos de datos de los tags obligatorios de descripción, copyright y punto blanco.
+- Los flags `/F` de anotación se validan como enteros PDF antes de clasificar apariencias no imprimibles y aplicar excepciones de inspección.
 
 
 ## PDF/X: diccionario de CMap incrustado — 2026-12-15
