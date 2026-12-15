@@ -1326,7 +1326,7 @@ test("DeviceN supports the advertised eight independent colorants",()=>{
   if(token==="roll"){
    const shift=stack.pop(),count=stack.pop();assert.ok(Number.isInteger(shift)&&Number.isInteger(count)&&count>0&&count<=stack.length);
    const start=stack.length-count,values=stack.splice(start,count),offset=((shift%count)+count)%count;
-   stack.push(...values.slice(offset),...values.slice(0,offset));continue;
+   stack.push(...values.slice(values.length-offset),...values.slice(0,values.length-offset));continue;
   }
   if(token==="pop"){stack.pop();continue;}
   assert.fail("Operador inesperado en tint transform DeviceN: "+token);
@@ -1336,7 +1336,7 @@ test("DeviceN supports the advertised eight independent colorants",()=>{
   const expected=alternates.reduce((sum,alternate,index)=>sum+tints[index]*alternate[["c","m","y","k"][component]]/100,0);
   assert.ok(Math.abs(stack[component]-expected)<1e-9,"componente CMYK "+component+" incorrecto: "+stack[component]+" vs "+expected);
  }
- assert.match(functionMatch[1],/9 -1 roll/);
+ assert.match(functionMatch[1],/9 1 roll/);
  assert.match(pdf,/0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 scn/);
  assert.throws(()=>deviceNColor([...names,"Ink 9"],[...alternates,{c:0,m:0,y:0,k:0}],[...tints,0.9]),/entre 2 y 8/);
 });
