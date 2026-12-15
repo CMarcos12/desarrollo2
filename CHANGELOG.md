@@ -1,3 +1,9 @@
+## PDF/X: validar /Range opcional de tint transforms — 2026-12-15
+
+- Se valida `/Range` siempre que esté presente en funciones PDF Type 2 y Type 3; debe ser un array de pares finitos con límites estrictamente crecientes.
+- Se añaden controles negativos para rangos invertidos y rangos degenerados en ambas familias de función.
+- Type 0 y Type 4 mantienen `/Range` como entrada obligatoria. La comprobación no ejecuta ni evalúa matemáticamente las funciones.
+
 ## PDF/X: referencias indirectas en funciones de tintas — 2026-12-15
 
 - El preflight resuelve entradas de función que pueden ser objetos indirectos: `/Domain`, `/Range`, `/Size`, `/Encode`, `/Decode`, `/Bounds`, `/Functions`, `/C0`, `/C1`, `/FunctionType`, `/BitsPerSample`, `/Order` y `/N`.
