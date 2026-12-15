@@ -81,10 +81,14 @@ function inspect(path, profile) {
     const pageCount = [...pdf.matchAll(/\/Type\s*\/Page\b/g)].length;
     assert(pageCount > 0 && pageContentRefs.length === pageCount, profile + ": qpdf y el árbol de páginas discrepan en el número de páginas");
     assert(pageContentRefs.every((refs) => refs.length > 0), profile + ": una o más páginas carecen de streams de contenido resolubles");
-    const contentRefs = pageContentRefs.flat();
-    const pageContent = contentRefs.map((ref) =>
-      execFileSync("qpdf", ["--show-object=" + ref, "--filtered-stream-data", path]).toString("latin1")
-    ).join("\\n");
+    const pageContents = pageContentRefs.map((refs, pageIndex) => {
+      const streams = refs.map((ref) =>
+        execFileSync("qpdf", ["--show-object=" + ref, "--filtered-stream-data", path]).toString("latin1")
+      );
+      assert(streams.some((stream) => stream.trim().length > 0), profile + ": página " + (pageIndex + 1) + " sin contenido efectivo");
+      return streams.join("\\n");
+    });
+    const pageContent = pageContents.join("\\n");
     if (profile === "pdfx-1a") {
       assert(!/\/(?:DeviceRGB|CalRGB|Lab)\b/.test(pdf), profile + ": espacio de color RGB/Lab no permitido");
       assert(!/\b(?:rg|RG)\s/.test(pageContent), profile + ": operador de color RGB no permitido en el contenido de página");
@@ -123,7 +127,9 @@ function inspect(path, profile) {
     assert(/\/FontDescriptor\b/.test(pdf), profile + ": no se encontró descriptor de fuente");
     assert(/\/(?:FontFile|FontFile2|FontFile3)\s+\d+\s+\d+\s+R/.test(pdf), profile + ": no se encontró programa de fuente incrustado");
     assert(/\/GSov\b/.test(pdf), profile + ": falta el recurso gráfico GSov en los recursos de página");
-    assert(/\/GSov\s+gs\b/.test(pageContent), profile + ": el contenido no aplica el estado gráfico de sobreimpresión al texto negro");
+    for (let i = 0; i < pageContents.length; i++) {
+      assert(/\/GSov\s+gs\b/.test(pageContents[i]), profile + ": la página " + (i + 1) + " no aplica el estado gráfico de sobreimpresión al texto negro");
+    }
     const hasSoftMask = /\/SMask\s+\d+\s+\d+\s+R/.test(pdf);
     if (!expected.transparency) {
       assert(!hasSoftMask, profile + ": máscara de transparencia no permitida");
