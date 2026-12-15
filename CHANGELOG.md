@@ -826,3 +826,11 @@ El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XM
 - En transformaciones PCS→dispositivo, las curvas M del tag mBA corresponden a los tres canales PCS que entran en la CLUT, no al número de canales del dispositivo de salida.
 - La matriz 3×4 de mBA ahora se acepta para salidas CMYK (tres canales PCS de entrada y cuatro canales de dispositivo), sin imponer erróneamente tres canales de salida.
 - Se agrega una regresión sintética de perfil CMYK/XYZ mBA con curvas B/M/A y matriz, que verifica la salida de cuatro canales.
+
+
+## ICC: endurecer encabezados mAB/mBA y CLUT — 2026-12-15
+
+- Se validan los bytes reservados del encabezado de LUT mAB/mBA.
+- Los offsets de bloques B, Matrix, M, CLUT y A deben estar alineados a cuatro bytes y dentro del tag.
+- Se comprueban los bytes reservados del encabezado CLUT y que las dimensiones de rejilla no utilizadas estén a cero.
+- Se agregan pruebas negativas para encabezado, CLUT, dimensiones sobrantes y offset desalineado, conservando el caso positivo CMYK mBA.

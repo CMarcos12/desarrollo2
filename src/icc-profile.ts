@@ -274,7 +274,15 @@ function readMabba(b: Buffer, o: number, isBtoA: boolean, pcsIsXyz: boolean, tag
   if (tagSize < 32 || limit > b.length) throw new Error("LUT ICC mAB/mBA truncada");
   const inCh = b[o + 8], outCh = b[o + 9];
   if (inCh < 1 || inCh > 4 || outCh < 1 || outCh > 4) throw new Error("LUT ICC mAB/mBA con canales no soportados");
+  if (b.readUInt32BE(o + 4) !== 0 || b.readUInt16BE(o + 10) !== 0) {
+    throw new Error("LUT ICC mAB/mBA contiene bytes reservados distintos de cero");
+  }
   const offB = b.readUInt32BE(o + 12), offMat = b.readUInt32BE(o + 16), offM = b.readUInt32BE(o + 20), offC = b.readUInt32BE(o + 24), offA = b.readUInt32BE(o + 28);
+  for (const [name, offset] of [["B", offB], ["Matrix", offMat], ["M", offM], ["CLUT", offC], ["A", offA]]) {
+    if (offset !== 0 && (offset < 32 || offset % 4 !== 0 || offset >= tagSize)) {
+      throw new Error("Offset " + name + " de LUT ICC mAB/mBA no alineado o fuera de los límites del tag");
+    }
+  }
   const curves = (off: number, n: number): Fn[] | null => {
     if (!off) return null;
     let p = o + off;
@@ -302,7 +310,14 @@ function readMabba(b: Buffer, o: number, isBtoA: boolean, pcsIsXyz: boolean, tag
   if (offC) {
     const gp = o + offC, grid: number[] = [];
     if (offC < 32 || gp > limit - 20) throw new Error("CLUT ICC fuera de los límites del tag");
-    for (let i = 0; i < inCh; i++) grid.push(b[gp + i]);
+    for (let i = 0; i < 16; i++) {
+      const points = b[gp + i];
+      if (i < inCh) grid.push(points);
+      else if (points !== 0) throw new Error("CLUT ICC mAB/mBA contiene dimensiones no utilizadas distintas de cero");
+    }
+    if (b[gp + 17] !== 0 || b[gp + 18] !== 0 || b[gp + 19] !== 0) {
+      throw new Error("CLUT ICC mAB/mBA contiene bytes reservados distintos de cero");
+    }
     clut = readClutData(b, gp + 20, grid, outCh, b[gp + 16], limit);
   }
   const applyC = (cs: Fn[] | null, v: number[]): number[] => (cs ? v.map((x, i) => cs[i](x)) : v);

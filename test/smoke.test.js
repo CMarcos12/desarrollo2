@@ -563,6 +563,21 @@ test("ICC: two-dimensional CLUT interpolation is bilinear",()=>{
  clut.eval([1,0],out);
  assert.equal(out[0],2);
 });
+test("ICC: mAB/mBA reserved header and CLUT bytes are rejected",()=>{
+ const base=buildGrayOutputMbaProfile();
+ const malformedHeader=Buffer.from(base);
+ malformedHeader.writeUInt16BE(1,144+10);
+ assert.throws(()=>IccProfile.parse(malformedHeader).fromXyz([0.2,0.4,0.6],"relative"),/mAB\/mBA contiene bytes reservados/);
+ const malformedClut=Buffer.from(base);
+ malformedClut[144+152+17]=1;
+ assert.throws(()=>IccProfile.parse(malformedClut).fromXyz([0.2,0.4,0.6],"relative"),/CLUT ICC mAB\/mBA contiene bytes reservados/);
+ const malformedGrid=Buffer.from(base);
+ malformedGrid[144+152+15]=2;
+ assert.throws(()=>IccProfile.parse(malformedGrid).fromXyz([0.2,0.4,0.6],"relative"),/dimensiones no utilizadas/);
+ const unaligned=Buffer.from(base);
+ unaligned.writeUInt32BE(153,144+24);
+ assert.throws(()=>IccProfile.parse(unaligned).fromXyz([0.2,0.4,0.6],"relative"),/Offset CLUT.*no alineado/);
+});
 test("ICC: mBA output matrix and M curves use PCS channel counts for CMYK",()=>{
  const profile=IccProfile.parse(buildGrayOutputMbaProfile());
  const device=profile.fromXyz([0.2,0.4,0.6],"relative");
