@@ -324,7 +324,19 @@ export class PdfDocument {
   }
   private parseIcc(buf: Buffer | null | undefined, space: string): IccProfile | null {
     if (!buf) return null;
-    try { const p = IccProfile.parse(buf); return p.space === space ? p : null; } catch { return null; }
+    try {
+      const p = IccProfile.parse(buf);
+      if (p.space !== space) {
+        if (this.spec.pdfx) throw new Error(`el perfil declara ${p.space} y la imagen requiere ${space}`);
+        return null;
+      }
+      return p;
+    } catch (error) {
+      if (this.spec.pdfx) {
+        throw new Error(`PDF/X: el perfil ICC incrustado en una imagen no es válido: ${error instanceof Error ? error.message : String(error)}`);
+      }
+      return null;
+    }
   }
   private convertPixels(data: Uint8Array, from: "RGB " | "CMYK", prof: IccProfile | null): Uint8Array {
     const target = this.spec.colorSpace;
@@ -338,7 +350,10 @@ export class PdfDocument {
         return src ? this.transform(src, this.rgbDefault ?? this.srgbProfile!).convertBytes(data) : cmykBytesToRgb(data);
       }
       return prof ? this.transform(prof, this.srgbProfile!).convertBytes(data) : data;
-    } catch {
+    } catch (error) {
+      if (this.spec.pdfx) {
+        throw new Error(`PDF/X: falló la conversión ICC ${from.trim()} → ${target.toUpperCase()}: ${error instanceof Error ? error.message : String(error)}`);
+      }
       return from === "RGB " ? (target === "cmyk" ? rgbBytesToCmyk(data) : data) : cmykBytesToRgb(data);
     }
   }
