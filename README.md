@@ -311,3 +311,7 @@ La validación de `/Domain` y `/Range` respeta la regla del PDF Reference de que
 
 ### PDF/X: validación de muestras Type 0 con referencias indirectas
 El cálculo del tamaño esperado del stream muestreado usa ahora los valores ya resueltos de `/Size`, `/Range` y `/BitsPerSample`. Esto evita confundir una referencia indirecta con el array de dimensiones. La regresión incluye parámetros indirectos y bytes de muestra suficientes; la ejecución CI posterior es la que confirma el resultado.
+
+
+### PDF/X: dimensión de salida Type 2
+Para funciones exponenciales PDF Type 2, si `/Range` está presente, su cantidad de pares debe coincidir con la dimensión común de `/C0` y `/C1`. Se añadió una regresión negativa para una función escalar con un `/Range` de dos componentes. La clave `/Range` continúa siendo opcional para este tipo de función.
