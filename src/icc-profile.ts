@@ -386,6 +386,9 @@ export class IccProfile {
           if (entry.size < 20 || buf.toString("latin1", entry.o, entry.o + 4) !== "XYZ ") {
             throw new Error(`Etiqueta ICC ${tag} debe contener un valor XYZ válido`);
           }
+          if (buf.readUInt32BE(entry.o + 4) !== 0) {
+            throw new Error(`Etiqueta ICC ${tag} contiene bytes reservados distintos de cero`);
+          }
         }
         const col = (t: string): number[] => { const o = this.tags.get(t)!.o + 8; return [s15(buf, o), s15(buf, o + 4), s15(buf, o + 8)]; };
         const r = col("rXYZ"), g = col("gXYZ"), b = col("bXYZ");

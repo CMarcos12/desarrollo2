@@ -776,3 +776,9 @@ El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XM
 
 - El parser verifica que los cuatro bytes reservados de las etiquetas ICC `curv` y `para` sean cero antes de interpretar la curva.
 - Se añade una prueba negativa que altera esos bytes en el TRC de un perfil sRGB.
+
+
+## PDF/X: bytes reservados en etiquetas XYZ ICC — 2026-12-15
+
+- Se comprueba que el campo reservado de las etiquetas de tipo `XYZ ` sea cero antes de leer sus componentes fijos.
+- Se añade una regresión negativa sobre el tag `rXYZ` del perfil sRGB de prueba.
