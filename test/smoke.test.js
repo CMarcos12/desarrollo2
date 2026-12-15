@@ -13,22 +13,27 @@ import { prepareLayout } from "../dist/textlayout.js";
 import { TtfFont } from "../dist/ttf.js";
 import { parseXml, textOf } from "../dist/xml.js";
 const require = createRequire(import.meta.url);
-function buildGrayProfile(){
- const b=Buffer.alloc(158);
- b.writeUInt32BE(158,0);
+function buildGrayProfile(whitePoint=[0.9642,1,0.8249]){
+ const b=Buffer.alloc(192);
+ b.writeUInt32BE(192,0);
  b[8]=4;
  b.write("mntr",12,"latin1");
  b.write("GRAY",16,"latin1");
  b.write("XYZ ",20,"latin1");
  b.write("acsp",36,"latin1");
- b.writeUInt32BE(1,128);
+ b.writeUInt32BE(2,128);
  b.write("kTRC",132,"latin1");
- b.writeUInt32BE(144,136);
+ b.writeUInt32BE(156,136);
  b.writeUInt32BE(14,140);
- b.write("curv",144,"latin1");
- b.writeUInt32BE(0,148);
- b.writeUInt32BE(1,152);
- b.writeUInt16BE(256,156);
+ b.write("wtpt",144,"latin1");
+ b.writeUInt32BE(172,148);
+ b.writeUInt32BE(20,152);
+ b.write("curv",156,"latin1");
+ b.writeUInt32BE(0,160);
+ b.writeUInt32BE(1,164);
+ b.writeUInt16BE(256,168);
+ b.write("XYZ ",172,"latin1");
+ for(let i=0;i<3;i++) b.writeInt32BE(Math.round(whitePoint[i]*65536),180+i*4);
  return b;
 }
 function crc32(data){let c=0xffffffff;for(const b of data){c^=b;for(let i=0;i<8;i++)c=(c>>>1)^(c&1?0xedb88320:0);}return(c^0xffffffff)>>>0;}
@@ -487,17 +492,25 @@ test("ICC: rejects invalid TRC gamma and non-monotonic transfer curves",()=>{
  else assert.fail(`unexpected sRGB TRC type: ${type}`);
  assert.throws(()=>IccProfile.parse(invalid),/Gamma ICC debe ser un valor positivo|Gamma de curva paramétrica ICC debe ser positivo|Curva ICC no monótona/);
 });
-test("ICC: grayscale profiles parse and convert through XYZ in both directions",()=>{
- const gray=IccProfile.parse(buildGrayProfile());
+test("ICC: grayscale transforms honor the profile media white point",()=>{
+ const white=[0.9,1.1,0.75];
+ const gray=IccProfile.parse(buildGrayProfile(white));
  assert.equal(gray.space,"GRAY");
  assert.equal(gray.channels,1);
- assert.deepEqual(gray.toXyz([0.5],"relative"),[0.9642*0.5,0.5,0.8249*0.5]);
- assert.deepEqual(gray.fromXyz([0.9642*0.5,0.5,0.8249*0.5],"relative"),[0.5]);
+ const xyz=gray.toXyz([0.5],"relative");
+ assert.deepEqual(xyz,white.map(value=>value*0.5));
+ assert.deepEqual(gray.fromXyz(xyz,"relative"),[0.5]);
  const transform=new ColorTransform(gray,gray,{blackPointCompensation:false});
  assert.ok(Math.abs(transform.convertColor([0.37])[0]-0.37)<0.002);
  const bytes=transform.convertBytes(new Uint8Array([0,64,128,255]));
  assert.deepEqual(Array.from(bytes),[0,64,128,255]);
  assert.throws(()=>transform.convertColor([]),/se esperaban 1 componentes/);
+ const malformed=buildGrayProfile();
+ malformed.write("BAD ",172,"latin1");
+ assert.throws(()=>IccProfile.parse(malformed),/wtpt debe contener un valor XYZ válido/);
+ const reserved=buildGrayProfile();
+ reserved.writeUInt32BE(1,176);
+ assert.throws(()=>IccProfile.parse(reserved),/wtpt contiene bytes reservados/);
 });
 test("ICC: color transforms reject malformed component vectors and pixel buffers",()=>{
  const profile=IccProfile.parse(buildSrgbProfile());

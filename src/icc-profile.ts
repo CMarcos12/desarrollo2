@@ -325,6 +325,7 @@ export class IccProfile {
   private tags = new Map<string, { o: number; size: number }>();
   private matrix: number[] | null = null; // columnas rXYZ,gXYZ,bXYZ
   private trc: Fn[] | null = null;
+  private grayWhitePoint: [number, number, number] = D50;
   private cache = new Map<string, Lut | null>();
 
   constructor(readonly buf: Buffer) {
@@ -398,6 +399,21 @@ export class IccProfile {
     } else if (this.space === "GRAY" && this.tags.has("kTRC")) {
       const tag = this.tags.get("kTRC")!;
       this.trc = [readCurve(buf, tag.o, tag.o + tag.size).fn];
+      const white = this.tags.get("wtpt");
+      if (white) {
+        if (white.size < 20 || buf.toString("latin1", white.o, white.o + 4) !== "XYZ ") {
+          throw new Error("Etiqueta ICC wtpt debe contener un valor XYZ válido");
+        }
+        if (buf.readUInt32BE(white.o + 4) !== 0) {
+          throw new Error("Etiqueta ICC wtpt contiene bytes reservados distintos de cero");
+        }
+        const o = white.o + 8;
+        const xyz: [number, number, number] = [s15(buf, o), s15(buf, o + 4), s15(buf, o + 8)];
+        if (xyz.some((value) => !Number.isFinite(value) || value <= 0)) {
+          throw new Error("Punto blanco ICC wtpt debe contener valores XYZ positivos y finitos");
+        }
+        this.grayWhitePoint = xyz;
+      }
     }
   }
 
@@ -433,7 +449,10 @@ export class IccProfile {
       const lin = v.map((x, i) => this.trc![i](x)), m = this.matrix;
       return [m[0] * lin[0] + m[1] * lin[1] + m[2] * lin[2], m[3] * lin[0] + m[4] * lin[1] + m[5] * lin[2], m[6] * lin[0] + m[7] * lin[1] + m[8] * lin[2]];
     }
-    if (this.trc && this.space === "GRAY") { const y = this.trc[0](v[0]); return [D50[0] * y, D50[1] * y, D50[2] * y]; }
+    if (this.trc && this.space === "GRAY") {
+      const y = this.trc[0](v[0]), white = this.grayWhitePoint;
+      return [white[0] * y, white[1] * y, white[2] * y];
+    }
     throw new Error("El perfil ICC no permite convertir desde el dispositivo");
   }
 
@@ -447,7 +466,7 @@ export class IccProfile {
       return lin.map((x, i) => invertCache(this.trc![i], i, this)(Math.min(1, Math.max(0, x))));
     }
     if (this.trc && this.space === "GRAY") {
-      const luminance = Math.min(1, Math.max(0, xyz[1] / D50[1]));
+      const luminance = Math.min(1, Math.max(0, xyz[1] / this.grayWhitePoint[1]));
       return [invertCache(this.trc[0], 0, this)(luminance)];
     }
     throw new Error("El perfil ICC no permite convertir hacia el dispositivo");

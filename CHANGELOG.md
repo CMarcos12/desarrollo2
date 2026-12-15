@@ -797,3 +797,11 @@ El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XM
 - Se implementa la conversión de XYZ D50 a perfiles grises mediante luminancia Y e inversión de la curva TRC.
 - Las transformaciones con entrada de un canal ejecutan la ruta directa y ya no intentan evaluar una CLUT RGB/CMYK inexistente.
 - Se añaden pruebas de perfil gris mínimo, conversión bidireccional y buffers de 8 bits.
+
+
+## ICC: respetar el blanco de medio en perfiles grises — 2026-12-15
+
+- Las conversiones de perfiles ICC GRAY con matriz/TRC ahora utilizan el punto blanco de medio `wtpt` para mapear escala de grises a XYZ D50, en vez de asumir un D50 fijo.
+- La conversión inversa normaliza la luminancia con el componente Y del mismo `wtpt`.
+- Se valida la firma, longitud, campo reservado y valores XYZ del punto blanco cuando está presente; se conserva D50 como compatibilidad para perfiles grises heredados sin esa etiqueta.
+- Se agregan pruebas de ida y vuelta con blanco no D50 y casos negativos de `wtpt` malformado.
