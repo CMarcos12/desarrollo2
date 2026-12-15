@@ -76,7 +76,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Install deterministic PDF/X fixture dependencies
         run: |
@@ -133,12 +133,40 @@ jobs:
       - name: Run profile-specific PDF/X structural preflight
         run: npm run preflight:pdfx:structure
 
-      - name: Upload PDF/X fixtures
+      - name: Install pinned Kura PDF/X cross-check engine
+        run: npm install --global --no-audit --no-fund kura-pdf@1.4.1
+
+      - name: Cross-check generated fixtures with Kura (not certification)
+        shell: bash
+        run: |
+          set -euo pipefail
+          for pair in "x1a pdfx-1a" "x3 pdfx-3" "x4 pdfx-4"; do
+            read -r level profile <<< "$pair"
+            pdf=".tmp/pdfx/${profile}.pdf"
+            report=".tmp/pdfx/kura-${profile}.json"
+            if ! kura --check --level "$level" "$pdf" > "$report"; then
+              cat "$report"
+              echo "Kura encontró incumplimientos en ${profile}" >&2
+              exit 1
+            fi
+            node --input-type=module - "$report" "$profile" <<'NODE'
+          import { readFileSync } from "node:fs";
+          const [reportPath, profile] = process.argv.slice(2);
+          const report = JSON.parse(readFileSync(reportPath, "utf8"));
+          if (report.compliant !== true || report.findings !== 0) {
+            process.stderr.write(JSON.stringify(report, null, 2) + "\n");
+            throw new Error(`Kura no confirmó ${profile}: compliant=${report.compliant}, findings=${report.findings}`);
+          }
+          process.stdout.write(`PASS Kura cross-check ${profile}: ${report.engine}, findings=0\n`);
+          NODE
+          done
+
+      - name: Upload PDF/X fixtures and Kura reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: pdfx-structural-fixtures
-          path: .tmp/pdfx/*.pdf
+          path: .tmp/pdfx/*
           if-no-files-found: ignore
 
   pdfa-verapdf:

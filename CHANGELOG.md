@@ -1,3 +1,10 @@
+## PDF/X: contraste externo de fixtures con Kura — 2026-12-15
+
+- La CI instala Kura 1.4.1 únicamente en el runner y ejecuta `--check` sobre PDF/X-1a, PDF/X-3 y PDF/X-4, conservando los informes JSON como artefactos.
+- El job exige cero hallazgos y `compliant: true`; utiliza Node.js 22, compatible con el requisito de ejecución de Kura.
+- Kura es un contraste de segunda implementación, no certificación independiente: su propia documentación indica que el modo check no sustituye un validador independiente. callas pdfToolbox continúa como validación normativa independiente pendiente de licencia, runner y perfiles KFPX.
+- Kura no se agrega a las dependencias ni al paquete distribuido de MiConversorPDF; se instala de forma efímera en GitHub Actions.
+
 ## PDF/X: ajustar restricciones de soft-mask image a PDF 32000-1 — 2026-12-15
 
 - Una imagen `/SMask` requiere `/DeviceGray`, `/BitsPerComponent` válido y no puede contener `ImageMask`, `Mask` ni otro `SMask`.
