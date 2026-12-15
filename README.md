@@ -448,3 +448,7 @@ El job `pdfx-callas-independent` se ejecuta en un runner propio con etiquetas `s
 
 El runner debe tener callas instalado, la licencia activada y los tres perfiles accesibles para el usuario del servicio de GitHub Actions. El script comprueba que cada ruta exista y ejecuta `--analyze` sin fixups, por lo que no modifica los fixtures. Acepta los códigos 0 (sin hallazgos) y 1 (solo informativos); los códigos 2/3 y los fallos de ejecución hacen fallar el job. Si falta cualquiera de las cuatro variables, GitHub marca el job como **skipped**: en ese estado no existe evidencia de preflight normativo independiente callas. Kura 1.4.1 y el preflight estructural continúan ejecutándose en CI, pero no sustituyen esa validación licenciada.
 
+
+### Validación de versión PDF efectiva
+
+El preflight estructural comprueba por separado la versión declarada en la cabecera PDF (campo `pdfversion` de qpdf JSON v2) y la posible sobrescritura `/Version` del Catalog. Ambas deben ser versiones válidas y no superar el máximo del perfil: PDF 1.4 para PDF/X-1a:2003 y PDF/X-3:2003; PDF 1.6 para PDF/X-4. No basta con validar únicamente `/Catalog /Version`, ya que esa comprobación no detecta una cabecera incompatible. Se incluyen controles negativos de versión ausente, malformada y superior al máximo en los tres perfiles.
