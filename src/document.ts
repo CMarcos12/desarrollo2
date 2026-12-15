@@ -531,10 +531,11 @@ export class PdfDocument {
       const expressions = components.map((component, componentIndex) => {
         const terms = [`${n} copy`];
         for (let i = n - 1; i >= 0; i--) {
+          if (i !== n - 1) terms.push("exch");
           terms.push(`${num(c.alternates[i][component] / 100)} mul`);
           if (i !== n - 1) terms.push("add");
         }
-        if (componentIndex !== components.length - 1) terms.push(`${n + 1} -1 roll`);
+        if (componentIndex !== components.length - 1) terms.push(`${n + 1} 1 roll`);
         return terms.join(" ");
       });
       const program = "{ " + expressions.join(" ") + " " + Array(n).fill("pop").join(" ") + " }";
