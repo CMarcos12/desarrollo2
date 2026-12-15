@@ -1294,6 +1294,31 @@ test("text layout never splits a grapheme when wrapping an overlong word",()=>{
 });
 
 
+test("ICC exige que el tamaño declarado coincida exactamente con el buffer", () => {
+  const valid = buildSrgbProfile();
+  assert.equal(IccProfile.parse(valid).space, "RGB ");
+
+  const trailingBytes = Buffer.concat([valid, Buffer.from([0])]);
+  assert.throws(
+    () => IccProfile.parse(trailingBytes),
+    /tamaño ICC declarado debe coincidir exactamente/
+  );
+
+  const undersizedDeclaration = Buffer.from(valid);
+  undersizedDeclaration.writeUInt32BE(valid.length - 1, 0);
+  assert.throws(
+    () => IccProfile.parse(undersizedDeclaration),
+    /tamaño ICC declarado debe coincidir exactamente/
+  );
+
+  const oversizedDeclaration = Buffer.from(valid);
+  oversizedDeclaration.writeUInt32BE(valid.length + 1, 0);
+  assert.throws(
+    () => IccProfile.parse(oversizedDeclaration),
+    /tamaño ICC declarado debe coincidir exactamente/
+  );
+});
+
 test("ICC rechaza matrices RGB singulares antes de permitir una conversión inestable", () => {
   const profile = buildSrgbProfile();
   const count = profile.readUInt32BE(128);
