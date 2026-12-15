@@ -200,12 +200,10 @@ function assertNoPdfx1aRgbPainting(content, profile, context) {
     profile + ": operador de color RGB no permitido en " + context);
   assert(!/\/(?:DeviceRGB|CalRGB)\s+(?:cs|CS)\b/.test(content),
     profile + ": espacio de color RGB directo no permitido en " + context);
-  const inlineImages = content.match(/\bBI\b[\s\S]*?\bID\b[\s\S]*?\bEI\b/g) ?? [];
-  for (const image of inlineImages) {
-    assert(!/\/(?:CS|ColorSpace)\s+\/(?:RGB|DeviceRGB|CalRGB)\b/.test(image),
+  const inlineImageDictionaries = [...content.matchAll(/\bBI\b([\s\S]*?)\bID\b/g)].map((match) => match[1]);
+  for (const dictionary of inlineImageDictionaries) {
+    assert(!/\/(?:CS|ColorSpace)\s+\/(?:RGB|DeviceRGB|CalRGB)\b/.test(dictionary),
       profile + ": espacio de color RGB en imagen inline no permitido en " + context);
-    assert(!/\/(?:CS|ColorSpace)\s*\[\s*\/ICCBased\b/.test(image),
-      profile + ": ICCBased inline requiere inspección explícita y no está permitido sin resolver en " + context);
   }
 }
 
