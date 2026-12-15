@@ -270,3 +270,9 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - Pruebas negativas/positivas incorporadas al preflight estructural. CI del commit nuevo pendiente.
 
 - Complemento: máscaras stencil indirectas verificadas por tipo, BPC=1, ausencia de ColorSpace y dimensiones coincidentes; regresiones negativas añadidas.
+
+
+## Corrección de regresión de máscaras stencil — 15/12/2026
+
+- Se corrigieron los fixtures negativos: ahora una imagen principal referencia realmente la máscara stencil indirecta, en lugar de probar una máscara como XObject independiente.
+- La ejecución anterior detectó este defecto de fixture (no del control en sí); se requiere repetir CI para confirmar el caso corregido.
