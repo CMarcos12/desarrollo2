@@ -382,6 +382,7 @@ export class PdfDocument {
   }
   private rgbOf(c: Color): number[] {
     if (isSpotColor(c)) return toRgb(c.alternate);
+    if (isDeviceNColor(c)) return toRgb(c);
     if (typeof c === "object" && !Array.isArray(c) && this.cmxBack) {
       return this.cmxBack.convertColor([c.c / 100, c.m / 100, c.y / 100, c.k / 100]).map((v) => Math.round(v * 255));
     }
@@ -515,7 +516,7 @@ export class PdfDocument {
         return /[A-Za-z0-9_.-]/.test(ch) ? ch : "#" + b.toString(16).padStart(2, "0").toUpperCase();
       }).join("");
       const object = this.w.add(`[/Separation ${encodedName} /DeviceCMYK ${fn} 0 R]`);
-      entry = { resource: "CS" + (this.spotSpaces.size + 1), object, alternate: alternateKey };
+      entry = { resource: "CS" + (this.spotSpaces.size + this.deviceNSpaces.size + 1), object, alternate: alternateKey };
       this.spotSpaces.set(c.name, entry);
     }
     this.page.colorSpaces.set(entry.resource, entry.object);
