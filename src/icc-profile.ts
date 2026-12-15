@@ -58,6 +58,9 @@ function readCurve(b: Buffer, o: number, limit = b.length): { fn: Fn; size: numb
     if (b.readUInt32BE(o + 4) !== 0) {
       throw new Error(`Etiqueta ICC ${sig} contiene bytes reservados distintos de cero`);
     }
+    if (sig === "para" && b.readUInt16BE(o + 10) !== 0) {
+      throw new Error("Curva paramétrica ICC contiene bytes reservados distintos de cero");
+    }
   }
   if (sig === "curv") {
     const n = b.readUInt32BE(o + 8);

@@ -840,3 +840,9 @@ El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XM
 
 
 - El pipeline mAB/mBA también rechaza omitir la CLUT cuando los números de canales de entrada y salida difieren; sin esa etapa no existe una transformación válida entre, por ejemplo, PCS RGB y dispositivo CMYK. Se añade una regresión para este caso.
+
+
+## ICC: campo reservado de curvas paramétricas — 2026-12-15
+
+- Se valida el campo reservado de 16 bits de las etiquetas `para` conforme a ICC.1:2022, además del campo reservado común de 32 bits.
+- Se agrega un perfil sintético válido con curva paramétrica y una variante negativa que altera únicamente esos dos bytes.
