@@ -402,7 +402,7 @@ function assertSpotColorSpaceSyntax(value, objects, profile, label, seen = new S
   seen.add(value);
   const kind = value[0];
   if (kind !== "/Separation" && kind !== "/DeviceN") return;
-  const functionDictionary = (reference, description, depth = 0) => {
+  const functionDictionary = (reference, description, depth = 0, expectedInputs = null) => {
     assert(depth <= 8, profile + ": tint transform anidado excede profundidad permitida en " + label);
     const entry = indirectEntry(reference, objects, profile, description);
     const dictionary = entry?.stream?.dict ?? entry?.value ?? reference;
@@ -416,6 +416,11 @@ function assertSpotColorSpaceSyntax(value, objects, profile, label, seen = new S
       domain.every(Number.isFinite) &&
       domain.every((value, index) => index % 2 !== 1 || value > domain[index - 1]),
     profile + ": /Domain inválido en tint transform " + label);
+    if (expectedInputs !== null) {
+      assert(domain.length / 2 === expectedInputs,
+        profile + ": tint transform requiere " + expectedInputs + " entradas pero /Domain declara " +
+        (domain.length / 2) + " en " + label);
+    }
     const range = dictionary["/Range"];
     const assertRange = () => assert(Array.isArray(range) && range.length >= 2 &&
       range.length % 2 === 0 && range.every(Number.isFinite) &&
@@ -436,8 +441,12 @@ function assertSpotColorSpaceSyntax(value, objects, profile, label, seen = new S
       }
       if (functionType === 3) {
         const outputRange = functionValue["/Range"];
-        return Array.isArray(outputRange) && outputRange.length % 2 === 0
-          ? outputRange.length / 2 : null;
+        if (Array.isArray(outputRange) && outputRange.length % 2 === 0) return outputRange.length / 2;
+        const children = functionValue["/Functions"];
+        if (!Array.isArray(children) || children.length === 0) return null;
+        const childEntry = indirectEntry(children[0], objects, profile, "FunctionType 3 output arity");
+        const childDictionary = childEntry?.stream?.dict ?? childEntry?.value;
+        return childDictionary ? outputArity(childDictionary, childEntry) : null;
       }
       return null;
     };
@@ -495,7 +504,7 @@ function assertSpotColorSpaceSyntax(value, objects, profile, label, seen = new S
         encode.every(Number.isFinite),
       profile + ": FunctionType 3 requiere dos valores /Encode por función en " + label);
       const childFunctions = functions.map((child, index) =>
-        functionDictionary(child, description + " subfunción " + index, depth + 1));
+        functionDictionary(child, description + " subfunción " + index, depth + 1, 1));
       const childArities = childFunctions.map((childDictionary, index) => {
         assert(Array.isArray(childDictionary["/Domain"]) && childDictionary["/Domain"].length === 2,
           profile + ": cada subfunción FunctionType 3 debe tener un único intervalo /Domain en " + label +
@@ -523,6 +532,28 @@ function assertSpotColorSpaceSyntax(value, objects, profile, label, seen = new S
     }
     return dictionary;
   };
+  const alternateColorComponentCount = (colorSpace, objectTable, currentProfile, currentLabel, depth = 0) => {
+    assert(depth <= 8, currentProfile + ": espacio alternativo anidado excede profundidad permitida en " + currentLabel);
+    colorSpace = dereference(colorSpace, objectTable, currentProfile, "espacio alternativo " + currentLabel);
+    if (typeof colorSpace === "string") {
+      return ({ "/DeviceGray": 1, "/DeviceRGB": 3, "/DeviceCMYK": 4,
+        "/CalGray": 1, "/CalRGB": 3, "/Lab": 3 })[colorSpace] ?? null;
+    }
+    if (!Array.isArray(colorSpace)) return null;
+    switch (colorSpace[0]) {
+      case "/CalGray": return 1;
+      case "/CalRGB": case "/Lab": return 3;
+      case "/Separation": return 1;
+      case "/DeviceN":
+        return Array.isArray(colorSpace[1]) && colorSpace[1].length > 0 ? colorSpace[1].length : null;
+      case "/ICCBased": {
+        const profileStream = dereference(colorSpace[1], objectTable, currentProfile, "ICC alternativo " + currentLabel);
+        const components = Number(profileStream?.["/N"]);
+        return Number.isInteger(components) && components >= 1 && components <= 15 ? components : null;
+      }
+      default: return null;
+    }
+  };
   if (kind === "/Separation") {
     assert(value.length === 4,
       profile + ": espacio Separation " + label + " debe contener nombre, alternativo y tint transform");
@@ -530,7 +561,10 @@ function assertSpotColorSpaceSyntax(value, objects, profile, label, seen = new S
       profile + ": Separation " + label + " tiene nombre de colorante inválido");
     assert(value[2] !== undefined && value[2] !== "/Pattern",
       profile + ": Separation " + label + " carece de espacio alternativo válido");
-    functionDictionary(value[3], "tint transform Separation " + label);
+    const transform = functionDictionary(value[3], "tint transform Separation " + label, 0, 1);
+    const outputComponents = alternateColorComponentCount(value[2], objects, profile, label);
+    assert(outputComponents !== null && outputArity(transform) === outputComponents,
+      profile + ": la dimensión de salida del tint transform Separation no coincide con su espacio alternativo en " + label);
     return;
   }
   assert(value.length === 4 || value.length === 5,
@@ -543,7 +577,10 @@ function assertSpotColorSpaceSyntax(value, objects, profile, label, seen = new S
     profile + ": DeviceN " + label + " contiene nombres de colorante duplicados");
   assert(value[2] !== undefined && value[2] !== "/Pattern",
     profile + ": DeviceN " + label + " carece de espacio alternativo válido");
-  functionDictionary(value[3], "tint transform DeviceN " + label);
+  const transform = functionDictionary(value[3], "tint transform DeviceN " + label, 0, colorants.length);
+  const outputComponents = alternateColorComponentCount(value[2], objects, profile, label);
+  assert(outputComponents !== null && outputArity(transform) === outputComponents,
+    profile + ": la dimensión de salida del tint transform DeviceN no coincide con su espacio alternativo en " + label);
   if (value[4] !== undefined) {
     const attributes = dereference(value[4], objects, profile, "atributos DeviceN " + label);
     assert(attributes && typeof attributes === "object" && !Array.isArray(attributes),
@@ -583,7 +620,9 @@ function testSpotColorAndOverprintValidation() {
     "obj:10 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/C0": [0, 0, 0, 0], "/C1": [1, 0, 0, 0], "/N": 1 } },
   };
   assertSpotColorSpaceSyntax(["/Separation", "/PANTONE_123", "/DeviceCMYK", "10 0 R"], objects, "pdfx-1a", "spot fixture");
-  assertSpotColorSpaceSyntax(["/DeviceN", ["/Cyan", "/PANTONE_123"], "/DeviceCMYK", "10 0 R"], objects, "pdfx-3", "DeviceN fixture");
+  assertSpotColorSpaceSyntax(["/DeviceN", ["/Cyan", "/PANTONE_123"], "/DeviceCMYK", "29 0 R"],
+    { ...objects, "obj:29 0 R": { stream: { dict: { "/FunctionType": 4, "/Domain": [0, 1, 0, 1],
+      "/Range": [0, 1, 0, 1, 0, 1, 0, 1] } } } }, "pdfx-3", "DeviceN fixture", new Set(), () => "dup");
   const validFunctionFixtures = {
     "obj:21 0 R": { stream: { dict: { "/FunctionType": 0, "/Domain": [0, 1], "/Range": [0, 1], "/Size": [4], "/BitsPerSample": 8 } } },
     "obj:22 0 R": { value: { "/FunctionType": 3, "/Domain": [0, 1], "/Functions": ["23 0 R", "24 0 R"], "/Bounds": [0.5], "/Encode": [0, 1, 0, 1] } },
@@ -593,6 +632,7 @@ function testSpotColorAndOverprintValidation() {
     "obj:26 0 R": { value: { "/FunctionType": 3, "/Domain": [0, 1], "/Functions": ["27 0 R", "28 0 R"], "/Bounds": [0.5], "/Encode": [0, 1, 0, 1], "/Range": [0, 1] } },
     "obj:27 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1 } },
     "obj:28 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1 } },
+    "obj:29 0 R": { stream: { dict: { "/FunctionType": 4, "/Domain": [0, 1, 0, 1], "/Range": [0, 1, 0, 1, 0, 1, 0, 1] } } },
   };
   assertSpotColorSpaceSyntax(["/Separation", "/Spot", "/DeviceCMYK", "21 0 R"],
     validFunctionFixtures, "pdfx-4", "valid FunctionType 0", new Set(),
