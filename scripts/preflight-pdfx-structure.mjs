@@ -406,26 +406,29 @@ function assertSpotColorSpaceSyntax(value, objects, profile, label, seen = new S
   seen.add(value);
   const kind = value[0];
   if (kind !== "/Separation" && kind !== "/DeviceN") return;
-  const outputArity = (functionValue, functionEntry = null, depth = 0) => {
-    if (!functionValue || typeof functionValue !== "object" || depth > 8) return null;
-    const functionType = functionValue["/FunctionType"];
+  const functionValue = (dictionary, key, description) =>
+    dictionary[key] === undefined ? undefined
+      : dereference(dictionary[key], objects, profile, description + " " + key);
+  const outputArity = (functionDictionary, functionEntry = null, depth = 0) => {
+    if (!functionDictionary || typeof functionDictionary !== "object" || depth > 8) return null;
+    const functionType = functionValue(functionDictionary, "/FunctionType", "FunctionType");
     if (functionType === 0 || functionType === 4) {
-      const outputRange = functionValue["/Range"];
+      const outputRange = functionValue(functionDictionary, "/Range", "FunctionType output arity");
       return Array.isArray(outputRange) && outputRange.length > 0 && outputRange.length % 2 === 0
         ? outputRange.length / 2 : null;
     }
     if (functionType === 2) {
-      const first = functionValue["/C0"] ?? [0];
-      const last = functionValue["/C1"] ?? [1];
+      const first = functionValue(functionDictionary, "/C0", "FunctionType C0") ?? [0];
+      const last = functionValue(functionDictionary, "/C1", "FunctionType C1") ?? [1];
       return Array.isArray(first) && Array.isArray(last) && first.length > 0 && first.length === last.length
         ? first.length : null;
     }
     if (functionType === 3) {
-      const outputRange = functionValue["/Range"];
+      const outputRange = functionValue(functionDictionary, "/Range", "FunctionType output arity");
       if (Array.isArray(outputRange) && outputRange.length > 0 && outputRange.length % 2 === 0) {
         return outputRange.length / 2;
       }
-      const children = functionValue["/Functions"];
+      const children = functionValue(functionDictionary, "/Functions", "FunctionType 3 output arity");
       if (!Array.isArray(children) || children.length === 0) return null;
       const child = children[0];
       const childEntry = typeof child === "string"
@@ -442,10 +445,11 @@ function assertSpotColorSpaceSyntax(value, objects, profile, label, seen = new S
     const dictionary = entry?.stream?.dict ?? entry?.value ?? reference;
     assert(dictionary && typeof dictionary === "object" && !Array.isArray(dictionary),
       profile + ": tint transform ausente o ilegible en " + label);
-    const type = dictionary["/FunctionType"];
+    const getFunctionValue = (key) => functionValue(dictionary, key, description);
+    const type = getFunctionValue("/FunctionType");
     assert(Number.isInteger(type) && [0, 2, 3, 4].includes(type),
       profile + ": tint transform de " + label + " no declara FunctionType PDF entero válido (0, 2, 3 o 4)");
-    const domain = dictionary["/Domain"];
+    const domain = getFunctionValue("/Domain");
     assert(Array.isArray(domain) && domain.length >= 2 && domain.length % 2 === 0 &&
       domain.every(Number.isFinite) &&
       domain.every((value, index) => index % 2 !== 1 || value > domain[index - 1]),
@@ -455,7 +459,7 @@ function assertSpotColorSpaceSyntax(value, objects, profile, label, seen = new S
         profile + ": tint transform requiere " + expectedInputs + " entradas pero /Domain declara " +
         (domain.length / 2) + " en " + label);
     }
-    const range = dictionary["/Range"];
+    const range = getFunctionValue("/Range");
     const assertRange = () => assert(Array.isArray(range) && range.length >= 2 &&
       range.length % 2 === 0 && range.every(Number.isFinite) &&
       range.every((value, index) => index % 2 !== 1 || value > range[index - 1]),
@@ -464,22 +468,23 @@ function assertSpotColorSpaceSyntax(value, objects, profile, label, seen = new S
       assertRange();
       assert(entry?.stream && typeof entry.stream === "object",
         profile + ": FunctionType 0 requiere un stream muestreado en " + label);
-      const size = dictionary["/Size"];
+      const size = getFunctionValue("/Size");
       assert(Array.isArray(size) && size.length === domain.length / 2 &&
         size.every((value) => Number.isInteger(value) && value > 0),
       profile + ": FunctionType 0 requiere /Size positivo por dimensión en " + label);
       assert([1, 2, 4, 8, 12, 16, 24, 32].includes(dictionary["/BitsPerSample"]),
         profile + ": FunctionType 0 requiere /BitsPerSample admitido en " + label);
-      if (dictionary["/Order"] !== undefined) {
-        assert([1, 3].includes(dictionary["/Order"]),
+      const order = getFunctionValue("/Order");
+      if (order !== undefined) {
+        assert([1, 3].includes(order),
           profile + ": FunctionType 0 /Order debe ser 1 o 3 en " + label);
       }
-      const encode = dictionary["/Encode"];
+      const encode = getFunctionValue("/Encode");
       if (encode !== undefined) {
         assert(Array.isArray(encode) && encode.length === size.length * 2 && encode.every(Number.isFinite),
           profile + ": FunctionType 0 /Encode debe contener dos valores por dimensión en " + label);
       }
-      const decode = dictionary["/Decode"];
+      const decode = getFunctionValue("/Decode");
       if (decode !== undefined) {
         assert(Array.isArray(decode) && decode.length === range.length && decode.every(Number.isFinite),
           profile + ": FunctionType 0 /Decode debe corresponder a /Range en " + label);
@@ -490,20 +495,20 @@ function assertSpotColorSpaceSyntax(value, objects, profile, label, seen = new S
     } else if (type === 2) {
       assert(domain.length === 2,
         profile + ": FunctionType 2 requiere un único intervalo /Domain en " + label);
-      const exponent = dictionary["/N"];
+      const exponent = getFunctionValue("/N");
       assert(typeof exponent === "number" && Number.isFinite(exponent) && exponent > 0,
         profile + ": FunctionType 2 requiere /N numérico positivo en " + label);
-      const c0 = dictionary["/C0"] ?? [0];
-      const c1 = dictionary["/C1"] ?? [1];
+      const c0 = getFunctionValue("/C0") ?? [0];
+      const c1 = getFunctionValue("/C1") ?? [1];
       assert(Array.isArray(c0) && Array.isArray(c1) && c0.length > 0 &&
         c0.length === c1.length && c0.every(Number.isFinite) && c1.every(Number.isFinite),
       profile + ": FunctionType 2 requiere /C0 y /C1 finitos y de igual dimensión en " + label);
     } else if (type === 3) {
       assert(domain.length === 2,
         profile + ": FunctionType 3 requiere un único intervalo /Domain en " + label);
-      const functions = dictionary["/Functions"];
-      const bounds = dictionary["/Bounds"];
-      const encode = dictionary["/Encode"];
+      const functions = getFunctionValue("/Functions");
+      const bounds = getFunctionValue("/Bounds");
+      const encode = getFunctionValue("/Encode");
       assert(Array.isArray(functions) && functions.length >= 2 &&
         Array.isArray(bounds) && bounds.length === functions.length - 1 &&
         bounds.every(Number.isFinite) &&
@@ -516,7 +521,8 @@ function assertSpotColorSpaceSyntax(value, objects, profile, label, seen = new S
       const childFunctions = functions.map((child, index) =>
         functionDictionary(child, description + " subfunción " + index, depth + 1, 1));
       const childArities = childFunctions.map((childDictionary, index) => {
-        assert(Array.isArray(childDictionary["/Domain"]) && childDictionary["/Domain"].length === 2,
+        const childDomain = functionValue(childDictionary, "/Domain", description + " subfunción " + index);
+        assert(Array.isArray(childDomain) && childDomain.length === 2,
           profile + ": cada subfunción FunctionType 3 debe tener un único intervalo /Domain en " + label +
           " (subfunción " + index + ")");
         const arity = outputArity(childDictionary);
@@ -676,6 +682,27 @@ function testSpotColorAndOverprintValidation() {
   assertSpotColorSpaceSyntax(["/Separation", "/Spot", "/DeviceGray", "25 0 R"],
     validFunctionFixtures, "pdfx-4", "valid FunctionType 4", new Set(),
     () => "dup 0.5 mul");
+  // Function dictionaries may legally store their array-valued entries indirectly.
+  const indirectFunctionFixtures = {
+    "obj:36 0 R": { value: { "/FunctionType": 2, "/Domain": "37 0 R", "/C0": "38 0 R", "/C1": "39 0 R", "/N": 1 } },
+    "obj:37 0 R": { value: [0, 1] },
+    "obj:38 0 R": { value: [0] },
+    "obj:39 0 R": { value: [1] },
+    "obj:40 0 R": { stream: { dict: {
+      "/FunctionType": 0, "/Domain": "41 0 R", "/Range": "42 0 R",
+      "/Size": "43 0 R", "/BitsPerSample": 8, "/Encode": "44 0 R", "/Decode": "45 0 R"
+    } } },
+    "obj:41 0 R": { value: [0, 1] },
+    "obj:42 0 R": { value: [0, 1] },
+    "obj:43 0 R": { value: [4] },
+    "obj:44 0 R": { value: [0, 3] },
+    "obj:45 0 R": { value: [0, 1] },
+  };
+  assertSpotColorSpaceSyntax(["/Separation", "/Spot", "/DeviceGray", "36 0 R"],
+    indirectFunctionFixtures, "pdfx-4", "FunctionType 2 with indirect arrays");
+  assertSpotColorSpaceSyntax(["/Separation", "/Spot", "/DeviceGray", "40 0 R"],
+    indirectFunctionFixtures, "pdfx-4", "FunctionType 0 with indirect arrays", new Set(),
+    () => Buffer.from([0, 85, 170, 255]));
   const invalidFunctions = {
     "obj:11 0 R": { value: { "/FunctionType": "2", "/Domain": [0, 1], "/N": 1 } },
     "obj:12 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 0 } },
