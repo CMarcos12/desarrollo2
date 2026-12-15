@@ -264,3 +264,6 @@ El preflight comprueba ahora que las máscaras /Mask basadas en rangos contienen
 
 
 El control de imágenes también verifica las máscaras stencil indirectas: deben ser imágenes `/ImageMask true`, de un bit, sin `/ColorSpace` y con las mismas dimensiones que la imagen enmascarada. Se añadieron fixtures negativos para dimensiones discordantes y ColorSpace indebido.
+
+
+El control de sobreimpresión también exige que `/OPM` esté representado como valor numérico entero 0 o 1; no se aceptan cadenas numéricas, aunque puedan convertirse a número. Se añadió una regresión negativa para `/OPM` textual.
