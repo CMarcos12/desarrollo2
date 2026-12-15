@@ -194,6 +194,44 @@ function assertResourcesFontsEmbedded(resources, objects, profile, pageIndex, vi
   }
 }
 
+function assertNoPdfx1aRgbPainting(content, profile, context) {
+  if (profile !== "pdfx-1a") return;
+  assert(!/\b(?:rg|RG)(?:\s|$)/.test(content),
+    profile + ": operador de color RGB no permitido en " + context);
+  assert(!/\/(?:DeviceRGB|CalRGB)\s+(?:cs|CS)\b/.test(content),
+    profile + ": espacio de color RGB directo no permitido en " + context);
+  const inlineImages = content.match(/\bBI\b[\s\S]*?\bID\b[\s\S]*?\bEI\b/g) ?? [];
+  for (const image of inlineImages) {
+    assert(!/\/(?:CS|ColorSpace)\s+\/(?:RGB|DeviceRGB|CalRGB)\b/.test(image),
+      profile + ": espacio de color RGB en imagen inline no permitido en " + context);
+    assert(!/\/(?:CS|ColorSpace)\s*\[\s*\/ICCBased\b/.test(image),
+      profile + ": ICCBased inline requiere inspección explícita y no está permitido sin resolver en " + context);
+  }
+}
+
+function testPdfx1aRgbPaintingDetection() {
+  assertNoPdfx1aRgbPainting("0 0 0 rg", "pdfx-3", "fixture permitido PDF/X-3");
+  assertNoPdfx1aRgbPainting("0 0 0 rg", "pdfx-4", "fixture permitido PDF/X-4");
+  for (const [content, label] of [
+    ["1 0 0 rg", "fill RGB"],
+    ["1 0 0 RG", "stroke RGB"],
+    ["/DeviceRGB cs 1 0 0 sc", "DeviceRGB nonstroking"],
+    ["/CalRGB CS 1 0 0 SC", "CalRGB stroking"],
+    ["BI /W 1 /H 1 /CS /RGB /BPC 8 ID x EI", "inline RGB image"],
+    ["BI /W 1 /H 1 /ColorSpace /DeviceRGB /BPC 8 ID x EI", "inline DeviceRGB image"],
+  ]) {
+    let rejected = false;
+    try { assertNoPdfx1aRgbPainting(content, "pdfx-1a", "fixture " + label); }
+    catch (error) {
+      rejected = String(error).includes("no permitido");
+      if (!rejected) throw error;
+    }
+    assert(rejected, "PDF/X-1a aceptó " + label);
+  }
+  process.stdout.write("PASS PDF/X-1a: detección de operadores RGB, cs/CS e imágenes inline.\\n");
+}
+testPdfx1aRgbPaintingDetection();
+
 function assertResourcesColorSpaces(resources, objects, profile, pageIndex, visited = new Set(), context = "página") {
   if (!resources || typeof resources !== "object" || visited.has(resources)) return;
   visited.add(resources);
@@ -357,8 +395,7 @@ function assertAppearanceFontsEmbedded(page, objects, profile, pageIndex, pdfPat
         const dictionary = entry.stream.dict;
         if (profile === "pdfx-1a") {
           const streamContent = execFileSync("qpdf", ["--show-object=" + match[1], "--filtered-stream-data", pdfPath]).toString("latin1");
-          assert(!/\b(?:rg|RG)(?:\s|$)/.test(streamContent),
-            profile + ": operador RGB no permitido en stream de apariencia (" + label + ")");
+          assertNoPdfx1aRgbPainting(streamContent, profile, "stream de apariencia (" + label + ")");
         }
         const appearanceGroup = dereference(dictionary["/Group"], objects, profile, label + " Group");
         if (appearanceGroup?.["/S"] === "/Transparency") {
@@ -608,8 +645,7 @@ function inspect(path, profile) {
     });
     const pageContent = pageContents.join("\\n");
     if (profile === "pdfx-1a") {
-
-      assert(!/\b(?:rg|RG)\s/.test(pageContent), profile + ": operador de color RGB no permitido en el contenido de página");
+      assertNoPdfx1aRgbPainting(pageContent, profile, "contenido de página");
       assert(/\/GTS_PDFXConformance\s*\(PDF\/X-1a:2003\)/.test(pdf), profile + ": falta GTS_PDFXConformance en Info");
       assert(pdf.includes("<pdfxid:GTS_PDFXConformance>PDF/X-1a:2003</pdfxid:GTS_PDFXConformance>"), profile + ": falta conformidad XMP PDF/X-1a");
     }
