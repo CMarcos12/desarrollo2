@@ -2681,6 +2681,12 @@ function assertIccProfileIntegrity(bytes, profile) {
     profile + ": el perfil ICC incrustado no es CMYK");
   assert(["Lab ", "XYZ "].includes(bytes.toString("latin1", 20, 24)),
     profile + ": PCS ICC no es Lab ni XYZ");
+  // ICC PCS illuminant is D50, encoded as signed 15.16 fixed-point XYZ.
+  const pcsIlluminant = [68, 72, 76].map((offset) => bytes.readInt32BE(offset));
+  assert(pcsIlluminant[0] === 0x0000f6d6 &&
+    pcsIlluminant[1] === 0x00010000 &&
+    pcsIlluminant[2] === 0x0000d32d,
+  profile + ": iluminante PCS ICC debe ser D50 (0.9642, 1.0000, 0.8249)");
   const renderingIntent = bytes.readUInt32BE(64);
   assert(renderingIntent >= 0 && renderingIntent <= 3,
     profile + ": rendering intent ICC fuera del intervalo definido [0,3]");
@@ -2733,6 +2739,9 @@ function testIccProfileIntegrity() {
     bytes.write("CMYK", 16, "latin1");
     bytes.write("XYZ ", 20, "latin1");
     bytes.write("acsp", 36, "latin1");
+    bytes.writeUInt32BE(0x0000f6d6, 68);
+    bytes.writeUInt32BE(0x00010000, 72);
+    bytes.writeUInt32BE(0x0000d32d, 76);
     bytes.writeUInt32BE(2, 128);
     bytes.write("desc", 132, "latin1");
     bytes.writeUInt32BE(156, 136);
@@ -2756,6 +2765,9 @@ function testIccProfileIntegrity() {
     [bytes => { bytes[10] = 1; }, "bytes reservados de versión ICC"],
     [bytes => { bytes[11] = 1; }, "bytes reservados de versión ICC"],
     [bytes => bytes.writeUInt32BE(4, 64), "rendering intent ICC fuera"],
+    [bytes => bytes.writeUInt32BE(0x0000f6d5, 68), "iluminante PCS ICC debe ser D50"],
+    [bytes => bytes.writeUInt32BE(0x00010001, 72), "iluminante PCS ICC debe ser D50"],
+    [bytes => bytes.writeUInt32BE(0x0000d32e, 76), "iluminante PCS ICC debe ser D50"],
     [bytes => { bytes[100] = 1; }, "bytes reservados de cabecera ICC"],
     [bytes => { bytes[160] = 1; }, "bytes reservados del tipo de tag ICC"],
     [bytes => bytes.writeUInt32BE(1, 148), "fuera del perfil"],
