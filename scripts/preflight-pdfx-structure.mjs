@@ -341,7 +341,44 @@ function testPdfxDeviceRgbPaintingDetection() {
 }
 testPdfxDeviceRgbPaintingDetection();
 
-function assertSpotColorSpaceSyntax(value, objects, profile, label, seen = new Set()) {
+function validateCalculatorFunctionProgram(program, profile, label) {
+  assert(typeof program === "string" && Buffer.byteLength(program, "latin1") <= 1024 * 1024,
+    profile + ": programa FunctionType 4 ausente o supera 1 MiB en " + label);
+  const tokens = program.match(/%[^\\r\\n]*|[{}]|[^\\s{}%]+/g) ?? [];
+  assert(tokens.length <= 100000,
+    profile + ": FunctionType 4 supera el límite de 100000 tokens en " + label);
+  const operators = new Set([
+    "abs", "add", "and", "atan", "ceiling", "copy", "cos", "cvi", "cvr", "div",
+    "dup", "eq", "exch", "exp", "false", "floor", "ge", "gt", "idiv", "if",
+    "ifelse", "index", " le", "ln", "log", "lt", "mod", "mul", "ne", " neg",
+    "not", "or", "pop", "roll", "round", "sin", "sqrt", " sub", "true",
+    "truncate"
+  ]);
+  let depth = 0;
+  let maximumDepth = 0;
+  for (const token of tokens) {
+    if (token.startsWith("%")) continue;
+    if (token === "{") {
+      depth++;
+      maximumDepth = Math.max(maximumDepth, depth);
+      assert(maximumDepth <= 64,
+        profile + ": anidamiento de procedimientos FunctionType 4 excede 64 niveles en " + label);
+      continue;
+    }
+    if (token === "}") {
+      depth--;
+      assert(depth >= 0, profile + ": llave de cierre inesperada en FunctionType 4 " + label);
+      continue;
+    }
+    if (/^[+-]?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][+-]?\\d+)?$/.test(token) ||
+        token === "true" || token === "false") continue;
+    assert(operators.has(token),
+      profile + ": operador o token no permitido en FunctionType 4 (" + token + ") en " + label);
+  }
+  assert(depth === 0, profile + ": procedimiento sin cerrar en FunctionType 4 " + label);
+}
+
+function assertSpotColorSpaceSyntax(value, objects, profile, label, seen = new Set(), readStream = null) {
   if (!Array.isArray(value) || seen.has(value)) return;
   seen.add(value);
   const kind = value[0];
@@ -456,6 +493,9 @@ function assertSpotColorSpaceSyntax(value, objects, profile, label, seen = new S
       assertRange();
       assert(entry?.stream && typeof entry.stream === "object",
         profile + ": FunctionType 4 requiere un stream de función calculadora en " + label);
+      assert(typeof readStream === "function",
+        profile + ": no se pudo leer el programa FunctionType 4 para validarlo en " + label);
+      validateCalculatorFunctionProgram(readStream(reference, description), profile, label);
     }
     return dictionary;
   };
@@ -491,7 +531,7 @@ function assertSpotColorSpaceSyntax(value, objects, profile, label, seen = new S
     const colorantsDictionary = dereference(attributes["/Colorants"], objects, profile, "DeviceN Colorants " + label);
     if (colorantsDictionary && typeof colorantsDictionary === "object") {
       for (const [name, separation] of Object.entries(colorantsDictionary)) {
-        assertSpotColorSpaceSyntax(separation, objects, profile, label + "/Colorants" + name, seen);
+        assertSpotColorSpaceSyntax(separation, objects, profile, label + "/Colorants" + name, seen, readStream);
         assert(Array.isArray(separation) && separation[0] === "/Separation",
           profile + ": DeviceN Colorants " + name + " debe ser un espacio Separation");
       }
@@ -530,10 +570,13 @@ function testSpotColorAndOverprintValidation() {
     "obj:27 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1 } },
     "obj:28 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1 } },
   };
-  for (const reference of ["21 0 R", "22 0 R", "25 0 R", "26 0 R"]) {
+  for (const reference of ["21 0 R", "22 0 R", "26 0 R"]) {
     assertSpotColorSpaceSyntax(["/Separation", "/Spot", "/DeviceCMYK", reference],
       validFunctionFixtures, "pdfx-4", "valid FunctionType " + reference);
   }
+  assertSpotColorSpaceSyntax(["/Separation", "/Spot", "/DeviceCMYK", "25 0 R"],
+    validFunctionFixtures, "pdfx-4", "valid FunctionType 4", new Set(),
+    () => "dup 0.5 mul");
   const invalidFunctions = {
     "obj:11 0 R": { value: { "/FunctionType": "2", "/Domain": [0, 1], "/N": 1 } },
     "obj:12 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 0 } },
@@ -547,6 +590,9 @@ function testSpotColorAndOverprintValidation() {
     "obj:18 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1 } },
     "obj:19 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1 } },
     "obj:20 0 R": { value: { "/FunctionType": 4, "/Domain": [0, 1], "/Range": [0, 1] } },
+    "obj:32 0 R": { stream: { dict: { "/FunctionType": 4, "/Domain": [0, 1], "/Range": [0, 1] } } },
+    "obj:33 0 R": { stream: { dict: { "/FunctionType": 4, "/Domain": [0, 1], "/Range": [0, 1] } } },
+
     "obj:29 0 R": { value: { "/FunctionType": 3, "/Domain": [0, 1], "/Functions": ["30 0 R", "31 0 R"], "/Bounds": [0.5], "/Encode": [0, 1, 0, 1], "/Range": [0, 1] } },
     "obj:30 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1 } },
     "obj:31 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1, "/C0": [0, 0], "/C1": [1, 1] } },
@@ -571,6 +617,20 @@ function testSpotColorAndOverprintValidation() {
       if (!rejected) throw error;
     }
     assert(rejected, "PDF/X aceptó tint transform defectuoso (" + reference + "): " + expected);
+  }
+  for (const [reference, program, expected] of [
+    ["32 0 R", "dup { 1 add", "sin cerrar"],
+    ["33 0 R", "dup system 1 add", "no permitido"]
+  ]) {
+    let rejected = false;
+    try {
+      assertSpotColorSpaceSyntax(["/Separation", "/Spot", "/DeviceCMYK", reference],
+        invalidFunctions, "pdfx-4", "invalid calculator fixture", new Set(), () => program);
+    } catch (error) {
+      rejected = String(error).includes(expected);
+      if (!rejected) throw error;
+    }
+    assert(rejected, "PDF/X aceptó programa FunctionType 4 inválido: " + expected);
   }
   for (const [value, expected] of [
     [["/Separation", "/Spot", "/DeviceCMYK"], "tint transform"],
@@ -707,7 +767,7 @@ function testSpotColorAlternateConsistency() {
 }
 testSpotColorAlternateConsistency();
 
-function assertResourcesColorSpaces(resources, objects, profile, pageIndex, visited = new Set(), context = "página") {
+function assertResourcesColorSpaces(resources, objects, profile, pageIndex, visited = new Set(), context = "página", readStream = null) {
   if (!resources || typeof resources !== "object" || visited.has(resources)) return;
   visited.add(resources);
   function inspectColorSpace(value, label, seen = new Set()) {
@@ -741,7 +801,7 @@ function assertResourcesColorSpaces(resources, objects, profile, pageIndex, visi
       return;
     }
     if (Array.isArray(value)) {
-      assertSpotColorSpaceSyntax(value, objects, profile, label);
+      assertSpotColorSpaceSyntax(value, objects, profile, label, new Set(), readStream);
       if (seen.has(value)) return;
       seen.add(value);
       for (const child of value) inspectColorSpace(child, label, seen);
@@ -761,7 +821,7 @@ function assertResourcesColorSpaces(resources, objects, profile, pageIndex, visi
       const xobject = dereference(reference, objects, profile, "XObject " + name);
       if (xobject?.["/Resources"]) {
         const nested = dereference(xobject["/Resources"], objects, profile, "XObject Resources " + name);
-        assertResourcesColorSpaces(nested, objects, profile, pageIndex, visited, context + "/XObject " + name);
+        assertResourcesColorSpaces(nested, objects, profile, pageIndex, visited, context + "/XObject " + name, readStream);
       }
       if (xobject?.["/ColorSpace"] !== undefined) inspectColorSpace(xobject["/ColorSpace"], "XObject " + name);
     }
@@ -772,7 +832,7 @@ function assertResourcesColorSpaces(resources, objects, profile, pageIndex, visi
       const pattern = dereference(reference, objects, profile, "Pattern " + name);
       if (pattern?.["/Resources"]) {
         const nested = dereference(pattern["/Resources"], objects, profile, "Pattern Resources " + name);
-        assertResourcesColorSpaces(nested, objects, profile, pageIndex, visited, context + "/Pattern " + name);
+        assertResourcesColorSpaces(nested, objects, profile, pageIndex, visited, context + "/Pattern " + name, readStream);
       }
       if (pattern?.["/ColorSpace"] !== undefined) inspectColorSpace(pattern["/ColorSpace"], "Pattern " + name);
     }
@@ -785,7 +845,7 @@ function assertResourcesColorSpaces(resources, objects, profile, pageIndex, visi
       const group = dereference(mask?.["/G"], objects, profile, "SMask group " + name);
       if (group?.["/Resources"]) {
         const nested = dereference(group["/Resources"], objects, profile, "SMask Resources " + name);
-        assertResourcesColorSpaces(nested, objects, profile, pageIndex, visited, context + "/SMask " + name);
+        assertResourcesColorSpaces(nested, objects, profile, pageIndex, visited, context + "/SMask " + name, readStream);
       }
     }
   }
@@ -2014,7 +2074,13 @@ function inspect(path, profile) {
     const pageTransparency = inheritedPageResources.map((page, pageIndex) => {
       assertPageFontsEmbedded(page.resources, qpdfJson.qpdf[1], profile, pageIndex);
       assertAppearanceFontsEmbedded(page, qpdfJson.qpdf[1], profile, pageIndex, path);
-      assertResourcesColorSpaces(page.resources, qpdfJson.qpdf[1], profile, pageIndex);
+      assertResourcesColorSpaces(page.resources, qpdfJson.qpdf[1], profile, pageIndex, new Set(), "página",
+        (reference, description) => {
+          const match = typeof reference === "string" && /^(?:obj:)?(\\d+)\\s+(\\d+)\\s+R$/.exec(reference);
+          assert(match, profile + ": referencia FunctionType 4 inválida en " + description);
+          return execFileSync("qpdf", ["--show-object=" + match[1] + "," + match[2], "--filtered-stream-data", path])
+            .toString("latin1");
+        });
       assertNestedFormRgbPainting(page.resources, qpdfJson.qpdf[1], profile, pageIndex, path);
       assertImageXObjects(page.resources, qpdfJson.qpdf[1], profile, pageIndex);
       const pageGroup = dereference(page.node["/Group"], qpdfJson.qpdf[1], profile, "Group página " + (pageIndex + 1));
