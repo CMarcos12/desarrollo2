@@ -194,13 +194,58 @@ function assertResourcesFontsEmbedded(resources, objects, profile, pageIndex, vi
   }
 }
 
+// PDF content streams can contain arbitrary text, comments, hexadecimal strings,
+// and binary inline-image payloads. Those bytes are not operators: mask strings
+// and comments before looking for executable color operators to avoid false hits.
+function maskPdfStringsAndComments(content) {
+  const output = [];
+  for (let i = 0; i < content.length;) {
+    const char = content[i];
+    if (char === "%") {
+      while (i < content.length && content[i] !== "\n" && content[i] !== "\r") {
+        output.push(" ");
+        i++;
+      }
+      continue;
+    }
+    if (char === "(") {
+      let depth = 1;
+      output.push(" ");
+      i++;
+      while (i < content.length && depth > 0) {
+        const current = content[i++];
+        output.push(" ");
+        if (current === "\\") {
+          if (i < content.length) { output.push(" "); i++; }
+        } else if (current === "(") {
+          depth++;
+        } else if (current === ")") {
+          depth--;
+        }
+      }
+      continue;
+    }
+    if (char === "<" && content[i + 1] !== "<") {
+      output.push(" ", " ");
+      i++;
+      while (i < content.length && content[i] !== ">") { output.push(" "); i++; }
+      if (i < content.length) { output.push(" "); i++; }
+      continue;
+    }
+    output.push(char);
+    i++;
+  }
+  return output.join("");
+}
+
 function assertNoPdfx1aRgbPainting(content, profile, context) {
   if (profile !== "pdfx-1a") return;
-  assert(!/\b(?:rg|RG)(?:\s|$)/.test(content),
+  const executable = maskPdfStringsAndComments(content);
+  assert(!/(?:^|\s)(?:rg|RG)(?=\s|$)/.test(executable),
     profile + ": operador de color RGB no permitido en " + context);
-  assert(!/\/(?:DeviceRGB|CalRGB)\s+(?:cs|CS)\b/.test(content),
+  assert(!/\/(?:DeviceRGB|CalRGB)\s+(?:cs|CS)\b/.test(executable),
     profile + ": espacio de color RGB directo no permitido en " + context);
-  const inlineImageDictionaries = [...content.matchAll(/\bBI\b([\s\S]*?)\bID\b/g)].map((match) => match[1]);
+  const inlineImageDictionaries = [...executable.matchAll(/\bBI\b([\s\S]*?)\bID\b/g)].map((match) => match[1]);
   for (const dictionary of inlineImageDictionaries) {
     assert(!/\/(?:CS|ColorSpace)\s+\/(?:RGB|DeviceRGB|CalRGB)\b/.test(dictionary),
       profile + ": espacio de color RGB en imagen inline no permitido en " + context);
@@ -208,6 +253,9 @@ function assertNoPdfx1aRgbPainting(content, profile, context) {
 }
 
 function testPdfx1aRgbPaintingDetection() {
+  assertNoPdfx1aRgbPainting("BT (literal text rg RG) Tj ET", "pdfx-1a", "string literal must not be parsed as operators");
+  assertNoPdfx1aRgbPainting("% comment with rg operator\n0 g", "pdfx-1a", "comment must not be parsed as operators");
+  assertNoPdfx1aRgbPainting("BT <726720> Tj ET", "pdfx-1a", "hex string must not be parsed as operators");
   assertNoPdfx1aRgbPainting("0 0 0 rg", "pdfx-3", "fixture permitido PDF/X-3");
   assertNoPdfx1aRgbPainting("0 0 0 rg", "pdfx-4", "fixture permitido PDF/X-4");
   for (const [content, label] of [
