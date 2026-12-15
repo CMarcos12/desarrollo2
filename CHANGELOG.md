@@ -1,3 +1,9 @@
+## PDF/X: coherencia dimensional de /Range en FunctionType 2 — 2026-12-15
+
+- Cuando una función exponencial Type 2 declara `/Range`, el preflight comprueba que la cantidad de componentes de salida coincida con la longitud común de `/C0` y `/C1`.
+- Se añade un caso negativo en que `/C0` y `/C1` declaran una salida escalar pero `/Range` declara dos componentes.
+- La regla es condicional: `/Range` continúa siendo opcional en FunctionType 2.
+
 ## PDF/X: resolver parámetros indirectos de FunctionType 0 — 2026-12-15
 
 - Se corrige la validación de streams muestreados Type 0 para que el cálculo del tamaño esperado use `/Size`, `/Range` y `/BitsPerSample` ya desreferenciados.
