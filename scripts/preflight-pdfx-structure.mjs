@@ -1993,7 +1993,9 @@ function assertResourcesColorSpaces(resources, objects, profile, pageIndex, visi
         inspectColorSpace(group["/CS"], "Transparency Group SMask " + name + " /CS");
       }
       if (group?.["/Resources"]) {
-        const nested = dereference(group["/Resources"], objects, profile, pageIndex, visited, context + "/SMask " + name, readStream);
+        const nested = dereference(group["/Resources"], objects, profile, "SMask Resources " + name);
+        assertResourcesColorSpaces(nested, objects, profile, pageIndex, visited,
+          context + "/SMask " + name, readStream);
       }
     }
   }
@@ -2024,6 +2026,20 @@ function testTransparencyGroupColorSpaces() {
   ]) {
     assertResourcesColorSpaces(resources, {}, "pdfx-4", 0);
   }
+  const nestedGroup = {
+    "/S": "/Transparency", "/CS": "/DeviceRGB",
+    "/Resources": { "/ColorSpace": { "/NestedRGB": "/DeviceRGB" } },
+  };
+  let nestedRejected = false;
+  try {
+    assertResourcesColorSpaces({
+      "/ExtGState": { "/GS1": { "/SMask": { "/S": "/Luminosity", "/G": nestedGroup } } },
+    }, {}, "pdfx-4", 0);
+  } catch (error) {
+    nestedRejected = String(error).includes("DeviceRGB directo no coincide");
+    if (!nestedRejected) throw error;
+  }
+  assert(nestedRejected, "PDF/X-4 omitió inspeccionar los recursos de un grupo de soft mask");
   process.stdout.write("PASS PDF/X-4: blending color spaces en Form XObjects, patrones y soft-mask transparency groups.\\n");
 }
 testTransparencyGroupColorSpaces();
