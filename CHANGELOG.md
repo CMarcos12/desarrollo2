@@ -1,3 +1,9 @@
+## Fuentes en apariencias de anotaciones PDF/X — 2026-12-15
+- El preflight conserva el nodo de página del árbol Catalog/Pages y recorre /Annots → /AP → streams de apariencia.
+- Cuando una apariencia define recursos propios, se inspeccionan sus fuentes y los recursos anidados asociados.
+- CI #49489943465 (push) y #49489951703 (PR): PASS en Node.js 18/20/22/24, veraPDF PDF/A-1b/2b/3b, qpdf y preflight estructural PDF/X-1a/3/4.
+- Los fixtures actuales no incluyen anotaciones con fuentes en apariencias; falta un control negativo dedicado para demostrar esa ruta. No se declara cobertura de ese caso ni certificación ISO 15930.
+
 ## Preflight PDF/X: árbol de páginas y fuentes por página — 2026-12-15
 - Corregida la lectura de referencias indirectas de qpdf JSON v2 y restaurada la expresión de extracción del stream ICC.
 - El preflight recorre el árbol Catalog/Pages/Kids, detecta ciclos y resuelve recursos de página heredados.
