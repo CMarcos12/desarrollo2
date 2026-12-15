@@ -451,6 +451,23 @@ export class IccProfile {
     this.channels = ({ "GRAY": 1, "RGB ": 3, "CMYK": 4, "Lab ": 3 } as Record<string, number>)[this.space] ?? 0;
     if (!this.channels) throw new Error(`Espacio de color ICC no soportado: ${this.space}`);
     if (this.pcs !== "XYZ " && this.pcs !== "Lab ") throw new Error(`Espacio PCS ICC no soportado: ${this.pcs}`);
+    const minorVersion = buf[9] >> 4, bugfixVersion = buf[9] & 0x0f;
+    if (minorVersion > 9 || bugfixVersion > 9) {
+      throw new Error("Versión ICC no admitida o codificada fuera de BCD");
+    }
+    if (buf[10] !== 0 || buf[11] !== 0) {
+      throw new Error("Bytes reservados de versión ICC (10-11) deben ser cero");
+    }
+    const pcsIlluminant = [68, 72, 76].map((offset) =>
+      Math.round((buf.readInt32BE(offset) / 65536) * 10000) / 10000);
+    if (pcsIlluminant[0] !== 0.9642 || pcsIlluminant[1] !== 1.0000 || pcsIlluminant[2] !== 0.8249) {
+      throw new Error("Iluminante PCS ICC debe redondear a D50 (0.9642, 1.0000, 0.8249)");
+    }
+    const renderingIntent = buf.readUInt32BE(64);
+    if (renderingIntent > 3) throw new Error("Rendering intent ICC fuera del intervalo definido [0,3]");
+    if (!buf.subarray(100, 128).every((byte) => byte === 0)) {
+      throw new Error("Bytes reservados de cabecera ICC deben ser cero");
+    }
     const n = buf.readUInt32BE(128);
     if (n > 4096 || 132 + n * 12 > declaredSize) throw new Error("Tabla de etiquetas ICC truncada o excesiva");
     const minTagOffset = 132 + n * 12;
