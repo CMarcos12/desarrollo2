@@ -16,7 +16,7 @@ function assert(condition, message) {
 
 function indirectEntry(value, objects, profile, label) {
   if (typeof value !== "string") return null;
-  const match = /^(\\d+)\\s+(\\d+)\\s+R$/.exec(value);
+  const match = /^(?:obj:)?(\\d+)\\s+(\\d+)\\s+R$/.exec(value);
   if (!match) return null;
   const entry = objects["obj:" + match[1] + " " + match[2] + " R"];
   assert(entry, profile + ": referencia indirecta no resoluble en " + label + ": " + value);
@@ -41,7 +41,7 @@ function collectPageResources(qpdfJson, profile) {
   const visited = new Set();
 
   function visit(reference, inheritedResources) {
-    const match = typeof reference === "string" && /^(\\d+)\\s+(\\d+)\\s+R$/.exec(reference);
+    const match = typeof reference === "string" && /^(?:obj:)?(\\d+)\\s+(\\d+)\\s+R$/.exec(reference);
     assert(match, profile + ": nodo del árbol de páginas no es una referencia indirecta");
     const identity = match[1] + " " + match[2];
     assert(!visited.has(identity), profile + ": ciclo detectado en el árbol de páginas");
