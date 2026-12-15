@@ -1,3 +1,9 @@
+## PDF/X: validación semántica de fechas del diccionario Info — 2026-12-15
+
+- `/CreationDate` y `/ModDate` ya no se aceptan solo por ser cadenas no vacías: deben cumplir la sintaxis de fecha PDF `D:YYYY...`.
+- Se validan meses, días según calendario gregoriano (incluidos años bisiestos), horas, minutos, segundos y offsets horarios.
+- Se agregan regresiones positivas y negativas compartidas por PDF/X-1a, PDF/X-3 y PDF/X-4.
+
 ## PDF/X-3 y PDF/X-4: controles positivos ICCBased — 2026-12-15
 
 - Se amplió la matriz de pruebas para confirmar que ICCBased Gray (`/N 1`) y CMYK (`/N 4`) válidos siguen admitidos en PDF/X-3 y PDF/X-4.

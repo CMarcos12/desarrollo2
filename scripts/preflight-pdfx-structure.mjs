@@ -3631,7 +3631,7 @@ function inspect(path, profile) {
     const pageTransparency = inheritedPageResources.map((page, pageIndex) => {
       assertPageFontsEmbedded(page.resources, qpdfJson.qpdf[1], profile, pageIndex,
         (reference, description) => {
-          const match = typeof reference === "string" && /^(?:obj:)?(\d+)\\s+(\d+)\\s+R$/.exec(reference);
+          const match = typeof reference === "string" && /^(?:obj:)?(\d+)\s+(\d+)\s+R$/.exec(reference);
           assert(match, profile + ": referencia CMap inválida en " + description);
           return execFileSync("qpdf", ["--show-object=" + match[1] + "," + match[2], "--filtered-stream-data", path],
             { maxBuffer: 64 * 1024 * 1024 });
