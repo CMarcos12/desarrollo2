@@ -100,7 +100,7 @@ function testPageTreeBoxInheritance() {
       "/TrimBox": [20, 20, 575, 822],
     } },
   };
-  const result = collectPageResources({ qpdf: [{ jsonversion: 2, pdfversion: expected.version }, objects] }, "pdfx-4");
+  const result = collectPageResources({ qpdf: [{ jsonversion: 2, pdfversion: "1.6" }, objects] }, "pdfx-4");
   assert(result.length === 2, "test de herencia: cantidad de páginas incorrecta");
   assert(JSON.stringify(result[0].boxes.media) === JSON.stringify([0, 0, 612, 792]),
     "test de herencia: MediaBox no heredado del nodo Pages");
