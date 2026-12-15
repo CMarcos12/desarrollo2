@@ -1,3 +1,9 @@
+## PDF/X: resolver parámetros indirectos de FunctionType 0 — 2026-12-15
+
+- Se corrige la validación de streams muestreados Type 0 para que el cálculo del tamaño esperado use `/Size`, `/Range` y `/BitsPerSample` ya desreferenciados.
+- El fixture de regresión usa parámetros indirectos y bytes de muestra reales; evita interpretar el texto de una referencia PDF como si fuera un array de dimensiones.
+- La ejecución CI anterior detectó el defecto en el fixture de Type 0. La corrección está publicada; falta confirmar el resultado de la nueva ejecución.
+
 ## PDF/X: respetar límites no estrictos y stitching de una subfunción — 2026-12-15
 
 - Se corrige la validación común de `/Domain` y `/Range`: PDF Reference permite pares con límite inferior igual al superior, no solo pares estrictamente crecientes.
