@@ -1404,6 +1404,8 @@ function assertSpotColorSpaceSyntax(value, objects, profile, label, seen = new S
         assertSpotColorSpaceSyntax(separation, objects, profile, label + "/Colorants" + name, seen, readStream);
         assert(Array.isArray(separation) && separation[0] === "/Separation",
           profile + ": DeviceN Colorants " + name + " debe ser un espacio Separation");
+        assert(separation[1] === name,
+          profile + ": DeviceN Colorants " + name + " no coincide con el nombre del colorante del espacio Separation");
       }
     }
     const process = dereference(attributes["/Process"], objects, profile, "DeviceN Process " + label);
@@ -1750,6 +1752,8 @@ function testSpotColorAndOverprintValidation() {
   for (const [attributes, expected] of [
     [{ "/Colorants": { "/UnlistedSpot": ["/Separation", "/UnlistedSpot", "/DeviceCMYK", "10 0 R"] } },
       "no aparece en la lista de colorantes"],
+    [{ "/Colorants": { "/SpotOrange": ["/Separation", "/WrongName", "/DeviceCMYK", "10 0 R"] } },
+      "no coincide con el nombre del colorante"],
     [{ "/Process": { "/Components": ["/Magenta"], "/ColorSpace": "/DeviceGray" } },
       "DeviceN /Process /Components contiene"],
     [{ "/Process": { "/Components": ["/Cyan", "/Magenta"], "/ColorSpace": "/DeviceGray" } },
