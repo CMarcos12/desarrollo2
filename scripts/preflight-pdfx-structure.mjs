@@ -80,7 +80,7 @@ const negativeDirectory = mkdtempSync(join(tmpdir(), "miconversor-pdfx-negative-
 try {
   for (const profile of Object.keys(profiles)) {
     const original = readFileSync(join(directory, profile + ".pdf")).toString("latin1");
-    const trapped = /\\/Trapped\\s*\\/(?:True|False)\\b/;
+    const trapped = /\/Trapped\s*\/(?:True|False)\b/;
     assert(trapped.test(original), profile + ": fixture no contiene /Trapped válido para crear el control negativo");
     const invalid = original.replace(trapped, "/Trapped /Maybe");
     const negativePath = join(negativeDirectory, profile + "-invalid-trapped.pdf");
@@ -89,11 +89,11 @@ try {
     try {
       inspect(negativePath, profile);
     } catch (error) {
-      rejected = /falta \\/Trapped en Info/.test(String(error));
+      rejected = String(error).includes("falta /Trapped en Info");
       if (!rejected) throw error;
     }
     assert(rejected, profile + ": el preflight aceptó /Trapped inválido");
-    process.stdout.write("PASS " + profile + ": control negativo /Trapped inválido rechazado.\\n");
+    process.stdout.write("PASS " + profile + ": control negativo /Trapped inválido rechazado.\n");
   }
 } finally {
   rmSync(negativeDirectory, { recursive: true, force: true });
