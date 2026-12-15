@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -38,7 +38,7 @@ process.exitCode = Number(process.env.CALLAS_TEST_EXIT || 0);
   };
   for (const name of ["PDFX_1A_PROFILE", "PDFX_3_PROFILE", "PDFX_4_PROFILE"]) writeFileSync(env[name], "fixture profile");
   const result = spawnSync(process.execPath, [runner], { cwd: root, env, encoding: "utf8" });
-  const calls = readFileSync(log, "utf8").trim().split("\n").filter(Boolean).map((line) => JSON.parse(line));
+  const calls = existsSync(log) ? readFileSync(log, "utf8").trim().split("\n").filter(Boolean).map((line) => JSON.parse(line)) : [];
   return { temporary, result, calls, fixtures };
 }
 
