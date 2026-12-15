@@ -2754,6 +2754,39 @@ function testIccProfileIntegrity() {
 }
 testIccProfileIntegrity();
 
+function parsePageBox(value, label, profile, pageIndex) {
+  if (value === undefined || value === null) return null;
+  assert(Array.isArray(value) && value.length === 4,
+    profile + ": " + label + " inválido en página " + (pageIndex + 1));
+  const values = value.slice();
+  assert(values.every((coordinate) => typeof coordinate === "number" && Number.isFinite(coordinate)),
+    profile + ": " + label + " contiene coordenadas que no son números PDF finitos en página " + (pageIndex + 1));
+  assert(values[2] > values[0] && values[3] > values[1],
+    profile + ": " + label + " sin área en página " + (pageIndex + 1));
+  return values;
+}
+
+function testPageBoxNumericTypes() {
+  assert(JSON.stringify(parsePageBox([0, 0, 612, 792], "MediaBox", "pdfx-test", 0)) ===
+    JSON.stringify([0, 0, 612, 792]), "MediaBox numérico válido rechazado");
+  for (const invalid of [
+    ["0", 0, 612, 792],
+    [0, 0, "612", 792],
+    [0, 0, Infinity, 792],
+    [0, 0, 612.5, 792],
+  ]) {
+    let rejected = false;
+    try { parsePageBox(invalid, "MediaBox", "pdfx-test", 0); }
+    catch (error) {
+      rejected = String(error).includes("coordenadas que no son números PDF finitos");
+      if (!rejected) throw error;
+    }
+    assert(rejected, "PDF/X aceptó coordenadas de caja que no son números PDF finitos");
+  }
+  process.stdout.write("PASS PDF/X: coordenadas de cajas deben ser números PDF finitos, sin coerción.\\n");
+}
+testPageBoxNumericTypes();
+
 function inspect(path, profile) {
   const expected = profiles[profile];
   assert(expected, "perfil desconocido: " + profile);
@@ -2890,20 +2923,12 @@ function inspect(path, profile) {
     const pageBoxes = inheritedPageResources.map((page, pageIndex) => {
       assertAnnotationRules(page, qpdfJson.qpdf[1], profile, pageIndex);
       assertPageGroupTransparency(page, qpdfJson.qpdf[1], profile, pageIndex);
-      const parseBox = (value, label) => {
-        if (value === undefined || value === null) return null;
-        assert(Array.isArray(value) && value.length === 4, profile + ": " + label + " inválido en página " + (pageIndex + 1));
-        const values = value.map(Number);
-        assert(values.every(Number.isFinite), profile + ": " + label + " contiene coordenadas no numéricas en página " + (pageIndex + 1));
-        assert(values[2] > values[0] && values[3] > values[1], profile + ": " + label + " sin área en página " + (pageIndex + 1));
-        return values;
-      };
       return {
-        media: parseBox(page.boxes.media, "MediaBox"),
-        crop: parseBox(page.boxes.crop, "CropBox"),
-        trim: parseBox(page.boxes.trim, "TrimBox"),
-        bleed: parseBox(page.boxes.bleed, "BleedBox"),
-        art: parseBox(page.boxes.art, "ArtBox"),
+        media: parsePageBox(page.boxes.media, "MediaBox", profile, pageIndex),
+        crop: parsePageBox(page.boxes.crop, "CropBox", profile, pageIndex),
+        trim: parsePageBox(page.boxes.trim, "TrimBox", profile, pageIndex),
+        bleed: parsePageBox(page.boxes.bleed, "BleedBox", profile, pageIndex),
+        art: parsePageBox(page.boxes.art, "ArtBox", profile, pageIndex),
       };
     });
     const contains = (outer, inner) => inner[0] >= outer[0] && inner[1] >= outer[1] && inner[2] <= outer[2] && inner[3] <= outer[3];
