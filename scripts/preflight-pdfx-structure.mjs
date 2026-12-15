@@ -2719,6 +2719,13 @@ function assertIccProfileIntegrity(bytes, profile) {
       profile + ": bytes reservados del tipo de tag ICC deben ser cero en " + signature);
     spans.push({ signature, start: dataOffset, end: dataOffset + dataSize });
   }
+  // ICC.1:2022 8.2 and 8.5.2: common and N-component output-profile tags.
+  const requiredTags = ["desc", "cprt", "wtpt", "A2B0", "A2B1", "A2B2",
+    "B2A0", "B2A1", "B2A2", "gamt"];
+  for (const signature of requiredTags) {
+    assert(signatures.has(signature),
+      profile + ": perfil ICC de salida CMYK carece del tag obligatorio " + signature);
+  }
   spans.sort((a, b) => a.start - b.start || a.end - b.end);
   for (let index = 1; index < spans.length; index++) {
     const previous = spans[index - 1];
@@ -2732,7 +2739,10 @@ function assertIccProfileIntegrity(bytes, profile) {
 
 function testIccProfileIntegrity() {
   const makeProfile = () => {
-    const bytes = Buffer.alloc(180);
+    const tags = ["desc", "cprt", "wtpt", "A2B0", "A2B1", "A2B2",
+      "B2A0", "B2A1", "B2A2", "gamt"];
+    const tableEnd = 132 + tags.length * 12;
+    const bytes = Buffer.alloc(tableEnd + tags.length * 8);
     bytes.writeUInt32BE(bytes.length, 0);
     bytes[8] = 4;
     bytes.write("prtr", 12, "latin1");
@@ -2742,15 +2752,15 @@ function testIccProfileIntegrity() {
     bytes.writeUInt32BE(0x0000f6d6, 68);
     bytes.writeUInt32BE(0x00010000, 72);
     bytes.writeUInt32BE(0x0000d32d, 76);
-    bytes.writeUInt32BE(2, 128);
-    bytes.write("desc", 132, "latin1");
-    bytes.writeUInt32BE(156, 136);
-    bytes.writeUInt32BE(12, 140);
-    bytes.write("cprt", 144, "latin1");
-    bytes.writeUInt32BE(168, 148);
-    bytes.writeUInt32BE(12, 152);
-    bytes.write("desc", 156, "latin1");
-    bytes.write("cprt", 168, "latin1");
+    bytes.writeUInt32BE(tags.length, 128);
+    tags.forEach((tag, index) => {
+      const entry = 132 + index * 12;
+      const data = tableEnd + index * 8;
+      bytes.write(tag, entry, "latin1");
+      bytes.writeUInt32BE(data, entry + 4);
+      bytes.writeUInt32BE(8, entry + 8);
+      bytes.write("curv", data, "latin1");
+    });
     return bytes;
   };
   assertIccProfileIntegrity(makeProfile(), "pdfx-4");
@@ -2769,8 +2779,13 @@ function testIccProfileIntegrity() {
     [bytes => bytes.writeUInt32BE(0x00010001, 72), "iluminante PCS ICC debe ser D50"],
     [bytes => bytes.writeUInt32BE(0x0000d32e, 76), "iluminante PCS ICC debe ser D50"],
     [bytes => { bytes[100] = 1; }, "bytes reservados de cabecera ICC"],
-    [bytes => { bytes[160] = 1; }, "bytes reservados del tipo de tag ICC"],
-    [bytes => bytes.writeUInt32BE(1, 148), "fuera del perfil"],
+    [bytes => bytes.write("bad!", 132 + 3 * 12 + 4, "latin1"), "bytes reservados del tipo de tag ICC"],
+    [bytes => bytes.writeUInt32BE(1, 132 + 3 * 12 + 4), "fuera del perfil"],
+    ...["desc", "cprt", "wtpt", "A2B0", "A2B1", "A2B2",
+      "B2A0", "B2A1", "B2A2", "gamt"].map((tag, index) => [
+      bytes => bytes.write("miss", 132 + index * 12, "latin1"),
+      "carece del tag obligatorio " + tag
+    ]),
   ];
   for (const [mutate, expected] of invalidCases) {
     const bytes = makeProfile();
@@ -2780,7 +2795,7 @@ function testIccProfileIntegrity() {
     catch (error) { rejected = String(error).includes(expected); if (!rejected) throw error; }
     assert(rejected, "PDF/X aceptó un perfil ICC inválido: " + expected);
   }
-  process.stdout.write("PASS PDF/X: cabecera ICC v2/v4, tabla de tags, offsets, alineación y solapamientos.\\n");
+  process.stdout.write("PASS PDF/X: cabecera ICC, tags obligatorios, offsets, alineación y solapamientos.\\n");
 }
 testIccProfileIntegrity();
 
