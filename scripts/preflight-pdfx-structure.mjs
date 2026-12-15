@@ -2789,7 +2789,7 @@ function testIccProfileIntegrity() {
     [bytes => bytes.writeUInt32BE(0x00010001, 72), "iluminante PCS ICC debe ser D50"],
     [bytes => bytes.writeUInt32BE(0x0000d32e, 76), "iluminante PCS ICC debe ser D50"],
     [bytes => { bytes[100] = 1; }, "bytes reservados de cabecera ICC"],
-    [bytes => bytes.write("bad!", 132 + 3 * 12 + 4, "latin1"), "bytes reservados del tipo de tag ICC"],
+    [bytes => bytes.write("bad!", 132 + 10 * 12 + 4, "latin1"), "bytes reservados del tipo de tag ICC"],
     [bytes => bytes.writeUInt32BE(1, 132 + 3 * 12 + 4), "fuera del perfil"],
     ...["desc", "cprt", "wtpt", "A2B0", "A2B1", "A2B2",
       "B2A0", "B2A1", "B2A2", "gamt"].map((tag, index) => [
