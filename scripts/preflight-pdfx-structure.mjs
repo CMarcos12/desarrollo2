@@ -1459,12 +1459,17 @@ function inspect(path, profile) {
     const outputIntents = [...pdf.matchAll(/\/Type\s*\/OutputIntent\b/g)];
     const pdfxIntents = [...pdf.matchAll(/\/S\s*\/GTS_PDFX\b/g)];
     assert(outputIntents.length === 1 && pdfxIntents.length === 1, profile + ": debe existir exactamente un OutputIntent y debe ser GTS_PDFX");
-    const iccRef = pdf.match(/\/DestOutputProfile\s+(\d+)\s+\d+\s+R/);
+    const iccRef = pdf.match(/\/DestOutputProfile\s+(\d+)\s+(\d+)\s+R/);
     assert(iccRef, profile + ": no se pudo resolver DestOutputProfile");
-    const iccObject = new RegExp("\\b" + iccRef[1] + "\\s+0\\s+obj\\s*<<([\\s\\S]*?)>>\\s*stream\\r?\\n([\\s\\S]*?)\\r?\\nendstream").exec(pdf);
-    assert(iccObject, profile + ": no se pudo extraer el stream ICC del OutputIntent");
-    assert(/\/N\s+4\b/.test(iccObject[1]) && /\/Alternate\s+\/DeviceCMYK\b/.test(iccObject[1]), profile + ": diccionario ICC no declara CMYK de cuatro componentes");
-    const iccBytes = Buffer.from(iccObject[2], "latin1");
+    // Resolve the ICC object through qpdf JSON and ask qpdf for its decoded stream.
+    // Parsing binary stream boundaries with a regular expression is fragile:
+    // QDF formatting and nested dictionaries may vary between qpdf releases.
+    const iccEntry = qpdfJson.qpdf?.[1]?.["obj:" + iccRef[1] + " " + iccRef[2] + " R"];
+    assert(iccEntry?.stream && iccEntry.stream.dict, profile + ": DestOutputProfile no referencia un stream ICC resoluble");
+    const iccDictionary = iccEntry.stream.dict;
+    assert(Number(iccDictionary["/N"]) === 4 && iccDictionary["/Alternate"] === "/DeviceCMYK",
+      profile + ": diccionario ICC no declara CMYK de cuatro componentes");
+    const iccBytes = execFileSync("qpdf", ["--show-object=" + iccRef[1], "--filtered-stream-data", path]);
     assert(iccBytes.length >= 132, profile + ": perfil ICC truncado (menos de 132 bytes)");
     const declaredIccSize = iccBytes.readUInt32BE(0);
     assert(declaredIccSize >= 132 && declaredIccSize <= iccBytes.length, profile + ": tamaño ICC declarado fuera del stream");
