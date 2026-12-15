@@ -1909,6 +1909,31 @@ function testCatalogPdfVersionValidation() {
 }
 testCatalogPdfVersionValidation();
 
+function outputIntentAlternateComponentCount(value, objects, profile, depth = 0) {
+  assert(depth <= 8, profile + ": /Alternate ICC excede la profundidad permitida");
+  if (typeof value === "string") {
+    return ({ "/DeviceGray": 1, "/DeviceRGB": 3, "/DeviceCMYK": 4,
+      "/CalGray": 1, "/CalRGB": 3, "/Lab": 3 })[value] ?? null;
+  }
+  if (!Array.isArray(value)) return null;
+  switch (value[0]) {
+    case "/CalGray": return 1;
+    case "/CalRGB":
+    case "/Lab": return 3;
+    case "/Indexed":
+    case "/I":
+    case "/Separation": return 1;
+    case "/DeviceN":
+      return Array.isArray(value[1]) && value[1].length > 0 ? value[1].length : null;
+    case "/ICCBased": {
+      const entry = indirectEntry(value[1], objects, profile, "ICC /Alternate");
+      const count = Number(entry?.stream?.dict?.["/N"]);
+      return Number.isInteger(count) && count >= 1 && count <= 15 ? count : null;
+    }
+    default: return null;
+  }
+}
+
 function assertCatalogOutputIntentAndInfo(qpdfJson, profile, expected, metadataXml) {
   const objects = qpdfJson.qpdf[1];
   const trailer = dereference(objects.trailer?.value, objects, profile, "trailer PDF/X");
@@ -1930,11 +1955,12 @@ function assertCatalogOutputIntentAndInfo(qpdfJson, profile, expected, metadataX
   const profileDictionary = profileEntry.stream.dict;
   assert(Number(profileDictionary?.["/N"]) === 4,
     profile + ": DestOutputProfile real debe declarar /N 4 para CMYK");
-  // ICC stream /Alternate is optional in PDF. If supplied, it must describe
-  // the same four-component CMYK space; absence alone is not non-conformance.
-  assert(profileDictionary?.["/Alternate"] === undefined ||
-    profileDictionary["/Alternate"] === "/DeviceCMYK",
-  profile + ": DestOutputProfile /Alternate, cuando existe, debe ser /DeviceCMYK");
+  // ICC stream /Alternate is optional. If supplied, it must be a valid
+  // non-Pattern color space with the same four components as this CMYK ICC.
+  if (profileDictionary?.["/Alternate"] !== undefined) {
+    assert(outputIntentAlternateComponentCount(profileDictionary["/Alternate"], objects, profile) === 4,
+      profile + ": DestOutputProfile /Alternate debe ser un espacio válido de cuatro componentes"); 
+  }
 
   const info = dereference(trailer?.["/Info"], objects, profile, "trailer /Info");
   assert(info && typeof info === "object", profile + ": falta diccionario /Info real en el trailer");
@@ -2004,7 +2030,7 @@ function testCatalogOutputIntentValidation() {
 
   for (const [dictionary, expectedMessage] of [
     [{ "/N": 3, "/Alternate": "/DeviceCMYK" }, "debe declarar /N 4"],
-    [{ "/N": 4, "/Alternate": "/DeviceRGB" }, "/Alternate, cuando existe"],
+    [{ "/N": 4, "/Alternate": "/DeviceRGB" }, "/Alternate debe ser un espacio válido de cuatro componentes"],
   ]) {
     const invalidIccObjects = {
       ...objects,
@@ -2159,9 +2185,10 @@ function inspect(path, profile) {
     const iccDictionary = iccEntry.stream.dict;
     assert(Number(iccDictionary["/N"]) === 4,
       profile + ": diccionario ICC no declara cuatro componentes CMYK");
-    assert(iccDictionary["/Alternate"] === undefined ||
-      iccDictionary["/Alternate"] === "/DeviceCMYK",
-    profile + ": ICC /Alternate, cuando existe, debe ser /DeviceCMYK");
+    if (iccDictionary["/Alternate"] !== undefined) {
+      assert(outputIntentAlternateComponentCount(iccDictionary["/Alternate"], qpdfObjects, profile) === 4,
+        profile + ": ICC /Alternate debe ser un espacio válido de cuatro componentes");
+    }
     const iccObjectNumber = String(iccReference).replace(/^obj:/, "").trim().split(" ")[0];
     assert(Number.isSafeInteger(Number(iccObjectNumber)) && Number(iccObjectNumber) > 0,
       profile + ": referencia ICC de OutputIntent no tiene número de objeto válido");
