@@ -545,7 +545,25 @@ export class PdfDocument {
         const ch = String.fromCharCode(b);
         return /[A-Za-z0-9_.-]/.test(ch) ? ch : "#" + b.toString(16).padStart(2, "0").toUpperCase();
       }).join("")).join(" ");
-      const object = this.w.add(`[/DeviceN [${encodedNames}] /DeviceCMYK ${fn} 0 R]`);
+      const colorantEntries = c.names.map((name, index) => {
+        const spot = {
+          kind: "spot" as const,
+          name,
+          alternate: c.alternates[index],
+          tint: 1,
+          overprint: false,
+        };
+        this.registerSpotColor(spot);
+        const separation = this.spotSpaces.get(name);
+        if (!separation) throw new Error(`No se pudo registrar el colorante DeviceN "${name}".`);
+        const encodedName = "/" + [...Buffer.from(name, "utf8")].map((b) => {
+          const ch = String.fromCharCode(b);
+          return /[A-Za-z0-9_.-]/.test(ch) ? ch : "#" + b.toString(16).padStart(2, "0").toUpperCase();
+        }).join("");
+        return `${encodedName} ${separation.object} 0 R`;
+      });
+      const attributes = this.w.add(`<< /Subtype /DeviceN /Colorants << ${colorantEntries.join(" ")} >> >>`);
+      const object = this.w.add(`[/DeviceN [${encodedNames}] /DeviceCMYK ${fn} 0 R ${attributes} 0 R]`);
       entry = { resource: "CS" + (this.spotSpaces.size + this.deviceNSpaces.size + 1), object };
       this.deviceNSpaces.set(key, entry);
     }
