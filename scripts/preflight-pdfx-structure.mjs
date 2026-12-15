@@ -503,7 +503,7 @@ function testEncodingCMapProgramValidation() {
   const invalid = [
     [Buffer.from("beginbfchar\nendbfchar", "latin1"), "beginbfchar"],
     [Buffer.from("begincmap endcmap 1 usefont", "latin1"), "usefont debe especificar"],
-    [Buffer.from("/Base-H usecmap", "latin1"), "usa usecmap pero falta /UseCMap"],
+    [Buffer.from("begincmap /Base-H usecmap endcmap", "latin1"), "usa usecmap pero falta /UseCMap"],
     [Buffer.from("beginusematrix", "latin1"), "beginusematrix"],
     [Buffer.from("begincmap 1 begincidchar <01> 1 endcmap endcidchar", "latin1"), "contador de begincidchar no coincide"],
     [Buffer.from("begincmap 1 begincodespacerange <00> <ff> endcmap", "latin1"), "sin cierre correspondiente"],
