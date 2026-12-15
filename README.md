@@ -299,3 +299,7 @@ El preflight comprueba que `/Domain` tenga una entrada por colorante (una para S
 
 ### PDF/X: arrays indirectos en tint transforms
 El preflight resuelve los parámetros de funciones PDF Type 0, 2 y 3 aunque estén almacenados como objetos indirectos, incluidos arrays (`/Domain`, `/Range`, `/Size`, `/Encode`, `/Decode`, `/Bounds`, `/Functions`, `/C0`, `/C1`) y valores escalares (`/FunctionType`, `/BitsPerSample`, `/Order`, `/N`). Los fixtures cubren Type 0 y Type 2 con referencias indirectas. Esto evita rechazar estructuras PDF válidas por su forma de almacenamiento; no implica ejecución matemática de las funciones ni sustituye un preflight normativo independiente.
+
+
+### PDF/X: rangos de salida en tint transforms
+Cuando una función PDF Type 2 o Type 3 declara `/Range`, el preflight comprueba ahora que sea un array de pares numéricos finitos y que cada límite inferior sea menor que el superior. Se agregan controles negativos para rangos invertidos y degenerados. `/Range` sigue siendo obligatorio en Type 0 y Type 4. Esta validación de parámetros no ejecuta las funciones ni sustituye un validador PDF/X independiente.
