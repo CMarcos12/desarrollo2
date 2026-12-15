@@ -323,7 +323,10 @@ function assertAppearanceFontsEmbedded(page, objects, profile, pageIndex) {
         const dictionary = entry.stream.dict;
         if (dictionary["/Resources"]) {
           const resources = dereference(dictionary["/Resources"], objects, profile, label + " Resources");
-          assertResourcesFontsEmbedded(resources, objects, profile, pageIndex, new Set(), "apariencia " + label);
+          const context = "apariencia " + label;
+          assertResourcesFontsEmbedded(resources, objects, profile, pageIndex, new Set(), context);
+          assertResourcesColorSpaces(resources, objects, profile, pageIndex, new Set(), context);
+          inspectPageTransparency(resources, objects, profile, pageIndex, new Set(), context);
         }
         visit(dictionary, label);
       } else if (entry?.value !== undefined) {
@@ -338,7 +341,10 @@ function assertAppearanceFontsEmbedded(page, objects, profile, pageIndex) {
     if (!value || typeof value !== "object") return;
     if (value["/Resources"]) {
       const resources = dereference(value["/Resources"], objects, profile, label + " Resources");
-      assertResourcesFontsEmbedded(resources, objects, profile, pageIndex, new Set(), "apariencia " + label);
+      const context = "apariencia " + label;
+      assertResourcesFontsEmbedded(resources, objects, profile, pageIndex, new Set(), context);
+      assertResourcesColorSpaces(resources, objects, profile, pageIndex, new Set(), context);
+      inspectPageTransparency(resources, objects, profile, pageIndex, new Set(), context);
     }
     for (const [key, child] of Object.entries(value)) visit(child, label + "/" + key);
   }
