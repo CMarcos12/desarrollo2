@@ -21,7 +21,7 @@ function inspect(path, profile) {
   try {
     const qdf = join(temp, "document.qdf.pdf");
     execFileSync("qpdf", ["--qdf", "--object-streams=disable", "--stream-data=uncompress", path, qdf], { stdio: "pipe" });
-    const pdf = readFileSync(qdf).toString("latin1");
+    const qdfBytes = readFileSync(qdf);\n    const pdf = qdfBytes.toString("latin1");
     assert(pdf.startsWith("%PDF-" + expected.version), profile + ": versión PDF incorrecta; se esperaba " + expected.version);
     assert(/\/Type\s*\/Catalog\b/.test(pdf), profile + ": falta Catalog");
     assert(/\/Type\s*\/OutputIntent\b/.test(pdf), profile + ": falta OutputIntent");
