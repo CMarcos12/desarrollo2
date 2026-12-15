@@ -1442,11 +1442,45 @@ function testXmpMetadataValidation() {
 }
 testXmpMetadataValidation();
 
+
+function assertCatalogPdfVersion(catalog, profile, expected) {
+  const override = catalog["/Version"];
+  if (override === undefined) return;
+  assert(typeof override === "string" && /^\/\d+\.\d+$/.test(override),
+    profile + ": Catalog /Version debe ser un nombre de versión PDF válido");
+  const match = /^\/(\d+)\.(\d+)$/.exec(override);
+  const actual = Number(match[1]) * 10 + Number(match[2]);
+  const maximum = Number(expected.version.split(".")[0]) * 10 + Number(expected.version.split(".")[1]);
+  assert(actual <= maximum,
+    profile + ": Catalog /Version " + override + " excede el máximo PDF " + expected.version + " permitido por el perfil");
+}
+
+function testCatalogPdfVersionValidation() {
+  assertCatalogPdfVersion({}, "pdfx-1a", profiles["pdfx-1a"]);
+  assertCatalogPdfVersion({ "/Version": "/1.6" }, "pdfx-4", profiles["pdfx-4"]);
+  for (const [catalog, profile, label] of [
+    [{ "/Version": "/1.5" }, "pdfx-1a", "PDF/X-1a"],
+    [{ "/Version": "/1.7" }, "pdfx-4", "PDF/X-4"],
+    [{ "/Version": "/latest" }, "pdfx-4", "malformed"],
+  ]) {
+    let rejected = false;
+    try { assertCatalogPdfVersion(catalog, profile, profiles[profile]); }
+    catch (error) {
+      rejected = String(error).includes("Catalog /Version");
+      if (!rejected) throw error;
+    }
+    assert(rejected, label + " aceptó un Catalog /Version incompatible");
+  }
+  process.stdout.write("PASS PDF/X: versión efectiva del Catalog no excede el máximo del perfil.\n");
+}
+testCatalogPdfVersionValidation();
+
 function assertCatalogOutputIntentAndInfo(qpdfJson, profile, expected, metadataXml) {
   const objects = qpdfJson.qpdf[1];
   const trailer = dereference(objects.trailer?.value, objects, profile, "trailer PDF/X");
   const catalog = dereference(trailer?.["/Root"], objects, profile, "Catalog PDF/X");
   assert(catalog && typeof catalog === "object", profile + ": Catalog no resoluble");
+  assertCatalogPdfVersion(catalog, profile, expected);
   const intents = dereference(catalog["/OutputIntents"], objects, profile, "Catalog /OutputIntents");
   assert(Array.isArray(intents) && intents.length === 1,
     profile + ": Catalog debe contener exactamente un OutputIntent");
