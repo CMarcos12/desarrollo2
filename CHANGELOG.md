@@ -770,3 +770,9 @@ El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XM
 - Las curvas TRC ICC `curv` y `para` se comprueban en el dominio normalizado antes de usarse: deben ser finitas, no decrecientes y permanecer en el rango [0, 1].
 - Se rechazan gammas nulos o negativos, que podían producir conversiones degeneradas o no invertibles.
 - Se añade una regresión negativa sobre un perfil sRGB manipulado para incluir una curva inválida. No sustituye la validación PDF/X independiente.
+
+
+## PDF/X: bytes reservados en curvas ICC — 2026-12-15
+
+- El parser verifica que los cuatro bytes reservados de las etiquetas ICC `curv` y `para` sean cero antes de interpretar la curva.
+- Se añade una prueba negativa que altera esos bytes en el TRC de un perfil sRGB.

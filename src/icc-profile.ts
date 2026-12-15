@@ -54,6 +54,11 @@ function checkedToneCurve(fn: Fn): Fn {
 function readCurve(b: Buffer, o: number, limit = b.length): { fn: Fn; size: number } {
   if (!Number.isSafeInteger(o) || o < 0 || limit > b.length || o > limit - 12) throw new Error("Curva ICC truncada");
   const sig = b.toString("latin1", o, o + 4);
+  if (sig === "curv" || sig === "para") {
+    if (b.readUInt32BE(o + 4) !== 0) {
+      throw new Error(`Etiqueta ICC ${sig} contiene bytes reservados distintos de cero`);
+    }
+  }
   if (sig === "curv") {
     const n = b.readUInt32BE(o + 8);
     if (n === 0) return { fn: checkedToneCurve((x) => x), size: 12 };

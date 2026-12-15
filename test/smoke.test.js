@@ -469,6 +469,15 @@ test("ICC: rejects invalid TRC gamma and non-monotonic transfer curves",()=>{
  else assert.fail(`unexpected sRGB TRC type: ${type}`);
  assert.throws(()=>IccProfile.parse(invalid),/Gamma ICC debe ser un valor positivo|Gamma de curva paramétrica ICC debe ser positivo|Curva ICC no monótona/);
 });
+test("ICC: rejects non-zero reserved bytes in curve tags",()=>{
+ const base=Buffer.from(buildSrgbProfile());
+ const tag=base.indexOf(Buffer.from("rTRC"),132);
+ assert.ok(tag>=132);
+ const offset=base.readUInt32BE(tag+4);
+ const malformed=Buffer.from(base);
+ malformed.writeUInt32BE(1,offset+4);
+ assert.throws(()=>IccProfile.parse(malformed),/Etiqueta ICC (?:curv|para) contiene bytes reservados distintos de cero/);
+});
 test("ICC: curve parsing respects tag boundaries and rejects hostile curve counts",()=>{
  const profile=buildSrgbProfile();
  const tag=profile.indexOf(Buffer.from("rTRC"),132);
