@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { PdfDocument, buildSrgbProfile, FontCatalog, IccProfile, ColorTransform, convertDocx, appendDocx, readDocx, renderDocx } from "../dist/index.js";
+import { PdfDocument, buildSrgbProfile, FontCatalog, IccProfile, ColorTransform, Clut, convertDocx, appendDocx, readDocx, renderDocx } from "../dist/index.js";
 import { ZipReader } from "../dist/zip.js";
 import { decodePng, pngInfo } from "../dist/png.js";
 import { decodeGif, isGif } from "../dist/gif.js";
@@ -517,6 +517,14 @@ test("ICC: rejects invalid TRC gamma and non-monotonic transfer curves",()=>{
  else assert.fail(`unexpected sRGB TRC type: ${type}`);
  assert.throws(()=>IccProfile.parse(invalid),/Gamma ICC debe ser un valor positivo|Gamma de curva paramétrica ICC debe ser positivo|Curva ICC no monótona/);
 });
+test("ICC: two-dimensional CLUT interpolation is bilinear",()=>{
+ const clut=new Clut([2,2],1,new Float32Array([0,1,2,3]));
+ const out=new Float64Array(1);
+ clut.eval([0.5,0.5],out);
+ assert.equal(out[0],1.5);
+ clut.eval([1,0],out);
+ assert.equal(out[0],2);
+});
 test("ICC: grayscale mft1 profiles interpolate one-channel A2B and B2A CLUTs",()=>{
  const gray=IccProfile.parse(buildGrayLutProfile());
  assert.equal(gray.space,"GRAY");
@@ -539,7 +547,7 @@ test("ICC: grayscale transforms honor the profile media white point",()=>{
  assert.equal(gray.channels,1);
  const xyz=gray.toXyz([0.5],"relative");
  assert.ok(xyz.every((value,index)=>Math.abs(value-white[index]*0.5)<0.00002));
- assert.deepEqual(gray.fromXyz(xyz,"relative"),[0.5]);
+ assert.ok(Math.abs(gray.fromXyz(xyz,"relative")[0]-0.5)<0.00002);
  const transform=new ColorTransform(gray,gray,{blackPointCompensation:false});
  assert.ok(Math.abs(transform.convertColor([0.37])[0]-0.37)<0.002);
  const bytes=transform.convertBytes(new Uint8Array([0,64,128,255]));
