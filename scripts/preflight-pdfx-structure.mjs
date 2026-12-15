@@ -2070,19 +2070,29 @@ function assertImageXObjects(resources, objects, profile, pageIndex, visited = n
           assert(profile === "pdfx-4",
             profile + ": /SMask de imagen no permitido fuera de PDF/X-4 en " + label);
           const softMask = dereference(xobject["/SMask"], objects, profile, "SMask de " + label);
-          assert(softMask && softMask["/Subtype"] === "/Image" && softMask["/ImageMask"] !== true,
-            profile + ": /SMask debe referenciar una imagen de máscara válida en " + label);
-          assert(softMask["/BitsPerComponent"] === 8,
-            profile + ": /SMask debe usar 8 bits por componente en " + label);
-          assert(typeof softMask["/Width"] === "number" && Number.isSafeInteger(softMask["/Width"]) &&
-            typeof softMask["/Height"] === "number" && Number.isSafeInteger(softMask["/Height"]) &&
-            softMask["/Width"] === xobject["/Width"] && softMask["/Height"] === xobject["/Height"],
-            profile + ": dimensiones de /SMask no coinciden con la imagen en " + label);
+          assert(softMask && softMask["/Subtype"] === "/Image" &&
+            (softMask["/ImageMask"] === undefined || softMask["/ImageMask"] === false) &&
+            softMask["/Mask"] === undefined && softMask["/SMask"] === undefined,
+            profile + ": /SMask debe referenciar una imagen de máscara válida sin ImageMask, Mask ni SMask en " + label);
+          assert(typeof softMask["/BitsPerComponent"] === "number" &&
+            Number.isInteger(softMask["/BitsPerComponent"]) &&
+            [1, 2, 4, 8, ...(profile === "pdfx-4" ? [16] : [])].includes(softMask["/BitsPerComponent"]),
+            profile + ": /SMask debe declarar BitsPerComponent válido en " + label);
           const softColor = dereference(softMask["/ColorSpace"], objects, profile, "ColorSpace SMask " + label);
-          assert(softColor === "/DeviceGray" ||
-            (Array.isArray(softColor) && softColor[0] === "/ICCBased" &&
-              dereference(softColor[1], objects, profile, "ICC SMask " + label)?.["/N"] === 1),
-          profile + ": /SMask debe usar espacio de color Gray en " + label);
+          assert(softColor === "/DeviceGray",
+            profile + ": /SMask debe usar exactamente /DeviceGray en " + label);
+          if (softMask["/Matte"] !== undefined) {
+            const matte = softMask["/Matte"];
+            const parentComponents = imageColorComponentCount(
+              xobject["/ColorSpace"], resources, objects, profile, label);
+            assert(Array.isArray(matte) && parentComponents !== null &&
+              matte.length === parentComponents &&
+              matte.every((value) => typeof value === "number" && Number.isFinite(value)),
+            profile + ": /Matte de /SMask debe contener un valor numérico finito por componente del color de la imagen en " + label);
+            assert(softMask["/Width"] === xobject["/Width"] &&
+              softMask["/Height"] === xobject["/Height"],
+            profile + ": dimensiones de /SMask con /Matte deben coincidir con la imagen en " + label);
+          }
         }
         if (xobject["/SMaskInData"] !== undefined) {
           const mode = xobject["/SMaskInData"];
@@ -2159,7 +2169,11 @@ function testImageMaskValidation() {
     "obj:1 0 R": { stream: { dict: { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 8, "/ColorSpace": "/DeviceGray" } } },
     "obj:2 0 R": { stream: { dict: { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 1, "/ImageMask": true } } },
     "obj:3 0 R": { stream: { dict: { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 8, "/ColorSpace": "/DeviceGray", "/SMask": "1 0 R" } } },
-    "obj:4 0 R": { stream: { dict: { "/Subtype": "/Image", "/Width": 2, "/Height": 2, "/BitsPerComponent": 8, "/ColorSpace": "/DeviceGray", "/SMask": "1 0 R" } } },
+    "obj:4 0 R": { stream: { dict: { "/Subtype": "/Image", "/Width": 2, "/Height": 2, "/BitsPerComponent": 8, "/ColorSpace": "/DeviceGray", "/SMask": "1 0 R", "/Matte": [0.5] } } },
+    "obj:8 0 R": { stream: { dict: { "/Subtype": "/Image", "/Width": 2, "/Height": 2, "/BitsPerComponent": 4, "/ColorSpace": "/DeviceGray" } } },
+    "obj:9 0 R": { stream: { dict: { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 4, "/ColorSpace": "/DeviceGray" } } },
+    "obj:10 0 R": { stream: { dict: { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 8, "/ColorSpace": "/DeviceGray", "/Matte": [0.1, 0.2] } } },
+    "obj:11 0 R": { stream: { dict: { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 8, "/ColorSpace": "/DeviceGray", "/Matte": [0.1, 0.2, 0.3] } } },
     "obj:5 0 R": { stream: { dict: { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 8, "/ColorSpace": "/DeviceGray", "/SMask": "/None" } } },
     "obj:6 0 R": { stream: { dict: { "/Subtype": "/Image", "/Width": 2, "/Height": 1, "/BitsPerComponent": 1, "/ImageMask": true } } },
     "obj:7 0 R": { stream: { dict: { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 1, "/ImageMask": true, "/ColorSpace": "/DeviceGray" } } },
@@ -2168,6 +2182,17 @@ function testImageMaskValidation() {
   assertImageXObjects({ "/XObject": { "/Mask": "2 0 R" } }, objects, "pdfx-1a", 0);
   assertImageXObjects({ "/XObject": { "/ImAlpha": "3 0 R" } }, objects, "pdfx-4", 0);
   assertImageXObjects({ "/XObject": { "/NoSoftMask": "5 0 R" } }, objects, "pdfx-1a", 0);
+  assertImageXObjects({ "/XObject": { "/IndependentSizeSMask": {
+    "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 8,
+    "/ColorSpace": "/DeviceRGB", "/SMask": "8 0 R"
+  } } }, objects, "pdfx-4", 0);
+  assertImageXObjects({ "/XObject": { "/MatteSMask": {
+    "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 8,
+    "/ColorSpace": "/DeviceRGB", "/SMask": "9 0 R"
+  } } }, { ...objects, "obj:9 0 R": { stream: { dict: {
+    "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 4,
+    "/ColorSpace": "/DeviceGray", "/Matte": [0.1, 0.2, 0.3]
+  } } } }, "pdfx-4", 0);
   assertImageXObjects({ "/XObject": { "/JpxEmbeddedColor": {
     "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/Filter": "/JPXDecode"
   } } }, {}, "pdfx-4", 0);
@@ -2201,7 +2226,9 @@ function testImageMaskValidation() {
     [{ "/XObject": { "/BadJpxSMask": { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/Filter": "/JPXDecode", "/SMaskInData": 1, "/SMask": "3 0 R" } } }, "pdfx-4", "/SMaskInData distinto de cero no puede coexistir"],
     [{ "/XObject": { "/BadMask": { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 8, "/ImageMask": true, "/ColorSpace": "/DeviceGray" } } }, "pdfx-1a", "ImageMask"],
     [{ "/XObject": { "/BadSoft": "3 0 R" } }, "pdfx-1a", "/SMask de imagen no permitido"],
-    [{ "/XObject": { "/BadDimensions": "4 0 R" } }, "pdfx-4", "dimensiones de /SMask no coinciden"],
+    [{ "/XObject": { "/BadDimensions": "4 0 R" } }, "pdfx-4", "dimensiones de /SMask con /Matte deben coincidir"],
+    [{ "/XObject": { "/BadMatte": { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 8, "/ColorSpace": "/DeviceRGB", "/SMask": "10 0 R" } } }, "pdfx-4", "/Matte de /SMask debe contener un valor numérico"],
+    [{ "/XObject": { "/BadSoftMaskType": { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 8, "/ColorSpace": "/DeviceRGB", "/SMask": "11 0 R" } } }, "pdfx-4", "/Matte de /SMask debe contener un valor numérico"],
     [{ "/XObject": { "/BadStencilSize": { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 8, "/ColorSpace": "/DeviceGray", "/Mask": "6 0 R" } } }, "pdfx-1a", "dimensiones de máscara stencil"],
     [{ "/XObject": { "/BadStencilColor": { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 8, "/ColorSpace": "/DeviceGray", "/Mask": "7 0 R" } } }, "pdfx-1a", "máscara stencil /Mask debe usar un bit"],
   ]) {

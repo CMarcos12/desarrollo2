@@ -1,3 +1,10 @@
+## PDF/X: ajustar restricciones de soft-mask image a PDF 32000-1 — 2026-12-15
+
+- Una imagen `/SMask` requiere `/DeviceGray`, `/BitsPerComponent` válido y no puede contener `ImageMask`, `Mask` ni otro `SMask`.
+- Las dimensiones de la máscara pueden diferir de las de la imagen padre cuando no existe `/Matte`; con `/Matte`, deben coincidir.
+- `/Matte` se valida como una matriz numérica finita con un componente por canal del color de la imagen padre.
+- Se incorporan fixtures para máscaras de tamaño independiente y máscaras con Matte correcto/incorrecto.
+
 ## PDF/X: respetar excepciones normativas de JPXDecode e ImageMask — 2026-12-15
 
 - Las imágenes JPX pueden omitir `/BitsPerComponent` y `/ColorSpace`, ya que esos datos pueden venir en el codestream JPEG 2000; se limita JPXDecode a PDF/X-4 por su versión PDF requerida.

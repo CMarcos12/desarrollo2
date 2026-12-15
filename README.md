@@ -9,7 +9,7 @@
 - Las imágenes y sus máscaras requieren ahora Width/Height/BitsPerComponent y muestras color-key con tipos numéricos PDF estrictos; también se evita coercionar alfa y SMaskInData al validar transparencia.
 - El ICC del OutputIntent valida fecha/hora gregoriana y los tipos de datos de los tags obligatorios de descripción, copyright y punto blanco.
 - Los flags `/F` de anotación se validan como enteros PDF antes de clasificar apariencias no imprimibles y aplicar excepciones de inspección.
-- Los XObjects de imagen validan los tipos booleanos de `/ImageMask` y `/Interpolate`, la aridad/tipos de `/Decode` y los nombres admitidos de `/Intent`. También contemplan las excepciones PDF de JPXDecode e ImageMask, incluido el uso de máscaras alfa empaquetadas.
+- Los XObjects de imagen validan los tipos booleanos de `/ImageMask` y `/Interpolate`, la aridad/tipos de `/Decode` y los nombres admitidos de `/Intent`. También contemplan las excepciones PDF de JPXDecode e ImageMask, incluido el uso de máscaras alfa empaquetadas. Las soft masks siguen las restricciones de `/DeviceGray`, `/Matte` y dimensiones condicionales del PDF 1.7.
 
 
 ## PDF/X: diccionario de CMap incrustado — 2026-12-15
