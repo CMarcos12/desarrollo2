@@ -402,6 +402,36 @@ function assertSpotColorSpaceSyntax(value, objects, profile, label, seen = new S
   seen.add(value);
   const kind = value[0];
   if (kind !== "/Separation" && kind !== "/DeviceN") return;
+  const outputArity = (functionValue, functionEntry = null, depth = 0) => {
+    if (!functionValue || typeof functionValue !== "object" || depth > 8) return null;
+    const functionType = functionValue["/FunctionType"];
+    if (functionType === 0 || functionType === 4) {
+      const outputRange = functionValue["/Range"];
+      return Array.isArray(outputRange) && outputRange.length > 0 && outputRange.length % 2 === 0
+        ? outputRange.length / 2 : null;
+    }
+    if (functionType === 2) {
+      const first = functionValue["/C0"] ?? [0];
+      const last = functionValue["/C1"] ?? [1];
+      return Array.isArray(first) && Array.isArray(last) && first.length > 0 && first.length === last.length
+        ? first.length : null;
+    }
+    if (functionType === 3) {
+      const outputRange = functionValue["/Range"];
+      if (Array.isArray(outputRange) && outputRange.length > 0 && outputRange.length % 2 === 0) {
+        return outputRange.length / 2;
+      }
+      const children = functionValue["/Functions"];
+      if (!Array.isArray(children) || children.length === 0) return null;
+      const child = children[0];
+      const childEntry = typeof child === "string"
+        ? indirectEntry(child, objects, profile, "FunctionType 3 output arity") : null;
+      const childDictionary = childEntry?.stream?.dict ?? childEntry?.value ?? child;
+      return childDictionary && typeof childDictionary === "object"
+        ? outputArity(childDictionary, childEntry, depth + 1) : null;
+    }
+    return null;
+  };
   const functionDictionary = (reference, description, depth = 0, expectedInputs = null) => {
     assert(depth <= 8, profile + ": tint transform anidado excede profundidad permitida en " + label);
     const entry = indirectEntry(reference, objects, profile, description);
@@ -426,33 +456,6 @@ function assertSpotColorSpaceSyntax(value, objects, profile, label, seen = new S
       range.length % 2 === 0 && range.every(Number.isFinite) &&
       range.every((value, index) => index % 2 !== 1 || value > range[index - 1]),
     profile + ": /Range inválido o ausente en tint transform " + label);
-    const outputArity = (functionValue, functionEntry) => {
-      const functionType = functionValue["/FunctionType"];
-      if (functionType === 0 || functionType === 4) {
-        const outputRange = functionValue["/Range"];
-        return Array.isArray(outputRange) && outputRange.length % 2 === 0
-          ? outputRange.length / 2 : null;
-      }
-      if (functionType === 2) {
-        const first = functionValue["/C0"] ?? [0];
-        const last = functionValue["/C1"] ?? [1];
-        return Array.isArray(first) && Array.isArray(last) && first.length === last.length
-          ? first.length : null;
-      }
-      if (functionType === 3) {
-        const outputRange = functionValue["/Range"];
-        if (Array.isArray(outputRange) && outputRange.length % 2 === 0) return outputRange.length / 2;
-        const children = functionValue["/Functions"];
-        if (!Array.isArray(children) || children.length === 0) return null;
-        const child = children[0];
-        const childEntry = typeof child === "string"
-          ? indirectEntry(child, objects, profile, "FunctionType 3 output arity") : null;
-        const childDictionary = childEntry?.stream?.dict ?? childEntry?.value ?? child;
-        return childDictionary && typeof childDictionary === "object"
-          ? outputArity(childDictionary, childEntry) : null;
-      }
-      return null;
-    };
     if (type === 0) {
       assertRange();
       assert(entry?.stream && typeof entry.stream === "object",
