@@ -553,10 +553,9 @@ export class IccProfile {
     if (this.space !== "CMYK") {
       throw new Error("PDF/X requiere un perfil ICC de salida CMYK");
     }
-    const required = ["desc", "cprt", "wtpt"];
-    if (this.buf[8] === 4) {
-      required.push("A2B0", "A2B1", "A2B2", "B2A0", "B2A1", "B2A2", "gamt");
-    }
+    // A CMYK output profile is an N-component LUT-based profile in ICC v2/v4.
+    // Both generations require the three rendering-intent transform pairs and gamut tag.
+    const required = ["desc", "cprt", "wtpt", "A2B0", "A2B1", "A2B2", "B2A0", "B2A1", "B2A2", "gamt"];
     for (const signature of required) {
       if (!this.tags.has(signature)) {
         throw new Error(`Perfil ICC de salida CMYK carece del tag obligatorio ${signature}`);
@@ -632,6 +631,30 @@ export class IccProfile {
     };
     validateTextTag("desc");
     validateTextTag("cprt");
+
+    // Presence alone is insufficient: each intent LUT must be structurally
+    // readable and map the device/PCS channel counts in the correct direction.
+    for (const intent of ["perceptual", "relative", "saturation"] as const) {
+      const a2b = this.lut("A2B", intent);
+      const b2a = this.lut("B2A", intent);
+      if (!a2b || a2b.inCh !== 4 || a2b.outCh !== 3 ||
+          !b2a || b2a.inCh !== 3 || b2a.outCh !== 4) {
+        throw new Error(`Perfil ICC de salida CMYK tiene LUT ${intent} con canales incompatibles`);
+      }
+    }
+    const gamutTag = this.tags.get("gamt")!;
+    const gamutType = this.buf.toString("latin1", gamutTag.o, gamutTag.o + 4);
+    let gamut: Lut;
+    if (gamutType === "mft1" || gamutType === "mft2") {
+      gamut = readMft(this.buf, gamutTag.o, gamutType === "mft2", gamutTag.size, true, this.pcs === "XYZ ");
+    } else if (gamutType === "mBA ") {
+      gamut = readMabba(this.buf, gamutTag.o, true, this.pcs === "XYZ ", gamutTag.size);
+    } else {
+      throw new Error("Tag ICC gamt debe contener una LUT lut8/lut16 o mBA válida");
+    }
+    if (gamut.inCh !== 3 || gamut.outCh !== 1) {
+      throw new Error("Tag ICC gamt debe transformar tres canales PCS en un indicador de gamut de un canal");
+    }
 
     const white = this.tags.get("wtpt")!;
     if (white.size < 20 || this.buf.toString("latin1", white.o, white.o + 4) !== "XYZ ") {
