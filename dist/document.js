@@ -88,7 +88,23 @@ export class PdfDocument {
         if (this.spec.pdfx && !options.iccCmyk)
             throw new Error("PDF/X necesita un perfil ICC CMYK incrustable (iccCmyk) para su OutputIntent.");
         if (options.iccCmyk) {
-            const profile = IccProfile.parse(options.iccCmyk);
+            const bytes = options.iccCmyk;
+            if (bytes.length < 132 || bytes.readUInt32BE(0) < 132 || bytes.readUInt32BE(0) > bytes.length ||
+                bytes.toString("latin1", 36, 40) !== "acsp") {
+                throw new Error("El perfil ICC indicado está truncado o no tiene una cabecera ICC válida.");
+            }
+            if (this.spec.pdfx) {
+                if (bytes.toString("latin1", 12, 16) !== "prtr") {
+                    throw new Error("PDF/X requiere un perfil ICC de clase Output (prtr) para el OutputIntent; los perfiles de monitor (mntr) no son válidos.");
+                }
+                if (bytes.toString("latin1", 16, 20) !== "CMYK") {
+                    throw new Error("PDF/X requiere un perfil ICC de salida CMYK de cuatro componentes.");
+                }
+                if (!["Lab ", "XYZ "].includes(bytes.toString("latin1", 20, 24))) {
+                    throw new Error("PDF/X requiere que el PCS del perfil ICC sea Lab o XYZ.");
+                }
+            }
+            const profile = IccProfile.parse(bytes);
             if (profile.space !== "CMYK")
                 throw new Error("El archivo ICC indicado no es un perfil CMYK válido.");
         }
@@ -170,9 +186,17 @@ export class PdfDocument {
             return null;
         try {
             const p = IccProfile.parse(buf);
-            return p.space === space ? p : null;
+            if (p.space !== space) {
+                if (this.spec.pdfx)
+                    throw new Error(`el perfil declara ${p.space} y la imagen requiere ${space}`);
+                return null;
+            }
+            return p;
         }
-        catch {
+        catch (error) {
+            if (this.spec.pdfx) {
+                throw new Error(`PDF/X: el perfil ICC incrustado en una imagen no es válido: ${error instanceof Error ? error.message : String(error)}`);
+            }
             return null;
         }
     }
@@ -190,7 +214,10 @@ export class PdfDocument {
             }
             return prof ? this.transform(prof, this.srgbProfile).convertBytes(data) : data;
         }
-        catch {
+        catch (error) {
+            if (this.spec.pdfx) {
+                throw new Error(`PDF/X: falló la conversión ICC ${from.trim()} → ${target.toUpperCase()}: ${error instanceof Error ? error.message : String(error)}`);
+            }
             return from === "RGB " ? (target === "cmyk" ? rgbBytesToCmyk(data) : data) : cmykBytesToRgb(data);
         }
     }
