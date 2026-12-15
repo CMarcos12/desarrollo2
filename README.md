@@ -183,13 +183,18 @@ Se incorpora `npm run preflight:pdfx:callas` como integración local con callas 
 El comando usa `--analyze` para desactivar las correcciones y no modificar los fixtures. Los códigos callas 0 (sin hallazgos) y 1 (solo información) pasan; advertencias, errores, fallos de licencia y errores de ejecución fallan. Los perfiles de verificación pueden obtenerse o prepararse con callas; la herramienta y sus perfiles no se distribuyen en este repositorio y requieren licencia comercial. Ejemplo en PowerShell:
 
 ```powershell
-$env:PDFTOOLBOX_CLI = "C:\Program Files\\callas pdfToolbox CLI\\pdfToolbox.exe"
-$env:PDFX_1A_PROFILE = "C:\pdfx-profiles\\Verify-PDFX-1a.kfpx"
-$env:PDFX_3_PROFILE = "C:\pdfx-profiles\\Verify-PDFX-3.kfpx"
-$env:PDFX_4_PROFILE = "C:\pdfx-profiles\\Verify-PDFX-4.kfpx"
+$env:PDFTOOLBOX_CLI = "C:\Program Files\callas pdfToolbox CLI\\pdfToolbox.exe"
+$env:PDFX_1A_PROFILE = "C:\pdfx-profiles\Verify-PDFX-1a.kfpx"
+$env:PDFX_3_PROFILE = "C:\pdfx-profiles\Verify-PDFX-3.kfpx"
+$env:PDFX_4_PROFILE = "C:\pdfx-profiles\Verify-PDFX-4.kfpx"
 npm run build
 node scripts/generate-pdfx-fixtures.mjs
 npm run preflight:pdfx:callas
 ```
 
 La integración queda preparada, pero no se afirma que haya sido ejecutada: el repositorio/runner actual no dispone de la instalación licenciada ni de los perfiles KFPX externos. El preflight estructural propio continúa siendo complementario, no certificación ISO 15930.
+
+
+### PDF/X: tintas planas, sobreimpresión y máscaras de imagen
+
+El preflight estructural amplía la inspección de recursos PDF para comprobar la estructura de espacios de color `/Separation` y `/DeviceN`, sus listas de colorantes y tint transforms, y los atributos `/NChannel` (solo PDF/X-4). También valida que `/OP` y `/op` sean booleanos y que `/OPM` sea 0 o 1; el estado real `/GSov` de cada página debe declarar `/OP true`, `/op true` y `/OPM 1`. Para imágenes XObject se verifican dimensiones, `/BitsPerComponent`, `/ImageMask`, `/Mask`, `/SMask` y `/SMaskInData`, incluyendo las restricciones de transparencia de PDF/X-1a y PDF/X-3 frente a PDF/X-4. Estas comprobaciones son estructurales; no sustituyen el preflight comercial independiente.
