@@ -1,3 +1,9 @@
+## PDF/X: cabecera ICC — rendering intent y bytes reservados — 2026-12-15
+
+- Se valida que el rendering intent ICC de la cabecera esté dentro del conjunto definido (0–3).
+- Se comprueba que los bytes reservados de la cabecera ICC estén a cero.
+- Se añaden controles negativos independientes para ambos campos, manteniendo las comprobaciones existentes de versión, clase, espacio de color, PCS y tabla de tags.
+
 ## PDF/X: restricciones de dominio correctas para exponentes Type 2 — 2026-12-15
 
 - Se deja de exigir que `/N` sea positivo en funciones exponenciales Type 2: ahora basta con que sea numérico y finito.
