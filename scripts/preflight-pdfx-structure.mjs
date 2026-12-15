@@ -405,8 +405,9 @@ function assertOverprintState(state, profile, label) {
     }
   }
   if (state["/OPM"] !== undefined) {
-    assert(Number.isInteger(Number(state["/OPM"])) && [0, 1].includes(Number(state["/OPM"])),
-      profile + ": /OPM debe ser 0 o 1 en ExtGState " + label);
+    assert(typeof state["/OPM"] === "number" && Number.isInteger(state["/OPM"]) &&
+      [0, 1].includes(state["/OPM"]),
+      profile + ": /OPM debe ser un número entero 0 o 1 en ExtGState " + label);
   }
 }
 
@@ -432,7 +433,7 @@ function testSpotColorAndOverprintValidation() {
   assertOverprintState({ "/OP": true, "/op": true, "/OPM": 1 }, "pdfx-1a", "valid");
   assert(!inspectPageTransparency({}, {}, "pdfx-1a", 0).hasSoftMask,
     "PDF/X no debe exigir un ExtGState /GSov cuando el documento no declara sobreimpresión");
-  for (const state of [{ "/OP": 1 }, { "/op": "true" }, { "/OPM": 2 }]) {
+  for (const state of [{ "/OP": 1 }, { "/op": "true" }, { "/OPM": 2 }, { "/OPM": "1" }]) {
     let rejected = false;
     try { assertOverprintState(state, "pdfx-1a", "invalid"); }
     catch (error) {
