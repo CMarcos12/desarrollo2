@@ -2980,7 +2980,8 @@ function testCatalogPdfVersionValidation() {
   for (const [catalog, profile, label] of [
     [{ "/Version": "/1.5" }, "pdfx-1a", "PDF/X-1a"],
     [{ "/Version": "/1.7" }, "pdfx-4", "PDF/X-4"],
-    [{ "/Version": "/latest" }, "pdfx-4", "malformed"],\n    [{ "/Version": "/1.04" }, "pdfx-4", "multi-digit minor"],
+    [{ "/Version": "/latest" }, "pdfx-4", "malformed"],
+    [{ "/Version": "/1.04" }, "pdfx-4", "multi-digit minor"],
   ]) {
     let rejected = false;
     try { assertCatalogPdfVersion(catalog, profile, profiles[profile]); }
