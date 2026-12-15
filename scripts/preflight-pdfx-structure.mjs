@@ -433,7 +433,7 @@ function appendAppearanceFixture(sourcePath, outputPath, profile, kind = "unembe
     const newObjects = [
       { id: pageObject, generation: pageGeneration, body: updatedPage },
       { id: annotationId, generation: 0, body: "<< /Type /Annot /Subtype /Stamp /Rect [10 10 40 30] /F 4 /AP << /N " + appearanceRef + " >> >>" },
-      { id: appearanceId, generation: 0, body: "<< /Type /XObject /Subtype /Form /FormType 1 /BBox [0 0 40 20] " + (kind === "transparency-group" ? /Group << /S /Transparency /CS /DeviceCMYK >>  : "") + "/Resources << " + appearanceResources + " >> /Length " + appearanceStream.length + " >>\nstream\n" + appearanceContent + "\nendstream" },
+      { id: appearanceId, generation: 0, body: "<< /Type /XObject /Subtype /Form /FormType 1 /BBox [0 0 40 20] " + (kind === "transparency-group" ? "/Group << /S /Transparency /CS /DeviceCMYK >> " : "") + "/Resources << " + appearanceResources + " >> /Length " + appearanceStream.length + " >>\nstream\n" + appearanceContent + "\nendstream" },
       { id: extraId, generation: 0, body: kind === "unembedded-font"
         ? "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"
         : kind === "transparency"
