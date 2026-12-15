@@ -1,8 +1,8 @@
 ## PDF/X: OutputIntent ICC con /Alternate opcional — 2026-12-15
 
 - Se corrige el preflight para no exigir `/Alternate` en el stream ICC de `/DestOutputProfile`: es una entrada opcional del diccionario de perfil.
-- Si `/Alternate` está presente, debe ser `/DeviceCMYK`; `/N 4` sigue siendo obligatorio para el OutputIntent CMYK.
-- Se añaden regresiones positivas para ICC sin `/Alternate` y negativas para `/N 3` y fallback RGB.
+- Si `/Alternate` está presente, se valida que sea un espacio de color válido de cuatro componentes; no se limita innecesariamente a `/DeviceCMYK`.
+- Se añaden regresiones positivas para ICC sin `/Alternate` y con un alternativo `DeviceN` de cuatro componentes, y negativas para `/N 3` y fallback RGB de tres componentes.
 - La corrección reduce falsos positivos sin relajar la comprobación del espacio de salida ni la integridad del perfil ICC.
 
 ## XMP: rechazar caracteres de control XML 1.0 en metadatos — 2026-12-15
