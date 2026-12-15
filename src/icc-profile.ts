@@ -347,15 +347,30 @@ export class IccProfile {
         throw new Error(`Etiquetas ICC solapadas parcialmente: ${previous.signature} y ${current.signature}`);
       }
     }
-    if (this.space === "RGB " && this.tags.has("rXYZ")) {
-      const col = (t: string): number[] => { const o = this.tags.get(t)!.o + 8; return [s15(buf, o), s15(buf, o + 4), s15(buf, o + 8)]; };
-      const r = col("rXYZ"), g = col("gXYZ"), b = col("bXYZ");
-      this.matrix = [r[0], g[0], b[0], r[1], g[1], b[1], r[2], g[2], b[2]];
-      this.trc = ["rTRC", "gTRC", "bTRC"].map((t) => { const tag = this.tags.get(t)!; return readCurve(buf, tag.o, tag.o + tag.size).fn; });
-    } else if (this.space === "GRAY" && this.tags.has("kTRC")) {
+    if (this.space === "RGB ") {
+      const matrixTags = ["rXYZ", "gXYZ", "bXYZ", "rTRC", "gTRC", "bTRC"];
+      const present = matrixTags.filter((tag) => this.tags.has(tag));
+      // A matrix/TRC RGB profile is usable only when its complete six-tag
+      // transform is present. LUT-only RGB profiles remain valid.
+      if (present.length > 0 && present.length !== matrixTags.length) {
+        const missing = matrixTags.filter((tag) => !this.tags.has(tag));
+        throw new Error(`Perfil ICC RGB con matriz/TRC incompleto; faltan etiquetas: ${missing.join(", ")}`);
+      }
+      if (present.length === matrixTags.length) {
+        for (const tag of ["rXYZ", "gXYZ", "bXYZ"]) {
+          const entry = this.tags.get(tag)!;
+          if (entry.size < 20 || buf.toString("latin1", entry.o, entry.o + 4) !== "XYZ ") {
+            throw new Error(`Etiqueta ICC ${tag} debe contener un valor XYZ válido`);
+          }
+        }
+        const col = (t: string): number[] => { const o = this.tags.get(t)!.o + 8; return [s15(buf, o), s15(buf, o + 4), s15(buf, o + 8)]; };
+        const r = col("rXYZ"), g = col("gXYZ"), b = col("bXYZ");
+        this.matrix = [r[0], g[0], b[0], r[1], g[1], b[1], r[2], g[2], b[2]];
+        this.trc = ["rTRC", "gTRC", "bTRC"].map((t) => { const tag = this.tags.get(t)!; return readCurve(buf, tag.o, tag.o + tag.size).fn; });
+      }
+    } else if (this.space === "GRAY " && this.tags.has("kTRC")) {
       { const tag = this.tags.get("kTRC")!; this.trc = [readCurve(buf, tag.o, tag.o + tag.size).fn]; }
-    }
-  }
+    }  }
 
   static parse(b: Buffer): IccProfile { return new IccProfile(b); }
 

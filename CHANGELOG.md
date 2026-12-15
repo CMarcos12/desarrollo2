@@ -756,3 +756,10 @@ El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XM
 - Se exige `/Encoding` en cada fuente Type0, con valor de nombre CMap o referencia a un stream CMap incrustado.
 - Se añaden pruebas positivas para nombres predefinidos y streams, y negativas para valores ausentes, tipos incorrectos y referencias a objetos que no son streams.
 - El control es estructural: todavía no interpreta los codespaces ni los mappings del CMap.
+
+
+## PDF/X: integridad de transformaciones ICC RGB — 2026-12-15
+
+- El lector ICC ya no intenta construir silenciosamente una transformación matricial RGB cuando falta alguna de sus seis etiquetas XYZ/TRC: rechaza el perfil con la lista de etiquetas ausentes.
+- Las etiquetas XYZ de una transformación matricial deben declarar el tipo de dato `XYZ ` y tener el tamaño mínimo; los perfiles RGB basados exclusivamente en LUT siguen admitidos.
+- Se añade una regresión negativa sobre un perfil sRGB con una etiqueta TRC ausente. Esta validación del parser no sustituye un preflight PDF/X independiente.

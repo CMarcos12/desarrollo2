@@ -206,6 +206,19 @@ test("ICC: accepts supported v2/v4 profiles and rejects unknown major versions",
  unsupported[8]=5;
  assert.throws(()=>IccProfile.parse(unsupported),/Versión ICC no soportada: 5/);
 });
+test("ICC: rejects incomplete RGB matrix/TRC transforms with a precise error",()=>{
+ const base=Buffer.from(buildSrgbProfile());
+ const count=base.readUInt32BE(128);
+ let trcEntry=-1;
+ for(let i=0;i<count;i++){
+  const p=132+i*12;
+  if(base.toString("latin1",p,p+4)==="rTRC"){trcEntry=p;break;}
+ }
+ assert.ok(trcEntry>=132,"fixture must contain an RGB TRC tag");
+ const incomplete=Buffer.from(base);
+ incomplete.write("xTRC",trcEntry,"latin1");
+ assert.throws(()=>IccProfile.parse(incomplete),/Perfil ICC RGB con matriz\/TRC incompleto; faltan etiquetas: rTRC/);
+});
 test("ICC: rejects unaligned tag offsets and partial tag-data overlaps",()=>{
  const base=Buffer.from(buildSrgbProfile());
  const count=base.readUInt32BE(128);
