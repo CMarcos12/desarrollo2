@@ -1,3 +1,9 @@
+## PDF/X-3 y PDF/X-4: controles positivos ICCBased — 2026-12-15
+
+- Se amplió la matriz de pruebas para confirmar que ICCBased Gray (`/N 1`) y CMYK (`/N 4`) válidos siguen admitidos en PDF/X-3 y PDF/X-4.
+- Se mantienen los casos negativos para valores `/N` no enteros, fuera del conjunto permitido o expresados como cadenas.
+- PDF/X-1a conserva el rechazo de cualquier ICCBased, por tratarse de un espacio de color independiente del dispositivo.
+
 ## PDF/X-3 y PDF/X-4: tipado estricto de ICCBased /N — 2026-12-15
 
 - El número de componentes `/N` de un perfil ICCBased en recursos de página debe ser un entero PDF real (1, 3 o 4); ya no se aceptan cadenas numéricas ni valores fraccionarios/cero por coerción.
