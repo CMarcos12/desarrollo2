@@ -331,3 +331,7 @@ La validación Type 3 permite límites `/Bounds` en los extremos de `/Domain`, s
 
 ### Integridad de tags ICC
 Además de la tabla de tags y sus offsets, el preflight verifica la firma de tipo y los cuatro bytes reservados de cada bloque de datos ICC. Se rechazan cabeceras de tipo con bytes reservados no nulos.
+
+
+### Corrección del reconocimiento de firmas ICC
+Se corrigió un falso rechazo detectado por CI: las firmas de tipo válidas de los tags ICC ahora se comparan con el rango ASCII imprimible correcto. La comprobación de los bytes reservados se mantiene activa.
