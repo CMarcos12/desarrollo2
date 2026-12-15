@@ -208,3 +208,13 @@ El preflight estructural inspecciona los espacios `/Separation` y `/DeviceN`, su
 El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XMP/Info/cajas/fuentes, acciones y formularios, espacios de color según el OutputIntent CMYK, ICCBased `/N` (1/3/4), tintas `/Separation` y `/DeviceN`, consistencia de alternativos y tint transforms de cada Separation repetida, sobreimpresión `/OP`/`/op`/`/OPM`/`/GSov`, máscaras `/ImageMask`/`/Mask`/`/SMask`, anotaciones fuera de TrimBox/ArtBox, archivos incrustados, streams externos, LZW, imágenes alternativas, curvas de transferencia, PostScript XObjects y restricciones de capas/transparencia por perfil. PDF/X-1a/3 rechazan grupos de transparencia; PDF/X-4 los admite. DeviceRGB directo se rechaza en los tres perfiles porque el OutputIntent de los fixtures generados es CMYK; los espacios gestionados Lab/CalRGB/ICCBased RGB se tratan según el perfil.
 
 **Estado de CI:** en el run PR #49511186887, Node.js 18/20/22/24, generación de fixtures, veraPDF PDF/A-1b/2b/3b y `qpdf --check` finalizaron correctamente. El preflight estructural llegó a validar los tres fixtures base, pero el test de apariencias falló al localizar el objeto Page en el QDF. Se corrigió el escape del patrón de referencias QDF y se simplificó la extracción del ICC usando el objeto real resuelto desde el JSON de qpdf; la nueva ejecución debe confirmar ambas correcciones. La integración callas sigue pendiente de binario/licencia y perfiles KFPX externos; no se declara certificación PDF/X.
+
+
+### CI verificada — PR run #49512061244
+
+- Node.js 18, 20, 22 y 24: PASS (compilación y pruebas).
+- Generación de fixtures PDF/A y PDF/X: PASS.
+- veraPDF PDF/A-1b, PDF/A-2b y PDF/A-3b: PASS.
+- `qpdf --check` en los tres fixtures PDF/X: PASS.
+- Preflight estructural PDF/X-1a, PDF/X-3 y PDF/X-4: PASS; también pasan los controles negativos independientes de metadatos, ICC, cajas, fuentes, transparencia, DeviceRGB, apariencias, anotaciones, archivos incrustados, LZW, transfer curves, capas, tintas planas, tint transforms, sobreimpresión y máscaras.
+- El job de callas quedó omitido por falta del CLI licenciado y perfiles KFPX. Por ello, este PASS no equivale a certificación independiente ISO 15930; el estado de los tres perfiles sigue siendo «preflight estructural automatizado aprobado, preflight normativo externo pendiente».
