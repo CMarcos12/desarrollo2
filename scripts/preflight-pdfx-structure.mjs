@@ -299,6 +299,24 @@ function validateEncodingCMapProgram(programBytes, dictionary, profile, label) {
     assert(!forbidden.has(token),
       profile + ": operador CMap no permitido en Encoding Type0 (" + token + ") " + label);
   }
+  const blockPairs = new Map([
+    ["begincmap", "endcmap"],
+    ["begincodespacerange", "endcodespacerange"],
+    ["begincidchar", "endcidchar"],
+    ["begincidrange", "endcidrange"],
+  ]);
+  const blockEnds = new Set(blockPairs.values());
+  const blockStack = [];
+  for (const token of tokens) {
+    if (blockPairs.has(token)) {
+      blockStack.push(blockPairs.get(token));
+    } else if (blockEnds.has(token)) {
+      assert(blockStack.length > 0 && blockStack.pop() === token,
+        profile + ": bloque CMap sin apertura correspondiente o cerrado fuera de orden (" + token + ") " + label);
+    }
+  }
+  assert(blockStack.length === 0,
+    profile + ": bloque CMap sin cierre correspondiente (" + blockStack.at(-1) + ") " + label);
   const useCMapIndex = tokens.indexOf("usecmap");
   if (useCMapIndex >= 0) {
     assert(Object.prototype.hasOwnProperty.call(dictionary, "/UseCMap"),
@@ -315,6 +333,9 @@ function validateEncodingCMapProgram(programBytes, dictionary, profile, label) {
 function testEncodingCMapProgramValidation() {
   const valid = Buffer.from("/CIDInit /ProcSet findresource begin\n0 usefont\nend", "latin1");
   validateEncodingCMapProgram(valid, {}, "pdfx-4", "programa válido");
+  validateEncodingCMapProgram(Buffer.from(
+    "begincmap begincodespacerange endcodespacerange begincidchar endcidchar endcmap", "latin1"),
+    {}, "pdfx-4", "bloques CMap balanceados");
   validateEncodingCMapProgram(Buffer.from("% beginbfchar\n( beginbfchar ) pop\n", "latin1"),
     {}, "pdfx-4", "operadores dentro de comentario/cadena");
   const invalid = [
@@ -322,6 +343,9 @@ function testEncodingCMapProgramValidation() {
     [Buffer.from("1 usefont", "latin1"), "usefont debe especificar"],
     [Buffer.from("/Base-H usecmap", "latin1"), "usa usecmap pero falta /UseCMap"],
     [Buffer.from("beginusematrix", "latin1"), "beginusematrix"],
+    [Buffer.from("begincmap begincidchar endcmap endcidchar", "latin1"), "cerrado fuera de orden"],
+    [Buffer.from("begincodespacerange", "latin1"), "sin cierre correspondiente"],
+    [Buffer.from("endcidrange", "latin1"), "cerrado fuera de orden"],
   ];
   for (const [program, expected] of invalid) {
     let rejected = false;

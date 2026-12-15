@@ -1,3 +1,9 @@
+## PDF/X: comprobar el balance de bloques de programas CMap — 2026-12-15
+
+- El análisis de CMaps Encoding Type0 ahora verifica apertura, cierre y anidamiento de `begincmap/endcmap`, `begincodespacerange/endcodespacerange`, `begincidchar/endcidchar` y `begincidrange/endcidrange`.
+- Se añaden fixtures positivos para bloques balanceados y negativos para cierres ausentes, inesperados y fuera de orden.
+- Los operadores dentro de cadenas y comentarios siguen excluidos del análisis léxico.
+
 ## PDF/X: validar el tipo de todos los diccionarios FontDescriptor — 2026-12-15
 
 - La comprobación de `/Type /FontDescriptor` se aplica ahora a todos los descriptores de fuentes incrustadas, no solo a los descriptores CID.
