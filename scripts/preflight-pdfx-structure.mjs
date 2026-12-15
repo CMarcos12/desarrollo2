@@ -420,7 +420,8 @@ function validateEncodingCMapProgram(programBytes, dictionary, profile, label) {
       for (let entry = 0; entry < count; entry++) {
         const offset = entry * spec.width;
         const first = hexValue(entries[offset]);
-        assert(first, profile + ": código hexadecimal inválido en " + token + " " + label);
+        assert(first && first.bytes >= 1 && first.bytes <= 4,
+          profile + ": código hexadecimal debe contener entre 1 y 4 bytes en " + token + " " + label);
         if (token === "begincodespacerange" || token === "begincidrange") {
           const last = hexValue(entries[offset + 1]);
           assert(last && last.bytes === first.bytes && first.value <= last.value,
@@ -449,6 +450,14 @@ function validateEncodingCMapProgram(programBytes, dictionary, profile, label) {
   }
   assert(cmapDepth === 0 && cmapStarts === 1 && cmapEnds === 1,
     profile + ": el programa debe contener exactamente un par begincmap/endcmap " + label);
+  const orderedCodeSpaces = codeSpaces.slice().sort((a, b) =>
+    a.bytes - b.bytes || (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
+  for (let index = 1; index < orderedCodeSpaces.length; index++) {
+    const previous = orderedCodeSpaces[index - 1];
+    const current = orderedCodeSpaces[index];
+    assert(previous.bytes !== current.bytes || previous.end < current.start,
+      profile + ": rangos codespace solapados " + label);
+  }
   if (mappedRanges.length) {
     assert(codeSpaces.length > 0,
       profile + ": CMap con mappings CID debe declarar al menos un codespace " + label);
@@ -501,6 +510,8 @@ function testEncodingCMapProgramValidation() {
     [Buffer.from("begincmap endcidrange endcmap", "latin1"), "cerrado fuera de orden"],
     [Buffer.from("begincmap 2 begincodespacerange <00> <ff> endcodespacerange endcmap", "latin1"), "contador de begincodespacerange no coincide"],
     [Buffer.from("begincmap 1 begincodespacerange <0000> <ff> endcodespacerange endcmap", "latin1"), "rango hexadecimal inválido"],
+    [Buffer.from("begincmap 2 begincodespacerange <00> <7f> <70> <ff> endcodespacerange endcmap", "latin1"), "rangos codespace solapados"],
+    [Buffer.from("begincmap 1 begincodespacerange <0000000000> <00000000ff> endcodespacerange endcmap", "latin1"), "entre 1 y 4 bytes"],
     [Buffer.from("begincmap 1 begincidchar <01> 65536 endcidchar endcmap", "latin1"), "CID fuera de rango"],
     [Buffer.from("begincmap 1 begincodespacerange <00> <7f> endcodespacerange 1 begincidchar <80> 1 endcidchar endcmap", "latin1"), "mapping CID fuera de todos los rangos codespace"],
     [Buffer.from("begincmap 1 begincodespacerange <00> <ff> endcodespacerange 1 begincidchar <01> 1 endcidchar 1 begincidrange <01> <02> 3 endcidrange endcmap", "latin1"), "rangos de códigos CID solapados"],
