@@ -2,7 +2,7 @@
 - El preflight deja de exigir un recurso `/GSov` ni su aplicación en cada página.
 - Se mantienen las comprobaciones de que `/OP` y `/op` sean booleanos y `/OPM` sea 0 o 1 en todos los ExtGState encontrados, incluidos recursos anidados.
 - Se agrega una regresión para aceptar documentos sin ExtGState de sobreimpresión; la opción de generación `overprintBlackText` sigue controlando el comportamiento del texto negro.
-- CI PR #49513588714 pasó Node.js 18/20/22/24, veraPDF PDF/A-1b/2b/3b, qpdf y preflight PDF/X-1a/3/4. callas omitido por falta de licencia/perfiles KFPX; no es certificación independiente ISO 15930.
+- CI PR #49513977090 pasó Node.js 18/20/22/24, veraPDF PDF/A-1b/2b/3b, qpdf y preflight PDF/X-1a/3/4. callas omitido por falta de licencia/perfiles KFPX; no es certificación independiente ISO 15930.
 
 ## PDF/X-4: alcance de apariencias de anotaciones no imprimibles — 2026-12-15
 - Se identifica el flag Print de cada anotación antes de aplicar controles a su apariencia /AP.
