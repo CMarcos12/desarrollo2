@@ -295,3 +295,7 @@ El control de FunctionType 0 también calcula el tamaño mínimo del stream mues
 
 ### Coherencia de tint transforms Separation/DeviceN
 El preflight comprueba que `/Domain` tenga una entrada por colorante (una para Separation) y que la cantidad de componentes de salida del tint transform coincida con el espacio de color alternativo. Para FunctionType 3, la aridad puede derivarse de sus subfunciones cuando `/Range` no está presente. Se añadieron fixtures positivos/negativos para incompatibilidades de entrada y salida. Esta comprobación es estructural; no evalúa numéricamente la función ni sustituye la certificación PDF/X.
+
+
+### PDF/X: arrays indirectos en tint transforms
+El preflight resuelve los parámetros de funciones PDF Type 0, 2 y 3 aunque sus arrays estén almacenados como objetos indirectos: `/Domain`, `/Range`, `/Size`, `/Encode`, `/Decode`, `/Bounds`, `/Functions`, `/C0` y `/C1`. Los fixtures cubren Type 0 y Type 2 con referencias indirectas. Esto evita rechazar estructuras PDF válidas por su forma de almacenamiento; no implica ejecución matemática de las funciones ni sustituye un preflight normativo independiente.
