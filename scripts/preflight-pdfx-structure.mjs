@@ -82,6 +82,40 @@ function collectPageResources(qpdfJson, profile) {
   return pages;
 }
 
+// Exercise PDF page-tree inheritance independently of the generated fixtures.
+// MediaBox and CropBox are inheritable; TrimBox, BleedBox and ArtBox are not.
+function testPageTreeBoxInheritance() {
+  const resources = {};
+  const objects = {
+    trailer: { value: { "/Root": "1 0 R" } },
+    "obj:1 0 R": { value: { "/Pages": "2 0 R" } },
+    "obj:2 0 R": { value: {
+      "/Type": "/Pages", "/Kids": ["3 0 R", "4 0 R"],
+      "/MediaBox": [0, 0, 612, 792], "/CropBox": [10, 10, 602, 782],
+      "/Resources": resources,
+    } },
+    "obj:3 0 R": { value: { "/Type": "/Page", "/Contents": "5 0 R" } },
+    "obj:4 0 R": { value: {
+      "/Type": "/Page", "/MediaBox": [0, 0, 595, 842], "/Contents": "6 0 R",
+      "/TrimBox": [20, 20, 575, 822],
+    } },
+  };
+  const result = collectPageResources({ qpdf: [{ jsonversion: 2 }, objects] }, "pdfx-4");
+  assert(result.length === 2, "test de herencia: cantidad de páginas incorrecta");
+  assert(JSON.stringify(result[0].boxes.media) === JSON.stringify([0, 0, 612, 792]),
+    "test de herencia: MediaBox no heredado del nodo Pages");
+  assert(JSON.stringify(result[0].boxes.crop) === JSON.stringify([10, 10, 602, 782]),
+    "test de herencia: CropBox no heredado del nodo Pages");
+  assert(JSON.stringify(result[1].boxes.media) === JSON.stringify([0, 0, 595, 842]),
+    "test de herencia: MediaBox de Page no reemplaza el valor heredado");
+  assert(result[1].boxes.trim === null,
+    "test de herencia: TrimBox no debe heredarse del nodo Pages");
+  assert(JSON.stringify(result[1].boxes.trim) === JSON.stringify([20, 20, 575, 822]),
+    "test de herencia: TrimBox propio de Page no se conserva");
+  process.stdout.write("PASS PDF/X: herencia MediaBox/CropBox y precedencia MediaBox de Page.\\n");
+}
+testPageTreeBoxInheritance();
+
 function assertResourcesFontsEmbedded(resources, objects, profile, pageIndex, visited = new Set(), context = "página") {
   assert(resources && typeof resources === "object", profile + ": Resources ilegibles en " + context + " " + (pageIndex + 1));
   if (visited.has(resources)) return;
