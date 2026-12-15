@@ -190,8 +190,13 @@ function assertCidFontDescendant(font, objects, profile, label) {
   const descriptorEntry = indirectEntry(font["/FontDescriptor"], objects, profile, "FontDescriptor CIDFont " + label);
   assert(descriptorEntry?.value && typeof descriptorEntry.value === "object",
     profile + ": FontDescriptor de CIDFont debe ser un diccionario indirecto " + label);
-  assert(descriptorEntry.value["/Type"] === "/FontDescriptor",
-    profile + ": FontDescriptor de CIDFont debe declarar /Type /FontDescriptor " + label);
+  assertFontDescriptorType(descriptorEntry.value, profile, "CIDFont " + label);
+}
+
+function assertFontDescriptorType(descriptor, profile, label) {
+  assert(descriptor && typeof descriptor === "object" && !Array.isArray(descriptor) &&
+    descriptor["/Type"] === "/FontDescriptor",
+  profile + ": FontDescriptor debe declarar /Type /FontDescriptor " + label);
 }
 
 function assertType0DescendantArray(descendants, profile, label) {
@@ -446,6 +451,21 @@ function testType0EncodingValidation() {
 }
 testType0EncodingValidation();
 
+function testFontDescriptorTypeValidation() {
+  assertFontDescriptorType({ "/Type": "/FontDescriptor" }, "pdfx-4", "descriptor válido");
+  for (const descriptor of [null, [], {}, { "/Type": "/Font" }, { "/Type": "FontDescriptor" }]) {
+    let rejected = false;
+    try { assertFontDescriptorType(descriptor, "pdfx-4", "descriptor inválido"); }
+    catch (error) {
+      rejected = String(error).includes("FontDescriptor debe declarar /Type /FontDescriptor");
+      if (!rejected) throw error;
+    }
+    assert(rejected, "PDF/X aceptó un FontDescriptor con tipo ausente o incorrecto: " + JSON.stringify(descriptor));
+  }
+  process.stdout.write("PASS PDF/X: tipo obligatorio del diccionario FontDescriptor para fuentes CID y no CID.\\n");
+}
+testFontDescriptorTypeValidation();
+
 function testType0DescendantArrayValidation() {
   assertType0DescendantArray(["1 0 R"], "pdfx-4", "fixture válido");
   for (const descendants of [[], ["1 0 R", "2 0 R"], null, "1 0 R"]) {
@@ -544,6 +564,8 @@ function assertResourcesFontsEmbedded(resources, objects, profile, pageIndex, vi
         const descriptor = dereference(programFont["/FontDescriptor"], objects, profile, "FontDescriptor " + resourceName);
         assert(descriptor && typeof descriptor === "object",
           profile + ": fuente no incrustada " + resourceName + " en " + context + " " + (pageIndex + 1));
+        assertFontDescriptorType(descriptor, profile,
+          resourceName + " en " + context + " " + (pageIndex + 1));
         const programKey = ["/FontFile", "/FontFile2", "/FontFile3"].find((key) => {
           const reference = descriptor[key];
           return Boolean(indirectEntry(reference, objects, profile, key + " " + resourceName)?.stream);

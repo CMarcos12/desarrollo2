@@ -1,3 +1,9 @@
+## PDF/X: validar el tipo de todos los diccionarios FontDescriptor — 2026-12-15
+
+- La comprobación de `/Type /FontDescriptor` se aplica ahora a todos los descriptores de fuentes incrustadas, no solo a los descriptores CID.
+- Se rechazan diccionarios ausentes, arrays, tipos equivocados y nombres de tipo representados como cadenas simples.
+- Se mantiene una prueba positiva y se agregan controles negativos unitarios para los tipos de descriptor inválidos.
+
 ## PDF/X: exigir el tipo explícito del descriptor CIDFont — 2026-12-15
 
 - La validación de fuentes CID ahora exige que el diccionario indirecto `/FontDescriptor` declare `/Type /FontDescriptor`, como requiere la tabla de descriptores de fuentes de la referencia PDF.
