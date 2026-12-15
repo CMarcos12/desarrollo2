@@ -1376,6 +1376,14 @@ test("ICC: valida tags obligatorios y estructura de perfiles de salida PDF/X",()
  const incompleteV2=Buffer.from(valid);
  incompleteV2.write("xxxx",132+3*12,"latin1");
  assert.throws(()=>IccProfile.parse(incompleteV2).validatePdfxOutputProfile(),/carece del tag obligatorio A2B0/);
+ const badA2BChannels=Buffer.from(valid);
+ const a2bOffset=badA2BChannels.readUInt32BE(132+3*12+4);
+ badA2BChannels[a2bOffset+8]=3;
+ assert.throws(()=>IccProfile.parse(badA2BChannels).validatePdfxOutputProfile(),/Canales LUT ICC incompatibles/);
+ const badGamutChannels=Buffer.from(valid);
+ const gamutOffset=badGamutChannels.readUInt32BE(132+9*12+4);
+ badGamutChannels[gamutOffset+9]=3;
+ assert.throws(()=>IccProfile.parse(badGamutChannels).validatePdfxOutputProfile(),/gamt debe transformar tres canales PCS/);
  const badDescription=Buffer.from(valid);badDescription.write("text",168,"latin1");
  assert.throws(()=>IccProfile.parse(badDescription).validatePdfxOutputProfile(),/Tag ICC desc/);
  const badCopyright=Buffer.from(valid);badCopyright.write("desc",184,"latin1");
