@@ -1301,7 +1301,7 @@ test("DeviceN inks preserve multiple colorants and Type 4 tint transforms",()=>{
 });
 test("DeviceN supports the advertised eight independent colorants",()=>{
  const names=["Ink 1","Ink 2","Ink 3","Ink 4","Ink 5","Ink 6","Ink 7","Ink 8"];
- const alternates=names.map((_,i)=>({c:(i*13)%100,m:(i*17)%100,y:(i*19)%100,k:(i*7)%100}));
+ const alternates=names.map((_,i)=>({c:(i*5)%100,m:(i*17)%100,y:(i*19)%100,k:(i*2)%100}));
  const tints=[0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8];
  const doc=new PdfDocument({compress:false});
  doc.rect(12,12,80,32,{fill:deviceNColor(names,alternates,tints,{overprint:true})});
@@ -1334,7 +1334,8 @@ test("DeviceN supports the advertised eight independent colorants",()=>{
  assert.equal(stack.length,4,"FunctionType 4 debe dejar exactamente cuatro componentes CMYK");
  for(let component=0;component<4;component++){
   const expected=alternates.reduce((sum,alternate,index)=>sum+tints[index]*alternate[["c","m","y","k"][component]]/100,0);
-  assert.ok(Math.abs(stack[component]-expected)<1e-9,"componente CMYK "+component+" incorrecto: "+stack[component]+" vs "+expected);
+  const clipped=Math.min(1,expected); // /Range [0 1] clips FunctionType 4 outputs.
+  assert.ok(Math.abs(stack[component]-clipped)<1e-9,"componente CMYK "+component+" incorrecto: "+stack[component]+" vs "+clipped);
  }
  assert.match(functionMatch[1],/9 1 roll/);
  assert.match(pdf,/0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 scn/);
