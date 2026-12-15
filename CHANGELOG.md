@@ -1,3 +1,9 @@
+## PDF/X: respetar límites no estrictos y stitching de una subfunción — 2026-12-15
+
+- Se corrige la validación común de `/Domain` y `/Range`: PDF Reference permite pares con límite inferior igual al superior, no solo pares estrictamente crecientes.
+- Se admite la función Type 3 con una única subfunción y `/Bounds []`; en ese caso el dominio también puede ser degenerado según la especificación.
+- Se agregan fixtures positivos para el caso de una subfunción y límites iguales, manteniendo los controles negativos para límites invertidos y para stitching de varias subfunciones con particiones inválidas.
+
 ## PDF/X: validar /Range opcional de tint transforms — 2026-12-15
 
 - Se valida `/Range` siempre que esté presente en funciones PDF Type 2 y Type 3; debe ser un array de pares finitos con límites estrictamente crecientes.
