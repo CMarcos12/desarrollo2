@@ -566,3 +566,11 @@ El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XM
 
 - `/OPM` debe ser un valor numérico entero (no una cadena numérica) y solo puede ser 0 o 1.
 - Añadida prueba negativa para `/OPM` representado como texto.
+
+
+### PDF/X: validación de tint transforms — 15-12-2026
+
+- \`/FunctionType\` debe ser un entero PDF válido; no se aceptan cadenas numéricas.
+- En funciones tipo 2 se valida \`/Domain\` finito y ordenado, \`/N\` positivo y \`/C0\`/\`/C1\` finitos con igual cantidad de componentes, incluidos sus defaults.
+- Se agregan regresiones negativas para tipo textual, exponente cero, vectores incompatibles y dominio invertido.
+- Los tipos 0, 3 y 4 todavía necesitan validación específica completa; no se declara conformidad PDF/X certificada.
