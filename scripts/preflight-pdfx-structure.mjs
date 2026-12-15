@@ -2223,7 +2223,7 @@ function testImageMaskValidation() {
     [{ "/XObject": { "/BadJpxProfile": { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/Filter": "/JPXDecode" } } }, "pdfx-3", "JPXDecode requiere PDF/X-4"],
     [{ "/XObject": { "/BadStencilDecode": { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/ImageMask": true, "/Decode": [0.5, 0.5] } } }, "pdfx-1a", "Decode de ImageMask debe ser exactamente"],
     [{ "/XObject": { "/BadStencilMask": { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/ImageMask": true, "/Mask": [0, 1] } } }, "pdfx-1a", "ImageMask debe usar un bit"],
-    [{ "/XObject": { "/BadJpxSMask": { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/Filter": "/JPXDecode", "/SMaskInData": 1, "/SMask": "3 0 R" } } }, "pdfx-4", "/SMaskInData distinto de cero no puede coexistir"],
+    [{ "/XObject": { "/BadJpxSMask": { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/Filter": "/JPXDecode", "/SMaskInData": 1, "/SMask": "1 0 R" } } }, "pdfx-4", "/SMaskInData distinto de cero no puede coexistir"],
     [{ "/XObject": { "/BadMask": { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 8, "/ImageMask": true, "/ColorSpace": "/DeviceGray" } } }, "pdfx-1a", "ImageMask"],
     [{ "/XObject": { "/BadSoft": "3 0 R" } }, "pdfx-1a", "/SMask de imagen no permitido"],
     [{ "/XObject": { "/BadDimensions": "4 0 R" } }, "pdfx-4", "dimensiones de /SMask con /Matte deben coincidir"],
