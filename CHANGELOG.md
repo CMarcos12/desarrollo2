@@ -1,8 +1,8 @@
-## PDF/X: versión de cabecera comprobada por separado — 2026-12-15
+## PDF/X: endurecer el análisis de versiones PDF — 2026-12-15
 
-- El preflight valida la versión efectiva declarada en la cabecera PDF mediante `qpdf JSON v2` (`qpdf[0].pdfversion`), además de la posible sobrescritura `/Version` del Catalog.
-- Rechaza versiones ausentes/malformadas y versiones superiores al máximo de cada perfil (1.4 para X-1a/X-3; 1.6 para X-4).
-- Se añaden pruebas positivas y negativas independientes para los tres perfiles. La ejecución de CI de este cambio queda pendiente.
+- Se conserva la comprobación de la cabecera binaria `%PDF-x.y` contra la versión exacta requerida por cada perfil.
+- Se endurece el análisis de la posible sobrescritura `/Version` del Catalog: sintaxis de minor version de un dígito y comparación numérica por componentes, evitando aceptar notaciones ambiguas como `/1.04`.
+- Se añade un control negativo específico para una minor version de varios dígitos. La ejecución de CI de este ajuste queda pendiente.
 
 ## PDF/X: extracción completa de caras TTC con no-subsetting — 2026-12-15
 
