@@ -245,6 +245,8 @@ export class PdfDocument {
     // únicamente un identificador de condición no convierte el archivo en PDF/X.
     if (this.spec.pdfx && !options.iccCmyk)
       throw new Error("PDF/X necesita un perfil ICC CMYK incrustable (iccCmyk) para su OutputIntent.");
+    if (this.spec.pdfx && options.outputConditionIdentifier !== undefined && !options.outputConditionIdentifier.trim())
+      throw new Error("PDF/X requiere un OutputConditionIdentifier no vacío para identificar la condición de salida.");
     if (options.iccCmyk) {
       const bytes = options.iccCmyk;
       if (bytes.length < 132 || bytes.readUInt32BE(0) < 132 || bytes.readUInt32BE(0) > bytes.length ||
