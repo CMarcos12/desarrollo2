@@ -1,3 +1,9 @@
+## PDF/X: validación DeviceN MixingHints — 2026-12-15
+
+- Se incorporan controles para `/MixingHints /PrintingOrder`, `/Solidities` y `/DotGain`.
+- Se comprueban nombres de colorante declarados, unicidad, rangos de solidez y aridad de las funciones de ganancia de punto.
+- Se agregan fixtures positivos y negativos para atributos MixingHints.
+
 ## PDF/X: consistencia de atributos DeviceN — 2026-12-15
 
 - Se valida la correspondencia entre `/Colorants` y los nombres declarados por DeviceN.
