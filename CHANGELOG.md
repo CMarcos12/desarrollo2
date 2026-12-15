@@ -1,3 +1,10 @@
+## Grupo de transparencia declarado en apariencias /AP — 2026-12-15
+- Se amplió la inspección de anotaciones para comprobar `/Group` directamente en cada Form XObject de apariencia, además de los recursos asociados.
+- Se añadió fixture incremental con `/Group << /S /Transparency /CS /DeviceCMYK >>` en la apariencia.
+- PDF/X-1a y PDF/X-3 rechazan el grupo de transparencia; PDF/X-4 lo permite.
+- CI #49497258750 (push) y #49497268654 (PR): PASS en Node.js 18/20/22/24, veraPDF PDF/A-1b/2b/3b, qpdf y preflight estructural PDF/X.
+- La validación sigue siendo estructural, no certificación normativa independiente ISO 15930.
+
 ## Apariencias de anotaciones: modos de fusión y límites alpha — 2026-12-15
 - Los fixtures incrementales /AP ahora prueban `/BM /Multiply`: se rechaza en PDF/X-1a y PDF/X-3 y se acepta en PDF/X-4.
 - Se añade alpha fuera del intervalo [0,1] (`/ca 1.5`), que debe rechazarse en los tres perfiles, incluido PDF/X-4.

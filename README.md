@@ -156,3 +156,5 @@ La tarea instala `colord-data`, analiza el perfil CMYK FOGRA39, ejecuta conversi
   Con fuentes TrueType (.ttf) el recorte es completo.
 - Solo PDF/A nivel **B**. No hay justificado con kashida (árabe), guionización, texto vertical, ni emojis en color. El corte de línea sigue reglas básicas de Unicode
   (prohibición de empezar con signos de cierre / terminar con signos de apertura).
+
+La revisión adicional de apariencias de anotaciones detectó y corrigió la omisión de grupos de transparencia declarados directamente en el Form XObject `/AP` (no en sus recursos). El commit `951a25d` agrega un fixture: PDF/X-1a y PDF/X-3 rechazan `/Group /S /Transparency` en la apariencia y PDF/X-4 lo permite. CI #49497258750 (push) y #49497268654 (PR) pasó en Node.js 18/20/22/24, veraPDF PDF/A-1b/2b/3b, qpdf y preflight estructural PDF/X.
