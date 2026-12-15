@@ -975,7 +975,7 @@ function validateSampledFunctionStream(dictionary, programBytes, profile, label)
     " (esperados al menos " + expectedBytes + " bytes, recibidos " + programBytes.length + ")");
 }
 
-function validateCalculatorFunctionProgram(program, profile, label) {
+function validateCalculatorFunctionProgram(program, profile, label, inputCount, outputCount) {
   assert(typeof program === "string" && Buffer.byteLength(program, "latin1") <= 1024 * 1024,
     profile + ": programa FunctionType 4 ausente o supera 1 MiB en " + label);
   const tokens = program.match(/%[^\r\n]*|[{}]|[^\s{}%]+/g) ?? [];
@@ -1014,6 +1014,123 @@ function validateCalculatorFunctionProgram(program, profile, label) {
       profile + ": operador o token no permitido en FunctionType 4 (" + token + ") en " + label);
   }
   assert(depth === 0, profile + ": procedimiento sin cerrar en FunctionType 4 " + label);
+  assert(Number.isInteger(inputCount) && inputCount > 0 &&
+    Number.isInteger(outputCount) && outputCount > 0,
+  profile + ": aridad Domain/Range inválida para FunctionType 4 en " + label);
+
+  // Static stack-depth verification; this is not a PostScript execution engine.
+  let cursor = 0;
+  function parseProcedure(nested = false) {
+    const result = [];
+    while (cursor < tokens.length) {
+      const token = tokens[cursor++];
+      if (token.startsWith("%")) continue;
+      if (token === "}") {
+        assert(nested, profile + ": llave de cierre inesperada en FunctionType 4 " + label);
+        return result;
+      }
+      if (token === "{") {
+        result.push({ procedure: parseProcedure(true) });
+      } else if (/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(token)) {
+        result.push(Number(token));
+      } else if (token === "true" || token === "false") {
+        result.push(token === "true");
+      } else {
+        result.push(token);
+      }
+    }
+    assert(!nested, profile + ": procedimiento sin cerrar en FunctionType 4 " + label);
+    return result;
+  }
+  const nodes = parseProcedure();
+  const unknown = Object.freeze({ unknown: true });
+  const requireOperands = (stack, count, operator) => assert(stack.length >= count,
+    profile + ": pila insuficiente en FunctionType 4 (" + operator + " requiere " +
+    count + " operandos, disponibles " + stack.length + ") en " + label);
+  const execute = (instructions, initial, recursion = 0) => {
+    assert(recursion <= 64, profile + ": anidamiento de ejecución FunctionType 4 excede 64 en " + label);
+    const stack = initial.slice();
+    for (const instruction of instructions) {
+      if (instruction && typeof instruction === "object" &&
+          Object.prototype.hasOwnProperty.call(instruction, "procedure")) {
+        stack.push(instruction);
+        continue;
+      }
+      if (typeof instruction === "number" || typeof instruction === "boolean") {
+        stack.push(instruction);
+        continue;
+      }
+      const op = instruction;
+      if (op === "dup") {
+        requireOperands(stack, 1, op); stack.push(stack[stack.length - 1]); continue;
+      }
+      if (op === "exch") {
+        requireOperands(stack, 2, op);
+        [stack[stack.length - 1], stack[stack.length - 2]] =
+          [stack[stack.length - 2], stack[stack.length - 1]];
+        continue;
+      }
+      if (op === "pop") { requireOperands(stack, 1, op); stack.pop(); continue; }
+      if (op === "copy" || op === "index") {
+        requireOperands(stack, 1, op);
+        const count = stack.pop();
+        assert(Number.isInteger(count) && count >= 0,
+          profile + ": " + op + " requiere un entero no negativo conocido en " + label);
+        if (op === "copy") {
+          requireOperands(stack, count, op);
+          stack.push(...stack.slice(stack.length - count));
+        } else {
+          requireOperands(stack, count + 1, op);
+          stack.push(stack[stack.length - count - 1]);
+        }
+        continue;
+      }
+      if (op === "roll") {
+        requireOperands(stack, 2, op);
+        const shift = stack.pop(), count = stack.pop();
+        assert(Number.isInteger(count) && count >= 0 && Number.isInteger(shift),
+          profile + ": roll requiere enteros conocidos en " + label);
+        requireOperands(stack, count, op);
+        if (count > 0) {
+          const segment = stack.splice(stack.length - count, count);
+          const offset = ((shift % count) + count) % count;
+          stack.push(...segment.slice(count - offset), ...segment.slice(0, count - offset));
+        }
+        continue;
+      }
+      if (op === "if" || op === "ifelse") {
+        requireOperands(stack, op === "if" ? 2 : 3, op);
+        const falseProc = op === "ifelse" ? stack.pop() : null;
+        const trueProc = stack.pop();
+        const condition = stack.pop();
+        assert(trueProc?.procedure && (op === "if" || falseProc?.procedure),
+          profile + ": " + op + " requiere procedimiento(s) entre llaves en " + label);
+        assert(typeof condition === "boolean" || condition === unknown,
+          profile + ": " + op + " requiere condición booleana en " + label);
+        const whenTrue = execute(trueProc.procedure, stack, recursion + 1);
+        const whenFalse = op === "if"
+          ? stack.slice()
+          : execute(falseProc.procedure, stack, recursion + 1);
+        assert(whenTrue.length === whenFalse.length,
+          profile + ": ramas " + op + " dejan pilas de distinta profundidad en " + label);
+        stack.splice(0, stack.length, ...whenTrue.map((value, index) =>
+          value === whenFalse[index] ? value : unknown));
+        continue;
+      }
+      const unary = new Set(["abs", "ceiling", "cos", "cvi", "cvr", "floor", "ln", "log",
+        "neg", "not", "round", "sin", "sqrt", "truncate"]);
+      const binary = new Set(["add", "and", "atan", "bitshift", "div", "eq", "exp", "ge",
+        "gt", "idiv", "le", "lt", "mod", "mul", "ne", "or", "sub", "xor"]);
+      if (unary.has(op)) { requireOperands(stack, 1, op); stack.pop(); stack.push(unknown); continue; }
+      if (binary.has(op)) { requireOperands(stack, 2, op); stack.pop(); stack.pop(); stack.push(unknown); continue; }
+      assert(false, profile + ": operador FunctionType 4 sin regla de pila (" + op + ") en " + label);
+    }
+    return stack;
+  };
+  const result = execute(nodes, new Array(inputCount).fill(unknown));
+  assert(result.length === outputCount,
+    profile + ": FunctionType 4 deja " + result.length + " valores en la pila; /Range exige " +
+    outputCount + " en " + label);
 }
 
 function assertSpotColorSpaceSyntax(value, objects, profile, label, seen = new Set(), readStream = null) {
@@ -1176,7 +1293,8 @@ function assertSpotColorSpaceSyntax(value, objects, profile, label, seen = new S
         profile + ": no se pudo leer el programa FunctionType 4 para validarlo en " + label);
       const calculatorProgram = readStream(reference, description);
       validateCalculatorFunctionProgram(Buffer.isBuffer(calculatorProgram)
-        ? calculatorProgram.toString("latin1") : calculatorProgram, profile, label);
+        ? calculatorProgram.toString("latin1") : calculatorProgram, profile, label,
+        domain.length / 2, range.length / 2);
     }
     return dictionary;
   };
@@ -1270,7 +1388,7 @@ function testSpotColorAndOverprintValidation() {
   assertSpotColorSpaceSyntax(["/Separation", "/PANTONE_123", "/DeviceCMYK", "10 0 R"], objects, "pdfx-1a", "spot fixture");
   assertSpotColorSpaceSyntax(["/DeviceN", ["/Cyan", "/PANTONE_123"], "/DeviceCMYK", "29 0 R"],
     { ...objects, "obj:29 0 R": { stream: { dict: { "/FunctionType": 4, "/Domain": [0, 1, 0, 1],
-      "/Range": [0, 1, 0, 1, 0, 1, 0, 1] } } } }, "pdfx-3", "DeviceN fixture", new Set(), () => "dup");
+      "/Range": [0, 1, 0, 1, 0, 1, 0, 1] } } } }, "pdfx-3", "DeviceN fixture", new Set(), () => "pop pop 0 0 0 0");
   for (const [value, expected, stream] of [
     [["/DeviceN", ["/Cyan", "/Magenta"], "/DeviceCMYK", "30 0 R"],
       "requiere 2 entradas", "dup"],
@@ -1303,6 +1421,8 @@ function testSpotColorAndOverprintValidation() {
     "obj:27 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1 } },
     "obj:28 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 1 } },
     "obj:29 0 R": { stream: { dict: { "/FunctionType": 4, "/Domain": [0, 1, 0, 1], "/Range": [0, 1, 0, 1, 0, 1, 0, 1] } } },
+    "obj:61 0 R": { stream: { dict: { "/FunctionType": 4, "/Domain": [0, 1], "/Range": [0, 1] } } },
+    "obj:62 0 R": { stream: { dict: { "/FunctionType": 4, "/Domain": [0, 1], "/Range": [0, 1] } } },
     "obj:52 0 R": { value: { "/FunctionType": 2, "/Domain": [1, 2], "/N": -1 } },
     "obj:53 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 0.5 } },
     "obj:56 0 R": { value: { "/FunctionType": 2, "/Domain": [0, 1], "/N": 0 } },
@@ -1318,7 +1438,7 @@ function testSpotColorAndOverprintValidation() {
   }
   assertSpotColorSpaceSyntax(["/Separation", "/Spot", "/DeviceGray", "25 0 R"],
     validFunctionFixtures, "pdfx-4", "valid FunctionType 4", new Set(),
-    () => "dup 0.5 mul");
+    () => "0.5 mul");
   for (const reference of ["52 0 R", "53 0 R", "56 0 R", "57 0 R", "58 0 R"]) {
     assertSpotColorSpaceSyntax(["/Separation", "/Spot", "/DeviceGray", reference],
       validFunctionFixtures, "pdfx-4", "valid Type 2 exponent " + reference);
@@ -1433,6 +1553,24 @@ function testSpotColorAndOverprintValidation() {
     }
     assert(rejected, "PDF/X aceptó programa FunctionType 4 inválido: " + expected);
   }
+  for (const [reference, program, expected] of [
+    ["61 0 R", "pop pop", "pila insuficiente"],
+    ["62 0 R", "dup", "deja 2 valores"]
+  ]) {
+    let rejected = false;
+    try {
+      assertSpotColorSpaceSyntax(["/Separation", "/Spot", "/DeviceGray", reference],
+        invalidFunctions, "pdfx-4", "calculator stack fixture", new Set(), () => program);
+    } catch (error) {
+      rejected = String(error).includes(expected);
+      if (!rejected) throw error;
+    }
+    assert(rejected, "PDF/X aceptó FunctionType 4 con pila incorrecta: " + expected);
+  }
+  // Conditional procedures must preserve the same stack depth on both paths.
+  assertSpotColorSpaceSyntax(["/Separation", "/Spot", "/DeviceGray", "25 0 R"],
+    validFunctionFixtures, "pdfx-4", "balanced calculator branches", new Set(),
+    () => "true { 0.5 mul } { 0.25 mul } ifelse");
   for (const [value, expected] of [
     [["/Separation", "/Spot", "/DeviceCMYK"], "tint transform"],
     [["/DeviceN", ["/Cyan", "/Cyan"], "/DeviceCMYK", "10 0 R"], "duplicados"],

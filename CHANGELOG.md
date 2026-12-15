@@ -1,3 +1,9 @@
+## PDF/X: análisis estático de pila en tint transforms FunctionType 4 — 2026-12-15
+
+- El preflight analiza la pila de operandos de los programas calculadores: detecta underflow, exige que el número final de valores coincida con la aridad de `/Range` y comprueba que ambas ramas de `ifelse` dejen la misma profundidad.
+- Se agregan regresiones para underflow, exceso de resultados y ramas condicionales equilibradas; se corrigen los programas de fixtures para que su salida coincida con Domain/Range.
+- Es un análisis estático limitado de profundidad y aridad, no un intérprete PostScript ni una certificación normativa PDF/X.
+
 ## PDF/X: exigir codespace local o heredado en CMap Encoding — 2026-12-15
 
 - El preflight ya no acepta un CMap de Encoding vacío y sin rangos de codespace: exige `begincodespacerange` o una herencia explícita mediante `usecmap`/`/UseCMap`.
