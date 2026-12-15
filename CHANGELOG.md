@@ -1,3 +1,9 @@
+## PDF/X: campos obligatorios de CIDFont — 2026-12-15
+
+- El preflight exige `/Type /Font`, `/Subtype` CIDFontType0 o CIDFontType2 y `/BaseFont` de tipo nombre en cada descendiente Type0.
+- Se valida `/CIDSystemInfo` con `/Registry`, `/Ordering` y `/Supplement` de tipos y valores básicos correctos; el `/FontDescriptor` debe estar presente como diccionario indirecto.
+- Se añaden controles positivos y negativos para los campos obligatorios. No se afirma todavía compatibilidad semántica entre el CMap y la colección CIDSystemInfo.
+
 ## PDF/X: Encoding CMap indirecto en fuentes Type0 — 2026-12-15
 
 - El preflight resuelve `/Encoding` antes de clasificarlo: acepta un nombre CMap directo, un nombre CMap contenido en un objeto indirecto o un stream CMap incrustado.
