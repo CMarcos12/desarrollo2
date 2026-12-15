@@ -160,6 +160,75 @@ function assertResourcesFontsEmbedded(resources, objects, profile, pageIndex, vi
   }
 }
 
+function assertResourcesColorSpaces(resources, objects, profile, pageIndex, visited = new Set(), context = "página") {
+  if (!resources || typeof resources !== "object" || visited.has(resources)) return;
+  visited.add(resources);
+  function inspectColorSpace(value, label, seen = new Set()) {
+    if (typeof value === "string") {
+      if (value === "/DeviceRGB" || value === "/CalRGB" || value === "/Lab") {
+        assert(profile !== "pdfx-1a", profile + ": espacio de color " + value + " no permitido en " + context + " " + (pageIndex + 1) + " (" + label + ")");
+        return;
+      }
+      const entry = indirectEntry(value, objects, profile, "ColorSpace " + label);
+      if (entry) {
+        const dictionary = entry.stream?.dict ?? entry.value;
+        if (dictionary && typeof dictionary === "object" && dictionary["/N"] !== undefined) {
+          assert(profile !== "pdfx-1a" || Number(dictionary["/N"]) !== 3,
+            profile + ": ICC RGB de tres componentes no permitido en " + context + " " + (pageIndex + 1) + " (" + label + ")");
+        }
+      }
+      return;
+    }
+    if (Array.isArray(value)) {
+      if (seen.has(value)) return;
+      seen.add(value);
+      for (const child of value) inspectColorSpace(child, label, seen);
+      return;
+    }
+    if (!value || typeof value !== "object" || seen.has(value)) return;
+    seen.add(value);
+    for (const [key, child] of Object.entries(value)) inspectColorSpace(child, label + "/" + key, seen);
+  }
+  const colorSpaces = dereference(resources["/ColorSpace"], objects, profile, "ColorSpace resources " + context);
+  if (colorSpaces && typeof colorSpaces === "object") {
+    for (const [name, definition] of Object.entries(colorSpaces)) inspectColorSpace(definition, name);
+  }
+  const xobjects = dereference(resources["/XObject"], objects, profile, "XObject resources " + context);
+  if (xobjects && typeof xobjects === "object") {
+    for (const [name, reference] of Object.entries(xobjects)) {
+      const xobject = dereference(reference, objects, profile, "XObject " + name);
+      if (xobject?.["/Resources"]) {
+        const nested = dereference(xobject["/Resources"], objects, profile, "XObject Resources " + name);
+        assertResourcesColorSpaces(nested, objects, profile, pageIndex, visited, context + "/XObject " + name);
+      }
+      if (xobject?.["/ColorSpace"] !== undefined) inspectColorSpace(xobject["/ColorSpace"], "XObject " + name);
+    }
+  }
+  const patterns = dereference(resources["/Pattern"], objects, profile, "Pattern resources " + context);
+  if (patterns && typeof patterns === "object") {
+    for (const [name, reference] of Object.entries(patterns)) {
+      const pattern = dereference(reference, objects, profile, "Pattern " + name);
+      if (pattern?.["/Resources"]) {
+        const nested = dereference(pattern["/Resources"], objects, profile, "Pattern Resources " + name);
+        assertResourcesColorSpaces(nested, objects, profile, pageIndex, visited, context + "/Pattern " + name);
+      }
+      if (pattern?.["/ColorSpace"] !== undefined) inspectColorSpace(pattern["/ColorSpace"], "Pattern " + name);
+    }
+  }
+  const states = dereference(resources["/ExtGState"], objects, profile, "ExtGState resources " + context);
+  if (states && typeof states === "object") {
+    for (const [name, reference] of Object.entries(states)) {
+      const state = dereference(reference, objects, profile, "ExtGState " + name);
+      const mask = dereference(state?.["/SMask"], objects, profile, "SMask " + name);
+      const group = dereference(mask?.["/G"], objects, profile, "SMask group " + name);
+      if (group?.["/Resources"]) {
+        const nested = dereference(group["/Resources"], objects, profile, "SMask Resources " + name);
+        assertResourcesColorSpaces(nested, objects, profile, pageIndex, visited, context + "/SMask " + name);
+      }
+    }
+  }
+}
+
 function assertPageFontsEmbedded(resources, objects, profile, pageIndex) {
   assertResourcesFontsEmbedded(resources, objects, profile, pageIndex);
 }
@@ -377,6 +446,7 @@ function inspect(path, profile) {
     inheritedPageResources.forEach((page, pageIndex) => {
       assertPageFontsEmbedded(page.resources, qpdfJson.qpdf[1], profile, pageIndex);
       assertAppearanceFontsEmbedded(page, qpdfJson.qpdf[1], profile, pageIndex);
+      assertResourcesColorSpaces(page.resources, qpdfJson.qpdf[1], profile, pageIndex);
     });
     assert(pageContentRefs.every((refs) => refs.length > 0), profile + ": una o más páginas carecen de streams de contenido resolubles");
     const pageContents = pageContentRefs.map((refs, pageIndex) => {
@@ -388,7 +458,7 @@ function inspect(path, profile) {
     });
     const pageContent = pageContents.join("\\n");
     if (profile === "pdfx-1a") {
-      assert(!/\/(?:DeviceRGB|CalRGB|Lab)\b/.test(pdf), profile + ": espacio de color RGB/Lab no permitido");
+
       assert(!/\b(?:rg|RG)\s/.test(pageContent), profile + ": operador de color RGB no permitido en el contenido de página");
       assert(/\/GTS_PDFXConformance\s*\(PDF\/X-1a:2003\)/.test(pdf), profile + ": falta GTS_PDFXConformance en Info");
       assert(pdf.includes("<pdfxid:GTS_PDFXConformance>PDF/X-1a:2003</pdfxid:GTS_PDFXConformance>"), profile + ": falta conformidad XMP PDF/X-1a");
