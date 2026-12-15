@@ -174,7 +174,7 @@ test("PDF/X: rejects truncated or unsigned ICC output profiles for all variants"
  invalid.write("CMYK",16,"latin1");
  invalid.write("Lab ",20,"latin1");
  for(const profile of ["pdfx-1a","pdfx-3","pdfx-4"]){
-  assert.throws(()=>new PdfDocument({profile,iccCmyk:invalid}),/firma ICC acsp/);
+  assert.throws(()=>new PdfDocument({profile,iccCmyk:invalid}),/cabecera ICC válida/);
  }
 });
 test("PDF/X: rejects monitor-class ICC profiles as output intents before parsing color transforms",()=>{
