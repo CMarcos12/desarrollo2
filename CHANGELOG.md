@@ -1,3 +1,10 @@
+## PDF/X-4: alcance de apariencias de anotaciones no imprimibles — 2026-12-15
+- Se identifica el flag Print de cada anotación antes de aplicar controles a su apariencia /AP.
+- En PDF/X-4, las apariencias no imprimibles quedan fuera de las restricciones de color y fuentes propias de los elementos imprimibles; se mantienen validación estructural de imágenes y alpha PDF dentro de [0,1].
+- Los fixtures /AP usan /F 0 para representar explícitamente anotaciones no imprimibles; los casos con /F 4 continúan dentro del ámbito imprimible.
+- Se agregan pruebas de clasificación de flags y controles que confirman DeviceRGB y fuentes no incrustadas permitidos solo en apariencias no imprimibles PDF/X-4, sin relajar los perfiles PDF/X-1a/3.
+- CI PR #49512922487: PASS en Node.js 18/20/22/24, veraPDF PDF/A-1b/2b/3b, qpdf y preflight PDF/X-1a/3/4. callas omitido por falta de runner licenciado y perfiles KFPX; no es certificación independiente ISO 15930.
+
 ## PDF/X: correcciones del lector ICC y fixtures incrementales — 2026-12-15
 - El preflight ya resuelve el perfil de salida desde el Catalog/OutputIntent del PDF original; no reutiliza números de objeto de la copia QDF, que qpdf puede renumerar.
 - Los bytes ICC se obtienen con `qpdf --show-object --filtered-stream-data`, con buffer ampliado para perfiles de mayor tamaño.
