@@ -327,3 +327,7 @@ El control estructural del perfil ICC de OutputIntent también comprueba el rend
 
 ### PDF/X: límites de funciones Type 3 y exponente Type 2
 La validación Type 3 permite límites `/Bounds` en los extremos de `/Domain`, según PDF 32000-1, y mantiene el orden estrictamente creciente. Un dominio degenerado solo se admite con una única subfunción. En Type 2, `/N = 0` es aceptado como exponente numérico finito. Hay regresiones positivas y negativas para estos casos.
+
+
+### Integridad de tags ICC
+Además de la tabla de tags y sus offsets, el preflight verifica la firma de tipo y los cuatro bytes reservados de cada bloque de datos ICC. Se rechazan cabeceras de tipo con bytes reservados no nulos.
