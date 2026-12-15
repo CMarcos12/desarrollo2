@@ -312,10 +312,54 @@ function validateEncodingCMapProgram(programBytes, dictionary, profile, label) {
   assert(Buffer.isBuffer(programBytes),
     profile + ": no se pudo leer el programa del CMap incrustado " + label);
   const source = programBytes.toString("latin1");
-  const executable = maskPdfStringsAndComments(source);
-  // Keep hexadecimal strings as atomic tokens. CMap block operators carry an
-  // explicit preceding count; merely balancing begin/end keywords is not enough.
-  const tokens = executable.match(/<([0-9A-Fa-f\s]*)>|\/[A-Za-z0-9_.+-]+|[A-Za-z0-9_.+-]+|[\[\]{}]/g) ?? [];
+  // Tokenize CMap PostScript directly: the generic PDF content masker also
+  // masks hex strings, but those are the actual operands of CMap ranges.
+  const tokens = [];
+  const delimiters = new Set(["(", ")", "<", ">", "[", "]", "{", "}", "/", "%"]);
+  for (let cursor = 0; cursor < source.length;) {
+    const char = source[cursor];
+    if (/\s/.test(char)) { cursor++; continue; }
+    if (char === "%") {
+      while (cursor < source.length && source[cursor] !== "\n" && source[cursor] !== "\r") cursor++;
+      continue;
+    }
+    if (char === "(") {
+      let depth = 1;
+      cursor++;
+      while (cursor < source.length && depth > 0) {
+        const current = source[cursor++];
+        if (current === "\\") cursor++;
+        else if (current === "(") depth++;
+        else if (current === ")") depth--;
+      }
+      assert(depth === 0, profile + ": literal string sin cierre en CMap " + label);
+      continue;
+    }
+    if (char === "<") {
+      if (source[cursor + 1] === "<") { cursor += 2; continue; }
+      const close = source.indexOf(">", cursor + 1);
+      assert(close >= 0, profile + ": string hexadecimal sin cierre en CMap " + label);
+      const token = source.slice(cursor, close + 1);
+      assert(/^<[0-9A-Fa-f\s]*>$/.test(token),
+        profile + ": string hexadecimal malformado en CMap " + label);
+      tokens.push(token);
+      cursor = close + 1;
+      continue;
+    }
+    if (char === ">") { cursor++; continue; }
+    if (char === "/") {
+      let end = cursor + 1;
+      while (end < source.length && !/\s/.test(source[end]) && !delimiters.has(source[end])) end++;
+      tokens.push(source.slice(cursor, end));
+      cursor = end;
+      continue;
+    }
+    if (delimiters.has(char)) { tokens.push(char); cursor++; continue; }
+    let end = cursor + 1;
+    while (end < source.length && !/\s/.test(source[end]) && !delimiters.has(source[end])) end++;
+    tokens.push(source.slice(cursor, end));
+    cursor = end;
+  }
   const forbidden = new Set([
     "beginrearrangedfont", "endrearrangedfont", "beginusematrix", "endusematrix",
     "beginbfchar", "endbfchar",
@@ -342,14 +386,18 @@ function validateEncodingCMapProgram(programBytes, dictionary, profile, label) {
   const integer = (token) => /^(?:0|[1-9]\d*)$/.test(token) ? Number(token) : null;
 
   let cmapDepth = 0;
+  let cmapStarts = 0;
+  let cmapEnds = 0;
   for (let index = 0; index < tokens.length; index++) {
     const token = tokens[index];
     if (token === "begincmap") {
+      cmapStarts++;
       assert(cmapDepth === 0, profile + ": CMap contiene begincmap anidado " + label);
       cmapDepth++;
       continue;
     }
     if (token === "endcmap") {
+      cmapEnds++;
       assert(cmapDepth === 1, profile + ": endcmap sin begincmap correspondiente " + label);
       cmapDepth--;
       continue;
@@ -393,7 +441,8 @@ function validateEncodingCMapProgram(programBytes, dictionary, profile, label) {
     assert(!blockEnds.has(token),
       profile + ": bloque CMap cerrado fuera de orden (" + token + ") " + label);
   }
-  assert(cmapDepth === 0, profile + ": bloque CMap sin cierre endcmap " + label);
+  assert(cmapDepth === 0 && cmapStarts === 1 && cmapEnds === 1,
+    profile + ": el programa debe contener exactamente un par begincmap/endcmap " + label);
 
   const useCMapIndex = tokens.indexOf("usecmap");
   if (useCMapIndex >= 0) {
