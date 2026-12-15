@@ -1307,13 +1307,13 @@ test("DeviceN supports the advertised eight independent colorants",()=>{
  doc.rect(12,12,80,32,{fill:deviceNColor(names,alternates,tints,{overprint:true})});
  const pdf=doc.toBuffer().toString("latin1");
  assert.match(pdf,/\/FunctionType\s+4\s+\/Domain\s+\[0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1\]\s+\/Range\s+\[0 1 0 1 0 1 0 1\]/);
- const functionMatch=pdf.match(/\\/FunctionType 4[^\\n]*\\nstream\\n([\\s\\S]*?)\\nendstream/);
+ const functionMatch=pdf.match(/\/FunctionType 4[^\n]*\nstream\n([\s\S]*?)\nendstream/);
  assert.ok(functionMatch,"DeviceN debe incrustar el programa FunctionType 4");
- const tokens=functionMatch[1].replace(/[{}]/g," ").trim().split(/\\s+/);
+ const tokens=functionMatch[1].replace(/[{}]/g," ").trim().split(/\s+/);
  const stack=[...tints];
  for(let i=0;i<tokens.length;i++){
   const token=tokens[i];
-  if(/^[-+]?(?:\\d+\\.?\\d*|\\.\\d+)$/.test(token)){stack.push(Number(token));continue;}
+  if(/^[-+]?(?:\d+\.?\d*|\.\d+)$/.test(token)){stack.push(Number(token));continue;}
   if(token==="copy"){
    const count=stack.pop();assert.ok(Number.isInteger(count)&&count>0&&count<=stack.length);
    stack.push(...stack.slice(-count));continue;
