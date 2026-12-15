@@ -1393,14 +1393,36 @@ function assertSpotColorSpaceSyntax(value, objects, profile, label, seen = new S
         profile + ": atributos DeviceN /NChannel requieren PDF/X-4 (PDF 1.6)");
     }
     const colorantsDictionary = dereference(attributes["/Colorants"], objects, profile, "DeviceN Colorants " + label);
-    if (colorantsDictionary && typeof colorantsDictionary === "object") {
+    if (colorantsDictionary !== undefined) {
+      assert(colorantsDictionary && typeof colorantsDictionary === "object" && !Array.isArray(colorantsDictionary),
+        profile + ": DeviceN /Colorants debe ser un diccionario en " + label);
       for (const [name, separationReference] of Object.entries(colorantsDictionary)) {
+        assert(colorants.includes(name),
+          profile + ": DeviceN /Colorants declara " + name + " que no aparece en la lista de colorantes en " + label);
         const separation = dereference(separationReference, objects, profile,
           "DeviceN Colorants " + label + "/" + name);
         assertSpotColorSpaceSyntax(separation, objects, profile, label + "/Colorants" + name, seen, readStream);
         assert(Array.isArray(separation) && separation[0] === "/Separation",
           profile + ": DeviceN Colorants " + name + " debe ser un espacio Separation");
       }
+    }
+    const process = dereference(attributes["/Process"], objects, profile, "DeviceN Process " + label);
+    if (process !== undefined) {
+      assert(process && typeof process === "object" && !Array.isArray(process),
+        profile + ": DeviceN /Process debe ser un diccionario en " + label);
+      const processNames = dereference(process["/Components"], objects, profile,
+        "DeviceN Process Components " + label);
+      assert(Array.isArray(processNames) && processNames.length > 0 &&
+        processNames.every((name) => typeof name === "string" && name.startsWith("/")) &&
+        new Set(processNames).size === processNames.length,
+      profile + ": DeviceN /Process /Components debe ser una lista no vacía de nombres únicos en " + label);
+      assert(processNames.every((name) => colorants.includes(name)),
+        profile + ": DeviceN /Process /Components contiene un colorante ausente de la lista DeviceN en " + label);
+      const processSpace = dereference(process["/ColorSpace"], objects, profile,
+        "DeviceN Process ColorSpace " + label);
+      const processComponents = alternateColorComponentCount(processSpace, objects, profile, label + "/Process");
+      assert(processComponents === processNames.length,
+        profile + ": DeviceN /Process /ColorSpace no coincide con la cantidad de /Components en " + label);
     }
   }
 }
@@ -1646,6 +1668,30 @@ function testSpotColorAndOverprintValidation() {
       if (!rejected) throw error;
     }
     assert(rejected, "PDF/X aceptó un ExtGState con overprint inválido");
+  }
+  const validDeviceNAttributes = ["/DeviceN", ["/Cyan", "/SpotOrange"], "/DeviceCMYK", "10 0 R", {
+    "/Colorants": { "/SpotOrange": ["/Separation", "/SpotOrange", "/DeviceCMYK", "10 0 R"] },
+    "/Process": { "/Components": ["/Cyan"], "/ColorSpace": "/DeviceGray" },
+  }];
+  assertSpotColorSpaceSyntax(validDeviceNAttributes, objects, "pdfx-4", "DeviceN attributes valid");
+  for (const [attributes, expected] of [
+    [{ "/Colorants": { "/UnlistedSpot": ["/Separation", "/UnlistedSpot", "/DeviceCMYK", "10 0 R"] } },
+      "no aparece en la lista de colorantes"],
+    [{ "/Process": { "/Components": ["/Magenta"], "/ColorSpace": "/DeviceGray" } },
+      "colorante ausente de la lista DeviceN"],
+    [{ "/Process": { "/Components": ["/Cyan", "/Magenta"], "/ColorSpace": "/DeviceGray" } },
+      "no coincide con la cantidad de /Components"],
+    [{ "/Colorants": [] }, "debe ser un diccionario"],
+  ]) {
+    let rejected = false;
+    try {
+      assertSpotColorSpaceSyntax(["/DeviceN", ["/Cyan", "/SpotOrange"], "/DeviceCMYK", "10 0 R", attributes],
+        objects, "pdfx-4", "DeviceN invalid attributes");
+    } catch (error) {
+      rejected = String(error).includes(expected);
+      if (!rejected) throw error;
+    }
+    assert(rejected, "PDF/X aceptó atributos DeviceN inconsistentes: " + expected);
   }
   process.stdout.write("PASS PDF/X: estructura Separation/DeviceN y parámetros OP/op/OPM.\n");
 }
