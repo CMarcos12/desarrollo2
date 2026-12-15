@@ -821,6 +821,11 @@ function assertImageXObjects(resources, objects, profile, pageIndex, visited = n
           } else {
             assert(mask && typeof mask === "object" && mask["/Subtype"] === "/Image" && mask["/ImageMask"] === true,
               profile + ": /Mask indirecta debe referenciar una imagen stencil /ImageMask en " + label);
+            assert(Number(mask["/BitsPerComponent"]) === 1 && mask["/ColorSpace"] === undefined,
+              profile + ": máscara stencil /Mask debe usar un bit y no declarar ColorSpace en " + label);
+            assert(Number(mask["/Width"]) === Number(xobject["/Width"]) &&
+              Number(mask["/Height"]) === Number(xobject["/Height"]),
+            profile + ": dimensiones de máscara stencil /Mask no coinciden con la imagen en " + label);
           }
         }
         if (xobject["/SMask"] !== undefined && xobject["/SMask"] !== "/None") {
@@ -909,6 +914,8 @@ function testImageMaskValidation() {
     "obj:3 0 R": { stream: { dict: { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 8, "/ColorSpace": "/DeviceGray", "/SMask": "1 0 R" } } },
     "obj:4 0 R": { stream: { dict: { "/Subtype": "/Image", "/Width": 2, "/Height": 2, "/BitsPerComponent": 8, "/ColorSpace": "/DeviceGray", "/SMask": "1 0 R" } } },
     "obj:5 0 R": { stream: { dict: { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 8, "/ColorSpace": "/DeviceGray", "/SMask": "/None" } } },
+    "obj:6 0 R": { stream: { dict: { "/Subtype": "/Image", "/Width": 2, "/Height": 1, "/BitsPerComponent": 1, "/ImageMask": true } } },
+    "obj:7 0 R": { stream: { dict: { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 1, "/ImageMask": true, "/ColorSpace": "/DeviceGray" } } },
   };
   assertImageXObjects({ "/XObject": { "/Im1": "1 0 R" } }, objects, "pdfx-1a", 0);
   assertImageXObjects({ "/XObject": { "/Mask": "2 0 R" } }, objects, "pdfx-1a", 0);
@@ -919,6 +926,8 @@ function testImageMaskValidation() {
     [{ "/XObject": { "/BadMask": { "/Subtype": "/Image", "/Width": 1, "/Height": 1, "/BitsPerComponent": 8, "/ImageMask": true, "/ColorSpace": "/DeviceGray" } } }, "pdfx-1a", "ImageMask"],
     [{ "/XObject": { "/BadSoft": "3 0 R" } }, "pdfx-1a", "/SMask de imagen no permitido"],
     [{ "/XObject": { "/BadDimensions": "4 0 R" } }, "pdfx-4", "dimensiones de /SMask no coinciden"],
+    [{ "/XObject": { "/BadStencilSize": "6 0 R" } }, "pdfx-1a", "dimensiones de máscara stencil"],
+    [{ "/XObject": { "/BadStencilColor": "7 0 R" } }, "pdfx-1a", "máscara stencil /Mask debe usar un bit"],
   ]) {
     let rejected = false;
     try { assertImageXObjects(resources, objects, profile, 0); }
