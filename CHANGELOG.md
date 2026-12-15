@@ -543,3 +543,10 @@ El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XM
 - Se valida la versión ICC (v2/v4), el tamaño declarado y la tabla completa de etiquetas del perfil de salida.
 - Se rechazan tablas truncadas, firmas duplicadas/no imprimibles, offsets desalineados, bloques fuera de rango y solapamientos parciales; se permiten etiquetas que compartan exactamente el mismo bloque.
 - Se agregan controles negativos sintéticos para las estructuras ICC inválidas. Esta comprobación no constituye certificación ISO 15930 ni evaluación colorimétrica.
+
+
+### PDF/X: comprobación de streams de programas tipográficos — 15-12-2026
+
+- Los programas `/FontFile`, `/FontFile2` y `/FontFile3` deben ser streams indirectos incrustados con `/Length` entero positivo.
+- Los glifos Type3 deben resolver a streams CharProc con longitud entera no negativa; se permiten streams vacíos para glifos sin dibujo.
+- Añadidas pruebas para referencias no-stream, longitudes ausentes y programas vacíos.
