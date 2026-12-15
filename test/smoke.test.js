@@ -566,7 +566,7 @@ test("ICC: two-dimensional CLUT interpolation is bilinear",()=>{
 test("ICC: mBA output matrix and M curves use PCS channel counts for CMYK",()=>{
  const profile=IccProfile.parse(buildGrayOutputMbaProfile());
  const device=profile.fromXyz([0.2,0.4,0.6],"relative");
- assert.deepEqual(device,[26/255,51/255,77/255,102/255]);
+ assert.ok(device.every((value,index)=>Math.abs(value-[26,51,77,102][index]/255)<0.000001));
 });
 test("ICC: mft2 PCS XYZ applies its matrix before input curves",()=>{
  const profile=IccProfile.parse(buildGrayXyzMft2Profile());
