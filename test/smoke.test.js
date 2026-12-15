@@ -1332,10 +1332,11 @@ test("DeviceN supports the advertised eight independent colorants",()=>{
   assert.fail("Operador inesperado en tint transform DeviceN: "+token);
  }
  assert.equal(stack.length,4,"FunctionType 4 debe dejar exactamente cuatro componentes CMYK");
+ const rangeClipped=stack.map(value=>Math.min(1,Math.max(0,value))); // PDF clips FunctionType 4 outputs to /Range.
  for(let component=0;component<4;component++){
   const expected=alternates.reduce((sum,alternate,index)=>sum+tints[index]*alternate[["c","m","y","k"][component]]/100,0);
   const clipped=Math.min(1,expected); // /Range [0 1] clips FunctionType 4 outputs.
-  assert.ok(Math.abs(stack[component]-clipped)<1e-9,"componente CMYK "+component+" incorrecto: "+stack[component]+" vs "+clipped);
+  assert.ok(Math.abs(rangeClipped[component]-clipped)<1e-9,"componente CMYK "+component+" incorrecto: "+stack[component]+" vs "+clipped);
  }
  assert.match(functionMatch[1],/9 1 roll/);
  assert.match(pdf,/0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 scn/);
