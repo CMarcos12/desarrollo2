@@ -2766,10 +2766,10 @@ function assertIccProfileIntegrity(bytes, profile) {
 }
 
 function testIccProfileIntegrity() {
+  const tags = ["desc", "cprt", "wtpt", "A2B0", "A2B1", "A2B2",
+    "B2A0", "B2A1", "B2A2", "gamt"];
+  const tableEnd = 132 + tags.length * 12;
   const makeProfile = () => {
-    const tags = ["desc", "cprt", "wtpt", "A2B0", "A2B1", "A2B2",
-      "B2A0", "B2A1", "B2A2", "gamt"];
-    const tableEnd = 132 + tags.length * 12;
     const tagStride = 12; // 9 data bytes plus 3 zero padding bytes per ICC tag.
     const tagSize = 9;
     const bytes = Buffer.alloc(tableEnd + tags.length * tagStride);
