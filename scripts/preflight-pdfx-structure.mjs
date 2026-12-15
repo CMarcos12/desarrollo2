@@ -2202,7 +2202,7 @@ function assertIccProfileIntegrity(bytes, profile) {
       dataOffset + dataSize <= declaredSize,
     profile + ": tag ICC " + signature + " apunta fuera del perfil o está mal alineado");
     const typeSignature = bytes.toString("latin1", dataOffset, dataOffset + 4);
-    assert(/^[\\x20-\\x7e]{4}$/.test(typeSignature),
+    assert(/^[\x20-\x7e]{4}$/.test(typeSignature),
       profile + ": firma de tipo de tag ICC inválida en " + signature);
     assert(bytes.subarray(dataOffset + 4, dataOffset + 8).every((byte) => byte === 0),
       profile + ": bytes reservados del tipo de tag ICC deben ser cero en " + signature);
