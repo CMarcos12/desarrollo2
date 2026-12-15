@@ -1356,6 +1356,9 @@ test("ICC: valida tags obligatorios y estructura de perfiles de salida PDF/X",()
  assert.throws(()=>IccProfile.parse(badWhiteValue).validatePdfxOutputProfile(),/wtpt.*positivos/);
  const badWhiteReserved=Buffer.from(valid);badWhiteReserved.writeUInt32BE(1,200);
  assert.throws(()=>IccProfile.parse(badWhiteReserved).validatePdfxOutputProfile(),/wtpt.*reservados/);
+ const badDescriptionReserved=Buffer.from(valid);badDescriptionReserved.writeUInt32BE(1,172);
+ assert.throws(()=>IccProfile.parse(badDescriptionReserved).validatePdfxOutputProfile(),/desc.*reservados/);
+ assert.throws(()=>new PdfDocument({profile:"pdfx-1a",iccCmyk:missing}),/carece del tag obligatorio desc/);
 });
 
 test("ICC exige que el tamaño declarado coincida exactamente con el buffer", () => {
