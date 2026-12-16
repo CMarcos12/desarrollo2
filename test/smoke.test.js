@@ -392,10 +392,13 @@ test("JPEG/ICC: ignora conjuntos APP2 incompletos, duplicados o inconsistentes",
    "un conjunto ICC APP2 inválido no debe exponerse como perfil completo");
  }
 });
-test("JPEG/ICC/PDF: Adobe YCCK aplica el perfil CMYK incrustado antes de emitir RGB",()=>{
+test("JPEG/ICC/PDF: Adobe YCCK reconstruye ICC APP2 fragmentado antes de emitir RGB",()=>{
  const sourceProfile=buildMinimalPdfxOutputProfile(2);
- const iccPayload=Buffer.concat([Buffer.from("ICC_PROFILE\0","latin1"),Buffer.from([1,1]),sourceProfile]);
- const jpeg=insertJpegSegmentBeforeSos(tinyAdobeYcckJpeg(),0xe2,iccPayload);
+ const split=Math.floor(sourceProfile.length/2);
+ const first=Buffer.concat([Buffer.from("ICC_PROFILE\0","latin1"),Buffer.from([1,2]),sourceProfile.subarray(0,split)]);
+ const second=Buffer.concat([Buffer.from("ICC_PROFILE\0","latin1"),Buffer.from([2,2]),sourceProfile.subarray(split)]);
+ let jpeg=insertJpegSegmentBeforeSos(tinyAdobeYcckJpeg(),0xe2,second);
+ jpeg=insertJpegSegmentBeforeSos(jpeg,0xe2,first);
  const info=jpegInfo(jpeg);
  assert.ok(info.icc?.equals(sourceProfile),"JPEG APP2 chunks must reassemble the complete source ICC profile");
  const decoded=decodeJpeg(jpeg);
