@@ -12,6 +12,7 @@ test("CLUT: constructor valida dimensiones, longitud y muestras normalizadas", (
   assert.throws(() => new Clut([2], 0, new Float32Array(2)), /canales de salida/);
   assert.throws(() => new Clut([2], 5, new Float32Array(10)), /canales de salida/);
   assert.throws(() => new Clut([2], 1, new Float32Array(1)), /longitud incoherente/);
+  assert.throws(() => new Clut([2], 1, new Float32Array(1024)), /longitud incoherente/);
   assert.throws(() => new Clut([2], 1, [0, 1]), /longitud incoherente/);
   assert.throws(() => new Clut([2], 1, new Float32Array([0, NaN])), /finitos/);
   assert.throws(() => new Clut([2], 1, new Float32Array([0, Infinity])), /finitos/);
