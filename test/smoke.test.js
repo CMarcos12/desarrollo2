@@ -315,6 +315,26 @@ test("PDF/X CMYK vector conversion uses its embedded OutputIntent profile for X-
  }
 });
 
+test("CMYK strict mode requires ICC and refuses approximate RGB conversion",()=>{
+ assert.throws(
+  ()=>new PdfDocument({profile:"cmyk",requireIccColorManagement:true}),
+  /gestión ICC estricta requiere un perfil ICC CMYK de destino/,
+ );
+ assert.throws(
+  ()=>new PdfDocument({profile:"cmyk",iccCmyk:buildMinimalPdfxOutputProfile(2),requireIccColorManagement:true,colorManagement:false}),
+  /No se puede desactivar la gestión ICC/,
+ );
+ const profileBytes=buildMinimalPdfxOutputProfile(2);
+ const doc=new PdfDocument({profile:"cmyk",iccCmyk:profileBytes,requireIccColorManagement:true,compress:false});
+ doc.rect(10,10,40,30,{fill:"#ff0000"});
+ const report=doc.report();
+ assert.ok(!report.warnings.some(w=>w.includes("conversión RGB→CMYK aproximada")),
+  "strict mode must never silently downgrade an ICC conversion");
+ const pdf=doc.toBuffer().toString("latin1");
+ assert.match(pdf,/\\bk/);
+ assert.doesNotMatch(pdf,/\\brg/);
+});
+
 test("CMYK preflight flags approximate RGB conversion when no valid ICC transform is available",()=>{
  const shapes=new PdfDocument({profile:"cmyk"});
  shapes.rect(10,10,40,30,{fill:"#ff0000"});
