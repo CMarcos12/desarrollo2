@@ -151,6 +151,20 @@ function readCurve(b, o, limit = b.length) {
         if ((type === 3 || type === 4) && p[3] < 0) {
             throw new Error("Pendiente c de curva paramétrica ICC debe ser no negativa");
         }
+        // Types 3 and 4 switch from a linear lower branch to a power upper
+        // branch at d. Both branches can be individually monotone while the
+        // switch itself jumps down; a finite uniform sampling grid can miss
+        // that discontinuity when d falls between sample points.
+        if ((type === 3 || type === 4) && p[4] > 0 && p[4] <= 1) {
+            const d = p[4];
+            const lower = p[3] * d + (type === 4 ? p[6] : 0);
+            const upper = Math.pow(Math.max(p[1] * d + p[2], 0), p[0]) + (type === 4 ? p[5] : 0);
+            const clippedLower = Math.min(1, Math.max(0, lower));
+            const clippedUpper = Math.min(1, Math.max(0, upper));
+            if (clippedUpper + 1e-9 < clippedLower) {
+                throw new Error("Curva paramétrica ICC no monótona en el umbral d");
+            }
+        }
         return { fn: checkedToneCurve(parametric(type, p)), size: 12 + cnt * 4 };
     }
     throw new Error(`Curva ICC desconocida: ${sig}`);
