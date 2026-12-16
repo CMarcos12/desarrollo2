@@ -280,7 +280,8 @@ test("JPEG: rechaza tablas Huffman truncadas, sobreasignadas e identificadores i
  assert.throws(()=>decodeJpeg(jpegWithDht(over,[0,1,2])),/Huffman sobreasignada/);
  const complete=Array(16).fill(0);complete[0]=2;
  assert.throws(()=>decodeJpeg(jpegWithDht(complete,[0,1])),/código de relleno reservado/);
- assert.throws(()=>decodeJpeg(tinyJpegHeader()),/tabla Huffman requerida no definida/);
+ const quantized=jpegWithSegmentBeforeSos(0xdb,Buffer.from([0,...Array(64).fill(1)]));
+ assert.throws(()=>decodeJpeg(quantized),/tabla Huffman requerida no definida/);
  const truncated=Array(16).fill(0);truncated[0]=2;
  assert.throws(()=>decodeJpeg(jpegWithDht(truncated,[])),/símbolos de tabla Huffman truncados/);
  assert.throws(()=>decodeJpeg(jpegWithDht([1,...Array(15).fill(0)],[0],0x40)),/identificador de tabla Huffman/);
