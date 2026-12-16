@@ -1834,6 +1834,13 @@ test("TrueType snapshots the source buffer before deferred font embedding",()=>{
  assert.ok(headTable);
  headTable.fill(0);
  assert.deepEqual(font.fullFont(),expected,"table() must return a defensive copy, not a view into the internal font bytes");
+ const exposedTables=font.tables;
+ exposedTables.clear();
+ assert.deepEqual(font.fullFont(),expected,"the public table directory must not expose the internal map");
+ const exposedRecord=font.tables.get("head");
+ assert.ok(exposedRecord);
+ exposedRecord.offset=0;
+ assert.deepEqual(font.fullFont(),expected,"public table records must not expose mutable internal offsets");
 });
 
 test("TrueType rejects truncated tables and invalid loca offsets before subsetting",()=>{
