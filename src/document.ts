@@ -1572,9 +1572,10 @@ export class PdfDocument {
     let rgb = 0, cmyk = 0, gray = 0, spot = 0;
     for (const pg of this.pages) for (const op of pg.ops) {
       rgb += (op.match(/ (?:rg|RG)$/gm) ?? []).length;
-      cmyk += (op.match(/ (?:k|K)$/gm) ?? []).length;
+      const iccCmyk = (op.match(/\\/CSICC\\s+(?:cs|CS)\\b/g) ?? []).length;
+      cmyk += (op.match(/ (?:k|K)$/gm) ?? []).length + iccCmyk;
       gray += (op.match(/ (?:g|G)$/gm) ?? []).length;
-      spot += (op.match(/ (?:scn|SCN)$/gm) ?? []).length;
+      spot += Math.max(0, (op.match(/ (?:scn|SCN)$/gm) ?? []).length - iccCmyk);
     }
     const images = [...this.images.values()].map((im) => {
       const ppis = im.placements.flatMap((p) => [(p.pixelW / p.w) * 72, (p.pixelH / p.h) * 72]).filter((v) => Number.isFinite(v));
@@ -1587,7 +1588,7 @@ export class PdfDocument {
       if (print && im.cs === "DeviceRGB") warnings.push(`Imagen ${im.name}: contiene RGB en un perfil CMYK.`);
       if (!sp.transparency && im.hasAlpha) warnings.push(`Imagen ${im.name}: conserva una máscara alfa en un perfil que no admite transparencia.`);
       if (im.tac !== null && im.tac > 330) warnings.push(`Imagen ${im.name}: tinta total hasta ${im.tac} % (suele recomendarse ≤ 300–330 %).`);
-      return { name: im.name, pixels: `${im.w}×${im.h}`, colorSpace: im.cs.replace("Device", ""), profile: im.profile, converted: im.converted, hasAlpha: im.hasAlpha, minPpi, maxPpi, tac: im.tac, uses: im.placements.length };
+      return { name: im.name, pixels: `${im.w}×${im.h}`, colorSpace: im.cs === "CSICC" ? "CMYK (ICCBased)" : im.cs.replace("Device", ""), profile: im.profile, converted: im.converted, hasAlpha: im.hasAlpha, minPpi, maxPpi, tac: im.tac, uses: im.placements.length };
     });
     if (sp.colorSpace === "cmyk" && this.unmanagedCmykFallback) {
       warnings.push("Se utilizó conversión RGB→CMYK aproximada sin perfiles ICC de origen/destino; no debe considerarse una conversión colorimétrica de imprenta.");
