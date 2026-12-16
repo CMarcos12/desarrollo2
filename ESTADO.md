@@ -1,3 +1,13 @@
+## BMP V5: bV5Intent y transformación ICC por imagen — 16/12/2026
+
+- [x] Interpretación de `bV5Intent`: BUSINESS→perceptual, GRAPHICS→saturation, IMAGES→relative y ABS_COLORIMETRIC→absolute.
+- [x] Valor cero conservado como intención no especificada; valores no definidos rechazados explícitamente.
+- [x] Propagación de la intención desde el decodificador BMP hasta la transformación raster ICC; la caché separa perfiles/intenciones/BPC.
+- [x] BPC automático condicionado a intención relative, sin sobreescribir un valor explícito configurado en el documento.
+- [x] Añadidas pruebas de muestras CMYK reales con LUT B2A distintas, mapeo de los cuatro valores, rechazo de valores inválidos y precedencia de BPC explícita.
+- [ ] Build TypeScript, suite Node.js 18/20/22/24, veraPDF y preflight PDF/X de esta tanda pendientes.
+- [ ] callas pdfToolbox independiente sigue sujeto a CLI licenciado, perfiles KFPX y runner self-hosted; no se afirma conformidad PDF/X independiente.
+
 ## ICC CMYK: CLUT mAB/mBA de cuatro canales — 16/12/2026
 
 - [x] Añadida fixture ICC v4 CMYK con A2B0/mAB y CLUT 4 a 3.
