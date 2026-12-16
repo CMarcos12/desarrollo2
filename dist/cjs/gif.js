@@ -27,6 +27,19 @@ function readSubBlocks(b, start, maxBytes = 64 * 1024 * 1024) {
         p += size;
     }
 }
+function skipSubBlocks(b, start) {
+    let p = start;
+    while (true) {
+        if (p >= b.length)
+            throw new Error("GIF dañado: falta terminador de subbloques");
+        const size = b[p++];
+        if (size === 0)
+            return p;
+        if (size > b.length - p)
+            throw new Error("GIF dañado: subbloque truncado");
+        p += size;
+    }
+}
 function readColorTable(b, p, packed) {
     const size = 3 * (2 ** ((packed & 7) + 1));
     if (size > b.length - p)
@@ -149,7 +162,7 @@ function decodeGif(b) {
                 transparent = packed & 1 ? index : -1;
             }
             else {
-                p = readSubBlocks(b, p).next;
+                p = skipSubBlocks(b, p);
             }
             continue;
         }
