@@ -2182,8 +2182,8 @@ test("PDF writer rejects invalid object references and identifiers", () => {
  const info = writer.add("<< /Producer (test) >>");
  assert.throws(() => writer.set(0, "<< >>"), /fuera de los objetos reservados/);
  assert.throws(() => writer.set(3, "<< >>"), /fuera de los objetos reservados/);
- assert.throws(() => writer.build(0, info, Buffer.alloc(16)), /\\/Root/);
- assert.throws(() => writer.build(root, 3, Buffer.alloc(16)), /\\/Info/);
+ assert.throws(() => writer.build(0, info, Buffer.alloc(16)), /Root/);
+ assert.throws(() => writer.build(root, 3, Buffer.alloc(16)), /Info/);
  assert.throws(() => writer.build(root, info, Buffer.alloc(15)), /16 bytes/);
  assert.doesNotThrow(() => writer.build(root, info, Buffer.alloc(16)));
 });
