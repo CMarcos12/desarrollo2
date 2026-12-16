@@ -1,4 +1,6 @@
-## Aislamiento de buffers CLUT ICC — 16/12/2026
+## Aislamiento y validación de buffers CLUT ICC — 16/12/2026
+- La evaluación exige longitud exacta y componentes finitos de entrada, además de un Float64Array de salida con capacidad suficiente; valida todo antes de escribir resultados.
+- Pruebas negativas confirman que entradas truncadas, excesivas o no finitas y salidas insuficientes se rechazan sin alterar el buffer de salida.
 - `Clut` ya no conserva referencias a los arrays mutables recibidos por el constructor: copia el grid y el Float32Array tras validar dimensiones, longitud y rango.
 - Prueba de regresión: modifica los buffers originales después de construir el CLUT y verifica que los datos y la interpolación no cambian.
 - Commit de implementación: `eb8134f3ea9bdd4310d82dd5570a72dde5ce3696`; prueba: `580b35551dad1dddb227fc315d04279487a4851d`.
