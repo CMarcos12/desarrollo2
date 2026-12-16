@@ -509,9 +509,9 @@ test("CMYK: raster image stream contains the actual RGB-to-output-ICC CMYK sampl
  const pdf=doc.toBuffer(), latin=pdf.toString("latin1");
  const colorSpaceAt=latin.indexOf("/ColorSpace /CSICC");
  assert.notEqual(colorSpaceAt,-1,"converted raster must use the destination ICCBased color space");
- const dictStart=latin.lastIndexOf("<<",colorSpaceAt), streamAt=latin.indexOf("stream\\n",colorSpaceAt);
+ const dictStart=latin.lastIndexOf("<<",colorSpaceAt), streamAt=latin.indexOf("stream\n",colorSpaceAt);
  assert.ok(dictStart>=0&&streamAt>colorSpaceAt,"converted image must have a PDF stream dictionary");
- const length=Number(/\\/Length (\\d+)/.exec(latin.slice(dictStart,streamAt))?.[1]);
+ const length=Number(/\/Length (\d+)/.exec(latin.slice(dictStart,streamAt))?.[1]);
  assert.ok(Number.isSafeInteger(length)&&length>0,"image stream must expose a valid byte length");
  const samples=inflateSync(pdf.subarray(streamAt+7,streamAt+7+length));
  assert.deepEqual([...samples],expected,
