@@ -80,6 +80,144 @@ export function buildGraySrgbProfile(): Buffer {
   return out;
 }
 
+function matrix3Multiply(a: number[][], b: number[][]): number[][] {
+  return Array.from({ length: 3 }, (_, row) =>
+    Array.from({ length: 3 }, (_, column) =>
+      a[row][0] * b[0][column] + a[row][1] * b[1][column] + a[row][2] * b[2][column]));
+}
+
+function matrix3Inverse(m: number[][]): number[][] {
+  const [a, b, c] = m[0], [d, e, f] = m[1], [g, h, i] = m[2];
+  const determinant = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
+  if (!Number.isFinite(determinant) || Math.abs(determinant) < 1e-12) {
+    throw new Error("PNG cHRM define primarios RGB singulares o no invertibles");
+  }
+  const k = 1 / determinant;
+  return [
+    [(e * i - f * h) * k, (c * h - b * i) * k, (b * f - c * e) * k],
+    [(f * g - d * i) * k, (a * i - c * g) * k, (c * d - a * f) * k],
+    [(d * h - e * g) * k, (b * g - a * h) * k, (a * e - b * d) * k],
+  ];
+}
+
+function gammaCurve(gammaValue: number): Buffer {
+  if (!Number.isSafeInteger(gammaValue) || gammaValue <= 0 || gammaValue > 0xffffffff) {
+    throw new Error("PNG gAMA debe ser un entero positivo de 32 bits");
+  }
+  const exponent = 100000 / gammaValue;
+  const samples = 1024;
+  const curve = Buffer.alloc(12 + samples * 2);
+  curve.write("curv", 0, "latin1");
+  curve.writeUInt32BE(samples, 8);
+  for (let index = 0; index < samples; index++) {
+    const value = Math.pow(index / (samples - 1), exponent);
+    if (!Number.isFinite(value) || value < 0 || value > 1) {
+      throw new Error("PNG gAMA no puede representarse como una curva ICC estable");
+    }
+    curve.writeUInt16BE(Math.round(value * 65535), 12 + index * 2);
+  }
+  return curve;
+}
+
+function assembleMatrixProfile(space: "RGB " | "GRAY", tags: [string, Buffer][]): Buffer {
+  const tableSize = 4 + tags.length * 12;
+  let offset = 128 + tableSize;
+  const entries: { sig: string; off: number; size: number; data: Buffer }[] = [];
+  for (const [sig, data] of tags) {
+    entries.push({ sig, off: offset, size: data.length, data });
+    offset += (data.length + 3) & ~3;
+  }
+  const out = Buffer.alloc(offset);
+  out.writeUInt32BE(offset, 0);
+  out.writeUInt32BE(0x02100000, 8);
+  out.write("mntr", 12, "latin1");
+  out.write(space, 16, "latin1");
+  out.write("XYZ ", 20, "latin1");
+  [2024, 1, 1, 0, 0, 0].forEach((value, index) => out.writeUInt16BE(value, 24 + index * 2));
+  out.write("acsp", 36, "latin1");
+  out.writeInt32BE(s15(0.9642), 68);
+  out.writeInt32BE(s15(1.0), 72);
+  out.writeInt32BE(s15(0.8249), 76);
+  out.writeUInt32BE(tags.length, 128);
+  entries.forEach((entry, index) => {
+    const position = 132 + index * 12;
+    out.write(entry.sig, position, "latin1");
+    out.writeUInt32BE(entry.off, position + 4);
+    out.writeUInt32BE(entry.size, position + 8);
+    entry.data.copy(out, entry.off);
+  });
+  return out;
+}
+
+/** Perfil ICC Gray generado desde el gamma PNG (gAMA), con PCS D50. */
+export function buildPngGrayProfile(gammaValue: number): Buffer {
+  return assembleMatrixProfile("GRAY", [
+    ["desc", descTag("PNG Gray gamma profile")],
+    ["kTRC", gammaCurve(gammaValue)],
+    ["wtpt", xyzTag(0.9642, 1.0, 0.8249)],
+  ]);
+}
+
+/** Perfil ICC RGB matricial generado desde gAMA y las cromaticidades cHRM del PNG. */
+export function buildPngRgbProfile(gammaValue: number, chromaticities: readonly number[]): Buffer {
+  if (!Array.isArray(chromaticities) || chromaticities.length !== 8 ||
+      chromaticities.some(value => !Number.isSafeInteger(value) || value < 0 || value > 100000)) {
+    throw new Error("PNG cHRM requiere ocho cromaticidades enteras entre 0 y 100000");
+  }
+  const xy = Array.from({ length: 4 }, (_, index) => [
+    chromaticities[index * 2] / 100000,
+    chromaticities[index * 2 + 1] / 100000,
+  ]);
+  if (xy.some(([x, y]) => y <= 0 || x + y > 1)) {
+    throw new Error("PNG cHRM contiene una cromaticidad CIE xy inválida");
+  }
+  const [white, red, green, blue] = xy;
+  const xyz = ([x, y]: number[]): number[] => [x / y, 1, (1 - x - y) / y];
+  const primaries = [red, green, blue].map(xyz);
+  const primaryMatrix = [
+    [primaries[0][0], primaries[1][0], primaries[2][0]],
+    [primaries[0][1], primaries[1][1], primaries[2][1]],
+    [primaries[0][2], primaries[1][2], primaries[2][2]],
+  ];
+  const whiteXyz = xyz(white);
+  const scale = matrix3Multiply(matrix3Inverse(primaryMatrix), [[whiteXyz[0]], [whiteXyz[1]], [whiteXyz[2]]])
+    .map(row => row[0]);
+  if (scale.some(value => !Number.isFinite(value) || value <= 0)) {
+    throw new Error("PNG cHRM produce una matriz RGB físicamente no válida");
+  }
+  const sourceMatrix = primaryMatrix.map((row, index) => row.map((value, channel) => value * scale[channel]));
+  const bradford = [
+    [0.8951, 0.2664, -0.1614],
+    [-0.7502, 1.7135, 0.0367],
+    [0.0389, -0.0685, 1.0296],
+  ];
+  const sourceCone = matrix3Multiply(bradford, [[whiteXyz[0]], [whiteXyz[1]], [whiteXyz[2]]]).map(row => row[0]);
+  const d50 = [0.9642, 1, 0.8249];
+  const targetCone = matrix3Multiply(bradford, [[d50[0]], [d50[1]], [d50[2]]]).map(row => row[0]);
+  if (sourceCone.some(value => !Number.isFinite(value) || Math.abs(value) < 1e-12)) {
+    throw new Error("PNG cHRM white point no permite adaptación Bradford");
+  }
+  const diagonal = [
+    [targetCone[0] / sourceCone[0], 0, 0],
+    [0, targetCone[1] / sourceCone[1], 0],
+    [0, 0, targetCone[2] / sourceCone[2]],
+  ];
+  const adaptation = matrix3Multiply(matrix3Multiply(matrix3Inverse(bradford), diagonal), bradford);
+  const adapted = matrix3Multiply(adaptation, sourceMatrix);
+  const columns = Array.from({ length: 3 }, (_, column) => adapted.map(row => row[column]));
+  const curve = gammaCurve(gammaValue);
+  return assembleMatrixProfile("RGB ", [
+    ["desc", descTag("PNG RGB gamma chromaticity profile")],
+    ["wtpt", xyzTag(...d50)],
+    ["rXYZ", xyzTag(...columns[0])],
+    ["gXYZ", xyzTag(...columns[1])],
+    ["bXYZ", xyzTag(...columns[2])],
+    ["rTRC", curve],
+    ["gTRC", curve],
+    ["bTRC", curve],
+  ]);
+}
+
 export function buildSrgbProfile(): Buffer {
   const curve = srgbCurve();
   const tags: [string, Buffer][] = [

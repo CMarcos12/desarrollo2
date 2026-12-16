@@ -1,5 +1,5 @@
 import { inflateSync } from "node:zlib";
-import { buildGraySrgbProfile, buildSrgbProfile } from "./icc.js";
+import { buildGraySrgbProfile, buildPngGrayProfile, buildPngRgbProfile, buildSrgbProfile } from "./icc.js";
 
 export interface DecodedImage {
   width: number;
@@ -177,15 +177,21 @@ function pngIccProfile(chunks: PngChunk[], colorType: number): Buffer | null {
 
   const gamma = chunks.find(chunk => chunk.type === "gAMA");
   const chromaticities = chunks.find(chunk => chunk.type === "cHRM");
-  if (gamma || chromaticities) {
-    const srgbValues = [31270, 32900, 64000, 33000, 30000, 60000, 15000, 6000];
-    const matchesSrgbGamma = !!gamma && gamma.body.readUInt32BE(0) === 45455;
-    const matchesSrgbChromaticities = !!chromaticities &&
-      srgbValues.every((value, index) => chromaticities.body.readUInt32BE(index * 4) === value);
-    if (matchesSrgbGamma && matchesSrgbChromaticities) return makeSrgb();
-    throw new Error("PNG no compatible: gAMA/cHRM describen un espacio de color sin conversión ICC implementada; se requiere iCCP, sRGB o los valores sRGB exactos");
+  if (!gamma && !chromaticities) return null;
+  const isGray = colorType === 0 || colorType === 4;
+  if (isGray) {
+    if (gamma) return buildPngGrayProfile(gamma.body.readUInt32BE(0));
+    return null; // cHRM no define primarios útiles para una imagen de escala de grises.
   }
-  return null;
+  if (!gamma || !chromaticities) {
+    throw new Error("PNG no compatible: RGB con gAMA/cHRM requiere ambos chunks para construir un perfil ICC de origen");
+  }
+  const srgbValues = [31270, 32900, 64000, 33000, 30000, 60000, 15000, 6000];
+  const matchesSrgbGamma = gamma.body.readUInt32BE(0) === 45455;
+  const matchesSrgbChromaticities = srgbValues.every((value, index) => chromaticities.body.readUInt32BE(index * 4) === value);
+  if (matchesSrgbGamma && matchesSrgbChromaticities) return makeSrgb();
+  const coordinates = Array.from({ length: 8 }, (_, index) => chromaticities.body.readUInt32BE(index * 4));
+  return buildPngRgbProfile(gamma.body.readUInt32BE(0), coordinates);
 }
 
 /** Datos mínimos de un PNG sin decodificarlo (dimensiones, ICC, ppp). */
