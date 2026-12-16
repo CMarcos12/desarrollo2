@@ -537,10 +537,15 @@ El preflight valida ahora que cada diccionario `/AP` incluya la apariencia norma
 
 ### PDF/X: área imprimible de anotaciones y BleedBox — 16-12-2026
 
-El preflight determina el área que debe evitar cada anotación usando `BleedBox` cuando está definido y, en su ausencia, `TrimBox` o `ArtBox`. Las anotaciones `/PrinterMark` y `/TrapNet` se tratan como marcas de producción: pueden ocupar el sangrado, pero no el área de corte. Se valida también la geometría de `BleedBox` antes de usarla. Los fixtures sintéticos comprueban anotaciones ordinarias dentro del sangrado, PrinterMark/TrapNet en el sangrado y PrinterMark dentro del área de corte. Esta ampliación aplica las restricciones de ubicación de anotaciones y no constituye por sí sola certificación ISO 15930.
+El preflight determina el área que debe evitar cada anotación usando `BleedBox` cuando está definido y, en su ausencia, `TrimBox` o `ArtBox`. Las anotaciones `/PrinterMark` deben quedar fuera de `TrimBox`/`ArtBox`; `/TrapNet` está exenta de la restricción de ubicación. Las anotaciones ordinarias deben quedar completamente fuera de `BleedBox` (o de `TrimBox`/`ArtBox` si no existe `BleedBox`). Se valida también la geometría de `BleedBox` antes de usarla. Los fixtures sintéticos comprueban anotaciones ordinarias dentro del sangrado, PrinterMark/TrapNet en el sangrado y PrinterMark dentro del área de corte. Esta ampliación aplica las restricciones de ubicación de anotaciones y no constituye por sí sola certificación ISO 15930.
 
 ### PDF/X: OutputIntents adicionales de otros estándares — 16-12-2026
 
 El preflight ya no impone que el array `/OutputIntents` contenga un único elemento total. Valida cada entrada como diccionario `/Type /OutputIntent` con `/S` de tipo nombre, exige exactamente una entrada `/GTS_PDFX` y permite que coexistan OutputIntents de otros estándares (por ejemplo, PDF/A). También rechaza la duplicación de la entrada PDF/X. Esta distinción evita falsos rechazos de documentos que declaran conformidad simultánea, sin relajar la validación del OutputIntent PDF/X requerido.
 
 La suite de OutputIntents incluye también controles para una segunda entrada malformada: el preflight rechaza objetos adicionales que no sean diccionarios `/Type /OutputIntent`, además de rechazar más de una entrada `/GTS_PDFX`.
+
+
+### PDF/X: excepción de ubicación para TrapNet — 16-12-2026
+
+Se corrigió el tratamiento de `/TrapNet`: ISO 15930 la excluye de la restricción de ubicación aplicable a anotaciones ordinarias. `/PrinterMark` sigue debiendo quedar fuera de `TrimBox`/`ArtBox`, mientras que las demás anotaciones deben quedar fuera de `BleedBox` cuando existe. Se agregó una regresión que sitúa una anotación `/TrapNet` dentro de `TrimBox` y verifica que el preflight no la rechace por ubicación.
