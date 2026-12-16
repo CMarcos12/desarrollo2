@@ -2309,4 +2309,18 @@ test("PDF writer rejects invalid object references and identifiers", async () =>
  mutableBody.fill(0);
  assert.match(isolated.build(isolatedRoot, isolatedInfo, Buffer.alloc(16)).toString("latin1"), /Producer \(stable\)/);
  assert.throws(() => isolated.set(isolatedInfo, {}), /texto o Buffer/);
+
+ // The public header version is serialized into the PDF header and must be a
+ // supported token, not an arbitrary string that can inject bytes/lines.
+ const versioned = new PdfWriter();
+ const versionRoot = versioned.add("<< /Type /Catalog >>");
+ const versionInfo = versioned.add("<< /Producer (test) >>");
+ for (const version of ["1.0", "1.4", "1.7", "2.0"]) {
+  versioned.version = version;
+  assert.ok(versioned.build(versionRoot, versionInfo, Buffer.alloc(16)).subarray(0, 8).equals(Buffer.from(`%PDF-${version}\\n`, "latin1")));
+ }
+ for (const version of ["", "1.8", "2.1", "1.7\\n%Injected", "1.7\\r", "NaN", null, 1.7]) {
+  versioned.version = version;
+  assert.throws(() => versioned.build(versionRoot, versionInfo, Buffer.alloc(16)), /Versión PDF no válida/);
+ }
 });
