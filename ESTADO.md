@@ -1,3 +1,9 @@
+## JPEG Adobe YCCK: conversión ICC de origen a destino — 16/12/2026
+
+- [x] Añadida una regresión con perfil CMYK ICC incrustado en APP2 y perfil CMYK de salida distinto.
+- [x] La prueba compara los bytes del stream ICCBased del PDF con la transformación CMYK de origen → CMYK de destino ejecutada directamente por `ColorTransform`.
+- [ ] CI de las pruebas YCCK/ICC ampliadas pendiente.
+
 ## JPEG Adobe YCCK con perfil ICC incrustado — 16/12/2026
 
 - [x] Añadida una regresión que construye un JPEG YCCK con perfil CMYK ICC en APP2 y verifica la reconstitución de los fragmentos ICC.
