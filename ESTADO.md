@@ -6,6 +6,7 @@
 - callas pdfToolbox SKIPPED por falta de CLI licenciado, perfiles KFPX y runner self-hosted; no se declara certificación independiente ISO 15930.
 - Tests: `test/icc-pdfx-class.test.js`.
 - Se ampliaron las pruebas mAB/mBA para rechazar precisión CLUT no soportada y dimensiones de rejilla inferiores al mínimo; CI del nuevo test pendiente.
+- Se añadió un perfil RGB ICC sintético con LUT `mAB` A2B válida para comprobar la secuencia A-curves → CLUT → M-curves → B-curves y la decodificación PCS XYZ; CI pendiente.
 
 ## JPEG: validación estricta del identificador ICC APP2 — 16/12/2026
 
