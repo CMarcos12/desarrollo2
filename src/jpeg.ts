@@ -61,6 +61,12 @@ export function jpegInfo(buf: Buffer): JpegInfo {
       if (len < 11) throw new Error("JPEG dañado: segmento SOF truncado");
       const components = buf[p + 9];
       if (!components || len !== 8 + 3 * components) throw new Error("JPEG dañado: longitud SOF inconsistente");
+      // decodeJpeg only implements Gray, RGB and CMYK. Reject unsupported
+      // component counts here, before allocating per-component coefficient
+      // planes from attacker-controlled sampling factors and image dimensions.
+      if (components !== 1 && components !== 3 && components !== 4) {
+        throw new Error("Número de componentes JPEG no soportado (se admite 1, 3 o 4)");
+      }
       const height = buf.readUInt16BE(p + 5), width = buf.readUInt16BE(p + 7);
       if (!width || !height || width * height > 12_000_000) throw new Error("JPEG no válido: dimensiones nulas o límite de píxeles excedido");
       if (info.width || info.height) throw new Error("JPEG dañado: múltiples segmentos SOF");
