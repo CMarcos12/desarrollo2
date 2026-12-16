@@ -189,8 +189,8 @@ function pngColorProfile(chunks, colorType) {
     const cICP = chunks.find(chunk => chunk.type === "cICP");
     if (cICP) {
         const [primaries, transfer, matrix, fullRange] = cICP.body;
-        if (![1, 8, 13].includes(transfer) || matrix !== 0 || fullRange !== 1 || ![1, 9, 12].includes(primaries)) {
-            throw new Error("PNG cICP no compatible: se admiten transferencias lineal, BT.709 o sRGB, rango completo, matriz identidad y primarias BT.709, BT.2020 o Display P3");
+        if (![1, 4, 5, 8, 13].includes(transfer) || matrix !== 0 || fullRange !== 1 || ![1, 9, 12].includes(primaries)) {
+            throw new Error("PNG cICP no compatible: se admiten transferencias gamma 2.2, gamma 2.8, lineal, BT.709 o sRGB, rango completo, matriz identidad y primarias BT.709, BT.2020 o Display P3");
         }
         if (colorType === 0 || colorType === 4) {
             return { icc: transfer === 13 ? (0, icc_js_1.buildGraySrgbProfile)() : (0, icc_js_1.buildPngGrayTransferProfile)(transfer) };
