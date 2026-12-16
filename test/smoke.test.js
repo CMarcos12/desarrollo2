@@ -3265,8 +3265,8 @@ test("PNG: sRGB explícito genera un perfil ICC utilizable en conversión CMYK",
  const linearTransfer=IccProfile.parse(pngInfo(make(pngChunk("cICP",Buffer.from([9,8,0,1])))).icc);
  const linearMid=linearTransfer.toXyz([0.5,0.5,0.5],"relative");
  assert.ok(Math.abs(linearMid[1]-0.5)<0.0001,"cICP transfer 8 must generate a linear RGB TRC");
- const grayHeader=Buffer.from(header);grayHeader[9]=0;
- const grayCicp=Buffer.concat([signature,pngChunk("IHDR",grayHeader),pngChunk("cICP",Buffer.from([1,1,0,1])),pngChunk("IDAT",require("node:zlib").deflateSync(Buffer.from([0,128]))),pngChunk("IEND")]);
+ const cicpGrayHeader=Buffer.from(header);cicpGrayHeader[9]=0;
+ const grayCicp=Buffer.concat([signature,pngChunk("IHDR",cicpGrayHeader),pngChunk("cICP",Buffer.from([1,1,0,1])),pngChunk("IDAT",require("node:zlib").deflateSync(Buffer.from([0,128]))),pngChunk("IEND")]);
  assert.equal(IccProfile.parse(pngInfo(grayCicp).icc).space,"GRAY","grayscale cICP must produce a Gray profile");
  const grayMid=IccProfile.parse(pngInfo(grayCicp).icc).toXyz([0.5],"relative");
  assert.ok(grayMid[1] < 0.5,"grayscale cICP BT.709 transfer must use its own nonlinear TRC");
