@@ -1,3 +1,8 @@
+## [Unreleased] — presupuesto de memoria JPEG
+
+- Se limita a 256 MiB el pico combinado de coeficientes DCT, planos IDCT y raster de salida, validándolo antes de reservar memoria. Esto bloquea cabeceras de aspecto extremo con muestreo válido que, aun respetando el límite de píxeles, podían provocar asignaciones internas desproporcionadas.
+- Añadida regresión de imagen estrecha/alta con padding de muestreo extremo y conservada la prueba positiva del decodificador.
+
 ## [Unreleased] — BMP / máscara alpha BI_BITFIELDS
 
 - Se evita interpretar como máscara alpha el cuarto DWORD externo a una cabecera BITMAPINFOHEADER de 40 bytes. El canal alpha se obtiene del campo explícito de las cabeceras DIB V3 o posteriores.

@@ -1,3 +1,10 @@
+## JPEG: presupuesto agregado de memoria de decodificación — 16/12/2026
+
+- [x] Antes de reservar coeficientes, planos IDCT y salida intercalada, el decodificador calcula el pico combinado de memoria y rechaza imágenes cuyo muestreo y padding excedan 256 MiB.
+- [x] La comprobación cubre también imágenes muy estrechas/altas: el límite de píxeles por sí solo no impedía que factores de muestreo válidos generasen planos internos mucho mayores que el raster visible.
+- [x] Añadida regresión de 1 × 12.000.000 píxeles con muestreo 4 × 2, dentro del límite de píxeles pero fuera del presupuesto de memoria. La ruta JPEG pequeña válida continúa decodificándose.
+- [ ] CI del nuevo HEAD pendiente; distribución ESM/CommonJS y validadores externos dependen de la ejecución automatizada.
+
 ## BMP: máscara alpha solo en cabeceras que la definen — 16/12/2026
 
 - [x] El decodificador ya no interpreta el cuarto DWORD posterior a una cabecera BITMAPINFOHEADER de 40 bytes como máscara alpha. Ese formato aporta tres máscaras RGB; la máscara alpha se lee del campo explícito de las cabeceras DIB V3 o posteriores.
