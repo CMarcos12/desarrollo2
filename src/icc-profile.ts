@@ -13,9 +13,15 @@ function assertIntent(value: unknown): asserts value is Intent {
   }
 }
 function assertXyz(value: unknown): asserts value is [number, number, number] {
-  if (!Array.isArray(value) || value.length !== 3 ||
-      value.some((component) => typeof component !== "number" || !Number.isFinite(component))) {
+  if (!Array.isArray(value) || value.length !== 3) {
     throw new Error("PCS XYZ ICC debe contener exactamente tres componentes finitos.");
+  }
+  // Array.prototype.some() skips sparse slots; inspect each required PCS channel.
+  for (let index = 0; index < 3; index++) {
+    const component = value[index];
+    if (typeof component !== "number" || !Number.isFinite(component)) {
+      throw new Error("PCS XYZ ICC debe contener exactamente tres componentes finitos.");
+    }
   }
 }
 
@@ -912,9 +918,14 @@ export class IccProfile {
   /** Valores de dispositivo (0-1) → XYZ D50. */
   toXyz(v: number[], intent: Intent): [number, number, number] {
     assertIntent(intent);
-    if (!Array.isArray(v) || v.length !== this.channels ||
-        v.some((component) => typeof component !== "number" || !Number.isFinite(component) || component < 0 || component > 1)) {
+    if (!Array.isArray(v) || v.length !== this.channels) {
       throw new Error(`Entrada ICC ${this.space.trim()}: se esperaban ${this.channels} componentes finitos en [0,1].`);
+    }
+    for (let index = 0; index < this.channels; index++) {
+      const component = v[index];
+      if (typeof component !== "number" || !Number.isFinite(component) || component < 0 || component > 1) {
+        throw new Error(`Entrada ICC ${this.space.trim()}: se esperaban ${this.channels} componentes finitos en [0,1].`);
+      }
     }
     const l = this.lut("A2B", intent);
     if (l) return decodePcs(l.pcsEnc, l.run(v));
@@ -1030,9 +1041,14 @@ export class ColorTransform {
 
   /** Convierte un color (componentes 0-1). */
   convertColor(v: number[]): number[] {
-    if (!Array.isArray(v) || v.length !== this.inCh ||
-        v.some((component) => !Number.isFinite(component) || component < 0 || component > 1)) {
+    if (!Array.isArray(v) || v.length !== this.inCh) {
       throw new Error(`Color ICC: se esperaban ${this.inCh} componentes finitos en el intervalo [0,1]`);
+    }
+    for (let index = 0; index < this.inCh; index++) {
+      const component = v[index];
+      if (typeof component !== "number" || !Number.isFinite(component) || component < 0 || component > 1) {
+        throw new Error(`Color ICC: se esperaban ${this.inCh} componentes finitos en el intervalo [0,1]`);
+      }
     }
     const o = new Float64Array(this.outCh);
     if (this.link) this.link.eval(v, o);
