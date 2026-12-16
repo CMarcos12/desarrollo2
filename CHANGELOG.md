@@ -2272,3 +2272,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Añadida regresión para extensión de comentario válida y preservados los rechazos de estructuras truncadas.
 
 - Ampliada la cobertura de extensiones GIF ignoradas con un caso negativo de subbloque truncado.
+
+
+## Compatibilidad DOCX/OPC — 2026-12-16
+
+- El lector de relaciones OPC ya no depende del nombre léxico sin prefijo `Relationship`; también reconoce elementos con prefijo XML, como permite el formato OOXML.
+- Se añadió una regresión integrada que construye un paquete DOCX mínimo con relaciones OPC prefijadas y comprueba que se carga el encabezado relacionado.
