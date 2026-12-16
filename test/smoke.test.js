@@ -560,7 +560,7 @@ test("BMP V5: mapea bV5Intent a ICC y aplica la intención a los píxeles",()=>{
  });
  const expectedByIntent=[];
  for(const [code,intent] of codes){
-  const bmp=tinyBmpV5(buildSrgbProfile(),{intent});
+  const bmp=tinyBmpV5(buildSrgbProfile(),{intent:code});
   const decoded=decodeBmp(bmp);
   assert.equal(decoded.renderingIntent,intent,"bV5Intent " + code + " must map to " + intent);
   expectedByIntent.push(new ColorTransform(
