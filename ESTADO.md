@@ -1,3 +1,12 @@
+## Correcciones de regresiones detectadas por CI — 2026-12-16
+
+- [x] CLUT: comparación de muestras Float32 ahora usa `Math.fround()` en lugar de igualdad contra fracciones Float64 ideales.
+- [x] PDF writer: la prueba de cabecera compara el número real de bytes del token esperado, incluido LF.
+- [ ] Reejecutar y aprobar matriz Node.js 18/20/22/24 y preflight estructural/veraPDF.
+- La ejecución #49798189768 detectó ambos fallos en Node 24; las correcciones se publicaron en `c5223671b195a42940bdea77d331685feab60fc6`. CHANGELOG `d72b16289e68f32d30050c0263f83d25620c0ced`.
+
+---
+
 ## Tanda ICC: opciones de ColorTransform inmutables — 2026-12-16
 
 - [x] `ColorTransform` conserva una copia congelada de `intent` y `blackPointCompensation` para que las mutaciones externas no alteren transformaciones preparadas.
