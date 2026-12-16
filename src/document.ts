@@ -431,7 +431,7 @@ export class PdfDocument {
     if (cm === false) return;
     // Snapshot caller-owned profile buffers before parsing. ICC transforms
     // may retain profile data for deferred pixel conversions during document use.
-    const obj = typeof cm === "object" ? {
+    const obj: Exclude<NonNullable<DocumentOptions["colorManagement"]>, boolean> = typeof cm === "object" ? {
       ...cm,
       cmykProfile: cm.cmykProfile ? Buffer.from(cm.cmykProfile) : undefined,
       rgbProfile: cm.rgbProfile ? Buffer.from(cm.rgbProfile) : undefined,
