@@ -1769,3 +1769,12 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - CI completa pendiente; la validación debe incluir Node.js 18/20/22/24 y la suite completa.
 - Ajuste de los fixtures negativos para que contengan sustitutos UTF-16 aislados reales (no las secuencias de caracteres literales `\\ud800`): commit de prueba `f5bf363a9cd4df12a686abc08621331f83ed88cf`. La ejecución CI sigue pendiente.
 - Revisión del caso límite de un sustituto alto al final de la cadena: la comprobación exige ahora explícitamente un siguiente código UTF-16 dentro del rango bajo, evitando que `charCodeAt()` devuelva `NaN` y el caso pase por comparaciones falsas. Commit `508e473c57ea6180f6cc0966988f330df2176de5`.
+
+
+## Corrección de serialización de texto PDF ASCII — 2026-12-16
+
+- Se corrigió el clasificador de texto imprimible de `pdfText()`: ahora usa el rango ASCII `\\x20–\\x7e` correctamente, en lugar de una clase de caracteres alterada por escapes duplicados.
+- El escapado de cadenas literales PDF ahora trata exactamente los delimitadores `(`, `)` y la barra inversa `\\`; los caracteres de control se serializan como Unicode UTF-16BE.
+- Regresiones agregadas para paréntesis, una barra inversa, cadena vacía, tabulador, caracteres BMP, emoji y sustitutos aislados.
+- Commits: implementación `71afb01226886dde4e881ac6281d6bcd96ca34cb`; pruebas `bd604a5597412e32f5f0bde61761b56094168f97` y corrección de fixtures `d02f90cf54b052880b85f122463e3e513a8cb208`.
+- Validación CI de este HEAD aún pendiente; no se marca como probado hasta obtener el resultado de Actions.
