@@ -1891,3 +1891,8 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 - Se rechazan LUT ICC `mBA ` declaradas como `A2B*` y LUT `mAB ` declaradas como `B2A*`. Antes, una LUT con igual número de canales de entrada/salida podía superar la validación de dimensiones y ejecutarse en la dirección equivocada.
 - Fuente TypeScript, distribuciones ESM/CommonJS y pruebas de regresión sincronizadas. Validación CI pendiente.
+
+## ICC: tipos LUT desconocidos no se ignoran — 2026-12-16
+
+- Las etiquetas LUT presentes con tipos no soportados ya no se consideran ausentes ni activan el fallback a otra intención de renderizado. Se emite un error con la etiqueta y la firma del tipo.
+- Añadida regresión para `A2B1` desconocida frente a `A2B0` válida; código fuente y distribuciones sincronizados. CI pendiente.
