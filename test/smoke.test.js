@@ -797,7 +797,10 @@ test("ICC: rejects undefined parametric curve parameter domains",()=>{
  assert.throws(()=>IccProfile.parse(makeProfile(1,[1,0,0])),/parámetro a.*positivo/i);
  assert.throws(()=>IccProfile.parse(makeProfile(1,[1,-1,1])),/parámetro a.*positivo/i);
  assert.throws(()=>IccProfile.parse(makeProfile(3,[1,1,0,1,-0.1])),/umbral d.*indefinida/i);
+ assert.throws(()=>IccProfile.parse(makeProfile(3,[1,1,-0.1,-0.01,0.5])),/pendiente c.*no negativa/i);
+ assert.throws(()=>IccProfile.parse(makeProfile(4,[1,1,0,-0.01,0.5,0,0])),/pendiente c.*no negativa/i);
  assert.doesNotThrow(()=>IccProfile.parse(makeProfile(3,[1,1,0,1,0])));
+ assert.doesNotThrow(()=>IccProfile.parse(makeProfile(4,[1,1,0,0,0.5,0,0])));
 });
 test("ICC: parametric curve reserved uint16 field must be zero",()=>{
  const base=Buffer.from(buildSrgbProfile());
