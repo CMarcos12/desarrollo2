@@ -1460,3 +1460,11 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Los componentes CMYK indicados explícitamente por el usuario se mantienen como valores de dispositivo; el modo de compatibilidad anterior sigue disponible si no se activa la opción y continúa generando advertencias de conversión aproximada.
 - Se añaden regresiones para perfil ausente, desactivación de ICC, valores de opción inválidos y operadores DeviceCMYK emitidos con un perfil ICC de destino.
 - Validación CI de esta tanda pendiente.
+
+
+## CMYK: etiquetado ICCBased de objetos — 2026-12-16
+- Cuando hay un perfil CMYK de destino y no se está generando PDF/X, los operadores de vectores y texto pasan a usar un espacio ICCBased de cuatro componentes en lugar de dejar los valores CMYK sin caracterizar.
+- Las imágenes CMYK convertidas y las que ya coinciden con el perfil de destino usan el mismo espacio ICCBased; las imágenes CMYK sin perfil de origen se rechazan en modo estricto.
+- Los espacios Separation y DeviceN usan también el espacio ICCBased como alternativo, manteniendo los colorantes y sus tints separados de los cuatro canales de proceso.
+- El preflight cuenta los operadores ICCBased como CMYK y distingue las imágenes CMYK ICCBased. El modo estricto valida perfil de clase Output (prtr), PCS Lab/XYZ y las tablas requeridas para el perfil de salida.
+- CI de esta ampliación pendiente.
