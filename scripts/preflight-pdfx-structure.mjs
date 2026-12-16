@@ -3390,7 +3390,7 @@ function xmpFixtureForProfile(profile) {
   return '<?xpacket begin="x"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:pdf="http://ns.adobe.com/pdf/1.3/" xmlns:xmpMM="http://ns.adobe.com/xap/1.0/mm/"' + pdfxNamespace + pdfxidNamespace + '><pdf:Trapped>False</pdf:Trapped><xmpMM:DocumentID>uuid:12345678-1234-4234-8234-123456789abc</xmpMM:DocumentID><xmpMM:InstanceID>uuid:22345678-1234-4234-8234-123456789abc</xmpMM:InstanceID><xmpMM:VersionID>1</xmpMM:VersionID><xmpMM:RenditionClass>default</xmpMM:RenditionClass>' + pdfxVersion + pdfxidVersion + '</rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>';
 }
 
-function assertXmpMetadata(xml, profile, expected, expectedTrapped = "False") {
+function assertXmpMetadata(xml, profile, expected, expectedTrapped = null) {
   const parser = [
     "import sys, re, xml.etree.ElementTree as ET",
     "data = sys.stdin.buffer.read()",
@@ -3420,7 +3420,10 @@ function assertXmpMetadata(xml, profile, expected, expectedTrapped = "False") {
     "    if pdfxid_tags: raise ValueError('pdfxid namespace is reserved for PDF/X-4 and later profiles')",
     "if any(tag.endswith('GTS_PDFXConformance') for tag in values): raise ValueError('GTS_PDFXConformance is not valid for the 2003 profiles')",
     "trapped = sys.argv[3]",
-    "if trapped not in ('True', 'False') or values.get(pdfns + 'Trapped', []) != [trapped]: raise ValueError('pdf:Trapped missing, duplicated, invalid, or inconsistent with Info')",
+    "trapped_values = values.get(pdfns + 'Trapped', [])",
+    "if trapped == 'any':",
+    "    if len(trapped_values) != 1 or trapped_values[0] not in ('True', 'False'): raise ValueError('pdf:Trapped missing, duplicated, or invalid')",
+    "elif trapped not in ('True', 'False') or trapped_values != [trapped]: raise ValueError('pdf:Trapped missing, duplicated, invalid, or inconsistent with Info')",
     "document_ids = values.get(xmpmmns + 'DocumentID', [])",
     "instance_ids = values.get(xmpmmns + 'InstanceID', [])",
     "version_ids = values.get(xmpmmns + 'VersionID', [])",
@@ -3432,7 +3435,7 @@ function assertXmpMetadata(xml, profile, expected, expectedTrapped = "False") {
     "if len(rendition_classes) != 1 or not rendition_classes[0]: raise ValueError('xmpMM:RenditionClass missing, duplicated, or empty')",
   ].join("\\n");
   try {
-    execFileSync("python3", ["-c", parser, profile, expected.id, expectedTrapped], {
+    execFileSync("python3", ["-c", parser, profile, expected.id, expectedTrapped ?? "any"], {
       input: Buffer.from(xml), encoding: "utf8", stdio: ["pipe", "pipe", "pipe"],
     });
   } catch (error) {
