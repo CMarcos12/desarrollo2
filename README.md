@@ -638,3 +638,7 @@ Cuando hay una transformación ICC activa, los colores RGB neutros de texto y ve
 
 
 En la conversión DOCX, las combinaciones verticales de tabla (`w:vMerge`) reconocen los valores OOXML `restart` y `continue`; valores desconocidos se notifican como advertencia y no se interpretan como una continuación válida.
+
+
+### Seguridad de numeración DOCX
+El lector de listas OOXML limita los niveles `w:ilvl` al rango estándar 0..8 y descarta niveles abstractos inválidos. Esto evita asignaciones de contadores dispersas y excesivas al convertir documentos DOCX no confiables.
