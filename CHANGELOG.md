@@ -1366,3 +1366,10 @@ El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XM
 ### Corrección de alcance — flags de anotación PDF/X — 2026-12-16
 
 La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisible y /Hidden se retiró. La evidencia disponible de ISO 15930 indica que un lector PDF/X puede ignorar el flag Print (con la excepción TrapNet); por tanto, imponer esa regla al preflight de PDF/X habría sido más restrictivo que el requisito demostrado. Se conserva la validación de tipo/rango de /F y las restricciones geométricas y de anotaciones ya implementadas. No se modifica el criterio de PDF/A, cuyos requisitos de flags son distintos.
+
+
+## PDF/X: rango de flags de anotación — 2026-12-16
+
+- `/F` se valida como entero PDF sin signo de 32 bits (0..4294967295), no solo como entero JavaScript no negativo.
+- Se añadieron regresiones para valores negativos y superiores al máximo de 32 bits.
+- La comprobación es estructural y no impone una interpretación más restrictiva de los flags Print/Hidden que la demostrada por ISO 15930.
