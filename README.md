@@ -53,3 +53,8 @@ El chunk `sRGB` se valida (longitud, intent de representación, unicidad y orden
 ## BMP V5: RGB calibrado
 
 Se admiten los tres modos de color autocontenidos definidos por BITMAPV5HEADER: `LCS_CALIBRATED_RGB` (perfil ICC generado a partir de extremos CIEXYZ 2.30 y gammas por canal 16.16), `LCS_sRGB` y `LCS_WINDOWS_COLOR_SPACE`, además de `PROFILE_EMBEDDED`. Los perfiles enlazados y los códigos de espacio desconocidos siguen rechazándose. En `LCS_CALIBRATED_RGB`, los campos `bV5ProfileData` y `bV5ProfileSize` se ignoran conforme a la especificación.
+
+
+## BMP V5: intención de representación ICC
+
+`BITMAPV5HEADER.bV5Intent` se interpreta como intención de renderizado ICC: `LCS_GM_BUSINESS` → perceptual, `LCS_GM_GRAPHICS` → saturation, `LCS_GM_IMAGES` → relative y `LCS_GM_ABS_COLORIMETRIC` → absolute. El valor cero deja la elección al documento; otros valores se rechazan. Cuando la imagen se convierte mediante ICC, la intención selecciona la LUT correspondiente. La compensación de punto negro sigue la intención relativa por defecto, salvo que el documento haya configurado explícitamente `blackPointCompensation`.
