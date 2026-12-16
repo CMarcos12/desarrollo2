@@ -226,6 +226,7 @@ export function decodeJpeg(buf: Buffer): DecodedJpeg {
     let s = p + 2;
     const end = p + segLen;
     if (m === 0xdb) {
+      if (s === end) throw new Error("JPEG dañado: segmento DQT vacío");
       while (s < end) {
         if (s >= end) throw new Error("JPEG dañado: tabla de cuantización truncada");
         const selector = buf[s++], pq = selector >> 4, tq = selector & 15;
@@ -259,6 +260,7 @@ export function decodeJpeg(buf: Buffer): DecodedJpeg {
         c.coef = new Int16Array(c.bw * c.bh * 64);
       }
     } else if (m === 0xc4) {
+      if (s === end) throw new Error("JPEG dañado: segmento DHT vacío");
       while (s < end) {
         if (s > end - 17) throw new Error("JPEG dañado: segmento DHT truncado");
         const selector = buf[s++], tc = selector >> 4, th = selector & 15;
