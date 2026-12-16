@@ -506,7 +506,9 @@ export class PdfDocument {
   private cmykOf(c: Color): number[] {
     if (typeof c === "object" && !Array.isArray(c)) return toCmyk(c);
     const [r, g, b] = toRgb(c);
-    if (r === g && g === b) return [0, 0, 0, 1 - r / 255]; // neutros: solo tinta negra
+    // En modo ICC, también los neutros RGB deben atravesar el perfil de origen
+    // y el de salida. La asignación directa a K solo es un fallback sin gestión.
+    if (r === g && g === b && !this.cmx) return [0, 0, 0, 1 - r / 255];
     if (this.cmx) return this.cmx.convertColor([r / 255, g / 255, b / 255]);
     if (this.options.requireIccColorManagement) {
       throw new Error("CMYK con gestión ICC estricta no admite conversión RGB aproximada: configure un perfil ICC de destino.");
