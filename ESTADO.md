@@ -568,3 +568,10 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Queda validada la corrección que envía grises RGB de texto/vectores a través de ICC en CMYK estricto y PDF/X-1a/3/4.
 - La validación runtime añadida después para `colorManagement` y los Buffer de perfiles tiene pruebas nuevas, pero las ejecuciones #1280/#1281 quedaron canceladas por sincronización. No se marca esa ampliación como aprobada.
 - La ejecución #1277 sobre el commit de distribución generado automáticamente terminó `action_required` sin jobs; no representa un fallo de código.
+
+
+## DOCX: valores OOXML de combinación vertical — 16/12/2026
+- Se corrigió el parser de `w:vMerge`: solo `restart` y `continue` son valores explícitos válidos; la ausencia de `w:val` se interpreta como continuación según OOXML.
+- Los valores desconocidos generan advertencia y no prolongan una combinación vertical. Se añadió cobertura para `restart`, `continue` y un valor no válido.
+- Commits: implementación `580ba2da4042e830c957ea4ad283169e0f07cd43`; prueba `35e7eda24a8095a07c4a3a5cf58a8f1500ce684f`; changelog `7f1f7e7250e8639ec6a86d9224d0c99278f80280`.
+- Pendiente: CI de esta revisión; no se declara aprobada antes de que finalice la matriz y los validadores PDF/A/PDF/X.
