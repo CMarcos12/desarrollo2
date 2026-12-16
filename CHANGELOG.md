@@ -1748,3 +1748,12 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Se añadieron pruebas positivas para las versiones admitidas y negativas para versiones inválidas y entradas de inyección de línea.
 - Implementación: `088338930197cfaf21e69bdfbed94d88468ffc68`; regresiones: `10b0d1ca437ab93e6eeefa4d088d34946ac31df5` y corrección de escapes del fixture: `752e0a65e3943e90e2ae575287a4fffeb507b233`.
 - **Validación CI pendiente** para el HEAD de esta tanda. No se extrapolan resultados de ejecuciones anteriores.
+
+
+## ICC: proteger la inmutabilidad de CLUT — 2026-12-16
+
+- `Clut` conserva ahora sus muestras en un buffer privado. El getter público `data` devuelve una copia defensiva, de modo que modificar el array recibido no altera interpolaciones posteriores.
+- La rejilla se copia y congela al construir la CLUT; se evita que cambios en el array original o a través de `grid` cambien strides y resultados después de validar los datos.
+- Se agregaron regresiones para mutación de entradas, mutación del snapshot expuesto y modificación de la rejilla.
+- Commits: implementación `75ec72486a36c35ac641be361a46cb4d63a75ef0`; pruebas `17e9826df21f1357461cec967ec381ace2f5089b`.
+- CI completa para este cambio pendiente; no se declara validado hasta compilar y ejecutar la matriz Node.js y los preflight aplicables.
