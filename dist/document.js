@@ -82,8 +82,14 @@ export class PdfDocument {
     unmanagedCmykFallback = false; // se usó conversión RGB→CMYK aproximada sin perfil ICC
     unmanagedGrayToCmykFallback = false; // escala de grises interpretada como tinta K sin perfil ICC de origen
     attachments;
+    /** Defensive snapshot used both for ICC transforms and the embedded OutputIntent. */
+    iccCmyk;
     constructor(options = {}) {
         this.options = options;
+        if (options.iccCmyk !== undefined && !Buffer.isBuffer(options.iccCmyk)) {
+            throw new Error("iccCmyk debe ser un Buffer ICC.");
+        }
+        this.iccCmyk = options.iccCmyk === undefined ? null : Buffer.from(options.iccCmyk);
         if (options.requireIccColorManagement !== undefined && typeof options.requireIccColorManagement !== "boolean") {
             throw new Error("requireIccColorManagement debe ser booleano.");
         }
@@ -97,12 +103,12 @@ export class PdfDocument {
         this.attachments = this.validateAttachments(options.attachments);
         // ISO 15930 exige un OutputIntent con perfil ICC de destino; declarar
         // únicamente un identificador de condición no convierte el archivo en PDF/X.
-        if (this.spec.pdfx && !options.iccCmyk)
+        if (this.spec.pdfx && !this.iccCmyk)
             throw new Error("PDF/X necesita un perfil ICC CMYK incrustable (iccCmyk) para su OutputIntent.");
         if (this.spec.pdfx && options.outputConditionIdentifier !== undefined && (typeof options.outputConditionIdentifier !== "string" || !options.outputConditionIdentifier.trim()))
             throw new Error("PDF/X requiere un OutputConditionIdentifier de texto no vacío para identificar la condición de salida.");
-        if (options.iccCmyk) {
-            const bytes = options.iccCmyk;
+        if (this.iccCmyk) {
+            const bytes = this.iccCmyk;
             if (bytes.length < 132 || bytes.readUInt32BE(0) < 132 || bytes.readUInt32BE(0) > bytes.length ||
                 bytes.toString("latin1", 36, 40) !== "acsp") {
                 throw new Error("El perfil ICC indicado está truncado o no tiene una cabecera ICC válida.");
@@ -257,10 +263,10 @@ export class PdfDocument {
         if (cm === false)
             return;
         const obj = typeof cm === "object" ? cm : {};
-        if (this.spec.pdfx && obj.cmykProfile && !obj.cmykProfile.equals(this.options.iccCmyk)) {
+        if (this.spec.pdfx && obj.cmykProfile && !obj.cmykProfile.equals(this.iccCmyk)) {
             throw new Error("PDF/X exige que el perfil CMYK de conversión coincida exactamente con el ICC del OutputIntent.");
         }
-        const cmykBuf = this.spec.pdfx ? this.options.iccCmyk : obj.cmykProfile ?? (this.spec.colorSpace === "cmyk" ? this.options.iccCmyk : undefined);
+        const cmykBuf = this.spec.pdfx ? this.iccCmyk : obj.cmykProfile ?? (this.spec.colorSpace === "cmyk" ? this.iccCmyk : undefined);
         if (!cmykBuf) {
             if (this.spec.colorSpace === "cmyk" && this.options.requireIccColorManagement) {
                 throw new Error("CMYK con gestión ICC estricta requiere un perfil ICC CMYK de destino (iccCmyk o colorManagement.cmykProfile).");
@@ -1835,7 +1841,7 @@ export class PdfDocument {
         if (sp.pdfx) {
             const cond = o.outputCondition ?? o.outputConditionIdentifier ?? "Custom";
             const id = o.outputConditionIdentifier ?? "Custom";
-            const icc = w.addStream("/N 4 /Alternate /DeviceCMYK", o.iccCmyk);
+            const icc = w.addStream("/N 4 /Alternate /DeviceCMYK", this.iccCmyk);
             const oi = w.add(`<< /Type /OutputIntent /S /GTS_PDFX /OutputConditionIdentifier ${pdfText(id)} /OutputCondition ${pdfText(cond)} /RegistryName (http://www.color.org) /Info ${pdfText(cond)} /DestOutputProfile ${icc} 0 R >>`);
             outputIntent = `/OutputIntents [${oi} 0 R]`;
         }

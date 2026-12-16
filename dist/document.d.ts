@@ -263,6 +263,8 @@ export declare class PdfDocument {
     private unmanagedCmykFallback;
     private unmanagedGrayToCmykFallback;
     private readonly attachments;
+    /** Defensive snapshot used both for ICC transforms and the embedded OutputIntent. */
+    private readonly iccCmyk;
     constructor(options?: DocumentOptions);
     private validateAttachments;
     private buildAssociatedFiles;
