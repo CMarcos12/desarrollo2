@@ -578,10 +578,10 @@ test("CMYK: text glyph fills use the same ICC RGB-to-output transform as vector 
  const expected=[transform.convertColor([1,0,0]),transform.convertColor([0,1,0]),transform.convertColor([0,0,1]),transform.convertColor([0,0,1])];
  const doc=new PdfDocument({
   profile:"cmyk",iccCmyk:profileBytes,requireIccColorManagement:true,compress:false,
-  fonts:{regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")},
+  fonts:{regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),italic:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")},
  });
  doc.text([{text:"RED",color:"#ff0000"},{text:" GREEN",color:"#00ff00"}],10,10,{size:12});
- doc.text("FAUX BOLD",10,30,{font:"bold",color:"#0000ff",size:12});
+ doc.text("FAUX BOLD",10,30,{font:"bolditalic",color:"#0000ff",size:12});
  const pdf=doc.toBuffer().toString("latin1");
  const samples=[...pdf.matchAll(new RegExp("/CSICC cs ([0-9.]+) ([0-9.]+) ([0-9.]+) ([0-9.]+) scn\\nBT","g"))];
  const strokes=[...pdf.matchAll(new RegExp("/CSICC CS ([0-9.]+) ([0-9.]+) ([0-9.]+) ([0-9.]+) SCN\\n[0-9.]+ w\\nBT","g"))];
