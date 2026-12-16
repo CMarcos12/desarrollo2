@@ -1539,3 +1539,11 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - El parser OOXML acepta explícitamente los valores definidos para `w:vMerge`: `restart` y `continue`; el atributo omitido conserva el comportamiento por defecto de continuación.
 - Los valores desconocidos ya no se interpretan silenciosamente como continuación vertical. Se ignora la combinación inválida y se añade una advertencia al modelo DOCX.
 - Se añadió una regresión para inicio, continuación explícita y valor malformado. La ejecución CI de este commit aún está pendiente.
+
+
+## DOCX: límites de seguridad para niveles de numeración — 16/12/2026
+- OOXML define nueve niveles de numeración (ilvl 0..8). El lector ahora descarta niveles abstractos fuera de ese rango y protege `numberPrefix` frente a niveles de párrafo no válidos.
+- Esto evita que un DOCX manipulado use un `ilvl` gigantesco para crear arrays dispersos de contadores y provocar trabajo/memoria desproporcionados durante la conversión.
+- Se añadió una regresión con `ilvl=1000000000` tanto en numbering.xml como en el párrafo, comprobando que el documento conserva la numeración normal y reporta el nivel abstracto inválido.
+- Commits: implementación `143087a94cf17ad89e9b16355c3033b9eb76370d`; prueba `336fb4f8633f0f60c54d6d2710d46a7938c5397d`; corrección de escape de aserción `1f73660c023d33cd0ce7f46dfb0c0c9c6664780c`.
+- La nueva ejecución CI #1296 aún está pendiente; no se declara esta tanda aprobada hasta completar Node.js, veraPDF y PDF/X.
