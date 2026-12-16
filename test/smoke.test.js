@@ -1385,6 +1385,21 @@ test("ZIP: rejects unsafe entry paths, malformed UTF-8 names and configured reso
  assert.throws(()=>new ZipReader(zip("a.txt","x"),{maxEntrySize:-1}),/Límite ZIP inválido/);
 });
 
+test("DOCX: reads OPC relationships when the Relationship element uses an XML prefix",()=>{
+ const documentXml='<w:document xmlns:w="urn:w" xmlns:r="urn:r"><w:body><w:p/><w:sectPr><w:headerReference w:type="default" r:id="rIdHeader"/></w:sectPr></w:body></w:document>';
+ const rels='<pkg:Relationships xmlns:pkg="http://schemas.openxmlformats.org/package/2006/relationships"><pkg:Relationship Id="rIdHeader" Target="header.xml" Type="header"/></pkg:Relationships>';
+ const header='<w:hdr><w:p><w:r><w:t>Encabezado con prefijo OPC</w:t></w:r></w:p></w:hdr>';
+ const model=readDocx(zipPackage([
+  ["word/document.xml",documentXml],
+  ["word/_rels/document.xml.rels",rels],
+  ["word/header.xml",header]
+ ]));
+ const text=model.sections[0].headerBlocks.filter(block=>block.t==="p")
+  .flatMap(block=>block.spans.map(span=>span.text)).join("");
+ assert.equal(text,"Encabezado con prefijo OPC",
+  "un prefijo XML válido en Relationship no debe impedir resolver el encabezado");
+});
+ 
 test("DOCX: blocks unsafe OPC relationship targets and duplicate relationship IDs",()=>{
  const documentXml='<w:document xmlns:w="urn:w" xmlns:r="urn:r"><w:body><w:p/><w:sectPr><w:headerReference w:type="default" r:id="rId1"/></w:sectPr></w:body></w:document>';
  for(const target of ["../../outside.xml","%2e%2e/%2e%2e/outside.xml","..%5coutside.xml","%ZZ/outside.xml","file:///outside.xml","//server/share.xml","/../outside.xml"]){
