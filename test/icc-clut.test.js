@@ -64,6 +64,39 @@ test("CLUT: 4D multilinear interpolation preserves every channel and boundary", 
   }
 });
 
+test("CLUT: 4D anisotropic grids preserve channel strides and clamp endpoints", () => {
+  const grid = [2, 3, 4, 5];
+  const outCh = 2;
+  const data = new Float32Array(grid.reduce((n, size) => n * size, outCh));
+  let offset = 0;
+  for (let a = 0; a < grid[0]; a++) {
+    for (let b = 0; b < grid[1]; b++) {
+      for (let c = 0; c < grid[2]; c++) {
+        for (let d = 0; d < grid[3]; d++) {
+          const input = [a / (grid[0] - 1), b / (grid[1] - 1), c / (grid[2] - 1), d / (grid[3] - 1)];
+          data[offset++] = (input[0] + 2 * input[1] + 3 * input[2] + 4 * input[3]) / 10;
+          data[offset++] = (4 * input[0] + 3 * input[1] + 2 * input[2] + input[3]) / 10;
+        }
+      }
+    }
+  }
+  const clut = new Clut(grid, outCh, data);
+  const result = new Float64Array(outCh);
+  for (const input of [
+    [0.17, 0.29, 0.43, 0.61],
+    [0.91, 0.08, 0.72, 0.36],
+    [-1, 0, 1, 2],
+    [2, 1, 0, -1],
+  ]) {
+    clut.eval(input, result);
+    const clamped = input.map((value) => Math.min(1, Math.max(0, value)));
+    const expected0 = (clamped[0] + 2 * clamped[1] + 3 * clamped[2] + 4 * clamped[3]) / 10;
+    const expected1 = (4 * clamped[0] + 3 * clamped[1] + 2 * clamped[2] + clamped[3]) / 10;
+    assert.ok(Math.abs(result[0] - expected0) < 1e-6);
+    assert.ok(Math.abs(result[1] - expected1) < 1e-6);
+  }
+});
+
 test("CLUT: copia los buffers de entrada para evitar mutaciones externas", () => {
   const grid = [2, 2];
   const samples = new Float32Array([0, 0.25, 0.5, 1]);
