@@ -516,3 +516,12 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 
 - PDF/A-1 no permite archivos incrustados. PDF/A-2 admite únicamente adjuntos PDF/A conformes de las partes 1 o 2; la API actual los rechaza deliberadamente porque todavía no valida la conformidad individual de cada PDF adjunto con veraPDF antes de incrustarlo.
 - PDF/A-3b sí admite los archivos asociados de formato general implementados y validados. La restricción de PDF/A-2 queda registrada como trabajo pendiente, no como una prohibición normativa absoluta.
+
+
+### CI completa posterior a correcciones del fixture — 16/12/2026
+
+- CI #1262 (run `49769815488`, HEAD `49bdba22d26f4a2ac480414cab99648b695c908a`) terminó en `success`.
+- Node.js 18/20/22/24: PASS. PDF/X-1a/3/4: generación y preflight estructural PASS; qpdf y Kura PASS. PDF/A-1b/2b/3b: veraPDF PASS, incluyendo el adjunto JSON PDF/A-3b.
+- El fixture FOGRA39 inspecciona operadores ICCBased del PDF, compara numéricamente los cuatro componentes CMYK emitidos contra ColorTransform(sRGB, FOGRA39), comprueba que no queden operadores RGB y que la imagen RGBA se haya convertido a CMYK ICCBased. Todas esas comprobaciones pasaron.
+- Los intentos #1255 y #1257 quedaron fallidos por una línea residual del antiguo matcher regex en el script del fixture (no por un PDF generado); se eliminó esa línea y #1262 validó el script corregido.
+- callas sigue omitido por falta de licencia, perfiles KFPX y runner self-hosted. La ejecución PASS no sustituye una validación independiente de callas ni constituye certificación ISO 15930.
