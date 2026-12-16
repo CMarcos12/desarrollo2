@@ -147,7 +147,7 @@ function buildHuff(counts: number[], vals: number[]): Huff {
   let code = 0, k = 0;
   for (let l = 1; l <= 16; l++) {
     const count = counts[l - 1];
-    if (code + count > (1 << l)) throw new Error("JPEG dañado: tabla Huffman sobreasignada");
+    if (code + count >= (1 << l)) throw new Error("JPEG dañado: tabla Huffman sobreasignada o código de relleno reservado");
     valptr[l] = k; mincode[l] = code;
     code += count; k += count;
     maxcode[l] = count ? code - 1 : -1;
