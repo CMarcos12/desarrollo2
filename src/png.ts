@@ -1,4 +1,5 @@
 import { inflateSync } from "node:zlib";
+import { buildSrgbProfile } from "./icc.js";
 
 export interface DecodedImage {
   width: number;
@@ -58,7 +59,7 @@ function readPngChunks(buf: Buffer): PngChunk[] {
     }
     const header = chunks[0]?.body;
     const colorType = header?.[9], depth = header?.[8];
-    if (["PLTE", "tRNS", "iCCP", "pHYs"].includes(type)) {
+    if (["PLTE", "tRNS", "iCCP", "pHYs", "sRGB", "gAMA", "cHRM", "cICP"].includes(type)) {
       if (seen.has(type)) throw new Error(`PNG dañado: chunk ${type} duplicado`);
       seen.add(type);
     }
@@ -75,6 +76,30 @@ function readPngChunks(buf: Buffer): PngChunk[] {
     }
     if (type === "iCCP") {
       if (sawIdat || seen.has("PLTE")) throw new Error("PNG dañado: iCCP debe preceder a PLTE e IDAT");
+    }
+    if (type === "sRGB") {
+      if (len !== 1 || body[0] > 3) throw new Error("PNG dañado: sRGB debe contener un intent de representación entre 0 y 3");
+      if (sawIdat || seen.has("PLTE")) throw new Error("PNG dañado: sRGB debe preceder a PLTE e IDAT");
+    }
+    if (type === "gAMA") {
+      if (len !== 4 || body.readUInt32BE(0) === 0) throw new Error("PNG dañado: gAMA debe contener un valor gamma no nulo de cuatro bytes");
+      if (sawIdat || seen.has("PLTE")) throw new Error("PNG dañado: gAMA debe preceder a PLTE e IDAT");
+    }
+    if (type === "cHRM") {
+      if (len !== 32) throw new Error("PNG dañado: cHRM debe contener ocho coordenadas de cuatro bytes");
+      if (sawIdat || seen.has("PLTE")) throw new Error("PNG dañado: cHRM debe preceder a PLTE e IDAT");
+      const coordinates = Array.from({ length: 8 }, (_, index) => body.readUInt32BE(index * 4));
+      for (let index = 0; index < 8; index += 2) {
+        const x = coordinates[index], y = coordinates[index + 1];
+        if (x > 100000 || y === 0 || y > 100000 || x + y > 100000) {
+          throw new Error("PNG dañado: cHRM contiene una cromaticidad fuera del dominio CIE xy");
+        }
+      }
+    }
+    if (type === "cICP") {
+      if (len !== 4) throw new Error("PNG dañado: cICP debe contener cuatro bytes");
+      if (sawIdat || seen.has("PLTE")) throw new Error("PNG dañado: cICP debe preceder a PLTE e IDAT");
+      throw new Error("PNG no compatible: el espacio de color cICP tiene prioridad y todavía no está implementado");
     }
     if (type === "pHYs") {
       if (len !== 9 || body[8] > 1) throw new Error("PNG dañado: pHYs debe contener 9 bytes y una unidad válida (0 o 1)");
@@ -143,16 +168,23 @@ function decodeIccp(body: Buffer): Buffer {
   }
 }
 
+/** El iCCP tiene prioridad sobre sRGB según PNG Third Edition. */
+function pngIccProfile(chunks: PngChunk[]): Buffer | null {
+  const embedded = chunks.find(chunk => chunk.type === "iCCP");
+  if (embedded) return decodeIccp(embedded.body);
+  if (chunks.some(chunk => chunk.type === "sRGB")) return buildSrgbProfile();
+  return null;
+}
+
 /** Datos mínimos de un PNG sin decodificarlo (dimensiones, ICC, ppp). */
 export function pngInfo(buf: Buffer): { width: number; height: number; icc: Buffer | null; dpi: number | null } {
   const chunks = readPngChunks(buf);
   const header = chunks[0];
   const { width, height } = validatePngHeader(header.body);
-  let icc: Buffer | null = null, dpi: number | null = null;
+  const icc = pngIccProfile(chunks);
+  let dpi: number | null = null;
   for (const chunk of chunks) {
-    if (chunk.type === "iCCP") {
-      icc = decodeIccp(chunk.body);
-    } else if (chunk.type === "pHYs" && chunk.body.length === 9 && chunk.body[8] === 1) {
+    if (chunk.type === "pHYs" && chunk.body.length === 9 && chunk.body[8] === 1) {
       dpi = Math.round(chunk.body.readUInt32BE(0) * 0.0254);
     }
   }
@@ -198,15 +230,14 @@ export function decodePng(buf: Buffer): DecodedImage {
   const ctype = header.colorType;
   let palette: Buffer | null = null;
   let trns: Buffer | null = null;
-  let icc: Buffer | null = null, dpi: number | null = null;
+  const icc = pngIccProfile(chunks);
+  let dpi: number | null = null;
   const idat: Buffer[] = [];
   for (const chunk of chunks) {
     const body = chunk.body;
     if (chunk.type === "PLTE") palette = body;
     else if (chunk.type === "tRNS") trns = body;
-    else if (chunk.type === "iCCP") {
-      icc = decodeIccp(body);
-    } else if (chunk.type === "pHYs" && body.length === 9 && body[8] === 1) dpi = Math.round(body.readUInt32BE(0) * 0.0254);
+    else if (chunk.type === "pHYs" && body.length === 9 && body[8] === 1) dpi = Math.round(body.readUInt32BE(0) * 0.0254);
     else if (chunk.type === "IDAT") idat.push(body);
   }
   const chPerPx = ({ 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 } as Record<number, number>)[ctype];
