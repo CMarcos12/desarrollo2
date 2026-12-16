@@ -565,7 +565,7 @@ test("BMP V5: convierte LCS_CALIBRATED_RGB desde endpoints XYZ y gamma por canal
  assert.throws(()=>decodeBmp(badGamma),/gammas 16.16 positivos/);
  const badEndpoints=Buffer.from(bmp);for(let i=0;i<9;i++)badEndpoints.writeInt32LE(0,74+i*4);
  assert.throws(()=>decodeBmp(badEndpoints),/punto blanco XYZ válido/);
- const ignoredProfileOffsets=tinyBmpV5(Buffer.alloc(0),{colorSpace:0,profileData:0xffffffff,profileSize:0xffffffff});
+ const ignoredProfileOffsets=tinyBmpV5(Buffer.alloc(0),{colorSpace:0,profileData:1,profileSize:1});
  endpoints.forEach((value,index)=>ignoredProfileOffsets.writeInt32LE(Math.round(value*1073741824),74+index*4));
  gamma.forEach((value,index)=>ignoredProfileOffsets.writeUInt32LE(Math.round(value*65536),110+index*4));
  assert.ok(decodeBmp(ignoredProfileOffsets).icc,"profileData/profileSize are ignored for LCS_CALIBRATED_RGB");

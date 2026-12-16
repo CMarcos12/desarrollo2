@@ -120,7 +120,7 @@ function gammaCurve(gammaValue: number): Buffer {
 }
 
 function curveFromExponent(exponent: number): Buffer {
-  if (!Number.isFinite(exponent) || exponent <= 0 || exponent > 65535) {
+  if (!Number.isFinite(exponent) || exponent <= 0 || exponent >= 65536) {
     throw new Error("BMP V5 gamma debe ser un exponente positivo y finito");
   }
   const samples = 1024;
@@ -159,6 +159,7 @@ export function buildBmpCalibratedRgbProfile(endpoints: readonly number[], gamma
   const normalization = 1 / white[1];
   const normalizedWhite = white.map(value => value * normalization);
   const normalizedMatrix = matrix.map(row => row.map(value => value * normalization));
+  matrix3Inverse(normalizedMatrix); // Reject singular RGB primary matrices before serializing an ICC profile.
   const bradford = [
     [0.8951, 0.2664, -0.1614],
     [-0.7502, 1.7135, 0.0367],
