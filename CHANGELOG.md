@@ -1398,3 +1398,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 ## PDF/A: fixtures multipágina y vectoriales — 2026-12-16
 - Los fixtures de veraPDF para PDF/A-1b, PDF/A-2b y PDF/A-3b ahora incluyen dos páginas, formas vectoriales, líneas y texto Unicode, ampliando cobertura más allá del documento mínimo de una página.
+
+
+## CSV: lectura estructurada y validación de campos — 2026-12-16
+- El conversor estándar ahora usa un parser CSV compartido que reconoce delimitadores entrecomillados, comillas escapadas, campos multilínea, BOM UTF-8 y separadores coma/punto y coma/tabulación.
+- Los campos con comillas mal formadas, comillas dentro de texto no entrecomillado y caracteres tras el cierre se rechazan con ubicación de línea y columna, evitando generar tablas silenciosamente corruptas.
+- Se añadieron pruebas para casos válidos y entradas mal formadas.
