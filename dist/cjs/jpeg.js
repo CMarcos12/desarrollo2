@@ -150,14 +150,24 @@ function jpegInfo(buf) {
 const ZZ = [0, 1, 8, 16, 9, 2, 3, 10, 17, 24, 32, 25, 18, 11, 4, 5, 12, 19, 26, 33, 40, 48, 41, 34, 27, 20, 13, 6, 7, 14, 21, 28,
     35, 42, 49, 56, 57, 50, 43, 36, 29, 22, 15, 23, 30, 37, 44, 51, 58, 59, 52, 45, 38, 31, 39, 46, 53, 60, 61, 54, 47, 55, 62, 63];
 function buildHuff(counts, vals) {
+    if (!Array.isArray(counts) || counts.length !== 16 ||
+        counts.some((count) => !Number.isInteger(count) || count < 0 || count > 255))
+        throw new Error("JPEG dañado: recuentos de tabla Huffman no válidos");
+    const total = counts.reduce((sum, count) => sum + count, 0);
+    if (total < 1 || total > 256 || !Array.isArray(vals) || vals.length !== total ||
+        vals.some((value) => !Number.isInteger(value) || value < 0 || value > 255))
+        throw new Error("JPEG dañado: símbolos de tabla Huffman truncados o no válidos");
     const maxcode = new Int32Array(17), valptr = new Int32Array(17), mincode = new Int32Array(17);
     let code = 0, k = 0;
     for (let l = 1; l <= 16; l++) {
+        const count = counts[l - 1];
+        if (code + count > (1 << l))
+            throw new Error("JPEG dañado: tabla Huffman sobreasignada");
         valptr[l] = k;
         mincode[l] = code;
-        code += counts[l - 1];
-        k += counts[l - 1];
-        maxcode[l] = counts[l - 1] ? code - 1 : -1;
+        code += count;
+        k += count;
+        maxcode[l] = count ? code - 1 : -1;
         code <<= 1;
     }
     return { maxcode, valptr, mincode, vals: Uint8Array.from(vals) };
@@ -205,6 +215,8 @@ function decodeJpeg(buf) {
         v = (v << 1) | readBit(); return v; };
     const extend = (v, n) => (n === 0 ? 0 : v < 1 << (n - 1) ? v - (1 << n) + 1 : v);
     const decodeH = (h) => {
+        if (!h)
+            throw new Error("JPEG dañado: tabla Huffman requerida no definida");
         let code = 0;
         for (let l = 1; l <= 16; l++) {
             code = (code << 1) | readBit();
@@ -268,15 +280,21 @@ function decodeJpeg(buf) {
         }
         else if (m === 0xc4) {
             while (s < end) {
-                const tc = buf[s] >> 4, th = buf[s] & 15;
-                s++;
+                if (s > end - 17)
+                    throw new Error("JPEG dañado: segmento DHT truncado");
+                const selector = buf[s++], tc = selector >> 4, th = selector & 15;
+                if (tc > 1 || th > 3)
+                    throw new Error("JPEG dañado: identificador de tabla Huffman no válido");
                 const counts = [];
                 let total = 0;
                 for (let i = 0; i < 16; i++) {
-                    counts.push(buf[s + i]);
-                    total += buf[s + i];
+                    const count = buf[s + i];
+                    counts.push(count);
+                    total += count;
                 }
                 s += 16;
+                if (total < 1 || total > 256 || s > end - total)
+                    throw new Error("JPEG dañado: símbolos de tabla Huffman truncados o no válidos");
                 const vals = Array.from(buf.subarray(s, s + total));
                 s += total;
                 (tc === 0 ? dcT : acT)[th] = buildHuff(counts, vals);
