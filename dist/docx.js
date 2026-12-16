@@ -461,8 +461,9 @@ class Reader {
         const xml = this.zip.text(`${part.slice(0, slash)}/_rels/${part.slice(slash + 1)}.rels`);
         if (!xml)
             return m;
-        const seenIds = new Set();
-        for (const r of kids(parseDocxXml(xml), "Relationship")) {
+        // OPC permits arbitrary XML prefixes for the relationships namespace.
+        const relRoot = parseDocxXml(xml);
+        for (const r of elems(relRoot).filter((node) => node.name.split(":").pop() === "Relationship")) {
             const id = attr(r, "Id"), target = attr(r, "Target"), mode = attr(r, "TargetMode");
             if (!id) {
                 this.warn("Se ignoró una relación sin Id en " + part + ".");
