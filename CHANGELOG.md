@@ -1,3 +1,11 @@
+## Integridad de API de fuentes y perfiles ICC — 2026-12-16
+
+- TtfFont.data, table() y tables ya no exponen el buffer, las tablas ni el directorio interno mutable: entregan copias defensivas.
+- Las opciones colorManagement.cmykProfile y rgbProfile se copian antes del análisis ICC y la creación de transformaciones.
+- Se agregaron pruebas para mutaciones del archivo fuente, de la API pública de fuentes y de perfiles ICC después de crear el documento.
+- CI #49792695078: suite de 155 pruebas aprobada en Node.js 18/20/22/24; preflight estructural PDF/X, qpdf, Kura 1.4.1 y veraPDF PASS. callas se omitió por falta de CLI/licencia/perfiles KFPX/runner; no se declara certificación ISO 15930.
+- Distribución ESM/CommonJS actualizada en 6417b0533213f9d3e1e4c085fbd0b24e0717a865.
+
 ## Integridad de datos de entrada y perfiles ICC — 2026-12-16
 
 - PdfWriter.set() copia los buffers de objetos para evitar cambios externos posteriores a su registro.
