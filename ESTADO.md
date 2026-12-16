@@ -1,3 +1,10 @@
+## ICC CMYK: CLUT mAB/mBA de cuatro canales — 16/12/2026
+
+- [x] Añadida fixture ICC v4 CMYK con A2B0/mAB y CLUT 4 a 3.
+- [x] Añadida fixture ICC v4 CMYK con B2A0/mBA y CLUT 3 a 4.
+- [x] Verificada la interpolación 4D y la conversión en ambos sentidos con valores de referencia conocidos y tolerancia de cuantización PCS.
+- [ ] CI Node.js 18/20/22/24 y preflight veraPDF/PDF/X del HEAD con esta cobertura pendientes.
+
 ## ICC v4: cobertura directa de transformaciones mAB/mBA — 16/12/2026
 
 - [x] Añadidas fixtures sintéticas independientes para A2B0/mAB y B2A0/mBA con curvas compartidas y matriz 3×3 más offset.
