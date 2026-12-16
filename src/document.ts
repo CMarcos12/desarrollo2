@@ -1304,6 +1304,12 @@ export class PdfDocument {
       if (!csName) throw new Error("JPEG con un número de componentes no soportado");
       const prof = info.components === 3 ? this.parseIcc(info.icc, "RGB ") : info.components === 4 ? this.parseIcc(info.icc, "CMYK") : info.components === 1 ? this.parseIcc(info.icc, "GRAY") : null;
       const pname = prof ? prof.description() || "perfil incrustado" : "ninguno";
+      // En modo estricto, rechazar la ausencia del perfil de origen antes de
+      // intentar decodificar el raster: el metadato de color es requisito
+      // independiente de que el JPEG contenga tablas DQT/DHT completas.
+      if (info.components === 4 && this.options.requireIccColorManagement && !prof) {
+        throw new Error("La imagen CMYK no contiene perfil ICC de origen; la gestión ICC estricta requiere un perfil incrustado.");
+      }
       if (info.components === 4 && target === "cmyk" && useIccCmyk && !prof) this.unmanagedCmykImageSource = true;
       let convert = false;
       if (info.components === 1) convert = target === "cmyk" || (target === "rgb" && !!prof);
