@@ -1,4 +1,5 @@
 import { inflateSync } from "node:zlib";
+import type { Intent } from "./icc-profile.js";
 import { buildGraySrgbProfile, buildPngGrayProfile, buildPngGrayTransferProfile, buildPngRgbProfile, buildPngRgbSrgbProfile, buildPngRgbTransferProfile, buildSrgbProfile } from "./icc.js";
 
 export interface DecodedImage {
@@ -8,6 +9,8 @@ export interface DecodedImage {
   channels: 1 | 3;
   data: Uint8Array;
   alpha: Uint8Array | null;
+  /** Intent ICC de la imagen, si el formato lo declara explícitamente. */
+  renderingIntent?: Intent;
   /** Perfil ICC incrustado, si lo hay. */
   icc?: Buffer | null;
   /** Resolución en ppp, si consta. */
