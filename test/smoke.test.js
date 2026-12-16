@@ -535,7 +535,7 @@ test("CMYK: untagged CMYK JPEGs disclose the output-profile assumption",()=>{
  const report=doc.report(), image=report.images[0];
  assert.equal(image.colorSpace,"CMYK (ICCBased)");
  assert.equal(image.converted,false,"untagged CMYK data is preserved, not colorimetrically transformed");
- assert.match(image.profile,/sin perfil de origen|perfil ICC de salida|perfil de destino/i);
+ assert.match(image.profile,/sin perfil ICC de origen/i);
  assert.ok(report.warnings.some(w=>w.includes("no contiene perfil ICC de origen")&&w.includes("se conservaron")),
   "preflight must disclose that untagged CMYK bytes were assumed to belong to the destination profile");
 });
