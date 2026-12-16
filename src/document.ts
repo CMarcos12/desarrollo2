@@ -346,7 +346,7 @@ export class PdfDocument {
       if (seen.has(key)) throw new Error(`Nombre de archivo asociado duplicado: ${normalized}`);
       seen.add(key);
       if (!Buffer.isBuffer(attachment.data)) throw new Error(`El contenido de ${normalized} debe ser un Buffer.`);
-      if (typeof attachment.mimeType !== "string" || !/^[A-Za-z0-9!#$&^_.+-]+\/[A-Za-z0-9!#+\\/[A-Za-z0-9!#$&^_.+-]+$/.test(attachment.mimeType)^_.+-]+$/.test(attachment.mimeType)) {
+      if (typeof attachment.mimeType !== "string" || !/^[A-Za-z0-9!#$&^_.+-]+\/[A-Za-z0-9!#$&^_.+-]+$/.test(attachment.mimeType)) {
         throw new Error(`MIME type no válido para el archivo asociado ${normalized}.`);
       }
       if (!["Source", "Data", "Alternative", "Supplement", "Unspecified"].includes(attachment.relationship)) {
