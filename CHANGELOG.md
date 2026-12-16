@@ -1419,3 +1419,5 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Se interpreta `w:lvlRestart` en niveles abstractos y redefinidos por instancia, respetando el reinicio predeterminado por el nivel anterior y el valor `0` (no reiniciar).
 - Los valores fuera del rango permitido para el nivel se notifican y se ignoran de forma segura.
 - Se agregaron regresiones para listas multinivel que reinician por defecto, listas que conservan el contador entre niveles superiores y valores inválidos.
+
+- Se corrigió además la herencia de `w:lvlRestart`: una redefinición parcial `w:lvl` conserva la regla de reinicio del nivel abstracto cuando no declara una propia. Se añadió regresión para este caso.
