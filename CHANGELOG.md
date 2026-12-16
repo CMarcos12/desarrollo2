@@ -1767,3 +1767,4 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Se añadieron regresiones para texto ASCII escapado, caracteres BMP, pares sustitutos válidos (emoji), sustitutos altos/bajos aislados y tipo incorrecto.
 - Commits: implementación `5568f01ae0adb0a67de8963807f575e7f4a4b5cf`; pruebas `5388484a7b7d90a28edd54d12324efe879a04e59`.
 - CI completa pendiente; la validación debe incluir Node.js 18/20/22/24 y la suite completa.
+- Ajuste de los fixtures negativos para que contengan sustitutos UTF-16 aislados reales (no las secuencias de caracteres literales `\\ud800`): commit de prueba `f5bf363a9cd4df12a686abc08621331f83ed88cf`. La ejecución CI sigue pendiente.
