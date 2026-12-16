@@ -1,3 +1,5 @@
+> **CMYK fallback reporting — 2026-12-16:** el atajo RGB neutro→K ahora también marca la conversión como aproximada cuando no se aplica una transformación ICC. La regresión cubre el caso con perfil de destino presente y gestión desactivada. CI pendiente para esta revisión.
+
 > **CI #49799689765 — 2026-12-16:** el límite de memoria de curvas ICC quedó validado. Build y 161 pruebas aprobadas en Node.js 18, 20, 22 y 24. veraPDF aprobó PDF/A-1b/2b/3b. Preflight PDF/X estructural y Kura 1.4.1 aprobados para PDF/X-1a, X-3 y X-4: fixtures válidos con cero hallazgos y negativos rechazados. callas continúa omitido por falta de entorno/licencia; no se afirma certificación normativa independiente.
 
 > **Seguridad ICC:** las curvas muestreadas se limitan a 1.000.000 de muestras antes de asignar memoria de trabajo; esto evita perfiles con curvas desproporcionadas que disparen grandes asignaciones al parsear. La regresión de límite se añadió a la suite y queda pendiente el CI de esta revisión.
