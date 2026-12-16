@@ -69,7 +69,10 @@ export function decodeBmp(b: Buffer): DecodedImage {
     throw new Error("BMP dañado: paleta truncada o fuera de límites");
   }
   const rgb = new Uint8Array(w * h * 3);
-  let alpha: Uint8Array | null = bpp === 32 || alphaMask ? new Uint8Array(w * h) : null;
+  // BI_RGB 32-bit stores an unused/reserved fourth byte, not a defined alpha
+  // channel. Only expose transparency when an explicit BI_BITFIELDS alpha
+  // mask describes the channel in the DIB header.
+  let alpha: Uint8Array | null = alphaMask ? new Uint8Array(w * h) : null;
   for (let y = 0; y < h; y++) {
     const row = off + (topDown ? y : h - 1 - y) * stride;
     for (let x = 0; x < w; x++) {
