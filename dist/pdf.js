@@ -32,7 +32,7 @@ export class PdfWriter {
         if (typeof body !== "string" && !Buffer.isBuffer(body)) {
             throw new TypeError("El cuerpo de un objeto PDF debe ser texto o Buffer");
         }
-        this.objs[n - 1] = typeof body === "string" ? Buffer.from(body, "latin1") : body;
+        this.objs[n - 1] = typeof body === "string" ? Buffer.from(body, "latin1") : Buffer.from(body);
     }
     add(body) {
         const n = this.alloc();
