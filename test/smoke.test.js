@@ -1883,3 +1883,16 @@ test("ICC: permite tags compartidos exactamente y rechaza solapamientos parciale
  duplicate.write("rTRC",entry(duplicate,"gTRC"),"latin1");
  assert.throws(()=>IccProfile.parse(duplicate),/Etiqueta ICC duplicada: rTRC/);
 });
+
+
+test("ICC: rechaza firmas de etiqueta que no sean ASCII imprimible",()=>{
+ const control=buildSrgbProfile();
+ control[132]=0x1f;
+ assert.throws(()=>IccProfile.parse(control),/cuatro caracteres ASCII imprimibles/);
+ const highByte=buildSrgbProfile();
+ highByte[133]=0x80;
+ assert.throws(()=>IccProfile.parse(highByte),/cuatro caracteres ASCII imprimibles/);
+ const printable=buildSrgbProfile();
+ printable[132]=0x20;
+ assert.doesNotThrow(()=>IccProfile.parse(printable),"el espacio ASCII es imprimible");
+});
