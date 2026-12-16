@@ -887,6 +887,13 @@ function fmtNum(n: number, fmt: string): string {
     case "lowerRoman": return roman(n);
     case "upperRoman": return roman(n).toUpperCase();
     case "decimalZero": return String(n).padStart(2, "0");
+    case "hex": return Math.max(0, Math.trunc(n)).toString(16).toUpperCase();
+    case "none": return "";
+    case "decimalEnclosedCircle":
+      // Unicode supplies precomposed circled digits 1–20; beyond that
+      // range retain the numeric value instead of emitting a misleading glyph.
+      return n >= 1 && n <= 20 && Number.isInteger(n)
+        ? String.fromCodePoint(0x2460 + n - 1) : String(n);
     default: return String(n);
   }
 }
