@@ -1,4 +1,5 @@
 ## Tanda en curso: serialización de cadenas PDF ASCII — 2026-12-16
+- Corrección de distribución: se sustituyó la primera edición manual por el bloque exacto de `src/pdf.ts` adaptado a JavaScript; verificación textual posterior confirmó coincidencia exacta de ESM y CommonJS con la fuente. Commits finales `70f8de8a0ec7d2f61357872b0ba061aeb250698d` / `084a988613cf6751b704233e7b5e8c6df71b2c37`; nota `b6d494695bff2e3476f1197bf088dd58444bde02`. Pendiente regeneración con TypeScript y CI real.
 - Distribución sincronizada: `dist/pdf.js` (`85d4a06b59992ea952aa4d44bece2e359f41338f`) y `dist/cjs/pdf.js` (`137d83758d9c7457273c03c723eeb9e8cfc1f022`) ya incluyen la misma validación de cadenas PDF que `src/pdf.ts`. CHANGELOG `8c13df4659c0e83898f893e24db72c082985d2e6`. Pendiente comprobar que la compilación TypeScript regenera exactamente estos archivos.
 
 - [x] Corregida la clase ASCII imprimible de `pdfText()` y el escapado de `(`, `)` y `\\`.
