@@ -448,3 +448,10 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Se amplió `scripts/generate-pdfx-fixtures.mjs` para producir `.tmp/pdfx/cmyk-icc-managed.pdf` con el perfil FOGRA39 real y modo ICC estricto. El documento cubre texto/vector RGB, imagen RGBA con máscara alfa, Separation y DeviceN; valida el uso de ICCBased CMYK y ausencia de conversión aproximada.
 - El job qpdf existente comprueba automáticamente todos los PDF del directorio, por lo que también valida la sintaxis del nuevo fixture CMYK sin tratarlo como PDF/X ni enviarlo a Kura.
 - La última CI de código antes del fixture (#1213, HEAD `b43a98de98a18e38a40a8d9951dc8a7296156ff3`) ya aprobó Node.js 22; la matriz restante estaba ejecutándose. El fixture y commits posteriores requieren su propia ejecución completa.
+
+
+### Resultados CI de CMYK ICCBased y ampliación de ICC de origen — 16/12/2026
+
+- CI #1213 (run `49766702431`), sobre commit `b43a98de98a18e38a40a8d9951dc8a7296156ff3`, terminó en `success`: Node.js 18/20/22/24, preflight estructural PDF/X-1a/3/4 y veraPDF PDF/A-1b/2b/3b aprobados. callas quedó omitido por falta de licencia/configuración.
+- El modo CMYK ICCBased superó build y regresiones en esa punta; el preflight PDF/X y veraPDF también permanecieron aprobados. Ese run no incluía aún el nuevo fixture FOGRA39 independiente ni el rechazo de ICC de origen corruptos/mal emparejados.
+- La punta posterior incorpora el fixture FOGRA39 ICCBased para qpdf y pruebas que rechazan perfiles de imagen corruptos o incompatibles con sus canales. CI #1217 (run `49766938268`) quedó en cola al registrar esta actualización; sus resultados no se dan por aprobados hasta su finalización.
