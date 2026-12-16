@@ -1778,3 +1778,4 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Regresiones agregadas para paréntesis, una barra inversa, cadena vacía, tabulador, caracteres BMP, emoji y sustitutos aislados.
 - Commits: implementación `71afb01226886dde4e881ac6281d6bcd96ca34cb`; pruebas `bd604a5597412e32f5f0bde61761b56094168f97` y corrección de fixtures `d02f90cf54b052880b85f122463e3e513a8cb208`.
 - Validación CI de este HEAD aún pendiente; no se marca como probado hasta obtener el resultado de Actions.
+- Se sincronizaron los puntos de entrada compilados `dist/pdf.js` y `dist/cjs/pdf.js` con la validación UTF-16 y el escapado corregido para que los consumidores ESM/CommonJS no sigan usando el serializador anterior. Commits de distribución: `85d4a06b59992ea952aa4d44bece2e359f41338f` y `137d83758d9c7457273c03c723eeb9e8cfc1f022`. La compilación automática sigue pendiente de CI.
