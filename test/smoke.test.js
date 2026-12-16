@@ -524,6 +524,22 @@ test("ICC: a non-sRGB profile cannot bypass conversion by claiming an sRGB descr
   "profile conversion must be based on ICC colorimetry, not a caller-controlled description string");
 });
 
+test("CMYK: untagged CMYK JPEGs disclose the output-profile assumption",()=>{
+ const profileBytes=buildMinimalPdfxOutputProfile(2);
+ const sof=Buffer.from([0xff,0xc0,0,20,8,0,1,0,1,4,
+  1,0x11,0,2,0x11,0,3,0x11,0,4,0x11,0]);
+ const sos=Buffer.from([0xff,0xda,0,14,4,1,0,2,0,3,0,4,0,0,63,0]);
+ const jpeg=Buffer.concat([Buffer.from([0xff,0xd8]),sof,sos]);
+ const doc=new PdfDocument({profile:"cmyk",iccCmyk:profileBytes,compress:false});
+ doc.image(jpeg,{width:72,height:72});
+ const report=doc.report(), image=report.images[0];
+ assert.equal(image.colorSpace,"CMYK (ICCBased)");
+ assert.equal(image.converted,false,"untagged CMYK data is preserved, not colorimetrically transformed");
+ assert.match(image.profile,/sin perfil de origen|perfil ICC de salida|perfil de destino/i);
+ assert.ok(report.warnings.some(w=>w.includes("no contiene perfil ICC de origen")&&w.includes("se conservaron")),
+  "preflight must disclose that untagged CMYK bytes were assumed to belong to the destination profile");
+});
+
 test("CMYK: raster image stream contains the actual RGB-to-output-ICC CMYK samples",()=>{
  const sourceProfile=buildSrgbProfile(), destinationProfile=buildMinimalPdfxOutputProfile(2);
  const expected=new ColorTransform(
