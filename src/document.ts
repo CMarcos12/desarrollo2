@@ -1384,7 +1384,7 @@ export class PdfDocument {
     // The Adobe PDF/X extension schema (pdfx) is used by the 2003 profiles.
     // ISO 15930-7 introduces the distinct pdfxid schema for PDF/X-4 and later.
     // GTS_PDFXConformance is intentionally omitted: it belongs to the legacy
-    // PDF/X-1a:2001 identification mechanism, not these 2003 profiles.
+    // PDF/X-1a:2001 identification mechanism, not the supported 2003 and PDF/X-4 profiles.
     if (this.spec.pdfx === "1a" || this.spec.pdfx === "3") {
       const version = this.spec.pdfx === "1a" ? "PDF/X-1a:2003" : "PDF/X-3:2003";
       d += `<rdf:Description rdf:about="" xmlns:pdfx="http://ns.adobe.com/pdfx/1.3/"><pdfx:GTS_PDFXVersion>${version}</pdfx:GTS_PDFXVersion></rdf:Description>`;
