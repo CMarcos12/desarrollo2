@@ -9,6 +9,8 @@ export interface DecodedImage {
     icc?: Buffer | null;
     /** Resolución en ppp, si consta. */
     dpi?: number | null;
+    /** Metadatos de color incompletos que no pudieron convertirse en un perfil ICC. */
+    colorWarning?: string;
 }
 export declare function isPng(b: Buffer): boolean;
 /** Datos mínimos de un PNG sin decodificarlo (dimensiones, ICC, ppp). */
@@ -17,5 +19,6 @@ export declare function pngInfo(buf: Buffer): {
     height: number;
     icc: Buffer | null;
     dpi: number | null;
+    colorWarning?: string;
 };
 export declare function decodePng(buf: Buffer): DecodedImage;

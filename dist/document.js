@@ -1422,6 +1422,9 @@ export class PdfDocument {
                     }
             }
             const prof = img.channels === 3 ? this.parseIcc(img.icc, "RGB ") : img.channels === 1 ? this.parseIcc(img.icc, "GRAY") : null;
+            if (img.colorWarning && target === "cmyk" && (this.options.requireIccColorManagement || this.spec.pdfx)) {
+                throw new Error("La gestión ICC estricta no puede convertir la imagen PNG: " + img.colorWarning);
+            }
             let cs = "DeviceGray", out = data, converted = false;
             if (img.channels === 1 && target === "cmyk") {
                 out = this.convertPixels(data, "GRAY", prof);
@@ -1449,7 +1452,7 @@ export class PdfDocument {
             }
             const sm = useSmask ? this.xobj(img.width, img.height, "DeviceGray", alpha) : 0;
             res = mk(this.xobj(img.width, img.height, cs, out, sm ? `/SMask ${sm} 0 R ` : ""), img.width, img.height, cs, {
-                dpi: img.dpi ?? null, hasAlpha: useSmask, converted, profile: cs === "CSICC" && this.outCmyk ? (this.outCmyk.description() || "perfil ICC de destino") : prof ? prof.description() || "perfil incrustado" : "ninguno", tac: cs === "DeviceCMYK" || cs === "CSICC" ? PdfDocument.maxTac(out) : null,
+                dpi: img.dpi ?? null, hasAlpha: useSmask, converted, colorWarning: img.colorWarning, profile: cs === "CSICC" && this.outCmyk ? (this.outCmyk.description() || "perfil ICC de destino") : prof ? prof.description() || "perfil incrustado" : "ninguno", tac: cs === "DeviceCMYK" || cs === "CSICC" ? PdfDocument.maxTac(out) : null,
             });
         }
         else
@@ -1983,6 +1986,8 @@ export class PdfDocument {
                 warnings.push(`Imagen ${im.name} (${im.w}×${im.h} px): resolución efectiva baja (${minPpi} ppp).`);
             if (print && im.cs === "DeviceRGB")
                 warnings.push(`Imagen ${im.name}: contiene RGB en un perfil CMYK.`);
+            if (im.colorWarning)
+                warnings.push(`Imagen ${im.name}: ${im.colorWarning}`);
             if (!sp.transparency && im.hasAlpha)
                 warnings.push(`Imagen ${im.name}: conserva una máscara alfa en un perfil que no admite transparencia.`);
             if (im.tac !== null && im.tac > 330)

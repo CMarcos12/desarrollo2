@@ -1,5 +1,5 @@
 import { inflateSync } from "node:zlib";
-import { buildGraySrgbProfile, buildSrgbProfile } from "./icc.js";
+import { buildGraySrgbProfile, buildPngGrayProfile, buildPngRgbProfile, buildSrgbProfile } from "./icc.js";
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const MAX_PNG_PIXELS = 12_000_000;
 const MAX_PNG_DECODE_MEMORY = 128 * 1024 * 1024;
@@ -181,27 +181,48 @@ function decodeIccp(body) {
     }
 }
 /** El iCCP tiene prioridad sobre sRGB según PNG Third Edition. */
-function pngIccProfile(chunks, colorType) {
+function pngColorProfile(chunks, colorType) {
     const embedded = chunks.find(chunk => chunk.type === "iCCP");
     if (embedded)
-        return decodeIccp(embedded.body);
+        return { icc: decodeIccp(embedded.body) };
+    const makeSrgb = () => colorType === 0 || colorType === 4 ? buildGraySrgbProfile() : buildSrgbProfile();
     if (chunks.some(chunk => chunk.type === "sRGB"))
-        return colorType === 0 || colorType === 4 ? buildGraySrgbProfile() : buildSrgbProfile();
-    return null;
+        return { icc: makeSrgb() };
+    const gamma = chunks.find(chunk => chunk.type === "gAMA");
+    const chromaticities = chunks.find(chunk => chunk.type === "cHRM");
+    if (!gamma && !chromaticities)
+        return { icc: null };
+    const isGray = colorType === 0 || colorType === 4;
+    if (isGray) {
+        if (gamma)
+            return { icc: buildPngGrayProfile(gamma.body.readUInt32BE(0)) };
+        return { icc: null, warning: "cHRM no define una curva de transferencia para esta imagen gris; no se generó un perfil ICC de origen." };
+    }
+    if (!gamma || !chromaticities) {
+        return { icc: null, warning: "PNG RGB contiene gAMA/cHRM incompletos; no puede construirse un perfil ICC de origen sin ambos chunks." };
+    }
+    const srgbValues = [31270, 32900, 64000, 33000, 30000, 60000, 15000, 6000];
+    const matchesSrgbGamma = gamma.body.readUInt32BE(0) === 45455;
+    const matchesSrgbChromaticities = srgbValues.every((value, index) => chromaticities.body.readUInt32BE(index * 4) === value);
+    if (matchesSrgbGamma && matchesSrgbChromaticities)
+        return { icc: makeSrgb() };
+    const coordinates = Array.from({ length: 8 }, (_, index) => chromaticities.body.readUInt32BE(index * 4));
+    return { icc: buildPngRgbProfile(gamma.body.readUInt32BE(0), coordinates) };
 }
 /** Datos mínimos de un PNG sin decodificarlo (dimensiones, ICC, ppp). */
 export function pngInfo(buf) {
     const chunks = readPngChunks(buf);
     const header = chunks[0];
     const { width, height } = validatePngHeader(header.body);
-    const icc = pngIccProfile(chunks, header.body[9]);
+    const colorProfile = pngColorProfile(chunks, header.body[9]);
+    const icc = colorProfile.icc;
     let dpi = null;
     for (const chunk of chunks) {
         if (chunk.type === "pHYs" && chunk.body.length === 9 && chunk.body[8] === 1) {
             dpi = Math.round(chunk.body.readUInt32BE(0) * 0.0254);
         }
     }
-    return { width, height, icc, dpi };
+    return { width, height, icc, dpi, colorWarning: colorProfile.warning };
 }
 function unfilter(raw, off, w, h, bitsPerPx) {
     const bpp = Math.max(1, bitsPerPx >> 3);
@@ -244,7 +265,8 @@ export function decodePng(buf) {
     const ctype = header.colorType;
     let palette = null;
     let trns = null;
-    const icc = pngIccProfile(chunks, header.colorType);
+    const colorProfile = pngColorProfile(chunks, header.colorType);
+    const icc = colorProfile.icc;
     let dpi = null;
     const idat = [];
     for (const chunk of chunks) {
@@ -406,5 +428,5 @@ export function decodePng(buf) {
                 }
             }
     }
-    return { width, height, channels, data, alpha, icc, dpi };
+    return { width, height, channels, data, alpha, icc, dpi, colorWarning: colorProfile.warning };
 }
