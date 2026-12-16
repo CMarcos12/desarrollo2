@@ -9,7 +9,7 @@
 
 ## [Unreleased] — Adobe YCCK con perfil ICC incrustado
 
-- Añadida cobertura de extremo a extremo para un JPEG Adobe YCCK con perfil CMYK ICC APP2: se verifica la reconstitución del perfil y la conversión CMYK→sRGB contra los bytes reales del XObject PDF.
+- Añadida cobertura de extremo a extremo para un JPEG Adobe YCCK con perfil CMYK ICC repartido entre dos segmentos APP2 fuera de orden: se verifica la reconstitución del perfil y la conversión CMYK→sRGB contra los bytes reales del XObject PDF.
 
 ## [Unreleased] — Integración JPEG Adobe YCCK en PDF
 
