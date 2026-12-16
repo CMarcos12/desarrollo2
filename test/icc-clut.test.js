@@ -270,7 +270,7 @@ test("ICC mAB/mBA: aplica curvas compartidas y matriz afín en ambas direcciones
   device.forEach((value, index) => assert.ok(Math.abs(value - expectedDevice[index]) < 0.0001));
 });
 
-test("ICC mAB/mBA: rechaza bloques de curvas parcialmente solapados", () => {
+test("ICC mAB/mBA: rechaza offsets que comienzan dentro del payload de una curva", () => {
   const malformed = profileWithMabMbaTags();
   const a2bOffset = malformed.readUInt32BE(136);
   malformed.writeUInt32BE(84, a2bOffset + 28); // A curves start inside the second B curve
