@@ -35,3 +35,20 @@ test("PDF/X proceeds to required-tag validation for output-device ICC profiles",
     "the output class is accepted, then the remaining required profile structure is checked",
   );
 });
+
+test("ICC header accepts defined profile flags and rejects reserved flag bits", () => {
+  for (const flags of [0, 1, 2, 3]) {
+    const profile = minimalCmykProfile("prtr");
+    profile.writeUInt32BE(flags, 44);
+    assert.doesNotThrow(() => IccProfile.parse(profile), "defined ICC header flags must remain valid");
+  }
+  for (const flags of [4, 8, 0x80000000, 0xffffffff]) {
+    const profile = minimalCmykProfile("prtr");
+    profile.writeUInt32BE(flags >>> 0, 44);
+    assert.throws(
+      () => IccProfile.parse(profile),
+      /Bits reservados de indicadores ICC/,
+      "reserved ICC profile flag bits must be rejected",
+    );
+  }
+});
