@@ -289,6 +289,18 @@ test("JPEG: valida tablas de cuantización y segmentos DRI/SOS",()=>{
  assert.throws(()=>decodeJpeg(tinyDecodableJpeg(Buffer.from([0xff,0xd9]))),/flujo de entropía truncado|scan terminó antes/);
  assert.throws(()=>decodeJpeg(tinyDecodableJpeg(Buffer.from([0xff,0x00,0xff,0x00,0xff,0xd9]))),/código Huffman no definido/);
 });
+test("JPEG: rechaza ejecuciones ZRL AC que exceden el bloque",()=>{
+ const quant=Buffer.from([0,...Array(64).fill(1)]);
+ const dcCounts=[1,...Array(15).fill(0)];
+ const acCounts=[1,1,...Array(14).fill(0)];
+ const dht=Buffer.from([0,...dcCounts,0,0x10,...acCounts,0xf0,0x00]);
+ let jpeg=jpegWithSegmentBeforeSos(0xdb,quant);
+ jpeg=insertJpegSegmentBeforeSos(jpeg,0xc4,dht);
+ // DC code 0, then four one-bit ZRL codes (0); the final EOB (10)
+ // is unreachable because the fourth ZRL would advance beyond coefficient 63.
+ jpeg=Buffer.concat([jpeg,Buffer.from([0x05,0xff,0xd9])]);
+ assert.throws(()=>decodeJpeg(jpeg),/ZRL AC excede el bloque/);
+});
 test("JPEG: rechaza tablas Huffman truncadas, sobreasignadas e identificadores inválidos",()=>{
  const over=Array(16).fill(0);over[0]=3;
  assert.throws(()=>decodeJpeg(jpegWithDht(over,[0,1,2])),/Huffman sobreasignada/);
