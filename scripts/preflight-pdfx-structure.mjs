@@ -3341,6 +3341,110 @@ function assertAnnotationAppearanceTransparency(annotation, objects, profile, pa
   inspect(appearance, "AP anotación página " + (pageIndex + 1));
 }
 
+function assertAnnotationAppearanceDictionary(annotation, objects, profile, pageIndex) {
+  const reference = annotation?.["/AP"];
+  if (reference === undefined || reference === null) return;
+  const label = "AP de anotación página " + (pageIndex + 1);
+  const appearance = dereference(reference, objects, profile, label);
+  assert(appearance && typeof appearance === "object" && !Array.isArray(appearance),
+    profile + ": /AP de anotación debe ser un diccionario PDF en página " + (pageIndex + 1));
+  const allowed = new Set(["/N", "/R", "/D"]);
+  for (const key of Object.keys(appearance)) {
+    assert(allowed.has(key), profile + ": entrada " + key + " no permitida en " + label);
+  }
+  assert(Object.prototype.hasOwnProperty.call(appearance, "/N"),
+    profile + ": /AP de anotación debe contener la apariencia normal /N en página " + (pageIndex + 1));
+
+  function validateStream(streamReference, entryLabel) {
+    assert(typeof streamReference === "string" &&
+      /^(?:obj:)?\d+\s+\d+\s+R$/.test(streamReference),
+      profile + ": " + entryLabel + " debe referenciar un stream Form XObject indirecto");
+    const entry = indirectEntry(streamReference, objects, profile, entryLabel);
+    const dictionary = entry?.stream?.dict;
+    assert(dictionary && typeof dictionary === "object" && !Array.isArray(dictionary),
+      profile + ": " + entryLabel + " no referencia un stream PDF");
+    assert(dictionary["/Subtype"] === "/Form",
+      profile + ": " + entryLabel + " debe ser un Form XObject");
+    const bbox = dictionary["/BBox"];
+    assert(Array.isArray(bbox) && bbox.length === 4 &&
+      bbox.every((coordinate) => typeof coordinate === "number" && Number.isFinite(coordinate)) &&
+      bbox[2] > bbox[0] && bbox[3] > bbox[1],
+      profile + ": " + entryLabel + " requiere /BBox de cuatro números finitos con área positiva");
+    if (dictionary["/Matrix"] !== undefined) {
+      assert(Array.isArray(dictionary["/Matrix"]) && dictionary["/Matrix"].length === 6 &&
+        dictionary["/Matrix"].every((value) => typeof value === "number" && Number.isFinite(value)),
+        profile + ": " + entryLabel + " contiene /Matrix inválida");
+    }
+  }
+
+  function validateAppearanceEntry(value, key) {
+    const resolved = dereference(value, objects, profile, label + " " + key);
+    if (typeof value === "string" && /^(?:obj:)?\d+\s+\d+\s+R$/.test(value)) {
+      const entry = indirectEntry(value, objects, profile, label + " " + key);
+      if (entry?.stream) {
+        validateStream(value, label + " " + key);
+        return;
+      }
+    }
+    assert(resolved && typeof resolved === "object" && !Array.isArray(resolved),
+      profile + ": " + label + " " + key + " debe ser un stream Form XObject o un diccionario de estados");
+    const states = Object.entries(resolved);
+    assert(states.length > 0,
+      profile + ": " + label + " " + key + " contiene un diccionario de estados vacío");
+    for (const [state, streamReference] of states) {
+      assert(state.startsWith("/"),
+        profile + ": nombre de estado de apariencia inválido en " + label + " " + key);
+      validateStream(streamReference, label + " " + key + " " + state);
+    }
+  }
+
+  for (const key of ["/N", "/R", "/D"]) {
+    if (Object.prototype.hasOwnProperty.call(appearance, key)) validateAppearanceEntry(appearance[key], key);
+  }
+}
+
+function testAnnotationAppearanceDictionaryValidation() {
+  const objects = {
+    "obj:1 0 R": { stream: { dict: {
+      "/Type": "/XObject", "/Subtype": "/Form", "/BBox": [0, 0, 20, 20],
+    } } },
+    "obj:2 0 R": { stream: { dict: {
+      "/Type": "/XObject", "/Subtype": "/Form", "/BBox": [0, 0, 20, 20], "/Matrix": [1, 0, 0, 1, 0, 0],
+    } } },
+    "obj:3 0 R": { stream: { dict: {
+      "/Type": "/XObject", "/Subtype": "/Form", "/BBox": [0, 0, 0, 20],
+    } } },
+    "obj:4 0 R": { stream: { dict: {
+      "/Type": "/XObject", "/Subtype": "/Image", "/BBox": [0, 0, 20, 20],
+    } } },
+  };
+  assertAnnotationAppearanceDictionary({ "/AP": { "/N": "1 0 R", "/R": "2 0 R" } },
+    objects, "pdfx-4", 0);
+  assertAnnotationAppearanceDictionary({ "/AP": { "/N": { "/Off": "1 0 R", "/On": "2 0 R" } } },
+    objects, "pdfx-4", 0);
+  const invalid = [
+    [{ "/AP": {} }, "/N"],
+    [{ "/AP": { "/R": "1 0 R" } }, "/N"],
+    [{ "/AP": { "/N": 7 } }, "stream Form XObject indirecto"],
+    [{ "/AP": { "/N": "4 0 R" } }, "Form XObject"],
+    [{ "/AP": { "/N": "3 0 R" } }, "/BBox"],
+    [{ "/AP": { "/N": {} } }, "diccionario de estados vacío"],
+    [{ "/AP": { "/N": { "/On": 7 } } }, "stream Form XObject indirecto"],
+    [{ "/AP": { "/N": "1 0 R", "/X": "2 0 R" } }, "no permitida"],
+  ];
+  for (const [annotation, expected] of invalid) {
+    let rejected = false;
+    try { assertAnnotationAppearanceDictionary(annotation, objects, "pdfx-4", 0); }
+    catch (error) {
+      rejected = String(error).includes(expected);
+      if (!rejected) throw error;
+    }
+    assert(rejected, "PDF/X aceptó una estructura /AP inválida: " + expected);
+  }
+  process.stdout.write("PASS PDF/X: /AP requiere /N y apariencias Form XObject indirectas con /BBox válido.\\n");
+}
+testAnnotationAppearanceDictionaryValidation();
+
 function assertAnnotationRules(page, objects, profile, pageIndex) {
   const annotations = dereference(page.node["/Annots"], objects, profile,
     "Annots página " + (pageIndex + 1));
@@ -3353,6 +3457,7 @@ function assertAnnotationRules(page, objects, profile, pageIndex) {
     const annotationValue = dereference(annotations[i], objects, profile,
       "anotación " + (i + 1) + " página " + (pageIndex + 1));
     assertAnnotationAppearanceTransparency(annotationValue, objects, profile, pageIndex);
+    assertAnnotationAppearanceDictionary(annotationValue, objects, profile, pageIndex);
     const annotation = dereference(annotations[i], objects, profile,
       "anotación " + (i + 1) + " página " + (pageIndex + 1));
     if (!annotation || typeof annotation !== "object") continue;
