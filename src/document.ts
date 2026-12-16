@@ -799,7 +799,11 @@ export class PdfDocument {
   }
   private registerDeviceNColor(input: DeviceNColor): string {
     // Validate even structurally-typed literals; factory validation alone is
-    // insufficient because JavaScript callers can bypass the helper.
+    // insufficient because JavaScript callers can bypass the helper. Do not
+    // coerce strings/iterables into arrays: the PDF color-space arity is exact.
+    if (!Array.isArray(input.names) || !Array.isArray(input.alternates) || !Array.isArray(input.tints)) {
+      throw new Error("DeviceN requiere arrays de nombres, alternativos CMYK y tints.");
+    }
     const c = deviceNColor(
       Array.from(input.names),
       Array.from(input.alternates),
