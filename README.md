@@ -789,3 +789,9 @@ Una etiqueta de transformación LUT presente (`A2B*`/`B2A*`) con un tipo de dato
 - Se rechazan firmas de tipo LUT desconocidas en etiquetas `A2B*` y `B2A*` presentes, en vez de omitirlas y recurrir a otra intención. Las regresiones cubren ambas direcciones con una LUT alternativa válida.
 - GitHub Actions [#49811268590](https://github.com/CMarcos12/desarrollo2/actions/runs/49811268590): 167 pruebas PASS en Node.js 18/20/22/24; veraPDF PDF/A-1b/2b/3b PASS; preflight estructural PDF/X-1a/X-3/X-4 PASS; Kura 1.4.1 aceptó los tres fixtures positivos con cero hallazgos y rechazó los tres negativos con un hallazgo por perfil.
 - callas pdfToolbox se omitió por falta de CLI/licencia/perfiles KFPX y runner self-hosted. Kura no sustituye la certificación normativa independiente; no se declara certificación ISO 15930.
+
+## ICC mBA: término de traslación afín con PCS Lab — 16/12/2026
+
+- Se añadió una regresión que modifica el término de traslación `m[9]` de la matriz mBA y comprueba que la CLUT recibe el PCS transformado, con salida CMYK finita y normalizada.
+- Prueba: `test/smoke.test.js`; commit `4915f1f883ae1adef9828eab05ecb3e76d34b5b4`.
+- La ejecución CI asociada todavía no está disponible; el cambio permanece pendiente de build, suite Node.js 18/20/22/24 y preflight PDF/A/PDF/X. No se extrapolan resultados anteriores.
