@@ -635,3 +635,6 @@ El lector valida también la sintaxis de cada firma del directorio de etiquetas:
 
 ### Conversión ICC de grises RGB en CMYK/PDF/X
 Cuando hay una transformación ICC activa, los colores RGB neutros de texto y vectores también se convierten mediante el perfil RGB de origen y el perfil CMYK de destino. La asignación directa a tinta K queda limitada al modo de fallback sin transformación ICC; no debe confundirse con una conversión colorimétrica gestionada.
+
+
+En la conversión DOCX, las combinaciones verticales de tabla (`w:vMerge`) reconocen los valores OOXML `restart` y `continue`; valores desconocidos se notifican como advertencia y no se interpretan como una continuación válida.
