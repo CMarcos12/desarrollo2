@@ -720,7 +720,7 @@ test("ICC: validates rendering intents and direct PCS/device vectors at runtime"
  assert.throws(()=>new ColorTransform(profile,profile,null),/Opciones de transformación ICC no válidas/);
  assert.throws(()=>profile.toXyz([0.5,0.5],"relative"),/se esperaban 3 componentes/);
  assert.throws(()=>profile.toXyz([0.5,NaN,0.5],"relative"),/componentes finitos/);
- assert.throws(()=>profile.toXyz([0.5,1.01,0.5],"relative"),/en \\[0,1\\]/);
+ assert.throws(()=>profile.toXyz([0.5,1.01,0.5],"relative"),/en \[0,1\]/);
  assert.throws(()=>profile.toXyz([0.5,0.5,0.5],"bogus"),/Intención de renderizado ICC no válida/);
  assert.throws(()=>profile.fromXyz([0.2,0.3],"relative"),/exactamente tres componentes finitos/);
  assert.throws(()=>profile.fromXyz([0.2,Infinity,0.3],"relative"),/exactamente tres componentes finitos/);
