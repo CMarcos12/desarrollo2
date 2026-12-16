@@ -368,3 +368,9 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - La implementación de `w:lvlRestart` y sus nuevas regresiones se incorporaron después de #1144; están pendientes de una ejecución completa nueva. No se atribuye a #1144 la validación de esas últimas pruebas.
 
 - Se corrigió además la herencia de `w:lvlRestart`: una redefinición parcial `w:lvl` conserva la regla de reinicio del nivel abstracto cuando no declara una propia. Se añadió regresión para este caso.
+
+
+## DOCX: numeración legal OOXML — 2026-12-16
+- Se implementa `w:isLgl` para convertir todos los marcadores de nivel referenciados a decimal cuando la numeración legal está activa.
+- Se respeta la herencia desde `abstractNum` y la anulación explícita en `lvlOverride`; `w:isLgl w:val="0"` desactiva la regla heredada.
+- Se añadieron pruebas para formato romano original, activación legal y desactivación explícita. CI de este commit pendiente.
