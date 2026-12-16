@@ -369,6 +369,7 @@ export class PdfDocument {
       if (this.spec.pdfx) {
         throw new Error(`PDF/X: falló la conversión ICC ${from.trim()} → ${target.toUpperCase()}: ${error instanceof Error ? error.message : String(error)}`);
       }
+      if (from === "RGB " && target === "cmyk") this.unmanagedCmykFallback = true;
       return from === "RGB " ? (target === "cmyk" ? rgbBytesToCmyk(data) : data) : cmykBytesToRgb(data);
     }
   }
