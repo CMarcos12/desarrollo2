@@ -646,3 +646,9 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Se corrigió el orden de validación de A2B/B2A: los canales de entrada/salida se verifican directamente en la cabecera antes de decodificar curvas y CLUT. Esto evita errores secundarios por offsets desplazados y conserva el diagnóstico específico de incompatibilidad.
 - La CI #1339 había ejecutado 144 pruebas y falló una aserción por ese orden de validación; 143 pruebas pasaron. Los jobs PDF/X y veraPDF fueron omitidos al fallar la matriz principal.
 - Commit correctivo: f9aad01004b3559f31789e3c9c23861b5244f339. La nueva ejecución de CI queda pendiente; no se presenta esta punta como PASS.
+
+
+### Endurecimiento de metadatos de archivos asociados PDF/A-3 — 16/12/2026
+- `src/document.ts` valida el tamaño codificado de los nombres tras normalización NFC (máximo 255 bytes UTF-8) y limita las descripciones a 4096 bytes UTF-8, además de los controles ya existentes.
+- `test/smoke.test.js` incorpora negativos para nombres multibyte y descripciones extensas, y un positivo Unicode.
+- README y CHANGELOG actualizados. Commits: código `fb461f3`, pruebas `4dbe04a`; documentación en esta actualización. CI pendiente; no se afirma validación hasta que la matriz y los preflight finalicen.
