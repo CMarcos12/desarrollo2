@@ -1421,3 +1421,5 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Se agregaron regresiones para listas multinivel que reinician por defecto, listas que conservan el contador entre niveles superiores y valores inválidos.
 
 - Se corrigió además la herencia de `w:lvlRestart`: una redefinición parcial `w:lvl` conserva la regla de reinicio del nivel abstracto cuando no declara una propia. Se añadió regresión para este caso.
+
+- DOCX: se incorpora `w:isLgl` (legal numbering). Cuando está activo, los marcadores de todos los niveles referenciados se representan en decimal, incluso si los niveles abstractos usan números romanos o letras. Las redefiniciones por instancia pueden activarlo o desactivarlo y heredan el valor abstracto si no lo especifican. Prueba de regresión incluida.
