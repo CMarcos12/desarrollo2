@@ -1576,3 +1576,12 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Se añadieron pruebas positivas de interpolación y negativas para dimensiones, buffers truncados, valores no finitos y muestras fuera de rango.
 - Commits: `ec0303b463700d33d3043be2bb1471a1a7c3aae0` (implementación) y `defad13979355adbb64e4303872083fc737243ad` (pruebas).
 - CI del nuevo HEAD aún pendiente; no se afirma que las pruebas estén aprobadas hasta disponer de una ejecución completa.
+
+
+## Corrección de regresión CLUT ICC — 2026-12-16
+
+- La CI #49777430814 identificó que una prueba antigua de interpolación bilineal usaba muestras `[0,1,2,3]`, fuera del rango normalizado ICC. Se actualizó el fixture a `[0,1/3,2/3,1]` y se conservaron las comprobaciones bilineales con tolerancia numérica.
+- `Clut.fromFunction` inicializa ahora cada muestra con `NaN` antes de invocar el callback, de modo que una salida omitida no herede silenciosamente el valor de la muestra anterior.
+- Se añadieron pruebas para callbacks que no escriben todos los canales.
+- Commits: `b618cba39a3fd23e8d7ae2a264c88454f493b73e`, `0e95f7af825f60c986eee3cac84bb7ec9e565c5f` y `7ff1956e1c410c155e6abe3342088d5f57ddf782`.
+- La CI de esta corrección aún debe completarse; la ejecución #49777430814 falló con 140/141 pruebas y no se considera aprobada.
