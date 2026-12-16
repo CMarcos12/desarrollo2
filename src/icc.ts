@@ -82,7 +82,7 @@ export function buildGraySrgbProfile(): Buffer {
 
 function matrix3Multiply(a: number[][], b: number[][]): number[][] {
   return Array.from({ length: 3 }, (_, row) =>
-    Array.from({ length: 3 }, (_, column) =>
+    Array.from({ length: b[0].length }, (_, column) =>
       a[row][0] * b[0][column] + a[row][1] * b[1][column] + a[row][2] * b[2][column]));
 }
 
