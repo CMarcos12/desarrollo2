@@ -1,7 +1,7 @@
 ## JPEG/YCCK: inspección de muestras PDF comprimidas — 16/12/2026
 
 - Las regresiones de conversión ahora localizan el XObject /Subtype /Image, resuelven la longitud de su stream y descomprimen /FlateDecode antes de comparar muestras CMYK/RGB con la transformación ICC de referencia.
-- La ejecución CI de esta revisión está pendiente; no se declara validada hasta completar la matriz y los preflight.
+- GitHub Actions [#49878968103](https://github.com/CMarcos12/desarrollo2/actions/runs/49878968103), sobre el código `411d1730c459078490430cab76d75dcb800aa110`: matriz Node.js 18/20/22/24 PASS; Node.js 18 ejecutó 197/197 pruebas. Preflight PDF/X estructural y Kura 1.4.1 PASS (tres fixtures válidos con cero hallazgos y tres negativos rechazados); veraPDF PDF/A-1b/2b/3b PASS. callas pdfToolbox SKIPPED por falta de CLI/licencia, perfiles KFPX y runner self-hosted.
 
 ---
 

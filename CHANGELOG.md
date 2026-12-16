@@ -1,7 +1,7 @@
 ## [Unreleased] — inspección de imágenes PDF JPEG/YCCK
 
 - Las pruebas de integración identifican el XObject de imagen por su diccionario, resuelven su longitud de stream y descomprimen FlateDecode antes de comparar las muestras CMYK/RGB con la transformación ICC de referencia.
-- CI de esta corrección pendiente.
+- CI #49878968103 (run 1673): matriz Node.js 18/20/22/24 PASS; 197/197 pruebas en Node.js 18; preflight PDF/X estructural y Kura 1.4.1 PASS; veraPDF PDF/A-1b/2b/3b PASS. callas SKIPPED por falta de licencia/CLI/perfiles KFPX/runner.
 
 ## [Unreleased] — JPEG / ICC APP2 fragmentado
 

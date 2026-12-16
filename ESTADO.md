@@ -2,7 +2,8 @@
 
 - [x] Añadido un inspector de pruebas que localiza el diccionario /Subtype /Image y evita confundir recursos de página u otros objetos con el stream de imagen.
 - [x] El inspector contempla longitudes de stream directas o indirectas y descomprime /FlateDecode antes de comparar los bytes raster con la conversión ICC esperada.
-- [ ] CI del nuevo HEAD pendiente. Los fallos anteriores correspondían a la interpretación de streams comprimidos como muestras sin comprimir; no demostraban por sí solos un error de conversión de color.
+- [x] GitHub Actions #49878968103 (run 1673), código `411d1730c459078490430cab76d75dcb800aa110`: Node.js 18/20/22/24 PASS; 197/197 pruebas en Node.js 18. PDF/X estructural + Kura 1.4.1 PASS para X-1a/X-3/X-4 (positivos sin hallazgos y negativos rechazados); veraPDF PDF/A-1b/2b/3b PASS.
+- callas pdfToolbox SKIPPED por falta de CLI/licencia, perfiles KFPX y runner self-hosted; no se declara certificación ISO 15930 independiente.
 
 ## JPEG: reconstrucción de perfiles ICC APP2 fragmentados — 16/12/2026
 
