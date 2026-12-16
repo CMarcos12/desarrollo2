@@ -530,3 +530,7 @@ En PDF/X, los diccionarios /Group de página y de apariencias se comprueban como
 ### Grupos de transparencia anidados
 
 Los diccionarios /Group en Form XObjects y patrones se validan como diccionarios de grupo de transparencia con /S /Transparency. Los grupos de transparencia siguen estando permitidos únicamente en PDF/X-4; PDF/X-1a y PDF/X-3 los rechazan. Los recursos malformados no se saltan.
+
+### PDF/X: validación de diccionarios de apariencia de anotaciones — 16-12-2026
+
+El preflight valida ahora que cada diccionario `/AP` incluya la apariencia normal `/N`, que sus entradas opcionales `/R` y `/D` tengan una estructura válida y que cada apariencia sea un Form XObject indirecto con `/BBox` finito y de área positiva. Si se utiliza una matriz `/Matrix`, debe contener seis números finitos. Los estados de apariencia también se recorren y validan individualmente. Se agregan controles positivos y negativos para apariencias normales, estados, entradas ausentes, streams de tipo incorrecto y cajas malformadas. Esta comprobación estructural complementa las inspecciones ya existentes de fuentes, color, imágenes y transparencia dentro de las apariencias; no sustituye el preflight normativo independiente.
