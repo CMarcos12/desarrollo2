@@ -3,7 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { PdfWriter, num, pdfText } from "./pdf.js";
 import { TtfFont } from "./ttf.js";
 import { layoutParagraph, prepareLayout, FontProvider, ResolvedFont, Span, Style, Line, Token, FontKey } from "./textlayout.js";
-import { Color, SpotColor, DeviceNColor, isSpotColor, isDeviceNColor, toRgb, toCmyk, rgbBytesToCmyk, cmykBytesToRgb } from "./color.js";
+import { Color, SpotColor, DeviceNColor, spotColor, deviceNColor, isSpotColor, isDeviceNColor, toRgb, toCmyk, rgbBytesToCmyk, cmykBytesToRgb } from "./color.js";
 import { decodePng, isPng, DecodedImage } from "./png.js";
 import { decodeGif, isGif } from "./gif.js";
 import { decodeBmp, isBmp } from "./bmp.js";
@@ -773,7 +773,10 @@ export class PdfDocument {
     return "CSICC";
   }
 
-  private registerSpotColor(c: SpotColor): string {
+  private registerSpotColor(input: SpotColor): string {
+    // Color is a public structural type: callers can construct object literals
+    // and bypass spotColor(). Revalidate at the PDF serialization boundary.
+    const c = spotColor(input.name, input.alternate, input.tint, { overprint: input.overprint });
     const alternate = this.cmykOf(c.alternate);
     const alternateKey = alternate.map(num).join(",");
     let entry = this.spotSpaces.get(c.name);
@@ -794,7 +797,15 @@ export class PdfDocument {
     this.page.colorSpaces.set(entry.resource, entry.object);
     return entry.resource;
   }
-  private registerDeviceNColor(c: DeviceNColor): string {
+  private registerDeviceNColor(input: DeviceNColor): string {
+    // Validate even structurally-typed literals; factory validation alone is
+    // insufficient because JavaScript callers can bypass the helper.
+    const c = deviceNColor(
+      Array.from(input.names),
+      Array.from(input.alternates),
+      Array.from(input.tints),
+      { overprint: input.overprint },
+    );
     const key = JSON.stringify({ names: c.names, alternates: c.alternates });
     let entry = this.deviceNSpaces.get(key);
     if (!entry) {
