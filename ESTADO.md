@@ -1,3 +1,13 @@
+## JPEG: validación Adobe APP14 independiente del orden de marcadores — 16/12/2026
+
+- La compatibilidad de la transformación Adobe APP14 se comprueba después de recorrer todos los marcadores previos al primer SOS, por lo que también se valida si APP14 aparece después del SOF.
+- Regresión añadida que reordena APP14 detrás de SOF y comprueba el rechazo del perfil YCCK/RGB incompatible.
+- Fuente y distribuciones ESM/CommonJS sincronizadas en `src/jpeg.ts`, `dist/jpeg.js` y `dist/cjs/jpeg.js`; regresión en `test/smoke.test.js`.
+- La validación previa del mismo bloque de código (incluida la validación de APP14, sin el caso de orden SOF→APP14) pasó Node.js 18/20/22/24 con 163 pruebas y cero fallos, además de veraPDF PDF/A-1b/2b/3b y preflight PDF/X: run [#49806754074](https://github.com/CMarcos12/desarrollo2/actions/runs/49806754074). callas SKIPPED por falta de licencia/CLI y runner habilitado.
+- La regresión adicional de orden de marcadores está pendiente de CI: run [#49807290146](https://github.com/CMarcos12/desarrollo2/actions/runs/49807290146) en cola al registrar este estado. No se declara todavía aprobada.
+
+---
+
 ## JPEG: validación de identidad de componentes y Adobe APP14 — 16/12/2026
 
 - `jpegInfo()` rechaza identificadores de componente SOF duplicados antes de que el decodificador asocie los componentes a los scans.
