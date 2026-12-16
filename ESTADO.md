@@ -417,3 +417,10 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - La ejecución #49764661548 (run #1187), disparada por el commit de sincronización generado por `github-actions[bot]`, terminó `action_required` y no creó jobs; no es un resultado PASS ni un fallo de pruebas. Requiere autorización de GitHub para ejecutar el workflow. Por ello, los cambios ICC posteriores a #1166 todavía necesitan una ejecución completa de CI.
 - Próximo paso de verificación: ejecutar la workflow sobre el HEAD actual y confirmar Node.js 18/20/22/24, PDF/A con veraPDF, PDF/X con qpdf/preflight estructural/Kura y la generación ESM/CommonJS. Mantener callas como bloqueo explícito hasta disponer de CLI licenciado, perfiles KFPX y runner.
 - No se declara certificación normativa independiente PDF/X ni se modifica el estado de conformidad PDF/A más allá de los fixtures concretos aprobados por veraPDF.
+
+
+### Corrección de la verificación ICC — 16/12/2026
+
+- La ejecución #49764561833 (run #1186), disparada por el commit humano `62f42adf61bdc5d3c9c31f6142ac4c5365cb0718`, terminó en `success` después de los cambios de firmas ICC. Se aprobaron los jobs Node.js 18/20/22/24, veraPDF PDF/A-1b/2b/3b y preflight PDF/X estructural con qpdf/Kura. El job callas quedó `skipped` por falta de licencia/configuración.
+- Por tanto, los cambios de parser ICC de esa punta sí tienen CI completa aprobada. La ejecución #49764661548 (#1187) corresponde al commit automático posterior de regeneración de distribución ESM/CommonJS y quedó `action_required` sin jobs; no invalida el resultado #1186 ni demuestra un fallo de código.
+- La actualización documental de este archivo no modifica código fuente ni artefactos de distribución. El PR sigue abierto y en borrador; no se fusiona.
