@@ -3517,6 +3517,19 @@ function testPdfHeaderVersionValidation() {
 }
 testPdfHeaderVersionValidation();
 
+function pdfVersionIsAtMost(actualVersion, maximumVersion) {
+  const actual = /^(\\d+)\\.(\\d)$/.exec(actualVersion);
+  const maximum = /^(\\d+)\\.(\\d)$/.exec(maximumVersion);
+  if (!actual || !maximum) return false;
+  const actualMajor = Number(actual[1]);
+  const maximumMajor = Number(maximum[1]);
+  if (!Number.isSafeInteger(actualMajor) || !Number.isSafeInteger(maximumMajor)) return false;
+  const actualMinor = Number(actual[2]);
+  const maximumMinor = Number(maximum[2]);
+  return actualMajor < maximumMajor ||
+    (actualMajor === maximumMajor && actualMinor <= maximumMinor);
+}
+
 function assertCatalogPdfVersion(catalog, profile, expected) {
   const override = catalog["/Version"];
   if (override === undefined) return;
