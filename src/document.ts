@@ -219,6 +219,32 @@ function niceScale(min: number, max: number, ticks: number): { min: number; max:
   return { min: Math.floor(min / step) * step, max: Math.ceil(max / step) * step, step };
 }
 
+/** Rechaza series de gráficos incoherentes antes de escribir operaciones PDF. */
+function validateChartData(
+  kind: "bar" | "pie" | "grouped" | "line",
+  data: unknown,
+): asserts data is Array<{ label?: string; name?: string; value?: number; values?: number[] }> {
+  if (!Array.isArray(data) || data.length === 0) {
+    throw new Error("El gráfico requiere al menos un dato o una serie.");
+  }
+  if (kind === "bar" || kind === "pie") {
+    for (const [index, item] of data.entries()) {
+      if (!item || typeof item !== "object" || typeof item.label !== "string" ||
+          typeof item.value !== "number" || !Number.isFinite(item.value)) {
+        throw new Error(`Dato ${index + 1} del gráfico requiere una etiqueta de texto y un valor numérico finito.`);
+      }
+    }
+    return;
+  }
+  for (const [index, item] of data.entries()) {
+    if (!item || typeof item !== "object" || typeof item.name !== "string" ||
+        !Array.isArray(item.values) || item.values.length === 0 ||
+        item.values.some((value: unknown) => typeof value !== "number" || !Number.isFinite(value))) {
+      throw new Error(`Serie ${index + 1} del gráfico requiere nombre, valores y números finitos.`);
+    }
+  }
+}
+
 const fmt = (v: number): string => (Number.isInteger(v) ? String(v) : String(Math.round(v * 100) / 100));
 
 export class PdfDocument {
@@ -1499,6 +1525,7 @@ export class PdfDocument {
   }
 
   barChart(o: { x?: number; y?: number; width?: number; height?: number; data: { label: string; value: number; color?: Color }[]; title?: string; color?: Color; showValues?: boolean }): this {
+    validateChartData("bar", o?.data);
     const W = o.width ?? this.contentWidth, H = o.height ?? 200;
     const { x, y, flow } = this.place(H, o.x, o.y);
     const top = y + (o.title ? 24 : 8), bottom = y + H - 22, left = x + 44, right = x + W - 8;
@@ -1524,6 +1551,13 @@ export class PdfDocument {
 
   /** Barras con varias series (agrupadas o apiladas) y leyenda. */
   groupedBarChart(o: { x?: number; y?: number; width?: number; height?: number; labels: string[]; series: { name: string; values: number[]; color?: Color }[]; title?: string; stacked?: boolean }): this {
+    if (!Array.isArray(o?.labels) || o.labels.length === 0 || o.labels.some((label) => typeof label !== "string")) {
+      throw new Error("El gráfico agrupado requiere al menos una etiqueta de categoría de texto.");
+    }
+    validateChartData("grouped", o?.series);
+    if (o.series.some((series) => series.values.length !== o.labels.length)) {
+      throw new Error("Cada serie del gráfico agrupado debe tener un valor por etiqueta.");
+    }
     const W = o.width ?? this.contentWidth, H = o.height ?? 220;
     const { x, y, flow } = this.place(H, o.x, o.y);
     const legendH = o.series.length > 1 ? 16 : 0;
@@ -1573,6 +1607,13 @@ export class PdfDocument {
   }
 
   lineChart(o: { x?: number; y?: number; width?: number; height?: number; labels: string[]; series: { name: string; values: number[]; color?: Color }[]; title?: string }): this {
+    if (!Array.isArray(o?.labels) || o.labels.length === 0 || o.labels.some((label) => typeof label !== "string")) {
+      throw new Error("El gráfico de líneas requiere al menos una etiqueta de categoría de texto.");
+    }
+    validateChartData("line", o?.series);
+    if (o.series.some((series) => series.values.length !== o.labels.length)) {
+      throw new Error("Cada serie del gráfico de líneas debe tener un valor por etiqueta.");
+    }
     const W = o.width ?? this.contentWidth, H = o.height ?? 220;
     const { x, y, flow } = this.place(H, o.x, o.y);
     const legendH = o.series.length > 1 ? 16 : 0;
@@ -1608,6 +1649,7 @@ export class PdfDocument {
   }
 
   pieChart(o: { x?: number; y?: number; width?: number; height?: number; data: { label: string; value: number; color?: Color }[]; title?: string }): this {
+    validateChartData("pie", o?.data);
     const W = o.width ?? this.contentWidth, H = o.height ?? 200;
     const { x, y, flow } = this.place(H, o.x, o.y);
     const tH = o.title ? 24 : 6;
