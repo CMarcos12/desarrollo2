@@ -333,6 +333,33 @@ test("JPEG: Adobe YCCK invierte CMY después de decodificar YCbCr",()=>{
   "neutral YCCK samples must decode to the inverted CMYK channels, not RGB-like values");
 });
 
+test("JPEG/ICC/PDF-X: Adobe YCCK transforma CMYK de origen al perfil ICC de salida",()=>{
+ const sourceProfile=buildMinimalPdfxOutputProfile(2);
+ const destinationProfile=buildMinimalPdfxOutputProfile(4);
+ const iccPayload=Buffer.concat([Buffer.from("ICC_PROFILE\0","latin1"),Buffer.from([1,1]),sourceProfile]);
+ const jpeg=insertJpegSegmentBeforeSos(tinyAdobeYcckJpeg(),0xe2,iccPayload);
+ const decoded=decodeJpeg(jpeg);
+ const expected=new ColorTransform(
+  IccProfile.parse(sourceProfile),IccProfile.parse(destinationProfile),
+ ).convertBytes(decoded.data);
+ const doc=new PdfDocument({
+  profile:"cmyk",iccCmyk:destinationProfile,requireIccColorManagement:true,
+  colorManagement:{cmykProfile:destinationProfile},compress:false,
+ });
+ doc.image(jpeg,{width:72,height:72});
+ const report=doc.report(), pdf=doc.toBuffer(), latin=pdf.toString("latin1");
+ assert.equal(report.images[0].colorSpace,"CMYK (ICCBased)");
+ assert.equal(report.images[0].converted,true);
+ const colorSpaceAt=latin.indexOf("/ColorSpace /CSICC");
+ assert.notEqual(colorSpaceAt,-1,"ICC-converted YCCK image must use the destination ICCBased color space");
+ const dictStart=latin.lastIndexOf("<<",colorSpaceAt), streamAt=latin.indexOf("stream\n",colorSpaceAt);
+ assert.ok(dictStart>=0&&streamAt>colorSpaceAt,"ICC-converted YCCK image must expose its PDF stream");
+ const length=Number(/\/Length (\d+)/.exec(latin.slice(dictStart,streamAt))?.[1]);
+ assert.equal(length,expected.length,"PDF CMYK stream length must match the ICC-converted pixel buffer");
+ const actual=pdf.subarray(streamAt+7,streamAt+7+length);
+ assert.deepEqual([...actual],[...expected],
+  "PDF CMYK samples must equal the source-to-output ICC transform of decoded YCCK channels");
+});
 test("JPEG/ICC/PDF: Adobe YCCK aplica el perfil CMYK incrustado antes de emitir RGB",()=>{
  const sourceProfile=buildMinimalPdfxOutputProfile(2);
  const iccPayload=Buffer.concat([Buffer.from("ICC_PROFILE\0","latin1"),Buffer.from([1,1]),sourceProfile]);
