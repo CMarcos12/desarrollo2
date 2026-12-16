@@ -596,3 +596,9 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Si `section()` no especifica `landscape`, conserva la orientación activa de la sección/documento. Un valor explícito `true` o `false` la reemplaza.
 - La prueba de sección confirma que el motor reutiliza la página inicial vacía; ahora inserta contenido antes de exigir que la nueva sección agregue una página, preservando la semántica existente.
 - CI #1306 falló en los cuatro Node por una expectativa incorrecta del test (`pageCount` esperaba 2 en una página todavía vacía); no fue un fallo de compilación. La nueva revisión debe validar la corrección del test y la orientación heredada.
+
+
+## Validación de tablas PDF — 16/12/2026
+- `PdfDocument.table()` valida estructura de filas/cabeceras, tamaño de fuente, relleno, coordenada X, ancho total y pesos de columnas antes de iniciar el diseño.
+- Rechaza pesos no finitos/no positivos, cantidad de pesos distinta del número de columnas, sumas desbordadas y columnas cuyo ancho no supera el doble del relleno.
+- Pruebas negativas verifican que una tabla inválida no mueve el cursor ni agrega páginas; se conserva una prueba positiva de renderizado.
