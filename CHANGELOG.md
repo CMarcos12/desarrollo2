@@ -1,3 +1,8 @@
+## [Unreleased] — Validación de entradas ICC dispersas
+
+- La validación de componentes ICC ya no depende de `Array.prototype.some()` para `toXyz()`, `fromXyz()` ni `ColorTransform.convertColor()`; los canales omitidos en arrays dispersos ahora se rechazan explícitamente.
+- Añadidas regresiones para entradas RGB/XYZ incompletas y conversión ICC RGB→CMYK.
+
 ## [Unreleased] — Validación de colores RGB
 
 - La validación de componentes recorre explícitamente todos los índices y rechaza arrays RGB dispersos; `Array.prototype.some()` omitía las posiciones vacías y podía permitir que un canal ausente llegara a la conversión.
