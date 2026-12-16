@@ -936,3 +936,9 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Se añadieron pruebas automatizadas de entradas inválidas y del camino válido.
 - Commits: `9e7cf13fe2f3934dd14c092b56110515785d82f1`, `ce70ec933637b56c3969b07e7b84a15f9e395478`, `2cdb1003e1d59cc1d4fe0bd4818a2aa9be4aa39e`.
 - Estado: pendiente de CI para el HEAD actualizado. PDF/X sigue sin certificación independiente mientras callas permanezca sin ejecutar.
+
+## ICC: correspondencia entre dirección de LUT y tipo mAB/mBA — 16/12/2026
+
+- Corregido un caso en el que una LUT `mBA ` podía ser aceptada bajo una etiqueta `A2B*` (o `mAB ` bajo `B2A*`) cuando ambos espacios tenían igual número de canales. La comprobación de canales no detectaba la inversión y el parser podía aplicar la secuencia de etapas incorrecta.
+- `src/icc-profile.ts` y las distribuciones ESM/CommonJS ahora exigen `mAB ` para `A2B*` y `mBA ` para `B2A*`.
+- Se añadieron dos regresiones RGB de tres canales, una por cada dirección. Build y CI quedan pendientes de la siguiente ejecución; no se declara todavía la tanda validada.
