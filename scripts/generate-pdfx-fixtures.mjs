@@ -33,7 +33,7 @@ function transparentPng() {
   ]);
 }
 const alphaFixture = transparentPng();
-import { PdfDocument, IccProfile, buildSrgbProfile, spotColor, deviceNColor } from "../dist/index.js";
+import { PdfDocument, IccProfile, ColorTransform, buildSrgbProfile, spotColor, deviceNColor } from "../dist/index.js";
 
 const output = ".tmp/pdfx";
 const cmykPath = "/usr/share/color/icc/colord/FOGRA39L_coated.icc";
@@ -180,5 +180,10 @@ const strictPdf = strictCmyk.toBuffer();
 const strictRaw = strictPdf.toString("latin1");
 for (const token of ["/ICCBased", "/CSICC cs", "/CSICC CS", "/ColorSpace /CSICC", "/Separation /CI#20Spot#20Ink /CSICC", "/DeviceN ["])
   if (!strictRaw.includes(token)) throw new Error("Strict CMYK integration fixture omitted " + token);
+const expectedRed = new ColorTransform(IccProfile.parse(buildSrgbProfile()), cmyk).convertColor([208 / 255, 32 / 255, 32 / 255]);
+const emittedCmyk = [...strictRaw.matchAll(/\\/CSICC cs ([0-9.]+) ([0-9.]+) ([0-9.]+) ([0-9.]+) scn/g)]
+  .map((match) => match.slice(1).map(Number));
+if (!emittedCmyk.some((values) => values.every((value, index) => Math.abs(value - expectedRed[index]) <= 0.00051)))
+  throw new Error("Emitted CMYK values do not match the FOGRA39 ICC transform for RGB #D02020");
 writeFileSync(output + "/cmyk-icc-managed.pdf", strictPdf);
 process.stdout.write("Generated strict ICCBased CMYK integration fixture with FOGRA39: " + strictPdf.length + " bytes\n");
