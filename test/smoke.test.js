@@ -1728,6 +1728,35 @@ test("image preflight reports both axes and visible cropped pixel resolution",()
  assert.equal(image.uses,1);
 });
 
+test("color helper results are deeply immutable and RGB conversion never aliases caller arrays",()=>{
+ const alternate={c:0,m:100,y:0,k:0};
+ const spot=spotColor("Immutable Spot",alternate,0.75);
+ alternate.m=0;
+ assert.equal(spot.alternate.m,100,"spot alternate must be copied from caller input");
+ assert.throws(()=>{spot.alternate.m=0;},TypeError);
+ assert.throws(()=>{spot.tint=0;},TypeError);
+
+ const names=["Ink A","Ink B"];
+ const alternates=[{c:100,m:0,y:0,k:0},{c:0,m:100,y:0,k:0}];
+ const tints=[0.5,0.25];
+ const device=deviceNColor(names,alternates,tints);
+ names[0]="Changed";
+ alternates[0].c=0;
+ tints[0]=1;
+ assert.equal(device.names[0],"Ink A");
+ assert.equal(device.alternates[0].c,100);
+ assert.equal(device.tints[0],0.5);
+ assert.throws(()=>{device.names[0]="Changed";},TypeError);
+ assert.throws(()=>{device.alternates[0].c=0;},TypeError);
+ assert.throws(()=>{device.tints[0]=1;},TypeError);
+ assert.throws(()=>{device.overprint=true;},TypeError);
+
+ const input=[12,34,56];
+ const output=toRgb(input);
+ output[0]=255;
+ assert.deepEqual(input,[12,34,56],"toRgb must return a fresh tuple rather than aliasing caller RGB data");
+});
+
 test("Separation spot inks emit named color spaces, tint transforms and overprint",()=>{
  const ink=spotColor("PANTONE 185 C",{c:0,m:91,y:76,k:0},0.75,{overprint:true});
  const doc=new PdfDocument({compress:false});
