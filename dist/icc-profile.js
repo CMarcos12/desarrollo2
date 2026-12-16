@@ -566,7 +566,6 @@ const inv3 = (m) => {
 };
 // ---------------------------------------------------------------- perfil
 export class IccProfile {
-    buf;
     space;
     pcs;
     version;
@@ -576,10 +575,17 @@ export class IccProfile {
     trc = null;
     grayWhitePoint = D50;
     cache = new Map();
-    constructor(buf) {
-        this.buf = buf;
-        if (!Buffer.isBuffer(buf) || buf.length < 132 || buf.toString("latin1", 36, 40) !== "acsp")
+    data;
+    /** Returns a defensive copy; consumers cannot mutate a parsed profile's bytes. */
+    get buf() { return Buffer.from(this.data); }
+    constructor(input) {
+        if (!Buffer.isBuffer(input) || input.length < 132 || input.toString("latin1", 36, 40) !== "acsp")
             throw new Error("Perfil ICC no válido");
+        // ICC tags are decoded lazily for LUT profiles. Keep a private snapshot so
+        // caller mutation after parsing cannot change data that has already passed
+        // header/directory validation or alter a later color transform.
+        const buf = Buffer.from(input);
+        this.data = buf;
         const declaredSize = buf.readUInt32BE(0);
         if (declaredSize < 132 || declaredSize !== buf.length)
             throw new Error("Tamaño ICC declarado debe coincidir exactamente con la longitud del perfil");
@@ -714,11 +720,11 @@ export class IccProfile {
         }
         const validateTextTag = (signature) => {
             const tag = this.tags.get(signature);
-            const type = this.buf.toString("latin1", tag.o, tag.o + 4);
-            if (!this.buf.subarray(tag.o + 4, tag.o + 8).every((byte) => byte === 0)) {
+            const type = this.data.toString("latin1", tag.o, tag.o + 4);
+            if (!this.data.subarray(tag.o + 4, tag.o + 8).every((byte) => byte === 0)) {
                 throw new Error(`Tag ICC ${signature} contiene bytes reservados distintos de cero`);
             }
-            const majorVersion = this.buf[8];
+            const majorVersion = this.data[8];
             const expectedType = majorVersion === 2
                 ? (signature === "desc" ? "desc" : "text")
                 : "mluc";
@@ -729,10 +735,10 @@ export class IccProfile {
                 if (tag.size < 13) {
                     throw new Error("Tag ICC desc debe contener una descripción desc válida");
                 }
-                const count = this.buf.readUInt32BE(tag.o + 8);
+                const count = this.data.readUInt32BE(tag.o + 8);
                 if (count < 1 || count > tag.size - 12 ||
-                    this.buf[tag.o + 12 + count - 1] !== 0 ||
-                    !this.buf.subarray(tag.o + 12, tag.o + 12 + count - 1).every((byte) => byte <= 0x7f)) {
+                    this.data[tag.o + 12 + count - 1] !== 0 ||
+                    !this.data.subarray(tag.o + 12, tag.o + 12 + count - 1).every((byte) => byte <= 0x7f)) {
                     throw new Error("Tag ICC desc contiene una longitud, codificación ASCII o terminación inválida");
                 }
                 const unicodeHeader = tag.o + 12 + count;
@@ -740,20 +746,20 @@ export class IccProfile {
                 if (unicodeHeader > end - 8) {
                     throw new Error("Tag ICC desc v2 truncado antes de los campos Unicode");
                 }
-                const unicodeCount = this.buf.readUInt32BE(unicodeHeader + 4);
+                const unicodeCount = this.data.readUInt32BE(unicodeHeader + 4);
                 const scriptOffset = unicodeHeader + 8 + unicodeCount * 2;
                 if (!Number.isSafeInteger(scriptOffset) || scriptOffset > end - 70) {
                     throw new Error("Tag ICC desc v2 contiene una longitud Unicode o estructura script fuera de límites");
                 }
-                const scriptCount = this.buf[scriptOffset + 2];
+                const scriptCount = this.data[scriptOffset + 2];
                 if (scriptCount > 67) {
                     throw new Error("Tag ICC desc v2 contiene un scriptCodeCount superior a 67");
                 }
                 return;
             }
             if (type === "text") {
-                if (tag.size < 9 || this.buf[tag.o + tag.size - 1] !== 0 ||
-                    !this.buf.subarray(tag.o + 8, tag.o + tag.size - 1).every((byte) => byte <= 0x7f)) {
+                if (tag.size < 9 || this.data[tag.o + tag.size - 1] !== 0 ||
+                    !this.data.subarray(tag.o + 8, tag.o + tag.size - 1).every((byte) => byte <= 0x7f)) {
                     throw new Error("Tag ICC cprt debe contener texto ASCII terminado en NUL");
                 }
                 return;
@@ -761,17 +767,17 @@ export class IccProfile {
             if (type !== "mluc" || tag.size < 28) {
                 throw new Error(`Tag ICC ${signature} mluc truncado`);
             }
-            const count = this.buf.readUInt32BE(tag.o + 8);
-            const recordSize = this.buf.readUInt32BE(tag.o + 12);
+            const count = this.data.readUInt32BE(tag.o + 8);
+            const recordSize = this.data.readUInt32BE(tag.o + 12);
             if (count < 1 || recordSize !== 12 || count > Math.floor((tag.size - 16) / 12)) {
                 throw new Error(`Tag ICC ${signature} mluc tiene una tabla de registros inválida`);
             }
             for (let index = 0; index < count; index++) {
                 const record = tag.o + 16 + index * 12;
-                const language = this.buf.toString("latin1", record, record + 2);
-                const country = this.buf.toString("latin1", record + 2, record + 4);
-                const length = this.buf.readUInt32BE(record + 4);
-                const offset = this.buf.readUInt32BE(record + 8);
+                const language = this.data.toString("latin1", record, record + 2);
+                const country = this.data.toString("latin1", record + 2, record + 4);
+                const length = this.data.readUInt32BE(record + 4);
+                const offset = this.data.readUInt32BE(record + 8);
                 if (!/^[a-z]{2}$/.test(language) || !/^[A-Z]{2}$/.test(country) ||
                     length < 2 || length % 2 !== 0 || offset % 2 !== 0 ||
                     offset < 16 + count * 12 || offset > tag.size || length > tag.size - offset) {
@@ -779,12 +785,12 @@ export class IccProfile {
                 }
                 const end = offset + length;
                 for (let position = offset; position < end; position += 2) {
-                    const unit = this.buf.readUInt16BE(tag.o + position);
+                    const unit = this.data.readUInt16BE(tag.o + position);
                     if (unit >= 0xd800 && unit <= 0xdbff) {
                         if (position + 2 >= end) {
                             throw new Error(`Tag ICC ${signature} mluc contiene UTF-16 con surrogate incompleto`);
                         }
-                        const next = this.buf.readUInt16BE(tag.o + position + 2);
+                        const next = this.data.readUInt16BE(tag.o + position + 2);
                         if (next < 0xdc00 || next > 0xdfff) {
                             throw new Error(`Tag ICC ${signature} mluc contiene UTF-16 con surrogate inválido`);
                         }
@@ -809,13 +815,13 @@ export class IccProfile {
             }
         }
         const gamutTag = this.tags.get("gamt");
-        const gamutType = this.buf.toString("latin1", gamutTag.o, gamutTag.o + 4);
+        const gamutType = this.data.toString("latin1", gamutTag.o, gamutTag.o + 4);
         let gamut;
         if (gamutType === "mft1" || gamutType === "mft2") {
-            gamut = readMft(this.buf, gamutTag.o, gamutType === "mft2", gamutTag.size, true, this.pcs === "XYZ ");
+            gamut = readMft(this.data, gamutTag.o, gamutType === "mft2", gamutTag.size, true, this.pcs === "XYZ ");
         }
         else if (gamutType === "mBA ") {
-            gamut = readMabba(this.buf, gamutTag.o, true, this.pcs === "XYZ ", gamutTag.size);
+            gamut = readMabba(this.data, gamutTag.o, true, this.pcs === "XYZ ", gamutTag.size);
         }
         else {
             throw new Error("Tag ICC gamt debe contener una LUT lut8/lut16 o mBA válida");
@@ -824,13 +830,13 @@ export class IccProfile {
             throw new Error("Tag ICC gamt debe transformar tres canales PCS en un indicador de gamut de un canal");
         }
         const white = this.tags.get("wtpt");
-        if (white.size < 20 || this.buf.toString("latin1", white.o, white.o + 4) !== "XYZ ") {
+        if (white.size < 20 || this.data.toString("latin1", white.o, white.o + 4) !== "XYZ ") {
             throw new Error("Tag ICC wtpt debe contener un valor XYZ válido");
         }
-        if (this.buf.readUInt32BE(white.o + 4) !== 0) {
+        if (this.data.readUInt32BE(white.o + 4) !== 0) {
             throw new Error("Tag ICC wtpt contiene bytes reservados distintos de cero");
         }
-        const xyz = [0, 1, 2].map((index) => s15(this.buf, white.o + 8 + index * 4));
+        const xyz = [0, 1, 2].map((index) => s15(this.data, white.o + 8 + index * 4));
         if (xyz.some((value) => !Number.isFinite(value) || value <= 0)) {
             throw new Error("Tag ICC wtpt debe contener valores XYZ positivos y finitos");
         }
@@ -851,22 +857,22 @@ export class IccProfile {
                 this.cache.set(key, null);
                 continue;
             }
-            const sig = this.buf.toString("latin1", t.o, t.o + 4);
+            const sig = this.data.toString("latin1", t.o, t.o + 4);
             const expectedIn = dir === "A2B" ? this.channels : 3;
             const expectedOut = dir === "A2B" ? 3 : this.channels;
             // Check the channel contract from the LUT header before decoding its
             // tables. Otherwise a corrupt channel count shifts the subsequent table
             // offsets and can surface as an unrelated curve/CLUT parsing error.
-            if (t.size < 10 || this.buf[t.o + 8] !== expectedIn || this.buf[t.o + 9] !== expectedOut) {
+            if (t.size < 10 || this.data[t.o + 8] !== expectedIn || this.data[t.o + 9] !== expectedOut) {
                 throw new Error("Canales LUT ICC incompatibles con el perfil");
             }
             let l;
             if (sig === "mft1")
-                l = readMft(this.buf, t.o, false, t.size, dir === "B2A", this.pcs === "XYZ ");
+                l = readMft(this.data, t.o, false, t.size, dir === "B2A", this.pcs === "XYZ ");
             else if (sig === "mft2")
-                l = readMft(this.buf, t.o, true, t.size, dir === "B2A", this.pcs === "XYZ ");
+                l = readMft(this.data, t.o, true, t.size, dir === "B2A", this.pcs === "XYZ ");
             else if (sig === "mAB " || sig === "mBA ")
-                l = readMabba(this.buf, t.o, sig === "mBA ", this.pcs === "XYZ ", t.size);
+                l = readMabba(this.data, t.o, sig === "mBA ", this.pcs === "XYZ ", t.size);
             else {
                 this.cache.set(key, null);
                 continue;
@@ -922,7 +928,7 @@ export class IccProfile {
         if (!t)
             return "";
         try {
-            const b = this.buf, sig = b.toString("latin1", t.o, t.o + 4);
+            const b = this.data, sig = b.toString("latin1", t.o, t.o + 4);
             if (sig === "desc") {
                 const n = b.readUInt32BE(t.o + 8);
                 return b.toString("latin1", t.o + 12, t.o + 12 + Math.max(0, n - 1));

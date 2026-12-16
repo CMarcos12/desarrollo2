@@ -16,7 +16,6 @@ export declare class Clut {
     eval(inp: ArrayLike<number>, out: Float64Array): void;
 }
 export declare class IccProfile {
-    readonly buf: Buffer;
     readonly space: string;
     readonly pcs: string;
     readonly version: number;
@@ -26,7 +25,10 @@ export declare class IccProfile {
     private trc;
     private grayWhitePoint;
     private cache;
-    constructor(buf: Buffer);
+    private readonly data;
+    /** Returns a defensive copy; consumers cannot mutate a parsed profile's bytes. */
+    get buf(): Buffer;
+    constructor(input: Buffer);
     /**
      * Comprueba los tags comunes obligatorios de un perfil ICC de salida PDF/X.
      * Se mantiene separado del parser genérico porque perfiles de origen y fixtures

@@ -140,9 +140,13 @@ class PdfDocument {
         if (options.landscape !== undefined && typeof options.landscape !== "boolean")
             throw new Error("La orientación de página debe ser booleana.");
         this.defaultLandscape = options.landscape;
-        this.date = options.date ?? new Date();
-        if (!(this.date instanceof Date) || !Number.isFinite(this.date.getTime()))
+        const documentDate = options.date ?? new Date();
+        if (!(documentDate instanceof Date) || !Number.isFinite(documentDate.getTime()))
             throw new Error("La fecha del documento no es válida.");
+        // Date objects are mutable even when held by a readonly property. Snapshot
+        // the timestamp so caller mutation cannot make XMP, Info and attachment
+        // ModDate disagree between construction and serialization.
+        this.date = new Date(documentDate.getTime());
         this.setupColorManagement();
         const load = (rec) => {
             const m = new Map();
@@ -1708,7 +1712,7 @@ class PdfDocument {
             }
             return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
         };
-        const iso = this.date.toISOString().replace(/\.\d{3}Z$/, "+00:00");
+        const iso = this.date.toISOString().replace(/\.\d{3}Z$/, "Z");
         const o = this.options;
         let d = `<rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title><rdf:Alt><rdf:li xml:lang="x-default">${e(title)}</rdf:li></rdf:Alt></dc:title>`;
         if (o.author)
