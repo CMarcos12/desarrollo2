@@ -1093,15 +1093,21 @@ test("DOCX: follows lvlRestart defaults and explicit never-restart rules",()=>{
   '</w:abstractNum>'+
   '<w:num w:numId="9"><w:abstractNumId w:val="0"/></w:num>'+
   '<w:num w:numId="10"><w:abstractNumId w:val="0"/><w:lvlOverride w:ilvl="1"><w:lvl><w:lvlRestart w:val="0"/><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%1.%2"/></w:lvl></w:lvlOverride></w:num>'+
+  '<w:abstractNum w:abstractNumId="1">'+
+   '<w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%1."/></w:lvl>'+
+   '<w:lvl w:ilvl="1"><w:lvlRestart w:val="0"/><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%1.%2"/></w:lvl>'+
+  '</w:abstractNum>'+
+  '<w:num w:numId="12"><w:abstractNumId w:val="1"/><w:lvlOverride w:ilvl="1"><w:lvl><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%1.%2"/></w:lvl></w:lvlOverride></w:num>'+
   '</w:numbering>';
  const paragraph=(id,level,text)=>'<w:p><w:pPr><w:numPr><w:ilvl w:val="'+level+'"/><w:numId w:val="'+id+'"/></w:numPr></w:pPr><w:r><w:t>'+text+'</w:t></w:r></w:p>';
  const xml='<w:document><w:body>'+
   paragraph(9,0,"A")+paragraph(9,1,"A.1")+paragraph(9,1,"A.2")+paragraph(9,0,"B")+paragraph(9,1,"B.1")+
   paragraph(10,0,"C")+paragraph(10,1,"C.1")+paragraph(10,1,"C.2")+paragraph(10,0,"D")+paragraph(10,1,"D.3")+
+  paragraph(12,0,"E")+paragraph(12,1,"E.1")+paragraph(12,1,"E.2")+paragraph(12,0,"F")+paragraph(12,1,"F.3")+
   '</w:body></w:document>';
  const model=readDocx(zipPackage([["word/document.xml",xml],["word/numbering.xml",numbering]]));
  const labels=model.blocks.filter(b=>b.t==="p").map(b=>b.spans[0].text.split("\t")[0]);
- assert.deepEqual(labels,["1.","1.1","1.2","2.","2.1","1.","1.1","1.2","2.","2.3"]);
+ assert.deepEqual(labels,["1.","1.1","1.2","2.","2.1","1.","1.1","1.2","2.","2.3","1.","1.1","1.2","2.","2.3"]);
 });
 
 test("DOCX: warns and safely defaults invalid lvlRestart values",()=>{
