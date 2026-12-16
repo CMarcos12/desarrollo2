@@ -3476,15 +3476,15 @@ function assertAnnotationRules(page, objects, profile, pageIndex) {
       profile + ": BleedBox inválido al comprobar anotaciones en página " + (pageIndex + 1));
   }
   for (let i = 0; i < annotations.length; i++) {
-    const annotationValue = dereference(annotations[i], objects, profile,
-      "anotación " + (i + 1) + " página " + (pageIndex + 1));
-    assertAnnotationAppearanceTransparency(annotationValue, objects, profile, pageIndex);
-    assertAnnotationAppearanceDictionary(annotationValue, objects, profile, pageIndex);
     const annotation = dereference(annotations[i], objects, profile,
       "anotación " + (i + 1) + " página " + (pageIndex + 1));
     assert(annotation && typeof annotation === "object" && !Array.isArray(annotation),
       profile + ": cada entrada de Annots debe resolver a un diccionario PDF en página " + (pageIndex + 1) +
         " (anotación " + (i + 1) + ")");
+    // Validate the annotation object before traversing /AP so malformed scalar
+    // references cannot enter appearance/resource inspection.
+    assertAnnotationAppearanceTransparency(annotation, objects, profile, pageIndex);
+    assertAnnotationAppearanceDictionary(annotation, objects, profile, pageIndex);
     assert(!PDFX_FORBIDDEN_ANNOTATION_TYPES.has(annotation["/Subtype"]),
       profile + ": tipo de anotación " + annotation["/Subtype"] + " no permitido en PDF/X");
     if (annotation["/F"] !== undefined) {
