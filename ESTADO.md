@@ -382,3 +382,5 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - Se añadieron regresiones para las tres representaciones DOCX y para curvas ICC tipo 3/4 crecientes y decrecientes.
 
 Validación de esta tanda pendiente de CI. La ejecución anterior #1153 sí terminó con éxito en Node 18/20/22/24, veraPDF y preflight PDF/X; no incluye estos cambios posteriores.
+
+- Ajuste DOCX: `numFmt=none` ahora suprime el marcador completo (incluidos los literales de `lvlText`) en lugar de dejar puntuación residual.
