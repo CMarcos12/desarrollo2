@@ -681,6 +681,22 @@ test("PDF: rejects invalid page dimensions, margins, bleed, dates and column geo
  assert.throws(()=>doc.setColumns(0),/número de columnas/);
  assert.throws(()=>doc.setColumns(2,-1),/separación entre columnas/);
  assert.throws(()=>doc.setColumns(100,100),/ancho imprimible positivo/);
+ const sectionDoc=new PdfDocument({margin:20});
+ sectionDoc.setColumns(2,10);
+ const pageMargins={...sectionDoc.pageMargins};
+ const originalWidth=sectionDoc.pageWidth;
+ assert.throws(()=>sectionDoc.section({pageSize:"Letter",margin:{top:20,right:-1,bottom:20,left:20}}),/márgenes.*finito/i);
+ assert.equal(sectionDoc.pageCount,1,"invalid section margins must not append a page");
+ assert.equal(sectionDoc.pageWidth,originalWidth,"invalid section margins must not change page dimensions");
+ assert.deepEqual(sectionDoc.pageMargins,pageMargins,"invalid section margins must preserve the page margins");
+ assert.throws(()=>sectionDoc.section({pageSize:"Letter",columns:{n:2,gap:-1}}),/separación entre columnas/);
+ assert.equal(sectionDoc.pageCount,1,"invalid column geometry must not append a page");
+ assert.throws(()=>sectionDoc.section({pageSize:"A6"}),/Tamaño de página/);
+ assert.equal(sectionDoc.pageCount,1,"invalid page size must not append a page");
+ sectionDoc.section({pageSize:"Letter"});
+ assert.equal(sectionDoc.pageCount,2);
+ assert.deepEqual(sectionDoc.margins,pageMargins,"a new section after columns must restore full-page margins");
+ assert.equal(sectionDoc.pageWidth,612);
 });
 
 test("PDF/A: emits versioned XMP identification and an sRGB output intent",()=>{
