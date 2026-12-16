@@ -1808,3 +1808,12 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - callas pdfToolbox: SKIPPED; siguen faltando CLI licenciado, perfiles KFPX y runner self-hosted. Kura no sustituye el preflight normativo independiente; no se afirma certificación ISO 15930.
 - Corrección de pruebas publicada en `c5223671b195a42940bdea77d331685feab60fc6`; distribución compilada por Node 24 en `bafacd1dbd26964bf705e5ebfd2355199d7a1f9f`.
 - Informes/fixtures conservados como artefactos de Actions: [PDF/X estructural y Kura](https://github.com/CMarcos12/desarrollo2/actions/runs/49798351660/artifacts/16997439999) y [fixtures PDF/A veraPDF](https://github.com/CMarcos12/desarrollo2/actions/runs/49798351660/artifacts/16999811617).
+
+
+## Seguridad ICC: límite de memoria para curvas muestreadas — 2026-12-16
+
+- El lector ICC ahora limita a 1.000.000 las muestras de una curva `curv` antes de reservar su `Float64Array`. El tamaño codificado del perfil ya no puede provocar una expansión de memoria desproporcionada durante la validación de TRC.
+- Se añadió regresión con una tabla de 1.000.001 muestras completamente presente en el perfil, además del caso de longitud declarada hostil.
+- Fuentes y distribuciones ESM/CommonJS sincronizadas: `src/icc-profile.ts`, `dist/icc-profile.js`, `dist/cjs/icc-profile.js`.
+- Commits: fuente `5a07cee04c18e5a44e14b6443b615706a3e69dd3`; test `fba66e49398ab6ca21b22c7c46aa83d8ad92ede9`; ESM `453954c920089342bea880c427c09e4d91fe803c`; CommonJS `06d8376982f2f3efadb64f56b9d8e7ea2415afc9`.
+- Pendiente: CI de esta tanda y evaluación de perfiles ICC de producción. Este límite es una defensa de recursos, no una certificación de exactitud colorimétrica.
