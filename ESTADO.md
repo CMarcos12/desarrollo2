@@ -14,6 +14,7 @@
 
 - [x] Añadida una regresión que construye un JPEG YCCK con perfil CMYK ICC en APP2 y verifica la reconstitución de los fragmentos ICC.
 - [x] La prueba compara los bytes RGB del stream PDF con el resultado directo de `ColorTransform` CMYK ICC → sRGB.
+- [x] La integración usa dos fragmentos APP2 insertados en orden físico inverso, por lo que valida la reconstrucción ICC dentro de `PdfDocument.image()`, no solo en `jpegInfo()`.
 - [ ] CI de los tests YCCK/ICC de integración pendiente; no se declara validación hasta finalizar la ejecución.
 
 ## Integración JPEG Adobe YCCK → PDF RGB — 16/12/2026
