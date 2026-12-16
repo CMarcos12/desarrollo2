@@ -9,7 +9,7 @@ const root = resolve(".");
 const runner = resolve("scripts/preflight-pdfx-callas.mjs");
 const profiles = ["pdfx-1a", "pdfx-3", "pdfx-4"];
 
-function execute(positiveExitCode = 0, omitFixtures = false, negativeExitCode = 2, omitNegativeFixture = false) {
+function execute(positiveExitCode = 0, omitFixtures = false, negativeExitCode = 2, omitNegativeFixture = false, hang = false, timeoutMs = 180_000) {
   const temporary = mkdtempSync(join(tmpdir(), "pdfx-callas-test-"));
   const fixtures = join(temporary, "fixtures");
   if (!omitFixtures) {
@@ -28,7 +28,7 @@ appendFileSync(process.env.CALLAS_TEST_LOG, JSON.stringify(args) + "\\n");
 const isNegative = args[args.length - 1].endsWith("-invalid.pdf");
 process.stdout.write("fixture finding: sample diagnostic result\\n");
 process.stderr.write("fixture diagnostic: sample detail\\n");
-process.exitCode = Number(isNegative ? process.env.CALLAS_TEST_NEGATIVE_EXIT : process.env.CALLAS_TEST_EXIT);
+if (process.env.CALLAS_TEST_HANG === "1") setInterval(() => {}, 1000);\nelse process.exitCode = Number(isNegative ? process.env.CALLAS_TEST_NEGATIVE_EXIT : process.env.CALLAS_TEST_EXIT);
 `);
   chmodSync(cli, 0o755);
   const env = {
@@ -40,7 +40,7 @@ process.exitCode = Number(isNegative ? process.env.CALLAS_TEST_NEGATIVE_EXIT : p
     PDFX_4_PROFILE: join(temporary, "pdfx-4.kfpx"),
     CALLAS_TEST_LOG: log,
     CALLAS_TEST_EXIT: String(positiveExitCode),
-    CALLAS_TEST_NEGATIVE_EXIT: String(negativeExitCode),
+    CALLAS_TEST_NEGATIVE_EXIT: String(negativeExitCode),\n    CALLAS_TEST_HANG: hang ? "1" : "0",\n    PDFX_PREFLIGHT_TIMEOUT_MS: String(timeoutMs),
   };
   for (const name of ["PDFX_1A_PROFILE", "PDFX_3_PROFILE", "PDFX_4_PROFILE"]) writeFileSync(env[name], "fixture profile");
   const result = spawnSync(process.execPath, [runner], { cwd: root, env, encoding: "utf8" });
@@ -66,6 +66,19 @@ function assertReports(run) {
     }
   }
 }
+
+
+test("callas termina el proceso externo cuando supera el timeout configurado", () => {
+  const run = execute(0, false, 2, false, true, 50);
+  try {
+    assert.notEqual(run.result.status, 0);
+    assert.match(run.result.stderr, /No se pudo ejecutar callas/);
+    assert.match(run.result.stderr, /ETIMEDOUT/);
+    assert.equal(run.calls.length, 1);
+  } finally {
+    rmSync(run.temporary, { recursive: true, force: true });
+  }
+});
 
 test("callas acepta positivos y rechaza negativos para los tres perfiles", () => {
   const run = execute(0, false, 2);
