@@ -1,5 +1,9 @@
 ## [Unreleased] — ICC CLUT
 
+- Se amplió la regresión de aislamiento para verificar que la rejilla `Clut.grid` queda congelada en tiempo de ejecución y que una mutación directa no altera la configuración de interpolación. La ejecución CI del nuevo test queda pendiente.
+
+## [Unreleased] — ICC CLUT
+
 - Añadida prueba de regresión que verifica que modificar el buffer devuelto por `Clut.data` no altera las muestras internas ni las conversiones posteriores.
 
 ## [Unreleased] — ICC CLUT
