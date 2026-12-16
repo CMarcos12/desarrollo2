@@ -70,9 +70,12 @@ export function jpegInfo(buf: Buffer): JpegInfo {
       const height = buf.readUInt16BE(p + 5), width = buf.readUInt16BE(p + 7);
       if (!width || !height || width * height > 12_000_000) throw new Error("JPEG no válido: dimensiones nulas o límite de píxeles excedido");
       if (info.width || info.height) throw new Error("JPEG dañado: múltiples segmentos SOF");
+      const componentIds = new Set<number>();
       let mcuDataUnits = 0;
       for (let i = 0; i < components; i++) {
-        const offset = p + 10 + i * 3, sampling = buf[offset + 1], h = sampling >> 4, v = sampling & 15, tq = buf[offset + 2];
+        const offset = p + 10 + i * 3, componentId = buf[offset], sampling = buf[offset + 1], h = sampling >> 4, v = sampling & 15, tq = buf[offset + 2];
+        if (componentIds.has(componentId)) throw new Error("JPEG dañado: identificador de componente SOF duplicado");
+        componentIds.add(componentId);
         if (!h || !v || h > 4 || v > 4 || tq > 3) throw new Error("JPEG dañado: muestreo o tabla de cuantización no válida");
         mcuDataUnits += h * v;
       }
