@@ -1,3 +1,10 @@
+## ICC CLUT: regresión de buffers sobredimensionados — 16/12/2026
+
+- [x] Se añadió una prueba que entrega un buffer caller-owned de 1.000.000 de muestras a una CLUT que solo requiere dos; el constructor debe rechazarlo por longitud antes de realizar la copia defensiva.
+- [ ] CI de esta regresión pendiente; no se considera aprobada hasta completar build, suite y matriz Node.js 18/20/22/24.
+- La implementación valida la cantidad esperada antes de copiar. La prueba cubre el rechazo funcional, no mide directamente el pico de memoria.
+- Test: `test/icc-clut.test.js`.
+
 ## ICC CLUT: validación previa a copia y buffers sin duplicación — 16/12/2026
 
 - [x] El constructor calcula y valida la cantidad esperada de muestras antes de copiar el `Float32Array` público; evita duplicar buffers desproporcionados que luego serían rechazados.
