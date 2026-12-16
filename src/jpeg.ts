@@ -55,7 +55,7 @@ export function jpegInfo(buf: Buffer): JpegInfo {
       if (density > 0) info.dpi = unit === 1 ? density : unit === 2 ? Math.round(density * 2.54) : null;
     }
     if (marker === 0xe2 && len >= 13 && buf.toString("latin1", p + 4, p + 15) === "ICC_PROFILE") {
-      // The APP2 identifier is the 12-byte string "ICC_PROFILE\\0".
+      // The APP2 identifier is the 12-byte string "ICC_PROFILE\0".
       // Do not accept a prefix-only match: a missing NUL shifts the sequence,
       // count and payload fields and can make arbitrary APP2 bytes look like ICC.
       if (len <= 16 || buf[p + 15] !== 0) {
