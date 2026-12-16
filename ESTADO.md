@@ -1,3 +1,9 @@
+## JPEG: corrección de conversión Adobe YCCK a CMYK — 16/12/2026
+
+- [x] Corregida la decodificación Adobe YCCK: tras convertir YCbCr a RGB intermedio, ahora se invierten los tres canales para recuperar CMY; también se invierte K según la codificación Adobe.
+- [x] Añadido un fixture JPEG YCCK decodificable con APP14 transform=2 y una prueba que verifica los cuatro canales CMYK resultantes.
+- [ ] CI #49874867802 (run 1653) en ejecución; build, regresión y preflight pendientes de resultado.
+
 ## Validación defensiva de tintas planas y DeviceN — 16/12/2026
 
 - [x] La serialización de `Separation` revalida los objetos `SpotColor` estructurales con la misma validación que la factoría: nombre imprimible, alternativo CMYK, tint finito en [0,1] y tipo de sobreimpresión.
