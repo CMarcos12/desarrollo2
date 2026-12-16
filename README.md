@@ -1,13 +1,15 @@
 # Verificación CI más reciente — 2026-12-16
 
-La ejecución [GitHub Actions #49792695078](https://github.com/CMarcos12/desarrollo2/actions/runs/49792695078), sobre el código fuente `32dd9c68606cfb443e6b8dce795f63da3e675b04`, verificó:
+La ejecución [GitHub Actions #49794427810](https://github.com/CMarcos12/desarrollo2/actions/runs/49794427810), sobre el código fuente `0a1c28c4dee22ca6ae80fbcfc2a80156d57fc2f1`, verificó:
 
-- Node.js 18, 20, 22 y 24: compilación TypeScript y suite de 155 pruebas aprobadas en los cuatro entornos.
+- Node.js 18, 20, 22 y 24: compilación TypeScript y suite de 157 pruebas aprobadas en cada entorno (628 ejecuciones, cero fallos).
 - PDF/X-1a:2003, PDF/X-3:2003 y PDF/X-4: preflight estructural, qpdf y contraste Kura 1.4.1 aprobados.
 - PDF/A-1b, PDF/A-2b y PDF/A-3b: veraPDF aprobó los tres perfiles.
-- Se aisló también la API pública de TtfFont: data y table() devuelven copias; tables y sus registros ya no permiten alterar el directorio interno de tablas.
-- Los perfiles colorManagement.cmykProfile y colorManagement.rgbProfile se copian antes de crear las transformaciones ICC.
-- La distribución ESM/CommonJS se regeneró en el commit `6417b0533213f9d3e1e4c085fbd0b24e0717a865` (dist/document.js, dist/ttf.js y sus variantes CommonJS/declaraciones).
+- TtfFont mantiene privados los bytes y el directorio de tablas; data, table() y tables exponen copias defensivas.
+- Los perfiles ICC de runtime se copian antes de crear las transformaciones.
+- spotColor() y deviceNColor() devuelven estructuras profundamente inmutables; toRgb() no devuelve alias del array RGB original y DeviceN rechaza arrays dispersos de nombres.
+- Los atributos XML se almacenan en diccionarios sin prototipo, evitando colisiones con nombres como __proto__, constructor y toString.
+- La distribución ESM/CommonJS fue regenerada en el commit `73e75d909c6a9f649f338ef18d0d487d0b3392fa`.
 
 callas pdfToolbox se omitió porque faltan el CLI licenciado, los perfiles KFPX y el runner self-hosted. El preflight estructural y Kura son verificaciones útiles, pero no sustituyen la validación normativa independiente ni permiten declarar certificación ISO 15930.
 
