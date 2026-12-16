@@ -1757,3 +1757,5 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Se agregaron regresiones para mutación de entradas, mutación del snapshot expuesto y modificación de la rejilla.
 - Commits: implementación `75ec72486a36c35ac641be361a46cb4d63a75ef0`; pruebas `17e9826df21f1357461cec967ec381ace2f5089b`.
 - CI completa para este cambio pendiente; no se declara validado hasta compilar y ejecutar la matriz Node.js y los preflight aplicables.
+
+- Ajuste de tipos de la interpolación tetraédrica: acepta la rejilla de solo lectura sin convertirla ni crear una copia mutable (`fcba220df2de971e6cc27220d02a73559771d0dc`).
