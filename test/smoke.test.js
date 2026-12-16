@@ -546,7 +546,7 @@ test("XMP: rejects XML 1.0 forbidden control characters in metadata text",()=>{
   assert.match(safe,/A&amp;B &lt;valid&gt;/);
 });
 
-test("PDF/X: XMP identification is emitted for all supported revisions",()=>{
+test("PDF/X: requires an embedded CMYK ICC profile for all supported revisions",()=>{
  for(const [profile,id] of [["pdfx-1a","PDF/X-1a:2003"],["pdfx-3","PDF/X-3:2003"],["pdfx-4","PDF/X-4"]]){
   // The fixture-generation CI job supplies the real CMYK ICC profile; here
   // the constructor's mandatory-profile gate is tested independently.
