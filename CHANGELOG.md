@@ -1,3 +1,10 @@
+## JPEG: preflight defensivo de tablas Huffman — 16/12/2026
+
+- El decodificador valida la estructura de cada segmento DHT antes de leer símbolos: selector de clase/índice, 16 recuentos, número de símbolos y límites exactos del segmento.
+- Se rechazan tablas canónicas sobreasignadas, símbolos truncados y tablas requeridas ausentes con errores explícitos, evitando excepciones TypeError y lecturas fuera del segmento.
+- Se añadieron regresiones para tablas sobreasignadas, truncadas e identificadores inválidos.
+- Sincronizados TypeScript, ESM y CommonJS en `src/jpeg.ts`, `dist/jpeg.js` y `dist/cjs/jpeg.js`. La CI de esta tanda queda pendiente hasta completar build, matriz Node.js 18/20/22/24 y preflight PDF/A/PDF/X.
+
 ## ICC: bloques de curvas A/B/M compartidos según ICC.1 — 16/12/2026
 
 - El parser de mAB/mBA ahora registra cada elemento de curva por separado y permite que A, B y M reutilicen exactamente el mismo bloque codificado, incluso cuando solo comparten algunas curvas.
