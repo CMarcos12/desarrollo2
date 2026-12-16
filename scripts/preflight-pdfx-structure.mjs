@@ -3844,7 +3844,8 @@ function assertCatalogOutputIntentAndInfo(qpdfJson, profile, expected, metadataX
   const profileEntry = indirectEntry(intent["/DestOutputProfile"], objects, profile, "DestOutputProfile del Catalog");
   assert(profileEntry?.stream, profile + ": DestOutputProfile del Catalog no es un stream ICC incrustado");
   const profileDictionary = profileEntry.stream.dict;
-  assert(profileDictionary && typeof profileDictionary === "object" && !Array.isArray(profileDictionary), profile + ": DestOutputProfile debe tener un diccionario PDF válido");\n  assert(typeof profileDictionary?.["/N"] === "number" &&
+  assert(profileDictionary && typeof profileDictionary === "object" && !Array.isArray(profileDictionary), profile + ": DestOutputProfile debe tener un diccionario PDF válido");
+  assert(typeof profileDictionary?.["/N"] === "number" &&
     Number.isInteger(profileDictionary["/N"]) && profileDictionary["/N"] === 4,
     profile + ": DestOutputProfile real debe declarar /N 4 para CMYK (entero PDF, no cadena ni valor fraccionario)");
   if (profileDictionary?.["/Alternate"] !== undefined) {
