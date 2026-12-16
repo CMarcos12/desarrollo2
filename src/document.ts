@@ -278,7 +278,7 @@ export class PdfDocument {
       }
       const profile = IccProfile.parse(bytes);
       if (profile.space !== "CMYK") throw new Error("El archivo ICC indicado no es un perfil CMYK válido.");
-      if (this.spec.pdfx) profile.validatePdfxOutputProfile();
+      if (this.spec.pdfx || (this.options.requireIccColorManagement && this.spec.colorSpace === "cmyk")) profile.validatePdfxOutputProfile();
     }
     this.w.version = this.spec.version;
     this.catalogObj = this.w.alloc();
@@ -1126,13 +1126,13 @@ export class PdfDocument {
         const decode = info.components === 4 && info.adobe ? "/Decode [1 0 1 0 1 0 1 0] " : "";
         const imageCs = info.components === 4 && useIccCmyk ? "CSICC" : csName;
         const obj = this.w.addStream(`/Type /XObject /Subtype /Image /Width ${info.width} /Height ${info.height} /ColorSpace /${imageCs} /BitsPerComponent 8 /Filter /DCTDecode ${decode}`, buf, false);
-        res = mk(obj, info.width, info.height, imageCs, { dpi: info.dpi, profile: pname });
+        res = mk(obj, info.width, info.height, imageCs, { dpi: info.dpi, profile: imageCs === "CSICC" && this.outCmyk ? (this.outCmyk.description() || "perfil ICC de destino") : pname });
       } else {
         const dj = decodeJpeg(buf);
         let out: Uint8Array, cs: string;
         if (dj.components === 3) { out = this.convertPixels(dj.data, "RGB ", prof); cs = target === "cmyk" ? (useIccCmyk ? "CSICC" : "DeviceCMYK") : "DeviceRGB"; }
         else { out = this.convertPixels(dj.data, "CMYK", prof); cs = target === "cmyk" ? (useIccCmyk ? "CSICC" : "DeviceCMYK") : "DeviceRGB"; }
-        res = mk(this.xobj(dj.width, dj.height, cs, out), dj.width, dj.height, cs, { dpi: info.dpi, converted: true, profile: pname, tac: cs === "DeviceCMYK" ? PdfDocument.maxTac(out) : null });
+        res = mk(this.xobj(dj.width, dj.height, cs, out), dj.width, dj.height, cs, { dpi: info.dpi, converted: true, profile: cs === "CSICC" && this.outCmyk ? (this.outCmyk.description() || "perfil ICC de destino") : pname, tac: cs === "DeviceCMYK" || cs === "CSICC" ? PdfDocument.maxTac(out) : null });
       }
     } else if (isPng(buf) || isGif(buf) || isBmp(buf)) {
       const img: DecodedImage = isPng(buf) ? decodePng(buf) : isGif(buf) ? decodeGif(buf) : decodeBmp(buf);
@@ -1156,7 +1156,7 @@ export class PdfDocument {
       }
       const sm = useSmask ? this.xobj(img.width, img.height, "DeviceGray", alpha!) : 0;
       res = mk(this.xobj(img.width, img.height, cs, out, sm ? `/SMask ${sm} 0 R ` : ""), img.width, img.height, cs, {
-        dpi: img.dpi ?? null, hasAlpha: useSmask, converted, profile: prof ? prof.description() || "perfil incrustado" : "ninguno", tac: cs === "DeviceCMYK" ? PdfDocument.maxTac(out) : null,
+        dpi: img.dpi ?? null, hasAlpha: useSmask, converted, profile: cs === "CSICC" && this.outCmyk ? (this.outCmyk.description() || "perfil ICC de destino") : prof ? prof.description() || "perfil incrustado" : "ninguno", tac: cs === "DeviceCMYK" || cs === "CSICC" ? PdfDocument.maxTac(out) : null,
       });
     } else throw new Error("Formato de imagen no soportado (JPG, PNG, GIF o BMP)");
     this.images.set(key, res);
