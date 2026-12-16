@@ -3366,6 +3366,53 @@ test("PNG: sRGB explícito genera un perfil ICC utilizable en conversión CMYK",
  }
 });
 
+
+test("PNG: el intent sRGB gobierna la transformación ICC y respeta cICP/iCCP",()=>{
+ const signature=Buffer.from([137,80,78,71,13,10,26,10]);
+ const header=Buffer.alloc(13);header.writeUInt32BE(1,0);header.writeUInt32BE(1,4);header[8]=8;header[9]=2;
+ const idat=pngChunk("IDAT",require("node:zlib").deflateSync(Buffer.from([0,255,0,0])));
+ const make=(...metadata)=>Buffer.concat([signature,pngChunk("IHDR",header),...metadata,idat,pngChunk("IEND")]);
+ const source=buildSrgbProfile(),destination=buildMinimalPdfxOutputProfile(2);
+ for(const [tag,value] of [["B2A0",24],["B2A1",112],["B2A2",224]]){
+  const offset=iccTagOffset(destination,tag)+48+3*256;
+  destination.fill(value,offset,offset+32);
+ }
+ const mappings=[[0,"perceptual"],[1,"relative"],[2,"saturation"],[3,"absolute"]];
+ const doc=new PdfDocument({profile:"cmyk",iccCmyk:destination,requireIccColorManagement:true,compress:false});
+ const expected=[];
+ for(const [code,intent] of mappings){
+  const fixture=make(pngChunk("sRGB",Buffer.from([code])));
+  assert.equal(pngInfo(fixture).renderingIntent,intent,"pngInfo sRGB intent " + code);
+  assert.equal(decodePng(fixture).renderingIntent,intent,"decodePng sRGB intent " + code);
+  expected.push(new ColorTransform(
+   IccProfile.parse(source),IccProfile.parse(destination),
+   {intent,blackPointCompensation:intent==="relative"},
+  ).convertColor([1,0,0]).map(value=>Math.round(value*255)));
+  doc.image(fixture,{width:72,height:72});
+ }
+ const pdf=doc.toBuffer();
+ assert.equal(doc.report().images.length,4,"different PNG intents must remain independently transformed");
+ expected.forEach((bytes,index)=>assert.deepEqual(
+  [...findPdfImageStream(pdf,"/ColorSpace /CSICC",index)],bytes,
+  "PNG sRGB rendering intent " + mappings[index][1] + " must select the matching ICC transform",
+ ));
+ assert.notDeepEqual(expected[0],expected[2],"perceptual and saturation fixtures must exercise distinct B2A LUTs");
+ const embedded=Buffer.concat([
+  Buffer.from("Embedded"+String.fromCharCode(0,0),"latin1"),
+  require("node:zlib").deflateSync(source),
+ ]);
+ const srgbSaturation=pngChunk("sRGB",Buffer.from([2]));
+ const iccpWins=make(srgbSaturation,pngChunk("iCCP",embedded));
+ assert.deepEqual(pngInfo(iccpWins).icc,source);
+ assert.equal(pngInfo(iccpWins).renderingIntent,undefined,"lower-priority sRGB intent must not override iCCP");
+ assert.equal(decodePng(iccpWins).renderingIntent,undefined);
+ const cicpWins=make(srgbSaturation,pngChunk("cICP",Buffer.from([1,13,0,1])));
+ assert.equal(pngInfo(cicpWins).renderingIntent,undefined,"cICP precedence must suppress lower-priority sRGB intent");
+ assert.equal(decodePng(cicpWins).renderingIntent,undefined);
+ const cicpOverIccp=make(pngChunk("iCCP",embedded),pngChunk("cICP",Buffer.from([12,13,0,1])));
+ assert.equal(pngInfo(cicpOverIccp).renderingIntent,undefined,"cICP over iCCP must not inherit an inactive sRGB intent");
+});
+
 test("PNG: valida la estructura y unidad del chunk pHYs",()=>{
  const signature=Buffer.from([137,80,78,71,13,10,26,10]);
  const header=Buffer.alloc(13);header.writeUInt32BE(1,0);header.writeUInt32BE(1,4);header[8]=8;header[9]=2;
