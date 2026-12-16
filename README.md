@@ -620,7 +620,7 @@ La CI valida fixtures PDF/A-1b/2b/3b con veraPDF y los perfiles PDF/X-1a/3/4 con
 
 La numeración DOCX admite reglas multinivel `w:lvlRestart` y numeración legal `w:isLgl`, respetando la herencia y las redefiniciones por instancia.
 
-La importación DOCX reconoce también los marcadores `hex`, `none`, `decimalEnclosedCircle`, `decimalEnclosedParen`, `decimalEnclosedFullstop` y `decimalFullWidth`. Los formatos Unicode encerrados usan glifos precompuestos para 1–20 y recurren al número decimal fuera de ese rango. El lector ICC valida la pendiente y la continuidad monótona en el umbral de las curvas paramétricas con tramo lineal, y conserva una copia privada de los perfiles para impedir mutaciones externas tras el parseo.
+La importación DOCX reconoce también los marcadores `hex`, `none`, `decimalEnclosedCircle`, `decimalEnclosedParen`, `decimalEnclosedFullstop` y `decimalFullWidth`. Los formatos Unicode encerrados usan glifos precompuestos para 1–20 y recurren al número decimal fuera de ese rango. El lector ICC valida la pendiente y la continuidad monótona en el umbral de las curvas paramétricas con tramo lineal, y conserva una copia privada de los perfiles para impedir mutaciones externas tras el parseo. El motor PDF también captura una copia de la fecha de creación para mantener estables los metadatos XMP/Info y las fechas de archivos asociados.
 
 Los niveles DOCX con `numFmt=none` omiten el marcador completo, sin conservar puntuación literal residual.
 
