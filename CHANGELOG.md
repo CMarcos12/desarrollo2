@@ -1,3 +1,10 @@
+## PNG: validación del rango de transparencia tRNS — 2026-12-16
+
+- Se rechazan claves de transparencia grayscale/RGB cuyos valores de 16 bits exceden la profundidad declarada en IHDR. Para profundidades inferiores a 16 bits, esos valores son imposibles y no deben aceptarse como claves que nunca coincidirán con un píxel.
+- Se añadieron regresiones para muestras fuera de rango en 1 y 8 bits, RGB de 8 bits y un caso válido de 8 bits.
+- Código: `8b5cecde429d06d2bae4a2ca306a15e9f4a6397c`; pruebas: `95cdd951998ca41427c5bb47555784d334244f75`.
+- Validación de la matriz Node.js y del pipeline PDF/A/PDF/X pendiente.
+
 ## Corrección de serialización XMP UTC — 2026-12-16
 
 - Se normaliza la fecha UTC de XMP a la representación ISO 8601 terminada en `Z`, eliminando únicamente los milisegundos, para mantener la salida canónica y satisfacer el contrato de metadatos probado.
