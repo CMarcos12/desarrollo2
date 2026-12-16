@@ -316,6 +316,7 @@ test("PDF/X CMYK vector conversion uses its embedded OutputIntent profile for X-
 });
 
 test("CMYK strict mode requires ICC and refuses approximate RGB conversion",()=>{
+ assert.throws(()=>new PdfDocument({profile:"cmyk",requireIccColorManagement:"yes"}),/requireIccColorManagement debe ser booleano/);
  assert.throws(
   ()=>new PdfDocument({profile:"cmyk",requireIccColorManagement:true}),
   /gestión ICC estricta requiere un perfil ICC CMYK de destino/,
