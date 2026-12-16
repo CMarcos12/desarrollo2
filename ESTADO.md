@@ -5,6 +5,7 @@
 - [x] CI #49844867234 sobre HEAD `2f8f001756bd03dd25f1787bf99c61eff8562433`: matriz Node.js 18/20/22/24 PASS; preflight PDF/X estructural PASS; veraPDF PDF/A PASS.
 - callas pdfToolbox SKIPPED por falta de CLI licenciado, perfiles KFPX y runner self-hosted; no se declara certificación independiente ISO 15930.
 - Tests: `test/icc-pdfx-class.test.js`.
+- Se ampliaron las pruebas mAB/mBA para rechazar precisión CLUT no soportada y dimensiones de rejilla inferiores al mínimo; CI del nuevo test pendiente.
 
 ## JPEG: validación estricta del identificador ICC APP2 — 16/12/2026
 
