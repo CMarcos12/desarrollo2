@@ -1,7 +1,7 @@
 ## ICC mAB/mBA: matriz limitada a PCS XYZ — 16/12/2026
 
-- [x] El parser rechaza elementos Matrix en LUT mAB/mBA cuando el PCS declarado es Lab; la matriz ICC de esta estructura opera en el dominio XYZ.
-- [x] Regresiones negativas para las dos direcciones: RGB A2B (mAB) y CMYK B2A (mBA), ambas con PCS Lab.
+- [x] El parser exige que los elementos Matrix de LUT mAB/mBA sean identidad cuando el PCS declarado es Lab; solo una matriz identidad es válida fuera del dominio PCS XYZ.
+- [x] Regresiones positivas para matriz identidad y negativas para matriz no identidad en las dos direcciones: RGB A2B (mAB) y CMYK B2A (mBA), ambas con PCS Lab.
 - [ ] CI de esta corrección pendiente; no se declara validada hasta que la matriz de Node.js y los preflight terminen.
 - Código: `src/icc-profile.ts`; pruebas: `test/smoke.test.js`.
 
