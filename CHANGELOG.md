@@ -2,6 +2,7 @@
 
 - Se implementa `LCS_CALIBRATED_RGB`: lectura de endpoints CIEXYZ 2.30, gammas independientes 16.16, generación de perfil ICC RGB matricial/TRC y adaptación Bradford a PCS D50.
 - Se añaden regresiones de conversión CMYK estricta, gamma nula, endpoints inválidos y campos de perfil ignorados para este tipo de espacio.
+- Se respeta el signo de CIEXYZ 2.30: se admiten componentes negativos representables (necesarios en algunos espacios RGB de gama amplia) y se rechazan valores fuera del intervalo con signo.
 
 ## [Unreleased] — PNG: metadatos de color sRGB
 
