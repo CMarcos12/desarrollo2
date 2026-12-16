@@ -223,11 +223,22 @@ export function decodeJpeg(buf: Buffer): DecodedJpeg {
     const end = p + segLen;
     if (m === 0xdb) {
       while (s < end) {
-        const pq = buf[s] >> 4, tq = buf[s] & 15; s++;
-        const t = new Int32Array(64);
-        for (let i = 0; i < 64; i++) { t[i] = pq ? buf.readUInt16BE(s) : buf[s]; s += pq ? 2 : 1; }
-        qt[tq] = t;
+        if (s >= end) throw new Error("JPEG dañado: tabla de cuantización truncada");
+        const selector = buf[s++], pq = selector >> 4, tq = selector & 15;
+        if (pq > 1 || tq > 3) throw new Error("JPEG dañado: selector de cuantización no válido");
+        const bytesPerValue = pq === 0 ? 1 : 2;
+        if (s > end - 64 * bytesPerValue) throw new Error("JPEG dañado: tabla de cuantización truncada");
+        const table = new Int32Array(64);
+        for (let i = 0; i < 64; i++) {
+          const value = pq === 0 ? buf[s++] : buf.readUInt16BE(s);
+          if (pq === 1) s += 2;
+          if (value === 0) throw new Error("JPEG dañado: los valores de cuantización deben ser distintos de cero");
+          table[i] = value;
+        }
+        qt[tq] = table;
       }
+      if (s !== end) throw new Error("JPEG dañado: longitud de tabla de cuantización inconsistente");
+    }
     } else if (m === 0xc0 || m === 0xc1 || m === 0xc2) {
       const nc = buf[s + 5];
       comps = [];
@@ -259,17 +270,27 @@ export function decodeJpeg(buf: Buffer): DecodedJpeg {
         (tc === 0 ? dcT : acT)[th] = buildHuff(counts, vals);
       }
     } else if (m === 0xdd) {
+      if (segLen !== 4) throw new Error("JPEG dañado: longitud DRI no válida");
       restart = buf.readUInt16BE(s);
     } else if (m === 0xda) {
       const ns = buf[s]; s++;
+      if (!ns || ns > comps.length || segLen !== 6 + 2 * ns) throw new Error("JPEG dañado: longitud o número de componentes SOS no válido");
       const sc: { c: Comp; dc: Huff; ac: Huff }[] = [];
+      const seen = new Set<number>();
       for (let i = 0; i < ns; i++) {
         const cs = buf[s], tt = buf[s + 1]; s += 2;
         const c = comps.find((x) => x.id === cs);
-        if (!c) throw new Error("JPEG: componente desconocido en SOS");
+        if (!c || seen.has(cs)) throw new Error("JPEG dañado: componente SOS desconocido o duplicado");
+        if ((tt >> 4) > 3 || (tt & 15) > 3) throw new Error("JPEG dañado: selector de tabla SOS no válido");
+        seen.add(cs);
         sc.push({ c, dc: dcT[tt >> 4], ac: acT[tt & 15] });
       }
       const ss = buf[s], se = buf[s + 1], ah = buf[s + 2] >> 4, al = buf[s + 2] & 15;
+      if (ss > se || se > 63 || ah > 13 || al > 13 ||
+          (!info.progressive && (ss !== 0 || se !== 63 || ah !== 0 || al !== 0)) ||
+          (info.progressive && ((ss === 0 && se !== 0) || (ss > 0 && ns !== 1) || (ah !== 0 && ah !== al + 1)))) {
+        throw new Error("JPEG dañado: parámetros espectrales SOS no válidos");
+      }
       p = decodeScan(end, sc, info.progressive, ss, se, ah, al);
       continue;
     }
