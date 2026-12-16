@@ -22,6 +22,7 @@ export declare function pngInfo(buf: Buffer): {
     height: number;
     icc: Buffer | null;
     dpi: number | null;
+    renderingIntent?: Intent;
     colorWarning?: string;
 };
 export declare function decodePng(buf: Buffer): DecodedImage;

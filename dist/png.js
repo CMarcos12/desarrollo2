@@ -205,8 +205,11 @@ function pngColorProfile(chunks, colorType) {
     if (embedded)
         return { icc: decodeIccp(embedded.body) };
     const makeSrgb = () => colorType === 0 || colorType === 4 ? buildGraySrgbProfile() : buildSrgbProfile();
-    if (chunks.some(chunk => chunk.type === "sRGB"))
-        return { icc: makeSrgb() };
+    const srgb = chunks.find(chunk => chunk.type === "sRGB");
+    if (srgb) {
+        const renderingIntent = ["perceptual", "relative", "saturation", "absolute"][srgb.body[0]];
+        return { icc: makeSrgb(), renderingIntent };
+    }
     const gamma = chunks.find(chunk => chunk.type === "gAMA");
     const chromaticities = chunks.find(chunk => chunk.type === "cHRM");
     if (!gamma && !chromaticities)
@@ -241,7 +244,7 @@ export function pngInfo(buf) {
             dpi = Math.round(chunk.body.readUInt32BE(0) * 0.0254);
         }
     }
-    return { width, height, icc, dpi, colorWarning: colorProfile.warning };
+    return { width, height, icc, dpi, renderingIntent: colorProfile.renderingIntent, colorWarning: colorProfile.warning };
 }
 function unfilter(raw, off, w, h, bitsPerPx) {
     const bpp = Math.max(1, bitsPerPx >> 3);
@@ -447,5 +450,5 @@ export function decodePng(buf) {
                 }
             }
     }
-    return { width, height, channels, data, alpha, icc, dpi, colorWarning: colorProfile.warning };
+    return { width, height, channels, data, alpha, icc, dpi, renderingIntent: colorProfile.renderingIntent, colorWarning: colorProfile.warning };
 }
