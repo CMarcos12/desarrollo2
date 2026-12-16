@@ -1299,6 +1299,15 @@ test("ICC: mAB/mBA tag signatures must match the transform direction even when c
  const b2a=IccProfile.parse(build("B2A"));
  assert.throws(()=>b2a.fromXyz([0.2,0.4,0.6],"relative"),/Etiqueta LUT ICC B2A0 debe usar mBA/);
 });
+test("ICC: mBA permits its matrix processing element with a Lab PCS",()=>{
+ const profileBytes=buildGrayOutputMbaProfile();
+ profileBytes.write("Lab ",20,"latin1");
+ profileBytes.writeInt32BE(2*65536,144+68);
+ assert.doesNotThrow(
+  ()=>IccProfile.parse(profileBytes).fromXyz([0.2,0.4,0.6],"relative"),
+  "mAB/mBA matrix elements are defined independently of the PCS signature",
+ );
+});
 test("ICC: mBA output matrix and M curves use PCS channel counts for CMYK",()=>{
  const profile=IccProfile.parse(buildGrayOutputMbaProfile());
  const device=profile.fromXyz([0.2,0.4,0.6],"relative");
