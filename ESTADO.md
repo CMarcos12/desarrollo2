@@ -1,3 +1,13 @@
+## Tanda ICC: opciones de ColorTransform inmutables — 2026-12-16
+
+- [x] `ColorTransform` conserva una copia congelada de `intent` y `blackPointCompensation` para que las mutaciones externas no alteren transformaciones preparadas.
+- [x] Regresión añadida en `test/smoke.test.js`.
+- [x] Distribución ESM/CommonJS sincronizada en `dist/icc-profile.js` y `dist/cjs/icc-profile.js`.
+- [ ] Build y pruebas automáticas CI pendientes de resultado verificable.
+- Commits: código `aa2995965638ac724589674d6feed464709d400a`; prueba `6aa255272b54fa6bbcce6c3369cd29fa48b8ff81`; ESM `2e199d3cfe9de1fec280a12874fbd4733c9792f6`; CommonJS `bc7bf8f84df5282ef94b02bb0fab6a12b6e9a64d`; CHANGELOG `467f2bed537621b431fb8282c031ae4c1ec4f63e`.
+
+---
+
 ## Tanda en curso: serialización de cadenas PDF ASCII — 2026-12-16
 - Corrección de distribución: se sustituyó la primera edición manual por el bloque exacto de `src/pdf.ts` adaptado a JavaScript; verificación textual posterior confirmó coincidencia exacta de ESM y CommonJS con la fuente. Commits finales `70f8de8a0ec7d2f61357872b0ba061aeb250698d` / `084a988613cf6751b704233e7b5e8c6df71b2c37`; nota `b6d494695bff2e3476f1197bf088dd58444bde02`. Pendiente regeneración con TypeScript y CI real.
 - Distribución sincronizada: `dist/pdf.js` (`85d4a06b59992ea952aa4d44bece2e359f41338f`) y `dist/cjs/pdf.js` (`137d83758d9c7457273c03c723eeb9e8cfc1f022`) ya incluyen la misma validación de cadenas PDF que `src/pdf.ts`. CHANGELOG `8c13df4659c0e83898f893e24db72c082985d2e6`. Pendiente comprobar que la compilación TypeScript regenera exactamente estos archivos.
