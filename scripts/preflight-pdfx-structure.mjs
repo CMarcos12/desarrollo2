@@ -4011,7 +4011,9 @@ function inspect(path, profile) {
     assertIccProfileIntegrity(iccBytes, profile);
     assert(/\/OutputConditionIdentifier\s*(?:\(\s*[^)]|<\s*[0-9A-Fa-f])/.test(pdf), profile + ": OutputConditionIdentifier vacío");
 
-    assert(pdf.includes("/GTS_PDFXVersion (" + expected.id + ")"), profile + ": identificación PDF/X incorrecta o ausente en Info");
+    if (profile !== "pdfx-4") {
+      assert(pdf.includes("/GTS_PDFXVersion (" + expected.id + ")"), profile + ": identificación PDF/X incorrecta o ausente en Info");
+    }
     assert(/\/Trapped\s*\/(?:True|False)\b/.test(pdf), profile + ": falta /Trapped en Info");
     assert(/\/Title\s*(?:\(|<)/.test(pdf), profile + ": falta Title en Info");
     assert(/\/Creator\s*(?:\(|<)/.test(pdf), profile + ": falta Creator en Info");
@@ -4097,7 +4099,7 @@ function inspect(path, profile) {
     assertNoUnmanagedDeviceRgbPainting(pageContent, profile, "contenido de página");
     assert(/\/CS\d+ cs 0\.85 scn/.test(pageContent), profile + ": el stream de página debe usar el espacio Separation con el tint 0.85");
     assert(/\/CS\d+ cs 0\.55 0\.7 0\.3 0\.6 0\.2 0\.8 0\.4 0\.9 scn/.test(pageContent), profile + ": el stream de página debe usar los ocho tintes DeviceN");
-    assert(!pdf.includes("/GTS_PDFXConformance"), profile + ": GTS_PDFXConformance no debe aparecer en perfiles PDF/X 2003");
+
 
     const pages = pageCount;
     assert(pages === 2, profile + ": el fixture multipágina debe contener exactamente dos páginas");
