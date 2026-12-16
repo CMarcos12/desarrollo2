@@ -180,7 +180,7 @@ function tinyJpegHeader(width=1,height=1) {
 test("JPEG: rechaza transformaciones Adobe APP14 incompatibles con los componentes",()=>{
  const adobe=(components,transform)=>{
   const marker=Buffer.from([0xff,0xee,0,14,0x41,0x64,0x6f,0x62,0x65,0,100,0,0,0,0,transform]);
-  const sof=Buffer.alloc(4+8+3*components);
+  const sof=Buffer.alloc(2+8+3*components);
   sof.set([0xff,0xc0]);sof.writeUInt16BE(8+3*components,2);
   sof[4]=8;sof.writeUInt16BE(1,5);sof.writeUInt16BE(1,7);sof[9]=components;
   for(let i=0;i<components;i++){const p=10+i*3;sof[p]=i+1;sof[p+1]=0x11;sof[p+2]=0;}
@@ -193,8 +193,8 @@ test("JPEG: rechaza transformaciones Adobe APP14 incompatibles con los component
  assert.doesNotThrow(()=>jpegInfo(adobe(3,1)));
  assert.doesNotThrow(()=>jpegInfo(adobe(4,2)));
  const markerAfterSof=adobe(3,2);
- const app14=markerAfterSof.subarray(2,18), sof=markerAfterSof.subarray(18,35);
- const sos=markerAfterSof.subarray(35);
+ const app14=markerAfterSof.subarray(2,18), sof=markerAfterSof.subarray(18,37);
+ const sos=markerAfterSof.subarray(37);
  const reordered=Buffer.concat([markerAfterSof.subarray(0,2),sof,app14,sos]);
  assert.throws(()=>jpegInfo(reordered),/APP14 incompatible/,"APP14 validation must not depend on marker order");
 });
@@ -207,7 +207,7 @@ test("JPEG: valida segmentos, SOF, SOS y límites de dimensiones",()=>{
 });
 test("JPEG: rechaza recuentos de componentes no soportados antes de decodificar",()=>{
  const makeHeader=(components,duplicateIds=false)=>{
-  const sof=Buffer.alloc(4+8+3*components);
+  const sof=Buffer.alloc(2+8+3*components);
   sof.set([0xff,0xc0]);sof.writeUInt16BE(8+3*components,2);
   sof[4]=8;sof.writeUInt16BE(3000,5);sof.writeUInt16BE(4000,7);sof[9]=components;
   for(let i=0;i<components;i++){const p=10+i*3;sof[p]=duplicateIds&&i>0?1:i+1;sof[p+1]=0x44;sof[p+2]=0;}
