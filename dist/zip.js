@@ -260,5 +260,17 @@ export class ZipReader {
             throw new Error("ZIP dañado: CRC-32 incorrecto");
         return data;
     }
-    text(name) { return this.read(name)?.toString("utf8") ?? null; }
+    text(name) {
+        const data = this.read(name);
+        if (data === null)
+            return null;
+        const decoded = data.toString("utf8");
+        // Buffer's UTF-8 decoder replaces malformed byte sequences with U+FFFD.
+        // OOXML parts are UTF-8; reject lossy decoding instead of silently
+        // changing document text, relationship targets or metadata.
+        if (!Buffer.from(decoded, "utf8").equals(data)) {
+            throw new Error(`La entrada ZIP ${name} no contiene UTF-8 válido.`);
+        }
+        return decoded;
+    }
 }
