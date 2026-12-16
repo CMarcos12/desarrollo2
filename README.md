@@ -1,3 +1,21 @@
+# Gestión ICC estricta para CMYK
+
+Para exigir una conversión colorimétrica real y evitar cualquier degradación silenciosa a RGB→CMYK aproximado, activa `requireIccColorManagement` y proporciona un perfil ICC CMYK de destino:
+
+```ts
+const doc = new PdfDocument({
+  profile: "cmyk",
+  iccCmyk: readFileSync("FOGRA39L_coated.icc"),
+  requireIccColorManagement: true,
+});
+```
+
+En este modo, el conversor rechaza la generación CMYK sin perfil de destino, no permite desactivar la gestión ICC, no sustituye fallos de transformación por la conversión matemática aproximada y rechaza imágenes CMYK sin perfil ICC de origen. Los colores CMYK especificados explícitamente como componentes CMYK se conservan como valores de dispositivo. El modo de compatibilidad existente permanece disponible si no se activa esta opción y advierte cuando utiliza conversión aproximada.
+
+La opción refuerza el control de conversión; no constituye por sí sola una certificación colorimétrica ni una validación de imprenta. La conformidad final depende también de los perfiles, los objetos PDF emitidos y el preflight externo.
+
+---
+
 ## PDF/X: validación de recursos anidados
 
 Además de validar los diccionarios de recursos de página, el preflight comprueba que los diccionarios /Resources anidados en formularios y patrones sean objetos PDF válidos. También valida /ExtGState y sus entradas durante la inspección de espacios de color y transparencia. Los casos negativos comprueban que recursos escalares o referencias malformadas no interrumpan silenciosamente la inspección. Esta comprobación es estructural y no sustituye la certificación normativa independiente.
