@@ -2875,8 +2875,15 @@ function inspectPageTransparency(resources, objects, profile, pageIndex, visited
         result.hasSoftMask = true;
         invalid("máscara suave de XObject no permitida (" + name + ")");
       }
-      const group = dereference(xobject["/Group"], objects, profile, "Group XObject " + name);
-      if (group?.["/S"] === "/Transparency") invalid("grupo de transparencia no permitido (" + name + ")");
+      const groupReference = xobject["/Group"];
+      if (groupReference !== undefined && groupReference !== null) {
+        const group = dereference(groupReference, objects, profile, "Group XObject " + name);
+        assert(group && typeof group === "object" && !Array.isArray(group),
+          profile + ": /Group de XObject " + name + " debe ser un diccionario PDF");
+        assert(group["/S"] === "/Transparency",
+          profile + ": /Group de XObject " + name + " debe declarar /S /Transparency");
+        invalid("grupo de transparencia no permitido (" + name + ")");
+      }
       if (xobject["/Resources"] !== undefined) {
         const nested = dereference(xobject["/Resources"], objects, profile, "XObject Resources " + name);
         assert(nested && typeof nested === "object" && !Array.isArray(nested),
@@ -2899,12 +2906,39 @@ function inspectPageTransparency(resources, objects, profile, pageIndex, visited
         const nestedResult = inspectPageTransparency(nested, objects, profile, pageIndex, visited, context + "/Pattern " + name);
         result.hasSoftMask ||= nestedResult.hasSoftMask;
       }
-      const group = dereference(pattern?.["/Group"], objects, profile, "Pattern Group " + name);
-      if (group?.["/S"] === "/Transparency") invalid("grupo de transparencia en patrón no permitido (" + name + ")");
+      const groupReference = pattern["/Group"];
+      if (groupReference !== undefined && groupReference !== null) {
+        const group = dereference(groupReference, objects, profile, "Pattern Group " + name);
+        assert(group && typeof group === "object" && !Array.isArray(group),
+          profile + ": /Group de Pattern " + name + " debe ser un diccionario PDF");
+        assert(group["/S"] === "/Transparency",
+          profile + ": /Group de Pattern " + name + " debe declarar /S /Transparency");
+        invalid("grupo de transparencia en patrón no permitido (" + name + ")");
+      }
     }
   }
   return result;
 }
+
+function testMalformedNestedTransparencyGroups() {
+  const malformed = [[], 8, "/NotADictionary", { "/CS": "/DeviceCMYK" }];
+  for (const invalidGroup of malformed) {
+    for (const [key, label] of [["/XObject", "XObject"], ["/Pattern", "Pattern"]]) {
+      const resources = key === "/XObject"
+        ? { "/XObject": { "/Fm1": { "/Subtype": "/Form", "/Group": invalidGroup } } }
+        : { "/Pattern": { "/P1": { "/Type": "/Pattern", "/PatternType": 1, "/Group": invalidGroup } } };
+      let rejected = false;
+      try { inspectPageTransparency(resources, {}, "pdfx-4", 0); }
+      catch (error) {
+        rejected = String(error).includes("/Group de " + label);
+        if (!rejected) throw error;
+      }
+      assert(rejected, "PDF/X-4 aceptó /Group malformado en " + label);
+    }
+  }
+  process.stdout.write("PASS PDF/X: /Group en Form XObjects y patrones debe ser un diccionario de transparencia válido.\\n");
+}
+testMalformedNestedTransparencyGroups();
 
 function testFontResourceDictionaryValidation() {
   for (const invalidFonts of [[], 7, "/Invalid"]) {
