@@ -750,4 +750,4 @@ El lector ICC comprueba que las etiquetas `A2B*` usen el tipo `mAB ` y las etiqu
 
 ## Tipos de LUT ICC no reconocidos
 
-Una etiqueta de transformación LUT presente (`A2B*`/`B2A*`) con un tipo de datos distinto de los formatos admitidos (`mft1`, `mft2`, `mAB ` o `mBA `) se rechaza explícitamente. No se interpreta como etiqueta ausente ni se sustituye silenciosamente por la LUT de otra intención de renderizado. La regresión construye un perfil con `A2B1` de tipo desconocido y `A2B0` válido, y comprueba que la conversión falle en lugar de recurrir a `A2B0`.
+Una etiqueta de transformación LUT presente (`A2B*`/`B2A*`) con un tipo de datos distinto de los formatos admitidos (`mft1`, `mft2`, `mAB ` o `mBA `) se rechaza explícitamente. No se interpreta como etiqueta ausente ni se sustituye silenciosamente por la LUT de otra intención de renderizado. Las regresiones construyen perfiles con `A2B1`/`B2A1` de tipo desconocido y `A2B0`/`B2A0` válidos, y comprueban que ambas direcciones fallen en lugar de recurrir a otra LUT.
