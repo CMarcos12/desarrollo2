@@ -1,3 +1,14 @@
+## Validación integral de la tanda GIF / ICC — CI #1705 (16/12/2026)
+
+- [x] HEAD fuente probado: `b530836fd37f44322db912483346f3186fcf5049`; CI [#49890121027](https://github.com/CMarcos12/desarrollo2/actions/runs/49890121027): SUCCESS.
+- [x] Node.js 18, 20, 22 y 24: PASS; 200/200 pruebas en cada versión.
+- [x] veraPDF: PASS para los perfiles PDF/A configurados (1b, 2b y 3b).
+- [x] Preflight PDF/X estructural para X-1a, X-3 y X-4: PASS.
+- [ ] callas pdfToolbox independiente: SKIPPED por falta de CLI/licencia, perfiles KFPX y runner self-hosted. No se declara certificación ISO 15930 independiente.
+- [x] El test de extensión GIF truncada, corregido en `b530836`, pasó en esta ejecución. Los fallos de runs #1703 y #1704 pertenecen a commits anteriores con el fixture defectuoso; no representan el HEAD validado.
+- [x] La automatización regeneró ESM/CommonJS en el commit `2c9bba7d06bfe6d9d436162168e7b0cbb67e65ee`.
+- Nota: el run #1706 del workflow auxiliar de extracción quedó en `action_required`; no sustituye ni invalida la CI de validación #1705.
+
 ## Validación integral CI — run #1686 (16/12/2026)
 
 - Commit fuente probado: `b6ffa77d918b4dd593a6bf8b9fba7ecbd928beea`; run [#49883051391](https://github.com/CMarcos12/desarrollo2/actions/runs/49883051391): SUCCESS.

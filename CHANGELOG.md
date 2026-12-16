@@ -1,3 +1,9 @@
+## [Unreleased] — validación GIF / texto enriquecido ICC
+
+- La regresión de extensión de comentario GIF truncada quedó corregida y verificada; los subbloques de extensiones descartadas se recorren sin concatenar payloads.
+- La cobertura de texto enriquecido CMYK confirma la gestión ICC de fondos, glifos, falso negrita, subrayado y tachado mediante operadores ICCBased.
+- CI #49890121027 (run 1705): Node.js 18/20/22/24 PASS, 200/200 pruebas por versión; veraPDF PDF/A-1b/2b/3b PASS; preflight PDF/X estructural X-1a/X-3/X-4 PASS. callas pdfToolbox SKIPPED por falta de CLI/licencia/perfiles KFPX/runner; no se declara certificación independiente.
+
 ## [Unreleased] — presupuesto de memoria JPEG
 
 - Se limita a 180 MiB el pico combinado de coeficientes DCT, planos IDCT y raster de salida, validándolo antes de reservar memoria. Esto bloquea cabeceras de aspecto extremo con muestreo válido que, aun respetando el límite de píxeles, podían provocar asignaciones internas desproporcionadas.
