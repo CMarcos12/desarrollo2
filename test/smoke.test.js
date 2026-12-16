@@ -538,6 +538,11 @@ test("CMYK: untagged CMYK JPEGs disclose the output-profile assumption",()=>{
  assert.match(image.profile,/sin perfil ICC de origen/i);
  assert.ok(report.warnings.some(w=>w.includes("no contiene perfil ICC de origen")&&w.includes("se conservaron")),
   "preflight must disclose that untagged CMYK bytes were assumed to belong to the destination profile");
+ assert.throws(
+  ()=>new PdfDocument({profile:"cmyk",iccCmyk:profileBytes,requireIccColorManagement:true}).image(jpeg,{width:72,height:72}),
+  /imagen CMYK no contiene perfil ICC de origen/,
+  "strict ICC mode must reject the same untagged CMYK JPEG instead of applying the compatibility assumption",
+ );
 });
 
 test("CMYK: raster image stream contains the actual RGB-to-output-ICC CMYK samples",()=>{
