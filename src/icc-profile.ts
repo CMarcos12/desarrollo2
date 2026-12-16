@@ -382,7 +382,9 @@ function readClutData(b: Buffer, o: number, grid: number[], outCh: number, prec:
   }
   const data = new Float32Array(total);
   for (let i = 0; i < total; i++) data[i] = prec === 1 ? b[o + i] / 255 : b.readUInt16BE(o + i * 2) / 65535;
-  return new Clut(grid, outCh, data);
+  // This buffer was allocated and populated locally above; transfer ownership
+  // instead of cloning up to 32 MB of decoded CLUT samples a second time.
+  return new Clut(grid, outCh, data, CLUT_OWNED_SAMPLES);
 }
 
 function readMft(b: Buffer, o: number, is16: boolean, tagSize: number, isBtoA: boolean, pcsIsXyz: boolean): Lut {
