@@ -587,7 +587,7 @@ test("CMYK: text glyph fills use the same ICC RGB-to-output transform as vector 
  const stroke=pdf.match(new RegExp("/CSICC CS ([0-9.]+) ([0-9.]+) ([0-9.]+) ([0-9.]+) SCN\\n[0-9.]+ w\\nBT"));
  assert.equal(samples.length,3,"each differently colored text run must serialize a separate ICCBased CMYK fill");
  assert.ok(stroke,"synthetic bold text must serialize an ICCBased CMYK stroke");
- for(let run=0;run<2;run++)for(let channel=0;channel<4;channel++){
+ for(let run=0;run<3;run++)for(let channel=0;channel<4;channel++){
   assert.ok(Math.abs(Number(samples[run][channel+1])-expected[run][channel])<=0.001,
    "text run "+run+" channel "+channel+" must match the destination ICC transform");
  }
