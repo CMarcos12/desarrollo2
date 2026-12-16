@@ -333,6 +333,24 @@ test("JPEG: Adobe YCCK invierte CMY después de decodificar YCbCr",()=>{
   "neutral YCCK samples must decode to the inverted CMYK channels, not RGB-like values");
 });
 
+test("JPEG/PDF: Adobe YCCK conserva el color CMYK al convertir la imagen a RGB",()=>{
+ const jpeg=tinyAdobeYcckJpeg();
+ const doc=new PdfDocument({profile:"pdf",compress:false});
+ doc.image(jpeg,{width:72,height:72});
+ const report=doc.report(), pdf=doc.toBuffer(), latin=pdf.toString("latin1");
+ assert.equal(report.images[0].colorSpace,"RGB");
+ assert.equal(report.images[0].converted,true);
+ const colorSpaceAt=latin.indexOf("/ColorSpace /DeviceRGB");
+ assert.notEqual(colorSpaceAt,-1,"converted YCCK raster must be emitted as DeviceRGB");
+ const dictStart=latin.lastIndexOf("<<",colorSpaceAt), streamAt=latin.indexOf("stream\\n",colorSpaceAt);
+ assert.ok(dictStart>=0&&streamAt>colorSpaceAt,"converted image must expose its PDF stream");
+ const length=Number(/\\/Length (\\d+)/.exec(latin.slice(dictStart,streamAt))?.[1]);
+ assert.ok(Number.isSafeInteger(length)&&length===3,"one RGB pixel must occupy exactly three bytes");
+ const samples=pdf.subarray(streamAt+7,streamAt+7+length);
+ assert.deepEqual([...samples],[64,64,64],
+  "the PDF stream must contain RGB samples converted from the decoded YCCK CMYK values");
+});
+
 test("JPEG: valida tablas de cuantización y segmentos DRI/SOS",()=>{
  assert.throws(()=>decodeJpeg(jpegWithSegmentBeforeSos(0xdb,Buffer.alloc(0))),/segmento DQT vacío/);
  assert.throws(()=>decodeJpeg(jpegWithSegmentBeforeSos(0xc4,Buffer.alloc(0))),/segmento DHT vacío/);
