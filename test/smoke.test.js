@@ -189,6 +189,18 @@ function tinyBmp() {
  b.writeInt32LE(1,18);b.writeInt32LE(1,22);b.writeUInt16LE(1,26);b.writeUInt16LE(24,28);b.writeUInt32LE(0,30);b.writeUInt32LE(4,34);
  b[54]=0;b[55]=0;b[56]=255;return b;
 }
+function tinyBmp32(alphaByte=0) {
+ const b=Buffer.alloc(58);b.write("BM",0,"ascii");b.writeUInt32LE(58,2);b.writeUInt32LE(54,10);b.writeUInt32LE(40,14);
+ b.writeInt32LE(1,18);b.writeInt32LE(1,22);b.writeUInt16LE(1,26);b.writeUInt16LE(32,28);b.writeUInt32LE(0,30);b.writeUInt32LE(4,34);
+ b[54]=0;b[55]=0;b[56]=255;b[57]=alphaByte;return b;
+}
+function tinyBmp32Bitfields(alpha=128) {
+ const b=Buffer.alloc(74);b.write("BM",0,"ascii");b.writeUInt32LE(74,2);b.writeUInt32LE(70,10);b.writeUInt32LE(56,14);
+ b.writeInt32LE(1,18);b.writeInt32LE(1,22);b.writeUInt16LE(1,26);b.writeUInt16LE(32,28);b.writeUInt32LE(3,30);b.writeUInt32LE(4,34);
+ b.writeUInt32LE(0x00ff0000,54);b.writeUInt32LE(0x0000ff00,58);b.writeUInt32LE(0x000000ff,62);b.writeUInt32LE(0xff000000,66);
+ b[70]=0;b[71]=0;b[72]=255;b[73]=alpha;return b;
+}
+
 function tinyJpegHeader(width=1,height=1) {
  const sof=Buffer.from([0xff,0xc0,0,11,8,(height>>8)&255,height&255,(width>>8)&255,width&255,1,1,0x11,0]);
  const sos=Buffer.from([0xff,0xda,0,8,1,1,0,0,63,0]);
@@ -311,6 +323,14 @@ test("BMP: decodifica una imagen RGB y rechaza datos truncados",()=>{
  const bmp=tinyBmp();assert.equal(isBmp(bmp),true);
  assert.deepEqual([...decodeBmp(bmp).data],[255,0,0]);
  assert.throws(()=>decodeBmp(bmp.subarray(0,bmp.length-1)),/BMP/);
+});
+test("BMP: BI_RGB 32-bit ignora el byte reservado y BI_BITFIELDS respeta alpha explícito",()=>{
+ const reserved=tinyBmp32(64),plain=decodeBmp(reserved);
+ assert.deepEqual([...plain.data],[255,0,0]);
+ assert.equal(plain.alpha,null,"el cuarto byte BI_RGB no define transparencia");
+ const masked=decodeBmp(tinyBmp32Bitfields(128));
+ assert.deepEqual([...masked.data],[255,0,0]);
+ assert.deepEqual([...masked.alpha],[128],"la máscara alpha BI_BITFIELDS debe conservarse");
 });
 test("BMP: limita dimensiones y valida paletas y profundidad",()=>{
  const huge=tinyBmp();huge.writeInt32LE(0x7fffffff,18);huge.writeInt32LE(0x7fffffff,22);
