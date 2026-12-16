@@ -1109,13 +1109,13 @@ export class PdfDocument {
     const hit = this.images.get(key);
     if (hit) return hit;
     const target = this.spec.colorSpace;
+    const useIccCmyk = target === "cmyk" && !!this.outCmyk && !this.spec.pdfx;
     const name = `Im${this.images.size + 1}`;
     const mk = (obj: number, w: number, h: number, cs: string, o: Partial<ImgRes> = {}): ImgRes => ({ name, obj, w, h, cs, dpi: null, hasAlpha: false, converted: false, profile: "—", tac: null, placements: [], ...o });
     let res: ImgRes;
     if (isJpeg(buf)) {
       const info = jpegInfo(buf);
       const csName = ({ 1: "DeviceGray", 3: "DeviceRGB", 4: "DeviceCMYK" } as Record<number, string>)[info.components];
-      const useIccCmyk = target === "cmyk" && !!this.outCmyk && !this.spec.pdfx;
       if (!csName) throw new Error("JPEG con un número de componentes no soportado");
       const prof = info.components === 3 ? this.parseIcc(info.icc, "RGB ") : info.components === 4 ? this.parseIcc(info.icc, "CMYK") : null;
       const pname = prof ? prof.description() || "perfil incrustado" : "ninguno";
