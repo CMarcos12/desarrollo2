@@ -917,9 +917,10 @@ export class ColorTransform {
   private link: Clut | null = null;
   private readonly inCh: number;
   private readonly outCh: number;
+  private readonly opts: Readonly<TransformOptions>;
   private bpc: { s: [number, number, number]; o: [number, number, number] } | null = null;
 
-  constructor(readonly src: IccProfile, readonly dst: IccProfile, private readonly opts: TransformOptions = {}) {
+  constructor(readonly src: IccProfile, readonly dst: IccProfile, opts: TransformOptions = {}) {
     if (!opts || typeof opts !== "object" || Array.isArray(opts)) {
       throw new Error("Opciones de transformación ICC no válidas.");
     }
@@ -928,6 +929,12 @@ export class ColorTransform {
     if (opts.blackPointCompensation !== undefined && typeof opts.blackPointCompensation !== "boolean") {
       throw new Error("blackPointCompensation debe ser booleano.");
     }
+    // Snapshot transform settings: a caller must not be able to change the
+    // rendering intent after the LUT/BPC state has been prepared.
+    this.opts = Object.freeze({
+      intent,
+      blackPointCompensation: opts.blackPointCompensation,
+    });
     this.inCh = src.channels;
     this.outCh = dst.channels;
     if (opts.blackPointCompensation ?? intent === "relative") {
