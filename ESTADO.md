@@ -1,3 +1,13 @@
+## ICC: validación de bits reservados de cabecera — 16/12/2026
+
+- El parser ICC v2/v4 valida el campo de indicadores de cabecera (offset 44): solo admite los bits definidos de perfil incrustado e independiente; rechaza los bits reservados 2–31 antes de procesar la tabla de etiquetas.
+- Pruebas positivas para las cuatro combinaciones válidas (0–3) y negativas para bits reservados bajos, altos y todos activados.
+- Sincronizados `src/icc-profile.ts`, `dist/icc-profile.js` y `dist/cjs/icc-profile.js`; pruebas en `test/icc-pdfx-class.test.js`.
+- CI [#49809202783](https://github.com/CMarcos12/desarrollo2/actions/runs/49809202783): 165/165 pruebas PASS en Node.js 18, 20 y 22 (0 fallos); Node.js 24 PASS. veraPDF PDF/A-1b/2b/3b PASS; preflight PDF/X-1a/X-3/X-4 y Kura PASS. callas SKIPPED por falta de CLI/licencia y runner habilitado.
+- La comprobación valida el campo de flags de cabecera; no certifica por sí sola la conformidad completa de un perfil ICC ni la calidad colorimétrica.
+
+---
+
 ## Verificación de muestras CMYK reales y cierre CI de JPEG — 16/12/2026
 
 - Nueva prueba inspecciona el stream de imagen del PDF, descomprime sus muestras y compara los cuatro canales CMYK emitidos con el resultado de `ColorTransform` RGB→ICC CMYK. Comprueba valores de objeto, no solo la etiqueta ICCBased.
