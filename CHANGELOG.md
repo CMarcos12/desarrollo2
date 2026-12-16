@@ -1,3 +1,8 @@
+## [Unreleased] — BMP / máscara alpha BI_BITFIELDS
+
+- Se evita interpretar como máscara alpha el cuarto DWORD externo a una cabecera BITMAPINFOHEADER de 40 bytes. El canal alpha se obtiene del campo explícito de las cabeceras DIB V3 o posteriores.
+- Añadida regresión para DWORD reservado no cero y se conserva la cobertura de máscara alpha explícita.
+
 ## [Unreleased] — validación de precisión JPEG
 
 - El lector de cabecera rechaza JPEG cuya precisión SOF no sea de 8 bits por componente. Esto evita incrustar un JPEG de 12 bits con /BitsPerComponent 8 en el XObject PDF y evita que el camino de conversión raster interprete muestras de precisión no implementada.

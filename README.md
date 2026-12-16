@@ -1,3 +1,7 @@
+## BMP: máscaras de transparencia
+
+La decodificación BI_BITFIELDS solo trata el canal alpha como tal cuando existe el campo de máscara alpha explícito en una cabecera DIB que lo define. Un DWORD adicional tras una cabecera BITMAPINFOHEADER de 40 bytes no se interpreta como transparencia.
+
 ## JPEG: precisión de muestra
 
 El lector de JPEG solo acepta precisión de 8 bits por componente, coherente con el decodificador raster y con el valor /BitsPerComponent 8 declarado en los XObjects de imagen PDF. Los JPEG de otra precisión se rechazan explícitamente en lugar de incrustarse con metadatos contradictorios.

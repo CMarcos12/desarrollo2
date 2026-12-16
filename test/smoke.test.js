@@ -529,6 +529,13 @@ test("BMP: BI_RGB 32-bit ignora el byte reservado y BI_BITFIELDS respeta alpha e
  const masked=decodeBmp(tinyBmp32Bitfields(128));
  assert.deepEqual([...masked.data],[255,0,0]);
  assert.deepEqual([...masked.alpha],[128],"la máscara alpha BI_BITFIELDS debe conservarse");
+ const legacy=Buffer.alloc(74);legacy.write("BM",0,"ascii");legacy.writeUInt32LE(74,2);legacy.writeUInt32LE(70,10);legacy.writeUInt32LE(40,14);
+ legacy.writeInt32LE(1,18);legacy.writeInt32LE(1,22);legacy.writeUInt16LE(1,26);legacy.writeUInt16LE(32,28);legacy.writeUInt32LE(3,30);
+ legacy.writeUInt32LE(4,34);legacy.writeUInt32LE(0x00ff0000,54);legacy.writeUInt32LE(0x0000ff00,58);legacy.writeUInt32LE(0x000000ff,62);
+ legacy.writeUInt32LE(0xff000000,66);legacy[70]=0;legacy[71]=0;legacy[72]=255;legacy[73]=128;
+ const legacyDecoded=decodeBmp(legacy);
+ assert.deepEqual([...legacyDecoded.data],[255,0,0]);
+ assert.equal(legacyDecoded.alpha,null,"un cuarto DWORD externo a BITMAPINFOHEADER no declara una máscara alpha");
 });
 test("BMP: limita dimensiones y valida paletas y profundidad",()=>{
  const huge=tinyBmp();huge.writeInt32LE(0x7fffffff,18);huge.writeInt32LE(0x7fffffff,22);

@@ -1,3 +1,9 @@
+## BMP: máscara alpha solo en cabeceras que la definen — 16/12/2026
+
+- [x] El decodificador ya no interpreta el cuarto DWORD posterior a una cabecera BITMAPINFOHEADER de 40 bytes como máscara alpha. Ese formato aporta tres máscaras RGB; la máscara alpha se lee del campo explícito de las cabeceras DIB V3 o posteriores.
+- [x] Regresión para un BMP BI_BITFIELDS de 32 bits con cabecera de 40 bytes y un DWORD no cero entre las máscaras RGB y los píxeles; el byte reservado ya no se convierte en transparencia. Se conserva la prueba positiva de alpha explícito en cabecera V3.
+- [ ] CI del nuevo HEAD pendiente.
+
 ## JPEG: precisión de muestra coherente con el PDF — 16/12/2026
 
 - [x] El lector de cabecera rechaza JPEG con precisión distinta de 8 bits por componente. El escritor declara /BitsPerComponent 8 y el decodificador raster implementa IDCT de 8 bits; aceptar un SOF de 12 bits habría producido un XObject con metadatos contradictorios o una conversión incorrecta.
