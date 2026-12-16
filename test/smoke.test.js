@@ -49,13 +49,16 @@ function findPdfImageStream(pdf, colorSpaceToken, matchIndex=0) {
  throw new Error(`No PDF image XObject found for color space ${colorSpaceToken}`);
 }
 
-test("Bidi: paired brackets inherit the enclosed strong direction in RTL paragraphs",()=>{
- const text=Array.from("אב([abc])גד");
- const result=resolveBidi(text);
- assert.equal(result.paragraphLevel,1);
- for(const index of [2,3,7,8]) assert.equal(result.levels[index],2,
-  "los dos pares de corchetes que encierran texto latino deben resolverse como L");
- assert.deepEqual(result.levels.slice(4,7),[2,2,2]);
+test("Bidi: paired brackets apply N0 context resolution in RTL paragraphs",()=>{
+ const oppositeContext=resolveBidi(Array.from("אבA([bc])גד"));
+ assert.equal(oppositeContext.paragraphLevel,1);
+ for(const index of [3,4,7,8]) assert.equal(oppositeContext.levels[index],2,
+  "los pares con texto L y contexto fuerte previo L deben resolverse como L");
+ assert.deepEqual(oppositeContext.levels.slice(5,7),[2,2]);
+
+ const embeddingContext=resolveBidi(Array.from("אב([abc])גד"));
+ for(const index of [2,3,7,8]) assert.equal(embeddingContext.levels[index],1,
+  "si el contexto previo es R, los corchetes conservan la dirección de incrustación");
 });
  
 test("CSV parser handles quoted delimiters, escaped quotes, multiline cells and BOM",()=>{
