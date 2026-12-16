@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.buildGraySrgbProfile = buildGraySrgbProfile;
 exports.buildPngGrayProfile = buildPngGrayProfile;
 exports.buildPngRgbProfile = buildPngRgbProfile;
+exports.buildPngRgbSrgbProfile = buildPngRgbSrgbProfile;
 exports.buildSrgbProfile = buildSrgbProfile;
 /**
  * Genera un perfil ICC v2 de pantalla sRGB construido desde cero a partir de las
@@ -152,7 +153,7 @@ function buildPngGrayProfile(gammaValue) {
     ]);
 }
 /** Perfil ICC RGB matricial generado desde gAMA y las cromaticidades cHRM del PNG. */
-function buildPngRgbProfile(gammaValue, chromaticities) {
+function buildPngRgbProfileFromCurve(chromaticities, curve) {
     if (!Array.isArray(chromaticities) || chromaticities.length !== 8 ||
         chromaticities.some(value => !Number.isSafeInteger(value) || value < 0 || value > 100000)) {
         throw new Error("PNG cHRM requiere ocho cromaticidades enteras entre 0 y 100000");
@@ -198,7 +199,6 @@ function buildPngRgbProfile(gammaValue, chromaticities) {
     const adaptation = matrix3Multiply(matrix3Multiply(matrix3Inverse(bradford), diagonal), bradford);
     const adapted = matrix3Multiply(adaptation, sourceMatrix);
     const columns = Array.from({ length: 3 }, (_, column) => adapted.map(row => row[column]));
-    const curve = gammaCurve(gammaValue);
     return assembleMatrixProfile("RGB ", [
         ["desc", descTag("PNG RGB gamma chromaticity profile")],
         ["wtpt", xyzTag(d50[0], d50[1], d50[2])],
@@ -209,6 +209,14 @@ function buildPngRgbProfile(gammaValue, chromaticities) {
         ["gTRC", curve],
         ["bTRC", curve],
     ]);
+}
+/** Perfil ICC RGB desde gamma PNG y primarios cHRM. */
+function buildPngRgbProfile(gammaValue, chromaticities) {
+    return buildPngRgbProfileFromCurve(chromaticities, gammaCurve(gammaValue));
+}
+/** Perfil ICC RGB con curva sRGB y primarios cHRM (Display P3, BT.2020, etc.). */
+function buildPngRgbSrgbProfile(chromaticities) {
+    return buildPngRgbProfileFromCurve(chromaticities, srgbCurve());
 }
 function buildSrgbProfile() {
     const curve = srgbCurve();
