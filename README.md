@@ -585,3 +585,7 @@ La numeración DOCX admite reglas multinivel `w:lvlRestart` y numeración legal 
 La importación DOCX reconoce también los marcadores `hex`, `none`, `decimalEnclosedCircle`, `decimalEnclosedParen`, `decimalEnclosedFullstop` y `decimalFullWidth`. Los formatos Unicode encerrados usan glifos precompuestos para 1–20 y recurren al número decimal fuera de ese rango. El lector ICC valida directamente la pendiente de las curvas paramétricas con tramo lineal.
 
 Los niveles DOCX con `numFmt=none` omiten el marcador completo, sin conservar puntuación literal residual.
+
+
+## DOCX: protección frente a numeración OOXML ambigua
+El lector de `numbering.xml` detecta identificadores repetidos en definiciones abstractas, niveles, instancias y redefiniciones por instancia. Conserva la primera definición válida, omite las colisiones posteriores y añade advertencias; las instancias que apuntan a una definición abstracta inexistente también se descartan. Así se evita que el orden de los nodos sobrescriba silenciosamente los contadores y marcadores de listas. Las pruebas cubren duplicados y referencias huérfanas.
