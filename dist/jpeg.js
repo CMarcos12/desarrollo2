@@ -592,10 +592,13 @@ export function decodeJpeg(buf) {
             }
             else if (info.adobe) {
                 if (info.adobeTransform === 2) {
+                    // Adobe YCCK stores inverted CMY values through the YCbCr transform.
+                    // Decode YCbCr to RGB first, then invert all three channels back to
+                    // subtractive CMY; K is stored inverted as well.
                     const [r, g, b] = ycc(v[0], v[1], v[2]);
-                    out[o] = r;
-                    out[o + 1] = g;
-                    out[o + 2] = b;
+                    out[o] = clamp(255 - r);
+                    out[o + 1] = clamp(255 - g);
+                    out[o + 2] = clamp(255 - b);
                     out[o + 3] = clamp(255 - v[3]);
                 }
                 else {
