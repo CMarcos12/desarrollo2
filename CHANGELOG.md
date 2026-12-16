@@ -1339,7 +1339,7 @@ El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XM
 ## PDF/X: área imprimible de anotaciones y BleedBox — 2026-12-16
 
 - El preflight usa `BleedBox` como límite de exclusión para anotaciones ordinarias cuando está presente; en caso contrario utiliza `TrimBox` o `ArtBox`.
-- Las anotaciones `/PrinterMark` y `/TrapNet` pueden estar en el sangrado, pero siguen prohibidas dentro de `TrimBox`/`ArtBox`.
+- Las anotaciones `/PrinterMark` deben estar fuera de `TrimBox`/`ArtBox`; `/TrapNet` está exenta de la restricción de ubicación.
 - Se valida la geometría de `BleedBox` y se incorporan controles positivos/negativos para los tres escenarios.
 - La comprobación es estructural y no sustituye un preflight normativo independiente.
 
@@ -1350,3 +1350,5 @@ El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XM
 - Se agregan pruebas de aceptación para un OutputIntent adicional `/GTS_PDFA1` y de rechazo para dos entradas `/GTS_PDFX`.
 - El preflight sigue comprobando el ICC y la identificación XMP/Info del OutputIntent PDF/X, no la de los estándares coexistentes.
 - Se añade un control negativo para entradas adicionales malformadas en `/OutputIntents`; las entradas coexistentes se aceptan solo si son diccionarios `/Type /OutputIntent` con `/S` de tipo nombre.
+
+- Corrección adicional: `/TrapNet` queda exenta de la regla de ubicación, conforme a ISO 15930; se añadió un control positivo con `/TrapNet` dentro de `TrimBox`.
