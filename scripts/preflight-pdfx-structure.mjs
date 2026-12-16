@@ -3578,23 +3578,43 @@ function testPageGroupTransparency() {
 testPageGroupTransparency();
 
 function testAnnotationRules() {
-  for (const invalidBox of [
-    [0, 0, 0, 100],
-    [0, 100, 100, 0],
-    [0, 0, Infinity, 100],
-    [0, 0, "100", 100],
-  ]) {
-    let rejected = false;
-    try {
-      assertAnnotationRules(
-        { node: { "/Annots": [] }, boxes: { trim: invalidBox, art: null } },
-        {}, "pdfx-1a", 0,
-      );
-    } catch (error) {
-      rejected = String(error).includes("TrimBox/ArtBox inválido");
-      if (!rejected) throw error;
+  for (const profile of Object.keys(profiles)) {
+    for (const invalidBox of [
+      [0, 0, 0, 100],
+      [0, 100, 100, 0],
+      [0, 0, Infinity, 100],
+      [0, 0, "100", 100],
+    ]) {
+      let rejected = false;
+      try {
+        assertAnnotationRules(
+          { node: { "/Annots": [] }, boxes: { trim: invalidBox, art: null } },
+          {}, profile, 0,
+        );
+      } catch (error) {
+        rejected = String(error).includes("TrimBox/ArtBox inválido");
+        if (!rejected) throw error;
+      }
+      assert(rejected, profile + ": aceptó un TrimBox/ArtBox malformado para el preflight de anotaciones");
     }
-    assert(rejected, "PDF/X aceptó un TrimBox/ArtBox malformado para el preflight de anotaciones");
+  }
+  for (const profile of Object.keys(profiles)) {
+    for (const reference of ["16 0 R", "17 0 R"]) {
+      let rejected = false;
+      try {
+        assertAnnotationRules(
+          { node: { "/Annots": [reference] }, boxes: { trim: [50, 50, 550, 750], art: null } },
+          {
+            "obj:16 0 R": { value: { "/Subtype": "/Stamp", "/Rect": [40, 30, 10, 10], "/F": 4 } },
+            "obj:17 0 R": { value: { "/Subtype": "/Stamp", "/Rect": [10, 10, 10, 30], "/F": 4 } },
+          }, profile, 0,
+        );
+      } catch (error) {
+        rejected = String(error).includes("no tiene área");
+        if (!rejected) throw error;
+      }
+      assert(rejected, profile + ": aceptó un Rect de anotación invertido o de área cero");
+    }
   }
   const objects = {
     "obj:1 0 R": { value: { "/Subtype": "/Stamp", "/Rect": [10, 10, 40, 30], "/F": 4 } },
