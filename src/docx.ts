@@ -15,7 +15,7 @@ type Edge = { w: number; color: string; space?: number } | null;
 interface Borders { top?: Edge; left?: Edge; bottom?: Edge; right?: Edge; insideH?: Edge; insideV?: Edge }
 interface CondFmt { r: RP; p: PP; fill?: string }
 interface StyleDef { id: string; type: string; basedOn?: string; p: PP; r: RP; borders: Borders; cond: Record<string, CondFmt>; fill?: string }
-interface Lvl { fmt: string; text: string; start: number; restart?: number; p: PP; r: RP }
+interface Lvl { fmt: string; text: string; start: number; restart?: number; legal?: boolean; p: PP; r: RP }
 
 const decimalInteger = (v: string | undefined): number | undefined => {
   if (v === undefined || !/^[+-]?[0-9]+$/.test(v)) return undefined;
@@ -275,7 +275,7 @@ class Reader {
         if (restartNode && (restart === undefined || restart < 0 || restart > il)) {
           this.warn("Se ignoró w:lvlRestart inválido en abstractNum " + id + ", nivel " + il + ".");
         }
-        lv.set(il, { fmt: attr(kid(l, "w:numFmt"), "w:val") ?? "decimal", text: attr(kid(l, "w:lvlText"), "w:val") ?? "", start: num(attr(kid(l, "w:start"), "w:val")) ?? 1, restart: restartNode && restart !== undefined && restart >= 0 && restart <= il ? restart : undefined, p: parsePPr(kid(l, "w:pPr")), r: parseRPr(kid(l, "w:rPr")) });
+        lv.set(il, { fmt: attr(kid(l, "w:numFmt"), "w:val") ?? "decimal", text: attr(kid(l, "w:lvlText"), "w:val") ?? "", start: num(attr(kid(l, "w:start"), "w:val")) ?? 1, restart: restartNode && restart !== undefined && restart >= 0 && restart <= il ? restart : undefined, legal: tog(kid(l, "w:isLgl")), p: parsePPr(kid(l, "w:pPr")), r: parseRPr(kid(l, "w:rPr")) });
       }
       this.abstract.set(id, lv);
     }
@@ -310,6 +310,7 @@ class Reader {
               }
               return node ? value : inherited;
             })(),
+            legal: tog(kid(level, "w:isLgl")) ?? this.abstract.get(a)?.get(ilvl)?.legal,
             p: parsePPr(kid(level, "w:pPr")),
             r: parseRPr(kid(level, "w:rPr")),
           };
@@ -345,7 +346,7 @@ class Reader {
       const k = Number(d) - 1;
       const lk = this.numOverrides.get(numId)?.get(k)?.level ?? this.abstract.get(this.nums.get(numId) ?? -1)?.get(k);
       const start = this.numOverrides.get(numId)?.get(k)?.start ?? lk?.start ?? 1;
-      return fmtNum(c[k] ?? start, lk?.fmt ?? "decimal");
+      return fmtNum(c[k] ?? start, lv.legal ? "decimal" : lk?.fmt ?? "decimal");
     });
     return { text, lvl: lv };
   }
