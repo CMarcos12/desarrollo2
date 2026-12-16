@@ -1607,3 +1607,8 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Se añadieron pruebas para callbacks que no escriben todos los canales.
 - Commits: `b618cba39a3fd23e8d7ae2a264c88454f493b73e`, `0e95f7af825f60c986eee3cac84bb7ec9e565c5f` y `7ff1956e1c410c155e6abe3342088d5f57ddf782`.
 - La CI de esta corrección aún debe completarse; la ejecución #49777430814 falló con 140/141 pruebas y no se considera aprobada.
+
+## ICC: validar canales LUT antes de decodificar tablas — 16/12/2026
+- La lectura de LUT A2B/B2A comprueba ahora los canales declarados en la cabecera antes de interpretar curvas y CLUT. Un perfil con canales incompatibles se rechaza con el diagnóstico correcto, sin que el desplazamiento de offsets produzca errores secundarios engañosos.
+- Corrección motivada por la CI #1339: 143/144 pruebas pasaron; el caso restante modificaba el número de canales de una LUT y el parser intentaba leer las tablas antes de validar ese contrato.
+- Nueva CI de esta corrección pendiente; no se declara aprobada hasta que termine la matriz y los preflight.
