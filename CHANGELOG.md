@@ -1,3 +1,9 @@
+## BMP: distinguir byte reservado BI_RGB de alpha BI_BITFIELDS — 16/12/2026
+
+- Los BMP de 32 bits con compresión BI_RGB ya no interpretan el cuarto byte reservado como transparencia implícita.
+- El canal alpha solo se expone cuando existe una máscara alpha explícita bajo BI_BITFIELDS.
+- Añadidas regresiones para el byte reservado BI_RGB y la máscara alpha BI_BITFIELDS.
+
 ## JPEG: rechazo de segmentos DQT/DHT vacíos — 16/12/2026
 
 - Se rechazan explícitamente los marcadores DQT y DHT con longitud de carga útil cero; no se aceptan como tablas válidas sin entradas.
