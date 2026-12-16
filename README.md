@@ -515,3 +515,8 @@ El runner debe tener callas instalado, la licencia activada y los tres perfiles 
 ### Validación de versión PDF
 
 El preflight estructural comprueba la cabecera binaria `%PDF-x.y` antes de procesar el documento y exige la versión exacta de cada perfil (1.4 para PDF/X-1a:2003 y PDF/X-3:2003; 1.6 para PDF/X-4). También valida por separado la posible sobrescritura `/Version` del Catalog: el nombre debe tener sintaxis PDF válida y no puede superar el máximo del perfil. La comparación numérica rechaza minor versions ambiguas de varios dígitos. Se incluyen controles negativos de cabecera ausente/malformada/incompatible y de `/Version` de Catalog malformado o fuera del perfil.
+
+
+### Validación estricta de diccionarios y recursos PDF/X
+
+El preflight no trata arrays, escalares ni cadenas como diccionarios PDF. Comprueba el tipo de Catalog, Info (obligatorio en X-1a/X-3 y opcional pero válido si existe en X-4), OutputIntent y diccionario ICC. Los recorridos de color, formularios, imágenes, transparencia y apariencias de anotación rechazan recursos /Resources malformados en lugar de omitirlos. Se incluyen negativos sintéticos para cada recorrido. Estas pruebas fortalecen la validación estructural; no sustituyen el preflight PDF/X normativo independiente de callas.
