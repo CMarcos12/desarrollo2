@@ -1,3 +1,10 @@
+## ICC: continuidad monótona en curvas paramétricas — 2026-12-16
+
+- Las curvas paramétricas ICC de tipo 3/4 ahora validan explícitamente el salto entre el tramo lineal inferior y el tramo de potencia en el umbral `d`.
+- Se rechaza una discontinuidad descendente que puede quedar oculta entre puntos de la validación de muestreo uniforme, incluso cuando ambos tramos son individualmente crecientes.
+- Se añadieron regresiones para ambos tipos de curva con un umbral no alineado con la rejilla de muestreo.
+- La CI se debe verificar sobre el nuevo HEAD; esta mejora todavía no se declara aprobada.
+
 ## ICC: validación monótona de tablas LUT mft1/mft2 — 2026-12-16
 
 - Las curvas de entrada y salida de LUT `mft1`/`mft2` se validan muestra por muestra antes de crear las funciones de interpolación.
