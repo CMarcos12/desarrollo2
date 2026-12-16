@@ -1077,7 +1077,11 @@ class Reader {
                     ? parsedSpan
                     : (rawSpan === undefined ? 1 : (this.warn(`gridSpan inválido (${rawSpan}); se usa 1`), 1));
                 const vm = (0, xml_js_1.kid)(tp, "w:vMerge");
-                const vmerge = vm ? ((0, xml_js_1.attr)(vm, "w:val") === "restart" ? "restart" : "cont") : null;
+                const rawVmerge = (0, xml_js_1.attr)(vm, "w:val");
+                const vmerge = !vm ? null
+                    : rawVmerge === undefined || rawVmerge === "continue" ? "cont"
+                        : rawVmerge === "restart" ? "restart"
+                            : (this.warn(`vMerge inválido (${rawVmerge}); se ignora la combinación vertical`), null);
                 const fill = (0, xml_js_1.attr)((0, xml_js_1.kid)(tp, "w:shd"), "w:fill");
                 const own = fill && fill !== "auto" ? "#" + fill : undefined;
                 const blocks = [];
