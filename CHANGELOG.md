@@ -1446,3 +1446,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 ## ICC: validación de firmas de etiquetas — 2026-12-16
 - El directorio ICC ahora rechaza firmas de etiqueta que no sean exactamente cuatro caracteres ASCII imprimibles antes de registrar rangos o interpretar sus datos.
 - Se agregan pruebas para bytes de control, bytes no ASCII y el límite válido del espacio ASCII.
+
+
+## ICC: límites ASCII de firmas — 2026-12-16
+- Se amplía la regresión de firmas ICC para cubrir ambos extremos del rango ASCII imprimible: espacio (0x20) y tilde (0x7E), además de rechazar DEL (0x7F), bytes de control y bytes no ASCII.
+- El cambio es de cobertura de pruebas; no modifica el parser ni amplía el rango aceptado.
+- CI de esta revisión pendiente.
