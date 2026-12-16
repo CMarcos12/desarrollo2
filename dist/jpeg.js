@@ -146,12 +146,14 @@ const ZZ = [0, 1, 8, 16, 9, 2, 3, 10, 17, 24, 32, 25, 18, 11, 4, 5, 12, 19, 26, 
     35, 42, 49, 56, 57, 50, 43, 36, 29, 22, 15, 23, 30, 37, 44, 51, 58, 59, 52, 45, 38, 31, 39, 46, 53, 60, 61, 54, 47, 55, 62, 63];
 function buildHuff(counts, vals) {
     if (!Array.isArray(counts) || counts.length !== 16 ||
-        counts.some((count) => !Number.isInteger(count) || count < 0 || count > 255))
+        counts.some((count) => !Number.isInteger(count) || count < 0 || count > 255)) {
         throw new Error("JPEG dañado: recuentos de tabla Huffman no válidos");
+    }
     const total = counts.reduce((sum, count) => sum + count, 0);
     if (total < 1 || total > 256 || !Array.isArray(vals) || vals.length !== total ||
-        vals.some((value) => !Number.isInteger(value) || value < 0 || value > 255))
+        vals.some((value) => !Number.isInteger(value) || value < 0 || value > 255)) {
         throw new Error("JPEG dañado: símbolos de tabla Huffman truncados o no válidos");
+    }
     const maxcode = new Int32Array(17), valptr = new Int32Array(17), mincode = new Int32Array(17);
     let code = 0, k = 0;
     for (let l = 1; l <= 16; l++) {
@@ -313,7 +315,8 @@ export function decodeJpeg(buf) {
             restart = buf.readUInt16BE(s);
         }
         else if (m === 0xda) {
-            const ns = buf[s++];
+            const ns = buf[s];
+            s++;
             if (!ns || ns > comps.length || segLen !== 6 + 2 * ns)
                 throw new Error("JPEG dañado: longitud o número de componentes SOS no válido");
             const sc = [];
@@ -334,8 +337,9 @@ export function decodeJpeg(buf) {
             const ss = buf[s], se = buf[s + 1], ah = buf[s + 2] >> 4, al = buf[s + 2] & 15;
             if (ss > se || se > 63 || ah > 13 || al > 13 ||
                 (!info.progressive && (ss !== 0 || se !== 63 || ah !== 0 || al !== 0)) ||
-                (info.progressive && ((ss === 0 && se !== 0) || (ss > 0 && ns !== 1) || (ah !== 0 && ah !== al + 1))))
+                (info.progressive && ((ss === 0 && se !== 0) || (ss > 0 && ns !== 1) || (ah !== 0 && ah !== al + 1)))) {
                 throw new Error("JPEG dañado: parámetros espectrales SOS no válidos");
+            }
             p = decodeScan(end, sc, info.progressive, ss, se, ah, al);
             continue;
         }
