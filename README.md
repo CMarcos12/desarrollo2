@@ -795,3 +795,12 @@ Una etiqueta de transformación LUT presente (`A2B*`/`B2A*`) con un tipo de dato
 - Se añadió una regresión que modifica el término de traslación `m[9]` de la matriz mBA y comprueba que la CLUT recibe el PCS transformado, con salida CMYK finita y normalizada.
 - Prueba: `test/smoke.test.js`; commit `4915f1f883ae1adef9828eab05ecb3e76d34b5b4`.
 - La ejecución CI asociada todavía no está disponible; el cambio permanece pendiente de build, suite Node.js 18/20/22/24 y preflight PDF/A/PDF/X. No se extrapolan resultados anteriores.
+
+## PDF/X preflight: límite de ejecución externa — 16/12/2026
+
+- Los runners de Kura y callas ahora aplican un timeout duro de proceso de 180 segundos por fixture (configurable mediante `PDFX_PREFLIGHT_TIMEOUT_MS`, entre 1 y 600000 ms). Esto evita que un CLI externo bloqueado deje la verificación indefinidamente pendiente; el timeout se informa como fallo de ejecución y no como hallazgo de conformidad.
+- Se añadieron pruebas de integración con ejecutables de prueba que se quedan bloqueados, comprobando que ambos runners terminan el proceso y conservan el diagnóstico `ETIMEDOUT`.
+- Archivos: `scripts/preflight-pdfx-kura.mjs`, `scripts/preflight-pdfx-callas.mjs`, `test/pdfx-kura.test.js`, `test/pdfx-callas.test.js`.
+- También se amplió la regresión ICC mBA/PCS Lab para comprobar por separado las tres traslaciones de la matriz sobre los tres ejes de entrada a la CLUT: `test/smoke.test.js`.
+- Commits de implementación y pruebas: `1f3aad68206ff9c8b5c1633bb34c363baa271119`, `61c051c9fdeb7eff7ddb7f0e28e2cf8cefc44c53`, `542c1a06e9c7350293d6c9a1a8e4ea00f9ed8433`, `01d6e0b7e7e2e14ec1cd33ccbd6110e6394fe25c`, `555cb130b4abcb896560a1106823bcea3a594ce8`.
+- CI de este nuevo HEAD pendiente. No se marca el test como aprobado hasta que termine la ejecución completa.
