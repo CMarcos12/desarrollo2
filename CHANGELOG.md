@@ -1740,3 +1740,11 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Se añadieron regresiones para referencias negativas/fuera de rango, objetos sin definir, identificadores truncados y construcción válida.
 - Commits: implementación `9e7cf13fe2f3934dd14c092b56110515785d82f1`; pruebas y ajuste de aserciones `ce70ec933637b56c3969b07e7b84a15f9e395478`, `2cdb1003e1d59cc1d4fe0bd4818a2aa9be4aa39e`.
 - La CI de esta tanda está pendiente; no se considera validada hasta que finalice.
+
+
+## Escritor PDF: validación del token de versión — 2026-12-16
+
+- `PdfWriter.build()` valida ahora el campo público `version` antes de serializar la cabecera. Solo acepta versiones PDF `1.0` a `1.7` y `2.0`; rechaza cadenas vacías, versiones no soportadas, tipos no string y valores con CR/LF que podrían inyectar bytes en el encabezado.
+- Se añadieron pruebas positivas para las versiones admitidas y negativas para versiones inválidas y entradas de inyección de línea.
+- Implementación: `088338930197cfaf21e69bdfbed94d88468ffc68`; regresiones: `10b0d1ca437ab93e6eeefa4d088d34946ac31df5` y corrección de escapes del fixture: `752e0a65e3943e90e2ae575287a4fffeb507b233`.
+- **Validación CI pendiente** para el HEAD de esta tanda. No se extrapolan resultados de ejecuciones anteriores.
