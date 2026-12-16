@@ -1,3 +1,8 @@
+## [Unreleased] — validación de precisión JPEG
+
+- El lector de cabecera rechaza JPEG cuya precisión SOF no sea de 8 bits por componente. Esto evita incrustar un JPEG de 12 bits con /BitsPerComponent 8 en el XObject PDF y evita que el camino de conversión raster interprete muestras de precisión no implementada.
+- Añadidas regresiones para precisión de 12 bits y precisión cero.
+
 ## [Unreleased] — caché de transformaciones ICC limitada
 
 - Se limita a ocho las transformaciones ICC/CLUT retenidas por documento mediante una caché LRU; las reutilizadas se refrescan y las menos recientes se expulsan para evitar crecimiento de memoria sin límite al procesar muchas imágenes con perfiles distintos.

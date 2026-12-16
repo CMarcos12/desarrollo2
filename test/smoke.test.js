@@ -341,6 +341,10 @@ test("JPEG: valida segmentos, SOF, SOS y límites de dimensiones",()=>{
  assert.equal(info.width,1);assert.equal(info.height,1);assert.equal(info.components,1);
  assert.throws(()=>jpegInfo(Buffer.concat([Buffer.from([0xff,0xd8,0xff,0xe1,0xff,0xff])])),/segmento fuera de los límites/);
  assert.throws(()=>jpegInfo(tinyJpegHeader(0xffff,0xffff)),/dimensiones|límite/);
+ const twelveBit=tinyJpegHeader();twelveBit[6]=12;
+ assert.throws(()=>jpegInfo(twelveBit),/JPEG de 8 bits/);
+ const zeroBit=tinyJpegHeader();zeroBit[6]=0;
+ assert.throws(()=>jpegInfo(zeroBit),/JPEG de 8 bits/);
  assert.throws(()=>jpegInfo(tinyJpegHeader().subarray(0,-3)),/segmento fuera de los límites|SOS/);
 });
 

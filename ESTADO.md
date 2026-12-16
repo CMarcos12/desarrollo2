@@ -1,3 +1,9 @@
+## JPEG: precisión de muestra coherente con el PDF — 16/12/2026
+
+- [x] El lector de cabecera rechaza JPEG con precisión distinta de 8 bits por componente. El escritor declara /BitsPerComponent 8 y el decodificador raster implementa IDCT de 8 bits; aceptar un SOF de 12 bits habría producido un XObject con metadatos contradictorios o una conversión incorrecta.
+- [x] Regresiones negativas para precisión 12 bits y precisión cero; se conserva la cobertura de JPEG de 8 bits.
+- [ ] CI del nuevo HEAD pendiente; la corrección no se considera validada hasta completar la matriz Node.js 18/20/22/24 y los preflight aplicables.
+
 ## Memoria: caché LRU de transformaciones ICC — 16/12/2026
 
 - [x] La caché por documento está limitada a ocho transformaciones ICC; un hit refresca la posición LRU y la inserción al alcanzar el límite expulsa la entrada menos reciente.

@@ -1,3 +1,7 @@
+## JPEG: precisión de muestra
+
+El lector de JPEG solo acepta precisión de 8 bits por componente, coherente con el decodificador raster y con el valor /BitsPerComponent 8 declarado en los XObjects de imagen PDF. Los JPEG de otra precisión se rechazan explícitamente en lugar de incrustarse con metadatos contradictorios.
+
 ## Memoria: caché LRU de transformaciones ICC — 16/12/2026
 
 - `PdfDocument` limita a ocho las transformaciones ICC/CLUT retenidas por documento y refresca las entradas al reutilizarlas; al alcanzar el límite expulsa la menos reciente para acotar memoria en documentos con muchos perfiles de imagen distintos.
