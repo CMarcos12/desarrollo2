@@ -571,6 +571,26 @@ test("CMYK/PDF/X: neutral RGB vectors pass through the destination ICC profile",
  }
 });
 
+test("CMYK: text glyph fills use the same ICC RGB-to-output transform as vector fills",()=>{
+ const profileBytes=buildMinimalPdfxOutputProfile(2);
+ const source=IccProfile.parse(buildSrgbProfile()), destination=IccProfile.parse(profileBytes);
+ const transform=new ColorTransform(source,destination,{intent:"relative",blackPointCompensation:true});
+ const expected=[transform.convertColor([1,0,0]),transform.convertColor([0,1,0])];
+ const doc=new PdfDocument({
+  profile:"cmyk",iccCmyk:profileBytes,requireIccColorManagement:true,compress:false,
+  fonts:{regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")},
+ });
+ doc.text([{text:"RED",color:"#ff0000"},{text:" GREEN",color:"#00ff00"}],10,10,{size:12});
+ const pdf=doc.toBuffer().toString("latin1");
+ const samples=[...pdf.matchAll(/\\/CSICC cs ([0-9.]+) ([0-9.]+) ([0-9.]+) ([0-9.]+) scn\\nBT/g)];
+ assert.equal(samples.length,2,"each differently colored text run must serialize a separate ICCBased CMYK fill");
+ for(let run=0;run<2;run++)for(let channel=0;channel<4;channel++){
+  assert.ok(Math.abs(Number(samples[run][channel+1])-expected[run][channel])<=0.001,
+   "text run "+run+" channel "+channel+" must match the destination ICC transform");
+ }
+ assert.ok(!pdf.includes(" rg"),"strict CMYK text must not retain RGB text fill operators");
+ assert.equal(doc.report().colorOperators.cmyk,2,"preflight must count both ICCBased text runs as CMYK");
+});
 test("CMYK/PDF-X: RGB fill and stroke vectors emit destination-profile channel values",()=>{
  const profileBytes=buildMinimalPdfxOutputProfile(2);
  const source=IccProfile.parse(buildSrgbProfile()), destination=IccProfile.parse(profileBytes);
