@@ -441,3 +441,10 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - La ejecución #1191 terminó en `success` sobre el HEAD anterior a la tanda CMYK estricta, incluyendo Node.js 18/20/22/24, veraPDF y preflight PDF/X estructural.
 - CMYK estricto ahora exige ICC CMYK de destino clase Output (prtr), PCS Lab/XYZ y las tablas de transformación de perfil requeridas. Los operadores de texto y vectores, imágenes convertidas y alternativos de Separation/DeviceN se etiquetan con un espacio ICCBased CMYK. El informe identifica estas salidas como CMYK y no como tintas planas.
 - Se añadieron pruebas para perfil ausente, opción inválida, clase de perfil monitor, prohibición de fallback aproximado, operadores ICCBased, imágenes, Separation y DeviceN. La ejecución CI sobre la punta actual debe confirmar build, regresiones y validadores externos; no se declara aprobada todavía.
+
+
+### Fixture de integración CMYK FOGRA39 — 16/12/2026
+
+- Se amplió `scripts/generate-pdfx-fixtures.mjs` para producir `.tmp/pdfx/cmyk-icc-managed.pdf` con el perfil FOGRA39 real y modo ICC estricto. El documento cubre texto/vector RGB, imagen RGBA con máscara alfa, Separation y DeviceN; valida el uso de ICCBased CMYK y ausencia de conversión aproximada.
+- El job qpdf existente comprueba automáticamente todos los PDF del directorio, por lo que también valida la sintaxis del nuevo fixture CMYK sin tratarlo como PDF/X ni enviarlo a Kura.
+- La última CI de código antes del fixture (#1213, HEAD `b43a98de98a18e38a40a8d9951dc8a7296156ff3`) ya aprobó Node.js 22; la matriz restante estaba ejecutándose. El fixture y commits posteriores requieren su propia ejecución completa.
