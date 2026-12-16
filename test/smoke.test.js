@@ -2218,6 +2218,14 @@ test("Separation spot inks emit named color spaces, tint transforms and overprin
  assert.match(pdf,/\/OP\s+true\s+\/op\s+true\s+\/OPM\s+1/);
  assert.throws(()=>spotColor(" ",{c:0,m:0,y:0,k:100}),/nombre de tinta plana/);
  assert.throws(()=>spotColor("Bad",{c:0,m:0,y:0,k:100},1.1),/Tint de tinta plana/);
+ // Public Color interfaces also allow object literals; serialization must not
+ // trust callers to have used the validating factory helpers.
+ const rawSpot={kind:"spot",name:"Raw Spot",alternate:{c:0,m:0,y:0,k:100},tint:1.25};
+ assert.throws(()=>new PdfDocument().rect(1,1,5,5,{fill:rawSpot}),/Tint de tinta plana/);
+ const rawDeviceN={kind:"deviceN",names:["Ink A","Ink B"],alternates:[{c:0,m:0,y:0,k:100},{c:0,m:100,y:0,k:0}],tints:[1,NaN]};
+ assert.throws(()=>new PdfDocument().rect(1,1,5,5,{fill:rawDeviceN}),/Tint DeviceN/);
+ const sparseDeviceN={kind:"deviceN",names:["Ink A",,"Ink C"],alternates:[{c:0,m:0,y:0,k:100},{c:0,m:100,y:0,k:0},{c:100,m:0,y:0,k:0}],tints:[1,1,1]};
+ assert.throws(()=>new PdfDocument().rect(1,1,5,5,{fill:sparseDeviceN}),/nombre de tinta DeviceN/);
  const conflict=new PdfDocument();
  conflict.rect(1,1,5,5,{fill:spotColor("Same Ink",{c:0,m:0,y:0,k:100})});
  assert.throws(()=>conflict.rect(8,1,5,5,{fill:spotColor("Same Ink",{c:0,m:100,y:0,k:0})}),/dos colores alternativos/);
