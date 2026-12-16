@@ -20,6 +20,16 @@ test("CLUT: constructor valida dimensiones, longitud y muestras normalizadas", (
   assert.throws(() => new Clut([2], 1, new Float32Array([0, 1.01])), /rango normalizado/);
 });
 
+test("CLUT: rechaza buffers sobredimensionados antes de copiarlos", () => {
+  // A tiny grid requires exactly two samples. The oversized caller-owned buffer
+  // must be rejected by its length before the constructor makes a defensive copy.
+  const oversized = new Float32Array(1_000_000);
+  assert.throws(
+    () => new Clut([2], 1, oversized),
+    /longitud incoherente/,
+  );
+});
+
 test("CLUT: valida longitud y finitud de entradas/salidas antes de escribir", () => {
   const clut = new Clut([2, 2], 1, new Float32Array([0, 0.25, 0.5, 1]));
   const output = new Float64Array([0.125]);
