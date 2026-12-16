@@ -2163,3 +2163,8 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - `pieChart` ahora rechaza valores negativos, conjuntos con todos los valores en cero y sumas que desbordan el rango finito.
 - Se ampliaron las regresiones para estos tres casos; distribución ESM/CommonJS regenerada.
 - Run #49870330261: matriz Node.js 18/20/22/24 aprobada (191 pruebas por versión); veraPDF y preflight PDF/X estructural/Kura aprobados. callas continúa omitido por falta de licencia/configuración.
+
+## [Unreleased] — PNG: límite agregado de memoria
+
+- Se limita a 128 MiB el pico combinado de memoria del decodificador PNG, contabilizando datos IDAT, raster inflado, imagen reconstruida, buffers temporales Adam7 y salidas RGB/gris/alfa antes de reservar memoria.
+- Añadida regresión RGBA 4000 × 3000 que respeta el límite de píxeles pero excede el presupuesto de memoria y debe rechazarse antes de inflar los datos.

@@ -1315,3 +1315,11 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Archivos: `src/document.ts`, `test/smoke.test.js`; ESM/CommonJS regenerados automáticamente por CI.
 - Commits: `0e52064f38c659a106c0a88d5b0a457d1faa5816`, `eb8dc640f864d6b152637afb9f0b08c6cde1abd8`; distribución `c59d57e6009cf5a2f9a89d37a8b6f54352d0d8d4`.
 - GitHub Actions run [#49870330261](https://github.com/CMarcos12/desarrollo2/actions/runs/49870330261): SUCCESS. Node.js 18/20/22/24 PASS (191 pruebas, cero fallos por versión); veraPDF PDF/A-1b/2b/3b PASS; preflight estructural PDF/X-1a/3/4, qpdf y Kura PASS. callas omitido por falta de CLI/licencia/runner.
+
+
+## PNG: presupuesto agregado de memoria de decodificación — 16/12/2026
+
+- [x] Se limita a 128 MiB el pico estimado de memoria simultánea de PNG, calculado antes de concatenar IDAT e inflar datos.
+- [x] El cálculo incluye IDAT concatenado, raster descomprimido, imagen reconstruida, pasada temporal Adam7 y buffers finales RGB/gris y alfa.
+- [x] Añadida regresión RGBA 4000 × 3000: está dentro del límite de píxeles, pero excede el presupuesto combinado y se rechaza antes de reservar el raster. Se conserva la decodificación positiva de PNG pequeño.
+- [ ] CI del nuevo HEAD pendiente; no se considera validado hasta completar Node.js 18/20/22/24 y los preflight aplicables.

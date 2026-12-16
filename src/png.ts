@@ -15,6 +15,7 @@ export interface DecodedImage {
 
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const MAX_PNG_PIXELS = 12_000_000;
+const MAX_PNG_DECODE_MEMORY = 128 * 1024 * 1024;
 
 function pngCrc32(data: Buffer): number {
   let crc = 0xffffffff;
@@ -212,8 +213,20 @@ export function decodePng(buf: Buffer): DecodedImage {
   })) : [{ width, height }];
   const expectedRaw = passDimensions.reduce((total, pass) =>
     total + (pass.width && pass.height ? (Math.ceil(pass.width * bitsPerPx / 8) + 1) * pass.height : 0), 0);
-  if (!Number.isSafeInteger(expectedRaw) || expectedRaw <= 0 || expectedRaw > 512 * 1024 * 1024) {
-    throw new Error("PNG no válido: tamaño descomprimido excede el límite permitido");
+  const rasterBytes = stride * height;
+  const outputBytes = width * height * (ctype === 0 || ctype === 4 ? 1 : 3);
+  const alphaBytes = ctype === 4 || ctype === 6 || trns ? width * height : 0;
+  const maxPassBytes = interlace ? Math.max(0, ...passDimensions.map(pass =>
+    pass.width && pass.height ? Math.ceil(pass.width * bitsPerPx / 8) * pass.height : 0)) : 0;
+  const compressedBytes = idat.reduce((total, chunk) => total + chunk.length, 0);
+  // Cuenta simultáneamente IDAT concatenado, raster inflado, imagen filtrada,
+  // pasada Adam7 temporal y buffers finales. El Buffer de entrada ya existe
+  // y no se vuelve a contabilizar.
+  const peakDecodeBytes = expectedRaw + compressedBytes + rasterBytes +
+    outputBytes + alphaBytes + maxPassBytes;
+  if (!Number.isSafeInteger(expectedRaw) || expectedRaw <= 0 ||
+      !Number.isSafeInteger(peakDecodeBytes) || peakDecodeBytes > MAX_PNG_DECODE_MEMORY) {
+    throw new Error("PNG no válido: memoria de decodificación excede el límite de seguridad");
   }
   let raw: Buffer;
   try { raw = inflateSync(Buffer.concat(idat), { maxOutputLength: expectedRaw + 1 }); }

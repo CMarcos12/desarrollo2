@@ -585,6 +585,11 @@ test("PNG: valida CRC, límites de chunks, dimensiones y datos descomprimidos",(
  const badFilter=tinyPng({raw:Buffer.from([5,255,0,0])});
  assert.throws(()=>decodePng(badFilter),/filtro de fila/);
 });
+test("PNG: limita el pico combinado de memoria antes de inflar imágenes RGBA",()=>{
+ const oversized=tinyPng({width:4000,height:3000,colorType:6,raw:Buffer.from([0])});
+ assert.throws(()=>decodePng(oversized),/memoria de decodificación/);
+ assert.deepEqual([...decodePng(tinyPng()).data],[255,0,0]);
+});
 test("PNG: aplica transparencia tRNS a escala de grises y RGB",()=>{
  const gray=Buffer.alloc(2);gray.writeUInt16BE(128);
  const grayHeader=Buffer.alloc(13);grayHeader.writeUInt32BE(1,0);grayHeader.writeUInt32BE(1,4);grayHeader[8]=8;grayHeader[9]=0;
