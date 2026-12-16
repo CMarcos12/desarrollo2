@@ -2112,10 +2112,12 @@ function assertResourcesColorSpaces(resources, objects, profile, pageIndex, visi
   if (colorSpaces && typeof colorSpaces === "object") {
     for (const [name, definition] of Object.entries(colorSpaces)) inspectColorSpace(definition, name);
   }
-  const xobjects = dereference(resources["/XObject"], objects, profile, "XObject resources " + context);
-  if (xobjects && typeof xobjects === "object") {
+  const xobjects = resourceDictionary(resources, "/XObject", objects, profile, context);
+  if (xobjects) {
     for (const [name, reference] of Object.entries(xobjects)) {
       const xobject = dereference(reference, objects, profile, "XObject " + name);
+      assert(xobject && typeof xobject === "object" && !Array.isArray(xobject),
+        profile + ": XObject " + name + " debe resolver a un diccionario PDF en " + context);
       if (xobject?.["/Resources"]) {
         const nested = dereference(xobject["/Resources"], objects, profile, "XObject Resources " + name);
         assertResourcesColorSpaces(nested, objects, profile, pageIndex, visited, context + "/XObject " + name, readStream);
@@ -2127,10 +2129,12 @@ function assertResourcesColorSpaces(resources, objects, profile, pageIndex, visi
       }
     }
   }
-  const patterns = dereference(resources["/Pattern"], objects, profile, "Pattern resources " + context);
-  if (patterns && typeof patterns === "object") {
+  const patterns = resourceDictionary(resources, "/Pattern", objects, profile, context);
+  if (patterns) {
     for (const [name, reference] of Object.entries(patterns)) {
       const pattern = dereference(reference, objects, profile, "Pattern " + name);
+      assert(pattern && typeof pattern === "object" && !Array.isArray(pattern),
+        profile + ": Pattern " + name + " debe resolver a un diccionario PDF en " + context);
       if (pattern?.["/Resources"]) {
         const nested = dereference(pattern["/Resources"], objects, profile, "Pattern Resources " + name);
         assertResourcesColorSpaces(nested, objects, profile, pageIndex, visited, context + "/Pattern " + name, readStream);
@@ -2552,7 +2556,8 @@ function assertImageXObjects(resources, objects, profile, pageIndex, visited = n
     for (const [name, reference] of Object.entries(xobjects)) {
       const entry = indirectEntry(reference, objects, profile, "XObject " + name + " " + context);
       const xobject = entry?.value ?? entry?.stream?.dict ?? dereference(reference, objects, profile, "XObject " + name);
-      if (!xobject || typeof xobject !== "object") continue;
+      assert(xobject && typeof xobject === "object" && !Array.isArray(xobject),
+        profile + ": XObject " + name + " debe resolver a un diccionario PDF en " + context);
       if (xobject["/Subtype"] === "/Image") {
         const label = "imagen " + name + " en " + context + " página " + (pageIndex + 1);
         assert(typeof xobject["/Width"] === "number" && Number.isSafeInteger(xobject["/Width"]) && xobject["/Width"] > 0 &&
@@ -2846,30 +2851,37 @@ function inspectPageTransparency(resources, objects, profile, pageIndex, visited
       }
     }
   }
-  const xobjects = dereference(resources["/XObject"], objects, profile, "XObject " + context);
-  if (xobjects && typeof xobjects === "object") {
+  const xobjects = resourceDictionary(resources, "/XObject", objects, profile, context);
+  if (xobjects) {
     for (const [name, reference] of Object.entries(xobjects)) {
       const xobject = dereference(reference, objects, profile, "XObject " + name);
-      if (!xobject || typeof xobject !== "object") continue;
+      assert(xobject && typeof xobject === "object" && !Array.isArray(xobject),
+        profile + ": XObject " + name + " debe resolver a un diccionario PDF en " + context);
       if (xobject["/SMask"] !== undefined && xobject["/SMask"] !== "/None") {
         result.hasSoftMask = true;
         invalid("máscara suave de XObject no permitida (" + name + ")");
       }
       const group = dereference(xobject["/Group"], objects, profile, "Group XObject " + name);
       if (group?.["/S"] === "/Transparency") invalid("grupo de transparencia no permitido (" + name + ")");
-      if (xobject["/Resources"]) {
+      if (xobject["/Resources"] !== undefined) {
         const nested = dereference(xobject["/Resources"], objects, profile, "XObject Resources " + name);
+        assert(nested && typeof nested === "object" && !Array.isArray(nested),
+          profile + ": Resources de XObject " + name + " debe ser un diccionario PDF");
         const nestedResult = inspectPageTransparency(nested, objects, profile, pageIndex, visited, context + "/XObject " + name);
         result.hasSoftMask ||= nestedResult.hasSoftMask;
       }
     }
   }
-  const patterns = dereference(resources["/Pattern"], objects, profile, "Pattern " + context);
-  if (patterns && typeof patterns === "object") {
+  const patterns = resourceDictionary(resources, "/Pattern", objects, profile, context);
+  if (patterns) {
     for (const [name, reference] of Object.entries(patterns)) {
       const pattern = dereference(reference, objects, profile, "Pattern " + name);
-      if (pattern?.["/Resources"]) {
+      assert(pattern && typeof pattern === "object" && !Array.isArray(pattern),
+        profile + ": Pattern " + name + " debe resolver a un diccionario PDF en " + context);
+      if (pattern["/Resources"] !== undefined) {
         const nested = dereference(pattern["/Resources"], objects, profile, "Pattern Resources " + name);
+        assert(nested && typeof nested === "object" && !Array.isArray(nested),
+          profile + ": Resources de Pattern " + name + " debe ser un diccionario PDF");
         const nestedResult = inspectPageTransparency(nested, objects, profile, pageIndex, visited, context + "/Pattern " + name);
         result.hasSoftMask ||= nestedResult.hasSoftMask;
       }
