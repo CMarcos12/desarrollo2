@@ -360,3 +360,11 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - Se interpreta `w:lvlRestart` en niveles abstractos y redefinidos por instancia, respetando el reinicio predeterminado por el nivel anterior y el valor `0` (no reiniciar).
 - Los valores fuera del rango permitido para el nivel se notifican y se ignoran de forma segura.
 - Se agregaron regresiones para listas multinivel que reinician por defecto, listas que conservan el contador entre niveles superiores y valores inválidos.
+
+
+## CI PDF/A, PDF/X y numeración DOCX — 2026-12-16
+- CI #1143 terminó en `success`: Node.js 18/20/22/24, veraPDF PDF/A-1b/2b/3b y preflight estructural PDF/X-1a/3/4.
+- CI #1144 terminó en `success`: misma matriz de Node, veraPDF y preflight estructural PDF/X; el job callas se omitió por no disponer de licencia/configuración.
+- La implementación de `w:lvlRestart` y sus nuevas regresiones se incorporaron después de #1144; están pendientes de una ejecución completa nueva. No se atribuye a #1144 la validación de esas últimas pruebas.
+
+- Se corrigió además la herencia de `w:lvlRestart`: una redefinición parcial `w:lvl` conserva la regla de reinicio del nivel abstracto cuando no declara una propia. Se añadió regresión para este caso.
