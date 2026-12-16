@@ -500,8 +500,9 @@ test("CMYK preflight flags approximate RGB conversion when no valid ICC transfor
  assert.equal(grayFallback.report().images[0].colorSpace,"CMYK");
  const disabled=new PdfDocument({profile:"cmyk",iccCmyk:buildMinimalPdfxOutputProfile(2),colorManagement:false});
  disabled.rect(10,10,40,30,{fill:"#ff0000"});
+ disabled.rect(55,10,40,30,{fill:"#808080"});
  assert.ok(disabled.report().warnings.some(w=>w.includes("conversión RGB→CMYK aproximada sin perfiles ICC")),
-  "colorManagement=false must actually disable ICC conversion even when a destination profile is supplied");
+  "colorManagement=false must report approximate conversion for chromatic and neutral RGB vectors even when a destination profile is supplied");
 });
 
 test("image preflight reports only alpha masks retained in the generated PDF",()=>{
