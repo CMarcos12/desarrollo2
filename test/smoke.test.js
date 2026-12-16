@@ -3133,6 +3133,52 @@ test("PDF charts reject empty, malformed and non-finite data before drawing", ()
 });
 
 
+test("PNG: sRGB explícito genera un perfil ICC utilizable en conversión CMYK",()=>{
+ const signature=Buffer.from([137,80,78,71,13,10,26,10]);
+ const header=Buffer.alloc(13);header.writeUInt32BE(1,0);header.writeUInt32BE(1,4);header[8]=8;header[9]=2;
+ const raw=Buffer.from([0,255,0,0]);
+ const idat=pngChunk("IDAT",require("node:zlib").deflateSync(raw));
+ const make=(...metadata)=>Buffer.concat([signature,pngChunk("IHDR",header),...metadata,idat,pngChunk("IEND")]);
+ const srgb=pngChunk("sRGB",Buffer.from([1]));
+ const tagged=make(srgb);
+ const source=buildSrgbProfile();
+ assert.deepEqual(pngInfo(tagged).icc,source);
+ assert.deepEqual(decodePng(tagged).icc,source);
+ const destination=buildMinimalPdfxOutputProfile(2);
+ const expected=new ColorTransform(IccProfile.parse(source),IccProfile.parse(destination))
+  .convertColor([1,0,0]).map(value=>Math.round(value*255));
+ const doc=new PdfDocument({profile:"cmyk",iccCmyk:destination,requireIccColorManagement:true,compress:false});
+ doc.image(tagged,{width:72,height:72});
+ const report=doc.report(),actual=findPdfImageStream(doc.toBuffer(),"/ColorSpace /CSICC");
+ assert.equal(report.images[0].converted,true);
+ assert.equal(report.images[0].colorSpace,"CMYK (ICCBased)");
+ assert.deepEqual([...actual],expected,"PNG sRGB metadata must select the generated sRGB source profile");
+ for(let intent=0;intent<=3;intent++){
+  assert.ok(pngInfo(make(pngChunk("sRGB",Buffer.from([intent])))).icc);
+ }
+ for(const invalid of [Buffer.alloc(0),Buffer.from([4])]){
+  const malformed=make(pngChunk("sRGB",invalid));
+  assert.throws(()=>pngInfo(malformed),/sRGB.*intent/);
+  assert.throws(()=>decodePng(malformed),/sRGB.*intent/);
+ }
+ const gamma=Buffer.alloc(4);gamma.writeUInt32BE(45455);
+ assert.doesNotThrow(()=>decodePng(make(pngChunk("gAMA",gamma))));
+ assert.throws(()=>decodePng(make(pngChunk("gAMA",Buffer.alloc(4)))),/gAMA.*no nulo/);
+ assert.throws(()=>decodePng(make(pngChunk("gAMA",Buffer.alloc(3)))),/gAMA/);
+ const chroma=Buffer.alloc(32);
+ [31270,32900,64000,33000,30000,60000,15000,6000].forEach((value,index)=>chroma.writeUInt32BE(value,index*4));
+ assert.doesNotThrow(()=>decodePng(make(pngChunk("cHRM",chroma))));
+ const invalidChroma=Buffer.from(chroma);invalidChroma.writeUInt32BE(100001,0);
+ assert.throws(()=>decodePng(make(pngChunk("cHRM",invalidChroma))),/cHRM.*dominio CIE/);
+ assert.throws(()=>decodePng(make(srgb,srgb)),/sRGB duplicado/);
+ const late=Buffer.concat([signature,pngChunk("IHDR",header),idat,srgb,pngChunk("IEND")]);
+ assert.throws(()=>pngInfo(late),/sRGB debe preceder/);
+ const embedded=Buffer.concat([Buffer.from("Embedded"+String.fromCharCode(0,0),"latin1"),require("node:zlib").deflateSync(source)]);
+ const both=make(srgb,pngChunk("iCCP",embedded));
+ assert.deepEqual(pngInfo(both).icc,source,"iCCP must take precedence over sRGB");
+ assert.throws(()=>decodePng(make(pngChunk("cICP",Buffer.from([1,13,0,1])))),/cICP.*todavía no está implementado/);
+});
+
 test("PNG: valida la estructura y unidad del chunk pHYs",()=>{
  const signature=Buffer.from([137,80,78,71,13,10,26,10]);
  const header=Buffer.alloc(13);header.writeUInt32BE(1,0);header.writeUInt32BE(1,4);header[8]=8;header[9]=2;

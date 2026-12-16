@@ -43,3 +43,8 @@ Los subbloques de extensiones GIF que no se necesitan para decodificar el primer
 ## PNG: validación de resolución física
 
 El chunk `pHYs` se valida antes de interpretar la resolución: debe tener exactamente nueve bytes y declarar una unidad reconocida (sin unidad o metros). Los metadatos malformados se rechazan tanto en la lectura de información como en la decodificación, en vez de descartarse silenciosamente.
+
+ 
+## PNG: gestión del espacio sRGB
+
+El chunk `sRGB` se valida (longitud, intent de representación, unicidad y orden) y se convierte en un perfil ICC sRGB generado por el proyecto cuando no existe un `iCCP` de mayor prioridad. Así, la conversión CMYK gestionada utiliza una fuente colorimétrica explícita en vez de tratar esos píxeles como RGB sin perfil. También se validan la estructura y los dominios de `gAMA` y `cHRM`. El chunk `cICP`, de prioridad superior en PNG Third Edition, se rechaza explícitamente hasta implementar su interpretación; no se ignora ni se sustituye por un perfil de menor prioridad.

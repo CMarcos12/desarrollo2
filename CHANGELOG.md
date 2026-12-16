@@ -1,3 +1,10 @@
+## [Unreleased] — PNG: metadatos de color sRGB
+
+- Se valida la estructura, el orden y la unicidad de los chunks `sRGB`, `gAMA` y `cHRM`, incluidos sus dominios numéricos y los cuatro intents definidos por PNG.
+- Un chunk `sRGB` sin `iCCP` produce un perfil ICC sRGB generado localmente, habilitando conversiones colorimétricas ICC reales a CMYK.
+- Se respeta la prioridad de `iCCP` sobre `sRGB`; `cICP` se rechaza de forma explícita mientras no exista soporte para evitar aplicar un perfil de menor prioridad.
+- Añadidas regresiones positivas y negativas para metadatos válidos, truncados, duplicados, fuera de orden y precedencia ICC.
+
 ## [Unreleased] — PNG: validación del chunk pHYs
 
 - Se exige que `pHYs` tenga exactamente nueve bytes y que su indicador de unidad sea 0 (desconocida) o 1 (metro).
