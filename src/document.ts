@@ -1313,7 +1313,7 @@ export class PdfDocument {
         const decode = info.components === 4 && info.adobe ? "/Decode [1 0 1 0 1 0 1 0] " : "";
         const imageCs = info.components === 4 && useIccCmyk ? "CSICC" : csName;
         const obj = this.w.addStream(`/Type /XObject /Subtype /Image /Width ${info.width} /Height ${info.height} /ColorSpace /${imageCs} /BitsPerComponent 8 /Filter /DCTDecode ${decode}`, buf, false);
-        res = mk(obj, info.width, info.height, imageCs, { dpi: info.dpi, profile: imageCs === "CSICC" && this.outCmyk ? (this.outCmyk.description() || "perfil ICC de destino") : pname });
+        res = mk(obj, info.width, info.height, imageCs, { dpi: info.dpi, profile: imageCs === "CSICC" && this.outCmyk ? (this.unmanagedCmykImageSource ? `sin perfil ICC de origen; asumida condición de salida: ${this.outCmyk.description() || "perfil ICC de destino"}` : (this.outCmyk.description() || "perfil ICC de destino")) : pname });
       } else {
         const dj = decodeJpeg(buf);
         let out: Uint8Array, cs: string;
