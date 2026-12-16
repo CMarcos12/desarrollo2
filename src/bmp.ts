@@ -1,4 +1,5 @@
 import type { DecodedImage } from "./png.js";
+import type { Intent } from "./icc-profile.js";
 import { buildBmpCalibratedRgbProfile } from "./icc.js";
 
 const MAX_BMP_PIXELS = 12_000_000;
@@ -72,9 +73,16 @@ export function decodeBmp(b: Buffer): DecodedImage {
     throw new Error("BMP dañado: paleta truncada o fuera de límites");
   }
   let icc: Buffer | undefined;
-  // BITMAPV5HEADER stores profileData relative to the start of the DIB header.
+  let renderingIntent: Intent | undefined;
+  // BITMAPV5HEADER stores rendering intent and profileData relative to the start of the DIB header.
   // In a packed BMP file the embedded profile follows the pixel array.
   if (hdr === 124) {
+    const rawIntent = b.readUInt32LE(14 + 108);
+    const intents: Record<number, Intent> = { 1: "perceptual", 2: "saturation", 4: "relative", 8: "absolute" };
+    if (rawIntent !== 0 && !Object.hasOwn(intents, rawIntent)) {
+      throw new Error("BMP V5 declara un bV5Intent no válido; se admiten LCS_GM_BUSINESS, LCS_GM_GRAPHICS, LCS_GM_IMAGES y LCS_GM_ABS_COLORIMETRIC.");
+    }
+    renderingIntent = intents[rawIntent];
     const colorSpaceType = b.readUInt32LE(14 + 56);
     const profileData = b.readUInt32LE(14 + 112);
     const profileSize = b.readUInt32LE(14 + 116);
@@ -134,5 +142,5 @@ export function decodeBmp(b: Buffer): DecodedImage {
     }
   }
   if (alpha && bpp === 32 && comp === 0 && alpha.every((a) => a === 0)) alpha = null;
-  return { width: w, height: h, channels: 3, data: rgb, alpha, icc };
+  return { width: w, height: h, channels: 3, data: rgb, alpha, icc, renderingIntent };
 }
