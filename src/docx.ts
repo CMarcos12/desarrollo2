@@ -275,7 +275,12 @@ class Reader {
       abstractIds.add(id);
       const lv = new Map<number, Lvl>();
       for (const l of kids(a, "w:lvl")) {
-        const il = num(attr(l, "w:ilvl")) ?? 0;
+        const rawIlvl = attr(l, "w:ilvl");
+        const il = rawIlvl === undefined ? 0 : num(rawIlvl);
+        if (il === undefined || il < 0 || il > 8) {
+          this.warn("Se ignoró un nivel ilvl inválido en abstractNum " + id + ".");
+          continue;
+        }
         if (lv.has(il)) {
           this.warn("Se ignoró el nivel ilvl duplicado " + il + " en abstractNum " + id + ".");
           continue;
@@ -345,6 +350,9 @@ class Reader {
     }
   }
   numberPrefix(numId: number, ilvl: number): { text: string; lvl: Lvl } | null {
+    // OOXML define nueve niveles (0..8). No permitir que un ilvl hostil
+    // convierta los contadores en arrays dispersos enormes.
+    if (!Number.isInteger(ilvl) || ilvl < 0 || ilvl > 8) return null;
     const baseLevel = this.abstract.get(this.nums.get(numId) ?? -1)?.get(ilvl);
     const override = this.numOverrides.get(numId)?.get(ilvl);
     const lv = override?.level ?? baseLevel;
