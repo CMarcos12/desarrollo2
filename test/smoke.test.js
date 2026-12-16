@@ -3223,7 +3223,24 @@ test("PNG: sRGB explícito genera un perfil ICC utilizable en conversión CMYK",
  const embedded=Buffer.concat([Buffer.from("Embedded"+String.fromCharCode(0,0),"latin1"),require("node:zlib").deflateSync(source)]);
  const both=make(srgb,pngChunk("iCCP",embedded));
  assert.deepEqual(pngInfo(both).icc,source,"iCCP must take precedence over sRGB");
- assert.throws(()=>decodePng(make(pngChunk("cICP",Buffer.from([1,13,0,1])))),/cICP.*todavía no está implementado/);
+ const cicpSrgb=make(pngChunk("cICP",Buffer.from([1,13,0,1])));
+ assert.deepEqual(pngInfo(cicpSrgb).icc,source,"cICP BT.709+sRGB must resolve to the canonical sRGB profile");
+ const p3=make(srgb,pngChunk("cICP",Buffer.from([12,13,0,1])));
+ const p3Profile=pngInfo(p3).icc;
+ assert.ok(p3Profile);
+ assert.equal(IccProfile.parse(p3Profile).space,"RGB ");
+ assert.notDeepEqual(IccProfile.parse(p3Profile).toXyz([1,0,0]),IccProfile.parse(source).toXyz([1,0,0]),
+  "cICP Display P3 must take precedence over a lower-priority sRGB chunk");
+ const p3Expected=new ColorTransform(IccProfile.parse(p3Profile),IccProfile.parse(destination))
+  .convertColor([1,0,0]).map(value=>Math.round(value*255));
+ const p3Doc=new PdfDocument({profile:"cmyk",iccCmyk:destination,requireIccColorManagement:true,compress:false});
+ p3Doc.image(p3,{width:72,height:72});
+ assert.deepEqual([...findPdfImageStream(p3Doc.toBuffer(),"/ColorSpace /CSICC")],p3Expected);
+ const bt2020=make(pngChunk("cICP",Buffer.from([9,13,0,1])));
+ assert.equal(IccProfile.parse(pngInfo(bt2020).icc).space,"RGB ");
+ for(const unsupported of [Buffer.from([9,16,0,1]),Buffer.from([1,1,0,0]),Buffer.from([1,13,1,1])]) {
+  assert.throws(()=>decodePng(make(pngChunk("cICP",unsupported))),/cICP no compatible/);
+ }
 });
 
 test("PNG: valida la estructura y unidad del chunk pHYs",()=>{
