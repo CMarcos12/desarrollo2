@@ -1320,17 +1320,19 @@ test("ICC: mAB/mBA tag signatures must match the transform direction even when c
  const b2a=IccProfile.parse(build("B2A"));
  assert.throws(()=>b2a.fromXyz([0.2,0.4,0.6],"relative"),/Etiqueta LUT ICC B2A0 debe usar mBA/);
 });
-test("ICC: mAB/mBA matrix elements are rejected with a Lab PCS",()=>{
+test("ICC: mAB/mBA matrices must be identity when the PCS is Lab",()=>{
  const outputProfile=buildGrayOutputMbaProfile();
  outputProfile.write("Lab ",20,"latin1");
+ outputProfile.writeInt32BE(2*65536,144+68);
  assert.throws(
   ()=>IccProfile.parse(outputProfile).fromXyz([0.2,0.4,0.6],"relative"),
-  /Matriz ICC mAB\\/mBA solo está permitida cuando PCS es XYZ/,
+  /Matriz ICC mAB\\/mBA debe ser identidad cuando PCS es Lab/,
  );
  const inputProfile=buildRgbMabMatrixProfile();
+ inputProfile.writeInt32BE(2*65536,144+32);
  assert.throws(
   ()=>IccProfile.parse(inputProfile).toXyz([0.2,0.4,0.6],"relative"),
-  /Matriz ICC mAB\\/mBA solo está permitida cuando PCS es XYZ/,
+  /Matriz ICC mAB\\/mBA debe ser identidad cuando PCS es Lab/,
  );
 });
 test("ICC: mBA output matrix and M curves use PCS channel counts for CMYK",()=>{
