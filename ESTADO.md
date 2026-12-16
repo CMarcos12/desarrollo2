@@ -5,8 +5,11 @@
 - [x] Regresión añadida con tabla Huffman válida y cuatro ZRL consecutivos que desbordan el bloque.
 - Código: `src/jpeg.ts`; prueba: `test/smoke.test.js`.
 - Commits: código `cf81450b4e9853516c8ac17b14a53074d4e3fe3d`; prueba `f5c3bbba2fbcf508f1fc4822dbd930d8de59fad9`.
-- [ ] Build, suite completa y matriz Node.js 18/20/22/24 del HEAD actualizado: pendientes. No se declara aprobada esta tanda.
-- La ejecución local no pudo iniciarse porque el entorno de trabajo no resolvió github.com al intentar obtener el repositorio; el CI remoto debe aportar la verificación reproducible.
+- [x] CI #49832228925 (run 1561), SHA probado `f5c3bbba2fbcf508f1fc4822dbd930d8de59fad9`: 175/175 pruebas PASS en Node.js 18, 20, 22 y 24.
+- [x] PDF/X-1a:2003, PDF/X-3:2003 y PDF/X-4: qpdf, preflight estructural y Kura 1.4.1 PASS; Kura aceptó fixtures positivos con cero hallazgos y rechazó los negativos.
+- [x] veraPDF: PDF/A-1b, PDF/A-2b y PDF/A-3b PASS.
+- callas pdfToolbox SKIPPED por falta de CLI/licencia, perfiles KFPX y runner self-hosted; no se declara certificación independiente ISO 15930.
+- El workflow actualizó la distribución ESM/CommonJS; HEAD posterior de la rama: `6ffb7659e3042984ca00d226e795ca14347b98c4`.
 
 ## JPEG: semántica de símbolos Huffman 8-bit — 16/12/2026
 
