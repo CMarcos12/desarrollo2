@@ -652,3 +652,9 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - `src/document.ts` valida el tamaño codificado de los nombres tras normalización NFC (máximo 255 bytes UTF-8) y limita las descripciones a 4096 bytes UTF-8, además de los controles ya existentes.
 - `test/smoke.test.js` incorpora negativos para nombres multibyte y descripciones extensas, y un positivo Unicode.
 - README y CHANGELOG actualizados. Commits: código `fb461f3`, pruebas `4dbe04a`; documentación en esta actualización. CI pendiente; no se afirma validación hasta que la matriz y los preflight finalicen.
+
+
+## DOCX: integridad de texto UTF-8 — 16/12/2026
+- `src/zip.ts` ahora rechaza secuencias UTF-8 malformadas en `ZipReader.text()`; no permite que la decodificación permisiva de Node sustituya bytes por U+FFFD y altere contenido OOXML.
+- Se añadió prueba negativa directa para ZIP y para la entrada por `readDocx()`.
+- Commits: implementación `f8b9ed3`, pruebas `7e71ff7`; README y CHANGELOG actualizados. CI pendiente de ejecución y validación.
