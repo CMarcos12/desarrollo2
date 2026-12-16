@@ -26,6 +26,12 @@ export class PdfWriter {
         return this.objs.length;
     }
     set(n, body) {
+        if (!Number.isSafeInteger(n) || n < 1 || n > this.objs.length) {
+            throw new RangeError("Número de objeto PDF fuera de los objetos reservados");
+        }
+        if (typeof body !== "string" && !Buffer.isBuffer(body)) {
+            throw new TypeError("El cuerpo de un objeto PDF debe ser texto o Buffer");
+        }
         this.objs[n - 1] = typeof body === "string" ? Buffer.from(body, "latin1") : body;
     }
     add(body) {
@@ -45,7 +51,14 @@ export class PdfWriter {
         return this.add(Buffer.concat([head, d, Buffer.from("\nendstream", "latin1")]));
     }
     build(root, info, id) {
-        const parts = [Buffer.from(`%PDF-${this.version}\n%\xE2\xE3\xCF\xD3\n`, "latin1")];
+        for (const [label, object] of [["Root", root], ["Info", info]]) {
+            if (!Number.isSafeInteger(object) || object < 1 || object > this.objs.length || !this.objs[object - 1]) {
+                throw new Error(`Referencia /${label} apunta a un objeto PDF inexistente o sin definir`);
+            }
+        }
+        if (!Buffer.isBuffer(id) || id.length !== 16) {
+            throw new Error("El identificador PDF debe ser un digest de 16 bytes");
+        }
         let pos = parts[0].length;
         const offsets = [];
         this.objs.forEach((o, i) => {
