@@ -2047,3 +2047,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Run [#49816103855](https://github.com/CMarcos12/desarrollo2/actions/runs/49816103855): la prueba de texto CMYK ICC y las 170 pruebas de regresión aprobaron en Node.js 18/20/22/24.
 - veraPDF aprobó PDF/A-1b/2b/3b; el preflight estructural PDF/X-1a/3/4 y Kura 1.4.1 aprobaron los positivos y rechazaron los negativos.
 - callas pdfToolbox omitido por falta de configuración/licencia; no se declara certificación ISO 15930.
+
+## ICC mBA: término de traslación afín con PCS Lab — 16/12/2026
+
+- Se añadió una regresión que modifica el término de traslación `m[9]` de la matriz mBA y comprueba que la CLUT recibe el PCS transformado, con salida CMYK finita y normalizada.
+- Prueba: `test/smoke.test.js`; commit `4915f1f883ae1adef9828eab05ecb3e76d34b5b4`.
+- La ejecución CI asociada todavía no está disponible; el cambio permanece pendiente de build, suite Node.js 18/20/22/24 y preflight PDF/A/PDF/X. No se extrapolan resultados anteriores.
