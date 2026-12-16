@@ -561,3 +561,10 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - `rgbProfile` y `cmykProfile` deben ser Buffer ICC cuando se proporcionan; se evita llegar a errores de parser poco claros con tipos incorrectos.
 - Commit de código: `68be81c93b7e626ad3aa7808385d766dceecfe97`; regresiones: `0ee7fd3574e7a569f6177cd9915519e17d0c7879`; changelog: `4c169c72ba44d62f65e80c598447328779e90950`.
 - La CI #1277 permanece `action_required` sin jobs disponibles; la última corrección y sus pruebas aún no tienen ejecución CI confirmada. No se declara PASS.
+
+
+## CI: conversión ICC de neutros RGB — 16/12/2026
+- Run [#49772894878](https://github.com/CMarcos12/desarrollo2/actions/runs/49772894878), ejecución #1276, commit `3f609f77ffee2e07841d25feb525fef6afd70e03`: Node.js 18/20/22/24 PASS; PDF/X estructural PASS; Kura 1.4.1 PASS; veraPDF PDF/A-1b/2b/3b PASS. callas independiente SKIPPED por falta de licencia/CLI/perfiles KFPX/runner.
+- Queda validada la corrección que envía grises RGB de texto/vectores a través de ICC en CMYK estricto y PDF/X-1a/3/4.
+- La validación runtime añadida después para `colorManagement` y los Buffer de perfiles tiene pruebas nuevas, pero las ejecuciones #1280/#1281 quedaron canceladas por sincronización. No se marca esa ampliación como aprobada.
+- La ejecución #1277 sobre el commit de distribución generado automáticamente terminó `action_required` sin jobs; no representa un fallo de código.
