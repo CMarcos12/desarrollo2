@@ -1676,3 +1676,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - `IccProfile.validatePdfxOutputProfile()` ahora exige que el perfil ICC del OutputIntent sea de clase `prtr` (output device). Un perfil CMYK de monitor, escáner, enlace o espacio abstracto no caracteriza por sí mismo una condición de impresión y ya no puede pasar esta validación por coincidir únicamente en el espacio de color.
 - Se añadieron pruebas para rechazar clases ICC no válidas y comprobar que la clase `prtr` continúa hacia la validación de etiquetas obligatorias.
 - Commits: implementación `30f5c58f417726a4c3d872eee2912037646bc338`; pruebas `6823b8a9b79607e9abe5e61f8e4b8d1e896d8a70`. La CI de esta revisión está pendiente.
+
+
+## Ajuste de validación ICC: separar PDF/X de CMYK estricto — 16/12/2026
+- La primera CI del endurecimiento de clase ICC detectó una regresión de alcance: la validación común también se ejecuta en CMYK estricto genérico y cambiaba el diagnóstico esperado para perfiles de destino que no son OutputIntent PDF/X.
+- Se separó explícitamente la exigencia de clase `prtr`: permanece obligatoria para PDF/X, mientras que el modo CMYK estricto conserva su validación y diagnóstico propios.
+- La ejecución #49786948951 detectó 1 fallo entre 150 pruebas (149 aprobadas). Corrección publicada en `b64a1f9fa7453a4bcf4f19e4df9f7cd1f55ece60` y `8fa7b43f20b6d01b2271fd34075edf4ff28c7eed`. CI de la corrección pendiente.
