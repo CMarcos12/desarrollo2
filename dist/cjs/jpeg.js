@@ -161,6 +161,7 @@ function jpegInfo(buf) {
     }
     return info;
 }
+const MAX_JPEG_DECODE_MEMORY = 180 * 1024 * 1024;
 const ZZ = [0, 1, 8, 16, 9, 2, 3, 10, 17, 24, 32, 25, 18, 11, 4, 5, 12, 19, 26, 33, 40, 48, 41, 34, 27, 20, 13, 6, 7, 14, 21, 28,
     35, 42, 49, 56, 57, 50, 43, 36, 29, 22, 15, 23, 30, 37, 44, 51, 58, 59, 52, 45, 38, 31, 39, 46, 53, 60, 61, 54, 47, 55, 62, 63];
 function buildHuff(counts, vals) {
@@ -300,13 +301,31 @@ function decodeJpeg(buf) {
             vmax = Math.max(...comps.map((c) => c.v));
             mcusX = Math.ceil(info.width / (8 * hmax));
             mcusY = Math.ceil(info.height / (8 * vmax));
+            let coefficientBytes = 0, samplePlaneBytes = 0;
             for (const c of comps) {
                 c.bw = mcusX * c.h;
                 c.bh = mcusY * c.v;
                 c.pw = c.bw * 8;
                 c.ph = c.bh * 8;
-                c.coef = new Int16Array(c.bw * c.bh * 64);
+                const coefficientLength = c.bw * c.bh * 64;
+                const planeLength = c.pw * c.ph;
+                if (!Number.isSafeInteger(coefficientLength) || !Number.isSafeInteger(planeLength) ||
+                    coefficientLength > MAX_JPEG_DECODE_MEMORY / 2 || planeLength > MAX_JPEG_DECODE_MEMORY) {
+                    throw new Error("JPEG no válido: memoria de decodificación excede el límite de seguridad");
+                }
+                coefficientBytes += coefficientLength * Int16Array.BYTES_PER_ELEMENT;
+                samplePlaneBytes += planeLength;
             }
+            const outputBytes = info.width * info.height * comps.length;
+            // Coefficients remain live while IDCT sample planes are built, and all
+            // planes remain live while the interleaved output is assembled. Bound
+            // their combined peak before allocating any attacker-sized typed array.
+            if (!Number.isSafeInteger(outputBytes) ||
+                coefficientBytes + samplePlaneBytes + outputBytes > MAX_JPEG_DECODE_MEMORY) {
+                throw new Error("JPEG no válido: memoria de decodificación excede el límite de seguridad");
+            }
+            for (const c of comps)
+                c.coef = new Int16Array(c.bw * c.bh * 64);
         }
         else if (m === 0xc4) {
             if (s === end)
