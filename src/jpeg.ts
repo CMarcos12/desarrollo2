@@ -134,12 +134,23 @@ interface Huff { maxcode: Int32Array; valptr: Int32Array; mincode: Int32Array; v
 interface Comp { id: number; h: number; v: number; tq: number; coef: Int16Array; bw: number; bh: number; pw: number; ph: number; pred: number; plane: Uint8Array }
 
 function buildHuff(counts: number[], vals: number[]): Huff {
+  if (!Array.isArray(counts) || counts.length !== 16 ||
+      counts.some((count) => !Number.isInteger(count) || count < 0 || count > 255)) {
+    throw new Error("JPEG dañado: recuentos de tabla Huffman no válidos");
+  }
+  const total = counts.reduce((sum, count) => sum + count, 0);
+  if (total < 1 || total > 256 || !Array.isArray(vals) || vals.length !== total ||
+      vals.some((value) => !Number.isInteger(value) || value < 0 || value > 255)) {
+    throw new Error("JPEG dañado: símbolos de tabla Huffman truncados o no válidos");
+  }
   const maxcode = new Int32Array(17), valptr = new Int32Array(17), mincode = new Int32Array(17);
   let code = 0, k = 0;
   for (let l = 1; l <= 16; l++) {
+    const count = counts[l - 1];
+    if (code + count > (1 << l)) throw new Error("JPEG dañado: tabla Huffman sobreasignada");
     valptr[l] = k; mincode[l] = code;
-    code += counts[l - 1]; k += counts[l - 1];
-    maxcode[l] = counts[l - 1] ? code - 1 : -1;
+    code += count; k += count;
+    maxcode[l] = count ? code - 1 : -1;
     code <<= 1;
   }
   return { maxcode, valptr, mincode, vals: Uint8Array.from(vals) };
@@ -188,7 +199,8 @@ export function decodeJpeg(buf: Buffer): DecodedJpeg {
   };
   const receive = (n: number): number => { let v = 0; while (n--) v = (v << 1) | readBit(); return v; };
   const extend = (v: number, n: number): number => (n === 0 ? 0 : v < 1 << (n - 1) ? v - (1 << n) + 1 : v);
-  const decodeH = (h: Huff): number => {
+  const decodeH = (h: Huff | undefined): number => {
+    if (!h) throw new Error("JPEG dañado: tabla Huffman requerida no definida");
     let code = 0;
     for (let l = 1; l <= 16; l++) {
       code = (code << 1) | readBit();
@@ -234,11 +246,14 @@ export function decodeJpeg(buf: Buffer): DecodedJpeg {
       }
     } else if (m === 0xc4) {
       while (s < end) {
-        const tc = buf[s] >> 4, th = buf[s] & 15; s++;
+        if (s > end - 17) throw new Error("JPEG dañado: segmento DHT truncado");
+        const selector = buf[s++], tc = selector >> 4, th = selector & 15;
+        if (tc > 1 || th > 3) throw new Error("JPEG dañado: identificador de tabla Huffman no válido");
         const counts: number[] = [];
         let total = 0;
-        for (let i = 0; i < 16; i++) { counts.push(buf[s + i]); total += buf[s + i]; }
+        for (let i = 0; i < 16; i++) { const count = buf[s + i]; counts.push(count); total += count; }
         s += 16;
+        if (total < 1 || total > 256 || s > end - total) throw new Error("JPEG dañado: símbolos de tabla Huffman truncados o no válidos");
         const vals = Array.from(buf.subarray(s, s + total));
         s += total;
         (tc === 0 ? dcT : acT)[th] = buildHuff(counts, vals);
