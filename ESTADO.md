@@ -1,3 +1,10 @@
+## Corrección de fecha XMP UTC — 2026-12-16
+
+- El serializador XMP elimina los milisegundos de `toISOString()` y conserva el sufijo UTC canónico `Z`; Info PDF mantiene su representación `+00'00'`.
+- Causa: CI #49783846367 falló en Node.js 18/20/22/24 por una única aserción (146/147 pruebas por entorno), que esperaba `Z` mientras XMP emitía `+00:00`.
+- Código publicado en `a1160bff11d53b0d0599aada31b3c3eca666d570`.
+- Estado: corrección implementada; CI de la corrección pendiente. No se considera validada hasta que finalicen matriz y preflight.
+
 ## Metadatos PDF: fecha de creación inmutable — 2026-12-16
 
 - `PdfDocument` copia la fecha recibida en `DocumentOptions.date` en vez de conservar el objeto `Date` mutable del llamador.
