@@ -114,7 +114,9 @@ function readCurve(b, o, limit = b.length) {
                 throw new Error("Gamma ICC debe ser un valor positivo");
             return { fn: checkedToneCurve((x) => Math.pow(x, g)), size: 14 };
         }
-        // Bound decoded memory independently of the encoded profile size.
+        // Bound decoded memory independently of the encoded profile size:
+        // Float64 samples amplify the 16-bit ICC table by 4x, and hostile profiles
+        // must not force multi-gigabyte allocations during parsing.
         if (n > 1_000_000)
             throw new Error("Tabla de curva ICC supera el límite de seguridad de 1000000 muestras");
         if (n > Math.floor((limit - o - 12) / 2))
