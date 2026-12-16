@@ -1381,3 +1381,11 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Se redondea a tres decimales sin multiplicar previamente por 1000, evitando overflow intermedio en valores grandes.
 - Pruebas positivas y negativas para redondeo, cero negativo, no finitos y límites de notación.
 - Pendiente CI de la revisión actual; la protección aplica transversalmente a PDF, PDF/A, CMYK y PDF/X.
+
+
+## Validación de entradas ICC en tiempo de ejecución — 2026-12-16
+
+- `ColorTransform` ahora valida las opciones en runtime: intención de renderizado limitada a perceptual/relative/saturation/absolute y compensación de punto negro estrictamente booleana.
+- Las APIs públicas `IccProfile.toXyz()` y `fromXyz()` validan intención y dimensiones/valores finitos de los vectores antes de consultar LUT o curvas.
+- Pruebas negativas para intención desconocida, opciones nulas, vector incompleto, NaN, infinito y componentes fuera de [0,1].
+- Evita que consumidores JavaScript sin comprobación estática generen conversiones ICC silenciosamente incorrectas.
