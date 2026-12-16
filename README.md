@@ -2,7 +2,7 @@
 
 - CI [#49844867234](https://github.com/CMarcos12/desarrollo2/actions/runs/49844867234), HEAD `2f8f001756bd03dd25f1787bf99c61eff8562433`: matriz Node.js 18/20/22/24 PASS; preflight PDF/X estructural PASS; veraPDF PDF/A-1b/2b/3b PASS.
 - Las regresiones del parser ICC y JPEG APP2 están incluidas en esa ejecución aprobada. Se verificaron el aislamiento de bytes de perfiles, el solapamiento de tags, el identificador ICC APP2 completo y fragmentos truncados.
-- Las pruebas mAB/mBA cubren transformaciones CMYK B2A, matriz, CLUT, curvas A/B/M compartidas exactamente, rangos solapados, offsets, bytes reservados, precisión CLUT, dimensiones de rejilla y correspondencia de dirección. La ampliación de pruebas posterior a ese HEAD está pendiente de su propia CI.
+- Las pruebas mAB/mBA cubren transformaciones CMYK B2A, matriz, CLUT, curvas A/B/M compartidas exactamente, rangos solapados, offsets, bytes reservados, precisión CLUT, dimensiones de rejilla y correspondencia de dirección. Las pruebas añadidas después de ese HEAD —precisión/rejilla CLUT y una transformación RGB `mAB` A2B válida— están pendientes de su propia CI.
 - callas pdfToolbox SKIPPED por falta de CLI licenciado, perfiles KFPX y runner self-hosted. No se declara certificación independiente ISO 15930.
 - El resultado CI corresponde exactamente al SHA indicado; los cambios documentales posteriores no alteran el código validado.
 
