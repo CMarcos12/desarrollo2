@@ -185,11 +185,11 @@ test("JPEG: valida segmentos, SOF, SOS y límites de dimensiones",()=>{
  assert.throws(()=>jpegInfo(tinyJpegHeader().subarray(0,-3)),/segmento fuera de los límites|SOS/);
 });
 test("JPEG: rechaza recuentos de componentes no soportados antes de decodificar",()=>{
- const makeHeader=(components)=>{
+ const makeHeader=(components,duplicateIds=false)=>{
   const sof=Buffer.alloc(4+8+3*components);
   sof.set([0xff,0xc0]);sof.writeUInt16BE(8+3*components,2);
   sof[4]=8;sof.writeUInt16BE(3000,5);sof.writeUInt16BE(4000,7);sof[9]=components;
-  for(let i=0;i<components;i++){const p=10+i*3;sof[p]=i+1;sof[p+1]=0x44;sof[p+2]=0;}
+  for(let i=0;i<components;i++){const p=10+i*3;sof[p]=duplicateIds&&i>0?1:i+1;sof[p+1]=0x44;sof[p+2]=0;}
   const sos=Buffer.from([0xff,0xda,0,8,1,1,0,0,63,0]);
   return Buffer.concat([Buffer.from([0xff,0xd8]),sof,sos]);
  };
@@ -200,6 +200,8 @@ test("JPEG: rechaza recuentos de componentes no soportados antes de decodificar"
  }
  const excessiveSampling=makeHeader(4,0x44);
  assert.throws(()=>jpegInfo(excessiveSampling),/MCU no puede contener más de 10 bloques/);
+ const duplicateComponents=makeHeader(3,true);
+ assert.throws(()=>jpegInfo(duplicateComponents),/identificador de componente SOF duplicado/);
 });
 test("BMP: decodifica una imagen RGB y rechaza datos truncados",()=>{
  const bmp=tinyBmp();assert.equal(isBmp(bmp),true);
