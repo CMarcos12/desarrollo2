@@ -160,9 +160,37 @@ export class Clut {
         this.grid = grid;
         this.outCh = outCh;
         this.data = data;
+        if (!Array.isArray(grid) || grid.length < 1 || grid.length > 4 ||
+            grid.some((size) => !Number.isInteger(size) || size < 2 || size > 33)) {
+            throw new Error("CLUT ICC con dimensiones de rejilla no válidas");
+        }
+        if (!Number.isInteger(outCh) || outCh < 1 || outCh > 4) {
+            throw new Error("CLUT ICC con número de canales de salida no válido");
+        }
+        const cells = grid.reduce((product, size) => product * size, 1);
+        const expected = cells * outCh;
+        if (!Number.isSafeInteger(expected) || expected > 8_000_000 ||
+            !(data instanceof Float32Array) || data.length !== expected) {
+            throw new Error("Datos CLUT ICC truncados, excesivos o con longitud incoherente");
+        }
+        for (let i = 0; i < data.length; i++) {
+            if (!Number.isFinite(data[i]) || data[i] < 0 || data[i] > 1) {
+                throw new Error("Datos CLUT ICC deben ser finitos y estar en el rango normalizado [0,1]");
+            }
+        }
     }
     static fromFunction(n, inCh, outCh, fn) {
-        const total = Math.pow(n, inCh), data = new Float32Array(total * outCh);
+        if (!Number.isInteger(n) || n < 2 || n > 33 ||
+            !Number.isInteger(inCh) || inCh < 1 || inCh > 4 ||
+            !Number.isInteger(outCh) || outCh < 1 || outCh > 4 ||
+            typeof fn !== "function") {
+            throw new Error("CLUT ICC con dimensiones o función de muestreo no válidas");
+        }
+        const total = Math.pow(n, inCh);
+        if (!Number.isSafeInteger(total) || total * outCh > 8_000_000) {
+            throw new Error("CLUT ICC excede el límite de muestras admitido");
+        }
+        const data = new Float32Array(total * outCh);
         const idx = new Array(inCh).fill(0), inp = new Array(inCh).fill(0), out = new Array(outCh).fill(0);
         for (let k = 0; k < total; k++) {
             let r = k;
@@ -171,6 +199,9 @@ export class Clut {
                 r = Math.floor(r / n);
                 inp[d] = idx[d] / (n - 1);
             }
+            // Cada muestra debe escribir todos sus canales: evita reutilizar por accidente
+            // valores de la muestra anterior cuando un callback deja una salida sin asignar.
+            out.fill(Number.NaN);
             fn(inp, out);
             for (let c = 0; c < outCh; c++)
                 data[k * outCh + c] = out[c];
