@@ -316,6 +316,9 @@ export declare class PdfDocument {
     spacer(h: number): this;
     /** Aplica el espacio pendiente del párrafo anterior (antes de colocar un objeto en el flujo). */
     flushSpace(): void;
+    private iccCmykColorSpaceObject;
+    /** Registra un espacio ICCBased CMYK para etiquetar los valores de dispositivo con el perfil de destino. */
+    private registerOutputIccColorSpace;
     private registerSpotColor;
     private registerDeviceNColor;
     private fillOp;

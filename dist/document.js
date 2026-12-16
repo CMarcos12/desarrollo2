@@ -115,7 +115,7 @@ export class PdfDocument {
             const profile = IccProfile.parse(bytes);
             if (profile.space !== "CMYK")
                 throw new Error("El archivo ICC indicado no es un perfil CMYK válido.");
-            if (this.spec.pdfx)
+            if (this.spec.pdfx || (this.options.requireIccColorManagement && this.spec.colorSpace === "cmyk"))
                 profile.validatePdfxOutputProfile();
         }
         this.w.version = this.spec.version;
@@ -444,6 +444,18 @@ export class PdfDocument {
         this.pendingAfter = 0;
     } }
     // ------------------------------------------------------------------ color
+    iccCmykColorSpaceObject = null;
+    /** Registra un espacio ICCBased CMYK para etiquetar los valores de dispositivo con el perfil de destino. */
+    registerOutputIccColorSpace() {
+        if (!this.outCmyk || this.spec.pdfx)
+            throw new Error("No hay un perfil ICC CMYK disponible para etiquetar el espacio de color.");
+        if (this.iccCmykColorSpaceObject === null) {
+            const profile = this.w.addStream("/N 4 /Alternate /DeviceCMYK", this.outCmyk.buf);
+            this.iccCmykColorSpaceObject = this.w.add(`[/ICCBased ${profile} 0 R]`);
+        }
+        this.page.colorSpaces.set("CSICC", this.iccCmykColorSpaceObject);
+        return "CSICC";
+    }
     registerSpotColor(c) {
         const alternate = this.cmykOf(c.alternate);
         const alternateKey = alternate.map(num).join(",");
@@ -457,7 +469,8 @@ export class PdfDocument {
                 const ch = String.fromCharCode(b);
                 return /[A-Za-z0-9_.-]/.test(ch) ? ch : "#" + b.toString(16).padStart(2, "0").toUpperCase();
             }).join("");
-            const object = this.w.add(`[/Separation ${encodedName} /DeviceCMYK ${fn} 0 R]`);
+            const alternateSpace = this.outCmyk && !this.spec.pdfx ? `/${this.registerOutputIccColorSpace()}` : "/DeviceCMYK";
+            const object = this.w.add(`[/Separation ${encodedName} ${alternateSpace} ${fn} 0 R]`);
             entry = { resource: "CS" + (this.spotSpaces.size + this.deviceNSpaces.size + 1), object, alternate: alternateKey };
             this.spotSpaces.set(c.name, entry);
         }
@@ -508,7 +521,8 @@ export class PdfDocument {
                 return `${encodedName} ${separation.object} 0 R`;
             });
             const attributes = this.w.add(`<< /Colorants << ${colorantEntries.join(" ")} >> >>`);
-            const object = this.w.add(`[/DeviceN [${encodedNames}] /DeviceCMYK ${fn} 0 R ${attributes} 0 R]`);
+            const alternateSpace = this.outCmyk && !this.spec.pdfx ? `/${this.registerOutputIccColorSpace()}` : "/DeviceCMYK";
+            const object = this.w.add(`[/DeviceN [${encodedNames}] ${alternateSpace} ${fn} 0 R ${attributes} 0 R]`);
             entry = { resource: "CS" + (this.spotSpaces.size + this.deviceNSpaces.size + 1), object };
             this.deviceNSpaces.set(key, entry);
         }
@@ -528,8 +542,12 @@ export class PdfDocument {
                 this.pageOverprint.add(this.page);
             return `${c.overprint ? "/GSov gs " : ""}/${resource} cs ${c.tints.map(num).join(" ")} scn`;
         }
-        if (this.spec.colorSpace === "cmyk")
-            return this.cmykOf(c).map(num).join(" ") + " k";
+        if (this.spec.colorSpace === "cmyk") {
+            const components = this.cmykOf(c).map(num).join(" ");
+            if (this.outCmyk && !this.spec.pdfx)
+                return `/${this.registerOutputIccColorSpace()} cs ${components} scn`;
+            return components + " k";
+        }
         return this.rgbOf(c).map((v) => num(v / 255)).join(" ") + " rg";
     }
     strokeOp(c) {
@@ -545,8 +563,12 @@ export class PdfDocument {
                 this.pageOverprint.add(this.page);
             return `${c.overprint ? "/GSov gs " : ""}/${resource} CS ${c.tints.map(num).join(" ")} SCN`;
         }
-        if (this.spec.colorSpace === "cmyk")
-            return this.cmykOf(c).map(num).join(" ") + " K";
+        if (this.spec.colorSpace === "cmyk") {
+            const components = this.cmykOf(c).map(num).join(" ");
+            if (this.outCmyk && !this.spec.pdfx)
+                return `/${this.registerOutputIccColorSpace()} CS ${components} SCN`;
+            return components + " K";
+        }
         return this.rgbOf(c).map((v) => num(v / 255)).join(" ") + " RG";
     }
     // ------------------------------------------------------------------ fuentes y texto
@@ -1102,6 +1124,7 @@ export class PdfDocument {
         if (hit)
             return hit;
         const target = this.spec.colorSpace;
+        const useIccCmyk = target === "cmyk" && !!this.outCmyk && !this.spec.pdfx;
         const name = `Im${this.images.size + 1}`;
         const mk = (obj, w, h, cs, o = {}) => ({ name, obj, w, h, cs, dpi: null, hasAlpha: false, converted: false, profile: "—", tac: null, placements: [], ...o });
         let res;
@@ -1116,24 +1139,25 @@ export class PdfDocument {
             if (info.components === 3)
                 convert = target === "cmyk" || (!!prof && !this.isSrgbLike(prof));
             else if (info.components === 4)
-                convert = target === "rgb" || (!!prof && !!this.outCmyk && !prof.buf.equals(this.outCmyk.buf));
+                convert = target === "rgb" || (this.options.requireIccColorManagement && !prof) || (!!prof && !!this.outCmyk && !prof.buf.equals(this.outCmyk.buf));
             if (!convert) {
                 const decode = info.components === 4 && info.adobe ? "/Decode [1 0 1 0 1 0 1 0] " : "";
-                const obj = this.w.addStream(`/Type /XObject /Subtype /Image /Width ${info.width} /Height ${info.height} /ColorSpace /${csName} /BitsPerComponent 8 /Filter /DCTDecode ${decode}`, buf, false);
-                res = mk(obj, info.width, info.height, csName, { dpi: info.dpi, profile: pname });
+                const imageCs = info.components === 4 && useIccCmyk ? "CSICC" : csName;
+                const obj = this.w.addStream(`/Type /XObject /Subtype /Image /Width ${info.width} /Height ${info.height} /ColorSpace /${imageCs} /BitsPerComponent 8 /Filter /DCTDecode ${decode}`, buf, false);
+                res = mk(obj, info.width, info.height, imageCs, { dpi: info.dpi, profile: imageCs === "CSICC" && this.outCmyk ? (this.outCmyk.description() || "perfil ICC de destino") : pname });
             }
             else {
                 const dj = decodeJpeg(buf);
                 let out, cs;
                 if (dj.components === 3) {
                     out = this.convertPixels(dj.data, "RGB ", prof);
-                    cs = target === "cmyk" ? "DeviceCMYK" : "DeviceRGB";
+                    cs = target === "cmyk" ? (useIccCmyk ? "CSICC" : "DeviceCMYK") : "DeviceRGB";
                 }
                 else {
                     out = this.convertPixels(dj.data, "CMYK", prof);
-                    cs = target === "cmyk" ? "DeviceCMYK" : "DeviceRGB";
+                    cs = target === "cmyk" ? (useIccCmyk ? "CSICC" : "DeviceCMYK") : "DeviceRGB";
                 }
-                res = mk(this.xobj(dj.width, dj.height, cs, out), dj.width, dj.height, cs, { dpi: info.dpi, converted: true, profile: pname, tac: cs === "DeviceCMYK" ? PdfDocument.maxTac(out) : null });
+                res = mk(this.xobj(dj.width, dj.height, cs, out), dj.width, dj.height, cs, { dpi: info.dpi, converted: true, profile: cs === "CSICC" && this.outCmyk ? (this.outCmyk.description() || "perfil ICC de destino") : pname, tac: cs === "DeviceCMYK" || cs === "CSICC" ? PdfDocument.maxTac(out) : null });
             }
         }
         else if (isPng(buf) || isGif(buf) || isBmp(buf)) {
@@ -1156,7 +1180,7 @@ export class PdfDocument {
             if (img.channels === 3) {
                 if (target === "cmyk") {
                     out = this.convertPixels(data, "RGB ", prof);
-                    cs = "DeviceCMYK";
+                    cs = useIccCmyk ? "CSICC" : "DeviceCMYK";
                     converted = true;
                 }
                 else {
@@ -1169,7 +1193,7 @@ export class PdfDocument {
             }
             const sm = useSmask ? this.xobj(img.width, img.height, "DeviceGray", alpha) : 0;
             res = mk(this.xobj(img.width, img.height, cs, out, sm ? `/SMask ${sm} 0 R ` : ""), img.width, img.height, cs, {
-                dpi: img.dpi ?? null, hasAlpha: useSmask, converted, profile: prof ? prof.description() || "perfil incrustado" : "ninguno", tac: cs === "DeviceCMYK" ? PdfDocument.maxTac(out) : null,
+                dpi: img.dpi ?? null, hasAlpha: useSmask, converted, profile: cs === "CSICC" && this.outCmyk ? (this.outCmyk.description() || "perfil ICC de destino") : prof ? prof.description() || "perfil incrustado" : "ninguno", tac: cs === "DeviceCMYK" || cs === "CSICC" ? PdfDocument.maxTac(out) : null,
             });
         }
         else
@@ -1197,6 +1221,8 @@ export class PdfDocument {
             }
         }
         const im = this.registerImage(typeof src === "string" ? readFileSync(src) : src);
+        if (im.cs === "CSICC")
+            this.registerOutputIccColorSpace();
         const cr = o.crop, visFrac = cr ? 1 - cr.l - cr.r : 1, visFracV = cr ? 1 - cr.t - cr.b : 1;
         const ratio = (im.h * visFracV) / (im.w * visFrac);
         let w = o.width, h = o.height;
@@ -1645,9 +1671,10 @@ export class PdfDocument {
         for (const pg of this.pages)
             for (const op of pg.ops) {
                 rgb += (op.match(/ (?:rg|RG)$/gm) ?? []).length;
-                cmyk += (op.match(/ (?:k|K)$/gm) ?? []).length;
+                const iccCmyk = (op.match(/\/CSICC\s+(?:cs|CS)\b/g) ?? []).length;
+                cmyk += (op.match(/ (?:k|K)$/gm) ?? []).length + iccCmyk;
                 gray += (op.match(/ (?:g|G)$/gm) ?? []).length;
-                spot += (op.match(/ (?:scn|SCN)$/gm) ?? []).length;
+                spot += Math.max(0, (op.match(/ (?:scn|SCN)$/gm) ?? []).length - iccCmyk);
             }
         const images = [...this.images.values()].map((im) => {
             const ppis = im.placements.flatMap((p) => [(p.pixelW / p.w) * 72, (p.pixelH / p.h) * 72]).filter((v) => Number.isFinite(v));
@@ -1664,7 +1691,7 @@ export class PdfDocument {
                 warnings.push(`Imagen ${im.name}: conserva una máscara alfa en un perfil que no admite transparencia.`);
             if (im.tac !== null && im.tac > 330)
                 warnings.push(`Imagen ${im.name}: tinta total hasta ${im.tac} % (suele recomendarse ≤ 300–330 %).`);
-            return { name: im.name, pixels: `${im.w}×${im.h}`, colorSpace: im.cs.replace("Device", ""), profile: im.profile, converted: im.converted, hasAlpha: im.hasAlpha, minPpi, maxPpi, tac: im.tac, uses: im.placements.length };
+            return { name: im.name, pixels: `${im.w}×${im.h}`, colorSpace: im.cs === "CSICC" ? "CMYK (ICCBased)" : im.cs.replace("Device", ""), profile: im.profile, converted: im.converted, hasAlpha: im.hasAlpha, minPpi, maxPpi, tac: im.tac, uses: im.placements.length };
         });
         if (sp.colorSpace === "cmyk" && this.unmanagedCmykFallback) {
             warnings.push("Se utilizó conversión RGB→CMYK aproximada sin perfiles ICC de origen/destino; no debe considerarse una conversión colorimétrica de imprenta.");
