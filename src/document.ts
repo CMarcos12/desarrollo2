@@ -253,6 +253,9 @@ export class PdfDocument {
     const profile = options.profile ?? "pdf";
     this.spec = PROFILES[profile];
     if (!this.spec) throw new Error(`Perfil desconocido: ${profile}`);
+    if (options.requireIccColorManagement && this.spec.colorSpace !== "cmyk") {
+      throw new Error("requireIccColorManagement solo está disponible para perfiles de salida CMYK.");
+    }
     // ISO 15930 exige un OutputIntent con perfil ICC de destino; declarar
     // únicamente un identificador de condición no convierte el archivo en PDF/X.
     if (this.spec.pdfx && !options.iccCmyk)
@@ -319,6 +322,7 @@ export class PdfDocument {
     if ((this.spec.pdfx || this.options.requireIccColorManagement) && cm === false) {
       throw new Error("PDF/X no permite desactivar la gestión ICC; requireIccColorManagement también exige mantenerla activa.");
     }
+    if (cm === false) return;
     const obj = typeof cm === "object" ? cm : {};
     if (this.spec.pdfx && obj.cmykProfile && !obj.cmykProfile.equals(this.options.iccCmyk!)) {
       throw new Error("PDF/X exige que el perfil CMYK de conversión coincida exactamente con el ICC del OutputIntent.");
