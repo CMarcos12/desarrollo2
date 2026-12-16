@@ -228,11 +228,22 @@ function validateChartData(
     throw new Error("El gráfico requiere al menos un dato o una serie.");
   }
   if (kind === "bar" || kind === "pie") {
+    let pieTotal = 0;
+    let hasPositivePieValue = false;
     for (const [index, item] of data.entries()) {
       if (!item || typeof item !== "object" || typeof item.label !== "string" ||
           typeof item.value !== "number" || !Number.isFinite(item.value)) {
         throw new Error(`Dato ${index + 1} del gráfico requiere una etiqueta de texto y un valor numérico finito.`);
       }
+      if (kind === "pie") {
+        if (item.value < 0) throw new Error("El gráfico de sectores no admite valores negativos.");
+        pieTotal += item.value;
+        if (!Number.isFinite(pieTotal)) throw new Error("La suma de valores del gráfico de sectores debe ser finita.");
+        if (item.value > 0) hasPositivePieValue = true;
+      }
+    }
+    if (kind === "pie" && !hasPositivePieValue) {
+      throw new Error("El gráfico de sectores requiere al menos un valor positivo.");
     }
     return;
   }
