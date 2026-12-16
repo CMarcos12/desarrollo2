@@ -36,8 +36,10 @@ function findPdfImageStream(pdf, colorSpaceToken) {
      const objectLength=new RegExp("(?:^|\\n)"+match[1]+"\\s+"+match[2]+"\\s+obj\\s+(\\d+)\\s+endobj").exec(latin);
      length=Number(objectLength?.[1]);
     }
-    if(Number.isSafeInteger(length)&&length>=0)
-     return pdf.subarray(streamAt+7,streamAt+7+length);
+    if(Number.isSafeInteger(length)&&length>=0){
+     const stream=pdf.subarray(streamAt+7,streamAt+7+length);
+     return dictionary.includes("/Filter /FlateDecode") ? inflateSync(stream) : stream;
+    }
    }
   }
   imageAt=latin.indexOf(marker,imageAt+marker.length);
