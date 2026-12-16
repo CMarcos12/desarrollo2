@@ -303,11 +303,12 @@ class Reader {
             restart: (() => {
               const node = kid(level, "w:lvlRestart");
               const value = node ? num(attr(node, "w:val")) : undefined;
+              const inherited = this.abstract.get(a)?.get(ilvl)?.restart;
               if (node && (value === undefined || value < 0 || value > ilvl)) {
                 this.warn("Se ignoró w:lvlRestart inválido en numId " + id + ", nivel " + ilvl + ".");
-                return undefined;
+                return inherited;
               }
-              return value;
+              return node ? value : inherited;
             })(),
             p: parsePPr(kid(level, "w:pPr")),
             r: parseRPr(kid(level, "w:rPr")),
