@@ -3161,6 +3161,18 @@ test("PNG: sRGB explícito genera un perfil ICC utilizable en conversión CMYK",
   assert.throws(()=>pngInfo(malformed),/sRGB.*intent/);
   assert.throws(()=>decodePng(malformed),/sRGB.*intent/);
  }
+ const grayHeader=Buffer.from(header);grayHeader[9]=0;
+ const grayRaw=Buffer.from([0,128]);
+ const grayPng=Buffer.concat([signature,pngChunk("IHDR",grayHeader),srgb,pngChunk("IDAT",require("node:zlib").deflateSync(grayRaw)),pngChunk("IEND")]);
+ const graySource=pngInfo(grayPng).icc;
+ assert.ok(graySource);
+ assert.equal(IccProfile.parse(graySource).space,"GRAY");
+ const grayExpected=new ColorTransform(IccProfile.parse(graySource),IccProfile.parse(destination))
+  .convertColor([128/255]).map(value=>Math.round(value*255));
+ const grayDoc=new PdfDocument({profile:"cmyk",iccCmyk:destination,requireIccColorManagement:true,compress:false});
+ grayDoc.image(grayPng,{width:72,height:72});
+ assert.deepEqual([...findPdfImageStream(grayDoc.toBuffer(),"/ColorSpace /CSICC")],grayExpected,
+  "grayscale sRGB metadata must use a gray ICC source profile, not an RGB profile");
  const gamma=Buffer.alloc(4);gamma.writeUInt32BE(45455);
  assert.doesNotThrow(()=>decodePng(make(pngChunk("gAMA",gamma))));
  assert.throws(()=>decodePng(make(pngChunk("gAMA",Buffer.alloc(4)))),/gAMA.*no nulo/);

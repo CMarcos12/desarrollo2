@@ -1,5 +1,5 @@
 import { inflateSync } from "node:zlib";
-import { buildSrgbProfile } from "./icc.js";
+import { buildGraySrgbProfile, buildSrgbProfile } from "./icc.js";
 
 export interface DecodedImage {
   width: number;
@@ -169,10 +169,10 @@ function decodeIccp(body: Buffer): Buffer {
 }
 
 /** El iCCP tiene prioridad sobre sRGB según PNG Third Edition. */
-function pngIccProfile(chunks: PngChunk[]): Buffer | null {
+function pngIccProfile(chunks: PngChunk[], colorType: number): Buffer | null {
   const embedded = chunks.find(chunk => chunk.type === "iCCP");
   if (embedded) return decodeIccp(embedded.body);
-  if (chunks.some(chunk => chunk.type === "sRGB")) return buildSrgbProfile();
+  if (chunks.some(chunk => chunk.type === "sRGB")) return colorType === 0 || colorType === 4 ? buildGraySrgbProfile() : buildSrgbProfile();
   return null;
 }
 
@@ -181,7 +181,7 @@ export function pngInfo(buf: Buffer): { width: number; height: number; icc: Buff
   const chunks = readPngChunks(buf);
   const header = chunks[0];
   const { width, height } = validatePngHeader(header.body);
-  const icc = pngIccProfile(chunks);
+  const icc = pngIccProfile(chunks, header.body[9]);
   let dpi: number | null = null;
   for (const chunk of chunks) {
     if (chunk.type === "pHYs" && chunk.body.length === 9 && chunk.body[8] === 1) {
@@ -230,7 +230,7 @@ export function decodePng(buf: Buffer): DecodedImage {
   const ctype = header.colorType;
   let palette: Buffer | null = null;
   let trns: Buffer | null = null;
-  const icc = pngIccProfile(chunks);
+  const icc = pngIccProfile(chunks, header.colorType);
   let dpi: number | null = null;
   const idat: Buffer[] = [];
   for (const chunk of chunks) {
