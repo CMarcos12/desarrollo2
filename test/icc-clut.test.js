@@ -43,6 +43,27 @@ test("CLUT: interpolación de cuatro dimensiones no muta la rejilla compartida",
   }
 });
 
+test("CLUT: 4D multilinear interpolation preserves every channel and boundary", () => {
+  const clut = Clut.fromFunction(3, 4, 2, (input, output) => {
+    const [a, b, c, d] = input;
+    output[0] = (a + 2 * b + 3 * c + 4 * d) / 10;
+    output[1] = (4 * a + 3 * b + 2 * c + d) / 10;
+  });
+  const result = new Float64Array(2);
+  for (const input of [
+    [0, 0, 0, 0],
+    [1, 1, 1, 1],
+    [0.125, 0.375, 0.625, 0.875],
+    [0.9, 0.1, 0.4, 0.7],
+  ]) {
+    clut.eval(input, result);
+    const expected0 = (input[0] + 2 * input[1] + 3 * input[2] + 4 * input[3]) / 10;
+    const expected1 = (4 * input[0] + 3 * input[1] + 2 * input[2] + input[3]) / 10;
+    assert.ok(Math.abs(result[0] - expected0) < 1e-6);
+    assert.ok(Math.abs(result[1] - expected1) < 1e-6);
+  }
+});
+
 test("CLUT: copia los buffers de entrada para evitar mutaciones externas", () => {
   const grid = [2, 2];
   const samples = new Float32Array([0, 0.25, 0.5, 1]);
