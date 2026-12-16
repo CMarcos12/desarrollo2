@@ -264,12 +264,22 @@ class Reader {
     const xml = this.zip.text("word/numbering.xml");
     if (!xml) return;
     const root = parseDocxXml(xml);
+    const abstractIds = new Set<number>();
     for (const a of kids(root, "w:abstractNum")) {
       const id = num(attr(a, "w:abstractNumId"));
       if (id === undefined) continue;
+      if (abstractIds.has(id)) {
+        this.warn("Se ignoró abstractNumId duplicado " + id + " en numbering.xml.");
+        continue;
+      }
+      abstractIds.add(id);
       const lv = new Map<number, Lvl>();
       for (const l of kids(a, "w:lvl")) {
         const il = num(attr(l, "w:ilvl")) ?? 0;
+        if (lv.has(il)) {
+          this.warn("Se ignoró el nivel ilvl duplicado " + il + " en abstractNum " + id + ".");
+          continue;
+        }
         const restartNode = kid(l, "w:lvlRestart");
         const restart = restartNode ? num(attr(restartNode, "w:val")) : undefined;
         if (restartNode && (restart === undefined || restart < 0 || restart > il)) {
@@ -279,15 +289,29 @@ class Reader {
       }
       this.abstract.set(id, lv);
     }
+    const numIds = new Set<number>();
     for (const n of kids(root, "w:num")) {
       const id = num(attr(n, "w:numId")), a = num(attr(kid(n, "w:abstractNumId"), "w:val"));
       if (id === undefined || a === undefined) continue;
+      if (numIds.has(id)) {
+        this.warn("Se ignoró numId duplicado " + id + " en numbering.xml.");
+        continue;
+      }
+      numIds.add(id);
+      if (!this.abstract.has(a)) {
+        this.warn("Se ignoró numId " + id + " porque referencia abstractNumId inexistente " + a + ".");
+        continue;
+      }
       this.nums.set(id, a);
       const overrides = new Map<number, { start?: number; level?: Lvl }>();
       for (const override of kids(n, "w:lvlOverride")) {
         const ilvl = num(attr(override, "w:ilvl"));
         if (ilvl === undefined || ilvl < 0 || ilvl > 8) {
           this.warn("Se ignoró un w:lvlOverride DOCX con nivel inválido para numId " + id + ".");
+          continue;
+        }
+        if (overrides.has(ilvl)) {
+          this.warn("Se ignoró w:lvlOverride duplicado para numId " + id + ", nivel " + ilvl + ".");
           continue;
         }
         const item: { start?: number; level?: Lvl } = {};
