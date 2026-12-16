@@ -36,7 +36,8 @@ export function spotColor(
   if (options.overprint !== undefined && typeof options.overprint !== "boolean") {
     throw new Error("La opción overprint de tinta plana debe ser booleana.");
   }
-  return { kind: "spot", name: name.trim(), alternate: { ...alternate }, tint, overprint: options.overprint ?? false };
+  const frozenAlternate = Object.freeze({ ...alternate });
+  return Object.freeze({ kind: "spot" as const, name: name.trim(), alternate: frozenAlternate, tint, overprint: options.overprint ?? false });
 }
 export interface DeviceNColor {
   readonly kind: "deviceN";
@@ -84,7 +85,16 @@ export function deviceNColor(
   for (const tint of tints) assertComponents([tint], 0, 1, "Tint DeviceN");
   if (!options || typeof options !== "object") throw new Error("Las opciones DeviceN deben ser un objeto.");
   if (options.overprint !== undefined && typeof options.overprint !== "boolean") throw new Error("La opción overprint DeviceN debe ser booleana.");
-  return { kind: "deviceN", names: normalized, alternates: alternates.map((a) => ({ ...a })), tints: [...tints], overprint: options.overprint ?? false };
+  const frozenNames = Object.freeze([...normalized]);
+  const frozenAlternates = Object.freeze(alternates.map((alternate) => Object.freeze({ ...alternate })));
+  const frozenTints = Object.freeze([...tints]);
+  return Object.freeze({
+    kind: "deviceN" as const,
+    names: frozenNames,
+    alternates: frozenAlternates,
+    tints: frozenTints,
+    overprint: options.overprint ?? false,
+  });
 }
 
 
@@ -105,7 +115,7 @@ export function toRgb(c: Color): [number, number, number] {
   if (Array.isArray(c)) {
     if (c.length !== 3) throw new Error("RGB requiere exactamente tres componentes");
     assertComponents(c, 0, 255, "RGB");
-    return c as [number, number, number];
+    return [c[0], c[1], c[2]];
   }
   if (c !== null && typeof c === "object") {
     const values = [c.c, c.m, c.y, c.k];
