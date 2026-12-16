@@ -2191,6 +2191,6 @@ test("PDF writer rejects invalid object references and identifiers", async () =>
  const isolatedRoot = isolated.add("<< /Type /Catalog >>");
  const isolatedInfo = isolated.add(mutableBody);
  mutableBody.fill(0);
- assert.match(isolated.build(isolatedRoot, isolatedInfo, Buffer.alloc(16)).toString("latin1"), /Producer \\(stable\\)/);
+ assert.match(isolated.build(isolatedRoot, isolatedInfo, Buffer.alloc(16)).toString("latin1"), /Producer \(stable\)/);
  assert.throws(() => isolated.set(isolatedInfo, {}), /texto o Buffer/);
 });
