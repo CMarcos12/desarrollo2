@@ -1439,8 +1439,8 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - [x] Se implementó precedencia cICP sobre iCCP/sRGB/gAMA/cHRM.
 - [x] Se admiten primarias BT.709/sRGB, Display P3 y BT.2020 con transferencias gamma 2.2, gamma 2.8, lineal, BT.709 y sRGB, matriz identidad y rango completo; P3/BT.2020 generan perfiles ICC matriciales/TRC con adaptación Bradford D50.
 - [x] Se generan perfiles Gray con la transferencia cICP correspondiente para imágenes monocromas.
-- [x] Se añadieron pruebas de precedencia sobre sRGB, transformación real P3→CMYK y rechazo de PQ, rango limitado y matrices no identidad.
-- [x] GitHub Actions run [#49924412724](https://github.com/CMarcos12/desarrollo2/actions/runs/49924412724), HEAD probado `e8282cae844fbb87dc8200e0da52cfe9632f11cb`: Node.js 18/20/22 207/207 y Node.js 24 PASS; PDF/X estructural 1a/3/4 PASS; Kura 1.4.1 aceptó los tres fixtures válidos (findings=0) y rechazó los tres negativos (findings=1); veraPDF PDF/A-1b/2b/3b PASS. callas quedó omitido por falta de CLI/licencia/perfiles KFPX y runner self-hosted.
+- [x] Se añadieron pruebas de precedencia cICP sobre iCCP/sRGB, perfiles Gray, transferencias gamma 2.2/2.8, lineal y BT.709, y conversiones CMYK estrictas; PQ, rango limitado y matrices no identidad se rechazan explícitamente.
+- [x] GitHub Actions run [#49925464846](https://github.com/CMarcos12/desarrollo2/actions/runs/49925464846), HEAD probado `bd53bfea43f99dfa4c107b4c76e9dd79f8c26d93`: Node.js 18/20/22 207/207 y Node.js 24 PASS; PDF/X estructural 1a/3/4 PASS; Kura 1.4.1 aceptó los tres fixtures válidos (findings=0) y rechazó los tres negativos (findings=1); veraPDF PDF/A-1b/2b/3b PASS. callas quedó omitido por falta de CLI/licencia/perfiles KFPX y runner self-hosted.
 - [ ] PQ, HLG, rango limitado y otras transferencias cICP permanecen pendientes; callas independiente sigue sin estar disponible para certificación normativa PDF/X.
 
 
