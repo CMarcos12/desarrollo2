@@ -6,6 +6,19 @@
  */
 export type Intent = "perceptual" | "relative" | "saturation" | "absolute";
 
+const VALID_INTENTS = new Set<Intent>(["perceptual", "relative", "saturation", "absolute"]);
+function assertIntent(value: unknown): asserts value is Intent {
+  if (typeof value !== "string" || !VALID_INTENTS.has(value as Intent)) {
+    throw new Error("Intención de renderizado ICC no válida; use perceptual, relative, saturation o absolute.");
+  }
+}
+function assertXyz(value: unknown): asserts value is [number, number, number] {
+  if (!Array.isArray(value) || value.length !== 3 ||
+      value.some((component) => typeof component !== "number" || !Number.isFinite(component))) {
+    throw new Error("PCS XYZ ICC debe contener exactamente tres componentes finitos.");
+  }
+}
+
 const D50: [number, number, number] = [0.9642, 1.0, 0.8249];
 type Fn = (x: number) => number;
 
@@ -711,6 +724,11 @@ export class IccProfile {
 
   /** Valores de dispositivo (0-1) → XYZ D50. */
   toXyz(v: number[], intent: Intent): [number, number, number] {
+    assertIntent(intent);
+    if (!Array.isArray(v) || v.length !== this.channels ||
+        v.some((component) => typeof component !== "number" || !Number.isFinite(component) || component < 0 || component > 1)) {
+      throw new Error(`Entrada ICC ${this.space.trim()}: se esperaban ${this.channels} componentes finitos en [0,1].`);
+    }
     const l = this.lut("A2B", intent);
     if (l) return decodePcs(l.pcsEnc, l.run(v));
     if (this.matrix && this.trc) {
@@ -726,6 +744,8 @@ export class IccProfile {
 
   /** XYZ D50 → valores de dispositivo (0-1). */
   fromXyz(xyz: [number, number, number], intent: Intent): number[] {
+    assertIntent(intent);
+    assertXyz(xyz);
     const l = this.lut("B2A", intent);
     if (l) return l.run(encodePcs(l.pcsEnc, xyz[0], xyz[1], xyz[2]));
     if (this.matrix && this.trc) {
@@ -772,9 +792,16 @@ export class ColorTransform {
   private bpc: { s: [number, number, number]; o: [number, number, number] } | null = null;
 
   constructor(readonly src: IccProfile, readonly dst: IccProfile, private readonly opts: TransformOptions = {}) {
+    if (!opts || typeof opts !== "object" || Array.isArray(opts)) {
+      throw new Error("Opciones de transformación ICC no válidas.");
+    }
+    const intent = opts.intent ?? "relative";
+    assertIntent(intent);
+    if (opts.blackPointCompensation !== undefined && typeof opts.blackPointCompensation !== "boolean") {
+      throw new Error("blackPointCompensation debe ser booleano.");
+    }
     this.inCh = src.channels;
     this.outCh = dst.channels;
-    const intent = opts.intent ?? "relative";
     if (opts.blackPointCompensation ?? intent === "relative") {
       const sBlack = this.blackOf(src, intent), dBlack = this.blackOf(dst, intent);
       this.bpc = { s: sBlack, o: dBlack };
