@@ -1886,3 +1886,8 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - PDF/X-1a, PDF/X-3 y PDF/X-4: qpdf y preflight estructural PASS; Kura 1.4.1 aceptó los tres fixtures válidos con cero hallazgos y rechazó los tres negativos con un hallazgo cada uno.
 - callas pdfToolbox: SKIPPED por falta de CLI licenciado/perfiles KFPX/runner; no declarar certificación ISO 15930.
 - Artefactos: [PDF/X y Kura](https://github.com/CMarcos12/desarrollo2/actions/runs/49799689765/artifacts/16999941867); [PDF/A veraPDF](https://github.com/CMarcos12/desarrollo2/actions/runs/49799689765/artifacts/17000551374).
+
+## ICC: dirección de etiquetas mAB/mBA — 2026-12-16
+
+- Se rechazan LUT ICC `mBA ` declaradas como `A2B*` y LUT `mAB ` declaradas como `B2A*`. Antes, una LUT con igual número de canales de entrada/salida podía superar la validación de dimensiones y ejecutarse en la dirección equivocada.
+- Fuente TypeScript, distribuciones ESM/CommonJS y pruebas de regresión sincronizadas. Validación CI pendiente.
