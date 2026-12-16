@@ -4234,6 +4234,21 @@ function testCatalogOutputIntentValidation() {
     if (!duplicatePdfxRejected) throw error;
   }
   assert(duplicatePdfxRejected, profile + ": el preflight aceptó dos OutputIntent /GTS_PDFX");
+  const malformedAdditionalIntentObjects = {
+    ...additionalOutputIntentObjects,
+    "obj:6 0 R": { value: { "/Type": "/Catalog", "/S": "/GTS_PDFA1" } },
+  };
+  let malformedAdditionalIntentRejected = false;
+  try {
+    assertCatalogOutputIntentAndInfo(
+      { qpdf: [{ jsonversion: 2, pdfversion: expected.version }, malformedAdditionalIntentObjects] },
+      profile, expected, xmpFixture);
+  } catch (error) {
+    malformedAdditionalIntentRejected = String(error).includes("cada entrada /OutputIntents debe ser un diccionario");
+    if (!malformedAdditionalIntentRejected) throw error;
+  }
+  assert(malformedAdditionalIntentRejected,
+    profile + ": el preflight aceptó una entrada adicional /OutputIntents que no es /Type /OutputIntent");
 
   const infoWithLegacyConformance = {
     ...objects,
