@@ -1,3 +1,10 @@
+## PDF/X: validación estricta de diccionarios de recursos gráficos — 2026-12-16
+
+- Los diccionarios de recursos /ColorSpace, /XObject y /Pattern deben ser diccionarios PDF válidos; sus entradas XObject/Pattern deben resolver a diccionarios o streams PDF.
+- Se rechazan recursos raíz de tipo array/escalar y entradas gráficas que antes podían omitirse silenciosamente.
+- Se aplican controles en recursos de página, formularios, patrones, apariencias y objetos de imagen; se añaden casos negativos para cada clase de recurso.
+- CI #49744211509: Node.js 18/20/22/24 PASS; preflight estructural PDF/X-1a/3/4 PASS; Kura 1.4.1 positivos y negativos PASS en los tres perfiles; veraPDF PASS. callas sigue pendiente de licencia/runner/perfiles.
+
 ## PDF/X: rechazo de recursos ExtGState malformados — 2026-12-16
 
 - El preflight ya no omite silenciosamente /ExtGState cuando el recurso no es un diccionario PDF o cuando una entrada individual no resuelve a un diccionario.
