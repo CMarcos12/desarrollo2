@@ -438,6 +438,23 @@ test("CMYK strict mode requires ICC and refuses approximate RGB conversion",()=>
   "strict CMYK images must reference the same ICCBased destination space");
 });
 
+test("ICC: a non-sRGB profile cannot bypass conversion by claiming an sRGB description",()=>{
+ const impostor=buildSrgbProfile();
+ const count=impostor.readUInt32BE(128);
+ let rxyz=-1;
+ for(let i=0;i<count;i++){
+  const p=132+i*12;
+  if(impostor.toString("latin1",p,p+4)==="rXYZ"){rxyz=impostor.readUInt32BE(p+4);break;}
+ }
+ assert.ok(rxyz>0,"fixture must contain an RGB matrix tag");
+ impostor.writeInt32BE(Math.round(0.2*65536),rxyz+8);
+ const png=tinyPng({icc:impostor});
+ const doc=new PdfDocument({profile:"pdf"});
+ doc.image(png,{width:20,height:20});
+ assert.equal(doc.report().images[0].converted,true,
+  "profile conversion must be based on ICC colorimetry, not a caller-controlled description string");
+});
+
 test("CMYK/PDF/X: neutral RGB vectors pass through the destination ICC profile",()=>{
  const profileBytes=buildMinimalPdfxOutputProfile(2);
  const expectedTransform=new ColorTransform(
