@@ -333,6 +333,30 @@ test("JPEG: Adobe YCCK invierte CMY después de decodificar YCbCr",()=>{
   "neutral YCCK samples must decode to the inverted CMYK channels, not RGB-like values");
 });
 
+test("JPEG/ICC/PDF: Adobe YCCK aplica el perfil CMYK incrustado antes de emitir RGB",()=>{
+ const sourceProfile=buildMinimalPdfxOutputProfile(2);
+ const iccPayload=Buffer.concat([Buffer.from("ICC_PROFILE\0","latin1"),Buffer.from([1,1]),sourceProfile]);
+ const jpeg=insertJpegSegmentBeforeSos(tinyAdobeYcckJpeg(),0xe2,iccPayload);
+ const info=jpegInfo(jpeg);
+ assert.ok(info.icc?.equals(sourceProfile),"JPEG APP2 chunks must reassemble the complete source ICC profile");
+ const decoded=decodeJpeg(jpeg);
+ const expected=new ColorTransform(
+  IccProfile.parse(sourceProfile),IccProfile.parse(buildSrgbProfile()),
+ ).convertBytes(decoded.data);
+ const doc=new PdfDocument({profile:"pdf",colorManagement:{cmykProfile:sourceProfile},compress:false});
+ doc.image(jpeg,{width:72,height:72});
+ const report=doc.report(), pdf=doc.toBuffer(), latin=pdf.toString("latin1");
+ assert.equal(report.images[0].colorSpace,"RGB");
+ assert.equal(report.images[0].converted,true);
+ const colorSpaceAt=latin.indexOf("/ColorSpace /DeviceRGB");
+ const dictStart=latin.lastIndexOf("<<",colorSpaceAt), streamAt=latin.indexOf("stream\n",colorSpaceAt);
+ assert.ok(dictStart>=0&&streamAt>colorSpaceAt,"ICC-converted YCCK image must expose its PDF stream");
+ const length=Number(/\/Length (\d+)/.exec(latin.slice(dictStart,streamAt))?.[1]);
+ assert.equal(length,expected.length,"PDF image stream length must match the ICC-converted pixel buffer");
+ const actual=pdf.subarray(streamAt+7,streamAt+7+length);
+ assert.deepEqual([...actual],[...expected],
+  "PDF RGB samples must be produced by the embedded CMYK source profile, not by an unprofiled fallback");
+});
 test("JPEG/PDF: Adobe YCCK conserva el color CMYK al convertir la imagen a RGB",()=>{
  const jpeg=tinyAdobeYcckJpeg();
  const doc=new PdfDocument({profile:"pdf",compress:false});
