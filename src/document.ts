@@ -312,8 +312,12 @@ export class PdfDocument {
     this.defaultSize = options.pageSize ?? "A4";
     if (options.landscape !== undefined && typeof options.landscape !== "boolean") throw new Error("La orientación de página debe ser booleana.");
     this.defaultLandscape = options.landscape;
-    this.date = options.date ?? new Date();
-    if (!(this.date instanceof Date) || !Number.isFinite(this.date.getTime())) throw new Error("La fecha del documento no es válida.");
+    const documentDate = options.date ?? new Date();
+    if (!(documentDate instanceof Date) || !Number.isFinite(documentDate.getTime())) throw new Error("La fecha del documento no es válida.");
+    // Date objects are mutable even when held by a readonly property. Snapshot
+    // the timestamp so caller mutation cannot make XMP, Info and attachment
+    // ModDate disagree between construction and serialization.
+    this.date = new Date(documentDate.getTime());
     this.setupColorManagement();
     const load = (rec: FontFamilySources | undefined): { fonts: Map<FontKey, TtfFont>; lang?: string } => {
       const m = new Map<FontKey, TtfFont>();
