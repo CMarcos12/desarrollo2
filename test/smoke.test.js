@@ -1949,8 +1949,10 @@ test("ICC: parsed profiles are isolated from later caller buffer mutations",()=>
  const source=buildMinimalPdfxOutputProfile(2);
  const parsed=IccProfile.parse(source);
  source.fill(0);
+ const exposed=parsed.buf;
+ exposed.fill(0);
  assert.doesNotThrow(()=>parsed.validatePdfxOutputProfile(),
-  "lazy LUT validation must use the immutable snapshot captured at parse time");
+  "lazy LUT validation must use the immutable snapshot captured at parse time, not source or getter buffers");
  const [x,y,z]=parsed.toXyz([0.25,0.5,0.75,0.1],"relative");
  assert.ok([x,y,z].every(Number.isFinite),"parsed profile transforms must remain usable after source mutation");
 });
