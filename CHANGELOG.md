@@ -1,3 +1,10 @@
+## ICC: interpolación CLUT reentrante y rejillas densas — 2026-12-16
+
+- Se elimina la mutación temporal de la rejilla del objeto durante la interpolación tetraédrica de cuatro dimensiones; las dimensiones se pasan explícitamente al interpolador auxiliar.
+- El constructor copia primero los datos antes de validarlos y rechaza arrays de rejilla dispersos, cuyos huecos podían pasar inadvertidos con métodos como `some` y `reduce`.
+- Se añadieron regresiones para rejillas dispersas y para interpolación 4D repetida, comprobando que las dimensiones originales permanecen intactas.
+- CI de este HEAD pendiente de ejecución y verificación; no se declara aún aprobado.
+
 ## ICC: aislamiento y validación de buffers CLUT — 2026-12-16
 
 - La evaluación pública de CLUT también valida ahora la cantidad exacta de componentes de entrada, su finitud y la capacidad/tipo del buffer de salida antes de modificarlo; se añadieron regresiones que confirman que una entrada inválida no altera la salida.
