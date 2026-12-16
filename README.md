@@ -679,3 +679,6 @@ Las partes de texto de un paquete ZIP se decodifican como UTF-8 estricto. Si una
 
 ## Validación del perfil de salida ICC en PDF/X
 La validación del perfil ICC CMYK asociado al OutputIntent comprueba también su clase ICC: debe ser `prtr` (output device). Que un perfil tenga cuatro canales CMYK no basta para identificar una condición de impresión válida; perfiles de monitor, escáner y otras clases se rechazan. La comprobación se acompaña de regresiones negativas por clase y una prueba de continuidad hacia la validación de las etiquetas obligatorias.
+
+
+La validación ICC distingue entre el perfil de destino de CMYK estricto genérico y el perfil OutputIntent de PDF/X. La clase `prtr` se exige en PDF/X; la ruta CMYK estricta mantiene su diagnóstico específico para perfiles de destino no válidos.
