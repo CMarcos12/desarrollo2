@@ -525,3 +525,10 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - El fixture FOGRA39 inspecciona operadores ICCBased del PDF, compara numéricamente los cuatro componentes CMYK emitidos contra ColorTransform(sRGB, FOGRA39), comprueba que no queden operadores RGB y que la imagen RGBA se haya convertido a CMYK ICCBased. Todas esas comprobaciones pasaron.
 - Los intentos #1255 y #1257 quedaron fallidos por una línea residual del antiguo matcher regex en el script del fixture (no por un PDF generado); se eliminó esa línea y #1262 validó el script corregido.
 - callas sigue omitido por falta de licencia, perfiles KFPX y runner self-hosted. La ejecución PASS no sustituye una validación independiente de callas ni constituye certificación ISO 15930.
+
+
+### Distribución publicada — 16/12/2026
+
+- El job Node.js 24 de la CI aprobada regeneró la distribución ESM/CommonJS. Se inspeccionaron `dist/document.js` y `dist/cjs/document.js`: ambos incluyen la gestión ICCBased CMYK, conversión GRAY y archivos asociados PDF/A-3.
+- `dist/index.d.ts` exporta `PdfA3Attachment` y `PdfA3AttachmentRelationship` desde el punto de entrada público.
+- El commit automático de distribución `5cd5cfec98bb2bdfe61cddd779b71fa388a1c93a` quedó en el historial de la rama. Su workflow posterior aparece `action_required` sin jobs por la política de aprobación para el actor bot; el build/test Node 24 que produjo los artefactos sí terminó PASS en CI #1262.
