@@ -7,7 +7,9 @@ interface TableRec {
     length: number;
 }
 export declare class TtfFont {
-    readonly data: Buffer;
+    private readonly sourceData;
+    /** Copia aislada de los bytes originales; no expone el buffer interno mutable. */
+    get data(): Buffer;
     readonly tables: Map<string, TableRec>;
     unitsPerEm: number;
     ascent: number;
