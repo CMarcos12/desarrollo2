@@ -1,3 +1,11 @@
+## Última verificación de conformidad — 16/12/2026
+
+- CI [#49830653299](https://github.com/CMarcos12/desarrollo2/actions/runs/49830653299): 173/173 pruebas aprobadas en Node.js 18, 20, 22 y 24.
+- veraPDF: PDF/A-1b/2b/3b PASS.
+- qpdf, preflight estructural y Kura 1.4.1: PDF/X-1a:2003, PDF/X-3:2003 y PDF/X-4 PASS, con fixtures negativos rechazados.
+- callas pdfToolbox continúa pendiente por falta de CLI/licencia y runner dedicado; no se declara certificación independiente ISO 15930.
+- La corrección posterior de transparencia BMP BI_RGB/BI_BITFIELDS está implementada y pendiente de su propia ejecución CI.
+
 ## JPEG: validación estricta de Adobe APP14 — 16/12/2026
 
 - `jpegInfo()` ahora rechaza segmentos Adobe APP14 con longitud distinta de 14 bytes y marcadores Adobe APP14 duplicados. Evita interpretar el espacio de color con metadatos incompletos o contradictorios.
