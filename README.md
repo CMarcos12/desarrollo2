@@ -559,3 +559,7 @@ El array `/Annots` debe contener exclusivamente referencias que resuelvan a dicc
 
 ### Serialización de números PDF
 El escritor rechaza NaN, infinitos y magnitudes que requerirían notación exponencial, que no pertenece a la gramática de números reales PDF. Los valores se redondean a tres decimales sin overflow intermedio; la suite incluye pruebas de límites y valores no finitos.
+
+
+### Validación de gestión de color ICC
+Las conversiones ICC validan en tiempo de ejecución la intención de renderizado (`perceptual`, `relative`, `saturation` o `absolute`), el tipo de compensación de punto negro y la dimensión/rango de los vectores de entrada PCS y dispositivo. Las entradas inválidas se rechazan explícitamente en lugar de continuar con una LUT o curva potencialmente incorrecta.
