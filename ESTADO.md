@@ -1158,3 +1158,9 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - La regresión de texto enriquecido quedó validada en el HEAD `04b2b9bcead66b20b1534936950fa42acaa7a033`, run [#49816103855](https://github.com/CMarcos12/desarrollo2/actions/runs/49816103855): 170/170 pruebas PASS en Node.js 18/20/22/24.
 - En esa misma ejecución: veraPDF PASS para PDF/A-1b, PDF/A-2b y PDF/A-3b; preflight estructural PDF/X-1a:2003, PDF/X-3:2003 y PDF/X-4 PASS; Kura 1.4.1 aceptó los tres positivos sin hallazgos y rechazó los tres negativos con un hallazgo por perfil.
 - callas pdfToolbox sigue omitido por falta de CLI/licencia/runner; por ello no se afirma certificación PDF/X independiente.
+
+## ICC mBA: término de traslación afín con PCS Lab — 16/12/2026
+
+- Se añadió una regresión que modifica el término de traslación `m[9]` de la matriz mBA y comprueba que la CLUT recibe el PCS transformado, con salida CMYK finita y normalizada.
+- Prueba: `test/smoke.test.js`; commit `4915f1f883ae1adef9828eab05ecb3e76d34b5b4`.
+- La ejecución CI asociada todavía no está disponible; el cambio permanece pendiente de build, suite Node.js 18/20/22/24 y preflight PDF/A/PDF/X. No se extrapolan resultados anteriores.
