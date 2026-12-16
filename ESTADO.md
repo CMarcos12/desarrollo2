@@ -1,3 +1,9 @@
+## Aislamiento de buffers CLUT ICC — 16/12/2026
+- `Clut` ya no conserva referencias a los arrays mutables recibidos por el constructor: copia el grid y el Float32Array tras validar dimensiones, longitud y rango.
+- Prueba de regresión: modifica los buffers originales después de construir el CLUT y verifica que los datos y la interpolación no cambian.
+- Commit de implementación: `eb8134f3ea9bdd4310d82dd5570a72dde5ce3696`; prueba: `580b35551dad1dddb227fc315d04279487a4851d`.
+- CI de esta revisión pendiente de ejecución/verificación. No se afirma aún que el cambio esté validado por la matriz.
+
 ## Bordes de cuadrícula DOCX con celdas omitidas — 14/12/2026
 - Las celdas omitidas por `w:gridBefore` y `w:gridAfter` conservan los segmentos de bordes exteriores y horizontales.
 - Regresión con una celda central y huecos a ambos lados: verifica los bordes izquierdo/derecho y los segmentos superior/inferior.
