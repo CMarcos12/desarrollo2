@@ -669,7 +669,7 @@ test("PDF/A-3: embeds associated files with MIME, AFRelationship and EmbeddedFil
   {filename:"source-ñ.txt",data:Buffer.from("original source","utf8"),mimeType:"text/plain",relationship:"Source"},
  ];
  const pdf=new PdfDocument({profile:"pdfa-3b",attachments,compress:false,date:new Date("2026-12-16T00:00:00Z")}).toBuffer().toString("latin1");
- assert.ok(pdf.includes("/AF [") && pdf.includes(" 0 R 0 R"),"Catalog AF must reference both file specifications");
+ assert.ok(pdf.includes("/AF [") && /AF \[\d+ 0 R \d+ 0 R\]/.test(pdf),"Catalog AF must reference both file specifications");
  assert.ok(pdf.includes("/Names << /EmbeddedFiles"),"Catalog Names must expose the EmbeddedFiles name tree");
  assert.ok(pdf.includes("/AFRelationship /Data"));
  assert.ok(pdf.includes("/AFRelationship /Source"));
