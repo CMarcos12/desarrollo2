@@ -1,3 +1,12 @@
+## Tanda en curso: validación de versión del escritor PDF — 2026-12-16
+
+- `PdfWriter.build()` valida el token de versión antes de generar la cabecera: admite `1.0`–`1.7` y `2.0`; rechaza valores de tipo incorrecto, versiones fuera de rango y CR/LF.
+- Regresiones positivas y negativas agregadas en `test/smoke.test.js`.
+- Commits: código `088338930197cfaf21e69bdfbed94d88468ffc68`; pruebas `752e0a65e3943e90e2ae575287a4fffeb507b233` (incluye la corrección de escapes de los fixtures); CHANGELOG `becf675a7079574dafea873f9028369a7343f54a`.
+- Estado: implementado; CI completa todavía no observada para este HEAD. Mantener como pendiente hasta que Node.js 18/20/22/24 y los preflight terminen.
+
+---
+
 ## Identidad de perfiles RGB y verificación integral — 2026-12-16
 
 - La detección de sRGB ya no confía en el texto descriptivo del perfil ICC. Solo considera idéntico al sRGB canónico un perfil cuyos bytes coinciden exactamente con el generado por la biblioteca. Perfiles no sRGB con descripción engañosa se transforman correctamente.
