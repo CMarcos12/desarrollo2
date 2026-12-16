@@ -479,3 +479,11 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Cada archivo se genera como EmbeddedFile con MIME Subtype, Params (Size, MD5 CheckSum y ModDate), FileSpec F/UF/Desc/EF/AFRelationship, entrada en Catalog AF y en Names/EmbeddedFiles. Los nombres del árbol se ordenan por bytes de su representación PDF y el catálogo no declara adjuntos en otros perfiles.
 - El fixture de veraPDF para PDF/A-3b ahora incluye source-data.json; se agregaron regresiones para estructura, contenido y rechazos en PDF/A-1b/2b, PDF estándar y PDF/X.
 - CI #1239 estaba ejecutándose al comenzar esta actualización; la rama contiene correcciones posteriores a las primeras pruebas fallidas de compilación en la expresión MIME. No se da por validada la nueva función hasta que compile y veraPDF apruebe el fixture PDF/A-3b con adjunto.
+
+
+### CI completa de PDF/A-3b con adjuntos — 16/12/2026
+
+- CI #1239 (run `49768321239`), sobre commit `9b8d91956c27f12af9a45d15091fd9a6463c3145`, terminó en `success`.
+- Node.js 18/20/22/24: PASS. PDF/X-1a/3/4 con qpdf/Kura: PASS. veraPDF PDF/A-1b/2b/3b: PASS; el fixture PDF/A-3b incluyó `source-data.json` como archivo asociado e incrustado.
+- Se confirma la estructura AF del catálogo, EmbeddedFiles name tree, MIME Subtype, FileSpec F/UF, AFRelationship y Params en el fixture de PDF/A-3b, validada externamente por veraPDF.
+- callas sigue omitido por falta de licencia, perfiles KFPX y runner self-hosted. La ejecución no certifica PDF/X mediante callas.
