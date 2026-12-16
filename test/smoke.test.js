@@ -242,6 +242,17 @@ test("PNG: aplica transparencia tRNS a escala de grises y RGB",()=>{
  const rgbPng=Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),pngChunk("IHDR",rgbHeader),pngChunk("tRNS",Buffer.from([0,255,0,0,0,0])),pngChunk("IDAT",require("node:zlib").deflateSync(Buffer.from([0,255,0,0]))),pngChunk("IEND")]);
  assert.deepEqual([...decodePng(rgbPng).alpha],[0]);
 });
+test("PNG: rechaza claves tRNS fuera del rango de muestras de 1/2/4/8 bits",()=>{
+ const signature=Buffer.from([137,80,78,71,13,10,26,10]);
+ const make=(depth,colorType,key,raw)=>{
+  const header=Buffer.alloc(13);header.writeUInt32BE(1,0);header.writeUInt32BE(1,4);header[8]=depth;header[9]=colorType;
+  return Buffer.concat([signature,pngChunk("IHDR",header),pngChunk("tRNS",key),pngChunk("IDAT",require("node:zlib").deflateSync(raw)),pngChunk("IEND")]);
+ };
+ assert.throws(()=>decodePng(make(8,0,Buffer.from([1,0]),Buffer.from([0,0]))),/muestra transparente fuera de la profundidad/);
+ assert.throws(()=>decodePng(make(8,2,Buffer.from([0,0,1,0,0,0]),Buffer.from([0,0,0,0]))),/muestra transparente fuera de la profundidad/);
+ assert.throws(()=>decodePng(make(1,0,Buffer.from([0,2]),Buffer.from([0,0]))),/muestra transparente fuera de la profundidad/);
+ assert.doesNotThrow(()=>decodePng(make(8,0,Buffer.from([0,255]),Buffer.from([0,255]))));
+});
 test("PNG: rechaza chunks críticos desconocidos e índices de paleta fuera de rango",()=>{
  const header=Buffer.alloc(13);header.writeUInt32BE(1,0);header.writeUInt32BE(1,4);header[8]=8;header[9]=2;
  const unknown=Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),pngChunk("IHDR",header),pngChunk("ABCD"),pngChunk("IDAT",require("node:zlib").deflateSync(Buffer.from([0,1,2,3]))),pngChunk("IEND")]);
