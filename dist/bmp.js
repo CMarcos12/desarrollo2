@@ -49,11 +49,12 @@ export function decodeBmp(b) {
         else {
             if (off < 66)
                 throw new Error("BMP dañado: faltan máscaras de color");
+            // A 40-byte BITMAPINFOHEADER stores only the three RGB masks after
+            // the header. A fourth DWORD before the pixel offset is not an alpha
+            // mask; alpha is defined in-header by the V3+ DIB formats (hdr >= 56).
             redMask = b.readUInt32LE(54);
             greenMask = b.readUInt32LE(58);
             blueMask = b.readUInt32LE(62);
-            if (off >= 70)
-                alphaMask = b.readUInt32LE(66);
         }
     }
     const hasMasks = bpp === 16 || comp === 3;

@@ -114,8 +114,14 @@ function jpegInfo(buf) {
             if (mcuDataUnits > 10) {
                 throw new Error("JPEG dañado: una MCU no puede contener más de 10 bloques de datos");
             }
+            const precision = buf[p + 4];
+            // The PDF image writer declares /BitsPerComponent 8 and the optional
+            // raster decoder uses 8-bit IDCT samples. Do not silently embed a
+            // 12-bit JPEG with a contradictory PDF sample-depth declaration.
+            if (precision !== 8)
+                throw new Error("Solo se admiten JPEG de 8 bits por componente");
             info.progressive = marker === 0xc2;
-            info.bits = buf[p + 4];
+            info.bits = precision;
             info.height = height;
             info.width = width;
             info.components = components;
