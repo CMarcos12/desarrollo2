@@ -1201,3 +1201,12 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Archivos fuente/pruebas: `src/document.ts`, `test/smoke.test.js`. Distribuciones ESM y CommonJS regeneradas por CI.
 - Commit de implementación: `762528e344211cff999359d233f98aef6ca548ed`; commit de pruebas: `c9e8166ed5b049a6e2e06fcbc4f1e7aa896373a7`; distribución generada: `c61e63802ff80bde570fbeb3cfee2e882aae462b`.
 - GitHub Actions run [#49869754565](https://github.com/CMarcos12/desarrollo2/actions/runs/49869754565): Node.js 18/20/22/24 PASS, 191/191 pruebas por matriz sin fallos. PDF/X estructural y veraPDF siguen ejecutándose; callas omitido por falta de CLI/licencia/runner.
+
+
+## Validación semántica de gráficos de sectores — 16/12/2026
+
+- Se endureció `pieChart`: rechaza valores negativos, conjuntos sin ningún valor positivo y sumas que desbordan el rango numérico finito. Así evita producir sectores engañosos o porcentajes degenerados.
+- Se ampliaron las regresiones del test de gráficos con negativos, valores todos cero y suma desbordada.
+- Archivos: `src/document.ts`, `test/smoke.test.js`; ESM/CommonJS regenerados automáticamente por CI.
+- Commits: `0e52064f38c659a106c0a88d5b0a457d1faa5816`, `eb8dc640f864d6b152637afb9f0b08c6cde1abd8`; distribución `c59d57e6009cf5a2f9a89d37a8b6f54352d0d8d4`.
+- GitHub Actions run [#49870330261](https://github.com/CMarcos12/desarrollo2/actions/runs/49870330261): SUCCESS. Node.js 18/20/22/24 PASS (191 pruebas, cero fallos por versión); veraPDF PDF/A-1b/2b/3b PASS; preflight estructural PDF/X-1a/3/4, qpdf y Kura PASS. callas omitido por falta de CLI/licencia/runner.
