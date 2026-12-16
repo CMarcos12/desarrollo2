@@ -1,3 +1,10 @@
+## ICC mBA: matriz no identidad con PCS Lab — 16/12/2026
+
+- [x] La regresión anterior comprobaba únicamente que el parser aceptara la combinación mBA + matriz + PCS Lab; se fortaleció para que el resultado de color dependa de la matriz.
+- [x] El fixture sintético hace que la primera salida CLUT dependa del eje L*: compara la transformación con matriz identidad frente a una matriz que duplica L* y comprueba el cambio observable en el canal de salida.
+- [ ] La nueva regresión está publicada en el commit `0bb3264e3a43e102682341895d976ed69ebf0633`; no hay todavía una ejecución CI asociada a este SHA. No se marca como aprobada.
+- [ ] Ejecutar build y suite Node.js 18/20/22/24, además de los preflight PDF/A y PDF/X, cuando se genere una ejecución para este HEAD.
+
 ## ICC: aislamiento del perfil y rangos del directorio de tags — 16/12/2026
 
 - [x] Regresión de instantánea privada: mutar el Buffer de entrada tras el parseo no cambia el perfil validado; mutar el Buffer devuelto por `IccProfile.buf` tampoco altera lecturas posteriores.
