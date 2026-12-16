@@ -8,7 +8,7 @@ const MAX_GIF_COMPRESSED_IMAGE = 24 * 1024 * 1024;
 const GIF_SIGNATURES = ["GIF87a", "GIF89a"];
 const isGif = (b) => b.length >= 6 && GIF_SIGNATURES.includes(b.toString("latin1", 0, 6));
 exports.isGif = isGif;
-function readSubBlocks(b, start, maxBytes = 64 * 1024 * 1024) {
+function readSubBlocks(b, start, maxBytes) {
     const chunks = [];
     let p = start, totalBytes = 0;
     while (true) {
