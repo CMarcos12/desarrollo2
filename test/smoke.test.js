@@ -158,7 +158,7 @@ function pngChunk(type, body=Buffer.alloc(0)) {
 function tinyPng({width=1,height=1,depth=8,colorType=2,raw=Buffer.from([0,255,0,0]),badCrc=false,icc}={}) {
  const ihdr=Buffer.alloc(13);ihdr.writeUInt32BE(width,0);ihdr.writeUInt32BE(height,4);ihdr[8]=depth;ihdr[9]=colorType;
  const header=pngChunk("IHDR",ihdr), compressed=pngChunk("IDAT",require("node:zlib").deflateSync(raw)), end=pngChunk("IEND");
- const iccp=icc?pngChunk("iCCP",Buffer.concat([Buffer.from("Test profile\\0\\0","latin1"),require("node:zlib").deflateSync(icc)])):null;
+ const iccp=icc?pngChunk("iCCP",Buffer.concat([Buffer.from("Test profile\0\0","latin1"),require("node:zlib").deflateSync(icc)])):null;
  if(badCrc) header[header.length-1]^=1;
  return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),header,...(iccp?[iccp]:[]),compressed,end]);
 }
