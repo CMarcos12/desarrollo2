@@ -1,3 +1,11 @@
+## Integridad de datos de entrada y perfiles ICC — 2026-12-16
+
+- PdfWriter.set() copia los buffers de objetos para evitar cambios externos posteriores a su registro.
+- ZipReader crea una instantánea privada del archivo ZIP antes de validar y leer sus registros.
+- TtfFont copia el archivo de fuente TrueType para que las lecturas diferidas y la incrustación no dependan del buffer mutable del llamador.
+- PdfDocument conserva una copia del ICC CMYK y la reutiliza al generar el OutputIntent PDF/X, manteniendo el perfil incrustado idéntico al que se validó y utilizó para convertir los colores.
+- CI #49791360339: 154/154 pruebas en Node.js 18/20/22/24; preflight estructural PDF/X, qpdf, Kura 1.4.1 y veraPDF PASS. callas se omitió por falta de CLI/licencia/perfiles KFPX/runner; no se declara certificación ISO 15930.
+
 ## Escritor PDF: validación de referencias del trailer — 2026-12-16
 
 - PdfWriter.build() rechaza referencias /Root y /Info no enteras, fuera del rango reservado o que apunten a objetos sin definir.
