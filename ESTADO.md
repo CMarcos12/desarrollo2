@@ -401,3 +401,9 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 ## ICC: integridad de rangos de tags — 2026-12-16
 - Se amplió la cobertura del parser para diferenciar el uso válido de un mismo bloque ICC por varios tags de un solapamiento parcial inválido.
 - También se cubren firmas duplicadas. Las pruebas se ejecutarán en la siguiente CI de la rama.
+
+
+## ICC: firmas del directorio de etiquetas — 2026-12-16
+- `IccProfile` rechaza firmas de etiqueta con bytes de control o fuera del ASCII imprimible.
+- Se añadieron regresiones para ambos casos inválidos y para el espacio ASCII como límite imprimible válido.
+- La CI de esta tanda debe confirmar build y pruebas en Node 18/20/22/24, además de los validadores PDF/A y PDF/X.
