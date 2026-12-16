@@ -175,6 +175,14 @@ class PdfDocument {
             }
             return;
         }
+        if (this.options.requireIccColorManagement && this.spec.colorSpace === "cmyk") {
+            if (cmykBuf.toString("latin1", 12, 16) !== "prtr") {
+                throw new Error("La gestión ICC estricta CMYK requiere un perfil de destino de clase Output (prtr).");
+            }
+            if (!["Lab ", "XYZ "].includes(cmykBuf.toString("latin1", 20, 24))) {
+                throw new Error("La gestión ICC estricta CMYK requiere un PCS ICC Lab o XYZ.");
+            }
+        }
         const rgb = obj.rgbProfile ? icc_profile_js_1.IccProfile.parse(obj.rgbProfile) : this.srgbProfile;
         const cmyk = icc_profile_js_1.IccProfile.parse(cmykBuf);
         if (rgb.space !== "RGB ")
