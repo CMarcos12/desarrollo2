@@ -3433,7 +3433,7 @@ function testAnnotationAppearanceDictionaryValidation() {
   const invalid = [
     [{ "/AP": {} }, "/N"],
     [{ "/AP": { "/R": "1 0 R" } }, "/N"],
-    [{ "/AP": { "/N": 7 } }, "stream Form XObject indirecto"],
+    [{ "/AP": { "/N": 7 } }, "diccionario de estados"],
     [{ "/AP": { "/N": "4 0 R" } }, "Form XObject"],
     [{ "/AP": { "/N": "3 0 R" } }, "/BBox"],
     [{ "/AP": { "/N": {} } }, "diccionario de estados vacío"],
