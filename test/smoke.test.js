@@ -360,6 +360,38 @@ test("JPEG/ICC/PDF: Adobe YCCK transforma CMYK de origen al perfil ICC de salida
  assert.deepEqual([...actual],[...expected],
   "PDF CMYK samples must equal the source-to-output ICC transform of decoded YCCK channels");
 });
+test("JPEG/ICC: reconstruye perfiles APP2 fragmentados fuera de orden",()=>{
+ const profile=buildMinimalPdfxOutputProfile(2);
+ const split=Math.floor(profile.length/2);
+ const part1=Buffer.concat([Buffer.from("ICC_PROFILE\\0","latin1"),Buffer.from([1,2]),profile.subarray(0,split)]);
+ const part2=Buffer.concat([Buffer.from("ICC_PROFILE\\0","latin1"),Buffer.from([2,2]),profile.subarray(split)]);
+ // Insertar el fragmento 2 primero prueba que la reconstrucción usa sequence,
+ // no el orden físico de los marcadores APP2.
+ let jpeg=insertJpegSegmentBeforeSos(tinyAdobeYcckJpeg(),0xe2,part2);
+ jpeg=insertJpegSegmentBeforeSos(jpeg,0xe2,part1);
+ assert.ok(jpegInfo(jpeg).icc?.equals(profile),
+  "los fragmentos ICC válidos deben concatenarse en orden de secuencia");
+});
+test("JPEG/ICC: ignora conjuntos APP2 incompletos, duplicados o inconsistentes",()=>{
+ const profile=buildMinimalPdfxOutputProfile(2), split=Math.floor(profile.length/2);
+ const part=(sequence,count,data)=>Buffer.concat([
+  Buffer.from("ICC_PROFILE\\0","latin1"),Buffer.from([sequence,count]),data
+ ]);
+ const base=tinyAdobeYcckJpeg();
+ const cases=[
+  [part(1,2,profile.subarray(0,split))],
+  [part(1,2,profile.subarray(0,split)),part(1,2,profile.subarray(split))],
+  [part(1,2,profile.subarray(0,split)),part(2,3,profile.subarray(split))],
+  [part(0,2,profile.subarray(0,split)),part(2,2,profile.subarray(split))],
+  [part(3,2,profile)],
+ ];
+ for(const segments of cases){
+  let jpeg=base;
+  for(const segment of segments) jpeg=insertJpegSegmentBeforeSos(jpeg,0xe2,segment);
+  assert.equal(jpegInfo(jpeg).icc,null,
+   "un conjunto ICC APP2 inválido no debe exponerse como perfil completo");
+ }
+});
 test("JPEG/ICC/PDF: Adobe YCCK aplica el perfil CMYK incrustado antes de emitir RGB",()=>{
  const sourceProfile=buildMinimalPdfxOutputProfile(2);
  const iccPayload=Buffer.concat([Buffer.from("ICC_PROFILE\0","latin1"),Buffer.from([1,1]),sourceProfile]);
