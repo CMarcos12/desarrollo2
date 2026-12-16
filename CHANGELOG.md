@@ -1354,3 +1354,10 @@ El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XM
 - Corrección adicional: `/TrapNet` queda exenta de la regla de ubicación, conforme a ISO 15930; se añadió un control positivo con `/TrapNet` dentro de `TrimBox`.
 - Las pruebas de ubicación de anotaciones se ejecutan en los tres perfiles PDF/X (1a, 3 y 4), incluyendo la excepción TrapNet y los límites de BleedBox/TrimBox.
 - Preflight PDF/X: cada elemento de `/Annots` debe resolver a un diccionario PDF; `/Rect` se desreferencia y se valida, admitiendo arrays indirectos válidos y rechazando referencias malformadas.
+
+
+## PDF/X: flags de impresión de anotaciones — 2026-12-16
+
+- El preflight exige que cada anotación tenga activado el flag PDF /Print y rechaza los flags /Invisible y /Hidden, que impedirían su representación de impresión.
+- Se añadieron controles negativos para combinaciones sin /Print y para los bits de invisibilidad/ocultación.
+- La ejecución CI de esta revisión queda pendiente; no se declara conformidad normativa independiente PDF/X.
