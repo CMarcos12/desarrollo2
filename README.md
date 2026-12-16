@@ -1,3 +1,9 @@
+## ICC mBA / PCS Lab: regresión ampliada — 16/12/2026
+
+- La prueba de matriz mBA con PCS Lab ahora verifica un efecto observable: la CLUT usa el eje L* y el resultado cambia al duplicar ese eje mediante una matriz no identidad.
+- Código de prueba: `test/smoke.test.js`; commit `0bb3264e3a43e102682341895d976ed69ebf0633`.
+- Esta revisión aún no tiene una ejecución CI asociada. Los resultados CI anteriores no se extrapolan a este SHA.
+
 ## Desarrollo ICC más reciente — 16/12/2026
 
 - CI [#49844867234](https://github.com/CMarcos12/desarrollo2/actions/runs/49844867234), HEAD `2f8f001756bd03dd25f1787bf99c61eff8562433`: matriz Node.js 18/20/22/24 PASS; preflight PDF/X estructural PASS; veraPDF PDF/A-1b/2b/3b PASS.
