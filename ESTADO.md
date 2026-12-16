@@ -1,3 +1,12 @@
+## Identidad de perfiles RGB y verificación integral — 2026-12-16
+
+- La detección de sRGB ya no confía en el texto descriptivo del perfil ICC. Solo considera idéntico al sRGB canónico un perfil cuyos bytes coinciden exactamente con el generado por la biblioteca. Perfiles no sRGB con descripción engañosa se transforman correctamente.
+- Se añadió una regresión que altera la matriz rXYZ de un perfil sRGB generado, conserva la descripción sRGB y verifica que la imagen sí pasa por conversión ICC.
+- Se mantienen las protecciones anteriores: buffers ICC aislados, estructuras spot/DeviceN inmutables, arrays RGB no aliasados, nombres DeviceN dispersos rechazados y diccionarios XML sin prototipo.
+- GitHub Actions [#49795073698](https://github.com/CMarcos12/desarrollo2/actions/runs/49795073698), fuente bee9f66938000b91581af28d206dd354a82c7de9: 158/158 pruebas en Node.js 18/20/22/24; preflight estructural PDF/X, qpdf y Kura 1.4.1 PASS; veraPDF PASS para PDF/A-1b/2b/3b.
+- Distribución ESM/CommonJS actualizada en e8f72347b22413a7a106d4c556c400e2f2b91375.
+- callas pdfToolbox omitido por falta de CLI licenciado, perfiles KFPX y runner self-hosted. No se declara certificación ISO 15930.
+
 ## Integridad de color, XML y conformidad PDF — 2026-12-16
 
 - TtfFont encapsula los bytes y el directorio SFNT; data, table() y tables devuelven copias, incluidos registros de offsets.
