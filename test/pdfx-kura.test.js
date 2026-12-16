@@ -16,6 +16,8 @@ function execute({
   negativeExitCode = 1,
   omitFixture = null,
   omitNegativeFixture = null,
+  hang = false,
+  timeoutMs = 180_000,
 } = {}) {
   const temporary = mkdtempSync(join(tmpdir(), "pdfx-kura-test-"));
   const fixtures = join(temporary, "fixtures");
