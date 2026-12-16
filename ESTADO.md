@@ -316,3 +316,9 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - DeviceN: `/Domain` debe declarar una entrada por colorante; la salida debe coincidir con el espacio alternativo.
 - FunctionType 3: si no tiene `/Range`, la aridad de salida se deriva de su primera subfunción (y las subfunciones siguen verificándose entre sí).
 - Fixtures negativos para dimensiones incompatibles de entrada y salida. Se mantiene el alcance de preflight estructural, no certificación ISO 15930.
+
+
+## Serialización numérica PDF — 16/12/2026
+- `num()` rechaza valores no finitos y valores que no pueden expresarse como número PDF sin notación exponencial.
+- El redondeo a tres decimales evita overflow en el producto intermedio `v * 1000`.
+- Pruebas para NaN, ±Infinity, cero negativo, redondeo y límites. CI de esta punta pendiente.
