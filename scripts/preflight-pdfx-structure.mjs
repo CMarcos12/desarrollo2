@@ -3977,6 +3977,7 @@ function inspect(path, profile) {
     if (profile === "pdfx-4") {
       assert(pdf.includes("<pdfxid:GTS_PDFXVersion>" + expected.id + "</pdfxid:GTS_PDFXVersion>"), profile + ": identificación XMP incorrecta o ausente");
     } else {
+      assert(pdf.includes("<pdfx:GTS_PDFXVersion>" + expected.id + "</pdfx:GTS_PDFXVersion>"), profile + ": identificación XMP del esquema pdfx incorrecta o ausente");
       assert(!pdf.includes("<pdfxid:"), profile + ": pdfxid no debe utilizarse para los perfiles PDF/X 2003");
     }
     assert(!pdf.includes("/GTS_PDFXConformance"), profile + ": GTS_PDFXConformance no debe aparecer en perfiles PDF/X 2003");
