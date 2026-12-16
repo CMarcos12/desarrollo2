@@ -510,3 +510,9 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Node.js 18/20/22/24: PASS. PDF/X-1a/3/4: generación y preflight estructural PASS; qpdf y Kura PASS. PDF/A-1b/2b/3b: veraPDF PASS.
 - El fixture FOGRA39 verificó los cuatro valores CMYK realmente emitidos en el contenido ICCBased contra la transformación sRGB→FOGRA39 esperada, con tolerancia de 0.00051 por redondeo a tres decimales. También confirmó ausencia de operadores RGB, imagen RGBA convertida a ICCBased CMYK, tintas Separation y DeviceN.
 - callas pdfToolbox permanece omitido por falta de licencia/perfiles KFPX y runner; no se afirma certificación ISO 15930 independiente por callas.
+
+
+### Límite explícito de adjuntos PDF/A-2 — 16/12/2026
+
+- PDF/A-1 no permite archivos incrustados. PDF/A-2 admite únicamente adjuntos PDF/A conformes de las partes 1 o 2; la API actual los rechaza deliberadamente porque todavía no valida la conformidad individual de cada PDF adjunto con veraPDF antes de incrustarlo.
+- PDF/A-3b sí admite los archivos asociados de formato general implementados y validados. La restricción de PDF/A-2 queda registrada como trabajo pendiente, no como una prohibición normativa absoluta.
