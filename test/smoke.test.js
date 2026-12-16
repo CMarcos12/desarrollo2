@@ -377,6 +377,31 @@ test("CMYK strict mode requires ICC and refuses approximate RGB conversion",()=>
   "strict CMYK images must reference the same ICCBased destination space");
 });
 
+test("CMYK/PDF/X: neutral RGB vectors pass through the destination ICC profile",()=>{
+ const profileBytes=buildMinimalPdfxOutputProfile(2);
+ const expectedTransform=new ColorTransform(
+  IccProfile.parse(buildSrgbProfile()),
+  IccProfile.parse(profileBytes),
+  {intent:"relative",blackPointCompensation:true},
+ );
+ const expected=expectedTransform.convertColor([128/255,128/255,128/255]);
+ for(const profile of ["cmyk","pdfx-1a","pdfx-3","pdfx-4"]){
+  const doc=new PdfDocument({
+   profile,iccCmyk:profileBytes,
+   ...(profile==="cmyk"?{requireIccColorManagement:true}:{outputConditionIdentifier:"Test neutral ICC"}),
+   compress:false,
+  });
+  doc.rect(10,10,20,20,{fill:"#808080"});
+  const pdf=doc.toBuffer().toString("latin1");
+  const operator=profile==="cmyk"?/\/CSICC cs ([\\d.]+) ([\\d.]+) ([\\d.]+) ([\\d.]+) scn/:/([\\d.]+) ([\\d.]+) ([\\d.]+) ([\\d.]+) k/;
+  const match=pdf.match(operator);
+  assert.ok(match,profile+" must emit the neutral vector in the ICC destination space");
+  const actual=match.slice(1).map(Number);
+  for(let i=0;i<4;i++) assert.ok(Math.abs(actual[i]-expected[i])<=0.001,profile+" channel "+i+" must match the ICC transform");
+  assert.notDeepEqual(actual,[0,0,0,1-128/255],profile+" must not bypass ICC by forcing neutral RGB directly to K");
+ }
+});
+
 test("CMYK preflight flags approximate RGB conversion when no valid ICC transform is available",()=>{
  const shapes=new PdfDocument({profile:"cmyk"});
  shapes.rect(10,10,40,30,{fill:"#ff0000"});
