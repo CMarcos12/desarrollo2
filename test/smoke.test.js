@@ -311,7 +311,7 @@ test("PDF/X CMYK vector conversion uses its embedded OutputIntent profile for X-
   const report=doc.report();
   assert.ok(!report.warnings.some(w=>w.includes("conversión RGB→CMYK aproximada")),
    profile+" vector colors must be transformed with the declared ICC OutputIntent");
-  assert.match(doc.toBuffer().toString("latin1"),/\\/DestOutputProfile\\s+\\d+\\s+\\d+\\s+R/);
+  assert.match(doc.toBuffer().toString("latin1"),/\/DestOutputProfile\s+\d+\s+\d+\s+R/);
  }
 });
 
