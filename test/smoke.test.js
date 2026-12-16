@@ -526,6 +526,12 @@ test("ICC: rejects unaligned tag offsets and partial tag-data overlaps",()=>{
 });
 
 test("ZIP: lee una entrada válida y valida tamaños y CRC-32",()=>{const z=new ZipReader(zip("word/document.xml","<w:document/>"));assert.equal(z.text("word/document.xml"),"<w:document/>");assert.equal(z.read("missing"),null);});
+test("ZIP: reader keeps a private snapshot of the archive buffer",()=>{
+ const archive=zip("word/document.xml","<w:document>stable</w:document>");
+ const reader=new ZipReader(archive);
+ archive.fill(0);
+ assert.equal(reader.text("word/document.xml"),"<w:document>stable</w:document>");
+});
 test("ZIP/DOCX: rechaza UTF-8 malformado en las partes de texto en vez de sustituir bytes",()=>{const invalid=zip("word/document.xml",Buffer.from([0xc3,0x28]));const reader=new ZipReader(invalid);assert.throws(()=>reader.text("word/document.xml"),/no contiene UTF-8 válido/);assert.throws(()=>readDocx(invalid),/no contiene UTF-8 válido/);});
 test("ZIP: CRC-32 usa el vector de comprobación estándar ISO-HDLC",()=>{
  const fixture=zip("crc.txt","123456789");
