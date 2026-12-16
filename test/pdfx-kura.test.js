@@ -72,7 +72,8 @@ test("Kura rechaza límites de timeout inválidos antes de invocar el CLI", () =
 });
 
 test("Kura termina el proceso externo cuando supera el timeout configurado", () => {
-  const run = execute({ hang: true, timeoutMs: 50 });
+  // Allow Node.js startup and the first log write before forcing the child timeout.
+  const run = execute({ hang: true, timeoutMs: 1000 });
   try {
     assert.notEqual(run.result.status, 0);
     assert.match(run.result.stderr, /no se pudo ejecutar/);
