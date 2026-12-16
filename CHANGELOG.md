@@ -1335,3 +1335,10 @@ El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XM
 - Cada apariencia debe resolver a un Form XObject indirecto con `/BBox` de cuatro coordenadas finitas y área positiva; si existe `/Matrix`, debe contener seis números finitos.
 - Se validan también los diccionarios de estados de apariencia, con controles positivos y negativos para entradas ausentes, referencias no stream, tipos incorrectos y cajas inválidas.
 - Esta inspección estructural complementa la validación de fuentes, espacios de color, imágenes y transparencia de apariencias. No equivale a certificación PDF/X independiente.
+
+## PDF/X: área imprimible de anotaciones y BleedBox — 2026-12-16
+
+- El preflight usa `BleedBox` como límite de exclusión para anotaciones ordinarias cuando está presente; en caso contrario utiliza `TrimBox` o `ArtBox`.
+- Las anotaciones `/PrinterMark` y `/TrapNet` pueden estar en el sangrado, pero siguen prohibidas dentro de `TrimBox`/`ArtBox`.
+- Se valida la geometría de `BleedBox` y se incorporan controles positivos/negativos para los tres escenarios.
+- La comprobación es estructural y no sustituye un preflight normativo independiente.
