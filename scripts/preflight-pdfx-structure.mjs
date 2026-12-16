@@ -3644,33 +3644,35 @@ function testAnnotationRules() {
     "obj:33 0 R": { value: { "/Subtype": "/TrapNet", "/Rect": [42, 42, 48, 48], "/F": 4 } },
     "obj:34 0 R": { value: { "/Subtype": "/PrinterMark", "/Rect": [52, 52, 58, 58], "/F": 4 } },
   };
+  for (const profile of Object.keys(profiles)) {
   let bleedRejected = false;
   try {
-    assertAnnotationRules(bleedPage, bleedObjects, "pdfx-4", 0);
+    assertAnnotationRules(bleedPage, bleedObjects, profile, 0);
   } catch (error) {
     bleedRejected = String(error).includes("BleedBox");
     if (!bleedRejected) throw error;
   }
   assert(bleedRejected, "PDF/X aceptó una anotación ordinaria dentro de BleedBox y fuera de TrimBox");
   assertAnnotationRules({ ...bleedPage, node: { "/Annots": ["32 0 R"] } },
-    bleedObjects, "pdfx-4", 0);
+    bleedObjects, profile, 0);
   assertAnnotationRules({ ...bleedPage, node: { "/Annots": ["33 0 R"] } },
-    bleedObjects, "pdfx-4", 0);
+    bleedObjects, profile, 0);
   const trapNetInsideTrimObjects = {
     "obj:35 0 R": { value: { "/Subtype": "/TrapNet", "/Rect": [100, 100, 120, 120], "/F": 4 } },
   };
   assertAnnotationRules({ ...bleedPage, node: { "/Annots": ["35 0 R"] } },
-    trapNetInsideTrimObjects, "pdfx-4", 0);
+    trapNetInsideTrimObjects, profile, 0);
   let printerMarkTrimRejected = false;
   try {
     assertAnnotationRules({ ...bleedPage, node: { "/Annots": ["34 0 R"] } },
-      bleedObjects, "pdfx-4", 0);
+      bleedObjects, profile, 0);
   } catch (error) {
     printerMarkTrimRejected = String(error).includes("TrimBox/ArtBox");
     if (!printerMarkTrimRejected) throw error;
   }
   assert(printerMarkTrimRejected, "PDF/X aceptó PrinterMark dentro de TrimBox");
-  process.stdout.write("PASS PDF/X: anotaciones ordinarias fuera de BleedBox; PrinterMark/TrapNet fuera de TrimBox.\\n");
+  }
+  process.stdout.write("PASS PDF/X: anotaciones ordinarias fuera de BleedBox; PrinterMark fuera de TrimBox; TrapNet exenta de ubicación, en los tres perfiles.\\n");
   process.stdout.write("PASS PDF/X: anotaciones fuera del área imprimible y tipos multimedia rechazados.\n");
 }
 testAnnotationRules();
