@@ -1184,3 +1184,11 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - callas pdfToolbox independiente: SKIPPED por ausencia de CLI licenciado, perfiles KFPX y runner self-hosted; no se declara conformidad normativa independiente PDF/X ni certificación ISO 15930.
 - Los runners Kura/callas limitan ahora cada ejecución externa a 180 segundos por defecto y aceptan `PDFX_PREFLIGHT_TIMEOUT_MS` entre 1 y 600000 ms. Pruebas de timeout, diagnóstico ETIMEDOUT y límites inválidos incluidas.
 - La prueba ICC mBA con PCS Lab verifica las tres traslaciones independientes de la matriz antes de la CLUT.
+
+
+## Estabilidad de la prueba de timeout Kura — 16/12/2026
+
+- La ejecución #49868194615 detectó una carrera en la prueba de integración `Kura termina el proceso externo cuando supera el timeout configurado`: con Node.js 20, el límite de 50 ms podía finalizar el proceso de prueba antes de que el CLI simulado escribiera su primera marca de invocación. El runner productivo no fue el origen del fallo.
+- Se amplió el timeout exclusivo de la prueba a 1000 ms para permitir el arranque del proceso hijo y la escritura de la marca antes de comprobar la terminación forzada. El límite real sigue siendo ejercitado y el runner conserva el diagnóstico `ETIMEDOUT`.
+- Commit: `3abba3a6d89c5c556a610256abc9befd43c9eac8` (`test: make Kura timeout regression deterministic`).
+- [ ] Pendiente CI completa sobre este HEAD; no se marca como validado hasta que finalice Node.js 18/20/22/24 y los preflight aplicables.
