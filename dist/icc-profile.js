@@ -889,6 +889,12 @@ export class IccProfile {
             if (t.size < 10 || this.data[t.o + 8] !== expectedIn || this.data[t.o + 9] !== expectedOut) {
                 throw new Error("Canales LUT ICC incompatibles con el perfil");
             }
+            // ICC assigns mAB to A-to-B transforms and mBA to B-to-A transforms.
+            // Channel counts alone cannot detect a reversed tag when input/output
+            // spaces have the same number of components (for example RGB -> RGB).
+            if ((dir === "A2B" && sig === "mBA ") || (dir === "B2A" && sig === "mAB ")) {
+                throw new Error(`Etiqueta LUT ICC ${key} debe usar ${dir === "A2B" ? "mAB" : "mBA"}`);
+            }
             let l;
             if (sig === "mft1")
                 l = readMft(this.data, t.o, false, t.size, dir === "B2A", this.pcs === "XYZ ");
