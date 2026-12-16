@@ -258,6 +258,24 @@ function tinyDecodableJpeg(entropy=Buffer.from([0x3f,0xff,0xd9])) {
  jpeg=insertJpegSegmentBeforeSos(jpeg,0xc4,huffman);
  return Buffer.concat([jpeg,entropy]);
 }
+function tinyAdobeYcckJpeg() {
+ const sofPayload=Buffer.from([8,0,1,0,1,4,1,0x11,0,2,0x11,0,3,0x11,0,4,0x11,0]);
+ const sosPayload=Buffer.from([4,1,0,2,0,3,0,4,0,0,63,0]);
+ const quant=Buffer.from([0,...Array(64).fill(1)]);
+ const counts=[1,...Array(15).fill(0)];
+ const huffman=Buffer.from([0,...counts,0,0x10,...counts,0]);
+ const adobe=Buffer.from([0x41,0x64,0x6f,0x62,0x65,0,100,0,0,0,0,2]);
+ return Buffer.concat([
+  Buffer.from([0xff,0xd8]),
+  jpegSegment(0xee,adobe),
+  jpegSegment(0xc0,sofPayload),
+  jpegSegment(0xdb,quant),
+  jpegSegment(0xc4,huffman),
+  jpegSegment(0xda,sosPayload),
+  Buffer.from([0x00,0xff,0xd9]),
+ ]);
+}
+
 test("JPEG: rechaza transformaciones Adobe APP14 incompatibles con los componentes",()=>{
  const adobe=(components,transform)=>{
   const marker=Buffer.from([0xff,0xee,0,14,0x41,0x64,0x6f,0x62,0x65,0,100,0,0,0,0,transform]);
@@ -306,6 +324,13 @@ test("JPEG: ICC APP2 exige el identificador completo terminado en NUL",()=>{
  assert.equal(jpegInfo(jpegWithSegmentBeforeSos(0xe2,missingNul)).icc,null);
  const truncated=Buffer.concat([Buffer.from("ICC_PROFILE\0","latin1"),Buffer.from([1,1])]);
  assert.equal(jpegInfo(jpegWithSegmentBeforeSos(0xe2,truncated)).icc,null);
+});
+
+test("JPEG: Adobe YCCK invierte CMY después de decodificar YCbCr",()=>{
+ const jpeg=tinyAdobeYcckJpeg();
+ assert.equal(jpegInfo(jpeg).adobeTransform,2);
+ assert.deepEqual([...decodeJpeg(jpeg).data],[127,127,127,127],
+  "neutral YCCK samples must decode to the inverted CMYK channels, not RGB-like values");
 });
 
 test("JPEG: valida tablas de cuantización y segmentos DRI/SOS",()=>{
