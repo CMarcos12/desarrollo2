@@ -4,6 +4,8 @@ import { Clut } from "../dist/icc-profile.js";
 
 test("CLUT: constructor valida dimensiones, longitud y muestras normalizadas", () => {
   assert.doesNotThrow(() => new Clut([2, 2], 1, new Float32Array([0, 0.25, 0.5, 1])));
+  const sparseGrid = new Array(2);
+  assert.throws(() => new Clut(sparseGrid, 1, new Float32Array(1)), /dimensiones de rejilla/);
   for (const grid of [[], [1], [34], [2, 2, 2, 2, 2], [2.5]]) {
     assert.throws(() => new Clut(grid, 1, new Float32Array(1)), /CLUT ICC/);
   }
@@ -27,6 +29,18 @@ test("CLUT: valida longitud y finitud de entradas/salidas antes de escribir", ()
   assert.throws(() => clut.eval([0.5, 0.5], new Float64Array(0)), /Salida CLUT ICC/);
   assert.equal(clut.eval([0.5, 0.5], output), undefined);
   assert.ok(Math.abs(output[0] - 0.4375) < 1e-7);
+});
+
+test("CLUT: interpolación de cuatro dimensiones no muta la rejilla compartida", () => {
+  const clut = Clut.fromFunction(2, 4, 1, (input, output) => {
+    output[0] = input[0];
+  });
+  const result = new Float64Array(1);
+  for (const value of [0, 0.125, 0.5, 0.875, 1]) {
+    clut.eval([value, 0.2, 0.7, 0.9], result);
+    assert.ok(Math.abs(result[0] - value) < 1e-6);
+    assert.deepEqual(clut.grid, [2, 2, 2, 2]);
+  }
 });
 
 test("CLUT: copia los buffers de entrada para evitar mutaciones externas", () => {
