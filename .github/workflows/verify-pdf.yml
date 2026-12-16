@@ -64,8 +64,11 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # The branch may receive commits while the matrix is running.
-          # Rebase onto its newest tip and rebuild so dist matches that source.
+          # npm test has already generated dist in the working tree.
+          # Discard those reproducible outputs before rebasing, then rebuild
+          # from the newest branch tip to avoid both dirty-tree and stale-build races.
+          git restore --worktree --staged dist
+          git clean -fd dist
           git fetch origin "+refs/heads/${GITHUB_HEAD_REF}:refs/remotes/origin/${GITHUB_HEAD_REF}"
           git rebase "origin/${GITHUB_HEAD_REF}"
           npm run build
