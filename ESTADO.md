@@ -7,6 +7,7 @@
 - Tests: `test/icc-pdfx-class.test.js`.
 - Se ampliaron las pruebas mAB/mBA para rechazar precisión CLUT no soportada y dimensiones de rejilla inferiores al mínimo; CI del nuevo test pendiente.
 - Se añadió un perfil RGB ICC sintético con LUT `mAB` A2B válida para comprobar la secuencia A-curves → CLUT → M-curves → B-curves y la decodificación PCS XYZ; CI pendiente.
+- Se añadió una regresión que confirma que una matriz no identidad en una LUT `mBA` puede usarse con PCS Lab; el formato mAB/mBA es independiente de la firma PCS. CI pendiente.
 
 ## JPEG: validación estricta del identificador ICC APP2 — 16/12/2026
 
