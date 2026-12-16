@@ -42,6 +42,28 @@ function niceScale(min, max, ticks) {
     const step = niceNum(range / (ticks - 1), true);
     return { min: Math.floor(min / step) * step, max: Math.ceil(max / step) * step, step };
 }
+/** Rechaza series de gráficos incoherentes antes de escribir operaciones PDF. */
+function validateChartData(kind, data) {
+    if (!Array.isArray(data) || data.length === 0) {
+        throw new Error("El gráfico requiere al menos un dato o una serie.");
+    }
+    if (kind === "bar" || kind === "pie") {
+        for (const [index, item] of data.entries()) {
+            if (!item || typeof item !== "object" || typeof item.label !== "string" ||
+                typeof item.value !== "number" || !Number.isFinite(item.value)) {
+                throw new Error(`Dato ${index + 1} del gráfico requiere una etiqueta de texto y un valor numérico finito.`);
+            }
+        }
+        return;
+    }
+    for (const [index, item] of data.entries()) {
+        if (!item || typeof item !== "object" || typeof item.name !== "string" ||
+            !Array.isArray(item.values) || item.values.length === 0 ||
+            item.values.some((value) => typeof value !== "number" || !Number.isFinite(value))) {
+            throw new Error(`Serie ${index + 1} del gráfico requiere nombre, valores y números finitos.`);
+        }
+    }
+}
 const fmt = (v) => (Number.isInteger(v) ? String(v) : String(Math.round(v * 100) / 100));
 class PdfDocument {
     options;
@@ -1565,6 +1587,7 @@ class PdfDocument {
         return cs.join("") + "...";
     }
     barChart(o) {
+        validateChartData("bar", o?.data);
         const W = o.width ?? this.contentWidth, H = o.height ?? 200;
         const { x, y, flow } = this.place(H, o.x, o.y);
         const top = y + (o.title ? 24 : 8), bottom = y + H - 22, left = x + 44, right = x + W - 8;
@@ -1592,6 +1615,13 @@ class PdfDocument {
     }
     /** Barras con varias series (agrupadas o apiladas) y leyenda. */
     groupedBarChart(o) {
+        if (!Array.isArray(o?.labels) || o.labels.length === 0 || o.labels.some((label) => typeof label !== "string")) {
+            throw new Error("El gráfico agrupado requiere al menos una etiqueta de categoría de texto.");
+        }
+        validateChartData("grouped", o?.series);
+        if (o.series.some((series) => series.values.length !== o.labels.length)) {
+            throw new Error("Cada serie del gráfico agrupado debe tener un valor por etiqueta.");
+        }
         const W = o.width ?? this.contentWidth, H = o.height ?? 220;
         const { x, y, flow } = this.place(H, o.x, o.y);
         const legendH = o.series.length > 1 ? 16 : 0;
@@ -1669,6 +1699,13 @@ class PdfDocument {
         return this;
     }
     lineChart(o) {
+        if (!Array.isArray(o?.labels) || o.labels.length === 0 || o.labels.some((label) => typeof label !== "string")) {
+            throw new Error("El gráfico de líneas requiere al menos una etiqueta de categoría de texto.");
+        }
+        validateChartData("line", o?.series);
+        if (o.series.some((series) => series.values.length !== o.labels.length)) {
+            throw new Error("Cada serie del gráfico de líneas debe tener un valor por etiqueta.");
+        }
         const W = o.width ?? this.contentWidth, H = o.height ?? 220;
         const { x, y, flow } = this.place(H, o.x, o.y);
         const legendH = o.series.length > 1 ? 16 : 0;
@@ -1705,6 +1742,7 @@ class PdfDocument {
         return this;
     }
     pieChart(o) {
+        validateChartData("pie", o?.data);
         const W = o.width ?? this.contentWidth, H = o.height ?? 200;
         const { x, y, flow } = this.place(H, o.x, o.y);
         const tH = o.title ? 24 : 6;
