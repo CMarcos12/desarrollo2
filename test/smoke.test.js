@@ -350,7 +350,6 @@ test("JPEG/PDF: Adobe YCCK conserva el color CMYK al convertir la imagen a RGB",
  assert.deepEqual([...samples],[64,64,64],
   "the PDF stream must contain RGB samples converted from the decoded YCCK CMYK values");
 });
-
 test("JPEG: valida tablas de cuantización y segmentos DRI/SOS",()=>{
  assert.throws(()=>decodeJpeg(jpegWithSegmentBeforeSos(0xdb,Buffer.alloc(0))),/segmento DQT vacío/);
  assert.throws(()=>decodeJpeg(jpegWithSegmentBeforeSos(0xc4,Buffer.alloc(0))),/segmento DHT vacío/);
