@@ -49,7 +49,10 @@ jobs:
         run: npm test
 
       - name: Commit generated ESM and CommonJS distribution
-        if: github.event_name == 'push' && matrix.node-version == '24'
+        # This workflow runs for pull_request/workflow_dispatch, not push.
+        # Refresh the PR branch from the Node 24 build so package entrypoints
+        # in dist stay in sync with src before the PR can be merged.
+        if: matrix.node-version == '24' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         shell: bash
         run: |
           set -euo pipefail
@@ -60,7 +63,7 @@ jobs:
             echo "Compiled distribution is already synchronized."
           else
             git commit -m "build: refresh ESM and CommonJS distribution"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
+            git push origin "HEAD:${GITHUB_HEAD_REF}"
           fi
 
 
