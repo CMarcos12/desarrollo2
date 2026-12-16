@@ -2046,7 +2046,9 @@ function assertIccBasedProfile(reference, objects, profile, label, readStream = 
 }
 
 function assertResourcesColorSpaces(resources, objects, profile, pageIndex, visited = new Set(), context = "página", readStream = null) {
-  if (!resources || typeof resources !== "object" || visited.has(resources)) return;
+  assert(resources && typeof resources === "object" && !Array.isArray(resources),
+    profile + ": Resources debe ser un diccionario PDF durante la inspección de color en " + context + " " + (pageIndex + 1));
+  if (visited.has(resources)) return;
   visited.add(resources);
   function inspectColorSpace(value, label, seen = new Set()) {
     if (typeof value === "string") {
@@ -2445,7 +2447,9 @@ testColorSpaceProfileRules();
 
 function assertNestedFormRgbPainting(resources, objects, profile, pageIndex, pdfPath,
   visited = new Set(), context = "página", readStream = null) {
-  if (!resources || typeof resources !== "object" || visited.has(resources)) return;
+  assert(resources && typeof resources === "object" && !Array.isArray(resources),
+    profile + ": Resources debe ser un diccionario PDF durante la inspección de formularios en " + context + " " + (pageIndex + 1));
+  if (visited.has(resources)) return;
   visited.add(resources);
   const streamContent = (reference, label) => {
     if (readStream) return readStream(reference, label);
@@ -2555,7 +2559,9 @@ function imageColorComponentCount(colorSpace, resources, objects, profile, label
 }
 
 function assertImageXObjects(resources, objects, profile, pageIndex, visited = new Set(), context = "página") {
-  if (!resources || typeof resources !== "object" || visited.has(resources)) return;
+  assert(resources && typeof resources === "object" && !Array.isArray(resources),
+    profile + ": Resources debe ser un diccionario PDF durante la inspección de imágenes en " + context + " " + (pageIndex + 1));
+  if (visited.has(resources)) return;
   visited.add(resources);
   const xobjects = resourceDictionary(resources, "/XObject", objects, profile, context);
   if (xobjects) {
@@ -2826,7 +2832,9 @@ testImageMaskValidation();
 
 function inspectPageTransparency(resources, objects, profile, pageIndex, visited = new Set(), context = "página") {
   const result = { hasSoftMask: false };
-  if (!resources || typeof resources !== "object" || visited.has(resources)) return result;
+  assert(resources && typeof resources === "object" && !Array.isArray(resources),
+    profile + ": Resources debe ser un diccionario PDF durante la inspección de transparencia en " + context + " " + (pageIndex + 1));
+  if (visited.has(resources)) return result;
   visited.add(resources);
   const invalid = (message) => assert(profile === "pdfx-4", profile + ": " + message + " en " + context + " " + (pageIndex + 1));
   const statesReference = resources["/ExtGState"];
@@ -2913,6 +2921,29 @@ function testFontResourceDictionaryValidation() {
   process.stdout.write("PASS PDF/X: /Font debe ser un diccionario PDF, incluso cuando está vacío.\n");
 }
 testFontResourceDictionaryValidation();
+
+function testResourceWalkerRejectsMalformedDictionaries() {
+  const malformed = [[], 9, "/Resources"];
+  const checks = [
+    (resources) => assertResourcesColorSpaces(resources, {}, "pdfx-4", 0),
+    (resources) => assertNestedFormRgbPainting(resources, {}, "pdfx-4", 0, ""),
+    (resources) => assertImageXObjects(resources, {}, "pdfx-4", 0),
+    (resources) => inspectPageTransparency(resources, {}, "pdfx-4", 0),
+  ];
+  for (const invalid of malformed) {
+    for (const check of checks) {
+      let rejected = false;
+      try { check(invalid); }
+      catch (error) {
+        rejected = String(error).includes("Resources debe ser un diccionario PDF");
+        if (!rejected) throw error;
+      }
+      assert(rejected, "Un recorrido de recursos aceptó una estructura Resources malformada");
+    }
+  }
+  process.stdout.write("PASS PDF/X: los recorridos de color, formularios, imágenes y transparencia rechazan Resources malformados.\\n");
+}
+testResourceWalkerRejectsMalformedDictionaries();
 
 function testResourceDictionaryValidation() {
   const cases = [
@@ -3261,7 +3292,9 @@ function assertAnnotationAppearanceTransparency(annotation, objects, profile, pa
         profile + ": apariencia de anotación con grupo de transparencia no permitida en página " + (pageIndex + 1) + " (" + label + ")");
     }
     const resources = dereference(dictionary["/Resources"], objects, profile, label + " /Resources");
-    if (resources && typeof resources === "object") {
+    if (dictionary["/Resources"] !== undefined && dictionary["/Resources"] !== null) {
+      assert(resources && typeof resources === "object" && !Array.isArray(resources),
+        profile + ": /Resources de apariencia debe ser un diccionario PDF en " + label);
       inspectPageTransparency(resources, objects, profile, pageIndex, new Set(), label + " apariencia");
     }
   }
