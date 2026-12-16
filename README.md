@@ -1,3 +1,7 @@
+## PDF/X: validación de recursos anidados
+
+Además de validar los diccionarios de recursos de página, el preflight comprueba que los diccionarios /Resources anidados en formularios y patrones sean objetos PDF válidos. También valida /ExtGState y sus entradas durante la inspección de espacios de color y transparencia. Los casos negativos comprueban que recursos escalares o referencias malformadas no interrumpan silenciosamente la inspección. Esta comprobación es estructural y no sustituye la certificación normativa independiente.
+
 ## PDF/X: validación de recursos gráficos
 
 Los recursos PDF /ColorSpace, /XObject y /Pattern deben tener diccionarios válidos y sus entradas gráficas deben resolver a objetos PDF válidos. El preflight aplica estas comprobaciones a los recursos de página y a los recorridos de formularios, patrones e imágenes, y rechaza arrays, escalares y referencias que antes podían quedar sin inspección. Las pruebas incluyen casos negativos. Es una validación estructural, no una certificación ISO 15930.
