@@ -5,6 +5,8 @@ exports.buildBmpCalibratedRgbProfile = buildBmpCalibratedRgbProfile;
 exports.buildPngGrayProfile = buildPngGrayProfile;
 exports.buildPngRgbProfile = buildPngRgbProfile;
 exports.buildPngRgbSrgbProfile = buildPngRgbSrgbProfile;
+exports.buildPngRgbTransferProfile = buildPngRgbTransferProfile;
+exports.buildPngGrayTransferProfile = buildPngGrayTransferProfile;
 exports.buildSrgbProfile = buildSrgbProfile;
 /**
  * Genera un perfil ICC v2 de pantalla sRGB construido desde cero a partir de las
@@ -289,6 +291,43 @@ function buildPngRgbProfile(gammaValue, chromaticities) {
 /** Perfil ICC RGB con curva sRGB y primarios cHRM (Display P3, BT.2020, etc.). */
 function buildPngRgbSrgbProfile(chromaticities) {
     return buildPngRgbProfileFromCurve(chromaticities, srgbCurve());
+}
+/** Curva EOTF de una transferencia SDR cICP que puede representarse con una TRC ICC. */
+function pngCicpTransferCurve(transferFunction) {
+    if (transferFunction === 8) {
+        const identity = Buffer.alloc(12);
+        identity.write("curv", 0, "latin1");
+        return identity;
+    }
+    if (transferFunction === 13)
+        return srgbCurve();
+    if (transferFunction !== 1) {
+        throw new Error("PNG cICP: transferencia no soportada para perfiles ICC SDR");
+    }
+    const samples = 1024;
+    const curve = Buffer.alloc(12 + samples * 2);
+    curve.write("curv", 0, "latin1");
+    curve.writeUInt32BE(samples, 8);
+    for (let index = 0; index < samples; index++) {
+        const encoded = index / (samples - 1);
+        const linear = encoded < 0.081
+            ? encoded / 4.5
+            : Math.pow((encoded + 0.099) / 1.099, 1 / 0.45);
+        curve.writeUInt16BE(Math.round(linear * 65535), 12 + index * 2);
+    }
+    return curve;
+}
+/** Perfil ICC RGB para una transferencia cICP SDR y cromaticidades cHRM. */
+function buildPngRgbTransferProfile(chromaticities, transferFunction) {
+    return buildPngRgbProfileFromCurve(chromaticities, pngCicpTransferCurve(transferFunction));
+}
+/** Perfil ICC Gray para una transferencia cICP SDR. */
+function buildPngGrayTransferProfile(transferFunction) {
+    return assembleMatrixProfile("GRAY", [
+        ["desc", descTag("PNG cICP Gray transfer profile")],
+        ["kTRC", pngCicpTransferCurve(transferFunction)],
+        ["wtpt", xyzTag(0.9642, 1.0, 0.8249)],
+    ]);
 }
 function buildSrgbProfile() {
     const curve = srgbCurve();
