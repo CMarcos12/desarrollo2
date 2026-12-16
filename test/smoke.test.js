@@ -544,7 +544,8 @@ test("BMP V5: extrae perfiles ICC incrustados y los aplica en CMYK estricto",()=
  assert.equal(report.images[0].colorSpace,"CMYK (ICCBased)");
  const imageAt=latin.indexOf("/ColorSpace /CSICC");
  const streamAt=latin.indexOf("stream\\n",imageAt);
- const length=Number(/\\/Length (\\d+)/.exec(latin.slice(latin.lastIndexOf("<<",imageAt),streamAt))?.[1]);
+ const lengthAt=latin.lastIndexOf("/Length ",streamAt);
+ const length=Number.parseInt(latin.slice(lengthAt+8,streamAt),10);
  const actual=inflateSync(pdf.subarray(streamAt+7,streamAt+7+length));
  assert.deepEqual([...actual],expected,"BMP raster must use its embedded source profile for RGB-to-CMYK conversion");
 });
