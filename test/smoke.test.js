@@ -71,6 +71,23 @@ function buildGrayOutputMbaProfile(){
  b.writeUInt32BE(1,128);b.write("B2A0",132,"latin1");b.writeUInt32BE(offset,136);b.writeUInt32BE(tag.length,140);tag.copy(b,offset);
  return b;
 }
+function buildSharedCurveMbaProfile(){
+ const tag=Buffer.alloc(228);tag.write("mBA ",0,"latin1");tag[8]=3;tag[9]=4;
+ tag.writeUInt32BE(32,12);tag.writeUInt32BE(80,16);tag.writeUInt32BE(44,20);
+ tag.writeUInt32BE(128,24);tag.writeUInt32BE(180,28);
+ const curve=(offset)=>{tag.write("curv",offset,"latin1");tag.writeUInt32BE(0,offset+4);tag.writeUInt32BE(0,offset+8);};
+ // B curves at 32,44,56 and M curves at 44,56,68 share two elements.
+ for(const offset of [32,44,56,68]) curve(offset);
+ const matrix=[1,0,0,0,1,0,0,0,1,0,0,0];
+ for(let i=0;i<12;i++) tag.writeInt32BE(matrix[i]*65536,80+i*4);
+ tag[128]=2;tag[129]=2;tag[130]=2;tag[144]=1;
+ for(let i=0;i<8;i++) [26,51,77,102].forEach((value,c)=>{tag[148+i*4+c]=value;});
+ for(let i=0;i<4;i++) curve(180+i*12);
+ const offset=144,total=offset+tag.length,b=Buffer.alloc(total);
+ b.writeUInt32BE(total,0);b[8]=4;b.write("mntr",12,"latin1");b.write("CMYK",16,"latin1");b.write("XYZ ",20,"latin1");b.write("acsp",36,"latin1");setIccD50Header(b);
+ b.writeUInt32BE(1,128);b.write("B2A0",132,"latin1");b.writeUInt32BE(offset,136);b.writeUInt32BE(tag.length,140);tag.copy(b,offset);
+ return b;
+}
 function buildMft2Tag(inCh,outCh,grid,clutValues,matrix=[1,0,0,0,1,0,0,0,1]){
  const size=52+inCh*4+Math.pow(grid,inCh)*outCh*2+outCh*4;
  const tag=Buffer.alloc(size);
@@ -1024,18 +1041,13 @@ test("ICC: CLUT sample and grid accessors cannot mutate the transform",()=>{
  assert.throws(()=>{ clut.grid[0]=3; },TypeError,"grid is immutable");
  assert.deepEqual([...clut.grid],[2,2]);
 });
-test("ICC: mAB/mBA permits shared A/B/M curve elements but rejects matrix overlap",()=>{
- const profile=buildGrayOutputMbaProfile();
- // The 3-channel B and M curve sets have identical dimensions and are
- // explicitly allowed to share the same complete encoded curve block.
- profile.writeUInt32BE(32,144+20);
- const parsed=IccProfile.parse(profile);
- const device=parsed.fromXyz([0.2,0.4,0.6],"relative");
- assert.ok(device.every(Number.isFinite));
- // A partial overlap is not shared storage and must still be rejected.
+test("ICC: mAB/mBA permits individual shared A/B/M curve elements but rejects matrix overlap",()=>{
+ const profile=IccProfile.parse(buildSharedCurveMbaProfile());
+ const device=profile.fromXyz([0.2,0.4,0.6],"relative");
+ assert.ok(device.every((value,index)=>Math.abs(value-[26,51,77,102][index]/255)<0.000001));
  const malformed=buildGrayOutputMbaProfile();
  malformed.writeUInt32BE(32,144+16);
- assert.throws(()=>IccProfile.parse(malformed).fromXyz([0.2,0.4,0.6],"relative"),/Bloques ICC mAB\/mBA solapados/);
+ assert.throws(()=>IccProfile.parse(malformed).fromXyz([0.2,0.4,0.6],"relative"),/Bloques ICC mAB\\/mBA solapados/);
 });
 test("ICC: mAB/mBA reserved header and CLUT bytes are rejected",()=>{
  const base=buildGrayOutputMbaProfile();
