@@ -810,7 +810,7 @@ test("ICC: per-document transform cache is bounded and refreshes least-recently-
  assert.equal(before.length,8);
  doc.transform(sources[2],destination);
  const refreshed=[...doc.tcache.keys()].at(-1);
- assert.notEqual(refreshed,before[0],"a cache hit must move its entry to most-recently-used");
+ assert.equal(refreshed,before[0],"a cache hit must move its entry to most-recently-used");
  const extra=Buffer.from(profileBytes);
  extra.writeUInt32BE(99,52);
  doc.transform(IccProfile.parse(extra),destination);
