@@ -155,11 +155,12 @@ function pngChunk(type, body=Buffer.alloc(0)) {
  const name=Buffer.from(type), crcInput=Buffer.concat([name,body]), out=Buffer.alloc(12+body.length);
  out.writeUInt32BE(body.length,0);name.copy(out,4);body.copy(out,8);out.writeUInt32BE(crc32(crcInput),8+body.length);return out;
 }
-function tinyPng({width=1,height=1,depth=8,colorType=2,raw=Buffer.from([0,255,0,0]),badCrc=false}={}) {
+function tinyPng({width=1,height=1,depth=8,colorType=2,raw=Buffer.from([0,255,0,0]),badCrc=false,icc}={}) {
  const ihdr=Buffer.alloc(13);ihdr.writeUInt32BE(width,0);ihdr.writeUInt32BE(height,4);ihdr[8]=depth;ihdr[9]=colorType;
  const header=pngChunk("IHDR",ihdr), compressed=pngChunk("IDAT",require("node:zlib").deflateSync(raw)), end=pngChunk("IEND");
+ const iccp=icc?pngChunk("iCCP",Buffer.concat([Buffer.from("Test profile\\0\\0","latin1"),require("node:zlib").deflateSync(icc)])):null;
  if(badCrc) header[header.length-1]^=1;
- return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),header,compressed,end]);
+ return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),header,...(iccp?[iccp]:[]),compressed,end]);
 }
 function tinyGif() {
  const header=Buffer.from("GIF89a","ascii"), screen=Buffer.alloc(7);screen.writeUInt16LE(1,0);screen.writeUInt16LE(1,2);screen[4]=0x80;
@@ -347,6 +348,11 @@ test("CMYK strict mode requires ICC and refuses approximate RGB conversion",()=>
  assert.equal(report.colorOperators.spot,2,"Separation and DeviceN operations must remain distinct from process CMYK");
  assert.ok(pdf.includes("/Separation /Test#20Ink /CSICC"),"spot-color alternate must use ICCBased CMYK");
  assert.ok(pdf.includes("/DeviceN [") && pdf.includes("] /CSICC"),"DeviceN alternate must use ICCBased CMYK");
+ const malformedProfileImage=tinyPng({icc:Buffer.from("not an ICC profile")});
+ const strictImageDoc=new PdfDocument({profile:"cmyk",iccCmyk:profileBytes,requireIccColorManagement:true});
+ assert.throws(()=>strictImageDoc.image(malformedProfileImage,{width:20,height:20}),/perfil ICC incrustado en una imagen no es válido/);
+ const mismatchedProfileImage=tinyPng({icc:profileBytes});
+ assert.throws(()=>strictImageDoc.image(mismatchedProfileImage,{width:20,height:20}),/perfil declara CMYK y la imagen requiere RGB/);
  const pixels=tinyPng({width:1,height:1,colorType:2,raw:Buffer.from([0,255,0,0])});
  const imageDoc=new PdfDocument({profile:"cmyk",iccCmyk:profileBytes,requireIccColorManagement:true,compress:false});
  imageDoc.image(pixels,{width:72,height:72});
