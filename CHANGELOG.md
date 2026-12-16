@@ -1,10 +1,10 @@
 ## [Unreleased] — ICC / integridad del perfil
 
-- Se añadieron regresiones para el aislamiento de los bytes del perfil y para el directorio de tags: el almacenamiento exacto compartido sigue permitido, mientras que los solapamientos parciales se rechazan. CI pendiente.
+- Se añadieron regresiones para el aislamiento de los bytes del perfil y para el directorio de tags: el almacenamiento exacto compartido sigue permitido, mientras que los solapamientos parciales se rechazan. CI #49844867234 aprobó la matriz Node.js 18/20/22/24, el preflight estructural PDF/X y veraPDF PDF/A; callas quedó omitido por falta de licencia/configuración.
 
 ## [Unreleased] — JPEG / perfiles ICC
 
-- El lector JPEG valida ahora el terminador NUL del identificador APP2 `ICC_PROFILE` y rechaza fragmentos ICC reconocibles con cabeceras truncadas. Se añadieron pruebas positivas y negativas; CI pendiente.
+- El lector JPEG valida ahora el terminador NUL del identificador APP2 `ICC_PROFILE` y rechaza fragmentos ICC reconocibles con cabeceras truncadas. Se añadieron pruebas positivas y negativas; la suite de Node.js 18/20/22/24 quedó aprobada en CI #49844867234.
 
 ## [Unreleased] — ICC CLUT
 
