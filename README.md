@@ -660,3 +660,7 @@ El lector de listas OOXML limita los niveles `w:ilvl` al rango estándar 0..8 y 
 - `PdfDocument.table()` valida estructura de filas/cabeceras, tamaño de fuente, relleno, coordenada X, ancho total y pesos de columnas antes de iniciar el diseño.
 - Rechaza pesos no finitos/no positivos, cantidad de pesos distinta del número de columnas, sumas desbordadas y columnas cuyo ancho no supera el doble del relleno.
 - Pruebas negativas verifican que una tabla inválida no mueve el cursor ni agrega páginas; se conserva una prueba positiva de renderizado.
+
+
+### Integridad UTF-8 en documentos DOCX
+Las partes de texto de un paquete ZIP se decodifican como UTF-8 estricto. Si una entrada contiene secuencias de bytes malformadas, el lector la rechaza en vez de sustituir silenciosamente caracteres por U+FFFD y alterar texto, relaciones o metadatos.
