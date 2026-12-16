@@ -1,3 +1,11 @@
+## JPEG: validación DQT, DRI y SOS — 16/12/2026
+
+- [x] Validación de precisión/índice y límites de DQT; rechazo de cuantización cero.
+- [x] Longitud fija DRI y validación de cardinalidad, unicidad, selectores y parámetros espectrales SOS.
+- [x] Regresiones negativas para DQT/DRI/SOS malformados.
+- [ ] Build, pruebas y matriz CI pendientes para este cambio; no se declara aprobado sin ejecución.
+- Archivos: `src/jpeg.ts`, `dist/jpeg.js`, `dist/cjs/jpeg.js`, `test/smoke.test.js`.
+
 ## JPEG: código Huffman de relleno — 16/12/2026
 
 - [x] Rechazo de tablas completas que consumen el código reservado de bits todos a uno.
