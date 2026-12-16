@@ -1494,3 +1494,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Los archivos se incrustan como EmbeddedFile con Subtype MIME y Params (Size, MD5 CheckSum y ModDate); FileSpec incluye F, UF, Desc, EF y AFRelationship.
 - El catálogo incluye AF y el árbol de nombres Names/EmbeddedFiles con claves ordenadas y límites. PDF/A-1b, PDF/A-2b y los demás perfiles rechazan adjuntos.
 - Se agregan pruebas positivas/negativas y el fixture PDF/A-3b de veraPDF incorpora un JSON asociado. Validación CI pendiente.
+
+
+## CMYK: comparación numérica contra FOGRA39 — 2026-12-16
+- El fixture de integración calcula el resultado esperado RGB→CMYK mediante ColorTransform con sRGB y el perfil FOGRA39 real, y compara los cuatro valores emitidos en el operador ICCBased del PDF (tolerancia correspondiente al redondeo PDF a tres decimales).
+- La comprobación evita que la presencia de un ICC o de operadores CMYK se confunda con una transformación real; el fixture sigue cubriendo vectores, imágenes, tintas planas y DeviceN.
+- CI de la comparación numérica pendiente.
