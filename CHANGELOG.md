@@ -1500,3 +1500,8 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - El fixture de integración calcula el resultado esperado RGB→CMYK mediante ColorTransform con sRGB y el perfil FOGRA39 real, y compara los cuatro valores emitidos en el operador ICCBased del PDF (tolerancia correspondiente al redondeo PDF a tres decimales).
 - La comprobación evita que la presencia de un ICC o de operadores CMYK se confunda con una transformación real; el fixture sigue cubriendo vectores, imágenes, tintas planas y DeviceN.
 - CI de la comparación numérica pendiente.
+
+## PDF/X: diagnóstico de prueba de Rect indirecto — 16/12/2026
+- La ejecución CI #1108 (run 49751024087) aprobó build y pruebas Node.js 18/20/22/24, y veraPDF PDF/A-1b/2b/3b; falló únicamente el autochequeo del preflight estructural por una expectativa de texto demasiado específica en el control negativo de /Rect indirecto malformado.
+- El mensaje real del preflight fue correcto: la anotación no contenía un Rect de cuatro números PDF finitos. Se ajustó la expectativa de la regresión para comprobar ese diagnóstico real, sin cambiar la regla estructural ni relajar el validador.
+- La corrección necesita una ejecución CI completa posterior antes de marcarla como validada. callas sigue bloqueado por ausencia de CLI/licencia, perfiles KFPX y runner self-hosted.
