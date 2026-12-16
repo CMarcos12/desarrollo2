@@ -2801,6 +2801,9 @@ test("PDF charts reject empty, malformed and non-finite data before drawing", ()
   assert.throws(() => new PdfDocument().barChart({ data: [{ label: 1, value: 2 }] }), /etiqueta de texto/);
   assert.throws(() => new PdfDocument().pieChart({ data: [] }), /al menos un dato o una serie/);
   assert.throws(() => new PdfDocument().pieChart({ data: [{ label: "A", value: Infinity }] }), /valor numérico finito/);
+  assert.throws(() => new PdfDocument().pieChart({ data: [{ label: "A", value: -1 }] }), /no admite valores negativos/);
+  assert.throws(() => new PdfDocument().pieChart({ data: [{ label: "A", value: 0 }, { label: "B", value: 0 }] }), /al menos un valor positivo/);
+  assert.throws(() => new PdfDocument().pieChart({ data: [{ label: "A", value: 1e308 }, { label: "B", value: 1e308 }] }), /suma de valores.*finita/);
   assert.throws(() => new PdfDocument().groupedBarChart({ labels: [], series: [{ name: "A", values: [] }] }), /al menos una etiqueta/);
   assert.throws(() => new PdfDocument().groupedBarChart({ labels: ["A", "B"], series: [{ name: "A", values: [1] }] }), /un valor por etiqueta/);
   assert.throws(() => new PdfDocument().groupedBarChart({ labels: ["A"], series: [{ name: "A", values: [NaN] }] }), /números finitos/);
