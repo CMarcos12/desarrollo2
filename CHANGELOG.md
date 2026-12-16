@@ -2080,3 +2080,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - La CI #49868194615 encontró una carrera exclusiva del test de timeout con Node.js 20: 50 ms no garantizaban que el proceso hijo alcanzara a registrar su invocación antes de ser terminado.
 - Se amplió el límite de la prueba a 1000 ms; el test sigue comprobando la terminación por timeout y `ETIMEDOUT`, sin alterar el timeout predeterminado del runner productivo (180 s).
 - Commit: `3abba3a6d89c5c556a610256abc9befd43c9eac8`. La nueva ejecución CI queda pendiente.
+
+
+## Validación de datos de gráficos PDF — 2026-12-16
+
+- Los gráficos de barras, sectores, barras agrupadas y líneas validan datos y series antes de serializar: rechazan datos vacíos, valores no finitos y longitudes incompatibles.
+- Se agregaron regresiones para entradas inválidas y se regeneraron los artefactos ESM/CommonJS.
+- GitHub Actions #49869754565: matriz Node.js 18/20/22/24 aprobada, 191/191 pruebas por versión. Preflight PDF/A y PDF/X de esta ejecución aún en curso al registrar este cambio.
