@@ -1693,3 +1693,12 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - La ejecución [#49787806264](https://github.com/CMarcos12/desarrollo2/actions/runs/49787806264), sobre el commit `26184055c28ee17c11b5124990e491626ae72e84`, terminó con éxito: Node.js 18/20/22/24 PASS (150/150 pruebas en cada versión), preflight estructural PDF/X-1a/X-3/X-4 PASS, Kura 1.4.1 PASS (tres positivos con cero hallazgos y tres negativos rechazados) y veraPDF PDF/A PASS.
 - callas pdfToolbox fue omitido por falta de CLI licenciado, perfiles KFPX y runner self-hosted. Kura es un contraste adicional, no sustituye el preflight normativo independiente; no se declara certificación ISO 15930.
 - Después de esa ejecución se publicó `cf388fa7e93747e56bcb924a23c86ba0476e2c77`, que actualiza la distribución ESM/CommonJS generada. Esa revisión posterior requiere su propia ejecución de CI; el PASS citado corresponde al commit anterior y no se extrapola automáticamente al nuevo HEAD.
+
+
+## Endurecimiento del escritor PDF — 2026-12-16
+
+- `PdfWriter.set()` ahora rechaza números de objeto no enteros, fuera del rango reservado y cuerpos que no sean texto o Buffer; evita alterar silenciosamente una posición inexistente.
+- `PdfWriter.build()` verifica que las referencias /Root y /Info apunten a objetos reservados y definidos, y exige un identificador PDF de 16 bytes antes de serializar el trailer.
+- Se añadieron regresiones para referencias negativas/fuera de rango, objetos sin definir, identificadores truncados y construcción válida.
+- Commits: implementación `9e7cf13fe2f3934dd14c092b56110515785d82f1`; pruebas y ajuste de aserciones `ce70ec933637b56c3969b07e7b84a15f9e395478`, `2cdb1003e1d59cc1d4fe0bd4818a2aa9be4aa39e`.
+- La CI de esta tanda está pendiente; no se considera validada hasta que finalice.
