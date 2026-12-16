@@ -247,7 +247,6 @@ export class Clut {
     }
     return new Clut(new Array(inCh).fill(n), outCh, data);
   }
-
   private tetra(base: number, strides: number[], grid: number[], x: number, y: number, z: number, out: Float64Array): void {
     const [g0, g1, g2] = grid;
     const fx = x * (g0 - 1), fy = y * (g1 - 1), fz = z * (g2 - 1);
@@ -497,8 +496,7 @@ const lab2xyz = (L: number, a: number, b: number): [number, number, number] => {
 };
 
 function decodePcs(enc: Lut["pcsEnc"], v: number[]): [number, number, number] {
-  switch (enc) {
-    case "lab8": return lab2xyz(v[0] * 100, v[1] * 255 - 128, v[2] * 255 - 128);
+  switch (enc) {    case "lab8": return lab2xyz(v[0] * 100, v[1] * 255 - 128, v[2] * 255 - 128);
     case "lab16legacy": return lab2xyz((v[0] * 65535) / 652.8, (v[1] * 65535) / 256 - 128, (v[2] * 65535) / 256 - 128);
     case "lab16": return lab2xyz(v[0] * 100, v[1] * 255 - 128, v[2] * 255 - 128);
     default: { const k = 65535 / 32768; return [v[0] * k, v[1] * k, v[2] * k]; }
@@ -677,6 +675,13 @@ export class IccProfile {
     if (this.space !== "CMYK") {
       throw new Error("PDF/X requiere un perfil ICC de salida CMYK");
     }
+    // PDF/X OutputIntent must identify an ICC output-device profile (prtr).
+    // A monitor/display or input profile can be CMYK-shaped yet is not a
+    // valid characterization of the printing condition represented by GTS_PDFX.
+    const profileClass = this.data.toString("latin1", 12, 16);
+    if (profileClass !== "prtr") {
+      throw new Error(`PDF/X requiere un perfil ICC de clase output (prtr); se encontró ${profileClass}`);
+    }
     // A CMYK output profile is an N-component LUT-based profile in ICC v2/v4.
     // Both generations require the three rendering-intent transform pairs and gamut tag.
     const required = ["desc", "cprt", "wtpt", "A2B0", "A2B1", "A2B2", "B2A0", "B2A1", "B2A2", "gamt"];
@@ -747,8 +752,7 @@ export class IccProfile {
         const length = this.data.readUInt32BE(record + 4);
         const offset = this.data.readUInt32BE(record + 8);
         if (!/^[a-z]{2}$/.test(language) || !/^[A-Z]{2}$/.test(country) ||
-            length < 2 || length % 2 !== 0 || offset % 2 !== 0 ||
-            offset < 16 + count * 12 || offset > tag.size || length > tag.size - offset) {
+            length < 2 || length % 2 !== 0 || offset % 2 !== 0 ||            offset < 16 + count * 12 || offset > tag.size || length > tag.size - offset) {
           throw new Error(`Tag ICC ${signature} mluc contiene un registro o una cadena fuera de límites`);
         }
         const end = offset + length;
