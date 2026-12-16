@@ -1513,3 +1513,11 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Se añadieron negativos para cajas invertidas, degeneradas, no finitas y con coordenadas no numéricas; además, se ampliaron los casos de Rect de anotación invertido y de área cero en los tres perfiles.
 - Commits: `12b672e739defb821f2170d10d45c01a895f5e1a` (regresiones Rect) y `20a24371277e6d9b7e2c14488b3bfbde638c456b` (validación de TrimBox/ArtBox).
 - La nueva punta necesita CI completa; no se marca como PASS hasta verificar Node.js 18/20/22/24, preflight estructural y Kura. callas sigue pendiente por licencia/CLI/perfiles KFPX/runner.
+
+
+## CMYK/PDF/X: conversión ICC de neutros RGB — 16/12/2026
+- Se corrigió `cmykOf`: los colores RGB neutros (R=G=B) ya no se fuerzan directamente a tinta K cuando existe una transformación ICC activa; ahora pasan por el mismo perfil RGB de origen y el perfil CMYK de destino que los demás colores.
+- Esto afecta a vectores y texto que usan colores RGB neutros en CMYK gestionado y PDF/X-1a, PDF/X-3 y PDF/X-4. La asignación K-only queda reservada al fallback sin transformación ICC.
+- Se añadió una regresión que compara numéricamente los cuatro canales PDF emitidos contra `ColorTransform` para gris RGB en CMYK estricto y los tres perfiles PDF/X.
+- Commits: código `92b9ae18129dc3917093767d621b5f24a63cc082`; regresión `e05c385aac5699bdeb4a21667e479825fcd469b2`; correcciones del matcher de prueba `9ac655bc1f8e7048ea3cc85d5ff9a5097ceba3b1` y `3f609f77ffee2e07841d25feb525fef6afd70e03`.
+- La ejecución CI asociada al HEAD posterior `b44f23027272aae96f78dffb45fe6bfa100e4f70` quedó en estado `action_required` (run #1277); no se marca la regresión como aprobada hasta que GitHub permita ejecutar los jobs.
