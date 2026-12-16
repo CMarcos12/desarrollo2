@@ -1,3 +1,9 @@
+## Interpolación CLUT ICC reentrante — 16/12/2026
+- La interpolación tetraédrica 4D ya no sustituye temporalmente `this.grid`; recibe las dimensiones de las tres últimas coordenadas como argumento explícito.
+- El constructor rechaza rejillas dispersas y copia los datos antes de validarlos, evitando huecos ignorados por `some/reduce` y reduciendo el riesgo de mutaciones externas durante la validación.
+- Pruebas nuevas: grid disperso inválido y evaluación 4D repetida con verificación de que la rejilla permanece intacta.
+- Código: `2a49ccd379aa2124d680d16b9a85bf716e28e8b6`; pruebas: `acac49665b5e11f2de02fcc049755746e1deab91`. CI pendiente para el HEAD resultante.
+
 ## Aislamiento y validación de buffers CLUT ICC — 16/12/2026
 - La evaluación exige longitud exacta y componentes finitos de entrada, además de un Float64Array de salida con capacidad suficiente; valida todo antes de escribir resultados.
 - Pruebas negativas confirman que entradas truncadas, excesivas o no finitas y salidas insuficientes se rechazan sin alterar el buffer de salida.
