@@ -1,4 +1,5 @@
 ## Tanda en curso: Unicode del PDF estándar — 2026-12-16
+- Corregido el límite de sustituto alto al final de la cadena (donde `charCodeAt()` devuelve `NaN`): `508e473c57ea6180f6cc0966988f330df2176de5`; CHANGELOG `b6eb9547a523744e0948bed9c69c3ac7abe861b3`. La regresión de sustituto aislado cubre este caso; CI pendiente.
 - Corrección de fixtures: las entradas negativas contienen ahora sustitutos aislados reales, no texto escapado literal. Commit `f5bf363a9cd4df12a686abc08621331f83ed88cf`; nota CHANGELOG `05c6fdfad8048b2dcd9bd05983e14bc551204d23`. CI pendiente.
 
 - [x] `pdfText()` rechaza sustitutos UTF-16 aislados y entradas no string; conserva ASCII, BMP y pares sustitutos válidos.
