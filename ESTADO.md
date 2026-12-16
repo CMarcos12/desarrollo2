@@ -1,3 +1,9 @@
+## Curvas paramétricas ICC: continuidad en el umbral — 16/12/2026
+- Las funciones ICC paramétricas de tipo 3/4 comprueban ahora la continuidad monótona en el cambio entre rama lineal y rama de potencia; se rechazan saltos descendentes aunque el muestreo uniforme no los detecte.
+- Se añadieron casos negativos para ambos tipos con un umbral entre puntos de muestreo.
+- Commits: implementación `83bb967fd6e26603098c4c58b4a6c2ad2088da42`; pruebas `63aa3e6a52cd2d123ba930d66db233a85e2aa3b4`.
+- La ejecución #1352 validó el HEAD anterior. La CI del nuevo HEAD debe ejecutarse antes de considerar esta mejora aprobada.
+
 ## Validación de curvas LUT ICC mft — 16/12/2026
 - Se incorporó lectura validada de las tablas de entrada/salida de `mft1` y `mft2`: comprueba límites, tamaño y monotonicidad de todas las muestras codificadas.
 - Pruebas negativas alteran muestras internas de las curvas de entrada y salida de A2B0 para confirmar que los perfiles decrecientes se rechazan.
