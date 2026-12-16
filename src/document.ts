@@ -609,7 +609,8 @@ export class PdfDocument {
         dimensions[0] <= 0 || dimensions[1] <= 0) {
       throw new Error(`Tamaño de página desconocido o inválido: ${String(nextSize)}`);
     }
-    const nextLandscape = o.landscape ?? false;
+    // Si la sección no especifica orientación, conserva la orientación activa.
+    const nextLandscape = o.landscape ?? this.defaultLandscape ?? false;
     const [pageWidth, pageHeight] = nextLandscape
       ? [Math.max(dimensions[0], dimensions[1]), Math.min(dimensions[0], dimensions[1])]
       : [dimensions[0], dimensions[1]];
@@ -640,7 +641,7 @@ export class PdfDocument {
     }
     // Validar todas las opciones antes de alterar el estado del documento.
     this.defaultSize = Array.isArray(nextSize) ? [nextSize[0], nextSize[1]] : nextSize;
-    this.defaultLandscape = o.landscape;
+    this.defaultLandscape = o.landscape ?? this.defaultLandscape;
     this.m = nextMargins;
     this.baseM = null;
     this.cols = { n: 1, gap: 0, idx: 0, top: 0 };
