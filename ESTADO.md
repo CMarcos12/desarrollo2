@@ -1,3 +1,12 @@
+## Aislamiento de API de fuentes y perfiles ICC — 2026-12-16
+
+- TtfFont conserva los bytes originales en un buffer privado. El getter público data devuelve una copia, table() devuelve una copia de la tabla solicitada y el getter tables entrega un Map nuevo con registros clonados. Los cambios externos no pueden corromper lecturas diferidas, métricas ni la incrustación/subconjuntos.
+- PdfDocument.setupColorManagement() copia cmykProfile y rgbProfile antes de analizarlos y construir las transformaciones, de modo que la API no depende de buffers mutables del llamador.
+- Pruebas de regresión ampliadas para mutaciones del buffer fuente, los buffers expuestos por data/table(), el Map y los registros de tablas, además de los perfiles ICC de runtime.
+- GitHub Actions [#49792695078](https://github.com/CMarcos12/desarrollo2/actions/runs/49792695078), HEAD de código fuente 32dd9c68606cfb443e6b8dce795f63da3e675b04: 155 pruebas aprobadas en Node.js 18/20/22/24; preflight PDF/X estructural, qpdf y Kura 1.4.1 PASS; veraPDF PASS para PDF/A-1b/2b/3b.
+- Distribución ESM/CommonJS generada en 6417b0533213f9d3e1e4c085fbd0b24e0717a865.
+- callas pdfToolbox omitido por falta de CLI licenciado, perfiles KFPX y runner self-hosted. No se declara certificación ISO 15930.
+
 ## Integridad de buffers de entrada y verificación integral — 2026-12-16
 
 - PdfWriter.set() conserva una copia de los Buffer recibidos; la modificación posterior del buffer del llamador no altera los objetos PDF ya registrados.
