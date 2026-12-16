@@ -659,6 +659,15 @@ test("XML: rejects malformed structures, invalid entities and resource exhaustio
  assert.throws(()=>parseXml("<root>\u0001</root>"),/carácter no permitido/);
 });
 
+test("XML: attribute dictionaries cannot be affected by prototype-like attribute names",()=>{
+ const node=parseXml('<root __proto__="literal" constructor="safe" toString="text"/>');
+ assert.equal(Object.getPrototypeOf(node.attrs),null,"parsed attributes must use a null prototype");
+ assert.equal(node.attrs["__proto__"],"literal");
+ assert.equal(node.attrs.constructor,"safe");
+ assert.equal(node.attrs.toString,"text");
+ assert.equal(Object.prototype.polluted,undefined,"XML attributes must never mutate Object.prototype");
+});
+
 test("ZIP: rejects unsafe entry paths, malformed UTF-8 names and configured resource limits",()=>{
  for(const name of ["../outside.xml","/absolute.xml","C:/outside.xml","word\\escape.xml","word/./document.xml","word//document.xml","word/../outside.xml","word/a?.xml","word/a#.xml"])
   assert.throws(()=>new ZipReader(zip(name,"x")),/Nombre de entrada ZIP no válido|Ruta de entrada ZIP no válida/);
