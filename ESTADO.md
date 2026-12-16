@@ -1,4 +1,5 @@
 ## Tanda en curso: integridad de datos ICC/CLUT — 2026-12-16
+- Ajuste de compatibilidad de tipos en interpolación tetraédrica para consumir `readonly grid`: `fcba220df2de971e6cc27220d02a73559771d0dc` (CHANGELOG `0c584961523335d64dbac47b1e079c740693a429`). La compilación sigue pendiente de CI.
 
 - [x] Implementación: muestras CLUT privadas, getter `data` defensivo y rejilla inmutable.
 - [x] Regresiones: snapshot del constructor, mutación del getter y congelación de la rejilla.
