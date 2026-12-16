@@ -1,15 +1,15 @@
 # Verificación CI más reciente — 2026-12-16
 
-La ejecución [GitHub Actions #49785771282](https://github.com/CMarcos12/desarrollo2/actions/runs/49785771282), sobre el HEAD `81e0704f6957e0a5d9c2cdcc7d482a0078e9ffff`, completó correctamente:
+La ejecución [GitHub Actions #49789644327](https://github.com/CMarcos12/desarrollo2/actions/runs/49789644327) comprobó el HEAD de la rama PR 361f6322874d27e061950950fc2a4b079a19821b:
 
-- Node.js 18, 20, 22 y 24: 148/148 pruebas por entorno.
-- veraPDF: PDF/A-1b, PDF/A-2b y PDF/A-3b.
-- qpdf, preflight estructural y Kura: PDF/X-1a:2003, PDF/X-3:2003 y PDF/X-4.
+- Node.js 18, 20, 22 y 24: 151/151 pruebas aprobadas por entorno (604 ejecuciones aprobadas, cero fallos).
+- PDF/X-1a:2003, PDF/X-3:2003 y PDF/X-4: qpdf, preflight estructural propio y contraste Kura 1.4.1 aprobados.
+- PDF/A-1b, PDF/A-2b y PDF/A-3b: validación veraPDF aprobada.
+- Se corrigió la validación del escritor PDF para rechazar referencias /Root y /Info inexistentes o sin definir, así como identificadores que no sean buffers de 16 bytes. La corrección está en el código fuente TypeScript y en la distribución ESM/CommonJS.
 
-El preflight callas pdfToolbox no se ejecutó porque aún no están configurados el CLI, la licencia, los perfiles KFPX y el runner. Por ello, el resultado de Kura/preflight estructural no se presenta como certificación ISO 15930.
+callas pdfToolbox se omitió porque faltan el CLI licenciado, los perfiles KFPX y el runner self-hosted. El preflight estructural y Kura son verificaciones útiles, pero no sustituyen la validación normativa independiente ni permiten declarar certificación ISO 15930.
 
 ---
-
 # Archivos asociados en PDF/A-3b
 
 PDF/A-3b permite adjuntar archivos como contenido asociado. MIConversorPDF acepta attachments únicamente con profile: "pdfa-3b" y exige nombre seguro, Buffer, MIME type y relación semántica:
