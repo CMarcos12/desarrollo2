@@ -194,31 +194,108 @@ export class TtfFont {
     parseCmap() {
         const t = this.tableRecords.get("cmap");
         const d = this.sourceData;
+        const end = t.offset + t.length;
+        const fail = () => { throw new Error("Fuente dañada: tabla cmap Unicode truncada o inconsistente"); };
+        if (t.length < 4 || d.readUInt16BE(t.offset) !== 0)
+            fail();
         const n = d.readUInt16BE(t.offset + 2);
+        if (4 + n * 8 > t.length)
+            fail();
         let best = null;
         for (let i = 0; i < n; i++) {
             const p = t.offset + 4 + i * 8;
             const plat = d.readUInt16BE(p), enc = d.readUInt16BE(p + 2);
-            const off = t.offset + d.readUInt32BE(p + 4);
-            const fmt = d.readUInt16BE(off);
+            const relative = d.readUInt32BE(p + 4);
+            if (relative > t.length - 2)
+                fail();
+            const off = t.offset + relative;
+            const format = d.readUInt16BE(off);
             let score = 0;
-            if (fmt === 12 && ((plat === 3 && enc === 10) || plat === 0))
+            if (format === 12 && ((plat === 3 && enc === 10) || plat === 0))
                 score = 4;
-            else if (fmt === 4 && plat === 3 && enc === 1)
+            else if (format === 4 && plat === 3 && enc === 1)
                 score = 3;
-            else if (fmt === 4 && plat === 0)
+            else if (format === 4 && plat === 0)
                 score = 2;
-            else if (fmt === 12)
+            else if (format === 12)
                 score = 1;
-            if (score && (!best || score > best.score))
-                best = { off, score };
+            if (!score)
+                continue;
+            let length = 0;
+            if (format === 12) {
+                if (relative > t.length - 16)
+                    fail();
+                length = d.readUInt32BE(off + 4);
+                if (length < 16 || length > end - off || d.readUInt16BE(off + 2) !== 0)
+                    fail();
+                const groups = d.readUInt32BE(off + 12);
+                if (groups > Math.floor((length - 16) / 12))
+                    fail();
+                let previousEnd = -1;
+                for (let group = 0; group < groups; group++) {
+                    const q = off + 16 + group * 12;
+                    const start = d.readUInt32BE(q), finish = d.readUInt32BE(q + 4), firstGlyph = d.readUInt32BE(q + 8);
+                    if (start > finish || finish > 0x10ffff || start <= previousEnd ||
+                        firstGlyph + (finish - start) >= this.numGlyphs)
+                        fail();
+                    previousEnd = finish;
+                }
+            }
+            else {
+                if (relative > t.length - 7)
+                    fail();
+                length = d.readUInt16BE(off + 2);
+                if (length < 16 || length > end - off)
+                    fail();
+                const segX2 = d.readUInt16BE(off + 6);
+                if (!segX2 || (segX2 & 1))
+                    fail();
+                const segments = segX2 / 2;
+                if (16 + segments * 8 > length)
+                    fail();
+                const endO = off + 14, startO = endO + segX2 + 2;
+                const deltaO = startO + segX2, rangeO = deltaO + segX2;
+                if (d.readUInt16BE(startO - 2) !== 0)
+                    fail();
+                let previousEnd = -1;
+                for (let segment = 0; segment < segments; segment++) {
+                    const start = d.readUInt16BE(startO + segment * 2);
+                    const finish = d.readUInt16BE(endO + segment * 2);
+                    const range = d.readUInt16BE(rangeO + segment * 2);
+                    if (start > finish || finish <= previousEnd)
+                        fail();
+                    previousEnd = finish;
+                    if (range) {
+                        const first = rangeO + segment * 2 + range;
+                        const last = first + (finish - start) * 2;
+                        if (first < rangeO + segments * 2 || last + 2 > off + length)
+                            fail();
+                        for (let cp = start; cp <= finish; cp++) {
+                            const glyph = d.readUInt16BE(first + (cp - start) * 2);
+                            if (glyph && ((glyph + d.readInt16BE(deltaO + segment * 2)) & 0xffff) >= this.numGlyphs)
+                                fail();
+                        }
+                    }
+                    else {
+                        const delta = d.readInt16BE(deltaO + segment * 2);
+                        if (((start + delta) & 0xffff) >= this.numGlyphs || ((finish + delta) & 0xffff) >= this.numGlyphs)
+                            fail();
+                    }
+                }
+                if (d.readUInt16BE(endO + (segments - 1) * 2) !== 0xffff)
+                    fail();
+            }
+            if (!best || score > best.score)
+                best = { off, format, length, score };
         }
         if (!best)
             throw new Error("La fuente no tiene una tabla cmap Unicode utilizable");
         const off = best.off;
-        if (d.readUInt16BE(off) === 12) {
+        if (best.format === 12) {
             const groups = d.readUInt32BE(off + 12);
             this.lookup = (cp) => {
+                if (!Number.isInteger(cp) || cp < 0 || cp > 0x10ffff)
+                    return 0;
                 let lo = 0, hi = groups - 1;
                 while (lo <= hi) {
                     const mid = (lo + hi) >> 1;
@@ -239,7 +316,7 @@ export class TtfFont {
             const seg = segX2 / 2;
             const endO = off + 14, startO = endO + segX2 + 2, deltaO = startO + segX2, rangeO = deltaO + segX2;
             this.lookup = (cp) => {
-                if (cp > 0xffff)
+                if (!Number.isInteger(cp) || cp < 0 || cp > 0xffff)
                     return 0;
                 let lo = 0, hi = seg - 1;
                 while (lo <= hi) {
