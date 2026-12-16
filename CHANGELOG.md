@@ -1423,3 +1423,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Se corrigió además la herencia de `w:lvlRestart`: una redefinición parcial `w:lvl` conserva la regla de reinicio del nivel abstracto cuando no declara una propia. Se añadió regresión para este caso.
 
 - DOCX: se incorpora `w:isLgl` (legal numbering). Cuando está activo, los marcadores de todos los niveles referenciados se representan en decimal, incluso si los niveles abstractos usan números romanos o letras. Las redefiniciones por instancia pueden activarlo o desactivarlo y heredan el valor abstracto si no lo especifican. Prueba de regresión incluida.
+
+
+## Refuerzo de compatibilidad DOCX e ICC — 2026-12-16
+- DOCX: se amplían los formatos de numeración con hexadecimal (`hex`), sin marcador (`none`) y dígitos encerrados en círculo (`decimalEnclosedCircle`, rango Unicode precompuesto 1–20; fuera de ese rango se conserva el número decimal).
+- ICC: las curvas paramétricas de tipo 3 y 4 rechazan explícitamente pendientes negativas en su tramo lineal inferior; esta condición se valida directamente en los parámetros, sin depender del muestreo de 1024 puntos.
+- Se añadieron regresiones para las tres representaciones DOCX y para curvas ICC tipo 3/4 crecientes y decrecientes.
