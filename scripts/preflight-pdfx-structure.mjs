@@ -3829,13 +3829,13 @@ function assertCatalogOutputIntentAndInfo(qpdfJson, profile, expected, metadataX
   const objects = qpdfJson.qpdf[1];
   const trailer = dereference(objects.trailer?.value, objects, profile, "trailer PDF/X");
   const catalog = dereference(trailer?.["/Root"], objects, profile, "Catalog PDF/X");
-  assert(catalog && typeof catalog === "object", profile + ": Catalog no resoluble");
+  assert(catalog && typeof catalog === "object" && !Array.isArray(catalog), profile + ": Catalog no resoluble como diccionario PDF");
   assertCatalogPdfVersion(catalog, profile, expected);
   const intents = dereference(catalog["/OutputIntents"], objects, profile, "Catalog /OutputIntents");
   assert(Array.isArray(intents) && intents.length === 1,
     profile + ": Catalog debe contener exactamente un OutputIntent");
   const intent = dereference(intents[0], objects, profile, "OutputIntent del Catalog");
-  assert(intent && typeof intent === "object", profile + ": OutputIntent del Catalog ilegible");
+  assert(intent && typeof intent === "object" && !Array.isArray(intent), profile + ": OutputIntent del Catalog ilegible: debe ser un diccionario PDF");
   assert(intent["/Type"] === "/OutputIntent", profile + ": el elemento del Catalog no es /Type /OutputIntent");
   assert(intent["/S"] === "/GTS_PDFX", profile + ": OutputIntent del Catalog no usa /GTS_PDFX");
   const condition = intent["/OutputConditionIdentifier"];
@@ -3844,7 +3844,7 @@ function assertCatalogOutputIntentAndInfo(qpdfJson, profile, expected, metadataX
   const profileEntry = indirectEntry(intent["/DestOutputProfile"], objects, profile, "DestOutputProfile del Catalog");
   assert(profileEntry?.stream, profile + ": DestOutputProfile del Catalog no es un stream ICC incrustado");
   const profileDictionary = profileEntry.stream.dict;
-  assert(typeof profileDictionary?.["/N"] === "number" &&
+  assert(profileDictionary && typeof profileDictionary === "object" && !Array.isArray(profileDictionary), profile + ": DestOutputProfile debe tener un diccionario PDF válido");\n  assert(typeof profileDictionary?.["/N"] === "number" &&
     Number.isInteger(profileDictionary["/N"]) && profileDictionary["/N"] === 4,
     profile + ": DestOutputProfile real debe declarar /N 4 para CMYK (entero PDF, no cadena ni valor fraccionario)");
   if (profileDictionary?.["/Alternate"] !== undefined) {
@@ -3857,9 +3857,9 @@ function assertCatalogOutputIntentAndInfo(qpdfJson, profile, expected, metadataX
     ? null
     : dereference(infoReference, objects, profile, "trailer /Info");
   if (profile !== "pdfx-4") {
-    assert(info && typeof info === "object", profile + ": falta diccionario /Info obligatorio en el trailer");
+    assert(info && typeof info === "object" && !Array.isArray(info), profile + ": falta diccionario /Info obligatorio en el trailer");
   } else if (infoReference !== undefined) {
-    assert(info && typeof info === "object", profile + ": diccionario /Info presente pero ilegible");
+    assert(info && typeof info === "object" && !Array.isArray(info), profile + ": diccionario /Info presente pero ilegible");
   }
   if (info) {
     const requiredInfoKeys = ["/Title", "/Creator", "/Producer", "/CreationDate", "/ModDate"];
@@ -4016,6 +4016,48 @@ function testCatalogOutputIntentValidation() {
   }
 }
 testCatalogOutputIntentValidation();
+
+function testCatalogDictionaryShapeValidation() {
+  for (const profile of Object.keys(profiles)) {
+    const expected = profiles[profile];
+    const base = {
+      trailer: { value: { "/Root": "1 0 R", "/Info": "2 0 R", "/ID": ["id-one", "id-two"] } },
+      "obj:1 0 R": { value: { "/Type": "/Catalog", "/OutputIntents": ["3 0 R"], "/Metadata": "5 0 R" } },
+      "obj:2 0 R": { value: {
+        "/Title": "u:Fixture", "/Creator": "u:CI", "/Producer": "u:CI",
+        "/CreationDate": "u:D:20261215000000Z", "/ModDate": "u:D:20261215000000Z",
+        "/Trapped": "/False", "/GTS_PDFXVersion": "u:" + expected.id,
+      } },
+      "obj:3 0 R": { value: {
+        "/Type": "/OutputIntent", "/S": "/GTS_PDFX",
+        "/OutputConditionIdentifier": "u:FOGRA39", "/DestOutputProfile": "4 0 R",
+      } },
+      "obj:4 0 R": { stream: { dict: { "/N": 4, "/Alternate": "/DeviceCMYK" } } },
+      "obj:5 0 R": { stream: { dict: { "/Type": "/Metadata", "/Subtype": "/XML" } } },
+    };
+    const xmp = xmpFixtureForProfile(profile);
+    const cases = [
+      [{ ...base, "obj:1 0 R": { value: [] } }, "Catalog no resoluble como diccionario PDF"],
+      [{ ...base, "obj:2 0 R": { value: [] } }, "diccionario /Info obligatorio"],
+      [{ ...base, "obj:3 0 R": { value: [] } }, "OutputIntent del Catalog ilegible"],
+      [{ ...base, "obj:4 0 R": { stream: { dict: [] } } }, "DestOutputProfile debe tener un diccionario PDF válido"],
+    ];
+    for (const [objects, expectedMessage] of cases) {
+      let rejected = false;
+      try {
+        assertCatalogOutputIntentAndInfo(
+          { qpdf: [{ jsonversion: 2, pdfversion: expected.version }, objects] },
+          profile, expected, xmp);
+      } catch (error) {
+        rejected = String(error).includes(expectedMessage);
+        if (!rejected) throw error;
+      }
+      assert(rejected, profile + ": preflight aceptó un diccionario Catalog/Info/OutputIntent/ICC malformado");
+    }
+  }
+  process.stdout.write("PASS PDF/X: Catalog, Info, OutputIntent e ICC deben ser diccionarios PDF reales.\n");
+}
+testCatalogDictionaryShapeValidation();
 
 function assertIccProfileIntegrity(bytes, profile) {
   assert(Buffer.isBuffer(bytes) && bytes.length >= 132,
