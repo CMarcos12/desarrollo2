@@ -1,3 +1,5 @@
+> **Unicode PDF:** `pdfText()` valida pares sustitutos UTF-16 antes de serializar cadenas Unicode PDF; se agregaron pruebas para caracteres BMP, emoji y secuencias inválidas. La CI de esta ampliación está pendiente.
+
 > **Integridad ICC/CLUT:** las muestras de interpolación permanecen privadas, `data` devuelve una copia defensiva y la rejilla queda congelada. Esta ampliación está implementada y su validación CI está pendiente.
 
 > **Estado de verificación del HEAD:** se añadió validación estricta del token de versión PDF en el escritor de bajo nivel, con regresiones para versiones admitidas y entradas malformadas. Esta tanda todavía requiere una ejecución CI completa; los resultados históricos que aparecen abajo corresponden a sus respectivos commits y no se presentan como validación de este cambio.
