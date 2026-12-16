@@ -77,7 +77,9 @@
 
 - [x] El decodificador ya no interpreta el cuarto DWORD posterior a una cabecera BITMAPINFOHEADER de 40 bytes como máscara alpha. Ese formato aporta tres máscaras RGB; la máscara alpha se lee del campo explícito de las cabeceras DIB V3 o posteriores.
 - [x] Regresión para un BMP BI_BITFIELDS de 32 bits con cabecera de 40 bytes y un DWORD no cero entre las máscaras RGB y los píxeles; el byte reservado ya no se convierte en transparencia. Se conserva la prueba positiva de alpha explícito en cabecera V3.
-- [ ] CI del nuevo HEAD pendiente.
+- [x] GitHub Actions run [#49921041138](https://github.com/CMarcos12/desarrollo2/actions/runs/49921041138), commit de código `79ec7e8a3fa9392083f6e1c5139829db9a459415`: Node.js 18/20/22 207/207; Node.js 24 PASS; PDF/X estructural 1a/3/4 PASS; Kura 1.4.1 PASS; veraPDF PDF/A-1b/2b/3b PASS. Distribución ESM/CommonJS sincronizada en `27a5a8728a52dc9b7c55351f8a76d9f4e4b746da`.
+- [ ] `bV5Intent` todavía no se traduce a un intent de transformación por imagen; por ahora rige el intent de gestión de color configurado en el documento.
+- [ ] callas independiente continúa omitido por falta de licencia/configuración; no se declara certificación normativa PDF/X.
 
 ## JPEG: precisión de muestra coherente con el PDF — 16/12/2026
 
