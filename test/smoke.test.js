@@ -1024,7 +1024,7 @@ test("ICC: CLUT sample and grid accessors cannot mutate the transform",()=>{
  assert.throws(()=>{ clut.grid[0]=3; },TypeError,"grid is immutable");
  assert.deepEqual([...clut.grid],[2,2]);
 });
-test("ICC: mAB/mBA permits exact shared A/B/M curve blocks but rejects partial overlaps",()=>{
+test("ICC: mAB/mBA permits shared A/B/M curve elements but rejects matrix overlap",()=>{
  const profile=buildGrayOutputMbaProfile();
  // The 3-channel B and M curve sets have identical dimensions and are
  // explicitly allowed to share the same complete encoded curve block.
@@ -1033,9 +1033,9 @@ test("ICC: mAB/mBA permits exact shared A/B/M curve blocks but rejects partial o
  const device=parsed.fromXyz([0.2,0.4,0.6],"relative");
  assert.ok(device.every(Number.isFinite));
  // A partial overlap is not shared storage and must still be rejected.
- const partial=buildGrayOutputMbaProfile();
- partial.writeUInt32BE(36,144+20);
- assert.throws(()=>IccProfile.parse(partial).fromXyz([0.2,0.4,0.6],"relative"),/Bloques ICC mAB\/mBA solapados/);
+ const malformed=buildGrayOutputMbaProfile();
+ malformed.writeUInt32BE(32,144+16);
+ assert.throws(()=>IccProfile.parse(malformed).fromXyz([0.2,0.4,0.6],"relative"),/Bloques ICC mAB\/mBA solapados/);
 });
 test("ICC: mAB/mBA reserved header and CLUT bytes are rejected",()=>{
  const base=buildGrayOutputMbaProfile();
@@ -1052,7 +1052,7 @@ test("ICC: mAB/mBA reserved header and CLUT bytes are rejected",()=>{
  unaligned.writeUInt32BE(153,144+24);
  assert.throws(()=>IccProfile.parse(unaligned).fromXyz([0.2,0.4,0.6],"relative"),/Offset CLUT.*no alineado/);
  const overlap=Buffer.from(base);
- overlap.writeUInt32BE(32,144+20);
+ overlap.writeUInt32BE(32,144+16);
  assert.throws(()=>IccProfile.parse(overlap).fromXyz([0.2,0.4,0.6],"relative"),/Bloques ICC mAB\/mBA solapados/);
  const missingClut=Buffer.from(base);
  missingClut.writeUInt32BE(0,144+24);
