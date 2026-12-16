@@ -1,3 +1,10 @@
+## PDF/X: preflight de transparencias en apariencias de anotación — 2026-12-16
+
+- El recorrido de transparencias ahora inspecciona también los streams de apariencia /AP de anotaciones, incluidas apariencias normales, rollover y down.
+- PDF/X-1a y PDF/X-3 rechazan grupos de transparencia, soft masks y alpha no opaco ocultos dentro de apariencias, que no forman parte de los recursos de página habituales.
+- PDF/X-4 conserva la aceptación de transparencias en apariencias.
+- Se añaden regresiones positivas y negativas para los tres perfiles. Es una comprobación estructural complementaria; no sustituye la validación normativa independiente.
+
 ## PDF/X: corregir identificación XMP e Info por edición — 2026-12-16
 
 - PDF/X-1a:2003 y PDF/X-3:2003 usan el esquema XMP Adobe `pdfx`; PDF/X-4 conserva el esquema `pdfxid` de ISO 15930-7.
