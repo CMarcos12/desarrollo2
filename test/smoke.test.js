@@ -469,8 +469,10 @@ test("JPEG: valida tablas de cuantización y segmentos DRI/SOS",()=>{
  assert.throws(()=>decodeJpeg(tinyJpegHeader()),/falta la tabla de cuantización requerida/);
  const valid=tinyDecodableJpeg();
  assert.deepEqual(decodeJpeg(valid).data,Uint8Array.from([128]));
- const padded= tinyDecodableJpeg();padded.writeUInt16BE(12_000_000,7);padded[13]=0x42;
- assert.throws(()=>decodeJpeg(padded),/memoria de decodificación excede el límite/,"el muestreo con padding extremo no debe disparar asignaciones gigantes");
+ const heavySof=Buffer.from([8,0,183,255,255,4,1,0x11,0,2,0x11,0,3,0x11,0,4,0x11,0]);
+ const heavySos=Buffer.from([4,1,0,2,0,3,0,4,0,0,63,0]);
+ const heavyJpeg=Buffer.concat([Buffer.from([0xff,0xd8]),jpegSegment(0xc0,heavySof),jpegSegment(0xda,heavySos)]);
+ assert.throws(()=>decodeJpeg(heavyJpeg),/memoria de decodificación excede el límite/,"un JPEG CMYK 4:4:4 de casi 12 MP no debe reservar más de 180 MiB");
  assert.throws(()=>decodeJpeg(tinyDecodableJpeg(Buffer.from([0xff,0xd9]))),/flujo de entropía truncado|scan terminó antes/);
  assert.throws(()=>decodeJpeg(tinyDecodableJpeg(Buffer.from([0xff,0x00,0xff,0x00,0xff,0xd9]))),/código Huffman no definido/);
 });
