@@ -396,3 +396,8 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - El parser identifica `abstractNumId`, `numId`, `ilvl` y `lvlOverride` duplicados y omite las definiciones posteriores, conservando la primera de forma determinista.
 - Las instancias que referencian un `abstractNumId` inexistente se descartan con advertencia en lugar de crear una numeración sin definición.
 - Se agregaron regresiones para las cuatro colisiones y la referencia huérfana. Validación CI de esta tanda pendiente.
+
+
+## ICC: integridad de rangos de tags — 2026-12-16
+- Se amplió la cobertura del parser para diferenciar el uso válido de un mismo bloque ICC por varios tags de un solapamiento parcial inválido.
+- También se cubren firmas duplicadas. Las pruebas se ejecutarán en la siguiente CI de la rama.
