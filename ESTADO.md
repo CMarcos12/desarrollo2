@@ -1,3 +1,10 @@
+## JPEG: integridad de perfiles ICC APP2 — 16/12/2026
+
+- [x] Rechazo de identificador ICC APP2 sin terminador NUL.
+- [x] Rechazo de fragmentos truncados, duplicados, con conteos incoherentes o secuencias incompletas.
+- [x] Conservada la reconstrucción de perfiles válidos fragmentados y recibidos fuera de orden.
+- [ ] CI Node.js 18/20/22/24 y preflight PDF/A/PDF/X pendiente para este cambio.
+
 ## BMP V5: gestión ICC del raster — 16/12/2026
 
 - [x] Lectura de perfiles `PROFILE_EMBEDDED` en BITMAPV5HEADER de 124 bytes.

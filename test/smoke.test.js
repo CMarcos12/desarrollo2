@@ -362,9 +362,9 @@ test("JPEG: ICC APP2 exige el identificador completo terminado en NUL",()=>{
  const valid=Buffer.concat([Buffer.from("ICC_PROFILE\0","latin1"),Buffer.from([1,1,0x41,0x42])]);
  assert.deepEqual(jpegInfo(jpegWithSegmentBeforeSos(0xe2,valid)).icc,Buffer.from([0x41,0x42]));
  const missingNul=Buffer.concat([Buffer.from("ICC_PROFILEX","latin1"),Buffer.from([1,1,0x41,0x42])]);
- assert.equal(jpegInfo(jpegWithSegmentBeforeSos(0xe2,missingNul)).icc,null);
+ assert.throws(()=>jpegInfo(jpegWithSegmentBeforeSos(0xe2,missingNul)),/ICC APP2/);
  const truncated=Buffer.concat([Buffer.from("ICC_PROFILE\0","latin1"),Buffer.from([1,1])]);
- assert.equal(jpegInfo(jpegWithSegmentBeforeSos(0xe2,truncated)).icc,null);
+ assert.throws(()=>jpegInfo(jpegWithSegmentBeforeSos(0xe2,truncated)),/ICC APP2/);
 });
 
 test("JPEG: Adobe YCCK invierte CMY después de decodificar YCbCr",()=>{
@@ -408,7 +408,7 @@ test("JPEG/ICC: reconstruye perfiles APP2 fragmentados fuera de orden",()=>{
  assert.ok(jpegInfo(jpeg).icc?.equals(profile),
   "los fragmentos ICC válidos deben concatenarse en orden de secuencia");
 });
-test("JPEG/ICC: ignora conjuntos APP2 incompletos, duplicados o inconsistentes",()=>{
+test("JPEG/ICC: rechaza conjuntos APP2 incompletos, duplicados o inconsistentes",()=>{
  const profile=buildMinimalPdfxOutputProfile(2), split=Math.floor(profile.length/2);
  const part=(sequence,count,data)=>Buffer.concat([
   Buffer.from("ICC_PROFILE\0","latin1"),Buffer.from([sequence,count]),data
@@ -424,8 +424,8 @@ test("JPEG/ICC: ignora conjuntos APP2 incompletos, duplicados o inconsistentes",
  for(const segments of cases){
   let jpeg=base;
   for(const segment of segments) jpeg=insertJpegSegmentBeforeSos(jpeg,0xe2,segment);
-  assert.equal(jpegInfo(jpeg).icc,null,
-   "un conjunto ICC APP2 inválido no debe exponerse como perfil completo");
+  assert.throws(()=>jpegInfo(jpeg),/ICC APP2/,
+   "un conjunto ICC APP2 inválido no debe descartarse silenciosamente");
  }
 });
 test("JPEG/ICC/PDF: Adobe YCCK reconstruye ICC APP2 fragmentado antes de emitir RGB",()=>{

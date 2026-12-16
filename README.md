@@ -1,3 +1,7 @@
+## JPEG: perfiles ICC
+
+Los perfiles ICC fragmentados en segmentos APP2 se reconstruyen por número de secuencia. Si la secuencia está incompleta, duplicada o malformada, el JPEG se rechaza en lugar de convertirse silenciosamente bajo una suposición de perfil de origen.
+
 ## BMP V5 e ICC
 
 Las imágenes BMP con `BITMAPV5HEADER` pueden incluir perfiles ICC incrustados. MIConversorPDF extrae esos perfiles y los utiliza como origen en las conversiones gestionadas; los perfiles vinculados a rutas externas se rechazan para mantener la conversión autocontenida y reproducible.

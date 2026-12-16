@@ -128,14 +128,20 @@ export function jpegInfo(buf: Buffer): JpegInfo {
       (info.components === 4 && info.adobeTransform === 1))) {
     throw new Error("JPEG dañado: transformación Adobe APP14 incompatible con el número de componentes");
   }
-  if (!iccInvalid && iccCount > 0 && iccParts.size === iccCount) {
+  if (iccInvalid) {
+    throw new Error("JPEG dañado: segmentos ICC APP2 truncados, duplicados o inconsistentes");
+  }
+  if (iccCount > 0) {
+    if (iccParts.size !== iccCount) {
+      throw new Error("JPEG dañado: secuencia ICC APP2 incompleta; falta uno o más fragmentos");
+    }
     const parts: Buffer[] = [];
     for (let sequence = 1; sequence <= iccCount; sequence++) {
       const part = iccParts.get(sequence);
-      if (!part) { iccInvalid = true; break; }
+      if (!part) throw new Error("JPEG dañado: secuencia ICC APP2 incompleta o fuera de orden");
       parts.push(part);
     }
-    if (!iccInvalid) info.icc = Buffer.concat(parts);
+    info.icc = Buffer.concat(parts);
   }
   return info;
 }

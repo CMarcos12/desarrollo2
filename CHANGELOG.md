@@ -1,3 +1,9 @@
+## [Unreleased] — JPEG: rechazo de secuencias ICC APP2 incompletas
+
+- Los segmentos ICC APP2 con identificador truncado, NUL ausente, secuencias duplicadas/inconsistentes o fragmentos faltantes ahora generan un error explícito.
+- Se elimina el fallback silencioso que convertía un JPEG como si no tuviera perfil de origen cuando el archivo sí declaraba una secuencia ICC dañada.
+- Se actualizaron las regresiones para exigir rechazo de secuencias ICC malformadas y mantener la reconstrucción correcta de fragmentos válidos fuera de orden.
+
 ## [Unreleased] — BMP V5: perfiles ICC de origen
 
 - El decodificador BMP reconoce `PROFILE_EMBEDDED` en `BITMAPV5HEADER` y extrae el perfil ICC desde el offset relativo al encabezado DIB.
