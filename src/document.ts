@@ -373,7 +373,7 @@ export class PdfDocument {
       const mimeName = item.mimeType.replace(/[^A-Za-z0-9_.+-]/g, (character) => `#${character.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0")}`);
       const checksum = createHash("md5").update(item.data).digest("hex").toUpperCase();
       const modDate = this.datePdf(item.modDate ?? this.date);
-      const embedded = this.w.addStream(`/Type /EmbeddedFile /Subtype /${mimeName} /Params << /Size ${item.data.length} /CheckSum <${checksum}> /ModDate (${modDate}) >>`, item.data);
+      const embedded = this.w.addStream(`/Type /EmbeddedFile /Subtype /${mimeName} /Params << /Size ${item.data.length} /CheckSum <${checksum}> /ModDate (${modDate}) >>`, item.data, this.options.compress !== false);
       const fileSpec = this.w.add(`<< /Type /Filespec /F ${pdfText(item.filename)} /UF ${pdfText(item.filename)} /Desc ${pdfText(item.description ?? item.filename)} /AFRelationship /${item.relationship} /EF << /F ${embedded} 0 R /UF ${embedded} 0 R >> >>`);
       names.push(`${pdfText(item.filename)} ${fileSpec} 0 R`);
       associated.push(`${fileSpec} 0 R`);
