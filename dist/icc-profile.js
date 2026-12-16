@@ -505,6 +505,9 @@ function readMabba(b, o, isBtoA, pcsIsXyz, tagSize) {
         mat = [];
         for (let i = 0; i < 12; i++)
             mat.push(s15(b, p + i * 4));
+        // Unlike legacy mft1/mft2 LUTs, mAB/mBA processing elements may be
+        // used with either PCSXYZ or PCSLAB; do not impose the legacy LUT matrix
+        // identity restriction on this independently defined transform type.
         addRange("Matrix", p, p + 48);
     }
     let clut = null;
