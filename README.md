@@ -1,3 +1,10 @@
+## Desarrollo ICC más reciente — 16/12/2026
+
+- CI [#49835635578](https://github.com/CMarcos12/desarrollo2/actions/runs/49835635578), run 1574: Node.js 18/20/22/24 PASS; veraPDF PDF/A-1b/2b/3b PASS; preflight estructural PDF/X-1a:2003, X-3:2003 y X-4 PASS. callas pdfToolbox SKIPPED por falta de CLI/licencia y runner dedicado.
+- El parser ICC transfiere los buffers CLUT que acaba de crear sin duplicarlos. El constructor público mantiene la copia defensiva.
+- La última corrección valida el tamaño esperado de CLUT antes de copiar el buffer, con una regresión para entradas sobredimensionadas. Esta corrección todavía espera su propia ejecución CI.
+- No se declara certificación independiente PDF/X ni mejora porcentual de rendimiento sin validadores/benchmarks reproducibles.
+
 ## Última verificación de conformidad — 16/12/2026
 
 - CI [#49834148326](https://github.com/CMarcos12/desarrollo2/actions/runs/49834148326), run 1567, SHA de workflow `c0233a24fd03d3119894a946796748a7e85a0a32`: 176/176 pruebas aprobadas en Node.js 18, 20, 22 y 24.
