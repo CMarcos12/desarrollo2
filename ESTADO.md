@@ -322,3 +322,11 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - `num()` rechaza valores no finitos y valores que no pueden expresarse como número PDF sin notación exponencial.
 - El redondeo a tres decimales evita overflow en el producto intermedio `v * 1000`.
 - Pruebas para NaN, ±Infinity, cero negativo, redondeo y límites. CI de esta punta pendiente.
+
+
+## Validación de entradas ICC en tiempo de ejecución — 2026-12-16
+
+- `ColorTransform` ahora valida las opciones en runtime: intención de renderizado limitada a perceptual/relative/saturation/absolute y compensación de punto negro estrictamente booleana.
+- Las APIs públicas `IccProfile.toXyz()` y `fromXyz()` validan intención y dimensiones/valores finitos de los vectores antes de consultar LUT o curvas.
+- Pruebas negativas para intención desconocida, opciones nulas, vector incompleto, NaN, infinito y componentes fuera de [0,1].
+- Evita que consumidores JavaScript sin comprobación estática generen conversiones ICC silenciosamente incorrectas.
