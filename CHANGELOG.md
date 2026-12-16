@@ -1,3 +1,9 @@
+## CMYK estricto: priorizar la ausencia de perfil ICC de origen — 16/12/2026
+
+- `PdfDocument.registerImage()` ahora rechaza una imagen CMYK sin perfil ICC de origen antes de decodificar sus datos cuando `requireIccColorManagement` está activado.
+- La validación del requisito colorimétrico ya no queda enmascarada por errores secundarios de DQT/DHT de un JPEG no destinado a conversión.
+- Se conserva la prueba de compatibilidad que permite conservar CMYK sin perfil bajo el modo no estricto y advertir la suposición sobre el perfil de salida.
+
 ## JPEG: corrección de sintaxis tras CI — 16/12/2026
 
 - La ejecución CI #49829561873 detectó un bloque DQT con una llave de cierre duplicada (TS1128) en la fuente TypeScript; se corrigió en el commit `55fcf14d` antes de continuar.
