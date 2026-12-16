@@ -1814,6 +1814,13 @@ test("TrueType snapshots the source buffer before deferred font embedding",()=>{
  source.fill(0);
  assert.deepEqual(font.data,expected,"parsed font data must not alias the caller's mutable buffer");
  assert.deepEqual(font.fullFont(),expected,"deferred full-font extraction must use the validated snapshot");
+ const exposed=font.data;
+ exposed.fill(0);
+ assert.deepEqual(font.fullFont(),expected,"the public data getter must not expose mutable internal font bytes");
+ const headTable=font.table("head");
+ assert.ok(headTable);
+ headTable.fill(0);
+ assert.deepEqual(font.fullFont(),expected,"table() must return a defensive copy, not a view into the internal font bytes");
 });
 
 test("TrueType rejects truncated tables and invalid loca offsets before subsetting",()=>{
