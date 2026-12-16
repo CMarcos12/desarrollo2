@@ -3,6 +3,10 @@ import { existsSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const directory = resolve(process.env.PDFX_FIXTURE_DIRECTORY || ".tmp/pdfx");
+const timeoutMs = Number(process.env.PDFX_PREFLIGHT_TIMEOUT_MS ?? 180_000);
+if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 600_000) {
+  throw new Error("PDFX_PREFLIGHT_TIMEOUT_MS debe ser un entero entre 1 y 600000 milisegundos.");
+}
 const profiles = [
   ["pdfx-1a", "PDFX_1A_PROFILE"],
   ["pdfx-3", "PDFX_3_PROFILE"],
@@ -42,7 +46,7 @@ function runCallas(profile, kfpx, invalid = false) {
   const result = spawnSync(cli, [
     "--analyze", "--noprogress", "--uncompressimg", "--timeout=180",
     kfpx, pdf,
-  ], { encoding: "utf8", windowsHide: true, maxBuffer: 16 * 1024 * 1024 });
+  ], { encoding: "utf8", windowsHide: true, maxBuffer: 16 * 1024 * 1024, timeout: timeoutMs });
   if (result.error) throw new Error("No se pudo ejecutar callas para " + fileName + ": " + result.error.message);
   const output = [result.stdout, result.stderr].filter(Boolean).join("\n").trim();
   // Keep machine-readable evidence for every fixture, including failures.
