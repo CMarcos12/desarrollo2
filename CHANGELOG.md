@@ -1521,3 +1521,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Se añadió una regresión que compara numéricamente los cuatro canales PDF emitidos contra `ColorTransform` para gris RGB en CMYK estricto y los tres perfiles PDF/X.
 - Commits: código `92b9ae18129dc3917093767d621b5f24a63cc082`; regresión `e05c385aac5699bdeb4a21667e479825fcd469b2`; correcciones del matcher de prueba `9ac655bc1f8e7048ea3cc85d5ff9a5097ceba3b1` y `3f609f77ffee2e07841d25feb525fef6afd70e03`.
 - La ejecución CI asociada al HEAD posterior `b44f23027272aae96f78dffb45fe6bfa100e4f70` quedó en estado `action_required` (run #1277); no se marca la regresión como aprobada hasta que GitHub permita ejecutar los jobs.
+
+
+## API ICC: validación de opciones en tiempo de ejecución — 16/12/2026
+- `PdfDocument` ahora rechaza explícitamente `colorManagement` cuando recibe null, arrays o tipos que no sean booleano/objeto, en vez de fallar después al acceder a sus propiedades.
+- Las propiedades `rgbProfile` y `cmykProfile`, cuando se declaran, deben ser Buffer antes de iniciar el parser ICC.
+- Se añadieron regresiones para null, array, string y perfiles no Buffer. CI de esta revisión pendiente.
