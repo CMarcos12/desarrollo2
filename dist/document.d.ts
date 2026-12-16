@@ -248,11 +248,13 @@ export declare class PdfDocument {
     private cmx;
     private cmxBack;
     private unmanagedCmykFallback;
+    private unmanagedGrayToCmykFallback;
     constructor(options?: DocumentOptions);
     private validateMargins;
     private setupColorManagement;
     private transform;
     private parseIcc;
+    private grayBytesToCmyk;
     private convertPixels;
     private isSrgbLike;
     private static maxTac;
