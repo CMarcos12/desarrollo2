@@ -1,3 +1,11 @@
+## JPEG: validación estricta de tablas Huffman — 16/12/2026
+
+- [x] Validación del selector DHT (clase DC/AC e índice), recuentos y longitud de símbolos dentro del segmento.
+- [x] Rechazo de árboles Huffman canónicos sobreasignados y tablas truncadas.
+- [x] Regresiones negativas para DHT sobreasignado, truncado e identificador inválido.
+- [ ] CI pendiente para el HEAD actualizado; no se marca probado hasta completar Node.js 18/20/22/24 y los preflight aplicables.
+- Archivos: `src/jpeg.ts`, `dist/jpeg.js`, `dist/cjs/jpeg.js`, `test/smoke.test.js`.
+
 ## ICC: bloques de curvas A/B/M compartidos según ICC.1 — 16/12/2026
 
 - El parser de mAB/mBA ahora registra cada elemento de curva por separado y permite que A, B y M reutilicen exactamente el mismo bloque codificado, incluso cuando solo comparten algunas curvas.
