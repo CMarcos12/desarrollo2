@@ -336,6 +336,7 @@ class Reader {
       if (restart !== 0 && restart === ilvl + 1) c[k] = undefined as unknown as number;
     }
     this.counters.set(numId, c);
+    if (lv.fmt === "none") return { text: "", lvl: lv };
     if (lv.fmt === "bullet") {
       let ch = lv.text || "•";
       if (/[\uf000-\uf0ff]/.test(ch)) ch = "•";
