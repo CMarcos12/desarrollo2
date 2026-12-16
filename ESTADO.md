@@ -1,3 +1,11 @@
+## JPEG: semántica de símbolos Huffman 8-bit — 16/12/2026
+
+- [x] Categorías DC limitadas a 0–11.
+- [x] Símbolos AC limitados a tamaños 0–10; tamaño cero solo admite EOB y ZRL.
+- [x] Refinamiento AC progresivo exige símbolo de tamaño 1 para coeficiente nuevo.
+- [x] Regresiones negativas añadidas.
+- [ ] CI del nuevo HEAD pendiente.
+
 ## CI verificado: JPEG/CMYK y PDF/A/PDF/X — 16/12/2026
 
 - CI [#49830653299](https://github.com/CMarcos12/desarrollo2/actions/runs/49830653299), run 1556, SHA de ejecución `072ba85712dd7be576771d0a8b52c69dacfdae46`: 173/173 pruebas PASS en Node.js 18, 20, 22 y 24.
