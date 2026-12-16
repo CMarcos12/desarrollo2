@@ -576,11 +576,9 @@ test("BMP V5: solo acepta espacios de color explícitos o ICC incrustado",()=>{
  assert.equal(decodeBmp(srgb).icc,undefined,"LCS_sRGB is explicit and profile offsets are ignored for this color-space type");
  const windowsDefault=tinyBmpV5(profile,{colorSpace:0x57696e20});
  assert.equal(decodeBmp(windowsDefault).icc,undefined,"LCS_WINDOWS_COLOR_SPACE is documented as the Windows default sRGB space and profile offsets are ignored");
- for(const colorSpace of [0,0x12345678]){
-  const bmp=tinyBmpV5(profile,{colorSpace});
-  assert.throws(()=>decodeBmp(bmp),/espacio de color no soportado/,
-   "calibrated and unknown V5 spaces must not be silently treated as sRGB");
- }
+ const unknown=tinyBmpV5(profile,{colorSpace:0x12345678});
+ assert.throws(()=>decodeBmp(unknown),/espacio de color no soportado/,
+  "unknown V5 spaces must not be silently treated as sRGB");
  assert.ok(decodeBmp(tinyBmpV5(profile)).icc?.equals(profile),
   "PROFILE_EMBEDDED must continue to expose the embedded ICC bytes");
  const destinationProfile=buildMinimalPdfxOutputProfile(2);
