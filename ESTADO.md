@@ -590,3 +590,9 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - DOCX: un nivel `w:ilvl` ausente mantiene el valor predeterminado cero; un valor presente no entero, negativo o superior a 8 se ignora con advertencia y no altera contadores.
 - Pruebas de regresión añadidas para configuración parcial, márgenes de secciones y numeración OOXML malformada.
 - Estado de CI de esta tanda: pendiente. La verificación anterior #1299 aprobó Node.js 18/20/22/24 y veraPDF; el preflight PDF/X estructural estaba todavía ejecutándose al iniciar esta tanda. callas sigue omitido por falta de runner/licencia.
+
+
+## Secciones PDF: orientación heredada y regresión de página vacía — 16/12/2026
+- Si `section()` no especifica `landscape`, conserva la orientación activa de la sección/documento. Un valor explícito `true` o `false` la reemplaza.
+- La prueba de sección confirma que el motor reutiliza la página inicial vacía; ahora inserta contenido antes de exigir que la nueva sección agregue una página, preservando la semántica existente.
+- CI #1306 falló en los cuatro Node por una expectativa incorrecta del test (`pageCount` esperaba 2 en una página todavía vacía); no fue un fallo de compilación. La nueva revisión debe validar la corrección del test y la orientación heredada.
