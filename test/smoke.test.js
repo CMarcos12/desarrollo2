@@ -1134,6 +1134,23 @@ test("DOCX: invalid instance lvlRestart falls back to abstract restart rule",()=
  assert.ok(model.warnings.some(w=>w.includes("w:lvlRestart inválido en numId 13")));
 });
 
+test("DOCX: legal numbering formats every referenced level as decimal",()=>{
+ const numbering='<w:numbering>'+
+  '<w:abstractNum w:abstractNumId="0">'+
+   '<w:lvl w:ilvl="0"><w:numFmt w:val="lowerRoman"/><w:lvlText w:val="%1."/></w:lvl>'+
+   '<w:lvl w:ilvl="1"><w:numFmt w:val="decimal"/><w:lvlText w:val="%1.%2"/></w:lvl>'+
+  '</w:abstractNum>'+
+  '<w:num w:numId="20"><w:abstractNumId w:val="0"/></w:num>'+
+  '<w:num w:numId="21"><w:abstractNumId w:val="0"/><w:lvlOverride w:ilvl="1"><w:lvl><w:isLgl/><w:numFmt w:val="decimal"/><w:lvlText w:val="%1.%2"/></w:lvl></w:lvlOverride></w:num>'+
+  '<w:num w:numId="22"><w:abstractNumId w:val="0"/><w:lvlOverride w:ilvl="1"><w:lvl><w:isLgl w:val="0"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%1.%2"/></w:lvl></w:lvlOverride></w:num>'+
+  '</w:numbering>';
+ const paragraph=(id)=>'<w:p><w:pPr><w:numPr><w:ilvl w:val="1"/><w:numId w:val="'+id+'"/></w:numPr></w:pPr><w:r><w:t>item</w:t></w:r></w:p>';
+ const xml='<w:document><w:body>'+paragraph(20)+paragraph(21)+paragraph(22)+'</w:body></w:document>';
+ const model=readDocx(zipPackage([["word/document.xml",xml],["word/numbering.xml",numbering]]));
+ const labels=model.blocks.filter(b=>b.t==="p").map(b=>b.spans[0].text.split("\t")[0]);
+ assert.deepEqual(labels,["i.1","1.1","i.1"]);
+});
+
 test("DOCX: applies bounded XML depth to document and auxiliary OOXML parts",()=>{
  const deep="<x>".repeat(130)+"</x>".repeat(130);
  const valid="<w:document><w:body><w:p><w:r><w:t>válido</w:t></w:r></w:p></w:body></w:document>";
