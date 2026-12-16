@@ -284,6 +284,21 @@ test("PDF/X: rejects monitor-class ICC profiles as output intents before parsing
   assert.throws(()=>new PdfDocument({profile,iccCmyk:monitor}),/clase Output \(prtr\)/);
  }
 });
+test("CMYK preflight flags approximate RGB conversion when no valid ICC transform is available",()=>{
+ const shapes=new PdfDocument({profile:"cmyk"});
+ shapes.rect(10,10,40,30,{fill:"#ff0000"});
+ const shapeReport=shapes.report();
+ assert.ok(shapeReport.warnings.some(w=>w.includes("conversión RGB→CMYK aproximada sin perfiles ICC")),
+  "RGB vector conversion without ICC must not be presented as print-managed CMYK");
+ const pixels=tinyPng({width:1,height:1,colorType:2,raw:Buffer.from([0,255,0,0])});
+ const images=new PdfDocument({profile:"cmyk"});
+ images.image(pixels,{width:72,height:72});
+ const imageReport=images.report();
+ assert.ok(imageReport.warnings.some(w=>w.includes("conversión RGB→CMYK aproximada sin perfiles ICC")),
+  "RGB image conversion without ICC must be reported as approximate");
+ assert.equal(imageReport.images[0].colorSpace,"CMYK");
+});
+
 test("image preflight reports only alpha masks retained in the generated PDF",()=>{
  const rgba=tinyPng({width:1,height:1,colorType:6,raw:Buffer.from([0,200,40,20,128])});
  const flattened=new PdfDocument({profile:"pdfa-1b"});
