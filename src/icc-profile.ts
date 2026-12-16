@@ -494,6 +494,11 @@ export class IccProfile {
       const p = 132 + i * 12;
       const signature = buf.toString("latin1", p, p + 4);
       const offset = buf.readUInt32BE(p + 4), size = buf.readUInt32BE(p + 8);
+      // ICC signatures are four printable ASCII characters. Reject malformed
+      // directory entries before they can be exposed as arbitrary tag names.
+      if (!/^[\\x20-\\x7e]{4}$/.test(signature)) {
+        throw new Error("Firma de etiqueta ICC debe contener cuatro caracteres ASCII imprimibles");
+      }
       if (this.tags.has(signature)) throw new Error(`Etiqueta ICC duplicada: ${signature}`);
       if (size < 4 || offset < minTagOffset || offset > declaredSize || size > declaredSize - offset) {
         throw new Error(`Etiqueta ICC fuera de los límites del perfil: ${signature}`);
