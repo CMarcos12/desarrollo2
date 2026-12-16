@@ -3587,6 +3587,8 @@ function testAnnotationRules() {
     "obj:9 0 R": { value: 42 },
     "obj:10 0 R": { value: [10, 10, 40, 30] },
     "obj:11 0 R": { value: { "/Subtype": "/Stamp", "/Rect": "10 0 R", "/F": 4 } },
+    "obj:12 0 R": { value: "not-an-array" },
+    "obj:13 0 R": { value: { "/Subtype": "/Stamp", "/Rect": "12 0 R", "/F": 4 } },
   };
   const page = { node: { "/Annots": ["1 0 R"] }, boxes: { trim: [50, 50, 550, 750], art: null } };
   assertAnnotationRules(page, objects, "pdfx-1a", 0);
@@ -3600,7 +3602,7 @@ function testAnnotationRules() {
     ["7 0 R", "/F de anotación debe ser un entero PDF"],
     ["8 0 R", "/F de anotación debe ser un entero PDF"],
     ["9 0 R", "cada entrada de Annots debe resolver a un diccionario PDF"],
-    ["11 0 R", "Rect de anotación"],
+    ["13 0 R", "Rect de anotación"],
   ]) {
     let rejected = false;
     try { assertAnnotationRules({ ...page, node: { "/Annots": [reference] } }, objects, "pdfx-1a", 0); }
