@@ -773,12 +773,12 @@ function testCidFontDescendantValidation() {
 }
 testCidFontDescendantValidation();
 function assertResourcesFontsEmbedded(resources, objects, profile, pageIndex, visited = new Set(), context = "página", readStream = null) {
-  assert(resources && typeof resources === "object", profile + ": Resources ilegibles en " + context + " " + (pageIndex + 1));
+  assert(resources && typeof resources === "object" && !Array.isArray(resources), profile + ": Resources debe ser un diccionario PDF en " + context + " " + (pageIndex + 1));
   if (visited.has(resources)) return;
   visited.add(resources);
   const fonts = dereference(resources["/Font"], objects, profile, "Font resources " + context + " " + (pageIndex + 1));
   if (fonts !== undefined && fonts !== null) {
-    assert(typeof fonts === "object", profile + ": diccionario Font inválido en " + context + " " + (pageIndex + 1));
+    assert(typeof fonts === "object" && !Array.isArray(fonts), profile + ": diccionario Font inválido: debe ser un diccionario PDF en " + context + " " + (pageIndex + 1));
     for (const [resourceName, fontReference] of Object.entries(fonts)) {
       const font = dereference(fontReference, objects, profile, "fuente " + resourceName);
       assert(font && typeof font === "object", profile + ": recurso de fuente ilegible " + resourceName + " en " + context + " " + (pageIndex + 1));
@@ -2897,6 +2897,22 @@ function inspectPageTransparency(resources, objects, profile, pageIndex, visited
   }
   return result;
 }
+
+function testFontResourceDictionaryValidation() {
+  for (const invalidFonts of [[], 7, "/Invalid"]) {
+    let rejected = false;
+    try {
+      assertResourcesFontsEmbedded({ "/Font": invalidFonts }, {}, "pdfx-1a", 0);
+    } catch (error) {
+      rejected = String(error).includes("diccionario Font inválido");
+      if (!rejected) throw error;
+    }
+    assert(rejected, "PDF/X aceptó /Font que no es un diccionario PDF");
+  }
+  assertResourcesFontsEmbedded({ "/Font": {} }, {}, "pdfx-1a", 0);
+  process.stdout.write("PASS PDF/X: /Font debe ser un diccionario PDF, incluso cuando está vacío.\n");
+}
+testFontResourceDictionaryValidation();
 
 function testResourceDictionaryValidation() {
   const cases = [
