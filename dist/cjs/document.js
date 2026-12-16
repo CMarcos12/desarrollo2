@@ -92,6 +92,9 @@ class PdfDocument {
         this.spec = PROFILES[profile];
         if (!this.spec)
             throw new Error(`Perfil desconocido: ${profile}`);
+        if (options.requireIccColorManagement && this.spec.colorSpace !== "cmyk") {
+            throw new Error("requireIccColorManagement solo está disponible para perfiles de salida CMYK.");
+        }
         // ISO 15930 exige un OutputIntent con perfil ICC de destino; declarar
         // únicamente un identificador de condición no convierte el archivo en PDF/X.
         if (this.spec.pdfx && !options.iccCmyk)
@@ -164,6 +167,8 @@ class PdfDocument {
         if ((this.spec.pdfx || this.options.requireIccColorManagement) && cm === false) {
             throw new Error("PDF/X no permite desactivar la gestión ICC; requireIccColorManagement también exige mantenerla activa.");
         }
+        if (cm === false)
+            return;
         const obj = typeof cm === "object" ? cm : {};
         if (this.spec.pdfx && obj.cmykProfile && !obj.cmykProfile.equals(this.options.iccCmyk)) {
             throw new Error("PDF/X exige que el perfil CMYK de conversión coincida exactamente con el ICC del OutputIntent.");
@@ -216,15 +221,17 @@ class PdfDocument {
         try {
             const p = icc_profile_js_1.IccProfile.parse(buf);
             if (p.space !== space) {
-                if (this.spec.pdfx)
+                if (this.spec.pdfx || this.options.requireIccColorManagement) {
                     throw new Error(`el perfil declara ${p.space} y la imagen requiere ${space}`);
+                }
                 return null;
             }
             return p;
         }
         catch (error) {
-            if (this.spec.pdfx) {
-                throw new Error(`PDF/X: el perfil ICC incrustado en una imagen no es válido: ${error instanceof Error ? error.message : String(error)}`);
+            if (this.spec.pdfx || this.options.requireIccColorManagement) {
+                const context = this.spec.pdfx ? "PDF/X" : "CMYK con gestión ICC estricta";
+                throw new Error(`${context}: el perfil ICC incrustado en una imagen no es válido: ${error instanceof Error ? error.message : String(error)}`);
             }
             return null;
         }
