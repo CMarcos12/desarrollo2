@@ -96,7 +96,7 @@ export function jpegInfo(buf) {
             info.width = width;
             if (info.adobe && ((components === 1 && info.adobeTransform !== 0) ||
                 (components === 3 && info.adobeTransform === 2) ||
-                (components === 4 && info.adobeTransform === 1)) {
+                (components === 4 && info.adobeTransform === 1))) {
                 throw new Error("JPEG dañado: transformación Adobe APP14 incompatible con el número de componentes");
             }
             info.components = components;
