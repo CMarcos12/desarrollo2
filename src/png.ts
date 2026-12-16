@@ -172,7 +172,19 @@ function decodeIccp(body: Buffer): Buffer {
 function pngIccProfile(chunks: PngChunk[], colorType: number): Buffer | null {
   const embedded = chunks.find(chunk => chunk.type === "iCCP");
   if (embedded) return decodeIccp(embedded.body);
-  if (chunks.some(chunk => chunk.type === "sRGB")) return colorType === 0 || colorType === 4 ? buildGraySrgbProfile() : buildSrgbProfile();
+  const makeSrgb = (): Buffer => colorType === 0 || colorType === 4 ? buildGraySrgbProfile() : buildSrgbProfile();
+  if (chunks.some(chunk => chunk.type === "sRGB")) return makeSrgb();
+
+  const gamma = chunks.find(chunk => chunk.type === "gAMA");
+  const chromaticities = chunks.find(chunk => chunk.type === "cHRM");
+  if (gamma || chromaticities) {
+    const srgbValues = [31270, 32900, 64000, 33000, 30000, 60000, 15000, 6000];
+    const matchesSrgbGamma = !!gamma && gamma.body.readUInt32BE(0) === 45455;
+    const matchesSrgbChromaticities = !!chromaticities &&
+      srgbValues.every((value, index) => chromaticities.body.readUInt32BE(index * 4) === value);
+    if (matchesSrgbGamma && matchesSrgbChromaticities) return makeSrgb();
+    throw new Error("PNG no compatible: gAMA/cHRM describen un espacio de color sin conversión ICC implementada; se requiere iCCP, sRGB o los valores sRGB exactos");
+  }
   return null;
 }
 

@@ -1,7 +1,8 @@
 ## [Unreleased] — PNG: metadatos de color sRGB
 
 - Se valida la estructura, el orden y la unicidad de los chunks `sRGB`, `gAMA` y `cHRM`, incluidos sus dominios numéricos y los cuatro intents definidos por PNG.
-- Un chunk `sRGB` sin `iCCP` produce un perfil ICC sRGB generado localmente, habilitando conversiones colorimétricas ICC reales a CMYK.
+- Un chunk `sRGB` sin `iCCP` produce un perfil ICC sRGB generado localmente; se usa un perfil RGB para imágenes RGB/indexadas y un perfil Gray con curva sRGB para escala de grises, habilitando conversiones ICC reales a CMYK.
+- La pareja exacta `gAMA=45455` + cromaticidades sRGB puede usar el perfil generado. Otras combinaciones `gAMA`/`cHRM` sin ICC/sRGB se rechazan hasta implementar su transformación, evitando asumir sRGB incorrectamente.
 - Se respeta la prioridad de `iCCP` sobre `sRGB`; `cICP` se rechaza de forma explícita mientras no exista soporte para evitar aplicar un perfil de menor prioridad.
 - Añadidas regresiones positivas y negativas para metadatos válidos, truncados, duplicados, fuera de orden y precedencia ICC.
 

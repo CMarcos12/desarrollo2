@@ -3174,12 +3174,16 @@ test("PNG: sRGB explícito genera un perfil ICC utilizable en conversión CMYK",
  assert.deepEqual([...findPdfImageStream(grayDoc.toBuffer(),"/ColorSpace /CSICC")],grayExpected,
   "grayscale sRGB metadata must use a gray ICC source profile, not an RGB profile");
  const gamma=Buffer.alloc(4);gamma.writeUInt32BE(45455);
- assert.doesNotThrow(()=>decodePng(make(pngChunk("gAMA",gamma))));
+ assert.throws(()=>pngInfo(make(pngChunk("gAMA",gamma))),/gAMA\/cHRM.*sin conversión ICC/);
+ assert.throws(()=>decodePng(make(pngChunk("gAMA",gamma))),/gAMA\/cHRM.*sin conversión ICC/);
  assert.throws(()=>decodePng(make(pngChunk("gAMA",Buffer.alloc(4)))),/gAMA.*no nulo/);
  assert.throws(()=>decodePng(make(pngChunk("gAMA",Buffer.alloc(3)))),/gAMA/);
  const chroma=Buffer.alloc(32);
  [31270,32900,64000,33000,30000,60000,15000,6000].forEach((value,index)=>chroma.writeUInt32BE(value,index*4));
- assert.doesNotThrow(()=>decodePng(make(pngChunk("cHRM",chroma))));
+ assert.throws(()=>decodePng(make(pngChunk("cHRM",chroma))),/gAMA\/cHRM.*sin conversión ICC/);
+ const srgbGamma=Buffer.alloc(4);srgbGamma.writeUInt32BE(45455);
+ const knownSrgb=make(pngChunk("gAMA",srgbGamma),pngChunk("cHRM",chroma));
+ assert.deepEqual(pngInfo(knownSrgb).icc,source,"the exact PNG sRGB gAMA/cHRM pair can use the generated ICC profile");
  const invalidChroma=Buffer.from(chroma);invalidChroma.writeUInt32BE(100001,0);
  assert.throws(()=>decodePng(make(pngChunk("cHRM",invalidChroma))),/cHRM.*dominio CIE/);
  assert.throws(()=>decodePng(make(srgb,srgb)),/sRGB duplicado/);
