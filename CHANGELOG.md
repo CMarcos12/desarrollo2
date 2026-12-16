@@ -1670,3 +1670,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - `ZipReader.text()` valida la decodificación UTF-8 sin pérdida. Las secuencias inválidas se rechazan explícitamente en lugar de convertirse silenciosamente en U+FFFD.
 - Se añadieron pruebas del lector ZIP y de `readDocx()` con una parte XML que contiene bytes UTF-8 inválidos.
 - CI de esta ampliación pendiente.
+
+
+## PDF/X: exigir clase ICC de dispositivo de salida — 16/12/2026
+- `IccProfile.validatePdfxOutputProfile()` ahora exige que el perfil ICC del OutputIntent sea de clase `prtr` (output device). Un perfil CMYK de monitor, escáner, enlace o espacio abstracto no caracteriza por sí mismo una condición de impresión y ya no puede pasar esta validación por coincidir únicamente en el espacio de color.
+- Se añadieron pruebas para rechazar clases ICC no válidas y comprobar que la clase `prtr` continúa hacia la validación de etiquetas obligatorias.
+- Commits: implementación `30f5c58f417726a4c3d872eee2912037646bc338`; pruebas `6823b8a9b79607e9abe5e61f8e4b8d1e896d8a70`. La CI de esta revisión está pendiente.
