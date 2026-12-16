@@ -1,15 +1,24 @@
+## Validación integral CI — run #1686 (16/12/2026)
+
+- Commit fuente probado: `b6ffa77d918b4dd593a6bf8b9fba7ecbd928beea`; run [#49883051391](https://github.com/CMarcos12/desarrollo2/actions/runs/49883051391): SUCCESS.
+- Node.js 18, 20, 22 y 24: PASS; 198/198 pruebas por versión, incluidos el presupuesto de memoria JPEG y la prueba determinista de timeout callas.
+- Preflight PDF/X estructural para X-1a, X-3 y X-4: PASS; qpdf y Kura 1.4.1 aceptaron los positivos y rechazaron los negativos.
+- veraPDF PDF/A-1b, PDF/A-2b y PDF/A-3b: PASS.
+- callas pdfToolbox independiente: SKIPPED por falta de CLI/licencia, perfiles KFPX y runner self-hosted. No se declara certificación ISO 15930.
+- Distribución ESM/CommonJS regenerada y comprobada en el HEAD `9a2a951e5e8e45245ff7d7020e0de171c7febb34`.
+
 ## Prueba de timeout callas determinista — 16/12/2026
 
 - La ejecución #1682 detectó una carrera en Node.js 22: el límite de 50 ms podía terminar el proceso de prueba antes de que el ejecutable simulado registrara su invocación. El runner productivo no falla por ello; la aserción del test era demasiado sensible al arranque del proceso hijo.
 - Se amplía el timeout exclusivo del test a 1000 ms, igual que la prueba equivalente de Kura. Se mantiene la comprobación de terminación forzada y diagnóstico ETIMEDOUT; el timeout predeterminado del producto no cambia.
-- La CI del nuevo HEAD debe confirmar la corrección junto con el límite de memoria JPEG.
+- La prueba estabilizada pasó en la CI #1686 junto con la suite completa en Node.js 18/20/22/24.
 
 ## JPEG: presupuesto agregado de memoria de decodificación — 16/12/2026
 
 - [x] Antes de reservar coeficientes, planos IDCT y salida intercalada, el decodificador calcula el pico combinado de memoria y rechaza imágenes cuyo muestreo y padding excedan 180 MiB.
 - [x] La comprobación cubre también imágenes muy estrechas/altas: el límite de píxeles por sí solo no impedía que factores de muestreo válidos generasen planos internos mucho mayores que el raster visible.
 - [x] Añadida regresión de 65535 × 183 píxeles, cuatro componentes 4:4:4, dentro del límite de píxeles pero fuera del presupuesto de memoria. La ruta JPEG pequeña válida continúa decodificándose.
-- [ ] CI del nuevo HEAD pendiente; distribución ESM/CommonJS y validadores externos dependen de la ejecución automatizada.
+- [x] CI #1686 aprobada sobre el commit fuente `b6ffa77d918b4dd593a6bf8b9fba7ecbd928beea`; 198/198 pruebas en Node.js 18/20/22/24. Las distribuciones ESM/CommonJS se regeneraron en `9a2a951e5e8e45245ff7d7020e0de171c7febb34`.
 
 ## BMP: máscara alpha solo en cabeceras que la definen — 16/12/2026
 
