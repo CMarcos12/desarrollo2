@@ -1,3 +1,7 @@
+## [Unreleased] — ICC / integridad del perfil
+
+- Se añadieron regresiones para el aislamiento de los bytes del perfil y para el directorio de tags: el almacenamiento exacto compartido sigue permitido, mientras que los solapamientos parciales se rechazan. CI pendiente.
+
 ## [Unreleased] — ICC / aislamiento del perfil
 
 - Se añadió una regresión para comprobar que el perfil ICC conserva una instantánea privada de los bytes originales y que modificar el Buffer devuelto por `IccProfile.buf` no afecta a lecturas posteriores. CI pendiente.
