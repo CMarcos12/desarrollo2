@@ -198,6 +198,8 @@ test("JPEG: rechaza recuentos de componentes no soportados antes de decodificar"
   assert.throws(()=>jpegInfo(jpeg),/Número de componentes JPEG no soportado/);
   assert.throws(()=>decodeJpeg(jpeg),/Número de componentes JPEG no soportado/);
  }
+ const excessiveSampling=makeHeader(4,0x44);
+ assert.throws(()=>jpegInfo(excessiveSampling),/MCU no puede contener más de 10 bloques/);
 });
 test("BMP: decodifica una imagen RGB y rechaza datos truncados",()=>{
  const bmp=tinyBmp();assert.equal(isBmp(bmp),true);
