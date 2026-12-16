@@ -350,13 +350,8 @@ test("JPEG/ICC/PDF: Adobe YCCK transforma CMYK de origen al perfil ICC de salida
  const report=doc.report(), pdf=doc.toBuffer(), latin=pdf.toString("latin1");
  assert.equal(report.images[0].colorSpace,"CMYK (ICCBased)");
  assert.equal(report.images[0].converted,true);
- const colorSpaceAt=latin.indexOf("/ColorSpace /CSICC");
- assert.notEqual(colorSpaceAt,-1,"ICC-converted YCCK image must use the destination ICCBased color space");
- const dictStart=latin.lastIndexOf("<<",colorSpaceAt), streamAt=latin.indexOf("stream\n",colorSpaceAt);
- assert.ok(dictStart>=0&&streamAt>colorSpaceAt,"ICC-converted YCCK image must expose its PDF stream");
- const length=Number(/\/Length (\d+)/.exec(latin.slice(dictStart,streamAt))?.[1]);
- assert.equal(length,expected.length,"PDF CMYK stream length must match the ICC-converted pixel buffer");
- const actual=pdf.subarray(streamAt+7,streamAt+7+length);
+ const actual=findPdfImageStream(pdf,"/ColorSpace /CSICC");
+ assert.equal(actual.length,expected.length,"PDF CMYK image XObject length must match the ICC-converted pixel buffer");
  assert.deepEqual([...actual],[...expected],
   "PDF CMYK samples must equal the source-to-output ICC transform of decoded YCCK channels");
 });
@@ -410,12 +405,8 @@ test("JPEG/ICC/PDF: Adobe YCCK reconstruye ICC APP2 fragmentado antes de emitir 
  const report=doc.report(), pdf=doc.toBuffer(), latin=pdf.toString("latin1");
  assert.equal(report.images[0].colorSpace,"RGB");
  assert.equal(report.images[0].converted,true);
- const colorSpaceAt=latin.indexOf("/ColorSpace /DeviceRGB");
- const dictStart=latin.lastIndexOf("<<",colorSpaceAt), streamAt=latin.indexOf("stream\n",colorSpaceAt);
- assert.ok(dictStart>=0&&streamAt>colorSpaceAt,"ICC-converted YCCK image must expose its PDF stream");
- const length=Number(/\/Length (\d+)/.exec(latin.slice(dictStart,streamAt))?.[1]);
- assert.equal(length,expected.length,"PDF image stream length must match the ICC-converted pixel buffer");
- const actual=pdf.subarray(streamAt+7,streamAt+7+length);
+ const actual=findPdfImageStream(pdf,"/ColorSpace /DeviceRGB");
+ assert.equal(actual.length,expected.length,"PDF RGB image XObject length must match the ICC-converted pixel buffer");
  assert.deepEqual([...actual],[...expected],
   "PDF RGB samples must be produced by the embedded CMYK source profile, not by an unprofiled fallback");
 });
@@ -426,13 +417,8 @@ test("JPEG/PDF: Adobe YCCK conserva el color CMYK al convertir la imagen a RGB",
  const report=doc.report(), pdf=doc.toBuffer(), latin=pdf.toString("latin1");
  assert.equal(report.images[0].colorSpace,"RGB");
  assert.equal(report.images[0].converted,true);
- const colorSpaceAt=latin.indexOf("/ColorSpace /DeviceRGB");
- assert.notEqual(colorSpaceAt,-1,"converted YCCK raster must be emitted as DeviceRGB");
- const dictStart=latin.lastIndexOf("<<",colorSpaceAt), streamAt=latin.indexOf("stream\n",colorSpaceAt);
- assert.ok(dictStart>=0&&streamAt>colorSpaceAt,"converted image must expose its PDF stream");
- const length=Number(/\/Length (\d+)/.exec(latin.slice(dictStart,streamAt))?.[1]);
- assert.ok(Number.isSafeInteger(length)&&length===3,"one RGB pixel must occupy exactly three bytes");
- const samples=pdf.subarray(streamAt+7,streamAt+7+length);
+ const samples=findPdfImageStream(pdf,"/ColorSpace /DeviceRGB");
+ assert.equal(samples.length,3,"one RGB pixel in the image XObject must occupy exactly three bytes");
  assert.deepEqual([...samples],[64,64,64],
   "the PDF stream must contain RGB samples converted from the decoded YCCK CMYK values");
 });
