@@ -5,7 +5,8 @@
 - [x] Propagación de la intención desde el decodificador BMP hasta la transformación raster ICC; la caché separa perfiles/intenciones/BPC.
 - [x] BPC automático condicionado a intención relative, sin sobreescribir un valor explícito configurado en el documento.
 - [x] Añadidas pruebas de muestras CMYK reales con LUT B2A distintas, mapeo de los cuatro valores, rechazo de valores inválidos y precedencia de BPC explícita.
-- [ ] Build TypeScript, suite Node.js 18/20/22/24, veraPDF y preflight PDF/X de esta tanda pendientes.
+- [x] CI [#49929832667](https://github.com/CMarcos12/desarrollo2/actions/runs/49929832667): build/type tests y 211/211 pruebas PASS en Node.js 18/20/22/24; veraPDF PDF/A-1b/2b/3b PASS; preflight estructural PDF/X-1a/3/4, qpdf y Kura PASS.
+- [x] La primera CI detectó que el fixture de prueba pasaba el nombre de intent en vez del código numérico; corregido antes de la ejecución satisfactoria #49929832667.
 - [ ] callas pdfToolbox independiente sigue sujeto a CLI licenciado, perfiles KFPX y runner self-hosted; no se afirma conformidad PDF/X independiente.
 
 ## ICC CMYK: CLUT mAB/mBA de cuatro canales — 16/12/2026
