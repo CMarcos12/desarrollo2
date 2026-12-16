@@ -1060,6 +1060,29 @@ test("DOCX: matches vertical merges using gridBefore column offsets",()=>{
  assert.ok(normalized.warnings.some(w=>w.includes("gridBefore inválido")));
 });
 
+test("DOCX: honors numbering startOverride and per-number level overrides",()=>{
+ const numbering='<w:numbering>'+
+  '<w:abstractNum w:abstractNumId="0"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%1."/></w:lvl></w:abstractNum>'+
+  '<w:num w:numId="7"><w:abstractNumId w:val="0"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="5"/></w:lvlOverride></w:num>'+
+  '<w:num w:numId="8"><w:abstractNumId w:val="0"/><w:lvlOverride w:ilvl="0"><w:lvl><w:start w:val="3"/><w:numFmt w:val="lowerLetter"/><w:lvlText w:val="%1)"/></w:lvl></w:lvlOverride></w:num>'+
+  '</w:numbering>';
+ const paragraph=(id,text)=>'<w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="'+id+'"/></w:numPr></w:pPr><w:r><w:t>'+text+'</w:t></w:r></w:p>';
+ const xml='<w:document><w:body>'+paragraph(7,"cinco")+paragraph(7,"seis")+paragraph(8,"letra")+'</w:body></w:document>';
+ const model=readDocx(zipPackage([["word/document.xml",xml],["word/numbering.xml",numbering]]));
+ const paragraphs=model.blocks.filter(b=>b.t==="p");
+ assert.ok(paragraphs[0].spans[0].text.startsWith("5.\\t"),"startOverride must set the first list item to five");
+ assert.ok(paragraphs[1].spans[0].text.startsWith("6.\\t"),"the override must increment subsequent list items");
+ assert.ok(paragraphs[2].spans[0].text.startsWith("a)\\t"),"a per-num level override must replace abstract numbering format");
+});
+
+test("DOCX: ignores invalid numbering overrides with a warning",()=>{
+ const numbering='<w:numbering><w:abstractNum w:abstractNumId="0"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%1."/></w:lvl></w:abstractNum><w:num w:numId="4"><w:abstractNumId w:val="0"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="0"/></w:lvlOverride></w:num></w:numbering>';
+ const xml='<w:document><w:body><w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="4"/></w:numPr></w:pPr><w:r><w:t>uno</w:t></w:r></w:p></w:body></w:document>';
+ const model=readDocx(zipPackage([["word/document.xml",xml],["word/numbering.xml",numbering]]));
+ assert.ok(model.warnings.some(w=>w.includes("w:startOverride DOCX no positivo")));
+ assert.ok(model.blocks.find(b=>b.t==="p").spans[0].text.startsWith("1.\\t"));
+});
+
 test("DOCX: applies bounded XML depth to document and auxiliary OOXML parts",()=>{
  const deep="<x>".repeat(130)+"</x>".repeat(130);
  const valid="<w:document><w:body><w:p><w:r><w:t>válido</w:t></w:r></w:p></w:body></w:document>";
