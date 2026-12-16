@@ -480,6 +480,10 @@ function readMabba(b: Buffer, o: number, isBtoA: boolean, pcsIsXyz: boolean, tag
   let mat: number[] | null = null;
   if (offMat) {
     const p = o + offMat;
+    // ICC mAB/mBA matrix elements operate on the three-component XYZ PCS.
+    // A Lab PCS must use the surrounding curve/CLUT stages without this
+    // XYZ-domain matrix; accepting it would silently apply the wrong space.
+    if (!pcsIsXyz) throw new Error("Matriz ICC mAB/mBA solo está permitida cuando PCS es XYZ");
     if (offMat < 32 || (isBtoA ? inCh !== 3 : outCh !== 3) || p > limit - 48) throw new Error("Matriz ICC fuera de los límites del tag");
     mat = [];
     for (let i = 0; i < 12; i++) mat.push(s15(b, p + i * 4));
