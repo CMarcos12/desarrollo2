@@ -1,7 +1,3 @@
-## [Unreleased] — ICC mAB/mBA / PCS
-
-- Se exige matriz identidad en LUT mAB/mBA cuando el perfil declara PCS Lab, según ICC.1:2022; matrices no identidad se rechazan. Se añadieron regresiones positivas y negativas en A2B y B2A. CI pendiente.
-
 ## [Unreleased] — ICC / integridad del perfil
 
 - Se añadieron regresiones para el aislamiento de los bytes del perfil y para el directorio de tags: el almacenamiento exacto compartido sigue permitido, mientras que los solapamientos parciales se rechazan. CI #49844867234 aprobó la matriz Node.js 18/20/22/24, el preflight estructural PDF/X y veraPDF PDF/A; callas quedó omitido por falta de licencia/configuración. Se ampliaron las regresiones mAB/mBA para precisión CLUT no soportada y rejillas inválidas; la nueva prueba requiere CI propia. También se añadió una transformación RGB `mAB` A2B válida que verifica orden de etapas y cuantización PCS XYZ.
