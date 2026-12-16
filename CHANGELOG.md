@@ -1,3 +1,10 @@
+## PDF/X: validación de recursos anidados y ExtGState — 2026-12-16
+
+- Se exige que /Resources anidados en Form XObjects y patrones sean diccionarios PDF válidos; los valores escalares no pueden interrumpir el recorrido de color y transparencia.
+- El recorrido ICC/color ahora valida también el diccionario /ExtGState y cada estado nombrado, además de sus parámetros.
+- Se añaden casos negativos para Resources anidados y estados gráficos malformados.
+- CI #49744648872: Node.js 18/20/22/24 PASS; preflight estructural PDF/X-1a/3/4 PASS; Kura 1.4.1 positivos/negativos PASS; veraPDF PASS. callas continúa pendiente de configuración externa.
+
 ## PDF/X: validación estricta de diccionarios de recursos gráficos — 2026-12-16
 
 - Los diccionarios de recursos /ColorSpace, /XObject y /Pattern deben ser diccionarios PDF válidos; sus entradas XObject/Pattern deben resolver a diccionarios o streams PDF.
