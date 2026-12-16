@@ -563,3 +563,7 @@ El escritor rechaza NaN, infinitos y magnitudes que requerirían notación expon
 
 ### Validación de gestión de color ICC
 Las conversiones ICC validan en tiempo de ejecución la intención de renderizado (`perceptual`, `relative`, `saturation` o `absolute`), el tipo de compensación de punto negro y la dimensión/rango de los vectores de entrada PCS y dispositivo. Las entradas inválidas se rechazan explícitamente en lugar de continuar con una LUT o curva potencialmente incorrecta.
+
+
+### Preflight CMYK y cobertura PDF/A
+El preflight informa cuando la conversión RGB→CMYK se realizó sin perfiles ICC y mediante un respaldo aproximado. Los fixtures PDF/A de CI incluyen ahora dos páginas, texto Unicode y gráficos vectoriales para PDF/A-1b, PDF/A-2b y PDF/A-3b.
