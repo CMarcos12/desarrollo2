@@ -259,6 +259,8 @@ test("JPEG: valida segmentos, SOF, SOS y límites de dimensiones",()=>{
  assert.throws(()=>jpegInfo(tinyJpegHeader().subarray(0,-3)),/segmento fuera de los límites|SOS/);
 });
 test("JPEG: valida tablas de cuantización y segmentos DRI/SOS",()=>{
+ assert.throws(()=>decodeJpeg(jpegWithSegmentBeforeSos(0xdb,Buffer.alloc(0))),/segmento DQT vacío/);
+ assert.throws(()=>decodeJpeg(jpegWithSegmentBeforeSos(0xc4,Buffer.alloc(0))),/segmento DHT vacío/);
  const badPrecision=jpegWithSegmentBeforeSos(0xdb,Buffer.from([0x20,...Array(64).fill(1)]));
  assert.throws(()=>decodeJpeg(badPrecision),/selector de cuantización no válido/);
  const truncated=jpegWithSegmentBeforeSos(0xdb,Buffer.from([0,...Array(10).fill(1)]));
