@@ -1,3 +1,7 @@
+## [Unreleased] — ICC CLUT
+
+- Añadida regresión para rechazar buffers de muestras caller-owned sobredimensionados antes de copiarlos en el constructor CLUT. CI pendiente.
+
 ## ICC CLUT: validar longitud antes de copiar — 16/12/2026
 
 - El constructor de `Clut` valida el tamaño esperado y la longitud del buffer antes de clonar los datos recibidos de consumidores. Evita una asignación grande e innecesaria al rechazar entradas sobredimensionadas.
