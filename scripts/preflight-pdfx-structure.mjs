@@ -3126,6 +3126,49 @@ const PDFX_FORBIDDEN_ANNOTATION_TYPES = new Set([
   "/Widget", "/Movie", "/Sound", "/3D", "/RichMedia", "/Screen", "/FileAttachment",
 ]);
 
+function assertAnnotationAppearanceTransparency(annotation, objects, profile, pageIndex) {
+  const appearance = dereference(annotation?.["/AP"], objects, profile,
+    "AP de anotación página " + (pageIndex + 1));
+  if (appearance === undefined || appearance === null) return;
+  assert(appearance && typeof appearance === "object",
+    profile + ": /AP de anotación debe ser un diccionario en página " + (pageIndex + 1));
+
+  const visited = new Set();
+  function inspect(value, label) {
+    if (typeof value === "string") {
+      const match = /^(?:obj:)?(\\d+)\\s+(\\d+)\\s+R$/.exec(value);
+      if (!match) return;
+      const identity = match[1] + " " + match[2];
+      if (visited.has(identity)) return;
+      visited.add(identity);
+      const entry = indirectEntry(value, objects, profile, label);
+      if (entry?.stream?.dict) inspectStream(entry.stream.dict, label + " (" + identity + ")");
+      else if (entry?.value !== undefined) inspect(entry.value, label + " (" + identity + ")");
+      return;
+    }
+    if (Array.isArray(value)) {
+      value.forEach((child, index) => inspect(child, label + "[" + index + "]"));
+      return;
+    }
+    if (!value || typeof value !== "object") return;
+    for (const [key, child] of Object.entries(value)) inspect(child, label + "/" + key);
+  }
+
+  function inspectStream(dictionary, label) {
+    const group = dereference(dictionary["/Group"], objects, profile, label + " /Group");
+    if (group?.["/S"] === "/Transparency") {
+      assert(profile === "pdfx-4",
+        profile + ": apariencia de anotación con grupo de transparencia no permitida en página " + (pageIndex + 1) + " (" + label + ")");
+    }
+    const resources = dereference(dictionary["/Resources"], objects, profile, label + " /Resources");
+    if (resources && typeof resources === "object") {
+      inspectPageTransparency(resources, objects, profile, pageIndex, new Set(), label + " apariencia");
+    }
+  }
+
+  inspect(appearance, "AP anotación página " + (pageIndex + 1));
+}
+
 function assertAnnotationRules(page, objects, profile, pageIndex) {
   const annotations = dereference(page.node["/Annots"], objects, profile,
     "Annots página " + (pageIndex + 1));
@@ -3135,6 +3178,9 @@ function assertAnnotationRules(page, objects, profile, pageIndex) {
   assert(Array.isArray(trim) && trim.length === 4,
     profile + ": no se puede comprobar el área de impresión de anotaciones sin TrimBox/ArtBox");
   for (let i = 0; i < annotations.length; i++) {
+    const annotationValue = dereference(annotations[i], objects, profile,
+      "anotación " + (i + 1) + " página " + (pageIndex + 1));
+    assertAnnotationAppearanceTransparency(annotationValue, objects, profile, pageIndex);
     const annotation = dereference(annotations[i], objects, profile,
       "anotación " + (i + 1) + " página " + (pageIndex + 1));
     if (!annotation || typeof annotation !== "object") continue;
