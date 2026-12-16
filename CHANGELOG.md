@@ -1,4 +1,6 @@
-## ICC: aislamiento de buffers CLUT — 2026-12-16
+## ICC: aislamiento y validación de buffers CLUT — 2026-12-16
+
+- La evaluación pública de CLUT también valida ahora la cantidad exacta de componentes de entrada, su finitud y la capacidad/tipo del buffer de salida antes de modificarlo; se añadieron regresiones que confirman que una entrada inválida no altera la salida.
 
 - El constructor de `Clut` copia las dimensiones y las muestras después de validarlas; modificaciones posteriores de los arrays originales ya no pueden alterar silenciosamente una transformación ICC existente.
 - Se añadió una regresión que muta ambos buffers originales y comprueba que la interpolación conserva el resultado validado.
