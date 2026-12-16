@@ -2192,6 +2192,10 @@ test("color helper results are deeply immutable and RGB conversion never aliases
  const output=toRgb(input);
  output[0]=255;
  assert.deepEqual(input,[12,34,56],"toRgb must return a fresh tuple rather than aliasing caller RGB data");
+ // Sparse arrays bypass Array.prototype.some(); every RGB channel must exist.
+ assert.throws(()=>toRgb([255,,0]),/RGB: los componentes deben ser números finitos/);
+ assert.throws(()=>toRgb([255,undefined,0]),/RGB: los componentes deben ser números finitos/);
+ assert.throws(()=>toRgb([255,NaN,0]),/RGB: los componentes deben ser números finitos/);
 });
 
 test("Separation spot inks emit named color spaces, tint transforms and overprint",()=>{
