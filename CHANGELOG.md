@@ -1817,3 +1817,13 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Fuentes y distribuciones ESM/CommonJS sincronizadas: `src/icc-profile.ts`, `dist/icc-profile.js`, `dist/cjs/icc-profile.js`.
 - Commits: fuente `5a07cee04c18e5a44e14b6443b615706a3e69dd3`; test `fba66e49398ab6ca21b22c7c46aa83d8ad92ede9`; ESM `453954c920089342bea880c427c09e4d91fe803c`; CommonJS `06d8376982f2f3efadb64f56b9d8e7ea2415afc9`.
 - Pendiente: CI de esta tanda y evaluación de perfiles ICC de producción. Este límite es una defensa de recursos, no una certificación de exactitud colorimétrica.
+
+
+## CI de límite de memoria ICC y regresiones integrales — run #49799689765 (2026-12-16)
+
+- Node.js 18/20/22/24: PASS; TypeScript build, type tests y 161 pruebas JavaScript en cada versión.
+- Seguridad ICC: la prueba de curva de 1.000.001 muestras completamente codificadas fue aprobada por la suite en las cuatro versiones.
+- veraPDF: PASS PDF/A-1b, PDF/A-2b y PDF/A-3b.
+- PDF/X-1a, PDF/X-3 y PDF/X-4: qpdf y preflight estructural PASS; Kura 1.4.1 aceptó los tres fixtures válidos con cero hallazgos y rechazó los tres negativos con un hallazgo cada uno.
+- callas pdfToolbox: SKIPPED por falta de CLI licenciado/perfiles KFPX/runner; no declarar certificación ISO 15930.
+- Artefactos: [PDF/X y Kura](https://github.com/CMarcos12/desarrollo2/actions/runs/49799689765/artifacts/16999941867); [PDF/A veraPDF](https://github.com/CMarcos12/desarrollo2/actions/runs/49799689765/artifacts/17000551374).

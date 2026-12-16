@@ -1,3 +1,14 @@
+## Validación CI de la protección ICC completada — 2026-12-16
+
+- [x] Node.js 18/20/22/24: build y 161 pruebas aprobadas en cada versión.
+- [x] Curva ICC de 1.000.001 muestras completamente codificadas rechazada por el límite de seguridad.
+- [x] veraPDF PDF/A-1b/2b/3b: PASS.
+- [x] PDF/X-1a/X-3/X-4: qpdf, preflight estructural y Kura 1.4.1 PASS; positivos aceptados con cero hallazgos y negativos rechazados.
+- [ ] callas pdfToolbox pendiente por CLI/licencia, perfiles KFPX y runner autorizado. Sin afirmación de certificación ISO 15930.
+- Run [#49799689765](https://github.com/CMarcos12/desarrollo2/actions/runs/49799689765); artefactos [PDF/X](https://github.com/CMarcos12/desarrollo2/actions/runs/49799689765/artifacts/16999941867) y [PDF/A](https://github.com/CMarcos12/desarrollo2/actions/runs/49799689765/artifacts/17000551374).
+
+---
+
 ## Tanda ICC: límite de memoria en curvas muestreadas — 2026-12-16
 
 - [x] Añadido límite de 1.000.000 muestras antes de reservar memoria Float64 para curvas ICC `curv`.
