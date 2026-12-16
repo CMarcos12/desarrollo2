@@ -1,3 +1,11 @@
+## Metadatos PDF: fecha de creación inmutable — 2026-12-16
+
+- `PdfDocument` copia la fecha recibida en `DocumentOptions.date` en vez de conservar el objeto `Date` mutable del llamador.
+- La serialización mantiene coherentes las fechas de XMP, Info y los archivos asociados aunque el código consumidor modifique posteriormente la fecha original.
+- Se añadió una regresión PDF/A-2 que modifica el objeto `Date` después de construir el documento y comprueba que CreationDate y XMP conservan el instante inicial.
+- Implementación: `6100bdfdba2aaf145925fcac3e60682ee87d6216`; prueba: `50fe332fbb414d73f6e94d6b4d8c2b42915d4630`.
+- CI pendiente para el nuevo HEAD.
+
 ## ICC: aislamiento del perfil frente a mutaciones externas — 2026-12-16
 
 - `IccProfile` conserva una copia privada de los bytes recibidos al analizar un perfil. Las tablas LUT que se decodifican de forma diferida ya no pueden cambiar si el llamador modifica el `Buffer` original después del parseo.
