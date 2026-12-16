@@ -364,8 +364,10 @@ class PdfDocument {
         if (typeof c === "object" && !Array.isArray(c))
             return (0, color_js_1.toCmyk)(c);
         const [r, g, b] = (0, color_js_1.toRgb)(c);
-        if (r === g && g === b)
-            return [0, 0, 0, 1 - r / 255]; // neutros: solo tinta negra
+        // En modo ICC, también los neutros RGB deben atravesar el perfil de origen
+        // y el de salida. La asignación directa a K solo es un fallback sin gestión.
+        if (r === g && g === b && !this.cmx)
+            return [0, 0, 0, 1 - r / 255];
         if (this.cmx)
             return this.cmx.convertColor([r / 255, g / 255, b / 255]);
         if (this.options.requireIccColorManagement) {
