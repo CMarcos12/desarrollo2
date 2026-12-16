@@ -1,3 +1,10 @@
+## ICC: aislamiento de los bytes del perfil — 16/12/2026
+
+- [x] Nueva regresión confirma que modificar el Buffer de entrada después de `IccProfile.parse` no altera el perfil ya validado.
+- [x] La prueba también modifica el Buffer entregado por el getter público `buf` y verifica que una lectura posterior conserva los bytes originales, incluida la firma `acsp`.
+- [ ] CI de esta regresión pendiente; la ejecución #49842810600 sobre el HEAD previo terminó en `action_required` por aprobación requerida y no produjo jobs ejecutados.
+- Test: `test/icc-pdfx-class.test.js`.
+
 ## JPEG: validación estricta del identificador ICC APP2 — 16/12/2026
 
 - [x] El lector exige el identificador APP2 completo `ICC_PROFILE\\0`; una coincidencia de prefijo sin el byte NUL ya no desplaza silenciosamente los campos de secuencia, cantidad y datos.
