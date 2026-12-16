@@ -505,7 +505,16 @@ function readMabba(b, o, isBtoA, pcsIsXyz, tagSize) {
     for (let i = 1; i < blockRanges.length; i++) {
         const previous = blockRanges[i - 1], current = blockRanges[i];
         if (current.start < previous.end) {
-            throw new Error("Bloques ICC mAB/mBA solapados: " + previous.name + " y " + current.name);
+            // ICC.1 permits A, B and M curve sets to share storage when their
+            // offsets (and therefore their complete encoded ranges) are identical.
+            // This is not general aliasing: matrix and CLUT blocks must never
+            // overlap curve data, and partial curve overlaps remain malformed.
+            const sharedCurveBlock = current.start === previous.start && current.end === previous.end &&
+                ["A", "B", "M"].includes(current.name) &&
+                ["A", "B", "M"].includes(previous.name);
+            if (!sharedCurveBlock) {
+                throw new Error("Bloques ICC mAB/mBA solapados: " + previous.name + " y " + current.name);
+            }
         }
     }
     if (!clut && inCh !== outCh) {
