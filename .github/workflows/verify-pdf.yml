@@ -26,8 +26,12 @@ jobs:
       matrix:
         node-version: [18, 20, 22, 24]
     steps:
-      - name: Checkout
+      - name: Checkout PR source branch (or workflow ref)
         uses: actions/checkout@v4
+        with:
+          # Build from the branch that receives generated dist, not GitHub's
+          # synthetic pull-request merge commit.
+          ref: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.head_ref || github.sha }}
 
       - name: Set up Node.js ${{ matrix.node-version }}
         uses: actions/setup-node@v4
@@ -57,7 +61,12 @@ jobs:
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.email "41898282+users.noreply.github.com"
+          # The branch may receive commits while the matrix is running.
+          # Rebase onto its newest tip and rebuild so dist matches that source.
+          git fetch origin "${GITHUB_HEAD_REF}"
+          git rebase "origin/${GITHUB_HEAD_REF}"
+          npm run build
           git add dist
           if git diff --cached --quiet; then
             echo "Compiled distribution is already synchronized."
