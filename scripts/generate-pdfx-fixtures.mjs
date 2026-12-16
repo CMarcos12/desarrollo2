@@ -176,6 +176,10 @@ if (strictReport.warnings.some((warning) => warning.includes("conversión RGB→
   throw new Error("Strict CMYK integration fixture unexpectedly used approximate conversion");
 if (strictReport.colorOperators.cmyk < 2 || strictReport.colorOperators.spot !== 2)
   throw new Error("Strict CMYK integration fixture did not account for process, Separation and DeviceN operators");
+if (strictReport.colorOperators.rgb !== 0)
+  throw new Error("Strict CMYK integration fixture retained RGB page operators");
+if (strictReport.images.length !== 1 || strictReport.images[0].colorSpace !== "CMYK (ICCBased)" || !strictReport.images[0].converted)
+  throw new Error("Strict CMYK integration fixture did not convert its RGBA image to ICCBased CMYK");
 const strictPdf = strictCmyk.toBuffer();
 const strictRaw = strictPdf.toString("latin1");
 for (const token of ["/ICCBased", "/CSICC cs", "/CSICC CS", "/ColorSpace /CSICC", "/Separation /CI#20Spot#20Ink /CSICC", "/DeviceN ["])
