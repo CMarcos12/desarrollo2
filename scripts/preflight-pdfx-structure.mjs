@@ -3592,6 +3592,8 @@ function testAnnotationRules() {
     "obj:13 0 R": { value: { "/Subtype": "/Stamp", "/Rect": "12 0 R", "/F": 4 } },
     "obj:14 0 R": { value: { "/Subtype": "/Stamp", "/Rect": [10, 10, 40, 30], "/F": 4294967296 } },
     "obj:15 0 R": { value: { "/Subtype": "/Stamp", "/Rect": [10, 10, 40, 30], "/F": -1 } },
+    "obj:16 0 R": { value: { "/Subtype": "/Stamp", "/Rect": [40, 30, 10, 10], "/F": 4 } },
+    "obj:17 0 R": { value: { "/Subtype": "/Stamp", "/Rect": [10, 10, 10, 30], "/F": 4 } },
   };
   const page = { node: { "/Annots": ["1 0 R"] }, boxes: { trim: [50, 50, 550, 750], art: null } };
   assertAnnotationRules(page, objects, "pdfx-1a", 0);
@@ -3608,6 +3610,8 @@ function testAnnotationRules() {
     ["13 0 R", "cuatro números PDF finitos"],
     ["14 0 R", "entero PDF sin signo de 32 bits"],
     ["15 0 R", "entero PDF sin signo de 32 bits"],
+    ["16 0 R", "no tiene área"],
+    ["17 0 R", "no tiene área"],
   ]) {
     let rejected = false;
     try { assertAnnotationRules({ ...page, node: { "/Annots": [reference] } }, objects, "pdfx-1a", 0); }
