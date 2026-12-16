@@ -3,20 +3,21 @@
 - [x] Añadida fixture ICC v4 CMYK con A2B0/mAB y CLUT 4 a 3.
 - [x] Añadida fixture ICC v4 CMYK con B2A0/mBA y CLUT 3 a 4.
 - [x] Verificada la interpolación 4D y la conversión en ambos sentidos con valores de referencia conocidos y tolerancia de cuantización PCS.
-- [ ] CI Node.js 18/20/22/24 y preflight veraPDF/PDF/X del HEAD con esta cobertura pendientes.
+- [x] CI #1773: Node.js 18/20/22/24 PASS, 210/210 pruebas; veraPDF PDF/A-1b/2b/3b PASS; qpdf, preflight estructural PDF/X-1a/3/4 y Kura PASS.
+- [ ] callas pdfToolbox independiente omitido por falta de CLI/licencia, perfiles KFPX y runner self-hosted.
 
 ## ICC v4: cobertura directa de transformaciones mAB/mBA — 16/12/2026
 
 - [x] Añadidas fixtures sintéticas independientes para A2B0/mAB y B2A0/mBA con curvas compartidas y matriz 3×3 más offset.
 - [x] Verificada la conversión dispositivo→PCS XYZ y PCS XYZ→dispositivo, con tolerancia explícita por la cuantización PCS de 16 bits.
 - [x] Añadida regresión negativa para offsets que apuntan al interior del payload de una curva.
-- [ ] CI Node.js 18/20/22/24 y validadores PDF/A/PDF/X del HEAD que contiene estas pruebas pendientes.
+- [x] CI #1773: matriz Node.js 18/20/22/24 y suite completa PASS; validación veraPDF y PDF/X estructural/Kura PASS.
 
 ## BMP V5: componentes CIEXYZ 2.30 con signo — 16/12/2026
 
 - [x] Corregida la validación de `LCS_CALIBRATED_RGB` para respetar el formato CIEXYZ 2.30 con signo: se admiten coordenadas negativas representables en lugar de restringirlas erróneamente a valores no negativos.
 - [x] Añadida regresión con endpoints XYZ negativos, generación/lectura del perfil ICC y evaluación colorimétrica finita.
-- [ ] CI Node.js 18/20/22/24 y preflight PDF/A/PDF/X pendientes para este cambio; no se marca como validado hasta completar el run del nuevo HEAD.
+- [x] CI #1773: matriz Node.js 18/20/22/24, 210/210 pruebas, veraPDF y preflight PDF/X estructural/Kura PASS.
 
 ## BMP V5: validación del espacio de color declarado — 16/12/2026
 
