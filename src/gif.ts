@@ -132,6 +132,7 @@ export function decodeGif(b: Buffer): DecodedImage {
     const w = b.readUInt16LE(p + 4), h = b.readUInt16LE(p + 6), imageFlags = b[p + 8];
     p += 9;
     if (!w || !h || w * h > MAX_GIF_PIXELS) throw new Error("GIF no válido: dimensiones del cuadro no válidas");
+    if (x0 + w > W || y0 + h > H) throw new Error("GIF dañado: cuadro excede el lienzo lógico");
     let palette = gct;
     if (imageFlags & 0x80) {
       const result = readColorTable(b, p, imageFlags);

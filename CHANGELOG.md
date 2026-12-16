@@ -2168,3 +2168,8 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 - Se limita a 128 MiB el pico combinado de memoria del decodificador PNG, contabilizando datos IDAT, raster inflado, imagen reconstruida, buffers temporales Adam7 y salidas RGB/gris/alfa antes de reservar memoria.
 - Añadida regresión RGBA 4000 × 3000 que respeta el límite de píxeles pero excede el presupuesto de memoria y debe rechazarse antes de inflar los datos.
+
+## [Unreleased] — GIF: descriptor fuera del lienzo
+
+- El decodificador rechaza cuadros cuyo rectángulo excede las dimensiones del lienzo lógico, evitando aceptar estructuras inválidas mediante recorte silencioso.
+- Añadida regresión para desplazamiento de cuadro fuera del lienzo.

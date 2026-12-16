@@ -568,6 +568,8 @@ test("GIF: rechaza dimensiones abusivas y códigos LZW inválidos",()=>{
  assert.throws(()=>decodeGif(huge),/dimensiones|límite/);
  const bad=tinyGif();bad[bad.length-4]=0xff;
  assert.throws(()=>decodeGif(bad),/GIF dañado/);
+ const outside=tinyGif();outside.writeUInt16LE(1,20);
+ assert.throws(()=>decodeGif(outside),/excede el lienzo/);
 });
 test("PNG: valida CRC, límites de chunks, dimensiones y datos descomprimidos",()=>{
  const valid=tinyPng();
