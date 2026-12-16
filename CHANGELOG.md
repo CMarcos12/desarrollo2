@@ -1,3 +1,13 @@
+## JPEG: rechazo temprano de cabeceras con componentes/muestreo no admitidos — 16/12/2026
+
+- `jpegInfo()` ahora rechaza recuentos de componentes distintos de 1, 3 o 4 antes de que `decodeJpeg()` reserve los planos de coeficientes.
+- Se valida además el límite JPEG de 10 bloques de datos por MCU; las cabeceras con factores de muestreo abusivos se rechazan antes de las asignaciones grandes.
+- Regresiones para 2, 5, 16 y 255 componentes, y para una MCU con 64 bloques solicitados.
+- CI [#49805365445](https://github.com/CMarcos12/desarrollo2/actions/runs/49805365445): Node.js 18/20/22/24 PASS (162 pruebas, 0 fallos por versión); qpdf, preflight estructural PDF/X-1a/X-3/X-4, Kura 1.4.1 y veraPDF PDF/A-1b/2b/3b PASS. callas SKIPPED por falta de CLI/licencia, perfiles KFPX y runner self-hosted. No se afirma certificación ISO 15930.
+- Distribución ESM/CommonJS actualizada en `fc2a6a80c288f2feeadc0054cc6a32eda2eb1d19`.
+
+---
+
 ## CMYK: informar el fallback de grises RGB — 16/12/2026
 
 - Corregido un caso en `PdfDocument.cmykOf()`: los colores RGB neutros que usaban la optimización directa a tinta K no activaban el indicador de conversión aproximada cuando la gestión ICC estaba desactivada o no disponible.
