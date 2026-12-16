@@ -338,8 +338,17 @@ test("CMYK strict mode requires ICC and refuses approximate RGB conversion",()=>
  assert.ok(!report.warnings.some(w=>w.includes("conversión RGB→CMYK aproximada")),
   "strict mode must never silently downgrade an ICC conversion");
  const pdf=doc.toBuffer().toString("latin1");
- assert.ok(pdf.includes(" k"),"strict CMYK output must contain a DeviceCMYK fill operator");
+ assert.ok(pdf.includes("/ICCBased"),"strict CMYK output must embed the destination ICC in an ICCBased color space");
+ assert.ok(pdf.includes("/CSICC cs"),"strict CMYK vectors must use the ICCBased destination space");
  assert.ok(!pdf.includes(" rg"),"strict CMYK output must not retain an RGB fill operator");
+ assert.equal(report.colorOperators.cmyk,1,"the preflight report must count ICCBased CMYK vectors as CMYK");
+ const pixels=tinyPng({width:1,height:1,colorType:2,raw:Buffer.from([0,255,0,0])});
+ const imageDoc=new PdfDocument({profile:"cmyk",iccCmyk:profileBytes,requireIccColorManagement:true,compress:false});
+ imageDoc.image(pixels,{width:72,height:72});
+ const imageReport=imageDoc.report();
+ assert.equal(imageReport.images[0].colorSpace,"CMYK (ICCBased)");
+ assert.ok(imageDoc.toBuffer().toString("latin1").includes("/ColorSpace /CSICC"),
+  "strict CMYK images must reference the same ICCBased destination space");
 });
 
 test("CMYK preflight flags approximate RGB conversion when no valid ICC transform is available",()=>{
