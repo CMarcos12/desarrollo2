@@ -48,3 +48,8 @@ El chunk `pHYs` se valida antes de interpretar la resolución: debe tener exacta
 ## PNG: gestión del espacio sRGB
 
 El chunk `sRGB` se valida (longitud, intent de representación, unicidad y orden) y se convierte en un perfil ICC generado por el proyecto cuando no existe un `iCCP` de mayor prioridad. Se usa un perfil RGB para imágenes RGB/indexadas y un perfil Gray con curva sRGB para escala de grises. Cuando hay `gAMA` y `cHRM`, se genera un perfil ICC matricial/TRC desde la gamma y las primarias declaradas, con adaptación Bradford al PCS D50; la pareja exacta de valores sRGB usa el perfil sRGB canónico. En escala de grises, `gAMA` genera un perfil Gray. Los metadatos incompletos se conservan como advertencia en el preflight de documentos normales; la conversión CMYK estricta y PDF/X los rechaza en vez de asumir sRGB. El chunk `cICP` tiene la prioridad más alta: se admite rango completo, matriz identidad y transferencia sRGB para primarias BT.709/sRGB, Display P3 y BT.2020; los perfiles Display P3 y BT.2020 se generan con sus cromaticidades propias. Las combinaciones HDR/PQ, HLG, rango limitado o matrices distintas se rechazan explícitamente hasta implementar sus curvas y mapeo de tonos.
+
+
+## BMP V5: RGB calibrado
+
+Se admiten los tres modos de color autocontenidos definidos por BITMAPV5HEADER: `LCS_CALIBRATED_RGB` (perfil ICC generado a partir de extremos CIEXYZ 2.30 y gammas por canal 16.16), `LCS_sRGB` y `LCS_WINDOWS_COLOR_SPACE`, además de `PROFILE_EMBEDDED`. Los perfiles enlazados y los códigos de espacio desconocidos siguen rechazándose. En `LCS_CALIBRATED_RGB`, los campos `bV5ProfileData` y `bV5ProfileSize` se ignoran conforme a la especificación.

@@ -545,6 +545,31 @@ test("BMP V5: extrae perfiles ICC incrustados y los aplica en CMYK estricto",()=
  const actual=findPdfImageStream(pdf,"/ColorSpace /CSICC");
  assert.deepEqual([...actual],expected,"BMP raster must use its embedded source profile for RGB-to-CMYK conversion");
 });
+test("BMP V5: convierte LCS_CALIBRATED_RGB desde endpoints XYZ y gamma por canal",()=>{
+ const destination=buildMinimalPdfxOutputProfile(2);
+ const bmp=tinyBmpV5(Buffer.alloc(0),{colorSpace:0});
+ const endpoints=[0.4360747,0.2225045,0.0139322,0.3850649,0.7168786,0.0971045,0.1430804,0.0606169,0.7141733];
+ endpoints.forEach((value,index)=>bmp.writeInt32LE(Math.round(value*1073741824),74+index*4));
+ const gamma=[2.2,2.0,1.8];
+ gamma.forEach((value,index)=>bmp.writeUInt32LE(Math.round(value*65536),110+index*4));
+ const decoded=decodeBmp(bmp);
+ assert.ok(decoded.icc);
+ assert.equal(IccProfile.parse(decoded.icc).space,"RGB ");
+ const expected=new ColorTransform(IccProfile.parse(decoded.icc),IccProfile.parse(destination))
+  .convertColor([1,0,0]).map(value=>Math.round(value*255));
+ const doc=new PdfDocument({profile:"cmyk",iccCmyk:destination,requireIccColorManagement:true,compress:false});
+ doc.image(bmp,{width:72,height:72});
+ assert.deepEqual([...findPdfImageStream(doc.toBuffer(),"/ColorSpace /CSICC")],expected,
+  "calibrated BMP V5 must use per-channel gamma and XYZ endpoints for RGB-to-CMYK");
+ const badGamma=Buffer.from(bmp);badGamma.writeUInt32LE(0,110);
+ assert.throws(()=>decodeBmp(badGamma),/gammas 16.16 positivos/);
+ const badEndpoints=Buffer.from(bmp);for(let i=0;i<9;i++)badEndpoints.writeInt32LE(0,74+i*4);
+ assert.throws(()=>decodeBmp(badEndpoints),/punto blanco XYZ válido/);
+ const ignoredProfileOffsets=tinyBmpV5(Buffer.alloc(0),{colorSpace:0,profileData:0xffffffff,profileSize:0xffffffff});
+ endpoints.forEach((value,index)=>ignoredProfileOffsets.writeInt32LE(Math.round(value*1073741824),74+index*4));
+ gamma.forEach((value,index)=>ignoredProfileOffsets.writeUInt32LE(Math.round(value*65536),110+index*4));
+ assert.ok(decodeBmp(ignoredProfileOffsets).icc,"profileData/profileSize are ignored for LCS_CALIBRATED_RGB");
+});
 test("BMP V5: solo acepta espacios de color explícitos o ICC incrustado",()=>{
  const profile=buildSrgbProfile();
  const srgb=tinyBmpV5(profile,{colorSpace:0x73524742});

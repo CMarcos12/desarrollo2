@@ -1,3 +1,8 @@
+## [Unreleased] — BMP V5 calibrated RGB
+
+- Se implementa `LCS_CALIBRATED_RGB`: lectura de endpoints CIEXYZ 2.30, gammas independientes 16.16, generación de perfil ICC RGB matricial/TRC y adaptación Bradford a PCS D50.
+- Se añaden regresiones de conversión CMYK estricta, gamma nula, endpoints inválidos y campos de perfil ignorados para este tipo de espacio.
+
 ## [Unreleased] — PNG: metadatos de color sRGB
 
 - Se valida la estructura, el orden y la unicidad de los chunks `sRGB`, `gAMA` y `cHRM`, incluidos sus dominios numéricos y los cuatro intents definidos por PNG.

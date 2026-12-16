@@ -1439,3 +1439,12 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - [x] Se añadieron pruebas de precedencia sobre sRGB, transformación real P3→CMYK y rechazo de PQ, rango limitado y matrices no identidad.
 - [x] GitHub Actions run [#49919183553](https://github.com/CMarcos12/desarrollo2/actions/runs/49919183553), commit de código `2398d25c192cd749e28b084608dda594c0f18de0`: Node.js 18/20/22 206/206; Node.js 24 PASS; PDF/X estructural 1a/3/4 PASS; Kura 1.4.1 PASS en fixtures válidas y negativas; veraPDF PDF/A-1b/2b/3b PASS. Distribución ESM/CommonJS sincronizada en commit `b02b61052da00b619e90c0a78486d53e0ef2277b`.
 - [ ] PQ, HLG, rango limitado y otras transferencias cICP permanecen pendientes; callas independiente sigue sin estar disponible para certificación normativa PDF/X.
+
+
+## BMP V5: LCS_CALIBRATED_RGB — 16/12/2026
+
+- [x] Se genera un perfil ICC RGB desde los nueve componentes CIEXYZ 2.30 de `bV5Endpoints` y las tres curvas gamma 16.16.
+- [x] Se adapta el punto blanco a D50 mediante Bradford y se conservan curvas independientes para R/G/B.
+- [x] `bV5ProfileData`/`bV5ProfileSize` se ignoran para `LCS_CALIBRATED_RGB`; siguen reservados para perfiles enlazados/incrustados.
+- [x] Pruebas añadidas para conversión CMYK ICC estricta y rechazos de gamma/endpoints inválidos.
+- [ ] CI del nuevo HEAD pendiente.

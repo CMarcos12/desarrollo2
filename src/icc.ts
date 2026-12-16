@@ -119,6 +119,78 @@ function gammaCurve(gammaValue: number): Buffer {
   return curve;
 }
 
+function curveFromExponent(exponent: number): Buffer {
+  if (!Number.isFinite(exponent) || exponent <= 0 || exponent > 65535) {
+    throw new Error("BMP V5 gamma debe ser un exponente positivo y finito");
+  }
+  const samples = 1024;
+  const curve = Buffer.alloc(12 + samples * 2);
+  curve.write("curv", 0, "latin1");
+  curve.writeUInt32BE(samples, 8);
+  for (let index = 0; index < samples; index++) {
+    const value = Math.pow(index / (samples - 1), exponent);
+    if (!Number.isFinite(value) || value < 0 || value > 1) {
+      throw new Error("BMP V5 gamma no puede representarse como una curva ICC estable");
+    }
+    curve.writeUInt16BE(Math.round(value * 65535), 12 + index * 2);
+  }
+  return curve;
+}
+
+/** Construye un perfil ICC RGB desde los extremos CIEXYZ 2.30 y gamma 16.16 de BITMAPV5HEADER. */
+export function buildBmpCalibratedRgbProfile(endpoints: readonly number[], gammaExponents: readonly number[]): Buffer {
+  if (!Array.isArray(endpoints) || endpoints.length !== 9 ||
+      endpoints.some(value => !Number.isFinite(value) || value < 0 || value > 2)) {
+    throw new Error("BMP V5 calibrated RGB requiere nueve coordenadas CIEXYZ 2.30 válidas");
+  }
+  if (!Array.isArray(gammaExponents) || gammaExponents.length !== 3 ||
+      gammaExponents.some(value => !Number.isFinite(value) || value <= 0 || value > 65535)) {
+    throw new Error("BMP V5 calibrated RGB requiere tres gammas 16.16 positivos");
+  }
+  const matrix = [
+    [endpoints[0], endpoints[3], endpoints[6]],
+    [endpoints[1], endpoints[4], endpoints[7]],
+    [endpoints[2], endpoints[5], endpoints[8]],
+  ];
+  const white = matrix.map(row => row[0] + row[1] + row[2]);
+  if (white.some(value => !Number.isFinite(value) || value <= 0)) {
+    throw new Error("BMP V5 endpoints no definen un punto blanco XYZ válido");
+  }
+  const normalization = 1 / white[1];
+  const normalizedWhite = white.map(value => value * normalization);
+  const normalizedMatrix = matrix.map(row => row.map(value => value * normalization));
+  const bradford = [
+    [0.8951, 0.2664, -0.1614],
+    [-0.7502, 1.7135, 0.0367],
+    [0.0389, -0.0685, 1.0296],
+  ];
+  const d50 = [0.9642, 1, 0.8249];
+  const sourceCone = matrix3Multiply(bradford, [[normalizedWhite[0]], [normalizedWhite[1]], [normalizedWhite[2]]]).map(row => row[0]);
+  const targetCone = matrix3Multiply(bradford, [[d50[0]], [d50[1]], [d50[2]]]).map(row => row[0]);
+  if (sourceCone.some(value => !Number.isFinite(value) || Math.abs(value) < 1e-12)) {
+    throw new Error("BMP V5 white point no permite adaptación Bradford");
+  }
+  const diagonal = [
+    [targetCone[0] / sourceCone[0], 0, 0],
+    [0, targetCone[1] / sourceCone[1], 0],
+    [0, 0, targetCone[2] / sourceCone[2]],
+  ];
+  const adaptation = matrix3Multiply(matrix3Multiply(matrix3Inverse(bradford), diagonal), bradford);
+  const adapted = matrix3Multiply(adaptation, normalizedMatrix);
+  const columns = Array.from({ length: 3 }, (_, column) => adapted.map(row => row[column]));
+  const curves = gammaExponents.map(curveFromExponent);
+  return assembleMatrixProfile("RGB ", [
+    ["desc", descTag("BMP V5 calibrated RGB profile")],
+    ["wtpt", xyzTag(d50[0], d50[1], d50[2])],
+    ["rXYZ", xyzTag(columns[0][0], columns[0][1], columns[0][2])],
+    ["gXYZ", xyzTag(columns[1][0], columns[1][1], columns[1][2])],
+    ["bXYZ", xyzTag(columns[2][0], columns[2][1], columns[2][2])],
+    ["rTRC", curves[0]],
+    ["gTRC", curves[1]],
+    ["bTRC", curves[2]],
+  ]);
+}
+
 function assembleMatrixProfile(space: "RGB " | "GRAY", tags: [string, Buffer][]): Buffer {
   const tableSize = 4 + tags.length * 12;
   let offset = 128 + tableSize;
