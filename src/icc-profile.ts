@@ -185,6 +185,9 @@ export class Clut {
     for (let k = 0; k < total; k++) {
       let r = k;
       for (let d = inCh - 1; d >= 0; d--) { idx[d] = r % n; r = Math.floor(r / n); inp[d] = idx[d] / (n - 1); }
+      // Cada muestra debe escribir todos sus canales: evita reutilizar por accidente
+      // valores de la muestra anterior cuando un callback deja una salida sin asignar.
+      out.fill(Number.NaN);
       fn(inp, out);
       for (let c = 0; c < outCh; c++) data[k * outCh + c] = out[c];
     }
