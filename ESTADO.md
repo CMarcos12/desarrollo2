@@ -17,13 +17,14 @@
 ## ICC CLUT: aislamiento del getter de muestras — 16/12/2026
 
 - [x] Nueva prueba modifica el `Float32Array` devuelto por `Clut.data` y comprueba que las muestras internas y el resultado de interpolación permanecen intactos.
-- [ ] CI y matriz Node.js 18/20/22/24 pendientes; no se declara validada hasta ejecutar los jobs.
+- [x] CI #49840597834 (HEAD `44d28fa`) completó con éxito la matriz Node.js 18/20/22/24, PDF/A con veraPDF y PDF/X estructural con qpdf/Kura; la prueba del getter defensivo estaba incluida.
+- [ ] La nueva aserción de rejilla congelada en tiempo de ejecución, añadida después de esa ejecución, queda pendiente de su propia CI.
 - Test: `test/icc-clut.test.js`.
 
 ## ICC CLUT: regresión de buffers sobredimensionados — 16/12/2026
 
 - [x] Se añadió una prueba que entrega un buffer caller-owned de 1.000.000 de muestras a una CLUT que solo requiere dos; el constructor debe rechazarlo por longitud antes de realizar la copia defensiva.
-- [ ] CI de esta regresión pendiente; no se considera aprobada hasta completar build, suite y matriz Node.js 18/20/22/24.
+- [x] La regresión de buffer sobredimensionado quedó incluida en CI #49840597834: matriz Node.js 18/20/22/24 y jobs de preflight PDF/A/PDF/X completados con éxito.
 - La implementación valida la cantidad esperada antes de copiar. La prueba cubre el rechazo funcional, no mide directamente el pico de memoria.
 - Test: `test/icc-clut.test.js`.
 
