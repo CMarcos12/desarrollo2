@@ -1,3 +1,9 @@
+## JPEG: validación semántica de símbolos Huffman — 16/12/2026
+
+- Se validan las categorías DC (0–11) y los símbolos AC permitidos para JPEG de 8 bits; se rechazan tamaños fuera de rango y símbolos de tamaño cero que no sean EOB/ZRL.
+- En scans progresivos de refinamiento AC se exige tamaño de símbolo 1 cuando se introduce un coeficiente nuevo.
+- Se añadieron regresiones negativas para categorías DC, tamaño AC y combinaciones run/size inválidas.
+
 ## Verificación CI completa de PDF/A y PDF/X — 16/12/2026
 
 - Run [#49830653299](https://github.com/CMarcos12/desarrollo2/actions/runs/49830653299): 173 pruebas PASS por cada Node.js 18/20/22/24.
