@@ -1572,7 +1572,7 @@ export class PdfDocument {
     let rgb = 0, cmyk = 0, gray = 0, spot = 0;
     for (const pg of this.pages) for (const op of pg.ops) {
       rgb += (op.match(/ (?:rg|RG)$/gm) ?? []).length;
-      const iccCmyk = (op.match(/\\/CSICC\\s+(?:cs|CS)\\b/g) ?? []).length;
+      const iccCmyk = (op.match(/\/CSICC\s+(?:cs|CS)\b/g) ?? []).length;
       cmyk += (op.match(/ (?:k|K)$/gm) ?? []).length + iccCmyk;
       gray += (op.match(/ (?:g|G)$/gm) ?? []).length;
       spot += Math.max(0, (op.match(/ (?:scn|SCN)$/gm) ?? []).length - iccCmyk);
