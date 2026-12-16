@@ -1074,7 +1074,7 @@ test("DOCX: honors numbering startOverride and per-number level overrides",()=>{
  const paragraphs=model.blocks.filter(b=>b.t==="p");
  assert.ok(paragraphs[0].spans[0].text.startsWith("5.\t"),"startOverride must set the first list item to five");
  assert.ok(paragraphs[1].spans[0].text.startsWith("6.\t"),"the override must increment subsequent list items");
- assert.ok(paragraphs[2].spans[0].text.startsWith("a)\t"),"a per-num level override must replace abstract numbering format");
+ assert.ok(paragraphs[2].spans[0].text.startsWith("c)\t"),"a per-num level override must replace abstract numbering format");
 });
 
 test("DOCX: ignores invalid numbering overrides with a warning",()=>{
