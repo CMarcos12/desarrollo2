@@ -115,6 +115,9 @@ test("CLUT: copia los buffers de entrada para evitar mutaciones externas", () =>
   grid[0] = 33;
   samples.fill(0.75);
   assert.deepEqual(clut.grid, [2, 2]);
+  assert.equal(Object.isFrozen(clut.grid), true);
+  assert.throws(() => { clut.grid[0] = 33; }, TypeError);
+  assert.deepEqual(clut.grid, [2, 2]);
   assert.deepEqual(Array.from(clut.data), [0, 0.25, 0.5, 1]);
   const output = new Float64Array(1);
   clut.eval([0.5, 0.5], output);
