@@ -575,3 +575,10 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Los valores desconocidos generan advertencia y no prolongan una combinación vertical. Se añadió cobertura para `restart`, `continue` y un valor no válido.
 - Commits: implementación `580ba2da4042e830c957ea4ad283169e0f07cd43`; prueba `35e7eda24a8095a07c4a3a5cf58a8f1500ce684f`; changelog `7f1f7e7250e8639ec6a86d9224d0c99278f80280`.
 - Pendiente: CI de esta revisión; no se declara aprobada antes de que finalice la matriz y los validadores PDF/A/PDF/X.
+
+
+## DOCX: protección de numeración OOXML — 16/12/2026
+- Se limita `w:ilvl` al rango OOXML 0..8 al cargar niveles abstractos; `numberPrefix` rechaza cualquier nivel fuera del rango antes de indexar los contadores.
+- Se añadió prueba de regresión con nivel hostil 1.000.000.000, verificando que no altera la numeración válida ni crea una estructura de contadores desproporcionada.
+- Commits de implementación y pruebas: `143087a94cf17ad89e9b16355c3033b9eb76370d`, `336fb4f8633f0f60c54d6d2710d46a7938c5397d`, `1f73660c023d33cd0ce7f46dfb0c0c9c6664780c`.
+- CI #1296 todavía pendiente para esta revisión. La aprobación anterior #1292 cubre la corrección vMerge, no este nuevo endurecimiento.
