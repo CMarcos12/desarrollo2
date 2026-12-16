@@ -471,3 +471,11 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - CI #1225 (run `49767612225`), sobre commit `3a6dd6da616601370ca91313f8eead830fd91cf9`, terminó en `success`: Node.js 18/20/22/24, PDF/X estructural (qpdf/Kura) y veraPDF PDF/A-1b/2b/3b aprobados.
 - La punta verificada incluye conversión ICC de imágenes GRAY a CMYK, rechazo estricto de imágenes grises sin ICC de origen, fallback K-only con advertencia en modo compatible, el fixture FOGRA39 ICCBased y las pruebas de perfiles incrustados inválidos/mal emparejados.
 - La validación callas sigue omitida por ausencia de licencia/configuración externa. La ejecución #1225 no constituye certificación independiente ISO 15930.
+
+
+### PDF/A-3b: archivos asociados — 16/12/2026
+
+- Se implementó `DocumentOptions.attachments` y el tipo `PdfA3Attachment`, exclusivo de PDF/A-3b. Se validan nombres sin rutas/control/bidi, duplicados, Buffer, MIME type, relación AFRelationship, descripción y ModDate.
+- Cada archivo se genera como EmbeddedFile con MIME Subtype, Params (Size, MD5 CheckSum y ModDate), FileSpec F/UF/Desc/EF/AFRelationship, entrada en Catalog AF y en Names/EmbeddedFiles. Los nombres del árbol se ordenan por bytes de su representación PDF y el catálogo no declara adjuntos en otros perfiles.
+- El fixture de veraPDF para PDF/A-3b ahora incluye source-data.json; se agregaron regresiones para estructura, contenido y rechazos en PDF/A-1b/2b, PDF estándar y PDF/X.
+- CI #1239 estaba ejecutándose al comenzar esta actualización; la rama contiene correcciones posteriores a las primeras pruebas fallidas de compilación en la expresión MIME. No se da por validada la nueva función hasta que compile y veraPDF apruebe el fixture PDF/A-3b con adjunto.
