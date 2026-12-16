@@ -1468,3 +1468,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Los espacios Separation y DeviceN usan también el espacio ICCBased como alternativo, manteniendo los colorantes y sus tints separados de los cuatro canales de proceso.
 - El preflight cuenta los operadores ICCBased como CMYK y distingue las imágenes CMYK ICCBased. El modo estricto valida perfil de clase Output (prtr), PCS Lab/XYZ y las tablas requeridas para el perfil de salida.
 - CI de esta ampliación pendiente.
+
+
+## CMYK: fixture de integración FOGRA39 — 2026-12-16
+- El generador de fixtures de CI incorpora un PDF CMYK independiente de PDF/X, creado con el perfil FOGRA39 real y `requireIccColorManagement` activado.
+- El fixture incluye texto y vectores RGB convertidos, imagen RGBA con máscara alfa, tintas Separation y DeviceN. Se comprueba que los objetos usen el espacio ICCBased CMYK de destino y que el preflight no detecte conversión aproximada.
+- El job estructural ejecuta `qpdf --check` sobre todos los PDF generados, incluido el nuevo fixture CMYK. Validación CI pendiente.
