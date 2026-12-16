@@ -114,6 +114,8 @@ class PdfDocument {
     srgbProfile = null;
     cmykBack = null; // perfil CMYK para convertir a RGB (PDF/A)
     cmOpts = { intent: "relative", blackPointCompensation: true };
+    /** Bound retained 3D/4D CLUTs when a document embeds many distinct ICC profiles. */
+    static MAX_CACHED_COLOR_TRANSFORMS = 8;
     tcache = new Map();
     pageOverprint = new Set();
     cmx = null; // RGB → CMYK con perfil
@@ -348,10 +350,20 @@ class PdfDocument {
     transform(src, dst) {
         const key = (0, node_crypto_1.createHash)("md5").update(src.buf).update(dst.buf).digest("hex");
         let t = this.tcache.get(key);
-        if (!t) {
-            t = new icc_profile_js_1.ColorTransform(src, dst, this.cmOpts);
+        if (t) {
+            // Map insertion order is the LRU order: refresh a hit without rebuilding
+            // its potentially expensive 4D CLUT.
+            this.tcache.delete(key);
             this.tcache.set(key, t);
+            return t;
         }
+        t = new icc_profile_js_1.ColorTransform(src, dst, this.cmOpts);
+        if (this.tcache.size >= PdfDocument.MAX_CACHED_COLOR_TRANSFORMS) {
+            const oldest = this.tcache.keys().next().value;
+            if (oldest !== undefined)
+                this.tcache.delete(oldest);
+        }
+        this.tcache.set(key, t);
         return t;
     }
     parseIcc(buf, space) {
