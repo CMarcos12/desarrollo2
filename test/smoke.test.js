@@ -1109,7 +1109,7 @@ test("DOCX: follows lvlRestart defaults and explicit never-restart rules",()=>{
   paragraph(12,0,"E")+paragraph(12,1,"E.1")+paragraph(12,1,"E.2")+paragraph(12,0,"F")+paragraph(12,1,"F.3")+
   '</w:body></w:document>';
  const model=readDocx(zipPackage([["word/document.xml",xml],["word/numbering.xml",numbering]]));
- const labels=model.blocks.filter(b=>b.t==="p").map(b=>b.spans[0].text.split("\t")[0]);
+ const labels=model.blocks.filter(b=>b.t==="p").map(b=>b.spans[0].text.replace(/\t+$/, ""));
  assert.deepEqual(labels,["1.","1.1","1.2","2.","2.1","1.","1.1","1.2","2.","2.3","1.","1.1","1.2","2.","2.3"]);
 });
 
