@@ -3365,14 +3365,15 @@ function assertAnnotationAppearanceDictionary(annotation, objects, profile, page
       profile + ": " + entryLabel + " no referencia un stream PDF");
     assert(dictionary["/Subtype"] === "/Form",
       profile + ": " + entryLabel + " debe ser un Form XObject");
-    const bbox = dictionary["/BBox"];
+    const bbox = dereference(dictionary["/BBox"], objects, profile, entryLabel + " /BBox");
     assert(Array.isArray(bbox) && bbox.length === 4 &&
       bbox.every((coordinate) => typeof coordinate === "number" && Number.isFinite(coordinate)) &&
       bbox[2] > bbox[0] && bbox[3] > bbox[1],
       profile + ": " + entryLabel + " requiere /BBox de cuatro números finitos con área positiva");
     if (dictionary["/Matrix"] !== undefined) {
-      assert(Array.isArray(dictionary["/Matrix"]) && dictionary["/Matrix"].length === 6 &&
-        dictionary["/Matrix"].every((value) => typeof value === "number" && Number.isFinite(value)),
+      const matrix = dereference(dictionary["/Matrix"], objects, profile, entryLabel + " /Matrix");
+      assert(Array.isArray(matrix) && matrix.length === 6 &&
+        matrix.every((value) => typeof value === "number" && Number.isFinite(value)),
         profile + ": " + entryLabel + " contiene /Matrix inválida");
     }
   }
