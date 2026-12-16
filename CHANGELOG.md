@@ -1,3 +1,11 @@
+## Integridad de color y atributos XML — 2026-12-16
+
+- Los objetos spotColor() y deviceNColor() son profundamente inmutables y no conservan referencias a las estructuras suministradas por el llamador.
+- toRgb() devuelve una tupla independiente; DeviceN rechaza arrays dispersos de nombres de colorante.
+- parseXml() crea diccionarios de atributos sin prototipo para impedir colisiones con nombres especiales de JavaScript.
+- CI #49794427810: 157 pruebas aprobadas en Node.js 18/20/22/24; preflight estructural PDF/X, qpdf, Kura 1.4.1 y veraPDF PASS. callas se omitió por falta de CLI/licencia/perfiles KFPX/runner; no se declara certificación ISO 15930.
+- Distribución ESM/CommonJS actualizada en 73e75d909c6a9f649f338ef18d0d487d0b3392fa.
+
 ## Integridad de API de fuentes y perfiles ICC — 2026-12-16
 
 - TtfFont.data, table() y tables ya no exponen el buffer, las tablas ni el directorio interno mutable: entregan copias defensivas.
