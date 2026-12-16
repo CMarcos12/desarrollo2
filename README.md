@@ -15,7 +15,7 @@ const doc = new PdfDocument({
 });
 ```
 
-Cada archivo se incrusta con Subtype, Params (tamaño, MD5 y fecha de modificación), F/UF y AFRelationship; además, se referencia desde AF en el catálogo y el árbol de nombres Names/EmbeddedFiles. PDF/A-1b y PDF/A-2b rechazan adjuntos; PDF/A-3b se verifica con veraPDF en CI.
+Cada archivo se incrusta con Subtype, Params (tamaño, MD5 y fecha de modificación), F/UF y AFRelationship; además, se referencia desde AF en el catálogo y el árbol de nombres Names/EmbeddedFiles. PDF/A-1b no permite archivos incrustados. PDF/A-2b permite únicamente adjuntar documentos PDF/A conformes de las partes 1 o 2; esta API todavía los rechaza porque aún no valida externamente la conformidad de cada PDF adjunto. PDF/A-3b permite otros formatos y se verifica con veraPDF en CI.
 
 ---
 # Gestión ICC estricta para CMYK
