@@ -1352,3 +1352,4 @@ El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XM
 - Se añade un control negativo para entradas adicionales malformadas en `/OutputIntents`; las entradas coexistentes se aceptan solo si son diccionarios `/Type /OutputIntent` con `/S` de tipo nombre.
 
 - Corrección adicional: `/TrapNet` queda exenta de la regla de ubicación, conforme a ISO 15930; se añadió un control positivo con `/TrapNet` dentro de `TrimBox`.
+- Las pruebas de ubicación de anotaciones se ejecutan en los tres perfiles PDF/X (1a, 3 y 4), incluyendo la excepción TrapNet y los límites de BleedBox/TrimBox.
