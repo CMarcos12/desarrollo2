@@ -1788,3 +1788,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Regresión agregada: cambia ambas propiedades del objeto original después de crear la transformación y verifica que la conversión mantiene el mismo resultado.
 - Commits: implementación `aa2995965638ac724589674d6feed464709d400a`; prueba `6aa255272b54fa6bbcce6c3369cd29fa48b8ff81`; ESM `2e199d3cfe9de1fec280a12874fbd4733c9792f6`; CommonJS `bc7bf8f84df5282ef94b02bb0fab6a12b6e9a64d`.
 - Validación CI y matriz Node.js aún pendientes; esta corrección no certifica por sí misma la exactitud colorimétrica de perfiles externos.
+
+
+## Correcciones tras CI Node.js 24 — 2026-12-16
+
+- La ejecución #49798189768 detectó dos aserciones incorrectas: comparación exacta de muestras Float32 contra fracciones Float64 en CLUT, y comparación de ocho bytes de cabecera contra un token que incluía el salto de línea.
+- Se ajustó la prueba CLUT a `Math.fround()` para comparar la representación Float32 real y la prueba de cabecera calcula el tamaño del token esperado, incluyendo el LF.
+- Commit de corrección de pruebas: `c5223671b195a42940bdea77d331685feab60fc6`. La nueva ejecución CI debe confirmar que las correcciones no ocultan fallos funcionales.
