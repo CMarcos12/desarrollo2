@@ -1349,3 +1349,4 @@ El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XM
 - Se valida la estructura de cada entrada y se exige exactamente un OutputIntent `/GTS_PDFX`.
 - Se agregan pruebas de aceptación para un OutputIntent adicional `/GTS_PDFA1` y de rechazo para dos entradas `/GTS_PDFX`.
 - El preflight sigue comprobando el ICC y la identificación XMP/Info del OutputIntent PDF/X, no la de los estándares coexistentes.
+- Se añade un control negativo para entradas adicionales malformadas en `/OutputIntents`; las entradas coexistentes se aceptan solo si son diccionarios `/Type /OutputIntent` con `/S` de tipo nombre.
