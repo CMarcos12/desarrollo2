@@ -10,7 +10,7 @@ const doc = new PdfDocument({
 });
 ```
 
-En este modo, el conversor rechaza la generación CMYK sin perfil de destino, no permite desactivar la gestión ICC, no sustituye fallos de transformación por la conversión matemática aproximada y rechaza imágenes CMYK sin perfil ICC de origen. Los colores CMYK especificados explícitamente como componentes CMYK se conservan como valores de dispositivo. El modo de compatibilidad existente permanece disponible si no se activa esta opción y advierte cuando utiliza conversión aproximada.
+En este modo, el conversor exige un perfil ICC de clase Output (prtr), con PCS Lab o XYZ y las tablas de transformación de salida verificadas; rechaza la generación CMYK sin perfil de destino, no permite desactivar la gestión ICC, no sustituye fallos de transformación por la conversión matemática aproximada y rechaza imágenes CMYK sin perfil ICC de origen. Los vectores, textos, imágenes y alternativos de tintas Separation/DeviceN se etiquetan con un espacio ICCBased CMYK que referencia el perfil de destino. Los colores CMYK especificados explícitamente como componentes CMYK se conservan como valores del espacio de destino. El modo de compatibilidad existente permanece disponible si no se activa esta opción y advierte cuando utiliza conversión aproximada.
 
 La opción refuerza el control de conversión; no constituye por sí sola una certificación colorimétrica ni una validación de imprenta. La conformidad final depende también de los perfiles, los objetos PDF emitidos y el preflight externo.
 
