@@ -8,7 +8,7 @@ const GIF_SIGNATURES = ["GIF87a", "GIF89a"];
 export const isGif = (b: Buffer): boolean =>
   b.length >= 6 && GIF_SIGNATURES.includes(b.toString("latin1", 0, 6));
 
-function readSubBlocks(b: Buffer, start: number, maxBytes = 64 * 1024 * 1024): { data: Buffer; next: number } {
+function readSubBlocks(b: Buffer, start: number, maxBytes: number): { data: Buffer; next: number } {
   const chunks: Buffer[] = [];
   let p = start, totalBytes = 0;
   while (true) {
