@@ -159,7 +159,7 @@ export function buildPngGrayProfile(gammaValue: number): Buffer {
 }
 
 /** Perfil ICC RGB matricial generado desde gAMA y las cromaticidades cHRM del PNG. */
-export function buildPngRgbProfile(gammaValue: number, chromaticities: readonly number[]): Buffer {
+function buildPngRgbProfileFromCurve(chromaticities: readonly number[], curve: Buffer): Buffer {
   if (!Array.isArray(chromaticities) || chromaticities.length !== 8 ||
       chromaticities.some(value => !Number.isSafeInteger(value) || value < 0 || value > 100000)) {
     throw new Error("PNG cHRM requiere ocho cromaticidades enteras entre 0 y 100000");
@@ -205,7 +205,6 @@ export function buildPngRgbProfile(gammaValue: number, chromaticities: readonly 
   const adaptation = matrix3Multiply(matrix3Multiply(matrix3Inverse(bradford), diagonal), bradford);
   const adapted = matrix3Multiply(adaptation, sourceMatrix);
   const columns = Array.from({ length: 3 }, (_, column) => adapted.map(row => row[column]));
-  const curve = gammaCurve(gammaValue);
   return assembleMatrixProfile("RGB ", [
     ["desc", descTag("PNG RGB gamma chromaticity profile")],
     ["wtpt", xyzTag(d50[0], d50[1], d50[2])],
@@ -216,6 +215,16 @@ export function buildPngRgbProfile(gammaValue: number, chromaticities: readonly 
     ["gTRC", curve],
     ["bTRC", curve],
   ]);
+}
+
+/** Perfil ICC RGB desde gamma PNG y primarios cHRM. */
+export function buildPngRgbProfile(gammaValue: number, chromaticities: readonly number[]): Buffer {
+  return buildPngRgbProfileFromCurve(chromaticities, gammaCurve(gammaValue));
+}
+
+/** Perfil ICC RGB con curva sRGB y primarios cHRM (Display P3, BT.2020, etc.). */
+export function buildPngRgbSrgbProfile(chromaticities: readonly number[]): Buffer {
+  return buildPngRgbProfileFromCurve(chromaticities, srgbCurve());
 }
 
 export function buildSrgbProfile(): Buffer {

@@ -1,5 +1,5 @@
 import { inflateSync } from "node:zlib";
-import { buildGraySrgbProfile, buildPngGrayProfile, buildPngRgbProfile, buildSrgbProfile } from "./icc.js";
+import { buildGraySrgbProfile, buildPngGrayProfile, buildPngRgbProfile, buildPngRgbSrgbProfile, buildSrgbProfile } from "./icc.js";
 
 export interface DecodedImage {
   width: number;
@@ -101,7 +101,6 @@ function readPngChunks(buf: Buffer): PngChunk[] {
     if (type === "cICP") {
       if (len !== 4) throw new Error("PNG dañado: cICP debe contener cuatro bytes");
       if (sawIdat || seen.has("PLTE")) throw new Error("PNG dañado: cICP debe preceder a PLTE e IDAT");
-      throw new Error("PNG no compatible: el espacio de color cICP tiene prioridad y todavía no está implementado");
     }
     if (type === "pHYs") {
       if (len !== 9 || body[8] > 1) throw new Error("PNG dañado: pHYs debe contener 9 bytes y una unidad válida (0 o 1)");
@@ -172,6 +171,19 @@ function decodeIccp(body: Buffer): Buffer {
 
 /** El iCCP tiene prioridad sobre sRGB según PNG Third Edition. */
 function pngColorProfile(chunks: PngChunk[], colorType: number): { icc: Buffer | null; warning?: string } {
+  const cICP = chunks.find(chunk => chunk.type === "cICP");
+  if (cICP) {
+    const [primaries, transfer, matrix, fullRange] = cICP.body;
+    if (transfer !== 13 || matrix !== 0 || fullRange !== 1 || ![1, 9, 12].includes(primaries)) {
+      throw new Error("PNG cICP no compatible: por ahora solo se admite rango completo, matriz identidad y transferencia sRGB con primarias BT.709, BT.2020 o Display P3");
+    }
+    if (colorType === 0 || colorType === 4) return { icc: buildGraySrgbProfile() };
+    if (primaries === 1) return { icc: buildSrgbProfile() };
+    const chromaticities = primaries === 12
+      ? [31270, 32900, 68000, 32000, 26500, 69000, 15000, 6000]
+      : [31270, 32900, 70800, 29200, 17000, 79700, 13100, 4600];
+    return { icc: buildPngRgbSrgbProfile(chromaticities) };
+  }
   const embedded = chunks.find(chunk => chunk.type === "iCCP");
   if (embedded) return { icc: decodeIccp(embedded.body) };
   const makeSrgb = (): Buffer => colorType === 0 || colorType === 4 ? buildGraySrgbProfile() : buildSrgbProfile();
