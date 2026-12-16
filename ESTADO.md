@@ -715,3 +715,8 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - La CI #49786948951 detectó que el nuevo requisito `prtr` de PDF/X se aplicaba también al modo CMYK estricto genérico. Resultado: 149/150 pruebas aprobadas; falló el diagnóstico específico esperado para un perfil de destino `mntr`.
 - Se ajustó `validatePdfxOutputProfile(requireOutputDeviceClass)` para que la clase output se exija solo al validar el OutputIntent PDF/X. La ruta CMYK estricta conserva su comprobación de clase y su mensaje de error previo.
 - Commits: `b64a1f9fa7453a4bcf4f19e4df9f7cd1f55ece60` y `8fa7b43f20b6d01b2271fd34075edf4ff28c7eed`. CI pendiente.
+
+
+## Corrección de tipo en validación ICC PDF/X — 16/12/2026
+- La CI #49787205268 y la ejecución de documentación #49787253896 detectaron un error TypeScript: `this.spec.pdfx` es un identificador de perfil (`"1a" | "3" | "4"`), no un booleano. La llamada a `validatePdfxOutputProfile` ahora recibe `Boolean(this.spec.pdfx)`, conservando la exigencia `prtr` solo para PDF/X.
+- La compilación se detenía antes de ejecutar las pruebas en Node.js 18/20/22/24; los jobs de preflight fueron omitidos por dependencia. La corrección se publica para nueva CI; todavía no se considera aprobada.
