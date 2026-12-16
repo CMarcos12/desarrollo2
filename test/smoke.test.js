@@ -250,7 +250,10 @@ test("PNG: rechaza claves tRNS fuera del rango de muestras de 1/2/4/8 bits",()=>
  };
  assert.throws(()=>decodePng(make(8,0,Buffer.from([1,0]),Buffer.from([0,0]))),/muestra transparente fuera de la profundidad/);
  assert.throws(()=>decodePng(make(8,2,Buffer.from([0,0,1,0,0,0]),Buffer.from([0,0,0,0]))),/muestra transparente fuera de la profundidad/);
- assert.throws(()=>decodePng(make(1,0,Buffer.from([0,2]),Buffer.from([0,0]))),/muestra transparente fuera de la profundidad/);
+ for(const [depth,invalid] of [[1,2],[2,4],[4,16]]) {
+  const key=Buffer.alloc(2);key.writeUInt16BE(invalid);
+  assert.throws(()=>decodePng(make(depth,0,key,Buffer.from([0,0]))),/muestra transparente fuera de la profundidad/);
+ }
  assert.doesNotThrow(()=>decodePng(make(8,0,Buffer.from([0,255]),Buffer.from([0,255]))));
 });
 test("PNG: rechaza chunks críticos desconocidos e índices de paleta fuera de rango",()=>{
