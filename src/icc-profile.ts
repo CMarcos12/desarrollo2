@@ -229,13 +229,17 @@ export class Clut {
     if (!(data instanceof Float32Array)) {
       throw new Error("Datos CLUT ICC truncados, excesivos o con longitud incoherente");
     }
-    // Copia antes de validar para que el objeto no dependa de un buffer externo mutable.
-    const safeData = ownership === CLUT_OWNED_SAMPLES ? data : new Float32Array(data);
+    // Validate the expected sample count before copying caller-owned memory.
+    // Otherwise a tiny grid paired with a huge typed array could force a large
+    // allocation merely to be rejected moments later.
     const cells = safeGrid.reduce((product, size) => product * size, 1);
     const expected = cells * outCh;
-    if (!Number.isSafeInteger(expected) || expected > 8_000_000 || safeData.length !== expected) {
+    if (!Number.isSafeInteger(expected) || expected > 8_000_000 || data.length !== expected) {
       throw new Error("Datos CLUT ICC truncados, excesivos o con longitud incoherente");
     }
+    // Public callers retain defensive-copy semantics. Only parser-owned buffers
+    // created locally by this module may be adopted without another allocation.
+    const safeData = ownership === CLUT_OWNED_SAMPLES ? data : new Float32Array(data);
     for (let i = 0; i < safeData.length; i++) {
       if (!Number.isFinite(safeData[i]) || safeData[i] < 0 || safeData[i] > 1) {
         throw new Error("Datos CLUT ICC deben ser finitos y estar en el rango normalizado [0,1]");
