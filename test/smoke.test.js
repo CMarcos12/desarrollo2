@@ -1838,7 +1838,7 @@ test("DOCX: duplicate numbering identifiers are ignored deterministically",()=>{
  const instance=(id,abstractId,override='')=>'<w:num w:numId="'+id+'"><w:abstractNumId w:val="'+abstractId+'"/>'+override+'</w:num>';
  const label=(numbering)=>{
   const model=readDocx(zipPackage([["word/document.xml",document],["word/numbering.xml",numbering]]));
-  return {text:model.blocks.find(b=>b.t==="p").spans[0].text.split("\\t")[0],warnings:model.warnings};
+  return {text:model.blocks.find(b=>b.t==="p").spans[0].text.split("\t")[0],warnings:model.warnings};
  };
  let result=label('<w:numbering>'+abstract(0,"decimal")+abstract(0,"lowerRoman")+instance(7,0)+'</w:numbering>');
  assert.equal(result.text,"1.");
