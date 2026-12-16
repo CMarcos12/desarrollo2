@@ -1,3 +1,13 @@
+## JPEG: límites de ejecución AC — 16/12/2026
+
+- [x] El decodificador secuencial rechaza códigos ZRL que avanzan más allá del coeficiente 63.
+- [x] El primer scan AC progresivo rechaza ZRL y ejecuciones que exceden la banda espectral declarada.
+- [x] Regresión añadida con tabla Huffman válida y cuatro ZRL consecutivos que desbordan el bloque.
+- Código: `src/jpeg.ts`; prueba: `test/smoke.test.js`.
+- Commits: código `cf81450b4e9853516c8ac17b14a53074d4e3fe3d`; prueba `f5c3bbba2fbcf508f1fc4822dbd930d8de59fad9`.
+- [ ] Build, suite completa y matriz Node.js 18/20/22/24 del HEAD actualizado: pendientes. No se declara aprobada esta tanda.
+- La ejecución local no pudo iniciarse porque el entorno de trabajo no resolvió github.com al intentar obtener el repositorio; el CI remoto debe aportar la verificación reproducible.
+
 ## JPEG: semántica de símbolos Huffman 8-bit — 16/12/2026
 
 - [x] Categorías DC limitadas a 0–11.
