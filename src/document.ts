@@ -292,6 +292,8 @@ export class PdfDocument {
   private srgbProfile: IccProfile | null = null;
   private cmykBack: IccProfile | null = null;    // perfil CMYK para convertir a RGB (PDF/A)
   private cmOpts: { intent: Intent; blackPointCompensation: boolean } = { intent: "relative", blackPointCompensation: true };
+  /** Distinguish an explicit BPC choice from the intent-dependent default. */
+  private cmBpcExplicit = false;
   /** Bound retained 3D/4D CLUTs when a document embeds many distinct ICC profiles. */
   private static readonly MAX_CACHED_COLOR_TRANSFORMS = 8;
   private tcache = new Map<string, ColorTransform>();
@@ -498,6 +500,7 @@ export class PdfDocument {
     const cmyk = IccProfile.parse(cmykBuf);
     if (rgb.space !== "RGB ") throw new Error("El perfil ICC de origen debe ser RGB.");
     if (cmyk.space !== "CMYK") throw new Error("El perfil ICC de gestión de color debe ser CMYK.");
+    this.cmBpcExplicit = obj.blackPointCompensation !== undefined;
     this.cmOpts = { intent: obj.intent ?? "relative", blackPointCompensation: obj.blackPointCompensation ?? (obj.intent ?? "relative") === "relative" };
     this.rgbDefault = rgb;
     if (this.spec.colorSpace === "cmyk") { this.outCmyk = cmyk; this.cmx = new ColorTransform(rgb, cmyk, this.cmOpts); }
@@ -505,8 +508,13 @@ export class PdfDocument {
   }
 
   // ---------- conversión de imágenes con perfil
-  private transform(src: IccProfile, dst: IccProfile): ColorTransform {
-    const key = createHash("md5").update(src.buf).update(dst.buf).digest("hex");
+  private transform(src: IccProfile, dst: IccProfile, intent?: Intent): ColorTransform {
+    const effectiveIntent = intent ?? this.cmOpts.intent;
+    const blackPointCompensation = this.cmBpcExplicit
+      ? this.cmOpts.blackPointCompensation
+      : effectiveIntent === "relative";
+    const key = createHash("md5").update(src.buf).update(dst.buf)
+      .update(effectiveIntent).update(blackPointCompensation ? "bpc:1" : "bpc:0").digest("hex");
     let t = this.tcache.get(key);
     if (t) {
       // Map insertion order is the LRU order: refresh a hit without rebuilding
@@ -515,7 +523,7 @@ export class PdfDocument {
       this.tcache.set(key, t);
       return t;
     }
-    t = new ColorTransform(src, dst, this.cmOpts);
+    t = new ColorTransform(src, dst, { intent: effectiveIntent, blackPointCompensation });
     if (this.tcache.size >= PdfDocument.MAX_CACHED_COLOR_TRANSFORMS) {
       const oldest = this.tcache.keys().next().value;
       if (oldest !== undefined) this.tcache.delete(oldest);
@@ -549,17 +557,17 @@ export class PdfDocument {
     return out;
   }
 
-  private convertPixels(data: Uint8Array, from: "RGB " | "CMYK" | "GRAY", prof: IccProfile | null): Uint8Array {
+  private convertPixels(data: Uint8Array, from: "RGB " | "CMYK" | "GRAY", prof: IccProfile | null, intent?: Intent): Uint8Array {
     const target = this.spec.colorSpace;
     try {
       if (target === "cmyk") {
         if (from === "RGB ") {
-          if (this.outCmyk) return this.transform(prof ?? this.rgbDefault ?? this.srgbProfile!, this.outCmyk).convertBytes(data);
+          if (this.outCmyk) return this.transform(prof ?? this.rgbDefault ?? this.srgbProfile!, this.outCmyk, intent).convertBytes(data);
           this.unmanagedCmykFallback = true;
           return rgbBytesToCmyk(data);
         }
         if (from === "GRAY") {
-          if (prof && this.outCmyk) return this.transform(prof, this.outCmyk).convertBytes(data);
+          if (prof && this.outCmyk) return this.transform(prof, this.outCmyk, intent).convertBytes(data);
           if (this.options.requireIccColorManagement) {
             throw new Error("La imagen en escala de grises no contiene un perfil ICC de origen; la gestión ICC estricta no puede asumir su condición de impresión.");
           }
@@ -573,9 +581,9 @@ export class PdfDocument {
       }
       if (from === "CMYK") {
         const src = prof ?? this.cmykBack;
-        return src ? this.transform(src, this.rgbDefault ?? this.srgbProfile!).convertBytes(data) : cmykBytesToRgb(data);
+        return src ? this.transform(src, this.rgbDefault ?? this.srgbProfile!, intent).convertBytes(data) : cmykBytesToRgb(data);
       }
-      return prof ? this.transform(prof, this.srgbProfile!).convertBytes(data) : data;
+      return prof ? this.transform(prof, this.srgbProfile!, intent).convertBytes(data) : data;
     } catch (error) {
       if (this.spec.pdfx || this.options.requireIccColorManagement) {
         throw new Error(`Falló la conversión ICC ${from.trim()} → ${target.toUpperCase()}: ${error instanceof Error ? error.message : String(error)}`);
@@ -1414,10 +1422,10 @@ export class PdfDocument {
       }
       let cs = "DeviceGray", out: Uint8Array = data, converted = false;
       if (img.channels === 1 && target === "cmyk") { out = this.convertPixels(data, "GRAY", prof); cs = useIccCmyk ? "CSICC" : "DeviceCMYK"; converted = true; }
-      else if (img.channels === 1 && target === "rgb" && prof) { out = this.convertPixels(data, "GRAY", prof); cs = "DeviceRGB"; converted = true; }
+      else if (img.channels === 1 && target === "rgb" && prof) { out = this.convertPixels(data, "GRAY", prof, img.renderingIntent); cs = "DeviceRGB"; converted = true; }
       else if (img.channels === 3) {
-        if (target === "cmyk") { out = this.convertPixels(data, "RGB ", prof); cs = useIccCmyk ? "CSICC" : "DeviceCMYK"; converted = true; }
-        else { cs = "DeviceRGB"; if (prof && !this.isSrgbLike(prof)) { out = this.convertPixels(data, "RGB ", prof); converted = true; } }
+        if (target === "cmyk") { out = this.convertPixels(data, "RGB ", prof, img.renderingIntent); cs = useIccCmyk ? "CSICC" : "DeviceCMYK"; converted = true; }
+        else { cs = "DeviceRGB"; if (prof && !this.isSrgbLike(prof)) { out = this.convertPixels(data, "RGB ", prof, img.renderingIntent); converted = true; } }
       }
       const sm = useSmask ? this.xobj(img.width, img.height, "DeviceGray", alpha!) : 0;
       res = mk(this.xobj(img.width, img.height, cs, out, sm ? `/SMask ${sm} 0 R ` : ""), img.width, img.height, cs, {
