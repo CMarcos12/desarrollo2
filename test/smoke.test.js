@@ -1857,3 +1857,29 @@ test("DOCX: duplicate numbering identifiers are ignored deterministically",()=>{
  assert.equal(result.text,"item");
  assert.ok(result.warnings.some(w=>w.includes("abstractNumId inexistente 99")));
 });
+
+
+test("ICC: permite tags compartidos exactamente y rechaza solapamientos parciales",()=>{
+ const entry=(profile,name)=>{
+  const count=profile.readUInt32BE(128);
+  for(let i=0;i<count;i++){
+   const p=132+i*12;
+   if(profile.toString("latin1",p,p+4)===name) return p;
+  }
+  throw new Error("Missing ICC tag "+name);
+ };
+ const shared=buildSrgbProfile();
+ const red=entry(shared,"rTRC"),green=entry(shared,"gTRC");
+ const redOffset=shared.readUInt32BE(red+4),redSize=shared.readUInt32BE(red+8);
+ const greenSize=shared.readUInt32BE(green+8);
+ assert.equal(redSize,greenSize,"las TRC de fixture deben compartir tamaño");
+ shared.writeUInt32BE(redOffset,green+4);
+ assert.doesNotThrow(()=>IccProfile.parse(shared),"ICC permite compartir el mismo bloque completo entre tags");
+ const partial=buildSrgbProfile();
+ const partialRed=entry(partial,"rTRC"),partialGreen=entry(partial,"gTRC");
+ partial.writeUInt32BE(partial.readUInt32BE(partialRed+4)+4,partialGreen+4);
+ assert.throws(()=>IccProfile.parse(partial),/Etiquetas ICC solapadas parcialmente/);
+ const duplicate=buildSrgbProfile();
+ duplicate.write("rTRC",entry(duplicate,"gTRC"),"latin1");
+ assert.throws(()=>IccProfile.parse(duplicate),/Etiqueta ICC duplicada: rTRC/);
+});
