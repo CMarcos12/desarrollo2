@@ -1,3 +1,17 @@
+## ICC CLUT: optimización de evaluación y CI verificado — 16/12/2026
+
+- [x] Strides de celda precalculados en la construcción de CLUT; se reutilizan durante las evaluaciones.
+- [x] Buffers de trabajo 4D reutilizables; se eliminan arrays temporales por evaluación 4D.
+- [x] Interpolación tetraédrica sin closure por canal.
+- [x] Regresión 4D con dos canales de salida, cuatro entradas, valores interiores y extremos.
+- Fuente: `src/icc-profile.ts`; pruebas: `test/icc-clut.test.js`.
+- CI #49834148326 (run 1567), SHA de workflow `c0233a24fd03d3119894a946796748a7e85a0a32`: 176/176 pruebas PASS en Node.js 18, 20, 22 y 24.
+- veraPDF: PDF/A-1b, PDF/A-2b y PDF/A-3b PASS.
+- PDF/X-1a:2003, PDF/X-3:2003 y PDF/X-4: preflight estructural, qpdf y Kura 1.4.1 PASS; fixtures positivos con cero hallazgos y fixtures negativos rechazados.
+- callas pdfToolbox SKIPPED por falta de CLI/licencia, perfiles KFPX y runner dedicado; no se declara certificación independiente ISO 15930.
+- Commit de fuente: `c0233a24fd03d3119894a946796748a7e85a0a32`; commit de distribución ESM/CommonJS generado por CI: `466fa9d45b9a3a91dbb2bf798357a5460e0748da`.
+- No se publica una cifra de aceleración: aún no se ha ejecutado un benchmark controlado de rendimiento.
+
 ## JPEG: límites de ejecución AC — 16/12/2026
 
 - [x] El decodificador secuencial rechaza códigos ZRL que avanzan más allá del coeficiente 63.
