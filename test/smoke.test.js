@@ -688,6 +688,7 @@ test("PDF/A-3: rejects attachments in other profiles and invalid file specificat
   assert.throws(()=>new PdfDocument({profile,attachments:[valid]}),/solo están permitidos en PDF\/A-3b/);
  }
  assert.throws(()=>new PdfDocument({profile:"pdfa-3b",attachments:[{...valid,filename:"../data.json"}]}),/Nombre de archivo asociado/);
+ assert.throws(()=>new PdfDocument({profile:"pdfa-3b",attachments:[{...valid,filename:"C:secret.json"}]}),/Nombre de archivo asociado/);
  assert.throws(()=>new PdfDocument({profile:"pdfa-3b",attachments:[{...valid,mimeType:"application/json; charset=utf-8"}]}),/MIME type no válido/);
  assert.throws(()=>new PdfDocument({profile:"pdfa-3b",attachments:[{...valid,relationship:"None"}]}),/AFRelationship no válido/);
  assert.throws(()=>new PdfDocument({profile:"pdfa-3b",attachments:[valid,{...valid,filename:"DATA.JSON"}]}),/Nombre de archivo asociado duplicado/);
