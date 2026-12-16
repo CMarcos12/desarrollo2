@@ -663,6 +663,37 @@ test("PDF/A: emits versioned XMP identification and an sRGB output intent",()=>{
  }
 });
 
+test("PDF/A-3: embeds associated files with MIME, AFRelationship and EmbeddedFiles name tree",()=>{
+ const attachments=[
+  {filename:"data.json",data:Buffer.from('{"id":1}',"utf8"),mimeType:"application/json",relationship:"Data",description:"Structured source data",modDate:new Date("2026-12-16T00:00:00Z")},
+  {filename:"source-ñ.txt",data:Buffer.from("original source","utf8"),mimeType:"text/plain",relationship:"Source"},
+ ];
+ const pdf=new PdfDocument({profile:"pdfa-3b",attachments,compress:false,date:new Date("2026-12-16T00:00:00Z")}).toBuffer().toString("latin1");
+ assert.match(pdf,/\\/AF \\[[0-9]+ 0 R [0-9]+ 0 R\\]/);
+ assert.match(pdf,/\\/Names \\<< \\/EmbeddedFiles [0-9]+ 0 R \\>\\>/);
+ assert.ok(pdf.includes("/AFRelationship /Data"));
+ assert.ok(pdf.includes("/AFRelationship /Source"));
+ assert.ok(pdf.includes("/Subtype /application#2Fjson"));
+ assert.ok(pdf.includes("/Subtype /text#2Fplain"));
+ assert.ok(pdf.includes("/F (data.json) /UF (data.json)"));
+ assert.ok(pdf.includes("/Desc (Structured source data)"));
+ assert.match(pdf,/\\/CheckSum <[0-9A-F]{32}>/);
+ assert.match(pdf,/\\/ModDate \\(D:20261216000000\\+00'00'\\)/);
+ assert.ok(pdf.includes('{"id":1}'),"uncompressed embedded payload must be preserved byte-for-byte");
+});
+
+test("PDF/A-3: rejects attachments in other profiles and invalid file specifications",()=>{
+ const valid={filename:"data.json",data:Buffer.from("{}"),mimeType:"application/json",relationship:"Data"};
+ for(const profile of ["pdf","pdfa-1b","pdfa-2b","pdfx-1a"]){
+  assert.throws(()=>new PdfDocument({profile,attachments:[valid]}),/solo están permitidos en PDF\/A-3b/);
+ }
+ assert.throws(()=>new PdfDocument({profile:"pdfa-3b",attachments:[{...valid,filename:"../data.json"}]}),/Nombre de archivo asociado/);
+ assert.throws(()=>new PdfDocument({profile:"pdfa-3b",attachments:[{...valid,mimeType:"application/json; charset=utf-8"}]}),/MIME type no válido/);
+ assert.throws(()=>new PdfDocument({profile:"pdfa-3b",attachments:[{...valid,relationship:"None"}]}),/AFRelationship no válido/);
+ assert.throws(()=>new PdfDocument({profile:"pdfa-3b",attachments:[valid,{...valid,filename:"DATA.JSON"}]}),/Nombre de archivo asociado duplicado/);
+ assert.throws(()=>new PdfDocument({profile:"pdfa-3b",attachments:[{...valid,data:"{}"}]}),/debe ser un Buffer/);
+});
+
 test("XMP: rejects XML 1.0 forbidden control characters in metadata text",()=>{
   for(const field of ["title","author","subject","keywords","creator"]){
     assert.throws(
