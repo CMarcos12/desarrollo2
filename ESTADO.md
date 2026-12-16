@@ -407,3 +407,13 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - `IccProfile` rechaza firmas de etiqueta con bytes de control o fuera del ASCII imprimible.
 - Se añadieron regresiones para ambos casos inválidos y para el espacio ASCII como límite imprimible válido.
 - La CI de esta tanda debe confirmar build y pruebas en Node 18/20/22/24, además de los validadores PDF/A y PDF/X.
+
+
+## Estado de verificación de la punta — 16/12/2026
+
+- HEAD inspeccionado antes de esta actualización: `bac7292abbbeada1cd3474a4cd907fb07de07c14` (`build: refresh ESM and CommonJS distribution`). La rama sigue siendo `work/continue-pdf-library`; PR #5 continúa abierto, en borrador y sin fusionar.
+- La ejecución #49760901207 (run #1166), sobre el commit `3b4e566e0edc05c57aa908bf54e384e70a359db0`, terminó en `success`: pruebas/build Node.js 18/20/22/24; preflight estructural PDF/X-1a/3/4 con qpdf y Kura; veraPDF para PDF/A-1b/2b/3b. callas quedó `skipped` por ausencia de CLI/licencia/perfiles KFPX y runner self-hosted.
+- Después de esa ejecución se publicaron cambios de integridad de firmas del directorio ICC (rechazo de firmas que no sean cuatro caracteres ASCII imprimibles, con cobertura de controles y espacio ASCII). El HEAD actual incluye esos cambios y la distribución ESM/CommonJS regenerada.
+- La ejecución #49764661548 (run #1187), disparada por el commit de sincronización generado por `github-actions[bot]`, terminó `action_required` y no creó jobs; no es un resultado PASS ni un fallo de pruebas. Requiere autorización de GitHub para ejecutar el workflow. Por ello, los cambios ICC posteriores a #1166 todavía necesitan una ejecución completa de CI.
+- Próximo paso de verificación: ejecutar la workflow sobre el HEAD actual y confirmar Node.js 18/20/22/24, PDF/A con veraPDF, PDF/X con qpdf/preflight estructural/Kura y la generación ESM/CommonJS. Mantener callas como bloqueo explícito hasta disponer de CLI licenciado, perfiles KFPX y runner.
+- No se declara certificación normativa independiente PDF/X ni se modifica el estado de conformidad PDF/A más allá de los fixtures concretos aprobados por veraPDF.
