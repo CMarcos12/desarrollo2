@@ -1682,3 +1682,8 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - La primera CI del endurecimiento de clase ICC detectó una regresión de alcance: la validación común también se ejecuta en CMYK estricto genérico y cambiaba el diagnóstico esperado para perfiles de destino que no son OutputIntent PDF/X.
 - Se separó explícitamente la exigencia de clase `prtr`: permanece obligatoria para PDF/X, mientras que el modo CMYK estricto conserva su validación y diagnóstico propios.
 - La ejecución #49786948951 detectó 1 fallo entre 150 pruebas (149 aprobadas). Corrección publicada en `b64a1f9fa7453a4bcf4f19e4df9f7cd1f55ece60` y `8fa7b43f20b6d01b2271fd34075edf4ff28c7eed`. CI de la corrección pendiente.
+
+
+## Corrección de tipo en validación ICC PDF/X — 16/12/2026
+- La CI #49787205268 y la ejecución de documentación #49787253896 detectaron un error TypeScript: `this.spec.pdfx` es un identificador de perfil (`"1a" | "3" | "4"`), no un booleano. La llamada a `validatePdfxOutputProfile` ahora recibe `Boolean(this.spec.pdfx)`, conservando la exigencia `prtr` solo para PDF/X.
+- La compilación se detenía antes de ejecutar las pruebas en Node.js 18/20/22/24; los jobs de preflight fueron omitidos por dependencia. La corrección se publica para nueva CI; todavía no se considera aprobada.
