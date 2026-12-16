@@ -1428,4 +1428,5 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - [x] Las parejas `gAMA`+`cHRM` no sRGB generan perfiles ICC matriciales/TRC con adaptación Bradford a D50; el gamma de imágenes grises genera perfiles Gray.
 - [x] Metadatos RGB incompletos se reportan en preflight y se rechazan en conversión CMYK estricta/PDF/X; no se asume sRGB de forma silenciosa.
 - [x] Añadidas regresiones de metadatos válidos/malformados y prioridad del perfil incrustado.
-- [ ] CI del HEAD con perfiles matriciales/TRC y advertencias de metadatos incompletos pendiente; no se considera validado hasta completar la matriz y los preflight.
+- [x] CI GitHub Actions run [#49918071427](https://github.com/CMarcos12/desarrollo2/actions/runs/49918071427), commit `d9c9819e0cd66da75e1cfdab052ba3613c31e46a`: matriz Node.js 18/20/22/24 PASS (206 pruebas; 206/206 verificadas en Node 18, 20 y 22; Node 24 PASS); PDF/X estructural 1a/3/4 PASS; Kura 1.4.1 aceptó las tres fixtures válidas y rechazó las tres negativas; veraPDF PDF/A-1b/2b/3b PASS. Distribución ESM/CommonJS sincronizada por Node 24.
+- [ ] callas independiente sigue omitido por falta de CLI/licencia, perfiles KFPX y runner self-hosted; el preflight estructural/Kura no sustituye certificación normativa PDF/X.
