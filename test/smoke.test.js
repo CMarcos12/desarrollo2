@@ -1143,16 +1143,28 @@ test("ICC: rejects non-zero reserved bytes in curve tags",()=>{
  assert.throws(()=>IccProfile.parse(malformed),/Etiqueta ICC (?:curv|para) contiene bytes reservados distintos de cero/);
 });
 test("ICC: curve parsing respects tag boundaries and rejects hostile curve counts",()=>{
- const profile=buildSrgbProfile();
- const tag=profile.indexOf(Buffer.from("rTRC"),132);
+ const base=buildSrgbProfile();
+ const tag=base.indexOf(Buffer.from("rTRC"),132);
  assert.ok(tag>=132);
- const short=Buffer.from(profile);
+ const short=Buffer.from(base);
  short.writeUInt32BE(4,tag+8);
  assert.throws(()=>IccProfile.parse(short),/Curva ICC truncada/);
- const huge=Buffer.from(profile);
+ const huge=Buffer.from(base);
  const offset=huge.readUInt32BE(tag+4);
  huge.writeUInt32BE(0xffffffff,offset+8);
- assert.throws(()=>IccProfile.parse(huge),/Tabla de curva ICC fuera de los límites/);
+ assert.throws(()=>IccProfile.parse(huge),/Tabla de curva ICC supera el límite de seguridad/);
+ // The table is fully present in the file: this exercises the decoded-memory
+ // cap, not merely the existing tag-boundary check.
+ const samples=1_000_001,largeOffset=(base.length+3)&~3,size=12+samples*2;
+ const large=Buffer.alloc(largeOffset+size);
+ base.copy(large);
+ large.writeUInt32BE(large.length,0);
+ large.writeUInt32BE(largeOffset,tag+4);
+ large.writeUInt32BE(size,tag+8);
+ large.write("curv",largeOffset,"latin1");
+ large.writeUInt32BE(0,largeOffset+4);
+ large.writeUInt32BE(samples,largeOffset+8);
+ assert.throws(()=>IccProfile.parse(large),/Tabla de curva ICC supera el límite de seguridad/);
 });
 
 
