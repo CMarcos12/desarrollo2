@@ -751,3 +751,9 @@ El lector ICC comprueba que las etiquetas `A2B*` usen el tipo `mAB ` y las etiqu
 ## Tipos de LUT ICC no reconocidos
 
 Una etiqueta de transformación LUT presente (`A2B*`/`B2A*`) con un tipo de datos distinto de los formatos admitidos (`mft1`, `mft2`, `mAB ` o `mBA `) se rechaza explícitamente. No se interpreta como etiqueta ausente ni se sustituye silenciosamente por la LUT de otra intención de renderizado. Las regresiones construyen perfiles con `A2B1`/`B2A1` de tipo desconocido y `A2B0`/`B2A0` válidos, y comprueban que ambas direcciones fallen en lugar de recurrir a otra LUT.
+
+## Validación CI de LUT ICC desconocidas — 2026-12-16
+
+- Se rechazan firmas de tipo LUT desconocidas en etiquetas `A2B*` y `B2A*` presentes, en vez de omitirlas y recurrir a otra intención. Las regresiones cubren ambas direcciones con una LUT alternativa válida.
+- GitHub Actions [#49811268590](https://github.com/CMarcos12/desarrollo2/actions/runs/49811268590): 167 pruebas PASS en Node.js 18/20/22/24; veraPDF PDF/A-1b/2b/3b PASS; preflight estructural PDF/X-1a/X-3/X-4 PASS; Kura 1.4.1 aceptó los tres fixtures positivos con cero hallazgos y rechazó los tres negativos con un hallazgo por perfil.
+- callas pdfToolbox se omitió por falta de CLI/licencia/perfiles KFPX y runner self-hosted. Kura no sustituye la certificación normativa independiente; no se declara certificación ISO 15930.
