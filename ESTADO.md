@@ -1,4 +1,5 @@
 ## Tanda en curso: Unicode del PDF estándar — 2026-12-16
+- Corrección de fixtures: las entradas negativas contienen ahora sustitutos aislados reales, no texto escapado literal. Commit `f5bf363a9cd4df12a686abc08621331f83ed88cf`; nota CHANGELOG `05c6fdfad8048b2dcd9bd05983e14bc551204d23`. CI pendiente.
 
 - [x] `pdfText()` rechaza sustitutos UTF-16 aislados y entradas no string; conserva ASCII, BMP y pares sustitutos válidos.
 - [x] Regresiones agregadas en `test/smoke.test.js`.
