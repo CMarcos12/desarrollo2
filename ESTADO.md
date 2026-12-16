@@ -1,3 +1,10 @@
+## Validación defensiva de tintas planas y DeviceN — 16/12/2026
+
+- [x] La serialización de `Separation` revalida los objetos `SpotColor` estructurales con la misma validación que la factoría: nombre imprimible, alternativo CMYK, tint finito en [0,1] y tipo de sobreimpresión.
+- [x] La serialización de `DeviceN` vuelve a validar nombres, cantidad de colorantes, alternativos, tints y sobreimpresión; esto impide que objetos literales de JavaScript evadan las factorías.
+- [x] Añadidas regresiones para tinta plana con tint fuera de rango, DeviceN con `NaN` y nombres de colorantes dispersos.
+- [ ] CI y sincronización de distribuciones para el nuevo HEAD pendientes; no se declara validado hasta completar la ejecución.
+
 ## ICC: rechazo de canales ausentes en entradas dispersas — 16/12/2026
 
 - [x] Corregidos tres puntos de entrada que validaban arrays con `Array.prototype.some()`: `IccProfile.toXyz()`, `ColorTransform.convertColor()` y la validación PCS XYZ usada por `fromXyz()`.
