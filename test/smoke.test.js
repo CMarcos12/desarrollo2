@@ -355,6 +355,19 @@ test("CMYK strict mode requires ICC and refuses approximate RGB conversion",()=>
  assert.throws(()=>strictImageDoc.image(malformedProfileImage,{width:20,height:20}),/perfil ICC incrustado en una imagen no es válido/);
  const mismatchedProfileImage=tinyPng({icc:profileBytes});
  assert.throws(()=>strictImageDoc.image(mismatchedProfileImage,{width:20,height:20}),/perfil declara CMYK y la imagen requiere RGB/);
+ const grayProfile=buildGrayProfile();
+ const grayPng=tinyPng({colorType:0,raw:Buffer.from([0,128]),icc:grayProfile});
+ const grayDoc=new PdfDocument({profile:"cmyk",iccCmyk:profileBytes,requireIccColorManagement:true,compress:false});
+ grayDoc.image(grayPng,{width:72,height:72});
+ const grayReport=grayDoc.report();
+ assert.equal(grayReport.images[0].colorSpace,"CMYK (ICCBased)");
+ assert.equal(grayReport.images[0].converted,true);
+ assert.ok(!grayReport.warnings.some(w=>w.includes("escala de grises a tinta negra K sin perfil ICC")));
+ const untaggedGray=tinyPng({colorType:0,raw:Buffer.from([0,128])});
+ assert.throws(
+  ()=>new PdfDocument({profile:"cmyk",iccCmyk:profileBytes,requireIccColorManagement:true}).image(untaggedGray,{width:20,height:20}),
+  /escala de grises no contiene un perfil ICC de origen/,
+ );
  const pixels=tinyPng({width:1,height:1,colorType:2,raw:Buffer.from([0,255,0,0])});
  const imageDoc=new PdfDocument({profile:"cmyk",iccCmyk:profileBytes,requireIccColorManagement:true,compress:false});
  imageDoc.image(pixels,{width:72,height:72});
