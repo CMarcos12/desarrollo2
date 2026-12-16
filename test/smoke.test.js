@@ -1077,7 +1077,7 @@ test("ICC: mAB/mBA permits individual shared A/B/M curve elements but rejects ma
  assert.ok(device.every((value,index)=>Math.abs(value-[26,51,77,102][index]/255)<0.000001));
  const malformed=buildGrayOutputMbaProfile();
  malformed.writeUInt32BE(32,144+16);
- assert.throws(()=>IccProfile.parse(malformed).fromXyz([0.2,0.4,0.6],"relative"),/Bloques ICC mAB\\/mBA solapados/);
+ assert.throws(()=>IccProfile.parse(malformed).fromXyz([0.2,0.4,0.6],"relative"),/Bloques ICC mAB.*solapados/);
 });
 test("ICC: mAB/mBA reserved header and CLUT bytes are rejected",()=>{
  const base=buildGrayOutputMbaProfile();
