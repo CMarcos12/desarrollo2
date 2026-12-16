@@ -777,6 +777,9 @@ test("PDF/A-3: rejects attachments in other profiles and invalid file specificat
  assert.throws(()=>new PdfDocument({profile:"pdfa-3b",attachments:[{...valid,relationship:"None"}]}),/AFRelationship no válido/);
  assert.throws(()=>new PdfDocument({profile:"pdfa-3b",attachments:[valid,{...valid,filename:"DATA.JSON"}]}),/Nombre de archivo asociado duplicado/);
  assert.throws(()=>new PdfDocument({profile:"pdfa-3b",attachments:[{...valid,data:"{}"}]}),/debe ser un Buffer/);
+ assert.throws(()=>new PdfDocument({profile:"pdfa-3b",attachments:[{...valid,filename:"ñ".repeat(126)+".txt"}]}),/255 bytes UTF-8/);
+ assert.throws(()=>new PdfDocument({profile:"pdfa-3b",attachments:[{...valid,description:"x".repeat(4097)}]}),/máximo 4096 bytes UTF-8/);
+ assert.doesNotThrow(()=>new PdfDocument({profile:"pdfa-3b",attachments:[{...valid,filename:"ñ".repeat(120)+".txt",description:"Descripción válida"}]}));
 });
 
 test("XMP: rejects XML 1.0 forbidden control characters in metadata text",()=>{
