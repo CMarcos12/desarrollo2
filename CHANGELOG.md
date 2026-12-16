@@ -1,3 +1,10 @@
+## [Unreleased] — validación de tablas cmap TrueType
+
+- Se validan la cabecera, los registros de codificación y los límites de las subtablas Unicode cmap 4/12 antes de leer sus arrays.
+- Se rechazan grupos desordenados, rangos Unicode inválidos, índices de glifo fuera de maxp y offsets idRangeOffset que salen de la subtabla.
+- La consulta de glifos devuelve .notdef para valores que no son escalares Unicode enteros.
+- Se añaden regresiones para offsets fuera de cmap, recuentos de grupos desbordados e índices de glifo imposibles.
+
 ## [Unreleased] — PNG: intención de representación del chunk sRGB
 
 - Se propaga el intent del chunk `sRGB` hasta la conversión raster ICC: 0 perceptual, 1 relative, 2 saturation y 3 absolute.
