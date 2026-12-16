@@ -393,7 +393,7 @@ test("CMYK/PDF/X: neutral RGB vectors pass through the destination ICC profile",
   });
   doc.rect(10,10,20,20,{fill:"#808080"});
   const pdf=doc.toBuffer().toString("latin1");
-  const operator=profile==="cmyk"?/\/CSICC cs ([\\d.]+) ([\\d.]+) ([\\d.]+) ([\\d.]+) scn/:/([\\d.]+) ([\\d.]+) ([\\d.]+) ([\\d.]+) k/;
+  const operator=profile==="cmyk"?/\/CSICC cs ([[0-9.]]+) ([[0-9.]]+) ([[0-9.]]+) ([[0-9.]]+) scn/:/([[0-9.]]+) ([[0-9.]]+) ([[0-9.]]+) ([[0-9.]]+) k/;
   const match=pdf.match(operator);
   assert.ok(match,profile+" must emit the neutral vector in the ICC destination space");
   const actual=match.slice(1).map(Number);
