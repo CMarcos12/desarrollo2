@@ -1,3 +1,8 @@
+## JPEG: rechazo de segmentos DQT/DHT vacíos — 16/12/2026
+
+- Se rechazan explícitamente los marcadores DQT y DHT con longitud de carga útil cero; no se aceptan como tablas válidas sin entradas.
+- Se añadieron regresiones negativas para ambos marcadores vacíos.
+
 ## CMYK estricto: priorizar la ausencia de perfil ICC de origen — 16/12/2026
 
 - `PdfDocument.registerImage()` ahora rechaza una imagen CMYK sin perfil ICC de origen antes de decodificar sus datos cuando `requireIccColorManagement` está activado.
