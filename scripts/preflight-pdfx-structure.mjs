@@ -4220,7 +4220,7 @@ function testCatalogOutputIntentValidation() {
     "obj:1 0 R": { value: { ...objects["obj:1 0 R"].value, "/OutputIntents": ["3 0 R", "6 0 R"] } },
     "obj:6 0 R": { value: {
       "/Type": "/OutputIntent", "/S": "/GTS_PDFA1",
-      "/OutputConditionIdentifier": "u:sRGB",
+      "/OutputConditionIdentifier": "u:FOGRA39", "/DestOutputProfile": "4 0 R",
     } },
   };
   assertCatalogOutputIntentAndInfo(
