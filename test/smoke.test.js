@@ -318,6 +318,7 @@ test("PDF/X CMYK vector conversion uses its embedded OutputIntent profile for X-
 
 test("CMYK strict mode requires ICC and refuses approximate RGB conversion",()=>{
  assert.throws(()=>new PdfDocument({profile:"cmyk",requireIccColorManagement:"yes"}),/requireIccColorManagement debe ser booleano/);
+ assert.throws(()=>new PdfDocument({profile:"pdf",requireIccColorManagement:true}),/solo está disponible para perfiles de salida CMYK/);
  assert.throws(
   ()=>new PdfDocument({profile:"cmyk",requireIccColorManagement:true}),
   /gestión ICC estricta requiere un perfil ICC CMYK de destino/,
@@ -375,6 +376,10 @@ test("CMYK preflight flags approximate RGB conversion when no valid ICC transfor
  assert.ok(imageReport.warnings.some(w=>w.includes("conversión RGB→CMYK aproximada sin perfiles ICC")),
   "RGB image conversion without ICC must be reported as approximate");
  assert.equal(imageReport.images[0].colorSpace,"CMYK");
+ const disabled=new PdfDocument({profile:"cmyk",iccCmyk:buildMinimalPdfxOutputProfile(2),colorManagement:false});
+ disabled.rect(10,10,40,30,{fill:"#ff0000"});
+ assert.ok(disabled.report().warnings.some(w=>w.includes("conversión RGB→CMYK aproximada sin perfiles ICC")),
+  "colorManagement=false must actually disable ICC conversion even when a destination profile is supplied");
 });
 
 test("image preflight reports only alpha masks retained in the generated PDF",()=>{
