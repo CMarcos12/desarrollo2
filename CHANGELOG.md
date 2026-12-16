@@ -3,7 +3,7 @@
 - El decodificador secuencial rechaza ahora códigos ZRL que exceden los 64 coeficientes de un bloque, en vez de terminar silenciosamente el scan.
 - El primer scan AC progresivo comprueba los límites de la banda espectral `Ss..Se` para ZRL y ejecuciones AC con coeficientes nuevos.
 - Se agregó un fixture negativo con una tabla Huffman válida que produce cuatro ZRL consecutivos y demuestra el desbordamiento del bloque.
-- CI del HEAD actualizado pendiente; esta corrección no se marca como validada hasta completar build y pruebas en Node.js 18/20/22/24.
+- CI #49832228925 (run 1561), SHA probado `f5c3bbba2fbcf508f1fc4822dbd930d8de59fad9`: 175/175 pruebas PASS en Node.js 18/20/22/24; PDF/A-1b/2b/3b PASS con veraPDF; PDF/X-1a/3/4 PASS en qpdf, preflight estructural y Kura 1.4.1. callas fue omitido por falta de CLI/licencia, perfiles KFPX y runner.
 
 ## JPEG: validación semántica de símbolos Huffman — 16/12/2026
 
