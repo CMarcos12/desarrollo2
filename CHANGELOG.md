@@ -1,3 +1,10 @@
+## ICC CLUT: validar longitud antes de copiar — 16/12/2026
+
+- El constructor de `Clut` valida el tamaño esperado y la longitud del buffer antes de clonar los datos recibidos de consumidores. Evita una asignación grande e innecesaria al rechazar entradas sobredimensionadas.
+- Se conserva la copia defensiva pública; el parser solo transfiere buffers de muestras que acaba de asignar internamente.
+- Se añadió una regresión negativa para buffers CLUT mayores que la rejilla declarada.
+- La tanda anterior (#1574) pasó Node.js 18/20/22/24, veraPDF PDF/A-1b/2b/3b y preflight PDF/X-1a/3/4 con Kura. La validación de esta corrección queda pendiente de CI.
+
 ## ICC CLUT: evaluación 4D con menos asignaciones — 16/12/2026
 
 - Se precalculan los strides de la rejilla al construir una CLUT y se reutilizan los buffers de interpolación 4D.
