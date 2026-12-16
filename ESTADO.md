@@ -3,7 +3,8 @@
 - [x] La serialización de `Separation` revalida los objetos `SpotColor` estructurales con la misma validación que la factoría: nombre imprimible, alternativo CMYK, tint finito en [0,1] y tipo de sobreimpresión.
 - [x] La serialización de `DeviceN` vuelve a validar nombres, cantidad de colorantes, alternativos, tints y sobreimpresión; exige arrays reales y no convierte cadenas/iterables en nombres de tinta.
 - [x] Añadidas regresiones para tinta plana con tint fuera de rango, DeviceN con `NaN` y nombres de colorantes dispersos.
-- [ ] CI y sincronización de distribuciones para el nuevo HEAD pendientes; no se declara validado hasta completar la ejecución.
+- [x] Distribuciones ESM y CommonJS sincronizadas por la automatización de build.
+- [ ] CI #49874111311 (run 1645) permanece en cola/pending; no se declara validado hasta completar la ejecución y sus preflight.
 
 ## ICC: rechazo de canales ausentes en entradas dispersas — 16/12/2026
 
