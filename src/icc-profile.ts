@@ -194,6 +194,12 @@ export class Clut {
   readonly grid: readonly number[];
   readonly outCh: number;
   private readonly samples: Float32Array;
+  // Precomputed cell strides and reusable 4D interpolation workspaces avoid
+  // allocating arrays for every pixel during large ICC raster conversions.
+  private readonly cellStrides: number[];
+  private readonly subGrid4: number[];
+  private readonly scratchA: Float64Array;
+  private readonly scratchB: Float64Array;
 
   /** Defensive snapshot; mutations to the returned array never affect eval(). */
   get data(): Float32Array {
@@ -230,6 +236,16 @@ export class Clut {
     this.grid = Object.freeze(safeGrid);
     this.outCh = outCh;
     this.samples = safeData;
+    const strides = new Array(safeGrid.length);
+    let stride = 1;
+    for (let dimension = safeGrid.length - 1; dimension >= 0; dimension--) {
+      strides[dimension] = stride * outCh;
+      stride *= safeGrid[dimension];
+    }
+    this.cellStrides = strides;
+    this.subGrid4 = safeGrid.length === 4 ? safeGrid.slice(1) : [];
+    this.scratchA = new Float64Array(outCh);
+    this.scratchB = new Float64Array(outCh);
   }
 
   static fromFunction(n: number, inCh: number, outCh: number, fn: (i: number[], o: number[]) => void): Clut {
@@ -295,11 +311,7 @@ export class Clut {
       }
     }
     const clamp = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
-    const strides: number[] = new Array(n);
-    let s = o;
-    for (let d = n - 1; d >= 0; d--) { strides[d] = s / o; s *= this.grid[d]; }
-    // trabajamos con índices de "celda" (sin multiplicar por outCh) y multiplicamos al leer
-    const cell = strides.map((v) => v * o);
+    // Cell strides are immutable after construction; reuse them for every sample.
     if (n === 1) {
       const g = this.grid[0], f = clamp(inp[0]) * (g - 1);
       const i = Math.min(Math.floor(f), g - 2), r = f - i;
@@ -314,10 +326,10 @@ export class Clut {
       const fx = clamp(inp[0]) * (gx - 1), fy = clamp(inp[1]) * (gy - 1);
       const x = Math.min(Math.floor(fx), gx - 2), y = Math.min(Math.floor(fy), gy - 2);
       const rx = fx - x, ry = fy - y;
-      const base = x * cell[0] + y * cell[1];
+      const base = x * this.cellStrides[0] + y * this.cellStrides[1];
       for (let c = 0; c < o; c++) {
-        const a = this.samples[base + c], b = this.samples[base + cell[0] + c];
-        const d = this.samples[base + cell[1] + c], e = this.samples[base + cell[0] + cell[1] + c];
+        const a = this.samples[base + c], b = this.samples[base + this.cellStrides[0] + c];
+        const d = this.samples[base + this.cellStrides[1] + c], e = this.samples[base + this.cellStrides[0] + this.cellStrides[1] + c];
         const top = a + (b - a) * rx, bottom = d + (e - d) * rx;
         out[c] = top + (bottom - top) * ry;
       }
@@ -327,12 +339,10 @@ export class Clut {
     if (n === 4) {
       const g0 = this.grid[0];
       const f0 = clamp(inp[0]) * (g0 - 1), i0 = Math.min(Math.floor(f0), g0 - 2), r0 = f0 - i0;
-      const a = new Float64Array(o), b = new Float64Array(o);
-      const sub = [cell[1], cell[2], cell[3]];
-      const subGrid = this.grid.slice(1);
-      this.tetra(i0 * cell[0], sub, subGrid, clamp(inp[1]), clamp(inp[2]), clamp(inp[3]), a);
-      this.tetra((i0 + 1) * cell[0], sub, subGrid, clamp(inp[1]), clamp(inp[2]), clamp(inp[3]), b);
-      for (let c = 0; c < o; c++) out[c] = a[c] + (b[c] - a[c]) * r0;
+      const sub = [this.cellStrides[1], this.cellStrides[2], this.cellStrides[3]];
+      this.tetra(i0 * this.cellStrides[0], sub, this.subGrid4, clamp(inp[1]), clamp(inp[2]), clamp(inp[3]), this.scratchA);
+      this.tetra((i0 + 1) * this.cellStrides[0], sub, this.subGrid4, clamp(inp[1]), clamp(inp[2]), clamp(inp[3]), this.scratchB);
+      for (let c = 0; c < o; c++) out[c] = this.scratchA[c] + (this.scratchB[c] - this.scratchA[c]) * r0;
       return;
     }
     throw new Error("CLUT con un número de canales no soportado");
