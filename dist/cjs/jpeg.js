@@ -56,19 +56,27 @@ function jpegInfo(buf) {
             if (density > 0)
                 info.dpi = unit === 1 ? density : unit === 2 ? Math.round(density * 2.54) : null;
         }
-        if (marker === 0xe2 && len > 16 && buf.toString("latin1", p + 4, p + 15) === "ICC_PROFILE") {
-            const sequence = buf[p + 16], count = buf[p + 17];
-            if (!sequence || !count || sequence > count || (iccCount && iccCount !== count) || iccParts.has(sequence)) {
+        if (marker === 0xe2 && len >= 13 && buf.toString("latin1", p + 4, p + 15) === "ICC_PROFILE") {
+            // The APP2 identifier is the 12-byte string "ICC_PROFILE\0".
+            // Do not accept a prefix-only match: a missing NUL shifts the sequence,
+            // count and payload fields and can make arbitrary APP2 bytes look like ICC.
+            if (len <= 16 || buf[p + 15] !== 0) {
                 iccInvalid = true;
             }
             else {
-                iccCount = count;
-                const part = Buffer.from(buf.subarray(p + 18, segmentEnd));
-                if (part.length > 16 * 1024 * 1024 || [...iccParts.values()].reduce((n, v) => n + v.length, 0) > 16 * 1024 * 1024 - part.length) {
+                const sequence = buf[p + 16], count = buf[p + 17];
+                if (!sequence || !count || sequence > count || (iccCount && iccCount !== count) || iccParts.has(sequence)) {
                     iccInvalid = true;
                 }
-                else
-                    iccParts.set(sequence, part);
+                else {
+                    iccCount = count;
+                    const part = Buffer.from(buf.subarray(p + 18, segmentEnd));
+                    if (part.length > 16 * 1024 * 1024 || [...iccParts.values()].reduce((n, v) => n + v.length, 0) > 16 * 1024 * 1024 - part.length) {
+                        iccInvalid = true;
+                    }
+                    else
+                        iccParts.set(sequence, part);
+                }
             }
         }
         if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
