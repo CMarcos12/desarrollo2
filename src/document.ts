@@ -82,6 +82,12 @@ export interface DocumentOptions {
    * Gestión de color con perfil ICC. Por defecto se activa en los perfiles CMYK/PDF/X cuando indicas `iccCmyk`.
    * `false` la desactiva. Un objeto permite elegir perfiles, intención y compensación de punto negro.
    */
+  /**
+   * Exige gestión ICC real al generar CMYK: requiere perfil de destino y rechaza
+   * conversiones RGB aproximadas o imágenes CMYK sin perfil de origen.
+   * Sin esta opción se conserva el modo de compatibilidad con advertencias.
+   */
+  requireIccColorManagement?: boolean;
   colorManagement?: boolean | {
     /** Perfil CMYK de destino (por defecto, `iccCmyk`). En PDF/A sirve para convertir imágenes/colores CMYK a RGB. */
     cmykProfile?: Buffer;
@@ -307,15 +313,20 @@ export class PdfDocument {
   private setupColorManagement(): void {
     this.srgbProfile = IccProfile.parse(buildSrgbProfile());
     const cm = this.options.colorManagement;
-    if (this.spec.pdfx && cm === false) {
-      throw new Error("PDF/X no permite desactivar la gestión ICC: las conversiones deben usar el perfil CMYK declarado en el OutputIntent.");
+    if ((this.spec.pdfx || this.options.requireIccColorManagement) && cm === false) {
+      throw new Error("No se puede desactivar la gestión ICC cuando requireIccColorManagement está activo o se genera PDF/X.");
     }
     const obj = typeof cm === "object" ? cm : {};
     if (this.spec.pdfx && obj.cmykProfile && !obj.cmykProfile.equals(this.options.iccCmyk!)) {
       throw new Error("PDF/X exige que el perfil CMYK de conversión coincida exactamente con el ICC del OutputIntent.");
     }
     const cmykBuf = this.spec.pdfx ? this.options.iccCmyk : obj.cmykProfile ?? (this.spec.colorSpace === "cmyk" ? this.options.iccCmyk : undefined);
-    if (!cmykBuf) return;
+    if (!cmykBuf) {
+      if (this.spec.colorSpace === "cmyk" && this.options.requireIccColorManagement) {
+        throw new Error("CMYK con gestión ICC estricta requiere un perfil ICC CMYK de destino (iccCmyk o colorManagement.cmykProfile).");
+      }
+      return;
+    }
     const rgb = obj.rgbProfile ? IccProfile.parse(obj.rgbProfile) : this.srgbProfile;
     const cmyk = IccProfile.parse(cmykBuf);
     if (rgb.space !== "RGB ") throw new Error("El perfil ICC de origen debe ser RGB.");
@@ -358,6 +369,9 @@ export class PdfDocument {
           this.unmanagedCmykFallback = true;
           return rgbBytesToCmyk(data);
         }
+        if (this.options.requireIccColorManagement && !prof) {
+          throw new Error("La imagen CMYK no contiene un perfil ICC de origen; la gestión ICC estricta no puede asumir su condición de impresión.");
+        }
         return prof && this.outCmyk ? this.transform(prof, this.outCmyk).convertBytes(data) : data;
       }
       if (from === "CMYK") {
@@ -366,8 +380,8 @@ export class PdfDocument {
       }
       return prof ? this.transform(prof, this.srgbProfile!).convertBytes(data) : data;
     } catch (error) {
-      if (this.spec.pdfx) {
-        throw new Error(`PDF/X: falló la conversión ICC ${from.trim()} → ${target.toUpperCase()}: ${error instanceof Error ? error.message : String(error)}`);
+      if (this.spec.pdfx || this.options.requireIccColorManagement) {
+        throw new Error(`Falló la conversión ICC ${from.trim()} → ${target.toUpperCase()}: ${error instanceof Error ? error.message : String(error)}`);
       }
       if (from === "RGB " && target === "cmyk") this.unmanagedCmykFallback = true;
       return from === "RGB " ? (target === "cmyk" ? rgbBytesToCmyk(data) : data) : cmykBytesToRgb(data);
@@ -385,6 +399,9 @@ export class PdfDocument {
     const [r, g, b] = toRgb(c);
     if (r === g && g === b) return [0, 0, 0, 1 - r / 255]; // neutros: solo tinta negra
     if (this.cmx) return this.cmx.convertColor([r / 255, g / 255, b / 255]);
+    if (this.options.requireIccColorManagement) {
+      throw new Error("CMYK con gestión ICC estricta no admite conversión RGB aproximada: configure un perfil ICC de destino.");
+    }
     this.unmanagedCmykFallback = true;
     return toCmyk(c);
   }
