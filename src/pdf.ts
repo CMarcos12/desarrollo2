@@ -15,7 +15,11 @@ export function num(v: number): string {
 /** Cadena de texto PDF: ASCII entre paréntesis, o UTF-16BE en hexadecimal. */
 export function pdfText(s: string): string {
   if (typeof s !== "string") throw new TypeError("El texto PDF debe ser una cadena");
-  if (/^[\\x20-\\x7e]*$/.test(s)) return "(" + s.replace(/[\\\\()]/g, (m) => "\\\\" + m) + ")";
+  // PDF literal strings can safely contain printable ASCII only; escape all
+  // delimiters and reverse solidus exactly once at the serialization boundary.
+  if (/^[\x20-\x7e]*$/.test(s)) {
+    return "(" + s.replace(/[\\()]/g, (m) => "\\" + m) + ")";
+  }
   // PDF Unicode text strings are UTF-16BE. JavaScript can contain isolated
   // surrogate code units; reject them rather than emitting ill-formed UTF-16.
   for (let i = 0; i < s.length; i++) {
