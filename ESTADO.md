@@ -502,3 +502,11 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Esta regresión comprueba valores CMYK reales, no solo la presencia del perfil ICC ni el uso de un operador CMYK. El fixture también mantiene pruebas de vectores, texto, imagen RGBA, Separation y DeviceN.
 - CI #1250 (run `49768995703`) estaba ejecutando la matriz Node.js al registrar este cambio; el preflight PDF/X/Kura/qpdf y veraPDF de esta ampliación quedan pendientes.
 - La exportación pública de tipos PDF/A-3 desde `src/index.ts` superó CI #1247 (run `49768703535`), con matriz Node 18/20/22/24, veraPDF y preflight PDF/X aprobados.
+
+
+### CI completa con comparación numérica FOGRA39 — 16/12/2026
+
+- CI #1254 (run `49769200746`, punta del evento `621a23ef8070c728939aa0aeaa7d550d36c98416`) terminó en `success`.
+- Node.js 18/20/22/24: PASS. PDF/X-1a/3/4: generación y preflight estructural PASS; qpdf y Kura PASS. PDF/A-1b/2b/3b: veraPDF PASS.
+- El fixture FOGRA39 verificó los cuatro valores CMYK realmente emitidos en el contenido ICCBased contra la transformación sRGB→FOGRA39 esperada, con tolerancia de 0.00051 por redondeo a tres decimales. También confirmó ausencia de operadores RGB, imagen RGBA convertida a ICCBased CMYK, tintas Separation y DeviceN.
+- callas pdfToolbox permanece omitido por falta de licencia/perfiles KFPX y runner; no se afirma certificación ISO 15930 independiente por callas.
