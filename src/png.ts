@@ -173,7 +173,7 @@ function decodeIccp(body: Buffer): Buffer {
 }
 
 /** El iCCP tiene prioridad sobre sRGB según PNG Third Edition. */
-function pngColorProfile(chunks: PngChunk[], colorType: number): { icc: Buffer | null; warning?: string } {
+function pngColorProfile(chunks: PngChunk[], colorType: number): { icc: Buffer | null; renderingIntent?: Intent; warning?: string } {
   const cICP = chunks.find(chunk => chunk.type === "cICP");
   if (cICP) {
     const [primaries, transfer, matrix, fullRange] = cICP.body;
@@ -196,7 +196,11 @@ function pngColorProfile(chunks: PngChunk[], colorType: number): { icc: Buffer |
   const embedded = chunks.find(chunk => chunk.type === "iCCP");
   if (embedded) return { icc: decodeIccp(embedded.body) };
   const makeSrgb = (): Buffer => colorType === 0 || colorType === 4 ? buildGraySrgbProfile() : buildSrgbProfile();
-  if (chunks.some(chunk => chunk.type === "sRGB")) return { icc: makeSrgb() };
+  const srgb = chunks.find(chunk => chunk.type === "sRGB");
+  if (srgb) {
+    const renderingIntent: Intent = (["perceptual", "relative", "saturation", "absolute"] as const)[srgb.body[0]];
+    return { icc: makeSrgb(), renderingIntent };
+  }
 
   const gamma = chunks.find(chunk => chunk.type === "gAMA");
   const chromaticities = chunks.find(chunk => chunk.type === "cHRM");
@@ -218,7 +222,7 @@ function pngColorProfile(chunks: PngChunk[], colorType: number): { icc: Buffer |
 }
 
 /** Datos mínimos de un PNG sin decodificarlo (dimensiones, ICC, ppp). */
-export function pngInfo(buf: Buffer): { width: number; height: number; icc: Buffer | null; dpi: number | null; colorWarning?: string } {
+export function pngInfo(buf: Buffer): { width: number; height: number; icc: Buffer | null; dpi: number | null; renderingIntent?: Intent; colorWarning?: string } {
   const chunks = readPngChunks(buf);
   const header = chunks[0];
   const { width, height } = validatePngHeader(header.body);
@@ -230,7 +234,7 @@ export function pngInfo(buf: Buffer): { width: number; height: number; icc: Buff
       dpi = Math.round(chunk.body.readUInt32BE(0) * 0.0254);
     }
   }
-  return { width, height, icc, dpi, colorWarning: colorProfile.warning };
+  return { width, height, icc, dpi, renderingIntent: colorProfile.renderingIntent, colorWarning: colorProfile.warning };
 }
 
 function unfilter(raw: Buffer, off: number, w: number, h: number, bitsPerPx: number): { img: Buffer; used: number } {
@@ -410,5 +414,5 @@ export function decodePng(buf: Buffer): DecodedImage {
         }
       }
   }
-  return { width, height, channels, data, alpha, icc, dpi, colorWarning: colorProfile.warning };
+  return { width, height, channels, data, alpha, icc, dpi, renderingIntent: colorProfile.renderingIntent, colorWarning: colorProfile.warning };
 }
