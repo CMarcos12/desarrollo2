@@ -4072,7 +4072,7 @@ function testCatalogDictionaryShapeValidation() {
     const xmp = xmpFixtureForProfile(profile);
     const cases = [
       [{ ...base, "obj:1 0 R": { value: [] } }, "Catalog no resoluble como diccionario PDF"],
-      [{ ...base, "obj:2 0 R": { value: [] } }, "diccionario /Info obligatorio"],
+      [{ ...base, "obj:2 0 R": { value: [] } }, profile === "pdfx-4" ? "diccionario /Info presente pero ilegible" : "diccionario /Info obligatorio"],
       [{ ...base, "obj:3 0 R": { value: [] } }, "OutputIntent del Catalog ilegible"],
       [{ ...base, "obj:4 0 R": { stream: { dict: [] } } }, "DestOutputProfile debe tener un diccionario PDF válido"],
     ];
