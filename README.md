@@ -1,15 +1,16 @@
 # Verificación CI más reciente — 2026-12-16
 
-La ejecución [GitHub Actions #49794427810](https://github.com/CMarcos12/desarrollo2/actions/runs/49794427810), sobre el código fuente `0a1c28c4dee22ca6ae80fbcfc2a80156d57fc2f1`, verificó:
+La ejecución [GitHub Actions #49795073698](https://github.com/CMarcos12/desarrollo2/actions/runs/49795073698), sobre el código fuente `bee9f66938000b91581af28d206dd354a82c7de9`, verificó:
 
-- Node.js 18, 20, 22 y 24: compilación TypeScript y suite de 157 pruebas aprobadas en cada entorno (628 ejecuciones, cero fallos).
+- Node.js 18, 20, 22 y 24: compilación TypeScript y suite de 158 pruebas aprobadas en cada entorno (632 ejecuciones, cero fallos).
 - PDF/X-1a:2003, PDF/X-3:2003 y PDF/X-4: preflight estructural, qpdf y contraste Kura 1.4.1 aprobados.
 - PDF/A-1b, PDF/A-2b y PDF/A-3b: veraPDF aprobó los tres perfiles.
 - TtfFont mantiene privados los bytes y el directorio de tablas; data, table() y tables exponen copias defensivas.
 - Los perfiles ICC de runtime se copian antes de crear las transformaciones.
 - spotColor() y deviceNColor() devuelven estructuras profundamente inmutables; toRgb() no devuelve alias del array RGB original y DeviceN rechaza arrays dispersos de nombres.
 - Los atributos XML se almacenan en diccionarios sin prototipo, evitando colisiones con nombres como __proto__, constructor y toString.
-- La distribución ESM/CommonJS fue regenerada en el commit `73e75d909c6a9f649f338ef18d0d487d0b3392fa`.
+- Los perfiles RGB no se clasifican como sRGB por su descripción textual: solo se omite la transformación si los bytes ICC coinciden con el perfil sRGB canónico. Se agregó una regresión con un perfil no sRGB etiquetado engañosamente como sRGB.
+- La distribución ESM/CommonJS fue regenerada en el commit `e8f72347b22413a7a106d4c556c400e2f2b91375`.
 
 callas pdfToolbox se omitió porque faltan el CLI licenciado, los perfiles KFPX y el runner self-hosted. El preflight estructural y Kura son verificaciones útiles, pero no sustituyen la validación normativa independiente ni permiten declarar certificación ISO 15930.
 
