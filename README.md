@@ -1,11 +1,13 @@
 # Verificación CI más reciente — 2026-12-16
 
-La ejecución [GitHub Actions #49791360339](https://github.com/CMarcos12/desarrollo2/actions/runs/49791360339) comprobó los cambios de integridad de buffers y la distribución generada:
+La ejecución [GitHub Actions #49792695078](https://github.com/CMarcos12/desarrollo2/actions/runs/49792695078), sobre el código fuente `32dd9c68606cfb443e6b8dce795f63da3e675b04`, verificó:
 
-- Node.js 18, 20, 22 y 24: 154/154 pruebas aprobadas por entorno (616 ejecuciones aprobadas, cero fallos).
-- PDF/X-1a:2003, PDF/X-3:2003 y PDF/X-4: qpdf, preflight estructural propio y contraste Kura 1.4.1 aprobados.
-- PDF/A-1b, PDF/A-2b y PDF/A-3b: validación veraPDF aprobada.
-- Se añadieron copias defensivas para buffers de objetos PDF, archivos ZIP/DOCX, fuentes TrueType y el perfil ICC CMYK que se incrusta en el OutputIntent PDF/X. Esto evita que cambios posteriores del llamador alteren los datos ya validados o desincronicen la conversión de color del perfil incrustado.
+- Node.js 18, 20, 22 y 24: compilación TypeScript y suite de 155 pruebas aprobadas en los cuatro entornos.
+- PDF/X-1a:2003, PDF/X-3:2003 y PDF/X-4: preflight estructural, qpdf y contraste Kura 1.4.1 aprobados.
+- PDF/A-1b, PDF/A-2b y PDF/A-3b: veraPDF aprobó los tres perfiles.
+- Se aisló también la API pública de TtfFont: data y table() devuelven copias; tables y sus registros ya no permiten alterar el directorio interno de tablas.
+- Los perfiles colorManagement.cmykProfile y colorManagement.rgbProfile se copian antes de crear las transformaciones ICC.
+- La distribución ESM/CommonJS se regeneró en el commit `6417b0533213f9d3e1e4c085fbd0b24e0717a865` (dist/document.js, dist/ttf.js y sus variantes CommonJS/declaraciones).
 
 callas pdfToolbox se omitió porque faltan el CLI licenciado, los perfiles KFPX y el runner self-hosted. El preflight estructural y Kura son verificaciones útiles, pero no sustituyen la validación normativa independiente ni permiten declarar certificación ISO 15930.
 
