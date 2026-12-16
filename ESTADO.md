@@ -1,3 +1,14 @@
+## Validación CI completada — 2026-12-16
+
+- [x] Node.js 18/20/22/24: build, type tests y suite JavaScript PASS.
+- [x] PDF/X-1a/X-3/X-4: qpdf, preflight estructural y Kura 1.4.1 PASS; positivos con cero hallazgos y negativos rechazados.
+- [x] PDF/A-1b/2b/3b: veraPDF PASS.
+- [ ] callas pdfToolbox: bloqueado por ausencia de CLI licenciado, perfiles KFPX y runner self-hosted. No declarar certificación ISO 15930 sin esa validación independiente.
+- Run [#49798351660](https://github.com/CMarcos12/desarrollo2/actions/runs/49798351660); matriz 4/4 y preflights públicos 3/3 aprobados.
+- Artefactos: [PDF/X + Kura](https://github.com/CMarcos12/desarrollo2/actions/runs/49798351660/artifacts/16997439999); [PDF/A veraPDF](https://github.com/CMarcos12/desarrollo2/actions/runs/49798351660/artifacts/16999811617).
+
+---
+
 ## Correcciones de regresiones detectadas por CI — 2026-12-16
 
 - [x] CLUT: comparación de muestras Float32 ahora usa `Math.fround()` en lugar de igualdad contra fracciones Float64 ideales.

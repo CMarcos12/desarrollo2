@@ -1795,3 +1795,16 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - La ejecución #49798189768 detectó dos aserciones incorrectas: comparación exacta de muestras Float32 contra fracciones Float64 en CLUT, y comparación de ocho bytes de cabecera contra un token que incluía el salto de línea.
 - Se ajustó la prueba CLUT a `Math.fround()` para comparar la representación Float32 real y la prueba de cabecera calcula el tamaño del token esperado, incluyendo el LF.
 - Commit de corrección de pruebas: `c5223671b195a42940bdea77d331685feab60fc6`. La nueva ejecución CI debe confirmar que las correcciones no ocultan fallos funcionales.
+
+
+## Resultado de validación CI — run #49798351660 (2026-12-16)
+
+- Matriz Node.js 18, 20, 22 y 24: PASS; compilación TypeScript, type tests y suite JavaScript aprobadas en las cuatro versiones.
+- La suite ejecutó 161 pruebas por ejecución en las plataformas observadas; la segunda ejecución corrigió las dos aserciones de precisión Float32 y longitud del token de cabecera detectadas en Node 24 en la ejecución anterior.
+- qpdf --check: PASS para los seis fixtures PDF/X positivos/negativos.
+- Preflight estructural propio PDF/X-1a, PDF/X-3 y PDF/X-4: PASS.
+- Kura 1.4.1: PASS; tres fixtures válidos aceptados con cero hallazgos y tres negativos rechazados con un hallazgo cada uno.
+- veraPDF: PASS para PDF/A-1b, PDF/A-2b y PDF/A-3b.
+- callas pdfToolbox: SKIPPED; siguen faltando CLI licenciado, perfiles KFPX y runner self-hosted. Kura no sustituye el preflight normativo independiente; no se afirma certificación ISO 15930.
+- Corrección de pruebas publicada en `c5223671b195a42940bdea77d331685feab60fc6`; distribución compilada por Node 24 en `bafacd1dbd26964bf705e5ebfd2355199d7a1f9f`.
+- Informes/fixtures conservados como artefactos de Actions: [PDF/X estructural y Kura](https://github.com/CMarcos12/desarrollo2/actions/runs/49798351660/artifacts/16997439999) y [fixtures PDF/A veraPDF](https://github.com/CMarcos12/desarrollo2/actions/runs/49798351660/artifacts/16999811617).

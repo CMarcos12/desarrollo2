@@ -1,3 +1,5 @@
+> **Verificación CI #49798351660 (run 1469, 2026-12-16):** matriz Node.js 18/20/22/24 aprobada; build y suite completa aprobados en las cuatro versiones. qpdf y preflight estructural PDF/X-1a, PDF/X-3 y PDF/X-4 aprobados; Kura 1.4.1 aceptó los tres fixtures válidos con cero hallazgos y rechazó los tres negativos. veraPDF aprobó PDF/A-1b, PDF/A-2b y PDF/A-3b. callas pdfToolbox quedó omitido por falta de CLI/licencia, perfiles KFPX y runner self-hosted; por tanto, no se declara certificación independiente ISO 15930.
+
 > **Gestión ICC:** `ColorTransform` toma una instantánea inmutable de la intención de renderizado y de la compensación de punto negro para evitar que cambios posteriores en las opciones del llamador alteren una transformación ya preparada. Pendiente de validación CI.
 
 > **Distribución:** la validación Unicode y el escape de cadenas se han sincronizado en las salidas ESM (`dist/pdf.js`) y CommonJS (`dist/cjs/pdf.js`). La regeneración y las pruebas automáticas deben confirmarse en CI.
