@@ -2892,6 +2892,31 @@ function inspectPageTransparency(resources, objects, profile, pageIndex, visited
   return result;
 }
 
+function testResourceDictionaryValidation() {
+  const cases = [
+    ["ColorSpace root array", () => assertResourcesColorSpaces({ "/ColorSpace": [] }, {}, "pdfx-1a", 0)],
+    ["XObject root array in color spaces", () => assertResourcesColorSpaces({ "/XObject": [] }, {}, "pdfx-1a", 0)],
+    ["Pattern root array in color spaces", () => assertResourcesColorSpaces({ "/Pattern": [] }, {}, "pdfx-1a", 0)],
+    ["XObject root scalar in image inspection", () => assertImageXObjects({ "/XObject": 7 }, {}, "pdfx-1a", 0)],
+    ["XObject root array in transparency inspection", () => inspectPageTransparency({ "/XObject": [] }, {}, "pdfx-1a", 0)],
+    ["Pattern root scalar in transparency inspection", () => inspectPageTransparency({ "/Pattern": "/Invalid" }, {}, "pdfx-1a", 0)],
+    ["XObject entry scalar", () => inspectPageTransparency({ "/XObject": { "/Bad": 7 } }, {}, "pdfx-1a", 0)],
+    ["Pattern entry scalar", () => inspectPageTransparency({ "/Pattern": { "/Bad": 7 } }, {}, "pdfx-1a", 0)],
+    ["Image XObject entry scalar", () => assertImageXObjects({ "/XObject": { "/Bad": 7 } }, {}, "pdfx-1a", 0)],
+  ];
+  for (const [label, run] of cases) {
+    let rejected = false;
+    try { run(); }
+    catch (error) {
+      rejected = String(error).includes("diccionario PDF");
+      if (!rejected) throw error;
+    }
+    assert(rejected, "PDF/X aceptó recurso gráfico malformado: " + label);
+  }
+  process.stdout.write("PASS PDF/X: diccionarios /ColorSpace, /XObject y /Pattern y sus entradas deben ser válidos.\\n");
+}
+testResourceDictionaryValidation();
+
 function assertPageFontsEmbedded(resources, objects, profile, pageIndex, readStream = null) {
   assertResourcesFontsEmbedded(resources, objects, profile, pageIndex, new Set(), "página", readStream);
 }
