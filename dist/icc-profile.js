@@ -193,7 +193,11 @@ function invert(fn) {
 export class Clut {
     grid;
     outCh;
-    data;
+    samples;
+    /** Defensive snapshot; mutations to the returned array never affect eval(). */
+    get data() {
+        return new Float32Array(this.samples);
+    }
     constructor(grid, outCh, data) {
         if (!Array.isArray(grid) || grid.length < 1 || grid.length > 4) {
             throw new Error("CLUT ICC con dimensiones de rejilla no válidas");
@@ -221,9 +225,9 @@ export class Clut {
                 throw new Error("Datos CLUT ICC deben ser finitos y estar en el rango normalizado [0,1]");
             }
         }
-        this.grid = safeGrid;
+        this.grid = Object.freeze(safeGrid);
         this.outCh = outCh;
-        this.data = safeData;
+        this.samples = safeData;
     }
     static fromFunction(n, inCh, outCh, fn) {
         if (!Number.isInteger(n) || n < 2 || n > 33 ||
@@ -260,7 +264,7 @@ export class Clut {
         const x0 = Math.min(Math.floor(fx), g0 - 2 < 0 ? 0 : g0 - 2), y0 = Math.min(Math.floor(fy), g1 - 2 < 0 ? 0 : g1 - 2), z0 = Math.min(Math.floor(fz), g2 - 2 < 0 ? 0 : g2 - 2);
         const rx = fx - x0, ry = fy - y0, rz = fz - z0;
         const [sx, sy, sz] = strides;
-        const o = this.outCh, d = this.data;
+        const o = this.outCh, d = this.samples;
         const p = base + x0 * sx + y0 * sy + z0 * sz;
         const i000 = p, i100 = p + sx, i010 = p + sy, i001 = p + sz, i110 = p + sx + sy, i101 = p + sx + sz, i011 = p + sy + sz, i111 = p + sx + sy + sz;
         for (let c = 0; c < o; c++) {
@@ -311,7 +315,7 @@ export class Clut {
             const g = this.grid[0], f = clamp(inp[0]) * (g - 1);
             const i = Math.min(Math.floor(f), g - 2), r = f - i;
             for (let c = 0; c < o; c++) {
-                const a = this.data[i * o + c], b = this.data[(i + 1) * o + c];
+                const a = this.samples[i * o + c], b = this.samples[(i + 1) * o + c];
                 out[c] = a + (b - a) * r;
             }
             return;
@@ -323,8 +327,8 @@ export class Clut {
             const rx = fx - x, ry = fy - y;
             const base = x * cell[0] + y * cell[1];
             for (let c = 0; c < o; c++) {
-                const a = this.data[base + c], b = this.data[base + cell[0] + c];
-                const d = this.data[base + cell[1] + c], e = this.data[base + cell[0] + cell[1] + c];
+                const a = this.samples[base + c], b = this.samples[base + cell[0] + c];
+                const d = this.samples[base + cell[1] + c], e = this.samples[base + cell[0] + cell[1] + c];
                 const top = a + (b - a) * rx, bottom = d + (e - d) * rx;
                 out[c] = top + (bottom - top) * ry;
             }
@@ -963,10 +967,10 @@ function invertCache(fn, i, p) {
 export class ColorTransform {
     src;
     dst;
-    opts;
     link = null;
     inCh;
     outCh;
+    opts;
     bpc = null;
     constructor(src, dst, opts = {}) {
         this.src = src;
@@ -979,7 +983,8 @@ export class ColorTransform {
         if (opts.blackPointCompensation !== undefined && typeof opts.blackPointCompensation !== "boolean") {
             throw new Error("blackPointCompensation debe ser booleano.");
         }
-        // Snapshot transform settings so caller mutation cannot change a prepared LUT.
+        // Snapshot transform settings: a caller must not be able to change the
+        // rendering intent after the LUT/BPC state has been prepared.
         this.opts = Object.freeze({
             intent,
             blackPointCompensation: opts.blackPointCompensation,

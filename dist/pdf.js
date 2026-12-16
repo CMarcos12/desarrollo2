@@ -12,26 +12,29 @@ export function num(v) {
 }
 /** Cadena de texto PDF: ASCII entre paréntesis, o UTF-16BE en hexadecimal. */
 export function pdfText(s) {
-  if (typeof s !== "string") throw new TypeError("El texto PDF debe ser una cadena");
-  // PDF literal strings can safely contain printable ASCII only; escape all
-  // delimiters and reverse solidus exactly once at the serialization boundary.
-  if (/^[\x20-\x7e]*$/.test(s)) {
-    return "(" + s.replace(/[\\()]/g, (m) => "\\" + m) + ")";
-  }
-  // PDF Unicode text strings are UTF-16BE. JavaScript can contain isolated
-  // surrogate code units; reject them rather than emitting ill-formed UTF-16.
-  for (let i = 0; i < s.length; i++) {
-    const unit = s.charCodeAt(i);
-    if (unit >= 0xd800 && unit <= 0xdbff) {
-      const next = s.charCodeAt(i + 1);
-      if (!(next >= 0xdc00 && next <= 0xdfff)) throw new Error("Texto PDF contiene un sustituto UTF-16 alto sin pareja");
-      i++;
-    } else if (unit >= 0xdc00 && unit <= 0xdfff) {
-      throw new Error("Texto PDF contiene un sustituto UTF-16 bajo sin pareja");
+    if (typeof s !== "string")
+        throw new TypeError("El texto PDF debe ser una cadena");
+    // PDF literal strings can safely contain printable ASCII only; escape all
+    // delimiters and reverse solidus exactly once at the serialization boundary.
+    if (/^[\x20-\x7e]*$/.test(s)) {
+        return "(" + s.replace(/[\\()]/g, (m) => "\\" + m) + ")";
     }
-  }
-  const b = Buffer.concat([Buffer.from([0xfe, 0xff]), Buffer.from(s, "utf16le").swap16()]);
-  return "<" + b.toString("hex") + ">";
+    // PDF Unicode text strings are UTF-16BE. JavaScript can contain isolated
+    // surrogate code units; reject them rather than emitting ill-formed UTF-16.
+    for (let i = 0; i < s.length; i++) {
+        const unit = s.charCodeAt(i);
+        if (unit >= 0xd800 && unit <= 0xdbff) {
+            const next = s.charCodeAt(i + 1);
+            if (!(next >= 0xdc00 && next <= 0xdfff))
+                throw new Error("Texto PDF contiene un sustituto UTF-16 alto sin pareja");
+            i++;
+        }
+        else if (unit >= 0xdc00 && unit <= 0xdfff) {
+            throw new Error("Texto PDF contiene un sustituto UTF-16 bajo sin pareja");
+        }
+    }
+    const b = Buffer.concat([Buffer.from([0xfe, 0xff]), Buffer.from(s, "utf16le").swap16()]);
+    return "<" + b.toString("hex") + ">";
 }
 /** Escritor de bajo nivel: numera objetos, comprime flujos y genera la tabla xref. */
 export class PdfWriter {
@@ -67,6 +70,11 @@ export class PdfWriter {
         return this.add(Buffer.concat([head, d, Buffer.from("\nendstream", "latin1")]));
     }
     build(root, info, id) {
+        // The public version field must never allow header injection or an invalid
+        // PDF version token to reach the serialized file header.
+        if (typeof this.version !== "string" || !/^(?:1\.[0-7]|2\.0)$/.test(this.version)) {
+            throw new Error("Versión PDF no válida; use un valor entre 1.0 y 1.7, o 2.0");
+        }
         for (const [label, object] of [["Root", root], ["Info", info]]) {
             if (!Number.isSafeInteger(object) || object < 1 || object > this.objs.length || !this.objs[object - 1]) {
                 throw new Error(`Referencia /${label} apunta a un objeto PDF inexistente o sin definir`);

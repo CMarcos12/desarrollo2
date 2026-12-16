@@ -6,9 +6,11 @@
  */
 export type Intent = "perceptual" | "relative" | "saturation" | "absolute";
 export declare class Clut {
-    readonly grid: number[];
+    readonly grid: readonly number[];
     readonly outCh: number;
-    readonly data: Float32Array;
+    private readonly samples;
+    /** Defensive snapshot; mutations to the returned array never affect eval(). */
+    get data(): Float32Array;
     constructor(grid: number[], outCh: number, data: Float32Array);
     static fromFunction(n: number, inCh: number, outCh: number, fn: (i: number[], o: number[]) => void): Clut;
     private tetra;
@@ -52,10 +54,10 @@ export interface TransformOptions {
 export declare class ColorTransform {
     readonly src: IccProfile;
     readonly dst: IccProfile;
-    private readonly opts;
     private link;
     private readonly inCh;
     private readonly outCh;
+    private readonly opts;
     private bpc;
     constructor(src: IccProfile, dst: IccProfile, opts?: TransformOptions);
     /** Punto negro del perfil: colorante más oscuro, neutralizado y con L* máximo de 50 (criterio habitual). */
