@@ -190,6 +190,9 @@ function invert(fn: Fn): Fn {
 }
 
 // ---------------------------------------------------------------- CLUT
+function clampClutInput(value: number): number {
+  return value < 0 ? 0 : value > 1 ? 1 : value;
+}
 export class Clut {
   readonly grid: readonly number[];
   readonly outCh: number;
@@ -284,8 +287,8 @@ export class Clut {
     const p = base + x0 * sx + y0 * sy + z0 * sz;
     const i000 = p, i100 = p + sx, i010 = p + sy, i001 = p + sz, i110 = p + sx + sy, i101 = p + sx + sz, i011 = p + sy + sz, i111 = p + sx + sy + sz;
     for (let c = 0; c < o; c++) {
-      const v = (i: number): number => d[i + c];
-      const a = v(i000), b100 = v(i100), b010 = v(i010), b001 = v(i001), b110 = v(i110), b101 = v(i101), b011 = v(i011), b111 = v(i111);
+      const a = d[i000 + c], b100 = d[i100 + c], b010 = d[i010 + c], b001 = d[i001 + c];
+      const b110 = d[i110 + c], b101 = d[i101 + c], b011 = d[i011 + c], b111 = d[i111 + c];
       let r: number;
       if (rx >= ry) {
         if (ry >= rz) r = a + rx * (b100 - a) + ry * (b110 - b100) + rz * (b111 - b110);
@@ -312,10 +315,9 @@ export class Clut {
         throw new Error("Entrada CLUT ICC contiene componentes no finitos");
       }
     }
-    const clamp = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
     // Cell strides are immutable after construction; reuse them for every sample.
     if (n === 1) {
-      const g = this.grid[0], f = clamp(inp[0]) * (g - 1);
+      const g = this.grid[0], f = clampClutInput(inp[0]) * (g - 1);
       const i = Math.min(Math.floor(f), g - 2), r = f - i;
       for (let c = 0; c < o; c++) {
         const a = this.samples[i * o + c], b = this.samples[(i + 1) * o + c];
@@ -325,7 +327,7 @@ export class Clut {
     }
     if (n === 2) {
       const [gx, gy] = this.grid;
-      const fx = clamp(inp[0]) * (gx - 1), fy = clamp(inp[1]) * (gy - 1);
+      const fx = clampClutInput(inp[0]) * (gx - 1), fy = clampClutInput(inp[1]) * (gy - 1);
       const x = Math.min(Math.floor(fx), gx - 2), y = Math.min(Math.floor(fy), gy - 2);
       const rx = fx - x, ry = fy - y;
       const base = x * this.cellStrides[0] + y * this.cellStrides[1];
@@ -337,12 +339,12 @@ export class Clut {
       }
       return;
     }
-    if (n === 3) { this.tetra(0, this.cellStrides, this.grid, clamp(inp[0]), clamp(inp[1]), clamp(inp[2]), out); return; }
+    if (n === 3) { this.tetra(0, this.cellStrides, this.grid, clampClutInput(inp[0]), clampClutInput(inp[1]), clampClutInput(inp[2]), out); return; }
     if (n === 4) {
       const g0 = this.grid[0];
-      const f0 = clamp(inp[0]) * (g0 - 1), i0 = Math.min(Math.floor(f0), g0 - 2), r0 = f0 - i0;
-      this.tetra(i0 * this.cellStrides[0], this.subStrides4, this.subGrid4, clamp(inp[1]), clamp(inp[2]), clamp(inp[3]), this.scratchA);
-      this.tetra((i0 + 1) * this.cellStrides[0], this.subStrides4, this.subGrid4, clamp(inp[1]), clamp(inp[2]), clamp(inp[3]), this.scratchB);
+      const f0 = clampClutInput(inp[0]) * (g0 - 1), i0 = Math.min(Math.floor(f0), g0 - 2), r0 = f0 - i0;
+      this.tetra(i0 * this.cellStrides[0], this.subStrides4, this.subGrid4, clampClutInput(inp[1]), clampClutInput(inp[2]), clampClutInput(inp[3]), this.scratchA);
+      this.tetra((i0 + 1) * this.cellStrides[0], this.subStrides4, this.subGrid4, clampClutInput(inp[1]), clampClutInput(inp[2]), clampClutInput(inp[3]), this.scratchB);
       for (let c = 0; c < o; c++) out[c] = this.scratchA[c] + (this.scratchB[c] - this.scratchA[c]) * r0;
       return;
     }
