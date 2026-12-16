@@ -1441,3 +1441,8 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 ## ICC: regresiones de integridad de tags — 2026-12-16
 - Se agregan pruebas para los rangos de datos compartidos por tags ICC: se acepta el alias exacto permitido por el formato, se rechazan los solapamientos parciales y se detectan firmas duplicadas.
+
+
+## ICC: validación de firmas de etiquetas — 2026-12-16
+- El directorio ICC ahora rechaza firmas de etiqueta que no sean exactamente cuatro caracteres ASCII imprimibles antes de registrar rangos o interpretar sus datos.
+- Se agregan pruebas para bytes de control, bytes no ASCII y el límite válido del espacio ASCII.
