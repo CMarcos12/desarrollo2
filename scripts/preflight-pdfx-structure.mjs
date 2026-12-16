@@ -3459,8 +3459,15 @@ function assertAnnotationRules(page, objects, profile, pageIndex) {
   if (annotations === undefined || annotations === null) return;
   assert(Array.isArray(annotations), profile + ": Annots inválido en página " + (pageIndex + 1));
   const trim = page.boxes.trim ?? page.boxes.art;
+  const bleed = page.boxes.bleed;
   assert(Array.isArray(trim) && trim.length === 4,
     profile + ": no se puede comprobar el área de impresión de anotaciones sin TrimBox/ArtBox");
+  if (bleed !== undefined && bleed !== null) {
+    assert(Array.isArray(bleed) && bleed.length === 4 &&
+      bleed.every((coordinate) => typeof coordinate === "number" && Number.isFinite(coordinate)) &&
+      bleed[2] > bleed[0] && bleed[3] > bleed[1],
+      profile + ": BleedBox inválido al comprobar anotaciones en página " + (pageIndex + 1));
+  }
   for (let i = 0; i < annotations.length; i++) {
     const annotationValue = dereference(annotations[i], objects, profile,
       "anotación " + (i + 1) + " página " + (pageIndex + 1));
@@ -3483,10 +3490,17 @@ function assertAnnotationRules(page, objects, profile, pageIndex) {
     const [x0, y0, x1, y1] = rect;
     assert(x1 > x0 && y1 > y0,
       profile + ": Rect de anotación " + (i + 1) + " no tiene área");
-    const [tx0, ty0, tx1, ty1] = trim;
-    const overlapsPrintArea = x0 < tx1 && x1 > tx0 && y0 < ty1 && y1 > ty0;
+    // Ordinary annotations must remain outside the BleedBox when one is
+    // defined (otherwise outside TrimBox/ArtBox). PrinterMark and TrapNet
+    // are production annotations and may occupy the bleed, but never the trim.
+    const productionAnnotation = annotation["/Subtype"] === "/PrinterMark" ||
+      annotation["/Subtype"] === "/TrapNet";
+    const productionArea = productionAnnotation ? trim : (bleed ?? trim);
+    const [ax0, ay0, ax1, ay1] = productionArea;
+    const overlapsPrintArea = x0 < ax1 && x1 > ax0 && y0 < ay1 && y1 > ay0;
     assert(!overlapsPrintArea,
-      profile + ": anotación " + (i + 1) + " intersecta el área imprimible (TrimBox/ArtBox)");
+      profile + ": anotación " + (i + 1) + " intersecta el área imprimible (" +
+        (productionAnnotation ? "TrimBox/ArtBox" : bleed ? "BleedBox" : "TrimBox/ArtBox") + ")");
   }
 }
 
@@ -3608,6 +3622,38 @@ function testAnnotationRules() {
     appearanceBase, "pdfx-4", 0);
   assertAnnotationAppearanceTransparency({ "/AP": { "/N": "23 0 R" } },
     appearanceBase, "pdfx-4", 0);
+  const bleedPage = {
+    node: { "/Annots": ["31 0 R"] },
+    boxes: { trim: [50, 50, 550, 750], bleed: [40, 40, 560, 760], art: null },
+  };
+  const bleedObjects = {
+    "obj:31 0 R": { value: { "/Subtype": "/Stamp", "/Rect": [42, 42, 48, 48], "/F": 4 } },
+    "obj:32 0 R": { value: { "/Subtype": "/PrinterMark", "/Rect": [42, 42, 48, 48], "/F": 4 } },
+    "obj:33 0 R": { value: { "/Subtype": "/TrapNet", "/Rect": [42, 42, 48, 48], "/F": 4 } },
+    "obj:34 0 R": { value: { "/Subtype": "/PrinterMark", "/Rect": [52, 52, 58, 58], "/F": 4 } },
+  };
+  let bleedRejected = false;
+  try {
+    assertAnnotationRules(bleedPage, bleedObjects, "pdfx-4", 0);
+  } catch (error) {
+    bleedRejected = String(error).includes("BleedBox");
+    if (!bleedRejected) throw error;
+  }
+  assert(bleedRejected, "PDF/X aceptó una anotación ordinaria dentro de BleedBox y fuera de TrimBox");
+  assertAnnotationRules({ ...bleedPage, node: { "/Annots": ["32 0 R"] } },
+    bleedObjects, "pdfx-4", 0);
+  assertAnnotationRules({ ...bleedPage, node: { "/Annots": ["33 0 R"] } },
+    bleedObjects, "pdfx-4", 0);
+  let printerMarkTrimRejected = false;
+  try {
+    assertAnnotationRules({ ...bleedPage, node: { "/Annots": ["34 0 R"] } },
+      bleedObjects, "pdfx-4", 0);
+  } catch (error) {
+    printerMarkTrimRejected = String(error).includes("TrimBox/ArtBox");
+    if (!printerMarkTrimRejected) throw error;
+  }
+  assert(printerMarkTrimRejected, "PDF/X aceptó PrinterMark dentro de TrimBox");
+  process.stdout.write("PASS PDF/X: anotaciones ordinarias fuera de BleedBox; PrinterMark/TrapNet fuera de TrimBox.\\n");
   process.stdout.write("PASS PDF/X: anotaciones fuera del área imprimible y tipos multimedia rechazados.\n");
 }
 testAnnotationRules();
