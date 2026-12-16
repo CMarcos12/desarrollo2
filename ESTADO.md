@@ -1,3 +1,8 @@
+## Validación de curvas LUT ICC mft — 16/12/2026
+- Se incorporó lectura validada de las tablas de entrada/salida de `mft1` y `mft2`: comprueba límites, tamaño y monotonicidad de todas las muestras codificadas.
+- Pruebas negativas alteran muestras internas de las curvas de entrada y salida de A2B0 para confirmar que los perfiles decrecientes se rechazan.
+- Código: `6a84255622177f713cb09ad6e480e29b05e1fd44`; pruebas: `44e81ae982e8c33e9f3c3ca6ab56befbefce85ce`. CI pendiente para el HEAD resultante.
+
 ## Interpolación CLUT ICC reentrante — 16/12/2026
 - La interpolación tetraédrica 4D ya no sustituye temporalmente `this.grid`; recibe las dimensiones de las tres últimas coordenadas como argumento explícito.
 - El constructor rechaza rejillas dispersas y copia los datos antes de validarlos, evitando huecos ignorados por `some/reduce` y reduciendo el riesgo de mutaciones externas durante la validación.
