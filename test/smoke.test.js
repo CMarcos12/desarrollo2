@@ -316,6 +316,14 @@ test("PDF/X CMYK vector conversion uses its embedded OutputIntent profile for X-
  }
 });
 
+test("ICC runtime options reject null, arrays and non-Buffer profiles",()=>{
+ assert.throws(()=>new PdfDocument({colorManagement:null}),/colorManagement debe ser booleano u objeto/);
+ assert.throws(()=>new PdfDocument({colorManagement:[]}),/colorManagement debe ser booleano u objeto/);
+ assert.throws(()=>new PdfDocument({colorManagement:"enabled"}),/colorManagement debe ser booleano u objeto/);
+ assert.throws(()=>new PdfDocument({colorManagement:{rgbProfile:"not-a-buffer"}}),/rgbProfile debe ser un Buffer ICC/);
+ assert.throws(()=>new PdfDocument({colorManagement:{cmykProfile:"not-a-buffer"}}),/cmykProfile debe ser un Buffer ICC/);
+});
+
 test("CMYK strict mode requires ICC and refuses approximate RGB conversion",()=>{
  assert.throws(()=>new PdfDocument({profile:"cmyk",requireIccColorManagement:"yes"}),/requireIccColorManagement debe ser booleano/);
  assert.throws(()=>new PdfDocument({profile:"pdf",requireIccColorManagement:true}),/solo está disponible para perfiles de salida CMYK/);
