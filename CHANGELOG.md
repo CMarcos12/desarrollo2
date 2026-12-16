@@ -1533,3 +1533,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - GitHub Actions run [#49772894878](https://github.com/CMarcos12/desarrollo2/actions/runs/49772894878), ejecución #1276 sobre el commit de prueba `3f609f77ffee2e07841d25feb525fef6afd70e03`: build/tests Node.js 18/20/22/24 PASS; preflight estructural PDF/X-1a/X-3/X-4 PASS; Kura 1.4.1 PASS; veraPDF PDF/A-1b/2b/3b PASS.
 - callas independiente fue omitido por falta de CLI/licencia/perfiles KFPX/runner. La corrección de conversión ICC de grises RGB sí queda validada por esta ejecución.
 - La validación adicional de tipos runtime para `colorManagement` y Buffer ICC se añadió después (commits `68be81c93b7e626ad3aa7808385d766dceecfe97` y `0ee7fd3574e7a569f6177cd9915519e17d0c7879`). Sus ejecuciones #1280/#1281 fueron canceladas por sincronización de commits; queda pendiente CI para esa última ampliación.
+
+
+## DOCX: validación estricta de w:vMerge — 16/12/2026
+- El parser OOXML acepta explícitamente los valores definidos para `w:vMerge`: `restart` y `continue`; el atributo omitido conserva el comportamiento por defecto de continuación.
+- Los valores desconocidos ya no se interpretan silenciosamente como continuación vertical. Se ignora la combinación inválida y se añade una advertencia al modelo DOCX.
+- Se añadió una regresión para inicio, continuación explícita y valor malformado. La ejecución CI de este commit aún está pendiente.
