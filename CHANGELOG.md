@@ -1,3 +1,9 @@
+## [Unreleased] — Validación de colores RGB
+
+- La validación de componentes recorre explícitamente todos los índices y rechaza arrays RGB dispersos; `Array.prototype.some()` omitía las posiciones vacías y podía permitir que un canal ausente llegara a la conversión.
+- Añadidas regresiones para huecos, `undefined` y `NaN`; sincronizados los builds ESM y CommonJS.
+- CI del nuevo HEAD pendiente.
+
 ## [Unreleased] — ICC mBA / PCS Lab
 
 - Se fortaleció la regresión mBA + PCS Lab: ya no se limita a comprobar que el perfil se parsea, sino que configura una CLUT dependiente del eje L* y compara el resultado entre una matriz identidad y otra que duplica L*. Commit de prueba: `0bb3264e3a43e102682341895d976ed69ebf0633`. La ejecución CI de este SHA todavía no está disponible.
