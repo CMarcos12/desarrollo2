@@ -118,6 +118,12 @@ function readCurve(b: Buffer, o: number, limit = b.length): { fn: Fn; size: numb
     if ((type === 3 || type === 4) && p[4] < -p[2] / p[1]) {
       throw new Error("Umbral d de curva paramétrica ICC produce una potencia indefinida");
     }
+    // Types 3 and 4 have a linear lower branch (c*x, optionally +f).
+    // A negative slope makes the TRC decrease before the threshold; do not
+    // rely on a finite sampling grid to detect that invalid interval.
+    if ((type === 3 || type === 4) && p[3] < 0) {
+      throw new Error("Pendiente c de curva paramétrica ICC debe ser no negativa");
+    }
     return { fn: checkedToneCurve(parametric(type, p)), size: 12 + cnt * 4 };
   }
   throw new Error(`Curva ICC desconocida: ${sig}`);
