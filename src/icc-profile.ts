@@ -795,13 +795,19 @@ export class IccProfile {
       const t = this.tags.get(key);
       if (!t) { this.cache.set(key, null); continue; }
       const sig = this.buf.toString("latin1", t.o, t.o + 4);
+      const expectedIn = dir === "A2B" ? this.channels : 3;
+      const expectedOut = dir === "A2B" ? 3 : this.channels;
+      // Check the channel contract from the LUT header before decoding its
+      // tables. Otherwise a corrupt channel count shifts the subsequent table
+      // offsets and can surface as an unrelated curve/CLUT parsing error.
+      if (t.size < 10 || this.buf[t.o + 8] !== expectedIn || this.buf[t.o + 9] !== expectedOut) {
+        throw new Error("Canales LUT ICC incompatibles con el perfil");
+      }
       let l: Lut;
       if (sig === "mft1") l = readMft(this.buf, t.o, false, t.size, dir === "B2A", this.pcs === "XYZ ");
       else if (sig === "mft2") l = readMft(this.buf, t.o, true, t.size, dir === "B2A", this.pcs === "XYZ ");
       else if (sig === "mAB " || sig === "mBA ") l = readMabba(this.buf, t.o, sig === "mBA ", this.pcs === "XYZ ", t.size);
       else { this.cache.set(key, null); continue; }
-      const expectedIn = dir === "A2B" ? this.channels : 3;
-      const expectedOut = dir === "A2B" ? 3 : this.channels;
       if (l.inCh !== expectedIn || l.outCh !== expectedOut) throw new Error("Canales LUT ICC incompatibles con el perfil");
       this.cache.set(key, l);
       return l;
