@@ -1,3 +1,10 @@
+## JPEG/YCCK: inspección de muestras PDF comprimidas — 16/12/2026
+
+- Las regresiones de conversión ahora localizan el XObject /Subtype /Image, resuelven la longitud de su stream y descomprimen /FlateDecode antes de comparar muestras CMYK/RGB con la transformación ICC de referencia.
+- La ejecución CI de esta revisión está pendiente; no se declara validada hasta completar la matriz y los preflight.
+
+---
+
 ## ICC mBA / PCS Lab: regresión ampliada — 16/12/2026
 
 - La prueba de matriz mBA con PCS Lab ahora verifica un efecto observable: la CLUT usa el eje L* y el resultado cambia al duplicar ese eje mediante una matriz no identidad.

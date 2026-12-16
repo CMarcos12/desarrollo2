@@ -1,3 +1,9 @@
+## JPEG/YCCK: inspección de XObjects PDF comprimidos — 16/12/2026
+
+- [x] Añadido un inspector de pruebas que localiza el diccionario /Subtype /Image y evita confundir recursos de página u otros objetos con el stream de imagen.
+- [x] El inspector contempla longitudes de stream directas o indirectas y descomprime /FlateDecode antes de comparar los bytes raster con la conversión ICC esperada.
+- [ ] CI del nuevo HEAD pendiente. Los fallos anteriores correspondían a la interpretación de streams comprimidos como muestras sin comprimir; no demostraban por sí solos un error de conversión de color.
+
 ## JPEG: reconstrucción de perfiles ICC APP2 fragmentados — 16/12/2026
 
 - [x] Añadida una regresión positiva que divide un perfil CMYK ICC entre dos segmentos APP2 y los inserta en orden físico inverso; la prueba exige reconstituirlo según sus números de secuencia.

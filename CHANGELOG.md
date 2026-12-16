@@ -1,3 +1,8 @@
+## [Unreleased] — inspección de imágenes PDF JPEG/YCCK
+
+- Las pruebas de integración identifican el XObject de imagen por su diccionario, resuelven su longitud de stream y descomprimen FlateDecode antes de comparar las muestras CMYK/RGB con la transformación ICC de referencia.
+- CI de esta corrección pendiente.
+
 ## [Unreleased] — JPEG / ICC APP2 fragmentado
 
 - Añadidas pruebas de reconstrucción de perfiles ICC distribuidos entre segmentos APP2, incluido orden físico inverso, y de rechazo silencioso de conjuntos incompletos o inconsistentes (fragmentos faltantes/duplicados, contadores contradictorios y secuencias inválidas).
