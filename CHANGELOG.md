@@ -1342,3 +1342,10 @@ El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XM
 - Las anotaciones `/PrinterMark` y `/TrapNet` pueden estar en el sangrado, pero siguen prohibidas dentro de `TrimBox`/`ArtBox`.
 - Se valida la geometría de `BleedBox` y se incorporan controles positivos/negativos para los tres escenarios.
 - La comprobación es estructural y no sustituye un preflight normativo independiente.
+
+## PDF/X: OutputIntents adicionales — 2026-12-16
+
+- El Catalog puede incluir OutputIntents de otros estándares además del requerido `/GTS_PDFX`.
+- Se valida la estructura de cada entrada y se exige exactamente un OutputIntent `/GTS_PDFX`.
+- Se agregan pruebas de aceptación para un OutputIntent adicional `/GTS_PDFA1` y de rechazo para dos entradas `/GTS_PDFX`.
+- El preflight sigue comprobando el ICC y la identificación XMP/Info del OutputIntent PDF/X, no la de los estándares coexistentes.
