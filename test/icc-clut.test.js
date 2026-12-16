@@ -1,0 +1,37 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { Clut } from "../dist/icc-profile.js";
+
+test("CLUT: constructor valida dimensiones, longitud y muestras normalizadas", () => {
+  assert.doesNotThrow(() => new Clut([2, 2], 1, new Float32Array([0, 0.25, 0.5, 1])));
+  for (const grid of [[], [1], [34], [2, 2, 2, 2, 2], [2.5]]) {
+    assert.throws(() => new Clut(grid, 1, new Float32Array(1)), /CLUT ICC/);
+  }
+  assert.throws(() => new Clut([2], 0, new Float32Array(2)), /canales de salida/);
+  assert.throws(() => new Clut([2], 5, new Float32Array(10)), /canales de salida/);
+  assert.throws(() => new Clut([2], 1, new Float32Array(1)), /longitud incoherente/);
+  assert.throws(() => new Clut([2], 1, [0, 1]), /longitud incoherente/);
+  assert.throws(() => new Clut([2], 1, new Float32Array([0, NaN])), /finitos/);
+  assert.throws(() => new Clut([2], 1, new Float32Array([0, Infinity])), /finitos/);
+  assert.throws(() => new Clut([2], 1, new Float32Array([-0.01, 1])), /rango normalizado/);
+  assert.throws(() => new Clut([2], 1, new Float32Array([0, 1.01])), /rango normalizado/);
+});
+
+test("CLUT: muestreo funcional limita la rejilla y rechaza salidas no finitas o fuera de rango", () => {
+  const identity = Clut.fromFunction(2, 2, 2, (input, output) => {
+    output[0] = input[0];
+    output[1] = input[1];
+  });
+  const result = new Float64Array(2);
+  identity.eval([0.25, 0.75], result);
+  assert.ok(Math.abs(result[0] - 0.25) < 1e-6);
+  assert.ok(Math.abs(result[1] - 0.75) < 1e-6);
+  for (const args of [
+    [1, 1, 1], [34, 1, 1], [2, 0, 1], [2, 5, 1], [2, 1, 0], [2, 1, 5], [2.5, 1, 1],
+  ]) {
+    assert.throws(() => Clut.fromFunction(args[0], args[1], args[2], () => {}), /CLUT ICC/);
+  }
+  assert.throws(() => Clut.fromFunction(2, 1, 1, () => { throw new Error("callback"); }), /callback/);
+  assert.throws(() => Clut.fromFunction(2, 1, 1, (_input, output) => { output[0] = NaN; }), /finitos/);
+  assert.throws(() => Clut.fromFunction(2, 1, 1, (_input, output) => { output[0] = 2; }), /rango normalizado/);
+});
