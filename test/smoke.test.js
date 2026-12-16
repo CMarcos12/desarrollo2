@@ -2767,6 +2767,34 @@ test("TrueType rejects truncated tables and invalid loca offsets before subsetti
  const font=new TtfFont(badLoca);
  assert.throws(()=>font.subset(new Set([0])),/offsets de loca/);
 });
+test("TrueType valida límites y rangos de cmap antes de resolver glifos",()=>{
+ const original=readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+ const parsed=new TtfFont(original);
+ const cmap=parsed.tables.get("cmap");
+ assert.ok(cmap);
+ const badRecord=Buffer.from(original);
+ const cmapCount=badRecord.readUInt16BE(cmap.offset+2);
+ let selected=-1;
+ for(let i=0;i<cmapCount;i++){
+  const p=cmap.offset+4+i*8,platform=badRecord.readUInt16BE(p),encoding=badRecord.readUInt16BE(p+2);
+  if(platform===3&&encoding===10){selected=p;break;}
+ }
+ assert.ok(selected>=0,"fixture must contain a Unicode format 12 cmap");
+ const outside=Buffer.from(original);
+ outside.writeUInt32BE(cmap.length-1,selected+4);
+ assert.throws(()=>new TtfFont(outside),/tabla cmap Unicode truncada o inconsistente/);
+ const badGroups=Buffer.from(original);
+ const subtable=cmap.offset+badGroups.readUInt32BE(selected+4);
+ badGroups.writeUInt32BE(0xffffffff,subtable+12);
+ assert.throws(()=>new TtfFont(badGroups),/tabla cmap Unicode truncada o inconsistente/);
+ const badRange=Buffer.from(original);
+ const firstGroup=subtable+16;
+ badRange.writeUInt32BE(parsed.numGlyphs,firstGroup+8);
+ assert.throws(()=>new TtfFont(badRange),/tabla cmap Unicode truncada o inconsistente/);
+ assert.equal(parsed.glyphId(-1),0);
+ assert.equal(parsed.glyphId(0x110000),0);
+ assert.equal(parsed.glyphId(1.5),0);
+});
 test("TrueType embedding honors OS/2 fsType no-subsetting and bitmap-only flags",()=>{
  const original=readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
  const parsed=new TtfFont(original);
