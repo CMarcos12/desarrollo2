@@ -804,3 +804,14 @@ Una etiqueta de transformación LUT presente (`A2B*`/`B2A*`) con un tipo de dato
 - También se amplió la regresión ICC mBA/PCS Lab para comprobar por separado las tres traslaciones de la matriz sobre los tres ejes de entrada a la CLUT: `test/smoke.test.js`.
 - Commits de implementación y pruebas: `1f3aad68206ff9c8b5c1633bb34c363baa271119`, `61c051c9fdeb7eff7ddb7f0e28e2cf8cefc44c53`, `542c1a06e9c7350293d6c9a1a8e4ea00f9ed8433`, `01d6e0b7e7e2e14ec1cd33ccbd6110e6394fe25c`, `555cb130b4abcb896560a1106823bcea3a594ce8`.
 - CI de este nuevo HEAD pendiente. No se marca el test como aprobado hasta que termine la ejecución completa.
+
+## Verificación completa tras el endurecimiento de los runners PDF/X — 16/12/2026
+
+- HEAD de código probado: `9788c50138f10da611c39e6fb4f6d06b09bd417e`.
+- GitHub Actions run [#49867561730](https://github.com/CMarcos12/desarrollo2/actions/runs/49867561730): SUCCESS.
+- Matriz Node.js 18/20/22/24: PASS. La suite incluye 190 pruebas en el runner Node 18, sin fallos.
+- Preflight PDF/X estructural para X-1a, X-3 y X-4: PASS; qpdf: PASS; Kura 1.4.1: PASS en fixtures positivos y negativos.
+- veraPDF PDF/A-1b, PDF/A-2b y PDF/A-3b: PASS.
+- callas pdfToolbox independiente: SKIPPED por ausencia de CLI licenciado, perfiles KFPX y runner self-hosted; no se declara conformidad normativa independiente PDF/X ni certificación ISO 15930.
+- Los runners Kura/callas limitan ahora cada ejecución externa a 180 segundos por defecto y aceptan `PDFX_PREFLIGHT_TIMEOUT_MS` entre 1 y 600000 ms. Pruebas de timeout, diagnóstico ETIMEDOUT y límites inválidos incluidas.
+- La prueba ICC mBA con PCS Lab verifica las tres traslaciones independientes de la matriz antes de la CLUT.
