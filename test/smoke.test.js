@@ -1800,6 +1800,15 @@ test("image placement rejects invalid geometry before writing PDF operations",()
  assert.equal(doc.y,doc.margins.top,"invalid placement must not move the document cursor");
 });
 
+test("TrueType snapshots the source buffer before deferred font embedding",()=>{
+ const source=readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+ const expected=Buffer.from(source);
+ const font=new TtfFont(source);
+ source.fill(0);
+ assert.deepEqual(font.data,expected,"parsed font data must not alias the caller's mutable buffer");
+ assert.deepEqual(font.fullFont(),expected,"deferred full-font extraction must use the validated snapshot");
+});
+
 test("TrueType rejects truncated tables and invalid loca offsets before subsetting",()=>{
  const original=readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
  assert.throws(()=>new TtfFont(original.subarray(0,20)),/Fuente dañada/);
