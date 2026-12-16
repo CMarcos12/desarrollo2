@@ -1,3 +1,7 @@
+## PNG: perfiles ICC incrustados
+
+Los chunks `iCCP` se validan antes de exponer sus datos: el nombre del perfil debe cumplir los límites del formato y la compresión debe ser zlib válida. Un perfil presente pero dañado se rechaza en lugar de ignorarse y convertir la imagen bajo una suposición de color incorrecta.
+
 ## JPEG: límite de memoria del decodificador
 
 El decodificador raster JPEG limita a 180 MiB el pico combinado estimado de coeficientes DCT, planos de muestras IDCT y salida intercalada. El presupuesto se comprueba antes de reservar los arrays, teniendo en cuenta el padding introducido por los factores de muestreo y no solo las dimensiones visibles.

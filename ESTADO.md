@@ -1,3 +1,11 @@
+## PNG: rechazo de perfiles iCCP malformados — 16/12/2026
+
+- [x] Validación del nombre del perfil PNG (1–79 bytes, caracteres permitidos y espacios).
+- [x] Rechazo explícito de métodos de compresión iCCP no soportados.
+- [x] Rechazo de flujos zlib inválidos o truncados en `pngInfo()` y `decodePng()`; no se degrada silenciosamente a una imagen sin perfil.
+- [x] Regresiones positivas existentes conservan la lectura de perfiles ICC bien comprimidos y el diagnóstico posterior de perfiles ICC semánticamente inválidos.
+- [ ] CI de esta tanda pendiente; no marcar como validado hasta completar Node.js 18/20/22/24 y los preflight PDF/A/PDF/X.
+
 ## Validación integral de la tanda GIF / ICC — CI #1705 (16/12/2026)
 
 - [x] HEAD fuente probado: `b530836fd37f44322db912483346f3186fcf5049`; CI [#49890121027](https://github.com/CMarcos12/desarrollo2/actions/runs/49890121027): SUCCESS.

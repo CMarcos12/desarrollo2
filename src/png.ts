@@ -111,6 +111,35 @@ export function isPng(b: Buffer): boolean {
   return b.length >= 8 && b.subarray(0, 8).equals(PNG_SIGNATURE);
 }
 
+/** Descomprime un iCCP válido. Un perfil presente pero comprimido de forma inválida nunca se descarta silenciosamente. */
+function decodeIccp(body: Buffer): Buffer {
+  const nameEnd = body.indexOf(0);
+  if (nameEnd < 1 || nameEnd > 79) {
+    throw new Error("PNG dañado: nombre de perfil iCCP ausente o fuera del límite de 1–79 bytes");
+  }
+  let previousSpace = false;
+  for (let i = 0; i < nameEnd; i++) {
+    const byte = body[i];
+    const validCharacter = (byte >= 32 && byte <= 126) || (byte >= 161 && byte <= 255);
+    const isSpace = byte === 32;
+    if (!validCharacter || (isSpace && (i === 0 || i === nameEnd - 1 || previousSpace))) {
+      throw new Error("PNG dañado: nombre de perfil iCCP contiene caracteres no permitidos");
+    }
+    previousSpace = isSpace;
+  }
+  if (nameEnd + 2 >= body.length) {
+    throw new Error("PNG dañado: datos iCCP comprimidos ausentes o truncados");
+  }
+  if (body[nameEnd + 1] !== 0) {
+    throw new Error("PNG dañado: método de compresión iCCP no soportado");
+  }
+  try {
+    return inflateSync(body.subarray(nameEnd + 2), { maxOutputLength: 16 * 1024 * 1024 });
+  } catch (error) {
+    throw new Error(`PNG dañado: perfil iCCP comprimido no válido: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
 /** Datos mínimos de un PNG sin decodificarlo (dimensiones, ICC, ppp). */
 export function pngInfo(buf: Buffer): { width: number; height: number; icc: Buffer | null; dpi: number | null } {
   const chunks = readPngChunks(buf);
@@ -119,10 +148,7 @@ export function pngInfo(buf: Buffer): { width: number; height: number; icc: Buff
   let icc: Buffer | null = null, dpi: number | null = null;
   for (const chunk of chunks) {
     if (chunk.type === "iCCP") {
-      const z = chunk.body.indexOf(0);
-      if (z > 0 && z + 2 <= chunk.body.length && chunk.body[z + 1] === 0) {
-        try { icc = inflateSync(chunk.body.subarray(z + 2), { maxOutputLength: 16 * 1024 * 1024 }); } catch { icc = null; }
-      }
+      icc = decodeIccp(chunk.body);
     } else if (chunk.type === "pHYs" && chunk.body.length === 9 && chunk.body[8] === 1) {
       dpi = Math.round(chunk.body.readUInt32BE(0) * 0.0254);
     }
@@ -176,10 +202,7 @@ export function decodePng(buf: Buffer): DecodedImage {
     if (chunk.type === "PLTE") palette = body;
     else if (chunk.type === "tRNS") trns = body;
     else if (chunk.type === "iCCP") {
-      const z = body.indexOf(0);
-      if (z > 0 && z + 2 <= body.length && body[z + 1] === 0) {
-        try { icc = inflateSync(body.subarray(z + 2), { maxOutputLength: 16 * 1024 * 1024 }); } catch { icc = null; }
-      }
+      icc = decodeIccp(body);
     } else if (chunk.type === "pHYs" && body.length === 9 && body[8] === 1) dpi = Math.round(body.readUInt32BE(0) * 0.0254);
     else if (chunk.type === "IDAT") idat.push(body);
   }

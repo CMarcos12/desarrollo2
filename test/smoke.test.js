@@ -582,6 +582,23 @@ test("GIF: rechaza dimensiones abusivas y códigos LZW inválidos",()=>{
  hugeCompressed[imageData+1]=255;
  assert.throws(()=>decodeGif(hugeCompressed),/subbloque truncado|datos comprimidos/);
 });
+test("PNG: rechaza perfiles iCCP malformados en vez de descartarlos",()=>{
+ const signature=Buffer.from([137,80,78,71,13,10,26,10]);
+ const header=Buffer.alloc(13);header.writeUInt32BE(1,0);header.writeUInt32BE(1,4);header[8]=8;header[9]=2;
+ const make=(profileChunk)=>Buffer.concat([
+  signature,pngChunk("IHDR",header),pngChunk("iCCP",profileChunk),
+  pngChunk("IDAT",require("node:zlib").deflateSync(Buffer.from([0,255,0,0]))),pngChunk("IEND")
+ ]);
+ const invalidDeflate=make(Buffer.concat([Buffer.from("Test profile\0\0","latin1"),Buffer.from("not-zlib")]));
+ assert.throws(()=>pngInfo(invalidDeflate),/iCCP comprimido no válido/);
+ assert.throws(()=>decodePng(invalidDeflate),/iCCP comprimido no válido/);
+ const invalidMethod=make(Buffer.concat([Buffer.from("Test profile\0\1","latin1"),Buffer.from([0x78,0x9c,0x03,0x00])]));
+ assert.throws(()=>decodePng(invalidMethod),/método de compresión iCCP/);
+ const missingNameTerminator=make(Buffer.concat([Buffer.from("x".repeat(80),"latin1"),Buffer.from([0,0,0x78])]));
+ assert.throws(()=>pngInfo(missingNameTerminator),/nombre de perfil iCCP/);
+ const badName=make(Buffer.concat([Buffer.from("Test  profile\0\0","latin1"),require("node:zlib").deflateSync(Buffer.from("not an ICC profile"))]));
+ assert.throws(()=>decodePng(badName),/nombre de perfil iCCP/);
+});
 test("PNG: valida CRC, límites de chunks, dimensiones y datos descomprimidos",()=>{
  const valid=tinyPng();
  assert.equal(pngInfo(valid).width,1);

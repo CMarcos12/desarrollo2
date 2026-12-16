@@ -1,3 +1,9 @@
+## [Unreleased] — PNG: validación estricta de perfiles iCCP
+
+- El lector valida el nombre de perfil y el método de compresión de cada chunk iCCP.
+- Los flujos zlib truncados o inválidos ahora producen un error explícito en `pngInfo()` y `decodePng()`; ya no se descartan silenciosamente como si la imagen no tuviera perfil ICC.
+- Se añadieron regresiones para compresión dañada, método no soportado, nombre ausente/fuera de rango y espacios consecutivos en el nombre.
+
 ## [Unreleased] — validación GIF / texto enriquecido ICC
 
 - La regresión de extensión de comentario GIF truncada quedó corregida y verificada; los subbloques de extensiones descartadas se recorren sin concatenar payloads.
