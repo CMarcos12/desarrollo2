@@ -532,3 +532,8 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - El job Node.js 24 de la CI aprobada regeneró la distribución ESM/CommonJS. Se inspeccionaron `dist/document.js` y `dist/cjs/document.js`: ambos incluyen la gestión ICCBased CMYK, conversión GRAY y archivos asociados PDF/A-3.
 - `dist/index.d.ts` exporta `PdfA3Attachment` y `PdfA3AttachmentRelationship` desde el punto de entrada público.
 - El commit automático de distribución `5cd5cfec98bb2bdfe61cddd779b71fa388a1c93a` quedó en el historial de la rama. Su workflow posterior aparece `action_required` sin jobs por la política de aprobación para el actor bot; el build/test Node 24 que produjo los artefactos sí terminó PASS en CI #1262.
+
+## Seguimiento CI de anotaciones PDF/X — 16/12/2026
+- La ejecución #1108 (run 49751024087) completó PASS en Node.js 18/20/22/24 y veraPDF PDF/A-1b/2b/3b. El job PDF/X estructural falló en una aserción del propio test: el control negativo de /Rect indirecto esperaba una subcadena distinta a la emitida por el preflight; qpdf había validado los seis fixtures PDF/X y la generación de fixtures terminó correctamente.
+- La rama actual contiene la corrección de la expectativa de prueba (sin Rect de cuatro números PDF finitos). No se considera validada hasta que una nueva ejecución completa confirme el preflight estructural y Kura.
+- callas continúa bloqueado por falta de CLI licenciado, perfiles KFPX y runner self-hosted. No se declara conformidad ISO 15930.
