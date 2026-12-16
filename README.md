@@ -555,3 +555,7 @@ La regresión de ubicación de anotaciones se ejecuta ahora para PDF/X-1a, PDF/X
 ### Preflight de anotaciones: estructura de diccionario y Rect indirecto — 16-12-2026
 
 El array `/Annots` debe contener exclusivamente referencias que resuelvan a diccionarios PDF de anotación; los escalares, arrays y referencias a objetos no diccionario se rechazan explícitamente. `/Rect` se resuelve antes de validar su geometría, por lo que se admiten arrays indirectos válidos y se rechazan referencias indirectas malformadas. La regla se aplica en el recorrido de los tres perfiles PDF/X.
+
+
+### Serialización de números PDF
+El escritor rechaza NaN, infinitos y magnitudes que requerirían notación exponencial, que no pertenece a la gramática de números reales PDF. Los valores se redondean a tres decimales sin overflow intermedio; la suite incluye pruebas de límites y valores no finitos.
