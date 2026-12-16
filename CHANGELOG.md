@@ -1768,3 +1768,4 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Commits: implementación `5568f01ae0adb0a67de8963807f575e7f4a4b5cf`; pruebas `5388484a7b7d90a28edd54d12324efe879a04e59`.
 - CI completa pendiente; la validación debe incluir Node.js 18/20/22/24 y la suite completa.
 - Ajuste de los fixtures negativos para que contengan sustitutos UTF-16 aislados reales (no las secuencias de caracteres literales `\\ud800`): commit de prueba `f5bf363a9cd4df12a686abc08621331f83ed88cf`. La ejecución CI sigue pendiente.
+- Revisión del caso límite de un sustituto alto al final de la cadena: la comprobación exige ahora explícitamente un siguiente código UTF-16 dentro del rango bajo, evitando que `charCodeAt()` devuelva `NaN` y el caso pase por comparaciones falsas. Commit `508e473c57ea6180f6cc0966988f330df2176de5`.
