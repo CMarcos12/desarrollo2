@@ -10,7 +10,9 @@ export declare class TtfFont {
     private readonly sourceData;
     /** Copia aislada de los bytes originales; no expone el buffer interno mutable. */
     get data(): Buffer;
-    readonly tables: Map<string, TableRec>;
+    private readonly tableRecords;
+    /** Copia de los registros de tabla; editarla no altera los offsets internos. */
+    get tables(): Map<string, TableRec>;
     unitsPerEm: number;
     ascent: number;
     descent: number;

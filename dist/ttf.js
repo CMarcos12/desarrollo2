@@ -2,7 +2,11 @@ export class TtfFont {
     sourceData;
     /** Copia aislada de los bytes originales; no expone el buffer interno mutable. */
     get data() { return Buffer.from(this.sourceData); }
-    tables = new Map();
+    tableRecords = new Map();
+    /** Copia de los registros de tabla; editarla no altera los offsets internos. */
+    get tables() {
+        return new Map([...this.tableRecords].map(([tag, record]) => [tag, { ...record }]));
+    }
     unitsPerEm = 1000;
     ascent = 0;
     descent = 0;
@@ -67,17 +71,17 @@ export class TtfFont {
             const offset = data.readUInt32BE(p + 8), length = data.readUInt32BE(p + 12);
             if (offset > data.length || length > data.length - offset)
                 throw new Error(`Fuente dañada: tabla '${name}' fuera de los límites`);
-            if (this.tables.has(name))
+            if (this.tableRecords.has(name))
                 throw new Error(`Fuente dañada: tabla '${name}' duplicada`);
-            this.tables.set(name, { offset, length });
+            this.tableRecords.set(name, { offset, length });
         }
         const required = ["head", "hhea", "maxp", "hmtx", "cmap", ...(this.isCff ? ["CFF "] : ["loca", "glyf"])];
         for (const t of required)
-            if (!this.tables.has(t))
+            if (!this.tableRecords.has(t))
                 throw new Error(`Falta la tabla '${t}' en la fuente`);
-        const headTable = this.tables.get("head"), hheaTable = this.tables.get("hhea");
-        const maxpTable = this.tables.get("maxp"), hmtxTable = this.tables.get("hmtx");
-        const cmapTable = this.tables.get("cmap");
+        const headTable = this.tableRecords.get("head"), hheaTable = this.tableRecords.get("hhea");
+        const maxpTable = this.tableRecords.get("maxp"), hmtxTable = this.tableRecords.get("hmtx");
+        const cmapTable = this.tableRecords.get("cmap");
         if (headTable.length < 54 || hheaTable.length < 36 || maxpTable.length < 6 || cmapTable.length < 4) {
             throw new Error("Fuente dañada: una tabla SFNT obligatoria está truncada");
         }
@@ -92,38 +96,38 @@ export class TtfFont {
         if (hmtxTable.length < requiredHmtx)
             throw new Error("Fuente dañada: tabla hmtx insuficiente para sus glifos");
         if (!this.isCff) {
-            const locaTable = this.tables.get("loca"), locaFormat = data.readInt16BE(headTable.offset + 50);
+            const locaTable = this.tableRecords.get("loca"), locaFormat = data.readInt16BE(headTable.offset + 50);
             if (locaFormat !== 0 && locaFormat !== 1)
                 throw new Error("Fuente dañada: formato de tabla loca desconocido");
             const requiredLoca = (glyphCount + 1) * (locaFormat === 1 ? 4 : 2);
             if (locaTable.length < requiredLoca)
                 throw new Error("Fuente dañada: tabla loca truncada");
         }
-        const os2Table = this.tables.get("OS/2");
+        const os2Table = this.tableRecords.get("OS/2");
         if (os2Table && os2Table.length < 10)
             throw new Error("Fuente dañada: tabla OS/2 truncada");
-        const postTable = this.tables.get("post");
+        const postTable = this.tableRecords.get("post");
         if (postTable && postTable.length < 16)
             throw new Error("Fuente dañada: tabla post truncada");
         if (this.isCff) {
-            const cffTable = this.tables.get("CFF ");
+            const cffTable = this.tableRecords.get("CFF ");
             if (cffTable.length < 4)
                 throw new Error("Fuente dañada: tabla CFF truncada");
             this.parseCff();
         }
-        const head = this.tables.get("head").offset;
+        const head = this.tableRecords.get("head").offset;
         this.unitsPerEm = data.readUInt16BE(head + 18);
         this.bbox = [
             data.readInt16BE(head + 36), data.readInt16BE(head + 38),
             data.readInt16BE(head + 40), data.readInt16BE(head + 42),
         ];
         this.locaLong = !this.isCff && data.readInt16BE(head + 50) === 1;
-        const hhea = this.tables.get("hhea").offset;
+        const hhea = this.tableRecords.get("hhea").offset;
         this.ascent = data.readInt16BE(hhea + 4);
         this.descent = data.readInt16BE(hhea + 6);
         this.numHMetrics = data.readUInt16BE(hhea + 34);
-        this.numGlyphs = data.readUInt16BE(this.tables.get("maxp").offset + 4);
-        const os2 = this.tables.get("OS/2");
+        this.numGlyphs = data.readUInt16BE(this.tableRecords.get("maxp").offset + 4);
+        const os2 = this.tableRecords.get("OS/2");
         this.lineAscent = this.ascent;
         this.lineDescent = -this.descent;
         this.capHeight = Math.round(this.ascent * 0.7);
@@ -148,7 +152,7 @@ export class TtfFont {
                     this.capHeight = ch;
             }
         }
-        const post = this.tables.get("post");
+        const post = this.tableRecords.get("post");
         if (post) {
             this.italicAngle = Math.round((data.readInt32BE(post.offset + 4) / 65536) * 100) / 100;
             this.isFixedPitch = data.readUInt32BE(post.offset + 12) !== 0;
@@ -163,7 +167,7 @@ export class TtfFont {
             throw new Error("Esta fuente solo permite incrustación de mapas de bits (fsType); el conversor necesita contornos vectoriales.");
     }
     parseName() {
-        const t = this.tables.get("name");
+        const t = this.tableRecords.get("name");
         if (!t)
             return;
         const d = this.sourceData;
@@ -188,7 +192,7 @@ export class TtfFont {
         }
     }
     parseCmap() {
-        const t = this.tables.get("cmap");
+        const t = this.tableRecords.get("cmap");
         const d = this.sourceData;
         const n = d.readUInt16BE(t.offset + 2);
         let best = null;
@@ -262,7 +266,7 @@ export class TtfFont {
     }
     /** Contenido crudo de una tabla (o null). */
     table(tag) {
-        const t = this.tables.get(tag);
+        const t = this.tableRecords.get(tag);
         return t ? Buffer.from(this.sourceData.subarray(t.offset, t.offset + t.length)) : null;
     }
     hasGlyph(cp) { return this.glyphId(cp) !== 0; }
@@ -383,7 +387,7 @@ export class TtfFont {
         return g;
     }
     advance(gid) {
-        const hm = this.tables.get("hmtx").offset;
+        const hm = this.tableRecords.get("hmtx").offset;
         const i = gid < this.numHMetrics ? gid : this.numHMetrics - 1;
         return this.sourceData.readUInt16BE(hm + i * 4);
     }
@@ -394,9 +398,9 @@ export class TtfFont {
         return (w * size) / this.unitsPerEm;
     }
     readLoca() {
-        const t = this.tables.get("loca");
+        const t = this.tableRecords.get("loca");
         const out = [];
-        const glyfLength = this.tables.get("glyf").length;
+        const glyfLength = this.tableRecords.get("glyf").length;
         for (let i = 0; i <= this.numGlyphs; i++) {
             const offset = this.locaLong ? this.sourceData.readUInt32BE(t.offset + i * 4) : this.sourceData.readUInt16BE(t.offset + i * 2) * 2;
             if (offset < (out[out.length - 1] ?? 0) || offset > glyfLength) {
@@ -413,7 +417,7 @@ export class TtfFont {
     fullFont() {
         if (!this.isCollection)
             return Buffer.from(this.sourceData);
-        const entries = [...this.tables.entries()]
+        const entries = [...this.tableRecords.entries()]
             .filter(([tag]) => tag !== "DSIG")
             .map(([tag, table]) => [tag, Buffer.from(this.sourceData.subarray(table.offset, table.offset + table.length))]);
         const head = entries.find(([tag]) => tag === "head");
@@ -470,7 +474,7 @@ export class TtfFont {
             throw new Error("La licencia de esta fuente prohíbe crear subconjuntos (OS/2 fsType 0x0100).");
         const d = this.sourceData;
         const loca = this.readLoca();
-        const glyf = this.tables.get("glyf");
+        const glyf = this.tableRecords.get("glyf");
         used.add(0);
         const queue = [...used];
         while (queue.length) {
@@ -538,7 +542,7 @@ export class TtfFont {
         });
         newLoca.writeUInt32BE(pos, n * 4);
         // hmtx nuevo: una métrica completa por glifo conservado
-        const hm = this.tables.get("hmtx").offset;
+        const hm = this.tableRecords.get("hmtx").offset;
         const newHmtx = Buffer.alloc(n * 4);
         order.forEach((g, gi) => {
             newHmtx.writeUInt16BE(this.advance(g), gi * 4);
@@ -546,7 +550,7 @@ export class TtfFont {
             newHmtx.writeInt16BE(lsb, gi * 4 + 2);
         });
         const copy = (name) => {
-            const t = this.tables.get(name);
+            const t = this.tableRecords.get(name);
             return t ? Buffer.from(d.subarray(t.offset, t.offset + t.length)) : null;
         };
         const head = copy("head");

@@ -265,7 +265,13 @@ class PdfDocument {
         }
         if (cm === false)
             return;
-        const obj = typeof cm === "object" ? cm : {};
+        // Snapshot caller-owned profile buffers before parsing. ICC transforms
+        // may retain profile data for deferred pixel conversions during document use.
+        const obj = typeof cm === "object" ? {
+            ...cm,
+            cmykProfile: cm.cmykProfile ? Buffer.from(cm.cmykProfile) : undefined,
+            rgbProfile: cm.rgbProfile ? Buffer.from(cm.rgbProfile) : undefined,
+        } : {};
         if (this.spec.pdfx && obj.cmykProfile && !obj.cmykProfile.equals(this.iccCmyk)) {
             throw new Error("PDF/X exige que el perfil CMYK de conversión coincida exactamente con el ICC del OutputIntent.");
         }
