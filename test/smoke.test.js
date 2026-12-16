@@ -30,8 +30,12 @@ function findPdfImageStream(pdf, colorSpaceToken) {
   if(dictStart>=0&&streamAt>=0&&(endObjAt<0||streamAt<endObjAt)){
    const dictionary=latin.slice(dictStart,streamAt);
    if(dictionary.includes(colorSpaceToken)){
-    const match=/\/Length\s+(\d+)/.exec(dictionary);
-    const length=Number(match?.[1]);
+    const match=/\/Length\s+(\d+)(?:\s+(\d+)\s+R)?/.exec(dictionary);
+    let length=Number(match?.[1]);
+    if(match?.[2]){
+     const objectLength=new RegExp("(?:^|\\n)"+match[1]+"\\s+"+match[2]+"\\s+obj\\s+(\\d+)\\s+endobj").exec(latin);
+     length=Number(objectLength?.[1]);
+    }
     if(Number.isSafeInteger(length)&&length>=0)
      return pdf.subarray(streamAt+7,streamAt+7+length);
    }
