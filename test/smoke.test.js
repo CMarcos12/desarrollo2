@@ -3131,3 +3131,23 @@ test("PDF charts reject empty, malformed and non-finite data before drawing", ()
   assert.throws(() => new PdfDocument().lineChart({ labels: ["A", "B"], series: [{ name: "A", values: [1] }] }), /un valor por etiqueta/);
   assert.throws(() => new PdfDocument().lineChart({ labels: ["A"], series: [{ name: "A", values: [Infinity] }] }), /números finitos/);
 });
+
+
+test("PNG: valida la estructura y unidad del chunk pHYs",()=>{
+ const signature=Buffer.from([137,80,78,71,13,10,26,10]);
+ const header=Buffer.alloc(13);header.writeUInt32BE(1,0);header.writeUInt32BE(1,4);header[8]=8;header[9]=2;
+ const image=pngChunk("IDAT",require("node:zlib").deflateSync(Buffer.from([0,255,0,0])));
+ const make=(phys)=>Buffer.concat([signature,pngChunk("IHDR",header),pngChunk("pHYs",phys),image,pngChunk("IEND")]);
+ const metric=Buffer.alloc(9);metric.writeUInt32BE(3780,0);metric.writeUInt32BE(3780,4);metric[8]=1;
+ assert.equal(pngInfo(make(metric)).dpi,96);
+ assert.equal(decodePng(make(metric)).dpi,96);
+ const unknownUnit=Buffer.from(metric);unknownUnit[8]=2;
+ assert.throws(()=>pngInfo(make(unknownUnit)),/pHYs.*unidad válida/);
+ assert.throws(()=>decodePng(make(unknownUnit)),/pHYs.*unidad válida/);
+ const short=Buffer.alloc(8);
+ assert.throws(()=>pngInfo(make(short)),/pHYs.*9 bytes/);
+ assert.throws(()=>decodePng(make(short)),/pHYs.*9 bytes/);
+ const unitless=Buffer.from(metric);unitless[8]=0;
+ assert.equal(pngInfo(make(unitless)).dpi,null);
+ assert.equal(decodePng(make(unitless)).dpi,null);
+});

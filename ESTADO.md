@@ -1411,3 +1411,10 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - [ ] La última ejecución #1700 alcanzó 199/200 pruebas: la única discrepancia fue la expectativa del contador CMYK, que incluye también los tres trazos de texto; corregida en el commit siguiente.
 
 - [x] Ampliada la regresión de extensiones GIF para confirmar que el recorrido sin copia también rechaza subbloques de comentarios truncados.
+
+
+## PNG: integridad de metadatos pHYs — 16/12/2026
+
+- Se añadió validación estricta de longitud y unidad del chunk `pHYs`: nueve bytes exactos y unidad 0/1.
+- Se añadieron regresiones para resolución métrica válida (96 dpi), unidad desconocida, chunk truncado y metadatos sin unidad; se comprueban tanto `pngInfo` como `decodePng`.
+- Fuente, pruebas y documentación actualizadas. CI completa de este HEAD pendiente; no se marca como validado hasta que finalice.

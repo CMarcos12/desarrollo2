@@ -1,3 +1,8 @@
+## [Unreleased] — PNG: validación del chunk pHYs
+
+- Se exige que `pHYs` tenga exactamente nueve bytes y que su indicador de unidad sea 0 (desconocida) o 1 (metro).
+- Se rechazan chunks truncados o con unidades reservadas en `pngInfo` y `decodePng`; se mantienen los casos válidos con y sin resolución física expresada en metros.
+
 ## [Unreleased] — BMP V5: rechazo de espacios de color no interpretados
 
 - El decodificador ya no trata como sRGB los BMP V5 con `LCS_CALIBRATED_RGB` o identificadores desconocidos.

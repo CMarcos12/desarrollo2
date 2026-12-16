@@ -38,3 +38,8 @@ En el modo CMYK con gestión ICC estricta, los colores de fondo de fragmentos de
 ## GIF: extensiones sin copia de memoria
 
 Los subbloques de extensiones GIF que no se necesitan para decodificar el primer cuadro (por ejemplo, comentarios) se recorren directamente sobre el buffer de entrada. Se evita concatenar en memoria payloads que se descartan, manteniendo la detección de bloques truncados y terminadores ausentes.
+
+
+## PNG: validación de resolución física
+
+El chunk `pHYs` se valida antes de interpretar la resolución: debe tener exactamente nueve bytes y declarar una unidad reconocida (sin unidad o metros). Los metadatos malformados se rechazan tanto en la lectura de información como en la decodificación, en vez de descartarse silenciosamente.
