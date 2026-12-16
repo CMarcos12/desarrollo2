@@ -331,7 +331,14 @@ test("PDF/X snapshots ICC OutputIntent bytes before caller mutation",()=>{
  profile.fill(0);
  doc.rect(10,10,20,20,{fill:"#808080"});
  const pdf=doc.toBuffer();
- assert.notEqual(pdf.indexOf(expected),-1,"the embedded OutputIntent must use the validated ICC snapshot, not the caller's mutated buffer");
+ const latin=pdf.toString("latin1");
+ const intentAt=latin.indexOf("/N 4 /Alternate /DeviceCMYK /Filter /FlateDecode /Length ");
+ assert.notEqual(intentAt,-1,"the PDF/X OutputIntent ICC stream must be present and compressed");
+ const streamLength=Number(/\\/Length (\\d+)/.exec(latin.slice(intentAt))?.[1]);
+ const streamToken=Buffer.from("stream\\n","latin1");
+ const streamStart=pdf.indexOf(streamToken,intentAt)+streamToken.length;
+ const embedded=inflateSync(pdf.subarray(streamStart,streamStart+streamLength));
+ assert.deepEqual(embedded,expected,"the embedded OutputIntent must use the validated ICC snapshot, not the caller's mutated buffer");
 });
 
 test("PDF/X CMYK vector conversion uses its embedded OutputIntent profile for X-1a, X-3 and X-4",()=>{
