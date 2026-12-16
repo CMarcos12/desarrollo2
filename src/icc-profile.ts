@@ -198,6 +198,7 @@ export class Clut {
   // allocating arrays for every pixel during large ICC raster conversions.
   private readonly cellStrides: number[];
   private readonly subGrid4: number[];
+  private readonly subStrides4: number[];
   private readonly scratchA: Float64Array;
   private readonly scratchB: Float64Array;
 
@@ -244,6 +245,7 @@ export class Clut {
     }
     this.cellStrides = strides;
     this.subGrid4 = safeGrid.length === 4 ? safeGrid.slice(1) : [];
+    this.subStrides4 = safeGrid.length === 4 ? strides.slice(1) : [];
     this.scratchA = new Float64Array(outCh);
     this.scratchB = new Float64Array(outCh);
   }
@@ -335,13 +337,12 @@ export class Clut {
       }
       return;
     }
-    if (n === 3) { this.tetra(0, cell, this.grid, clamp(inp[0]), clamp(inp[1]), clamp(inp[2]), out); return; }
+    if (n === 3) { this.tetra(0, this.cellStrides, this.grid, clamp(inp[0]), clamp(inp[1]), clamp(inp[2]), out); return; }
     if (n === 4) {
       const g0 = this.grid[0];
       const f0 = clamp(inp[0]) * (g0 - 1), i0 = Math.min(Math.floor(f0), g0 - 2), r0 = f0 - i0;
-      const sub = [this.cellStrides[1], this.cellStrides[2], this.cellStrides[3]];
-      this.tetra(i0 * this.cellStrides[0], sub, this.subGrid4, clamp(inp[1]), clamp(inp[2]), clamp(inp[3]), this.scratchA);
-      this.tetra((i0 + 1) * this.cellStrides[0], sub, this.subGrid4, clamp(inp[1]), clamp(inp[2]), clamp(inp[3]), this.scratchB);
+      this.tetra(i0 * this.cellStrides[0], this.subStrides4, this.subGrid4, clamp(inp[1]), clamp(inp[2]), clamp(inp[3]), this.scratchA);
+      this.tetra((i0 + 1) * this.cellStrides[0], this.subStrides4, this.subGrid4, clamp(inp[1]), clamp(inp[2]), clamp(inp[3]), this.scratchB);
       for (let c = 0; c < o; c++) out[c] = this.scratchA[c] + (this.scratchB[c] - this.scratchA[c]) * r0;
       return;
     }
