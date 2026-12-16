@@ -422,7 +422,7 @@ export class PdfDocument {
                 if (this.options.requireIccColorManagement && !prof) {
                     throw new Error("La imagen CMYK no contiene un perfil ICC de origen; la gestión ICC estricta no puede asumir su condición de impresión.");
                 }
-                return prof && this.outCmyk ? this.transform(prof, this.outCmyk).convertBytes(data) : data;
+                return prof && this.outCmyk ? this.transform(prof, this.outCmyk, intent).convertBytes(data) : data;
             }
             if (from === "CMYK") {
                 const src = prof ?? this.cmykBack;
@@ -1435,7 +1435,7 @@ export class PdfDocument {
             }
             let cs = "DeviceGray", out = data, converted = false;
             if (img.channels === 1 && target === "cmyk") {
-                out = this.convertPixels(data, "GRAY", prof);
+                out = this.convertPixels(data, "GRAY", prof, img.renderingIntent);
                 cs = useIccCmyk ? "CSICC" : "DeviceCMYK";
                 converted = true;
             }
