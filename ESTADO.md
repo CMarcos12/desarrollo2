@@ -1,3 +1,11 @@
+## PNG: intención sRGB aplicada a la conversión ICC — 16/12/2026
+
+- [x] Mapeo del chunk `sRGB`: 0→perceptual, 1→relative, 2→saturation y 3→absolute.
+- [x] `pngInfo()` y `decodePng()` exponen el intent efectivo para la ruta de conversión raster ICC.
+- [x] La precedencia de color se mantiene: `cICP` > `iCCP` > `sRGB`; no se propaga un intent de un chunk que quedó desplazado por otro de mayor prioridad.
+- [x] Prueba de integración con perfiles CMYK de salida cuyas LUT B2A producen muestras distintas por intención; comprobación de los bytes finales de los XObjects.
+- [ ] CI de esta tanda pendiente. No declarar validación hasta completar Node.js 18/20/22/24 y los preflight aplicables.
+
 ## BMP V5: bV5Intent y transformación ICC por imagen — 16/12/2026
 
 - [x] Interpretación de `bV5Intent`: BUSINESS→perceptual, GRAPHICS→saturation, IMAGES→relative y ABS_COLORIMETRIC→absolute.
