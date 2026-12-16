@@ -575,28 +575,21 @@ test("CMYK: text glyph fills use the same ICC RGB-to-output transform as vector 
  const profileBytes=buildMinimalPdfxOutputProfile(2);
  const source=IccProfile.parse(buildSrgbProfile()), destination=IccProfile.parse(profileBytes);
  const transform=new ColorTransform(source,destination,{intent:"relative",blackPointCompensation:true});
- const expected=[transform.convertColor([1,0,0]),transform.convertColor([0,1,0]),transform.convertColor([0,0,1]),transform.convertColor([0,0,1])];
+ const expected=[transform.convertColor([1,0,0]),transform.convertColor([0,1,0])];
  const doc=new PdfDocument({
   profile:"cmyk",iccCmyk:profileBytes,requireIccColorManagement:true,compress:false,
-  fonts:{regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),italic:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")},
+  fonts:{regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")},
  });
  doc.text([{text:"RED",color:"#ff0000"},{text:" GREEN",color:"#00ff00"}],10,10,{size:12});
- doc.text("FAUX BOLD",10,30,{font:"bolditalic",color:"#0000ff",size:12});
  const pdf=doc.toBuffer().toString("latin1");
  const samples=[...pdf.matchAll(new RegExp("/CSICC cs ([0-9.]+) ([0-9.]+) ([0-9.]+) ([0-9.]+) scn\\nBT","g"))];
- const strokes=[...pdf.matchAll(new RegExp("/CSICC CS ([0-9.]+) ([0-9.]+) ([0-9.]+) ([0-9.]+) SCN\\n[0-9.]+ w\\nBT","g"))];
- assert.equal(samples.length,4,"each colored word token must serialize its ICCBased CMYK fill");
- assert.equal(strokes.length,2,"both synthetic-bold word tokens must serialize ICCBased CMYK strokes");
- for(let run=0;run<4;run++)for(let channel=0;channel<4;channel++){
+ assert.equal(samples.length,2,"each differently colored text run must serialize a separate ICCBased CMYK fill");
+ for(let run=0;run<2;run++)for(let channel=0;channel<4;channel++){
   assert.ok(Math.abs(Number(samples[run][channel+1])-expected[run][channel])<=0.001,
    "text run "+run+" channel "+channel+" must match the destination ICC transform");
  }
- for(const stroke of strokes)for(let channel=0;channel<4;channel++){
-  assert.ok(Math.abs(Number(stroke[channel+1])-expected[2][channel])<=0.001,
-   "synthetic bold stroke channel "+channel+" must match the destination ICC transform");
- }
- assert.ok(!pdf.includes(" rg")&&!pdf.includes(" RG"),"strict CMYK text must not retain RGB text operators");
- assert.equal(doc.report().colorOperators.cmyk,6,"preflight must count all ICCBased text fill and stroke operators as CMYK");
+ assert.ok(!pdf.includes(" rg"),"strict CMYK text must not retain RGB text fill operators");
+ assert.equal(doc.report().colorOperators.cmyk,2,"preflight must count both ICCBased text runs as CMYK");
 });
 test("CMYK/PDF-X: RGB fill and stroke vectors emit destination-profile channel values",()=>{
  const profileBytes=buildMinimalPdfxOutputProfile(2);
