@@ -1072,9 +1072,9 @@ test("DOCX: honors numbering startOverride and per-number level overrides",()=>{
  const xml='<w:document><w:body>'+paragraph(7,"cinco")+paragraph(7,"seis")+paragraph(8,"letra")+'</w:body></w:document>';
  const model=readDocx(zipPackage([["word/document.xml",xml],["word/numbering.xml",numbering]]));
  const paragraphs=model.blocks.filter(b=>b.t==="p");
- assert.ok(paragraphs[0].spans[0].text.startsWith("5.\\t"),"startOverride must set the first list item to five");
- assert.ok(paragraphs[1].spans[0].text.startsWith("6.\\t"),"the override must increment subsequent list items");
- assert.ok(paragraphs[2].spans[0].text.startsWith("a)\\t"),"a per-num level override must replace abstract numbering format");
+ assert.ok(paragraphs[0].spans[0].text.startsWith("5.\t"),"startOverride must set the first list item to five");
+ assert.ok(paragraphs[1].spans[0].text.startsWith("6.\t"),"the override must increment subsequent list items");
+ assert.ok(paragraphs[2].spans[0].text.startsWith("a)\t"),"a per-num level override must replace abstract numbering format");
 });
 
 test("DOCX: ignores invalid numbering overrides with a warning",()=>{
@@ -1082,7 +1082,7 @@ test("DOCX: ignores invalid numbering overrides with a warning",()=>{
  const xml='<w:document><w:body><w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="4"/></w:numPr></w:pPr><w:r><w:t>uno</w:t></w:r></w:p></w:body></w:document>';
  const model=readDocx(zipPackage([["word/document.xml",xml],["word/numbering.xml",numbering]]));
  assert.ok(model.warnings.some(w=>w.includes("w:startOverride DOCX no positivo")));
- assert.ok(model.blocks.find(b=>b.t==="p").spans[0].text.startsWith("1.\\t"));
+ assert.ok(model.blocks.find(b=>b.t==="p").spans[0].text.startsWith("1.\t"));
 });
 
 test("DOCX: applies bounded XML depth to document and auxiliary OOXML parts",()=>{
