@@ -93,10 +93,8 @@ export function decodeBmp(b: Buffer): DecodedImage {
       icc = Buffer.from(b.subarray(profileStart, profileEnd));
     } else if (colorSpaceType === 0x73524742 || colorSpaceType === 0x57696e20) {
       // LCS_sRGB and LCS_WINDOWS_COLOR_SPACE both explicitly identify sRGB.
-      // Windows documents the latter as its default sRGB color space.
-      if (profileData !== 0 || profileSize !== 0) {
-        throw new Error("BMP dañado: LCS_sRGB no debe declarar offsets ni tamaños de perfil ICC");
-      }
+      // Per BITMAPV5HEADER, profileData/profileSize are ignored unless the
+      // color-space type is PROFILE_EMBEDDED or PROFILE_LINKED.
     } else {
       // LCS_CALIBRATED_RGB and unknown values need
       // colorimetric interpretation that this decoder does not implement.

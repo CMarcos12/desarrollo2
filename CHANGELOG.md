@@ -1,7 +1,7 @@
 ## [Unreleased] — BMP V5: rechazo de espacios de color no interpretados
 
 - El decodificador ya no trata como sRGB los BMP V5 con `LCS_CALIBRATED_RGB` o identificadores desconocidos.
-- Se aceptan explícitamente `LCS_sRGB` y `LCS_WINDOWS_COLOR_SPACE` (espacio predeterminado de Windows, documentado como sRGB), solo cuando no declara offsets/tamaños ICC residuales; `PROFILE_EMBEDDED` conserva la extracción del perfil validada por límites y tamaño de archivo.
+- Se aceptan explícitamente `LCS_sRGB` y `LCS_WINDOWS_COLOR_SPACE` (espacio predeterminado de Windows, documentado como sRGB), e ignora los campos de perfil para esos tipos, tal como exige BITMAPV5HEADER; `PROFILE_EMBEDDED` conserva la extracción del perfil validada por límites y tamaño de archivo.
 - Se añadieron pruebas positivas y negativas para espacios declarados y metadatos inconsistentes.
 
 ## [Unreleased] — Validación de PNG, BMP V5 y JPEG ICC
