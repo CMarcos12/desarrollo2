@@ -1,3 +1,7 @@
+## [Unreleased] — JPEG / perfiles ICC
+
+- El lector JPEG valida ahora el terminador NUL del identificador APP2 `ICC_PROFILE` y rechaza fragmentos ICC reconocibles con cabeceras truncadas. Se añadieron pruebas positivas y negativas; CI pendiente.
+
 ## [Unreleased] — ICC CLUT
 
 - Se amplió la regresión de aislamiento para verificar que la rejilla `Clut.grid` queda congelada en tiempo de ejecución y que una mutación directa no altera la configuración de interpolación. La ejecución CI del nuevo test queda pendiente.
