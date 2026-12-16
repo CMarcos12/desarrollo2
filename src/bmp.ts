@@ -91,17 +91,17 @@ export function decodeBmp(b: Buffer): DecodedImage {
         throw new Error("BMP dañado: perfil ICC incrustado fuera de límites o solapado con los píxeles");
       }
       icc = Buffer.from(b.subarray(profileStart, profileEnd));
-    } else if (colorSpaceType === 0x73524742) {
-      // LCS_sRGB is explicit: it is safe to use the standard sRGB source
-      // profile when converting this raster to another output color space.
+    } else if (colorSpaceType === 0x73524742 || colorSpaceType === 0x57696e20) {
+      // LCS_sRGB and LCS_WINDOWS_COLOR_SPACE both explicitly identify sRGB.
+      // Windows documents the latter as its default sRGB color space.
       if (profileData !== 0 || profileSize !== 0) {
         throw new Error("BMP dañado: LCS_sRGB no debe declarar offsets ni tamaños de perfil ICC");
       }
     } else {
-      // LCS_CALIBRATED_RGB, LCS_WINDOWS_COLOR_SPACE and unknown values need
+      // LCS_CALIBRATED_RGB and unknown values need
       // colorimetric interpretation that this decoder does not implement.
       // Never silently reinterpret those samples as sRGB during CMYK output.
-      throw new Error("BMP V5 declara un espacio de color no soportado; se requiere LCS_sRGB o un perfil ICC incrustado.");
+      throw new Error("BMP V5 declara un espacio de color no soportado; se requiere LCS_sRGB, LCS_WINDOWS_COLOR_SPACE o un perfil ICC incrustado.");
     }
   }
   const rgb = new Uint8Array(w * h * 3);

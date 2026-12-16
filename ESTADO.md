@@ -1,8 +1,8 @@
 ## BMP V5: validación del espacio de color declarado — 16/12/2026
 
-- [x] Aceptar `LCS_sRGB` sin perfil incrustado.
+- [x] Aceptar `LCS_sRGB` y `LCS_WINDOWS_COLOR_SPACE` (espacio predeterminado de Windows, definido como sRGB) sin perfil incrustado.
 - [x] Mantener `PROFILE_EMBEDDED` con validación de offsets, límites y tamaño declarado.
-- [x] Rechazar `LCS_CALIBRATED_RGB`, `LCS_WINDOWS_COLOR_SPACE` y tipos desconocidos en vez de suponer sRGB.
+- [x] Rechazar `LCS_CALIBRATED_RGB` y tipos desconocidos en vez de suponer sRGB.
 - [x] Rechazar offsets/tamaños ICC residuales en una cabecera que declara `LCS_sRGB`.
 - [ ] CI Node.js 18/20/22/24 y preflight veraPDF/PDF/X pendientes para este cambio.
 

@@ -1,6 +1,6 @@
 ## BMP V5: espacios de color explícitos
 
-El decodificador acepta `LCS_sRGB` y perfiles ICC `PROFILE_EMBEDDED`. Rechaza perfiles enlazados y espacios calibrados, el espacio predeterminado de Windows y valores desconocidos mientras no exista una conversión colorimétrica implementada para ellos. Así evita interpretar silenciosamente esos píxeles como sRGB.
+El decodificador acepta `LCS_sRGB`, `LCS_WINDOWS_COLOR_SPACE` (definido por Windows como sRGB) y perfiles ICC `PROFILE_EMBEDDED`. Rechaza perfiles enlazados, espacios calibrados y valores desconocidos mientras no exista una conversión colorimétrica implementada para ellos. Así evita interpretar silenciosamente esos píxeles como sRGB.
 
 ## JPEG: perfiles ICC
 
