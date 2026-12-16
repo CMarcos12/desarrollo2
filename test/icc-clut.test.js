@@ -34,4 +34,5 @@ test("CLUT: muestreo funcional limita la rejilla y rechaza salidas no finitas o 
   assert.throws(() => Clut.fromFunction(2, 1, 1, () => { throw new Error("callback"); }), /callback/);
   assert.throws(() => Clut.fromFunction(2, 1, 1, (_input, output) => { output[0] = NaN; }), /finitos/);
   assert.throws(() => Clut.fromFunction(2, 1, 1, (_input, output) => { output[0] = 2; }), /rango normalizado/);
+  assert.throws(() => Clut.fromFunction(2, 1, 2, (_input, output) => { output[0] = 0.5; }), /finitos/);
 });
