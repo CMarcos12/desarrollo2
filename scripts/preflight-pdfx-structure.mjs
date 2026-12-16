@@ -3418,7 +3418,7 @@ function assertXmpMetadata(xml, profile, expected, expectedTrapped = null) {
     "    if values.get(pdfx + 'GTS_PDFXVersion', []) != [expected]: raise ValueError('pdfx:GTS_PDFXVersion missing, duplicated, or inconsistent')",
     "    if any(tag != pdfx + 'GTS_PDFXVersion' for tag in pdfx_tags): raise ValueError('legacy pdfx namespace may contain only GTS_PDFXVersion for 2003 profiles')",
     "    if pdfxid_tags: raise ValueError('pdfxid namespace is reserved for PDF/X-4 and later profiles')",
-    "if any(tag.endswith('GTS_PDFXConformance') for tag in values): raise ValueError('GTS_PDFXConformance is not valid for the 2003 profiles')",
+    "if any(tag.endswith('GTS_PDFXConformance') for tag in values): raise ValueError('GTS_PDFXConformance is not valid for the supported profiles')",
     "trapped = sys.argv[3]",
     "trapped_values = values.get(pdfns + 'Trapped', [])",
     "if trapped == 'any':",
@@ -3603,7 +3603,7 @@ function testCatalogOutputIntentValidation() {
     legacyConformanceRejected = String(error).includes("GTS_PDFXConformance no está permitido");
     if (!legacyConformanceRejected) throw error;
   }
-  assert(legacyConformanceRejected, profile + ": el preflight aceptó GTS_PDFXConformance de PDF/X-1a:2001 en un perfil 2003");
+  assert(legacyConformanceRejected, profile + ": el preflight aceptó GTS_PDFXConformance de PDF/X-1a:2001 en un perfil soportado");
 
   if (profile === "pdfx-4") {
     const { "/Info": _ignoredInfo, ...trailerWithoutInfo } = objects.trailer.value;
@@ -4030,7 +4030,7 @@ function inspect(path, profile) {
       assert(pdf.includes("<pdfx:GTS_PDFXVersion>" + expected.id + "</pdfx:GTS_PDFXVersion>"), profile + ": identificación XMP del esquema pdfx incorrecta o ausente");
       assert(!pdf.includes("<pdfxid:"), profile + ": pdfxid no debe utilizarse para los perfiles PDF/X 2003");
     }
-    assert(!pdf.includes("/GTS_PDFXConformance"), profile + ": GTS_PDFXConformance no debe aparecer en perfiles PDF/X 2003");
+    assert(!pdf.includes("/GTS_PDFXConformance"), profile + ": GTS_PDFXConformance no debe aparecer en los perfiles soportados");
     assert(/\/Type\s*\/Metadata\b/.test(pdf), profile + ": falta stream XMP");
 
     // Inspect only page content streams for painting operators; searching the entire
