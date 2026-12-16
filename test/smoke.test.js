@@ -1892,7 +1892,13 @@ test("ICC: rechaza firmas de etiqueta que no sean ASCII imprimible",()=>{
  const highByte=buildSrgbProfile();
  highByte[133]=0x80;
  assert.throws(()=>IccProfile.parse(highByte),/cuatro caracteres ASCII imprimibles/);
+ const deleteControl=buildSrgbProfile();
+ deleteControl[132]=0x7f;
+ assert.throws(()=>IccProfile.parse(deleteControl),/cuatro caracteres ASCII imprimibles/);
  const printable=buildSrgbProfile();
  printable[132]=0x20;
  assert.doesNotThrow(()=>IccProfile.parse(printable),"el espacio ASCII es imprimible");
+ const printableUpper=buildSrgbProfile();
+ printableUpper[132]=0x7e;
+ assert.doesNotThrow(()=>IccProfile.parse(printableUpper),"la tilde ASCII es el límite superior imprimible");
 });
