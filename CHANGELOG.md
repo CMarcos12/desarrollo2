@@ -1507,3 +1507,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - La corrección necesita una ejecución CI completa posterior antes de marcarla como validada. callas sigue bloqueado por ausencia de CLI/licencia, perfiles KFPX y runner self-hosted.
 - Commit de robustez de la prueba: `2f6af4bc41e1fa1ae59e591aa2b4c1f55f039127`. La regresión compara el fragmento semántico del diagnóstico (`cuatro números PDF finitos`) y no la redacción completa; no cambia el comportamiento del preflight.
 - No se encontró una ejecución de GitHub Actions asociada a ese commit al verificar la rama; la nueva prueba queda pendiente de CI y no se marca como PASS.
+
+## Preflight PDF/X: geometría de cajas y anotaciones — 16/12/2026
+- `assertAnnotationRules` ahora valida que `TrimBox` (o `ArtBox` cuando no hay `TrimBox`) tenga cuatro coordenadas numéricas finitas y dimensiones estrictamente positivas antes de calcular intersecciones de anotaciones. Esto evita que NaN, cadenas, cajas invertidas o de área cero hagan que la comprobación de área imprimible se omita.
+- Se añadieron negativos para cajas invertidas, degeneradas, no finitas y con coordenadas no numéricas; además, se ampliaron los casos de Rect de anotación invertido y de área cero en los tres perfiles.
+- Commits: `12b672e739defb821f2170d10d45c01a895f5e1a` (regresiones Rect) y `20a24371277e6d9b7e2c14488b3bfbde638c456b` (validación de TrimBox/ArtBox).
+- La nueva punta necesita CI completa; no se marca como PASS hasta verificar Node.js 18/20/22/24, preflight estructural y Kura. callas sigue pendiente por licencia/CLI/perfiles KFPX/runner.
