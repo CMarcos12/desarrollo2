@@ -586,10 +586,10 @@ test("CMYK/PDF-X: RGB fill and stroke vectors emit destination-profile channel v
   doc.rect(10,10,30,20,{fill:"#ff0000",stroke:"#00ff00",lineWidth:1});
   const pdf=doc.toBuffer().toString("latin1");
   const fillPattern=profile==="cmyk"
-   ? /\\/CSICC cs ([0-9.]+) ([0-9.]+) ([0-9.]+) ([0-9.]+) scn/
+   ? /\/CSICC cs ([0-9.]+) ([0-9.]+) ([0-9.]+) ([0-9.]+) scn/
    : /([0-9.]+) ([0-9.]+) ([0-9.]+) ([0-9.]+) k/;
   const strokePattern=profile==="cmyk"
-   ? /\\/CSICC CS ([0-9.]+) ([0-9.]+) ([0-9.]+) ([0-9.]+) SCN/
+   ? /\/CSICC CS ([0-9.]+) ([0-9.]+) ([0-9.]+) ([0-9.]+) SCN/
    : /([0-9.]+) ([0-9.]+) ([0-9.]+) ([0-9.]+) K/;
   const fill=pdf.match(fillPattern), stroke=pdf.match(strokePattern);
   assert.ok(fill,profile+" must serialize the red fill as CMYK");
