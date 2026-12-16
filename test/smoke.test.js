@@ -571,6 +571,36 @@ test("CMYK/PDF/X: neutral RGB vectors pass through the destination ICC profile",
  }
 });
 
+test("CMYK/PDF-X: RGB fill and stroke vectors emit destination-profile channel values",()=>{
+ const profileBytes=buildMinimalPdfxOutputProfile(2);
+ const source=IccProfile.parse(buildSrgbProfile()), destination=IccProfile.parse(profileBytes);
+ const transform=new ColorTransform(source,destination,{intent:"relative",blackPointCompensation:true});
+ const expectedFill=transform.convertColor([1,0,0]);
+ const expectedStroke=transform.convertColor([0,1,0]);
+ for(const profile of ["cmyk","pdfx-1a","pdfx-3","pdfx-4"]){
+  const doc=new PdfDocument({
+   profile,iccCmyk:profileBytes,
+   ...(profile==="cmyk"?{requireIccColorManagement:true}:{outputConditionIdentifier:"Test vector ICC"}),
+   compress:false,
+  });
+  doc.rect(10,10,30,20,{fill:"#ff0000",stroke:"#00ff00",lineWidth:1});
+  const pdf=doc.toBuffer().toString("latin1");
+  const fillPattern=profile==="cmyk"
+   ? /\\/CSICC cs ([0-9.]+) ([0-9.]+) ([0-9.]+) ([0-9.]+) scn/
+   : /([0-9.]+) ([0-9.]+) ([0-9.]+) ([0-9.]+) k/;
+  const strokePattern=profile==="cmyk"
+   ? /\\/CSICC CS ([0-9.]+) ([0-9.]+) ([0-9.]+) ([0-9.]+) SCN/
+   : /([0-9.]+) ([0-9.]+) ([0-9.]+) ([0-9.]+) K/;
+  const fill=pdf.match(fillPattern), stroke=pdf.match(strokePattern);
+  assert.ok(fill,profile+" must serialize the red fill as CMYK");
+  assert.ok(stroke,profile+" must serialize the green stroke as CMYK");
+  for(let i=0;i<4;i++){
+   assert.ok(Math.abs(Number(fill[i+1])-expectedFill[i])<=0.001,profile+" fill channel "+i+" must match the RGB-to-output ICC transform");
+   assert.ok(Math.abs(Number(stroke[i+1])-expectedStroke[i])<=0.001,profile+" stroke channel "+i+" must match the RGB-to-output ICC transform");
+  }
+  assert.ok(!pdf.includes(" rg")&&!pdf.includes(" RG"),profile+" must not leave RGB fill or stroke operators");
+ }
+});
 test("CMYK preflight flags approximate RGB conversion when no valid ICC transform is available",()=>{
  const shapes=new PdfDocument({profile:"cmyk"});
  shapes.rect(10,10,40,30,{fill:"#ff0000"});
