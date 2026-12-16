@@ -545,8 +545,15 @@ export class IccProfile {
   private grayWhitePoint: [number, number, number] = D50;
   private cache = new Map<string, Lut | null>();
 
-  constructor(readonly buf: Buffer) {
-    if (!Buffer.isBuffer(buf) || buf.length < 132 || buf.toString("latin1", 36, 40) !== "acsp") throw new Error("Perfil ICC no válido");
+  private readonly buf: Buffer;
+
+  constructor(input: Buffer) {
+    if (!Buffer.isBuffer(input) || input.length < 132 || input.toString("latin1", 36, 40) !== "acsp") throw new Error("Perfil ICC no válido");
+    // ICC tags are decoded lazily for LUT profiles. Keep a private snapshot so
+    // caller mutation after parsing cannot change data that has already passed
+    // header/directory validation or alter a later color transform.
+    const buf = Buffer.from(input);
+    this.buf = buf;
     const declaredSize = buf.readUInt32BE(0);
     if (declaredSize < 132 || declaredSize !== buf.length) throw new Error("Tamaño ICC declarado debe coincidir exactamente con la longitud del perfil");
     this.version = buf[8];
