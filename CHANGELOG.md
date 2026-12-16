@@ -1,3 +1,10 @@
+## ICC: aislamiento del perfil frente a mutaciones externas — 2026-12-16
+
+- `IccProfile` conserva una copia privada de los bytes recibidos al analizar un perfil. Las tablas LUT que se decodifican de forma diferida ya no pueden cambiar si el llamador modifica el `Buffer` original después del parseo.
+- Se añadió una regresión que modifica todo el buffer de entrada tras crear el objeto y confirma que el preflight del perfil de salida y la transformación siguen funcionando.
+- Implementación: `b979e06aa82d0d3a4f37bee110656997ed4d642b`; prueba: `e39dc9d1f2944239ee780b1c9f64005817f56209`.
+- La CI debe verificarse sobre el nuevo HEAD antes de considerar aprobada esta corrección.
+
 ## ICC: continuidad monótona en curvas paramétricas — 2026-12-16
 
 - Las curvas paramétricas ICC de tipo 3/4 ahora validan explícitamente el salto entre el tramo lineal inferior y el tramo de potencia en el umbral `d`.
