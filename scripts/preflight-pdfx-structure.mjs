@@ -29,6 +29,16 @@ function dereference(value, objects, profile, label) {
   return entry.value ?? entry.stream?.dict ?? null;
 }
 
+function resourceDictionary(resources, key, objects, profile, label) {
+  assert(resources && typeof resources === "object" && !Array.isArray(resources),
+    profile + ": Resources debe ser un diccionario PDF en " + label);
+  if (!Object.prototype.hasOwnProperty.call(resources, key)) return null;
+  const value = dereference(resources[key], objects, profile, label + " " + key);
+  assert(value && typeof value === "object" && !Array.isArray(value),
+    profile + ": recurso " + key + " debe ser un diccionario PDF en " + label);
+  return value;
+}
+
 function collectPageResources(qpdfJson, profile) {
   assert(Array.isArray(qpdfJson.qpdf) && qpdfJson.qpdf.length === 2, profile + ": salida qpdf JSON v2 inválida");
   assert(qpdfJson.qpdf[0]?.jsonversion === 2, profile + ": se requiere qpdf JSON versión 2");
@@ -814,7 +824,7 @@ function assertResourcesFontsEmbedded(resources, objects, profile, pageIndex, vi
 
   // Text can also be painted inside Form XObjects and tiling patterns. Their
   // resource dictionaries are independent from the page's resource dictionary.
-  const xobjects = dereference(resources["/XObject"], objects, profile, "XObject resources " + context);
+  const xobjects = resourceDictionary(resources, "/XObject", objects, profile, context);
   if (xobjects && typeof xobjects === "object") {
     for (const [name, reference] of Object.entries(xobjects)) {
       const form = dereference(reference, objects, profile, "XObject " + name);
@@ -824,7 +834,7 @@ function assertResourcesFontsEmbedded(resources, objects, profile, pageIndex, vi
       }
     }
   }
-  const patterns = dereference(resources["/Pattern"], objects, profile, "Pattern resources " + context);
+  const patterns = resourceDictionary(resources, "/Pattern", objects, profile, context);
   if (patterns && typeof patterns === "object") {
     for (const [name, reference] of Object.entries(patterns)) {
       const pattern = dereference(reference, objects, profile, "Pattern " + name);
@@ -2088,7 +2098,7 @@ function assertResourcesColorSpaces(resources, objects, profile, pageIndex, visi
     seen.add(value);
     for (const [key, child] of Object.entries(value)) inspectColorSpace(child, label + "/" + key, seen);
   }
-  const colorSpaces = dereference(resources["/ColorSpace"], objects, profile, "ColorSpace resources " + context);
+  const colorSpaces = resourceDictionary(resources, "/ColorSpace", objects, profile, context);
   function inspectTransparencyGroupColorSpace(value, label) {
     if (typeof value === "string" &&
       !["/DeviceGray", "/DeviceRGB", "/DeviceCMYK", "/CalGray", "/CalRGB", "/Lab"].includes(value)) {
@@ -2450,13 +2460,13 @@ function assertNestedFormRgbPainting(resources, objects, profile, pageIndex, pdf
     }
   }
 
-  const xobjects = dereference(resources["/XObject"], objects, profile, "XObject " + context);
+  const xobjects = resourceDictionary(resources, "/XObject", objects, profile, context);
   if (xobjects && typeof xobjects === "object") {
     for (const [name, reference] of Object.entries(xobjects)) {
       inspectStream(reference, "Form XObject " + name + " en " + context, "form");
     }
   }
-  const patterns = dereference(resources["/Pattern"], objects, profile, "Pattern " + context);
+  const patterns = resourceDictionary(resources, "/Pattern", objects, profile, context);
   if (patterns && typeof patterns === "object") {
     for (const [name, reference] of Object.entries(patterns)) {
       inspectStream(reference, "tiling Pattern " + name + " en " + context, "pattern");
@@ -2537,8 +2547,8 @@ function imageColorComponentCount(colorSpace, resources, objects, profile, label
 function assertImageXObjects(resources, objects, profile, pageIndex, visited = new Set(), context = "página") {
   if (!resources || typeof resources !== "object" || visited.has(resources)) return;
   visited.add(resources);
-  const xobjects = dereference(resources["/XObject"], objects, profile, "XObject " + context);
-  if (xobjects && typeof xobjects === "object") {
+  const xobjects = resourceDictionary(resources, "/XObject", objects, profile, context);
+  if (xobjects) {
     for (const [name, reference] of Object.entries(xobjects)) {
       const entry = indirectEntry(reference, objects, profile, "XObject " + name + " " + context);
       const xobject = entry?.value ?? entry?.stream?.dict ?? dereference(reference, objects, profile, "XObject " + name);
