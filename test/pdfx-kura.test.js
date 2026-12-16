@@ -33,7 +33,8 @@ appendFileSync(process.env.KURA_TEST_LOG, JSON.stringify(args) + "\\n");
 const isNegative = args[args.length - 1].endsWith("-invalid.pdf");
 process.stdout.write(isNegative ? process.env.KURA_TEST_NEGATIVE_STDOUT : process.env.KURA_TEST_STDOUT);
 process.stderr.write("fake Kura diagnostic");
-if (process.env.KURA_TEST_HANG === "1") setInterval(() => {}, 1000);\nelse process.exitCode = Number(isNegative ? process.env.KURA_TEST_NEGATIVE_EXIT : process.env.KURA_TEST_EXIT);
+if (process.env.KURA_TEST_HANG === "1") setInterval(() => {}, 1000);
+else process.exitCode = Number(isNegative ? process.env.KURA_TEST_NEGATIVE_EXIT : process.env.KURA_TEST_EXIT);
 `);
   chmodSync(cli, 0o755);
   const env = {
