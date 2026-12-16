@@ -80,8 +80,12 @@ function readPngChunks(buf) {
             if (sawIdat || seen.has("PLTE"))
                 throw new Error("PNG dañado: iCCP debe preceder a PLTE e IDAT");
         }
-        if (type === "pHYs" && sawIdat)
-            throw new Error("PNG dañado: pHYs debe preceder a IDAT");
+        if (type === "pHYs") {
+            if (len !== 9 || body[8] > 1)
+                throw new Error("PNG dañado: pHYs debe contener 9 bytes y una unidad válida (0 o 1)");
+            if (sawIdat)
+                throw new Error("PNG dañado: pHYs debe preceder a IDAT");
+        }
         if (type === "IDAT") {
             if (idatEnded)
                 throw new Error("PNG dañado: chunks IDAT no contiguos");
