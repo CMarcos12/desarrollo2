@@ -270,6 +270,16 @@ test("JPEG: valida segmentos, SOF, SOS y límites de dimensiones",()=>{
  assert.throws(()=>jpegInfo(tinyJpegHeader(0xffff,0xffff)),/dimensiones|límite/);
  assert.throws(()=>jpegInfo(tinyJpegHeader().subarray(0,-3)),/segmento fuera de los límites|SOS/);
 });
+
+test("JPEG: ICC APP2 exige el identificador completo terminado en NUL",()=>{
+ const valid=Buffer.concat([Buffer.from("ICC_PROFILE\\0","latin1"),Buffer.from([1,1,0x41,0x42])]);
+ assert.deepEqual(jpegInfo(jpegWithSegmentBeforeSos(0xe2,valid)).icc,Buffer.from([0x41,0x42]));
+ const missingNul=Buffer.concat([Buffer.from("ICC_PROFILEX","latin1"),Buffer.from([1,1,0x41,0x42])]);
+ assert.equal(jpegInfo(jpegWithSegmentBeforeSos(0xe2,missingNul)).icc,null);
+ const truncated=Buffer.concat([Buffer.from("ICC_PROFILE\\0","latin1"),Buffer.from([1,1])]);
+ assert.equal(jpegInfo(jpegWithSegmentBeforeSos(0xe2,truncated)).icc,null);
+});
+
 test("JPEG: valida tablas de cuantización y segmentos DRI/SOS",()=>{
  assert.throws(()=>decodeJpeg(jpegWithSegmentBeforeSos(0xdb,Buffer.alloc(0))),/segmento DQT vacío/);
  assert.throws(()=>decodeJpeg(jpegWithSegmentBeforeSos(0xc4,Buffer.alloc(0))),/segmento DHT vacío/);
