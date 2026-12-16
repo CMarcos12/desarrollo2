@@ -81,6 +81,7 @@ export class PdfDocument {
     cmxBack = null; // CMYK → RGB con perfil
     unmanagedCmykFallback = false; // se usó conversión RGB→CMYK aproximada sin perfil ICC
     unmanagedGrayToCmykFallback = false; // escala de grises interpretada como tinta K sin perfil ICC de origen
+    attachments;
     constructor(options = {}) {
         this.options = options;
         if (options.requireIccColorManagement !== undefined && typeof options.requireIccColorManagement !== "boolean") {
@@ -93,6 +94,7 @@ export class PdfDocument {
         if (options.requireIccColorManagement && this.spec.colorSpace !== "cmyk") {
             throw new Error("requireIccColorManagement solo está disponible para perfiles de salida CMYK.");
         }
+        this.attachments = this.validateAttachments(options.attachments);
         // ISO 15930 exige un OutputIntent con perfil ICC de destino; declarar
         // únicamente un identificador de condición no convierte el archivo en PDF/X.
         if (this.spec.pdfx && !options.iccCmyk)
@@ -152,6 +154,66 @@ export class PdfDocument {
         for (const f of options.fallbackFonts ?? [])
             this.families.push(load(f));
         this.addPage();
+    }
+    validateAttachments(input) {
+        if (input === undefined)
+            return [];
+        if (!Array.isArray(input))
+            throw new Error("attachments debe ser un arreglo de archivos asociados.");
+        if (input.length > 1000)
+            throw new Error("PDF/A-3 admite como máximo 1000 archivos asociados por documento.");
+        if (input.length && this.spec.pdfa !== 3)
+            throw new Error("Los archivos asociados solo están permitidos en PDF/A-3b.");
+        const seen = new Set();
+        return input.map((attachment, index) => {
+            if (!attachment || typeof attachment !== "object")
+                throw new Error(`Archivo asociado ${index + 1} no válido.`);
+            const filename = attachment.filename;
+            if (typeof filename !== "string" || !filename.trim() || filename.length > 255 || filename === "." || filename === ".." ||
+                /[\\/\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u.test(filename)) {
+                throw new Error(`Nombre de archivo asociado ${index + 1} no válido o contiene una ruta/caracteres de control.`);
+            }
+            const normalized = filename.normalize("NFC");
+            const key = normalized.toLocaleLowerCase("en-US");
+            if (seen.has(key))
+                throw new Error(`Nombre de archivo asociado duplicado: ${normalized}`);
+            seen.add(key);
+            if (!Buffer.isBuffer(attachment.data))
+                throw new Error(`El contenido de ${normalized} debe ser un Buffer.`);
+            if (typeof attachment.mimeType !== "string" || !/^[A-Za-z0-9!#$&^_.+-]+\/[A-Za-z0-9!#$&^_.+-]+$/.test(attachment.mimeType)) {
+                throw new Error(`MIME type no válido para el archivo asociado ${normalized}.`);
+            }
+            if (!["Source", "Data", "Alternative", "Supplement", "Unspecified"].includes(attachment.relationship)) {
+                throw new Error(`AFRelationship no válido para el archivo asociado ${normalized}.`);
+            }
+            if (attachment.description !== undefined && (typeof attachment.description !== "string" || /[\u0000-\u001f\u007f]/u.test(attachment.description))) {
+                throw new Error(`Descripción no válida para el archivo asociado ${normalized}.`);
+            }
+            if (attachment.modDate !== undefined && (!(attachment.modDate instanceof Date) || !Number.isFinite(attachment.modDate.getTime()))) {
+                throw new Error(`ModDate no válida para el archivo asociado ${normalized}.`);
+            }
+            return { ...attachment, filename: normalized, data: Buffer.from(attachment.data), modDate: attachment.modDate ? new Date(attachment.modDate.getTime()) : undefined };
+        });
+    }
+    buildAssociatedFiles() {
+        if (!this.attachments.length)
+            return "";
+        const stringBytes = (value) => /^[\x20-\x7e]*$/.test(value)
+            ? Buffer.from(value, "latin1")
+            : Buffer.concat([Buffer.from([0xfe, 0xff]), Buffer.from(value, "utf16le").swap16()]);
+        const items = [...this.attachments].sort((a, b) => Buffer.compare(stringBytes(a.filename), stringBytes(b.filename)));
+        const names = [], associated = [];
+        for (const item of items) {
+            const mimeName = item.mimeType.replace(/[^A-Za-z0-9_.+-]/g, (character) => `#${character.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0")}`);
+            const checksum = createHash("md5").update(item.data).digest("hex").toUpperCase();
+            const modDate = this.datePdf(item.modDate ?? this.date);
+            const embedded = this.w.addStream(`/Type /EmbeddedFile /Subtype /${mimeName} /Params << /Size ${item.data.length} /CheckSum <${checksum}> /ModDate (${modDate}) >>`, item.data, this.options.compress !== false);
+            const fileSpec = this.w.add(`<< /Type /Filespec /F ${pdfText(item.filename)} /UF ${pdfText(item.filename)} /Desc ${pdfText(item.description ?? item.filename)} /AFRelationship /${item.relationship} /EF << /F ${embedded} 0 R /UF ${embedded} 0 R >> >>`);
+            names.push(`${pdfText(item.filename)} ${fileSpec} 0 R`);
+            associated.push(`${fileSpec} 0 R`);
+        }
+        const nameTree = this.w.add(`<< /Names [${names.join(" ")}] /Limits [${pdfText(items[0].filename)} ${pdfText(items[items.length - 1].filename)}] >>`);
+        return `/AF [${associated.join(" ")}] /Names << /EmbeddedFiles ${nameTree} 0 R >>`;
     }
     validateMargins(m) {
         for (const key of ["top", "right", "bottom", "left"]) {
@@ -1556,8 +1618,8 @@ export class PdfDocument {
         return this;
     }
     // ------------------------------------------------------------------ salida
-    datePdf() {
-        const d = this.date, p = (n) => String(n).padStart(2, "0");
+    datePdf(date = this.date) {
+        const d = date, p = (n) => String(n).padStart(2, "0");
         return `D:${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}${p(d.getUTCHours())}${p(d.getUTCMinutes())}${p(d.getUTCSeconds())}+00'00'`;
     }
     xmp(title, documentId, instanceId) {
@@ -1698,7 +1760,8 @@ export class PdfDocument {
         const instanceId = randomUUID();
         const id = Buffer.from(instanceId.replace(/-/g, ""), "hex");
         const xmpObj = sp.pdfa || sp.pdfx ? w.addStream("/Type /Metadata /Subtype /XML", Buffer.from(this.xmp(title, documentId, instanceId), "utf8"), false) : 0;
-        w.set(this.catalogObj, `<< /Type /Catalog /Pages ${this.pagesObj} 0 R /Lang ${pdfText(o.lang ?? "en-US")} ${outputIntent} ${xmpObj ? `/Metadata ${xmpObj} 0 R` : ""} >>`);
+        const associatedFiles = this.buildAssociatedFiles();
+        w.set(this.catalogObj, `<< /Type /Catalog /Pages ${this.pagesObj} 0 R /Lang ${pdfText(o.lang ?? "en-US")} ${outputIntent} ${xmpObj ? `/Metadata ${xmpObj} 0 R` : ""} ${associatedFiles} >>`);
         const gts = sp.pdfx === "1a" ? "/GTS_PDFXVersion (PDF/X-1a:2003)"
             : sp.pdfx === "3" ? "/GTS_PDFXVersion (PDF/X-3:2003)"
                 : sp.pdfx === "4" ? "/GTS_PDFXVersion (PDF/X-4)" : "";

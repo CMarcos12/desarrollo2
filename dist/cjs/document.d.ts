@@ -23,6 +23,17 @@ interface ProfileSpec {
     pdfx?: "1a" | "3" | "4";
 }
 export declare const PALETTE: Color[];
+export type PdfA3AttachmentRelationship = "Source" | "Data" | "Alternative" | "Supplement" | "Unspecified";
+/** Archivo asociado e incrustado en un documento PDF/A-3. */
+export interface PdfA3Attachment {
+    filename: string;
+    data: Buffer;
+    mimeType: string;
+    relationship: PdfA3AttachmentRelationship;
+    description?: string;
+    /** Fecha de última modificación del archivo; si se omite se usa la fecha del documento. */
+    modDate?: Date;
+}
 export interface DocumentOptions {
     profile?: ProfileName;
     title?: string;
@@ -78,6 +89,8 @@ export interface DocumentOptions {
     overprintBlackText?: boolean;
     compress?: boolean;
     date?: Date;
+    /** Archivos asociados. Solo se permiten en PDF/A-3b; cada uno debe declarar MIME y relación. */
+    attachments?: PdfA3Attachment[];
 }
 export interface TextStyle {
     font?: FontKey;
@@ -249,7 +262,10 @@ export declare class PdfDocument {
     private cmxBack;
     private unmanagedCmykFallback;
     private unmanagedGrayToCmykFallback;
+    private readonly attachments;
     constructor(options?: DocumentOptions);
+    private validateAttachments;
+    private buildAssociatedFiles;
     private validateMargins;
     private setupColorManagement;
     private transform;
