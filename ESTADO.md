@@ -1,3 +1,12 @@
+## JPEG: integridad de entropía y dependencias de cuantización — 16/12/2026
+
+- [x] Rechazo de scans truncados; no se sustituyen bits ausentes por ceros.
+- [x] Rechazo de códigos Huffman no definidos.
+- [x] Comprobación de tabla DQT requerida por cada componente antes del scan.
+- [x] Fixture JPEG mínimo positivo y regresiones negativas de entropía truncada/código inválido.
+- [ ] Build, pruebas y matriz CI pendientes para el HEAD actual.
+- Archivos: `src/jpeg.ts`, `dist/jpeg.js`, `dist/cjs/jpeg.js`, `test/smoke.test.js`.
+
 ## JPEG: validación DQT, DRI y SOS — 16/12/2026
 
 - [x] Validación de precisión/índice y límites de DQT; rechazo de cuantización cero.
