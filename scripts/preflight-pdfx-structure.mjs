@@ -3175,7 +3175,7 @@ function appendAppearanceFixture(sourcePath, outputPath, profile, kind = "unembe
     // area too: when the source has a BleedBox, tighten it to the same valid
     // rectangle so these tests isolate /AP behavior rather than page placement.
     const bleedMatch = /\/BleedBox\s*\[[^\]]+\]/.exec(pageDictionary);
-    if (bleedMatch) {
+    if (bleedMatch && kind !== "annotation-in-bleed") {
       pageDictionary = pageDictionary.replace(bleedMatch[0], "/BleedBox [" + insetTrim.join(" ") + "]");
     }
     const updatedPage = pageDictionary.slice(0, -2) + " /Annots [" + annotationRef + "] >>";
@@ -3183,7 +3183,7 @@ function appendAppearanceFixture(sourcePath, outputPath, profile, kind = "unembe
       ? "BT /F1 12 Tf 2 12 Td (X) Tj ET"
       : kind === "transparency" || kind === "blend-mode" || kind === "invalid-alpha"
         ? "/GS1 gs"
-        : kind === "transparency-group"
+         : kind === "transparency-group" || kind === "annotation-in-bleed"
           ? "q Q"
           : kind === "rgb-operators"
             ? "1 0 0 rg"
@@ -3193,7 +3193,7 @@ function appendAppearanceFixture(sourcePath, outputPath, profile, kind = "unembe
       ? "/Font << /F1 " + extraRef + " >>"
       : kind === "transparency" || kind === "blend-mode" || kind === "invalid-alpha"
         ? "/ExtGState << /GS1 " + extraRef + " >>"
-        : kind === "transparency-group" || kind === "rgb-operators"
+        : kind === "transparency-group" || kind === "rgb-operators" || kind === "annotation-in-bleed"
           ? ""
           : "/ColorSpace << /CS1 /DeviceRGB >>";
     const newObjects = [
@@ -4873,6 +4873,21 @@ try {
     } else {
       assert(appearanceRejected, profile + ": el preflight aceptó una fuente no incrustada en una apariencia /AP");
       process.stdout.write("PASS " + profile + ": control negativo fuente no incrustada en apariencia /AP rechazado.\\n");
+    }
+
+    if (profile === "pdfx-4") {
+      const annotationBleedPath = join(negativeDirectory, profile + "-annotation-inside-bleed.pdf");
+      appendAppearanceFixture(join(directory, profile + ".pdf"), annotationBleedPath, profile, "annotation-in-bleed");
+      let annotationBleedRejected = false;
+      try {
+        inspect(annotationBleedPath, profile);
+      } catch (error) {
+        annotationBleedRejected = String(error).includes("intersecta el área imprimible (BleedBox)");
+        if (!annotationBleedRejected) throw error;
+      }
+      assert(annotationBleedRejected,
+        profile + ": el preflight aceptó una anotación ordinaria dentro de BleedBox y fuera de TrimBox");
+      process.stdout.write("PASS pdfx-4: anotación ordinaria dentro de BleedBox rechazada.\\n");
     }
 
     const transparencyAppearancePath = join(negativeDirectory, profile + "-transparency-appearance.pdf");
