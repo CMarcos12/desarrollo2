@@ -693,3 +693,8 @@ La validación ICC distingue entre el perfil de destino de CMYK estricto genéri
 - La ejecución [#49787806264](https://github.com/CMarcos12/desarrollo2/actions/runs/49787806264), sobre el commit `26184055c28ee17c11b5124990e491626ae72e84`, terminó con éxito: Node.js 18/20/22/24 PASS (150/150 pruebas en cada versión), preflight estructural PDF/X-1a/X-3/X-4 PASS, Kura 1.4.1 PASS (tres positivos con cero hallazgos y tres negativos rechazados) y veraPDF PDF/A PASS.
 - callas pdfToolbox fue omitido por falta de CLI licenciado, perfiles KFPX y runner self-hosted. Kura es un contraste adicional, no sustituye el preflight normativo independiente; no se declara certificación ISO 15930.
 - Después de esa ejecución se publicó `cf388fa7e93747e56bcb924a23c86ba0476e2c77`, que actualiza la distribución ESM/CommonJS generada. Esa revisión posterior requiere su propia ejecución de CI; el PASS citado corresponde al commit anterior y no se extrapola automáticamente al nuevo HEAD.
+
+
+### Integridad del escritor PDF
+
+El escritor de bajo nivel valida los números de objeto y los tipos de cuerpo al asignar objetos. Antes de construir el archivo, comprueba que las referencias de catálogo e información existan y que el identificador del trailer tenga los 16 bytes requeridos. Estas comprobaciones fallan de forma explícita en lugar de producir referencias PDF incompletas.
