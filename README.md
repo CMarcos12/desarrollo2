@@ -631,3 +631,7 @@ El lector de `numbering.xml` detecta identificadores repetidos en definiciones a
 
 ### Validación del directorio ICC
 El lector valida también la sintaxis de cada firma del directorio de etiquetas: deben ser cuatro caracteres ASCII imprimibles. Los bytes de control y los bytes fuera de ASCII se rechazan explícitamente, en lugar de propagarse como nombres de etiquetas desconocidos.
+
+
+### Conversión ICC de grises RGB en CMYK/PDF/X
+Cuando hay una transformación ICC activa, los colores RGB neutros de texto y vectores también se convierten mediante el perfil RGB de origen y el perfil CMYK de destino. La asignación directa a tinta K queda limitada al modo de fallback sin transformación ICC; no debe confundirse con una conversión colorimétrica gestionada.
