@@ -148,10 +148,39 @@ function invert(fn: Fn): Fn {
 
 // ---------------------------------------------------------------- CLUT
 export class Clut {
-  constructor(readonly grid: number[], readonly outCh: number, readonly data: Float32Array) {}
+  constructor(readonly grid: number[], readonly outCh: number, readonly data: Float32Array) {
+    if (!Array.isArray(grid) || grid.length < 1 || grid.length > 4 ||
+        grid.some((size) => !Number.isInteger(size) || size < 2 || size > 33)) {
+      throw new Error("CLUT ICC con dimensiones de rejilla no válidas");
+    }
+    if (!Number.isInteger(outCh) || outCh < 1 || outCh > 4) {
+      throw new Error("CLUT ICC con número de canales de salida no válido");
+    }
+    const cells = grid.reduce((product, size) => product * size, 1);
+    const expected = cells * outCh;
+    if (!Number.isSafeInteger(expected) || expected > 8_000_000 ||
+        !(data instanceof Float32Array) || data.length !== expected) {
+      throw new Error("Datos CLUT ICC truncados, excesivos o con longitud incoherente");
+    }
+    for (let i = 0; i < data.length; i++) {
+      if (!Number.isFinite(data[i]) || data[i] < 0 || data[i] > 1) {
+        throw new Error("Datos CLUT ICC deben ser finitos y estar en el rango normalizado [0,1]");
+      }
+    }
+  }
 
   static fromFunction(n: number, inCh: number, outCh: number, fn: (i: number[], o: number[]) => void): Clut {
-    const total = Math.pow(n, inCh), data = new Float32Array(total * outCh);
+    if (!Number.isInteger(n) || n < 2 || n > 33 ||
+        !Number.isInteger(inCh) || inCh < 1 || inCh > 4 ||
+        !Number.isInteger(outCh) || outCh < 1 || outCh > 4 ||
+        typeof fn !== "function") {
+      throw new Error("CLUT ICC con dimensiones o función de muestreo no válidas");
+    }
+    const total = Math.pow(n, inCh);
+    if (!Number.isSafeInteger(total) || total * outCh > 8_000_000) {
+      throw new Error("CLUT ICC excede el límite de muestras admitido");
+    }
+    const data = new Float32Array(total * outCh);
     const idx = new Array(inCh).fill(0), inp = new Array(inCh).fill(0), out = new Array(outCh).fill(0);
     for (let k = 0; k < total; k++) {
       let r = k;
