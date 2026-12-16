@@ -1,5 +1,9 @@
 ## [Unreleased] — ICC CLUT
 
+- Añadida prueba de regresión que verifica que modificar el buffer devuelto por `Clut.data` no altera las muestras internas ni las conversiones posteriores.
+
+## [Unreleased] — ICC CLUT
+
 - Añadida regresión para rechazar buffers de muestras caller-owned sobredimensionados antes de copiarlos en el constructor CLUT. CI pendiente.
 
 ## ICC CLUT: validar longitud antes de copiar — 16/12/2026
