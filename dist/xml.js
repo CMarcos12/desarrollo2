@@ -77,7 +77,7 @@ export function parseXml(src, options = {}) {
     // XML 1.0 end-of-line handling happens before tokenization and entity expansion.
     src = src.replace(/\r\n?/g, "\n");
     validateXmlSource(src);
-    const root = { name: "#root", attrs: {}, children: [] };
+    const root = { name: "#root", attrs: Object.create(null), children: [] };
     const stack = [root];
     const n = src.length;
     let i = src.charCodeAt(0) === 0xfeff ? 1 : 0;
@@ -201,7 +201,7 @@ export function parseXml(src, options = {}) {
         const name = nameMatch[1];
         if (!isXmlName(name))
             fail(`nombre de elemento inválido: ${name}`, lt);
-        const attrs = {};
+        const attrs = Object.create(null);
         let p = name.length;
         while (p < inner.length) {
             const separatorStart = p;
