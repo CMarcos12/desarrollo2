@@ -16,6 +16,30 @@ function minimalCmykProfile(profileClass) {
   return profile;
 }
 
+function profileWithTwoTagRanges(secondOffset) {
+  const profile = Buffer.alloc(168);
+  profile.writeUInt32BE(profile.length, 0);
+  profile[8] = 4;
+  profile.write("prtr", 12, "latin1");
+  profile.write("CMYK", 16, "latin1");
+  profile.write("XYZ ", 20, "latin1");
+  profile.write("acsp", 36, "latin1");
+  [0.9642, 1, 0.8249].forEach((value, index) =>
+    profile.writeInt32BE(Math.round(value * 65536), 68 + index * 4),
+  );
+  profile.writeUInt32BE(2, 128);
+  profile.write("tst1", 132, "latin1");
+  profile.writeUInt32BE(156, 136);
+  profile.writeUInt32BE(8, 140);
+  profile.write("tst2", 144, "latin1");
+  profile.writeUInt32BE(secondOffset, 148);
+  profile.writeUInt32BE(8, 152);
+  profile.write("data", 156, "latin1");
+  profile.write("more", secondOffset, "latin1");
+  return profile;
+}
+
+
 test("PDF/X rejects CMYK ICC profiles that are not output-device class", () => {
   for (const profileClass of ["mntr", "scnr", "link", "spac", "abst", "nmcl"]) {
     const profile = IccProfile.parse(minimalCmykProfile(profileClass));
@@ -71,3 +95,16 @@ test("ICC profile owns a private snapshot and exposes only defensive buffer copi
   assert.equal(profile.buf.toString("latin1", 36, 40), "acsp");
 });
 
+
+
+test("ICC tag directory permits exact shared storage but rejects partial overlap", () => {
+  assert.doesNotThrow(
+    () => IccProfile.parse(profileWithTwoTagRanges(156)),
+    "ICC tags may reference the same complete data block",
+  );
+  assert.throws(
+    () => IccProfile.parse(profileWithTwoTagRanges(160)),
+    /Etiquetas ICC solapadas parcialmente/,
+    "partially overlapping tag payloads must not be interpreted as independent tags",
+  );
+});
