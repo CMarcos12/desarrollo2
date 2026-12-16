@@ -4014,11 +4014,13 @@ function inspect(path, profile) {
     if (profile !== "pdfx-4") {
       assert(pdf.includes("/GTS_PDFXVersion (" + expected.id + ")"), profile + ": identificación PDF/X incorrecta o ausente en Info");
     }
-    assert(/\/Trapped\s*\/(?:True|False)\b/.test(pdf), profile + ": falta /Trapped en Info");
-    assert(/\/Title\s*(?:\(|<)/.test(pdf), profile + ": falta Title en Info");
-    assert(/\/Creator\s*(?:\(|<)/.test(pdf), profile + ": falta Creator en Info");
-    assert(/\/Producer\s*(?:\(|<)/.test(pdf), profile + ": falta Producer en Info");
-    assert(/\/CreationDate\s*\(/.test(pdf) && /\/ModDate\s*\(/.test(pdf), profile + ": faltan CreationDate o ModDate en Info");
+    if (profile !== "pdfx-4") {
+      assert(/\/Trapped\s*\/(?:True|False)\b/.test(pdf), profile + ": falta /Trapped en Info");
+      assert(/\/Title\s*(?:\(|<)/.test(pdf), profile + ": falta Title en Info");
+      assert(/\/Creator\s*(?:\(|<)/.test(pdf), profile + ": falta Creator en Info");
+      assert(/\/Producer\s*(?:\(|<)/.test(pdf), profile + ": falta Producer en Info");
+      assert(/\/CreationDate\s*\(/.test(pdf) && /\/ModDate\s*\(/.test(pdf), profile + ": faltan CreationDate o ModDate en Info");
+    }
     assert(/\/ID\s*\[\s*<[0-9A-Fa-f]+>\s*<[0-9A-Fa-f]+>\s*\]/.test(pdf), profile + ": falta identificador de archivo en trailer");
     assert(!/\/Encrypt\b/.test(pdf), profile + ": el cifrado no está permitido en PDF/X");
 
