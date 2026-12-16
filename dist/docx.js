@@ -461,8 +461,11 @@ class Reader {
         const xml = this.zip.text(`${part.slice(0, slash)}/_rels/${part.slice(slash + 1)}.rels`);
         if (!xml)
             return m;
-        // OPC permits arbitrary XML prefixes for the relationships namespace.
+        const seenIds = new Set();
         const relRoot = parseDocxXml(xml);
+        // OPC permite que el espacio de nombres de relaciones use un prefijo XML
+        // arbitrario (o el espacio de nombres predeterminado). No fijar el nombre
+        // léxico a "Relationship": el prefijo no forma parte del nombre expandido.
         for (const r of elems(relRoot).filter((node) => node.name.split(":").pop() === "Relationship")) {
             const id = attr(r, "Id"), target = attr(r, "Target"), mode = attr(r, "TargetMode");
             if (!id) {
