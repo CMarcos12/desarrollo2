@@ -199,6 +199,13 @@ function jpegWithDht(counts,symbols,selector=0) {
  marker.set([0xff,0xc4]);marker.writeUInt16BE(payload.length+2,2);payload.copy(marker,4);
  return Buffer.concat([Buffer.from([0xff,0xd8]),marker,tinyJpegHeader().subarray(2)]);
 }
+function jpegSegment(marker,payload) {
+ const out=Buffer.alloc(4+payload.length);out[0]=0xff;out[1]=marker;out.writeUInt16BE(payload.length+2,2);payload.copy(out,4);return out;
+}
+function jpegWithSegmentBeforeSos(marker,payload) {
+ const jpeg=tinyJpegHeader(),sofEnd=15;
+ return Buffer.concat([jpeg.subarray(0,sofEnd),jpegSegment(marker,payload),jpeg.subarray(sofEnd)]);
+}
 test("JPEG: rechaza transformaciones Adobe APP14 incompatibles con los componentes",()=>{
  const adobe=(components,transform)=>{
   const marker=Buffer.from([0xff,0xee,0,14,0x41,0x64,0x6f,0x62,0x65,0,100,0,0,0,0,transform]);
@@ -238,6 +245,18 @@ test("JPEG: valida segmentos, SOF, SOS y límites de dimensiones",()=>{
  assert.throws(()=>jpegInfo(Buffer.concat([Buffer.from([0xff,0xd8,0xff,0xe1,0xff,0xff])])),/segmento fuera de los límites/);
  assert.throws(()=>jpegInfo(tinyJpegHeader(0xffff,0xffff)),/dimensiones|límite/);
  assert.throws(()=>jpegInfo(tinyJpegHeader().subarray(0,-3)),/segmento fuera de los límites|SOS/);
+});
+test("JPEG: valida tablas de cuantización y segmentos DRI/SOS",()=>{
+ const badPrecision=jpegWithSegmentBeforeSos(0xdb,Buffer.from([0x20,...Array(64).fill(1)]));
+ assert.throws(()=>decodeJpeg(badPrecision),/selector de cuantización no válido/);
+ const truncated=jpegWithSegmentBeforeSos(0xdb,Buffer.from([0,...Array(10).fill(1)]));
+ assert.throws(()=>decodeJpeg(truncated),/tabla de cuantización truncada/);
+ const zero=jpegWithSegmentBeforeSos(0xdb,Buffer.from([0,...Array(64).fill(1).map((v,i)=>i===4?0:v)]));
+ assert.throws(()=>decodeJpeg(zero),/valores de cuantización deben ser distintos de cero/);
+ const badDri=jpegWithSegmentBeforeSos(0xdd,Buffer.from([0]));
+ assert.throws(()=>decodeJpeg(badDri),/longitud DRI no válida/);
+ const badSos=Buffer.from(tinyJpegHeader());badSos[18]=2;
+ assert.throws(()=>decodeJpeg(badSos),/longitud o número de componentes SOS no válido/);
 });
 test("JPEG: rechaza tablas Huffman truncadas, sobreasignadas e identificadores inválidos",()=>{
  const over=Array(16).fill(0);over[0]=3;
