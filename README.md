@@ -575,3 +575,5 @@ La entrada CSV admite campos entrecomillados, delimitadores dentro de campos, co
 
 ### DOCX: numeración de listas
 Se respetan los reinicios de numeración `w:startOverride` y las redefiniciones de nivel `w:lvl` por instancia de lista. Los valores inválidos se notifican mediante advertencias.
+
+La numeración multinivel DOCX también respeta `w:lvlRestart`, incluidos los niveles configurados para no reiniciarse al avanzar el nivel superior.
