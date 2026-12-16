@@ -1547,3 +1547,11 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Se añadió una regresión con `ilvl=1000000000` tanto en numbering.xml como en el párrafo, comprobando que el documento conserva la numeración normal y reporta el nivel abstracto inválido.
 - Commits: implementación `143087a94cf17ad89e9b16355c3033b9eb76370d`; prueba `336fb4f8633f0f60c54d6d2710d46a7938c5397d`; corrección de escape de aserción `1f73660c023d33cd0ce7f46dfb0c0c9c6664780c`.
 - La nueva ejecución CI #1296 aún está pendiente; no se declara esta tanda aprobada hasta completar Node.js, veraPDF y PDF/X.
+
+
+## Motor PDF y DOCX — 16/12/2026
+- `PdfDocument.section()` ahora valida tamaño de página, orientación, márgenes y geometría de columnas antes de mutar el documento. Una sección inválida no deja páginas ni dimensiones en estado parcial.
+- Al comenzar una sección después de trabajar en columnas, se restauran los márgenes de página completos conservados en `baseM`, en vez de reutilizar los márgenes internos de la columna activa.
+- El lector DOCX ahora distingue un `w:ilvl` omitido (nivel cero por defecto) de un valor presente malformado. Niveles negativos, fraccionarios o fuera de 0..8 no generan prefijos y producen advertencias.
+- Regresiones nuevas cubren fallos atómicos de secciones, restauración de márgenes y niveles DOCX negativos/no enteros.
+- Validación CI de esta tanda pendiente en la ejecución disparada por el último commit; no se declara todavía aprobada.
