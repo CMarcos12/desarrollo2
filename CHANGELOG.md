@@ -1,3 +1,9 @@
+## PDF/X: rechazo de recursos ExtGState malformados — 2026-12-16
+
+- El preflight ya no omite silenciosamente /ExtGState cuando el recurso no es un diccionario PDF o cuando una entrada individual no resuelve a un diccionario.
+- Se mantienen los controles de tipos booleanos /OP y /op y del entero /OPM (0 o 1); se añaden casos negativos para recursos raíz y entradas ExtGState malformados.
+- CI #49743660773: Node.js 18/20/22/24 PASS; preflight estructural PDF/X-1a/3/4 PASS; Kura 1.4.1 aceptó los tres positivos (cero hallazgos) y rechazó los tres negativos (un hallazgo cada uno); veraPDF PASS. callas continúa pendiente de configuración/licencia.
+
 ## PDF/X: preflight de transparencias en apariencias de anotación — 2026-12-16
 
 - El recorrido de transparencias ahora inspecciona también los streams de apariencia /AP de anotaciones, incluidas apariencias normales, rollover y down.
