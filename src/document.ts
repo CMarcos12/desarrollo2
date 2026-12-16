@@ -1612,7 +1612,7 @@ export class PdfDocument {
       }
       return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     };
-    const iso = this.date.toISOString().replace(/\.\d{3}Z$/, "+00:00");
+    const iso = this.date.toISOString().replace(/\.\d{3}Z$/, "Z");
     const o = this.options;
     let d = `<rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title><rdf:Alt><rdf:li xml:lang="x-default">${e(title)}</rdf:li></rdf:Alt></dc:title>`;
     if (o.author) d += `<dc:creator><rdf:Seq><rdf:li>${e(o.author)}</rdf:li></rdf:Seq></dc:creator>`;
