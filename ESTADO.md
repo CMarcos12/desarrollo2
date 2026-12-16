@@ -1192,3 +1192,12 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Se amplió el timeout exclusivo de la prueba a 1000 ms para permitir el arranque del proceso hijo y la escritura de la marca antes de comprobar la terminación forzada. El límite real sigue siendo ejercitado y el runner conserva el diagnóstico `ETIMEDOUT`.
 - Commit: `3abba3a6d89c5c556a610256abc9befd43c9eac8` (`test: make Kura timeout regression deterministic`).
 - [ ] Pendiente CI completa sobre este HEAD; no se marca como validado hasta que finalice Node.js 18/20/22/24 y los preflight aplicables.
+
+
+## Validación de datos en gráficos PDF — 16/12/2026
+
+- Se corrigieron `barChart`, `pieChart`, `groupedBarChart` y `lineChart`: ahora rechazan entradas vacías, etiquetas/nombres inválidos, valores no finitos y series cuya longitud no coincide con las categorías antes de escribir operaciones PDF.
+- Se añadieron regresiones en `test/smoke.test.js` para los cuatro tipos de gráfico, incluyendo `NaN`, `Infinity`, datos vacíos y series incompletas.
+- Archivos fuente/pruebas: `src/document.ts`, `test/smoke.test.js`. Distribuciones ESM y CommonJS regeneradas por CI.
+- Commit de implementación: `762528e344211cff999359d233f98aef6ca548ed`; commit de pruebas: `c9e8166ed5b049a6e2e06fcbc4f1e7aa896373a7`; distribución generada: `c61e63802ff80bde570fbeb3cfee2e882aae462b`.
+- GitHub Actions run [#49869754565](https://github.com/CMarcos12/desarrollo2/actions/runs/49869754565): Node.js 18/20/22/24 PASS, 191/191 pruebas por matriz sin fallos. PDF/X estructural y veraPDF siguen ejecutándose; callas omitido por falta de CLI/licencia/runner.
