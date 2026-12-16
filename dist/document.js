@@ -225,7 +225,7 @@ export class PdfDocument {
         this.srgbProfile = IccProfile.parse(buildSrgbProfile());
         const cm = this.options.colorManagement;
         if (cm !== undefined && typeof cm !== "boolean" &&
-            (cm === null || typeof cm !== "object" || Array.isArray(cm))) {
+            (!cm || typeof cm !== "object" || Array.isArray(cm))) {
             throw new Error("colorManagement debe ser booleano u objeto de opciones ICC.");
         }
         if (cm && typeof cm === "object") {
