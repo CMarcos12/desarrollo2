@@ -121,6 +121,16 @@ test("CLUT: copia los buffers de entrada para evitar mutaciones externas", () =>
   assert.ok(Math.abs(output[0] - 0.4375) < 1e-7);
 });
 
+test("CLUT: el getter data devuelve una copia defensiva", () => {
+  const clut = new Clut([2, 2], 1, new Float32Array([0, 0.25, 0.5, 1]));
+  const exposed = clut.data;
+  exposed.fill(0);
+  assert.deepEqual(Array.from(clut.data), [0, 0.25, 0.5, 1]);
+  const output = new Float64Array(1);
+  clut.eval([0.5, 0.5], output);
+  assert.ok(Math.abs(output[0] - 0.4375) < 1e-7);
+});
+
 test("CLUT: muestreo funcional limita la rejilla y rechaza salidas no finitas o fuera de rango", () => {
   const identity = Clut.fromFunction(2, 2, 2, (input, output) => {
     output[0] = input[0];
