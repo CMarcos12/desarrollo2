@@ -668,6 +668,7 @@ test("ICC: validates declared size, tag table and tag offsets before parsing",()
 });
 
 test("PDF: rejects invalid page dimensions, margins, bleed, dates and column geometry",()=>{
+ const fonts={regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")};
  assert.throws(()=>new PdfDocument({pageSize:[0,100]}),/Tamaño de página/);
  assert.throws(()=>new PdfDocument({pageSize:[Infinity,100]}),/Tamaño de página/);
  assert.throws(()=>new PdfDocument({pageSize:"A6"}),/Tamaño de página/);
@@ -681,7 +682,7 @@ test("PDF: rejects invalid page dimensions, margins, bleed, dates and column geo
  assert.throws(()=>doc.setColumns(0),/número de columnas/);
  assert.throws(()=>doc.setColumns(2,-1),/separación entre columnas/);
  assert.throws(()=>doc.setColumns(100,100),/ancho imprimible positivo/);
- const sectionDoc=new PdfDocument({margin:20});
+ const sectionDoc=new PdfDocument({margin:20,fonts});
  sectionDoc.setColumns(2,10);
  const pageMargins={...sectionDoc.pageMargins};
  const originalWidth=sectionDoc.pageWidth;
@@ -698,7 +699,7 @@ test("PDF: rejects invalid page dimensions, margins, bleed, dates and column geo
  assert.equal(sectionDoc.pageCount,2,"a section after existing content must append a page");
  assert.deepEqual(sectionDoc.margins,pageMargins,"a new section after columns must restore full-page margins");
  assert.equal(sectionDoc.pageWidth,612);
- const landscapeDoc=new PdfDocument({landscape:true});
+ const landscapeDoc=new PdfDocument({landscape:true,fonts});
  assert.ok(landscapeDoc.pageWidth>landscapeDoc.pageHeight,"initial landscape orientation must be active");
  landscapeDoc.section({pageSize:"Letter"});
  assert.equal(landscapeDoc.pageWidth,792,"a section without an orientation override must preserve landscape");
