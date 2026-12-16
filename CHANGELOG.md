@@ -3,6 +3,7 @@
 - Se propaga el intent del chunk `sRGB` hasta la conversión raster ICC: 0 perceptual, 1 relative, 2 saturation y 3 absolute.
 - `pngInfo()` y `decodePng()` exponen la intención efectiva. Si `cICP` o `iCCP` tiene prioridad, no se aplica el intent del chunk `sRGB` de menor prioridad.
 - Se agregan pruebas que comparan los bytes CMYK emitidos contra las LUT B2A de cada intención y verifican la precedencia `cICP` > `iCCP` > `sRGB`.
+- CI [#49930533613](https://github.com/CMarcos12/desarrollo2/actions/runs/49930533613): 212/212 pruebas en Node.js 18/20/22/24; veraPDF PDF/A y preflight estructural/Kura PDF/X PASS. callas independiente omitido por falta de licencia/configuración.
 
 ## [Unreleased] — BMP V5: intención de representación ICC
 
