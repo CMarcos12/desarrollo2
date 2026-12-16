@@ -2087,3 +2087,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Los gráficos de barras, sectores, barras agrupadas y líneas validan datos y series antes de serializar: rechazan datos vacíos, valores no finitos y longitudes incompatibles.
 - Se agregaron regresiones para entradas inválidas y se regeneraron los artefactos ESM/CommonJS.
 - GitHub Actions #49869754565: matriz Node.js 18/20/22/24 aprobada, 191/191 pruebas por versión. Preflight PDF/A y PDF/X de esta ejecución aún en curso al registrar este cambio.
+
+
+## Validación semántica de gráficos de sectores — 2026-12-16
+
+- `pieChart` ahora rechaza valores negativos, conjuntos con todos los valores en cero y sumas que desbordan el rango finito.
+- Se ampliaron las regresiones para estos tres casos; distribución ESM/CommonJS regenerada.
+- Run #49870330261: matriz Node.js 18/20/22/24 aprobada (191 pruebas por versión); veraPDF y preflight PDF/X estructural/Kura aprobados. callas continúa omitido por falta de licencia/configuración.
