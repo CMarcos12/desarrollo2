@@ -300,17 +300,19 @@ test("PDF/X: rejects monitor-class ICC profiles as output intents before parsing
   assert.throws(()=>new PdfDocument({profile,iccCmyk:monitor}),/clase Output \(prtr\)/);
  }
 });
-test("PDF/X CMYK vector conversion uses its embedded OutputIntent profile without fallback warnings",()=>{
+test("PDF/X CMYK vector conversion uses its embedded OutputIntent profile for X-1a, X-3 and X-4",()=>{
  const profileBytes=buildMinimalPdfxOutputProfile(2);
- const doc=new PdfDocument({
-  profile:"pdfx-4",iccCmyk:profileBytes,outputConditionIdentifier:"Test CMYK condition",
-  title:"ICC managed vector fixture",author:"MiConversorPDF tests",creator:"MiConversorPDF tests",
- });
- doc.rect(10,10,40,30,{fill:"#ff0000"});
- const report=doc.report();
- assert.ok(!report.warnings.some(w=>w.includes("conversión RGB→CMYK aproximada")),
-  "PDF/X vector colors must be transformed with the declared ICC OutputIntent");
- assert.match(doc.toBuffer().toString("latin1"),/\/DestOutputProfile\s+\d+\s+\d+\s+R/);
+ for(const profile of ["pdfx-1a","pdfx-3","pdfx-4"]){
+  const doc=new PdfDocument({
+   profile,iccCmyk:profileBytes,outputConditionIdentifier:"Test CMYK condition",
+   title:"ICC managed vector fixture",author:"MiConversorPDF tests",creator:"MiConversorPDF tests",
+  });
+  doc.rect(10,10,40,30,{fill:"#ff0000"});
+  const report=doc.report();
+  assert.ok(!report.warnings.some(w=>w.includes("conversión RGB→CMYK aproximada")),
+   profile+" vector colors must be transformed with the declared ICC OutputIntent");
+  assert.match(doc.toBuffer().toString("latin1"),/\\/DestOutputProfile\\s+\\d+\\s+\\d+\\s+R/);
+ }
 });
 
 test("CMYK preflight flags approximate RGB conversion when no valid ICC transform is available",()=>{
