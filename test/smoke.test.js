@@ -1216,6 +1216,20 @@ test("DOCX: matches vertical merges using gridBefore column offsets",()=>{
  assert.ok(normalized.warnings.some(w=>w.includes("gridBefore inválido")));
 });
 
+test("DOCX: bounds hostile abstract and paragraph numbering levels",()=>{
+ const numbering='<w:numbering><w:abstractNum w:abstractNumId="0">'+
+  '<w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%1."/></w:lvl>'+
+  '<w:lvl w:ilvl="1000000000"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%1."/></w:lvl>'+
+  '</w:abstractNum><w:num w:numId="4"><w:abstractNumId w:val="0"/></w:num></w:numbering>';
+ const paragraph=(level,text)=>'<w:p><w:pPr><w:numPr><w:ilvl w:val="'+level+'"/><w:numId w:val="4"/></w:numPr></w:pPr><w:r><w:t>'+text+'</w:t></w:r></w:p>';
+ const xml='<w:document><w:body>'+paragraph(1000000000,"nivel invalido")+paragraph(0,"nivel normal")+'</w:body></w:document>';
+ const model=readDocx(zipPackage([["word/document.xml",xml],["word/numbering.xml",numbering]]));
+ const paragraphs=model.blocks.filter(b=>b.t==="p");
+ assert.ok(paragraphs[0].spans[0].text.startsWith("nivel invalido"),"an out-of-range ilvl must not create a numbering prefix");
+ assert.ok(paragraphs[1].spans[0].text.startsWith("1.\\t"),"valid zero-based level numbering must remain intact");
+ assert.ok(model.warnings.some(w=>w.includes("nivel ilvl inválido")),"out-of-range abstract levels must be reported");
+});
+
 test("DOCX: honors numbering startOverride and per-number level overrides",()=>{
  const numbering='<w:numbering>'+
   '<w:abstractNum w:abstractNumId="0"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%1."/></w:lvl></w:abstractNum>'+
