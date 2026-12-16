@@ -562,6 +562,15 @@ test("BMP V5: convierte LCS_CALIBRATED_RGB desde endpoints XYZ y gamma por canal
  doc.image(bmp,{width:72,height:72});
  assert.deepEqual([...findPdfImageStream(doc.toBuffer(),"/ColorSpace /CSICC")],expected,
   "calibrated BMP V5 must use per-channel gamma and XYZ endpoints for RGB-to-CMYK");
+ // CIEXYZ 2.30 es un formato con signo: gamuts válidos pueden tener componentes XYZ negativos.
+ const wideGamut=tinyBmpV5(Buffer.alloc(0),{colorSpace:0});
+ const signedEndpoints=[0.5,0.25,-0.05,0.3,0.7,0.1,0.15,0.05,0.75];
+ signedEndpoints.forEach((value,index)=>wideGamut.writeInt32LE(Math.round(value*1073741824),74+index*4));
+ gamma.forEach((value,index)=>wideGamut.writeUInt32LE(Math.round(value*65536),110+index*4));
+ const signedProfile=IccProfile.parse(decodeBmp(wideGamut).icc);
+ assert.equal(signedProfile.space,"RGB ");
+ assert.ok(signedProfile.toXyz([1,0,0],"relative").every(Number.isFinite),
+  "signed CIEXYZ endpoints must produce a usable matrix/TRC profile");
  const badGamma=Buffer.from(bmp);badGamma.writeUInt32LE(0,110);
  assert.throws(()=>decodeBmp(badGamma),/gammas 16.16 positivos/);
  const badEndpoints=Buffer.from(bmp);for(let i=0;i<9;i++)badEndpoints.writeInt32LE(0,74+i*4);
