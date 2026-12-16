@@ -173,7 +173,7 @@ class PdfDocument {
                 throw new Error(`Archivo asociado ${index + 1} no válido.`);
             const filename = attachment.filename;
             if (typeof filename !== "string" || !filename.trim() || filename.length > 255 || filename === "." || filename === ".." ||
-                /[\\/\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u.test(filename)) {
+                /[\\\/:*?"<>|\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u.test(filename)) {
                 throw new Error(`Nombre de archivo asociado ${index + 1} no válido o contiene una ruta/caracteres de control.`);
             }
             const normalized = filename.normalize("NFC");
