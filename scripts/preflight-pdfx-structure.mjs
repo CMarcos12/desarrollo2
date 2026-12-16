@@ -3497,7 +3497,7 @@ function assertAnnotationRules(page, objects, profile, pageIndex) {
       "Rect de anotación " + (i + 1) + " página " + (pageIndex + 1));
     assert(Array.isArray(rect) && rect.length === 4 &&
       rect.every((value) => typeof value === "number" && Number.isFinite(value)),
-      profile + ": anotación " + (i + 1) + " sin Rect de cuatro números PDF finitos");
+      profile + ": anotación " + (i + 1) + " cuatro números PDF finitos");
     const [x0, y0, x1, y1] = rect;
     assert(x1 > x0 && y1 > y0,
       profile + ": Rect de anotación " + (i + 1) + " no tiene área");
@@ -3605,7 +3605,7 @@ function testAnnotationRules() {
     ["7 0 R", "/F de anotación debe ser un entero PDF"],
     ["8 0 R", "/F de anotación debe ser un entero PDF"],
     ["9 0 R", "cada entrada de Annots debe resolver a un diccionario PDF"],
-    ["13 0 R", "sin Rect de cuatro números PDF finitos"],
+    ["13 0 R", "cuatro números PDF finitos"],
     ["14 0 R", "entero PDF sin signo de 32 bits"],
     ["15 0 R", "entero PDF sin signo de 32 bits"],
   ]) {
@@ -3626,7 +3626,7 @@ function testAnnotationRules() {
       } catch (error) {
         malformedRejected = String(error).includes(reference === "9 0 R"
           ? "cada entrada de Annots debe resolver a un diccionario PDF"
-          : "sin Rect de cuatro números PDF finitos");
+          : "cuatro números PDF finitos");
         if (!malformedRejected) throw error;
       }
       assert(malformedRejected, profile + ": aceptó estructura de anotación malformada " + reference);
