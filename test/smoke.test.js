@@ -668,7 +668,7 @@ test("ICC: validates declared size, tag table and tag offsets before parsing",()
 });
 
 test("PDF: rejects invalid page dimensions, margins, bleed, dates and column geometry",()=>{
- const fonts={regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")};
+ const fonts={regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),bold:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")};
  assert.throws(()=>new PdfDocument({pageSize:[0,100]}),/Tamaño de página/);
  assert.throws(()=>new PdfDocument({pageSize:[Infinity,100]}),/Tamaño de página/);
  assert.throws(()=>new PdfDocument({pageSize:"A6"}),/Tamaño de página/);
