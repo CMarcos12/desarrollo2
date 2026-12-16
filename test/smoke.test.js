@@ -582,7 +582,7 @@ test("CMYK: text glyph fills use the same ICC RGB-to-output transform as vector 
  });
  doc.text([{text:"RED",color:"#ff0000"},{text:" GREEN",color:"#00ff00"}],10,10,{size:12});
  const pdf=doc.toBuffer().toString("latin1");
- const samples=[...pdf.matchAll(/\\/CSICC cs ([0-9.]+) ([0-9.]+) ([0-9.]+) ([0-9.]+) scn\\nBT/g)];
+ const samples=[...pdf.matchAll(new RegExp("/CSICC cs ([0-9.]+) ([0-9.]+) ([0-9.]+) ([0-9.]+) scn\\nBT","g"))];
  assert.equal(samples.length,2,"each differently colored text run must serialize a separate ICCBased CMYK fill");
  for(let run=0;run<2;run++)for(let channel=0;channel<4;channel++){
   assert.ok(Math.abs(Number(samples[run][channel+1])-expected[run][channel])<=0.001,
