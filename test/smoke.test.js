@@ -244,12 +244,12 @@ function tinyBmp() {
  b.writeInt32LE(1,18);b.writeInt32LE(1,22);b.writeUInt16LE(1,26);b.writeUInt16LE(24,28);b.writeUInt32LE(0,30);b.writeUInt32LE(4,34);
  b[54]=0;b[55]=0;b[56]=255;return b;
 }
-function tinyBmpV5(icc,{colorSpace=0x4d424544,profileData=128,profileSize=icc.length,declaredSize}={}) {
+function tinyBmpV5(icc,{colorSpace=0x4d424544,profileData=128,profileSize=icc.length,declaredSize,intent=0}={}) {
  const pixelOffset=138,profileStart=14+profileData;
  const length=Math.max(14+128+icc.length,profileStart+profileSize);
  const b=Buffer.alloc(length);b.write("BM",0,"ascii");b.writeUInt32LE(declaredSize??length,2);b.writeUInt32LE(pixelOffset,10);b.writeUInt32LE(124,14);
  b.writeInt32LE(1,18);b.writeInt32LE(1,22);b.writeUInt16LE(1,26);b.writeUInt16LE(24,28);b.writeUInt32LE(0,30);b.writeUInt32LE(4,34);
- b.writeUInt32LE(colorSpace,70);b.writeUInt32LE(profileData,126);b.writeUInt32LE(profileSize,130);
+ b.writeUInt32LE(colorSpace,70);b.writeUInt32LE(intent,122);b.writeUInt32LE(profileData,126);b.writeUInt32LE(profileSize,130);
  b[138]=0;b[139]=0;b[140]=255;
  if(profileStart>=0&&profileStart+icc.length<=b.length)icc.copy(b,profileStart);
  return b;
@@ -544,6 +544,49 @@ test("BMP V5: extrae perfiles ICC incrustados y los aplica en CMYK estricto",()=
  assert.equal(report.images[0].colorSpace,"CMYK (ICCBased)");
  const actual=findPdfImageStream(pdf,"/ColorSpace /CSICC");
  assert.deepEqual([...actual],expected,"BMP raster must use its embedded source profile for RGB-to-CMYK conversion");
+});
+test("BMP V5: mapea bV5Intent a ICC y aplica la intención a los píxeles",()=>{
+ const codes=new Map([[1,"perceptual"],[2,"saturation"],[4,"relative"],[8,"absolute"]]);
+ const output=buildMinimalPdfxOutputProfile(2);
+ // Make each B2A intent visibly distinct so this verifies emitted pixels,
+ // not merely the metadata returned by the decoder.
+ for(const [tag,value] of [["B2A0",24],["B2A1",112],["B2A2",224]]){
+  const offset=iccTagOffset(output,tag)+48+3*256;
+  output.fill(value,offset,offset+32);
+ }
+ for(const [code,intent] of codes){
+  const bmp=tinyBmpV5(buildSrgbProfile(),{intent});
+  const decoded=decodeBmp(bmp);
+  assert.equal(decoded.renderingIntent,intent,"bV5Intent " + code + " must map to " + intent);
+  const expected=new ColorTransform(
+   IccProfile.parse(buildSrgbProfile()),IccProfile.parse(output),
+   {intent,blackPointCompensation:intent==="relative"},
+  ).convertColor([1,0,0]).map(value=>Math.round(value*255));
+  const doc=new PdfDocument({
+   profile:"cmyk",iccCmyk:output,requireIccColorManagement:true,compress:false,
+  });
+  doc.image(bmp,{width:72,height:72});
+  assert.deepEqual([...findPdfImageStream(doc.toBuffer(),"/ColorSpace /CSICC")],expected,
+   "BMP V5 " + intent + " intent must select the matching ICC B2A transform");
+ }
+ const unspecified=decodeBmp(tinyBmpV5(buildSrgbProfile()));
+ assert.equal(unspecified.renderingIntent,undefined,"zero bV5Intent preserves the document-level default");
+ for(const invalid of [3,5,7,9,0xffffffff]){
+  assert.throws(()=>decodeBmp(tinyBmpV5(buildSrgbProfile(),{intent:invalid})),/bV5Intent no válido/,
+   "unknown bV5Intent " + invalid + " must be rejected rather than guessed");
+ }
+ const explicitNoBpc=new PdfDocument({
+  profile:"cmyk",iccCmyk:output,requireIccColorManagement:true,compress:false,
+  colorManagement:{blackPointCompensation:false},
+ });
+ const relativeBmp=tinyBmpV5(buildSrgbProfile(),{intent:4});
+ explicitNoBpc.image(relativeBmp,{width:72,height:72});
+ const expectedNoBpc=new ColorTransform(
+  IccProfile.parse(buildSrgbProfile()),IccProfile.parse(output),
+  {intent:"relative",blackPointCompensation:false},
+ ).convertColor([1,0,0]).map(value=>Math.round(value*255));
+ assert.deepEqual([...findPdfImageStream(explicitNoBpc.toBuffer(),"/ColorSpace /CSICC")],expectedNoBpc,
+  "an explicit document BPC setting must override the per-intent default");
 });
 test("BMP V5: convierte LCS_CALIBRATED_RGB desde endpoints XYZ y gamma por canal",()=>{
  const destination=buildMinimalPdfxOutputProfile(2);
