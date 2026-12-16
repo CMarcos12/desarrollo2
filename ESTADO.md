@@ -1,3 +1,10 @@
+## CMYK estricto: orden de validación de ICC en JPEG — 16/12/2026
+
+- [x] La ausencia de ICC de origen se rechaza antes de decodificar un JPEG CMYK en modo estricto.
+- [x] Se mantiene la ruta de compatibilidad no estricta y el aviso sobre el perfil de destino asumido.
+- [x] La regresión de Huffman ausente ahora incluye DQT válido, aislando correctamente la condición DHT.
+- [ ] CI del HEAD actualizado pendiente.
+
 ## CI: seguimiento de corrección DQT — 16/12/2026
 
 - [x] Causa del TS1128 identificada en el bloque DQT y corregida en `src/jpeg.ts`.
