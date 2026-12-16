@@ -495,6 +495,28 @@ test("ICC: a non-sRGB profile cannot bypass conversion by claiming an sRGB descr
   "profile conversion must be based on ICC colorimetry, not a caller-controlled description string");
 });
 
+test("CMYK: raster image stream contains the actual RGB-to-output-ICC CMYK samples",()=>{
+ const sourceProfile=buildSrgbProfile(), destinationProfile=buildMinimalPdfxOutputProfile(2);
+ const expected=new ColorTransform(
+  IccProfile.parse(sourceProfile),IccProfile.parse(destinationProfile),
+  {intent:"relative",blackPointCompensation:true},
+ ).convertColor([1,0,0]).map(value=>Math.round(value*255));
+ const doc=new PdfDocument({
+  profile:"cmyk",iccCmyk:destinationProfile,requireIccColorManagement:true,
+  colorManagement:{rgbProfile:sourceProfile},compress:false,
+ });
+ doc.image(tinyPng({width:1,height:1,colorType:2,raw:Buffer.from([0,255,0,0]),icc:sourceProfile}),{width:72,height:72});
+ const pdf=doc.toBuffer(), latin=pdf.toString("latin1");
+ const colorSpaceAt=latin.indexOf("/ColorSpace /CSICC");
+ assert.notEqual(colorSpaceAt,-1,"converted raster must use the destination ICCBased color space");
+ const dictStart=latin.lastIndexOf("<<",colorSpaceAt), streamAt=latin.indexOf("stream\\n",colorSpaceAt);
+ assert.ok(dictStart>=0&&streamAt>colorSpaceAt,"converted image must have a PDF stream dictionary");
+ const length=Number(/\\/Length (\\d+)/.exec(latin.slice(dictStart,streamAt))?.[1]);
+ assert.ok(Number.isSafeInteger(length)&&length>0,"image stream must expose a valid byte length");
+ const samples=inflateSync(pdf.subarray(streamAt+7,streamAt+7+length));
+ assert.deepEqual([...samples],expected,
+  "the emitted four-channel image samples must equal the ICC transform, not merely carry a CMYK profile label");
+});
 test("CMYK/PDF/X: neutral RGB vectors pass through the destination ICC profile",()=>{
  const profileBytes=buildMinimalPdfxOutputProfile(2);
  const expectedTransform=new ColorTransform(
