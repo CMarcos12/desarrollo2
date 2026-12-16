@@ -1,3 +1,12 @@
+## ICC CLUT: validación previa a copia y buffers sin duplicación — 16/12/2026
+
+- [x] El constructor calcula y valida la cantidad esperada de muestras antes de copiar el `Float32Array` público; evita duplicar buffers desproporcionados que luego serían rechazados.
+- [x] Se mantiene la copia defensiva para entradas públicas y se permite transferir únicamente buffers recién creados por el parser ICC.
+- [x] Prueba negativa añadida para un buffer de entrada sobredimensionado respecto de una CLUT pequeña.
+- [x] La tanda anterior (#1574) aprobó Node.js 18/20/22/24, veraPDF PDF/A-1b/2b/3b y preflight estructural PDF/X-1a/3/4 con Kura 1.4.1. La presente corrección y su nueva prueba están pendientes de CI.
+- callas pdfToolbox sigue SKIPPED por falta de CLI/licencia y runner dedicado; no se declara certificación independiente ISO 15930.
+- Fuente: `src/icc-profile.ts`; prueba: `test/icc-clut.test.js`.
+
 ## ICC CLUT: optimización de evaluación y CI verificado — 16/12/2026
 
 - [x] Strides de celda precalculados en la construcción de CLUT; se reutilizan durante las evaluaciones.
