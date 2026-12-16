@@ -93,6 +93,29 @@ function decodeBmp(b) {
     if (bpp <= 8 && (!nPal || nPal > (1 << bpp) || paletteBytes > b.length - palOff || palOff + paletteBytes > off)) {
         throw new Error("BMP dañado: paleta truncada o fuera de límites");
     }
+    let icc;
+    // BITMAPV5HEADER stores profileData relative to the start of the DIB header.
+    // In a packed BMP file the embedded profile follows the pixel array.
+    if (hdr === 124) {
+        const colorSpaceType = b.readUInt32LE(14 + 56);
+        if (colorSpaceType === 0x4c494e4b) {
+            throw new Error("BMP con perfil ICC enlazado no soportado: solo se aceptan perfiles incrustados y autocontenidos.");
+        }
+        if (colorSpaceType === 0x4d424544) {
+            const profileData = b.readUInt32LE(14 + 112);
+            const profileSize = b.readUInt32LE(14 + 116);
+            const profileStart = 14 + profileData;
+            const profileEnd = profileStart + profileSize;
+            const pixelEnd = off + pixelBytes;
+            if (!profileData || profileData < hdr || !profileSize ||
+                !Number.isSafeInteger(profileStart) || !Number.isSafeInteger(profileEnd) ||
+                profileStart < pixelEnd || profileEnd > b.length ||
+                (declaredSize !== 0 && profileEnd > declaredSize)) {
+                throw new Error("BMP dañado: perfil ICC incrustado fuera de límites o solapado con los píxeles");
+            }
+            icc = Buffer.from(b.subarray(profileStart, profileEnd));
+        }
+    }
     const rgb = new Uint8Array(w * h * 3);
     // BI_RGB 32-bit stores an unused/reserved fourth byte, not a defined alpha
     // channel. Only expose transparency when an explicit BI_BITFIELDS alpha
@@ -132,5 +155,5 @@ function decodeBmp(b) {
     }
     if (alpha && bpp === 32 && comp === 0 && alpha.every((a) => a === 0))
         alpha = null;
-    return { width: w, height: h, channels: 3, data: rgb, alpha };
+    return { width: w, height: h, channels: 3, data: rgb, alpha, icc };
 }
