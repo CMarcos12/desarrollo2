@@ -55,6 +55,34 @@ function buildMft1Tag(inCh,outCh,grid,clutValues){
  for(let c=0;c<outCh;c++) for(let i=0;i<256;i++) tag[p++]=i;
  return tag;
 }
+function buildRgbMabProfile(){
+ const tag=Buffer.alloc(204);
+ tag.write("mAB ",0,"latin1");tag[8]=3;tag[9]=3;
+ tag.writeUInt32BE(104,12); // B curves
+ tag.writeUInt32BE(68,20);  // M curves
+ tag.writeUInt32BE(140,24); // CLUT
+ tag.writeUInt32BE(32,28);  // A curves
+ const curve=(offset)=>{
+  tag.write("curv",offset,"latin1");
+  tag.writeUInt32BE(0,offset+4);
+  tag.writeUInt32BE(0,offset+8);
+ };
+ for(const base of [32,68,104]) for(let channel=0;channel<3;channel++) curve(base+channel*12);
+ tag[140]=2;tag[141]=2;tag[142]=2;tag[156]=1;
+ let p=160;
+ for(let r=0;r<2;r++) for(let g=0;g<2;g++) for(let b=0;b<2;b++){
+  tag[p++]=r*64;tag[p++]=g*32;tag[p++]=b*96;
+ }
+ const offset=144,total=offset+tag.length,profile=Buffer.alloc(total);
+ profile.writeUInt32BE(total,0);profile[8]=4;
+ profile.write("mntr",12,"latin1");profile.write("RGB ",16,"latin1");
+ profile.write("XYZ ",20,"latin1");profile.write("acsp",36,"latin1");
+ setIccD50Header(profile);
+ profile.writeUInt32BE(1,128);profile.write("A2B0",132,"latin1");
+ profile.writeUInt32BE(offset,136);profile.writeUInt32BE(tag.length,140);
+ tag.copy(profile,offset);
+ return profile;
+}
 function buildGrayOutputMbaProfile(){
  const tag=Buffer.alloc(252);tag.write("mBA ",0,"latin1");tag[8]=3;tag[9]=4;
  tag.writeUInt32BE(32,12);tag.writeUInt32BE(68,16);tag.writeUInt32BE(116,20);tag.writeUInt32BE(152,24);tag.writeUInt32BE(204,28);
@@ -1210,6 +1238,13 @@ test("ICC: CLUT sample and grid accessors cannot mutate the transform",()=>{
  assert.deepEqual([...clut.data],[0,Math.fround(1/3),Math.fround(2/3),1]);
  assert.throws(()=>{ clut.grid[0]=3; },TypeError,"grid is immutable");
  assert.deepEqual([...clut.grid],[2,2]);
+});
+test("ICC: mAB A2B applies A curves, CLUT, M curves and B curves in order",()=>{
+ const profile=IccProfile.parse(buildRgbMabProfile());
+ const xyz=profile.toXyz([0.5,0.25,0.75],"relative");
+ const expected=[0.25,0.0625,0.5625];
+ assert.ok(xyz.every((value,index)=>Math.abs(value-expected[index])<0.0001),
+  "mAB output must preserve the three independently interpolated CLUT channels");
 });
 test("ICC: mAB/mBA permits individual shared A/B/M curve elements but rejects matrix overlap",()=>{
  const profile=IccProfile.parse(buildSharedCurveMbaProfile());
