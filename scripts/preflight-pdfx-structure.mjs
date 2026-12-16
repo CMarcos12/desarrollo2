@@ -4332,7 +4332,8 @@ try {
     try {
       inspect(negativePath, profile);
     } catch (error) {
-      rejected = String(error).includes("falta /Trapped en Info");
+      rejected = String(error).includes("falta /Trapped en Info") ||
+        String(error).includes("/Trapped debe ser /True o /False");
       if (!rejected) throw error;
     }
     assert(rejected, profile + ": el preflight aceptó /Trapped inválido");
