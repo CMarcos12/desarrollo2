@@ -1,3 +1,12 @@
+## Tanda en curso: Unicode del PDF estándar — 2026-12-16
+
+- [x] `pdfText()` rechaza sustitutos UTF-16 aislados y entradas no string; conserva ASCII, BMP y pares sustitutos válidos.
+- [x] Regresiones agregadas en `test/smoke.test.js`.
+- [ ] CI: compilación, suite Node.js 18/20/22/24 y preflight de formatos.
+- Commits: código `5568f01ae0adb0a67de8963807f575e7f4a4b5cf`; pruebas `5388484a7b7d90a28edd54d12324efe879a04e59`; CHANGELOG `0870a07385087b187430dc1245950af9facbb358`.
+
+---
+
 ## Tanda en curso: integridad de datos ICC/CLUT — 2026-12-16
 - Ajuste de compatibilidad de tipos en interpolación tetraédrica para consumir `readonly grid`: `fcba220df2de971e6cc27220d02a73559771d0dc` (CHANGELOG `0c584961523335d64dbac47b1e079c740693a429`). La compilación sigue pendiente de CI.
 
