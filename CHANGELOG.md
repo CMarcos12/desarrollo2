@@ -1,3 +1,10 @@
+## [Unreleased] — BMP V5: intención de representación ICC
+
+- Se lee y valida `bV5Intent` de `BITMAPV5HEADER`: BUSINESS→perceptual, GRAPHICS→saturation, IMAGES→relative y ABS_COLORIMETRIC→absolute; cero conserva la intención del documento y los valores desconocidos se rechazan.
+- La intención declarada por la imagen se propaga a las transformaciones ICC raster y forma parte de la clave de caché para no reutilizar LUTs de otra intención.
+- La compensación de punto negro se activa por defecto solo para intención relative; una opción `blackPointCompensation` explícita del documento conserva prioridad.
+- Se agregan regresiones que comparan las muestras CMYK emitidas con LUT B2A distintas para cada intención, además de valores inválidos y precedencia de BPC explícita.
+
 ## [Unreleased] — CLUT ICC mAB/mBA para perfiles CMYK
 
 - Se añaden fixtures ICC v4 de cuatro canales con A2B0/mAB (CMYK a PCS, CLUT 4 a 3) y B2A0/mBA (PCS a CMYK, CLUT 3 a 4).
