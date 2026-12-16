@@ -1,3 +1,13 @@
+## Tanda en curso: serialización de cadenas PDF ASCII — 2026-12-16
+
+- [x] Corregida la clase ASCII imprimible de `pdfText()` y el escapado de `(`, `)` y `\\`.
+- [x] Se mantienen los controles UTF-16: BMP, pares sustitutos válidos y rechazo de sustitutos aislados.
+- [x] Regresiones para ASCII, barra inversa, cadena vacía, tabulador y Unicode.
+- [ ] CI completa y matriz Node.js 18/20/22/24 pendientes de confirmación para esta tanda.
+- Commits: implementación `71afb01226886dde4e881ac6281d6bcd96ca34cb`; pruebas `bd604a5597412e32f5f0bde61761b56094168f97` y `d02f90cf54b052880b85f122463e3e513a8cb208`; CHANGELOG `5b78d6a07a53c4d26bed511eef988fc06f14a5a9`.
+
+---
+
 ## Tanda en curso: Unicode del PDF estándar — 2026-12-16
 - Corregido el límite de sustituto alto al final de la cadena (donde `charCodeAt()` devuelve `NaN`): `508e473c57ea6180f6cc0966988f330df2176de5`; CHANGELOG `b6eb9547a523744e0948bed9c69c3ac7abe861b3`. La regresión de sustituto aislado cubre este caso; CI pendiente.
 - Corrección de fixtures: las entradas negativas contienen ahora sustitutos aislados reales, no texto escapado literal. Commit `f5bf363a9cd4df12a686abc08621331f83ed88cf`; nota CHANGELOG `05c6fdfad8048b2dcd9bd05983e14bc551204d23`. CI pendiente.
