@@ -55,6 +55,12 @@ const MIRROR = {
     "‹": "›", "›": "‹", "⟨": "⟩", "⟩": "⟨", "「": "」", "」": "「", "『": "』", "』": "『",
 };
 export const mirrorChar = (c) => MIRROR[c] ?? c;
+// Pares de corchetes cubiertos por la tabla de espejado usada al dibujar texto.
+const OPEN_BRACKETS = {
+    "(": ")", "[": "]", "{": "}", "<": ">", "«": "»", "‹": "›",
+    "⟨": "⟩", "「": "」", "『": "』",
+};
+const CLOSE_BRACKETS = new Map(Object.entries(OPEN_BRACKETS).map(([open, close]) => [close, open]));
 /** Dirección del párrafo según el primer carácter fuerte (regla P2/P3). */
 export function firstStrongRtl(chars) {
     for (const c of chars) {
@@ -125,6 +131,64 @@ export function resolveBidi(chars, forceRtl) {
             lastStrong = t[i];
         else if (t[i] === "EN" && lastStrong === "L")
             t[i] = "L";
+    }
+    // N0: resolver pares de corchetes antes de la resolución general de neutros.
+    // El stack evita emparejar cierres con aperturas que no les corresponden y
+    // limita la profundidad como recomienda UAX #9.
+    const bracketStack = [];
+    const bracketPairs = [];
+    for (let i = 0; i < n; i++) {
+        const close = OPEN_BRACKETS[chars[i]];
+        if (close) {
+            if (bracketStack.length < 63)
+                bracketStack.push({ index: i, close });
+            continue;
+        }
+        if (!CLOSE_BRACKETS.has(chars[i]))
+            continue;
+        let match = -1;
+        for (let j = bracketStack.length - 1; j >= 0; j--) {
+            if (bracketStack[j].close === chars[i]) {
+                match = j;
+                break;
+            }
+        }
+        if (match >= 0) {
+            bracketPairs.push({ open: bracketStack[match].index, close: i });
+            bracketStack.length = match;
+        }
+    }
+    const embeddingDir = base ? "R" : "L";
+    const oppositeDir = base ? "L" : "R";
+    for (const pair of bracketPairs) {
+        let hasEmbedding = false, hasOpposite = false;
+        for (let i = pair.open + 1; i < pair.close; i++) {
+            const dir = t[i] === "L" ? "L" : t[i] === "R" || t[i] === "EN" || t[i] === "AN" ? "R" : null;
+            if (dir === embeddingDir)
+                hasEmbedding = true;
+            else if (dir === oppositeDir)
+                hasOpposite = true;
+        }
+        if (!hasEmbedding && !hasOpposite)
+            continue;
+        let resolved = embeddingDir;
+        if (!hasEmbedding && hasOpposite) {
+            let preceding = sos;
+            for (let i = pair.open - 1; i >= 0; i--) {
+                if (t[i] === "L" || t[i] === "R") {
+                    preceding = t[i];
+                    break;
+                }
+                if (t[i] === "EN" || t[i] === "AN") {
+                    preceding = "R";
+                    break;
+                }
+            }
+            if (preceding === oppositeDir)
+                resolved = oppositeDir;
+        }
+        t[pair.open] = resolved;
+        t[pair.close] = resolved;
     }
     // N1/N2: neutros
     const isNeutral = (c) => c === "B" || c === "S" || c === "WS" || c === "ON" || c === "BN";
