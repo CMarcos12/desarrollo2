@@ -17,6 +17,19 @@ test("CLUT: constructor valida dimensiones, longitud y muestras normalizadas", (
   assert.throws(() => new Clut([2], 1, new Float32Array([0, 1.01])), /rango normalizado/);
 });
 
+test("CLUT: copia los buffers de entrada para evitar mutaciones externas", () => {
+  const grid = [2, 2];
+  const samples = new Float32Array([0, 0.25, 0.5, 1]);
+  const clut = new Clut(grid, 1, samples);
+  grid[0] = 33;
+  samples.fill(0.75);
+  assert.deepEqual(clut.grid, [2, 2]);
+  assert.deepEqual(Array.from(clut.data), [0, 0.25, 0.5, 1]);
+  const output = new Float64Array(1);
+  clut.eval([0.5, 0.5], output);
+  assert.ok(Math.abs(output[0] - 0.4375) < 1e-7);
+});
+
 test("CLUT: muestreo funcional limita la rejilla y rechaza salidas no finitas o fuera de rango", () => {
   const identity = Clut.fromFunction(2, 2, 2, (input, output) => {
     output[0] = input[0];
