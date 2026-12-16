@@ -4,7 +4,7 @@
 
 - **PDF/X-1a:2003 y PDF/X-3:2003:** la identificación normativa principal está en `/Info /GTS_PDFXVersion`. Cuando se refleja en XMP se utiliza el esquema Adobe `pdfx` (`http://ns.adobe.com/pdfx/1.3/`), no `pdfxid`.
 - **PDF/X-4:** la identificación obligatoria está en XMP mediante `pdfxid:GTS_PDFXVersion` (`http://www.npes.org/pdfx/ns/id/`). El diccionario `/Info` es opcional; si existe, los valores PDF/X que incluya deben ser coherentes con XMP.
-- **`GTS_PDFXConformance` no se añade a estos tres perfiles 2003.** No debe confundirse PDF/X-1a:2003 con el mecanismo histórico de PDF/X-1a:2001.
+- **`GTS_PDFXConformance` no se añade a ninguno de los perfiles soportados.** No debe confundirse PDF/X-1a:2003 con el mecanismo histórico de PDF/X-1a:2001.
 - El preflight aplica pruebas positivas y negativas independientes a los namespaces `pdfx` y `pdfxid`, rechaza propiedades `GTS_PDFXConformance` en los perfiles 2003 y comprueba que PDF/X-4 siga siendo válido sin `/Info`.
 
 Referencias técnicas: [Library of Congress — PDF/X identification](https://www.loc.gov/preservation/digital/formats/fdd/fdd000124.shtml), [ISO 15930-7:2010 preview](https://previewnorm.com/iso/ISO%2015930-7-2010%20PDF.pdf), [hyperxmp — PDF/X metadata extensions](https://ctan.math.utah.edu/tex-archive/macros/latex/contrib/hyperxmp/hyperxmp.pdf).
@@ -344,7 +344,7 @@ CI PR [#49513977090](https://github.com/CMarcos12/desarrollo2/actions/runs/49513
 
 ### PDF/X: validación XMP real y versión efectiva — 15-12-2026
 
-El preflight lee los bytes del stream `/Metadata` referenciado por el Catalog y analiza el XML/RDF real con `python3` y la biblioteca estándar `xml.etree.ElementTree`. Rechaza XML malformado, DTD/ENTITY, raíces que no sean `x:xmpmeta`, ausencia de `rdf:RDF` e identificación `GTS_PDFXVersion` ausente/duplicada/inconsistente. Comprueba el esquema Adobe `pdfx` en X-1a/X-3 y el esquema `pdfxid` en X-4; rechaza `GTS_PDFXConformance` en los tres perfiles 2003 y permite que PDF/X-4 omita el diccionario `/Info`. El preflight también valida `/Catalog /Version` cuando existe, porque esa entrada puede cambiar la versión efectiva respecto de la cabecera; no permite que supere PDF 1.4 en X-1a/X-3 ni PDF 1.6 en X-4. El parser XML es una comprobación estructural y no sustituye Acrobat Preflight/callas.
+El preflight lee los bytes del stream `/Metadata` referenciado por el Catalog y analiza el XML/RDF real con `python3` y la biblioteca estándar `xml.etree.ElementTree`. Rechaza XML malformado, DTD/ENTITY, raíces que no sean `x:xmpmeta`, ausencia de `rdf:RDF` e identificación `GTS_PDFXVersion` ausente/duplicada/inconsistente. Comprueba el esquema Adobe `pdfx` en X-1a/X-3 y el esquema `pdfxid` en X-4; rechaza `GTS_PDFXConformance` en los tres perfiles soportados y permite que PDF/X-4 omita el diccionario `/Info`. El preflight también valida `/Catalog /Version` cuando existe, porque esa entrada puede cambiar la versión efectiva respecto de la cabecera; no permite que supere PDF 1.4 en X-1a/X-3 ni PDF 1.6 en X-4. El parser XML es una comprobación estructural y no sustituye Acrobat Preflight/callas.
 
 CI PR [#49516640247](https://github.com/CMarcos12/desarrollo2/actions/runs/49516640247): PASS en Node.js 18/20/22/24, veraPDF PDF/A-1b/2b/3b, qpdf y preflight estructural PDF/X-1a/3/4, incluidos los controles de XMP y versión de Catalog. callas continúa omitido por falta de CLI licenciado y perfiles KFPX; no se declara certificación normativa ISO 15930. El preflight requiere `python3` además de `qpdf`; no añade dependencias de ejecución a la biblioteca TypeScript.
 
