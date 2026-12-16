@@ -1,3 +1,10 @@
+## Memoria: caché LRU de transformaciones ICC — 16/12/2026
+
+- [x] La caché por documento está limitada a ocho transformaciones ICC; un hit refresca la posición LRU y la inserción al alcanzar el límite expulsa la entrada menos reciente.
+- [x] Prueba de regresión con diez perfiles de origen y verificación de tamaño, reutilización y expulsión determinista.
+- [x] CI #49880779781 (run 1678): Node.js 18/20/22/24 PASS; 198/198 pruebas por matriz; PDF/X estructural y Kura 1.4.1 PASS (positivos con cero hallazgos, negativos rechazados); veraPDF PDF/A-1b/2b/3b PASS.
+- callas pdfToolbox SKIPPED por falta de CLI/licencia, perfiles KFPX y runner self-hosted; preflight normativo independiente PDF/X pendiente.
+
 ## JPEG/YCCK: inspección de XObjects PDF comprimidos — 16/12/2026
 
 - [x] Añadido un inspector de pruebas que localiza el diccionario /Subtype /Image y evita confundir recursos de página u otros objetos con el stream de imagen.

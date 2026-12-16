@@ -1,3 +1,8 @@
+## [Unreleased] — caché de transformaciones ICC limitada
+
+- Se limita a ocho las transformaciones ICC/CLUT retenidas por documento mediante una caché LRU; las reutilizadas se refrescan y las menos recientes se expulsan para evitar crecimiento de memoria sin límite al procesar muchas imágenes con perfiles distintos.
+- Se añade regresión para límite, refresco LRU y expulsión.
+- CI #49880779781 (run 1678): matriz Node.js 18/20/22/24 PASS, 198/198 pruebas; preflight PDF/X estructural + Kura 1.4.1 PASS; veraPDF PDF/A-1b/2b/3b PASS. callas omitido por falta de licencia/configuración.
 ## [Unreleased] — inspección de imágenes PDF JPEG/YCCK
 
 - Las pruebas de integración identifican el XObject de imagen por su diccionario, resuelven su longitud de stream y descomprimen FlateDecode antes de comparar las muestras CMYK/RGB con la transformación ICC de referencia.

@@ -1,3 +1,13 @@
+## Memoria: caché LRU de transformaciones ICC — 16/12/2026
+
+- `PdfDocument` limita a ocho las transformaciones ICC/CLUT retenidas por documento y refresca las entradas al reutilizarlas; al alcanzar el límite expulsa la menos reciente para acotar memoria en documentos con muchos perfiles de imagen distintos.
+- Regresión: diez perfiles de origen sintéticos, límite estable, refresco LRU y expulsión de la entrada correcta.
+- Código `src/document.ts` / `test/smoke.test.js`; distribución ESM/CJS regenerada por CI.
+- GitHub Actions [#49880779781](https://github.com/CMarcos12/desarrollo2/actions/runs/49880779781), run 1678, sobre el código `19e043a1e72ec091b79a9a0fb3498499404ca21b`: Node.js 18/20/22/24 PASS, 198/198 pruebas en las suites; preflight estructural PDF/X-1a/X-3/X-4 PASS; Kura 1.4.1 aceptó los tres positivos con cero hallazgos y rechazó los tres negativos con un hallazgo cada uno; veraPDF PDF/A-1b/2b/3b PASS.
+- callas pdfToolbox SKIPPED por falta de CLI/licencia, perfiles KFPX y runner self-hosted. No se declara certificación ISO 15930 independiente.
+
+---
+
 ## JPEG/YCCK: inspección de muestras PDF comprimidas — 16/12/2026
 
 - Las regresiones de conversión ahora localizan el XObject /Subtype /Image, resuelven la longitud de su stream y descomprimen /FlateDecode antes de comparar muestras CMYK/RGB con la transformación ICC de referencia.
