@@ -14,7 +14,20 @@ export function num(v: number): string {
 
 /** Cadena de texto PDF: ASCII entre paréntesis, o UTF-16BE en hexadecimal. */
 export function pdfText(s: string): string {
-  if (/^[\x20-\x7e]*$/.test(s)) return "(" + s.replace(/[\\()]/g, (m) => "\\" + m) + ")";
+  if (typeof s !== "string") throw new TypeError("El texto PDF debe ser una cadena");
+  if (/^[\\x20-\\x7e]*$/.test(s)) return "(" + s.replace(/[\\\\()]/g, (m) => "\\\\" + m) + ")";
+  // PDF Unicode text strings are UTF-16BE. JavaScript can contain isolated
+  // surrogate code units; reject them rather than emitting ill-formed UTF-16.
+  for (let i = 0; i < s.length; i++) {
+    const unit = s.charCodeAt(i);
+    if (unit >= 0xd800 && unit <= 0xdbff) {
+      const next = s.charCodeAt(i + 1);
+      if (next < 0xdc00 || next > 0xdfff) throw new Error("Texto PDF contiene un sustituto UTF-16 alto sin pareja");
+      i++;
+    } else if (unit >= 0xdc00 && unit <= 0xdfff) {
+      throw new Error("Texto PDF contiene un sustituto UTF-16 bajo sin pareja");
+    }
+  }
   const b = Buffer.concat([Buffer.from([0xfe, 0xff]), Buffer.from(s, "utf16le").swap16()]);
   return "<" + b.toString("hex") + ">";
 }
