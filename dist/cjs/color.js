@@ -83,8 +83,13 @@ const NAMED = {
     gray: "#808080", grey: "#808080", yellow: "#ffff00", orange: "#ffa500",
 };
 function assertComponents(values, min, max, label) {
-    if (values.some((value) => typeof value !== "number" || !Number.isFinite(value) || value < min || value > max)) {
-        throw new Error(`${label}: los componentes deben ser números finitos entre ${min} y ${max}`);
+    // Array.prototype.some() skips holes in sparse arrays. Iterate every index
+    // explicitly so a tuple such as [255, , 0] cannot pass as valid RGB.
+    for (let index = 0; index < values.length; index++) {
+        const value = values[index];
+        if (typeof value !== "number" || !Number.isFinite(value) || value < min || value > max) {
+            throw new Error(`${label}: los componentes deben ser números finitos entre ${min} y ${max}`);
+        }
     }
 }
 function toRgb(c) {
