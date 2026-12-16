@@ -50,6 +50,31 @@ function tableCurve(t: Float64Array): Fn {
   };
 }
 
+/** Lee una tabla de curva LUT y verifica la monotonicidad de todas sus muestras codificadas. */
+function readLutCurveTable(b: Buffer, offset: number, count: number, bytesPer: number, limit: number): Fn {
+  const byteLength = count * bytesPer;
+  if (!Number.isSafeInteger(byteLength) || count < 2 ||
+      (bytesPer !== 1 && bytesPer !== 2) ||
+      !Number.isSafeInteger(offset) || offset < 0 ||
+      !Number.isSafeInteger(limit) || limit > b.length ||
+      offset > limit - byteLength) {
+    throw new Error("Tabla de curva LUT ICC truncada o fuera de los límites");
+  }
+  const values = new Float64Array(count);
+  let previous = -1;
+  for (let i = 0; i < count; i++) {
+    const value = bytesPer === 1
+      ? b[offset + i] / 255
+      : b.readUInt16BE(offset + i * 2) / 65535;
+    if (value < previous) {
+      throw new Error("Tabla de curva LUT ICC no monótona");
+    }
+    values[i] = value;
+    previous = value;
+  }
+  return tableCurve(values);
+}
+
 /** Rechaza curvas TRC que puedan producir NaN, infinito, valores fuera de rango o inversión ambigua. */
 function checkedToneCurve(fn: Fn): Fn {
   const samples = 1024;
@@ -346,21 +371,16 @@ function readMft(b: Buffer, o: number, is16: boolean, tagSize: number, isBtoA: b
   if (!Number.isSafeInteger(clutValues) || clutValues > 8_000_000 || p > limit - inBytes - clutBytes - outBytes) {
     throw new Error("LUT ICC mft truncada o excesiva");
   }
-  const rd = (off: number, i: number): number => (is16 ? b.readUInt16BE(off + i * 2) / 65535 : b[off + i] / 255);
   const inCurves: Fn[] = [];
   for (let c = 0; c < inCh; c++) {
-    const t = new Float64Array(nIn);
-    for (let i = 0; i < nIn; i++) t[i] = rd(p + c * nIn * bytesPer, i);
-    inCurves.push(tableCurve(t));
+    inCurves.push(readLutCurveTable(b, p + c * nIn * bytesPer, nIn, bytesPer, limit));
   }
   p += inBytes;
   const clut = readClutData(b, p, new Array(inCh).fill(g), outCh, bytesPer, limit);
   p += clutBytes;
   const outCurves: Fn[] = [];
   for (let c = 0; c < outCh; c++) {
-    const t = new Float64Array(nOut);
-    for (let i = 0; i < nOut; i++) t[i] = rd(p + c * nOut * bytesPer, i);
-    outCurves.push(tableCurve(t));
+    outCurves.push(readLutCurveTable(b, p + c * nOut * bytesPer, nOut, bytesPer, limit));
   }
   const tmp = new Float64Array(outCh);
   return {
