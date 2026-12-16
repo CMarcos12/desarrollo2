@@ -5,6 +5,7 @@
  * compensación de punto negro opcional.
  */
 export type Intent = "perceptual" | "relative" | "saturation" | "absolute";
+declare const CLUT_OWNED_SAMPLES: unique symbol;
 export declare class Clut {
     readonly grid: readonly number[];
     readonly outCh: number;
@@ -16,7 +17,8 @@ export declare class Clut {
     private readonly scratchB;
     /** Defensive snapshot; mutations to the returned array never affect eval(). */
     get data(): Float32Array;
-    constructor(grid: number[], outCh: number, data: Float32Array);
+    constructor(grid: number[], outCh: number, data: Float32Array, ownership?: typeof CLUT_OWNED_SAMPLES);
+    private static fromOwnedSamples;
     static fromFunction(n: number, inCh: number, outCh: number, fn: (i: number[], o: number[]) => void): Clut;
     private tetra;
     /** Interpolación tetraédrica (3 entradas) o tetraédrica + lineal en la 1.ª entrada (4 entradas). */
@@ -73,3 +75,4 @@ export declare class ColorTransform {
     /** Convierte un buffer de píxeles de 8 bits (entrelazado). */
     convertBytes(input: Uint8Array): Uint8Array;
 }
+export {};

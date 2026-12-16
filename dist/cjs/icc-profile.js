@@ -197,6 +197,9 @@ function invert(fn) {
         return Math.min(1, Math.max(0, (lo + Math.min(1, Math.max(0, r))) / (N - 1)));
     };
 }
+// Internal ownership token: only module code that freshly allocated a sample
+// buffer may skip the defensive copy performed by the public constructor.
+const CLUT_OWNED_SAMPLES = Symbol("CLUT_OWNED_SAMPLES");
 // ---------------------------------------------------------------- CLUT
 function clampClutInput(value) {
     return value < 0 ? 0 : value > 1 ? 1 : value;
@@ -216,7 +219,7 @@ class Clut {
     get data() {
         return new Float32Array(this.samples);
     }
-    constructor(grid, outCh, data) {
+    constructor(grid, outCh, data, ownership) {
         if (!Array.isArray(grid) || grid.length < 1 || grid.length > 4) {
             throw new Error("CLUT ICC con dimensiones de rejilla no válidas");
         }
@@ -232,7 +235,7 @@ class Clut {
             throw new Error("Datos CLUT ICC truncados, excesivos o con longitud incoherente");
         }
         // Copia antes de validar para que el objeto no dependa de un buffer externo mutable.
-        const safeData = new Float32Array(data);
+        const safeData = ownership === CLUT_OWNED_SAMPLES ? data : new Float32Array(data);
         const cells = safeGrid.reduce((product, size) => product * size, 1);
         const expected = cells * outCh;
         if (!Number.isSafeInteger(expected) || expected > 8_000_000 || safeData.length !== expected) {
@@ -257,6 +260,9 @@ class Clut {
         this.subStrides4 = safeGrid.length === 4 ? strides.slice(1) : [];
         this.scratchA = new Float64Array(outCh);
         this.scratchB = new Float64Array(outCh);
+    }
+    static fromOwnedSamples(grid, outCh, data) {
+        return new Clut(grid, outCh, data, CLUT_OWNED_SAMPLES);
     }
     static fromFunction(n, inCh, outCh, fn) {
         if (!Number.isInteger(n) || n < 2 || n > 33 ||
@@ -285,7 +291,7 @@ class Clut {
             for (let c = 0; c < outCh; c++)
                 data[k * outCh + c] = out[c];
         }
-        return new Clut(new Array(inCh).fill(n), outCh, data);
+        return Clut.fromOwnedSamples(new Array(inCh).fill(n), outCh, data);
     }
     tetra(base, strides, grid, x, y, z, out) {
         const [g0, g1, g2] = grid;
@@ -386,7 +392,9 @@ function readClutData(b, o, grid, outCh, prec, limit = b.length) {
     const data = new Float32Array(total);
     for (let i = 0; i < total; i++)
         data[i] = prec === 1 ? b[o + i] / 255 : b.readUInt16BE(o + i * 2) / 65535;
-    return new Clut(grid, outCh, data);
+    // This buffer was allocated and populated locally above; transfer ownership
+    // instead of cloning up to 32 MB of decoded CLUT samples a second time.
+    return new Clut(grid, outCh, data, CLUT_OWNED_SAMPLES);
 }
 function readMft(b, o, is16, tagSize, isBtoA, pcsIsXyz) {
     const limit = o + tagSize;
