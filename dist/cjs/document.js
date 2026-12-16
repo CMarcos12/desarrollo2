@@ -85,6 +85,9 @@ class PdfDocument {
     unmanagedCmykFallback = false; // se usó conversión aproximada sin perfil ICC
     constructor(options = {}) {
         this.options = options;
+        if (options.requireIccColorManagement !== undefined && typeof options.requireIccColorManagement !== "boolean") {
+            throw new Error("requireIccColorManagement debe ser booleano.");
+        }
         const profile = options.profile ?? "pdf";
         this.spec = PROFILES[profile];
         if (!this.spec)
@@ -158,16 +161,20 @@ class PdfDocument {
     setupColorManagement() {
         this.srgbProfile = icc_profile_js_1.IccProfile.parse((0, icc_js_1.buildSrgbProfile)());
         const cm = this.options.colorManagement;
-        if (this.spec.pdfx && cm === false) {
-            throw new Error("PDF/X no permite desactivar la gestión ICC: las conversiones deben usar el perfil CMYK declarado en el OutputIntent.");
+        if ((this.spec.pdfx || this.options.requireIccColorManagement) && cm === false) {
+            throw new Error("No se puede desactivar la gestión ICC cuando requireIccColorManagement está activo o se genera PDF/X.");
         }
         const obj = typeof cm === "object" ? cm : {};
         if (this.spec.pdfx && obj.cmykProfile && !obj.cmykProfile.equals(this.options.iccCmyk)) {
             throw new Error("PDF/X exige que el perfil CMYK de conversión coincida exactamente con el ICC del OutputIntent.");
         }
         const cmykBuf = this.spec.pdfx ? this.options.iccCmyk : obj.cmykProfile ?? (this.spec.colorSpace === "cmyk" ? this.options.iccCmyk : undefined);
-        if (!cmykBuf)
+        if (!cmykBuf) {
+            if (this.spec.colorSpace === "cmyk" && this.options.requireIccColorManagement) {
+                throw new Error("CMYK con gestión ICC estricta requiere un perfil ICC CMYK de destino (iccCmyk o colorManagement.cmykProfile).");
+            }
             return;
+        }
         const rgb = obj.rgbProfile ? icc_profile_js_1.IccProfile.parse(obj.rgbProfile) : this.srgbProfile;
         const cmyk = icc_profile_js_1.IccProfile.parse(cmykBuf);
         if (rgb.space !== "RGB ")
@@ -224,6 +231,9 @@ class PdfDocument {
                     this.unmanagedCmykFallback = true;
                     return (0, color_js_1.rgbBytesToCmyk)(data);
                 }
+                if (this.options.requireIccColorManagement && !prof) {
+                    throw new Error("La imagen CMYK no contiene un perfil ICC de origen; la gestión ICC estricta no puede asumir su condición de impresión.");
+                }
                 return prof && this.outCmyk ? this.transform(prof, this.outCmyk).convertBytes(data) : data;
             }
             if (from === "CMYK") {
@@ -233,8 +243,8 @@ class PdfDocument {
             return prof ? this.transform(prof, this.srgbProfile).convertBytes(data) : data;
         }
         catch (error) {
-            if (this.spec.pdfx) {
-                throw new Error(`PDF/X: falló la conversión ICC ${from.trim()} → ${target.toUpperCase()}: ${error instanceof Error ? error.message : String(error)}`);
+            if (this.spec.pdfx || this.options.requireIccColorManagement) {
+                throw new Error(`Falló la conversión ICC ${from.trim()} → ${target.toUpperCase()}: ${error instanceof Error ? error.message : String(error)}`);
             }
             if (from === "RGB " && target === "cmyk")
                 this.unmanagedCmykFallback = true;
@@ -259,6 +269,9 @@ class PdfDocument {
             return [0, 0, 0, 1 - r / 255]; // neutros: solo tinta negra
         if (this.cmx)
             return this.cmx.convertColor([r / 255, g / 255, b / 255]);
+        if (this.options.requireIccColorManagement) {
+            throw new Error("CMYK con gestión ICC estricta no admite conversión RGB aproximada: configure un perfil ICC de destino.");
+        }
         this.unmanagedCmykFallback = true;
         return (0, color_js_1.toCmyk)(c);
     }

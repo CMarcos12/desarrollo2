@@ -60,6 +60,12 @@ export interface DocumentOptions {
      * Gestión de color con perfil ICC. Por defecto se activa en los perfiles CMYK/PDF/X cuando indicas `iccCmyk`.
      * `false` la desactiva. Un objeto permite elegir perfiles, intención y compensación de punto negro.
      */
+    /**
+     * Exige gestión ICC real al generar CMYK: requiere perfil de destino y rechaza
+     * conversiones RGB aproximadas o imágenes CMYK sin perfil de origen.
+     * Sin esta opción se conserva el modo de compatibilidad con advertencias.
+     */
+    requireIccColorManagement?: boolean;
     colorManagement?: boolean | {
         /** Perfil CMYK de destino (por defecto, `iccCmyk`). En PDF/A sirve para convertir imágenes/colores CMYK a RGB. */
         cmykProfile?: Buffer;
