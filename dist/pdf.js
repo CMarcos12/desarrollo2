@@ -59,7 +59,7 @@ export class PdfWriter {
         if (!Buffer.isBuffer(id) || id.length !== 16) {
             throw new Error("El identificador PDF debe ser un digest de 16 bytes");
         }
-        const parts = [Buffer.from(`%PDF-${this.version}\\n%\\xE2\\xE3\\xCF\\xD3\\n`, "latin1")];
+        const parts = [Buffer.from(`%PDF-${this.version}\n%\xE2\xE3\xCF\xD3\n`, "latin1")];
         let pos = parts[0].length;
         const offsets = [];
         this.objs.forEach((o, i) => {
