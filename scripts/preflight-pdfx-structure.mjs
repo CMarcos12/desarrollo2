@@ -3418,8 +3418,15 @@ function testAnnotationAppearanceDictionaryValidation() {
     "obj:4 0 R": { stream: { dict: {
       "/Type": "/XObject", "/Subtype": "/Image", "/BBox": [0, 0, 20, 20],
     } } },
+    "obj:5 0 R": { value: [0, 0, 20, 20] },
+    "obj:6 0 R": { value: [1, 0, 0, 1, 0, 0] },
+    "obj:7 0 R": { stream: { dict: {
+      "/Type": "/XObject", "/Subtype": "/Form", "/BBox": "5 0 R", "/Matrix": "6 0 R",
+    } } },
   };
   assertAnnotationAppearanceDictionary({ "/AP": { "/N": "1 0 R", "/R": "2 0 R" } },
+    objects, "pdfx-4", 0);
+  assertAnnotationAppearanceDictionary({ "/AP": { "/N": "7 0 R" } },
     objects, "pdfx-4", 0);
   assertAnnotationAppearanceDictionary({ "/AP": { "/N": { "/Off": "1 0 R", "/On": "2 0 R" } } },
     objects, "pdfx-4", 0);
