@@ -2,7 +2,9 @@
 
 - [x] Corregida la decodificación Adobe YCCK: tras convertir YCbCr a RGB intermedio, ahora se invierten los tres canales para recuperar CMY; también se invierte K según la codificación Adobe.
 - [x] Añadido un fixture JPEG YCCK decodificable con APP14 transform=2 y una prueba que verifica los cuatro canales CMYK resultantes.
-- [ ] CI #49874867802 (run 1653) en ejecución; build, regresión y preflight pendientes de resultado.
+- [x] CI #49874867802 (run 1653) completado correctamente para el código y las pruebas YCCK: Node.js 18/20/22/24 PASS; PDF/A veraPDF 1b/2b/3b PASS; PDF/X estructural + Kura PASS.
+- [x] La automatización compiló y publicó ESM/CommonJS en el commit `f897dd685d06c844cf22f3b1a99f2513cc42bbd9`.
+- callas pdfToolbox SKIPPED por ausencia de CLI/licencia/perfiles y runner configurado; no se declara certificación independiente ISO 15930.
 
 ## Validación defensiva de tintas planas y DeviceN — 16/12/2026
 
