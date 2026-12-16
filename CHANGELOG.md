@@ -4,6 +4,7 @@
 - La intención declarada por la imagen se propaga a las transformaciones ICC raster y forma parte de la clave de caché para no reutilizar LUTs de otra intención.
 - La compensación de punto negro se activa por defecto solo para intención relative; una opción `blackPointCompensation` explícita del documento conserva prioridad.
 - Se agregan regresiones que comparan las muestras CMYK emitidas con LUT B2A distintas para cada intención, además de valores inválidos y precedencia de BPC explícita.
+- CI [#49929832667](https://github.com/CMarcos12/desarrollo2/actions/runs/49929832667): 211/211 pruebas en Node.js 18/20/22/24; veraPDF PDF/A y preflight estructural/Kura PDF/X PASS. callas independiente omitido por falta de licencia/configuración.
 
 ## [Unreleased] — CLUT ICC mAB/mBA para perfiles CMYK
 
