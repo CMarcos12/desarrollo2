@@ -1040,6 +1040,17 @@ test("ICC: validates rendering intents and direct PCS/device vectors at runtime"
  assert.ok(profile.toXyz([0.2,0.4,0.6],"relative").every(Number.isFinite));
 });
 
+test("ICC: color transform snapshots mutable caller options",()=>{
+ const profile=IccProfile.parse(buildSrgbProfile());
+ const options={intent:"relative",blackPointCompensation:false};
+ const transform=new ColorTransform(profile,profile,options);
+ const before=transform.convertColor([0.2,0.4,0.6]);
+ options.intent="not-a-rendering-intent";
+ options.blackPointCompensation=true;
+ assert.deepEqual(transform.convertColor([0.2,0.4,0.6]),before,
+  "mutating the caller's options must not alter a prepared transform");
+});
+
 test("ICC: rejects non-zero reserved bytes in XYZ tags",()=>{
  const base=Buffer.from(buildSrgbProfile());
  const tag=base.indexOf(Buffer.from("rXYZ"),132);
