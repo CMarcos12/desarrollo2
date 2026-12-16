@@ -1804,6 +1804,8 @@ test("DeviceN inks preserve multiple colorants and Type 4 tint transforms",()=>{
  assert.throws(()=>deviceNColor(["Ink","Ink"],[{c:0,m:0,y:0,k:100},{c:0,m:0,y:0,k:100}],[1,1]),/nombres de tinta duplicados/);
  assert.throws(()=>deviceNColor(["Ink A","Ink B"],[{c:0,m:0,y:0,k:100}],[1,1]),/un color alternativo CMYK por cada tinta/);
  assert.throws(()=>deviceNColor(["Ink A","Ink B"],[{c:0,m:0,y:0,k:100},{c:0,m:0,y:0,k:100}],[1]),/un tint entre 0 y 1 por cada tinta/);
+ const sparseNames=["Ink A",,];
+ assert.throws(()=>deviceNColor(sparseNames,[{c:0,m:0,y:0,k:100},{c:0,m:0,y:0,k:100}],[1,1]),/Cada nombre de tinta DeviceN/);
 });
 test("DeviceN supports the advertised eight independent colorants",()=>{
  const names=["Ink 1","Ink 2","Ink 3","Ink 4","Ink 5","Ink 6","Ink 7","Ink 8"];
