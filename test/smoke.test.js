@@ -2749,3 +2749,20 @@ test("PDF writer rejects invalid object references and identifiers", async () =>
   assert.throws(() => versioned.build(versionRoot, versionInfo, Buffer.alloc(16)), /Versión PDF no válida/);
  }
 });
+
+test("ICC: mBA aplica la traslación afín de su matriz antes de la CLUT con PCS Lab",()=>{
+ const build=(translation)=>{
+  const profileBytes=buildGrayOutputMbaProfile();
+  profileBytes.write("Lab ",20,"latin1");
+  profileBytes.writeInt32BE(Math.round(translation*65536),144+68+9*4);
+  // El primer canal de salida de la CLUT sigue el eje L*.
+  for(let node=0;node<8;node++) profileBytes[144+172+node*4]=node>=4?255:0;
+  return IccProfile.parse(profileBytes);
+ };
+ const neutral=build(0).fromXyz([0.2,0.4,0.6],"relative");
+ const shifted=build(0.2).fromXyz([0.2,0.4,0.6],"relative");
+ assert.ok(shifted[0]>neutral[0]+0.1,
+  "el término de traslación de la matriz mBA debe modificar el valor PCS que recibe la CLUT");
+ assert.ok(shifted.every(value=>Number.isFinite(value)&&value>=0&&value<=1),
+  "la transformación mBA debe producir canales CMYK normalizados y finitos");
+});
