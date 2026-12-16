@@ -1329,7 +1329,7 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 
 - [x] Se rechazan descriptores cuyo rectángulo de imagen se sale del lienzo lógico GIF; ya no se aceptan mediante recorte silencioso.
 - [x] Añadida regresión con desplazamiento horizontal fuera del lienzo, manteniendo los casos válidos de cuadro completo y lienzo parcial.
-- [ ] CI de este HEAD pendiente.
+- [ ] CI de este HEAD pendiente; la primera ejecución detectó un desplazamiento de un byte en el fixture de subbloques (modificaba el código mínimo LZW en vez de la longitud del subbloque), corregido en el commit siguiente.
 
 
 ## GIF: presupuesto de memoria y recorrido Adam7 equivalente — 16/12/2026

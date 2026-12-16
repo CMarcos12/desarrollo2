@@ -573,7 +573,7 @@ test("GIF: rechaza dimensiones abusivas y códigos LZW inválidos",()=>{
  const hugeCompressed=Buffer.from(tinyGif());
  const imageData=hugeCompressed.indexOf(Buffer.from([2,2,0x44,0x01,0]));
  assert.notEqual(imageData,-1);
- hugeCompressed[imageData]=255;
+ hugeCompressed[imageData+1]=255;
  assert.throws(()=>decodeGif(hugeCompressed),/subbloque truncado|datos comprimidos/);
 });
 test("PNG: valida CRC, límites de chunks, dimensiones y datos descomprimidos",()=>{
