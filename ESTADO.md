@@ -1,3 +1,12 @@
+## CI verificado: JPEG/CMYK y PDF/A/PDF/X — 16/12/2026
+
+- CI [#49830653299](https://github.com/CMarcos12/desarrollo2/actions/runs/49830653299), run 1556, SHA de ejecución `072ba85712dd7be576771d0a8b52c69dacfdae46`: 173/173 pruebas PASS en Node.js 18, 20, 22 y 24.
+- veraPDF: PDF/A-1b, PDF/A-2b y PDF/A-3b PASS.
+- PDF/X-1a:2003, PDF/X-3:2003 y PDF/X-4: qpdf, preflight estructural y Kura 1.4.1 PASS; fixtures válidos aceptados y controles negativos rechazados.
+- callas pdfToolbox: SKIPPED por falta de CLI/licencia, perfiles KFPX y runner self-hosted; no se afirma certificación ISO 15930.
+- Esta ejecución incluye la validación DQT/DHT vacía, scans truncados, código Huffman inválido y la precedencia del error de ICC estricto sobre el decode JPEG.
+- La corrección BMP BI_RGB/BI_BITFIELDS de la tanda siguiente aún requiere CI; no se marca probada por el run 1556.
+
 ## BMP: alpha explícito en bitfields — 16/12/2026
 
 - [x] BI_RGB de 32 bits ignora el byte reservado; no inventa un canal alpha.
