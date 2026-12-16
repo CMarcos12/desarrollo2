@@ -1,3 +1,13 @@
+## JPEG: validación estricta de Adobe APP14 — 16/12/2026
+
+- `jpegInfo()` ahora rechaza segmentos Adobe APP14 con longitud distinta de 14 bytes y marcadores Adobe APP14 duplicados. Evita interpretar el espacio de color con metadatos incompletos o contradictorios.
+- Se añadieron regresiones para APP14 truncado y duplicado, manteniendo la cobertura de compatibilidad por número de componentes y orden de marcadores.
+- Código: `src/jpeg.ts`; pruebas: `test/smoke.test.js`.
+- Validación CI de esta tanda: pendiente. La última ejecución previa, #49809202783, aprobó Node.js 18/20/22/24, veraPDF PDF/A y preflight estructural/Kura PDF/X; callas quedó omitido por falta de CLI/licencia y runner.
+- Esta corrección no sustituye pruebas con corpus JPEG de producción ni certifica por sí sola todos los perfiles PDF.
+
+---
+
 ## ICC: validación de bits reservados de cabecera — 16/12/2026
 
 - El parser ICC v2/v4 valida el campo de indicadores de cabecera (offset 44): solo admite los bits definidos de perfil incrustado e independiente; rechaza los bits reservados 2–31 antes de procesar la tabla de etiquetas.
