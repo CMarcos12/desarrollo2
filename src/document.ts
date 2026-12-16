@@ -364,7 +364,7 @@ export class PdfDocument {
 
   private buildAssociatedFiles(): string {
     if (!this.attachments.length) return "";
-    const stringBytes = (value: string): Buffer => /^[\\x20-\\x7e]*$/.test(value)
+    const stringBytes = (value: string): Buffer => /^[\x20-\x7e]*$/.test(value)
       ? Buffer.from(value, "latin1")
       : Buffer.concat([Buffer.from([0xfe, 0xff]), Buffer.from(value, "utf16le").swap16()]);
     const items = [...this.attachments].sort((a, b) => Buffer.compare(stringBytes(a.filename), stringBytes(b.filename)));
