@@ -1,3 +1,9 @@
+## BMP V5: componentes CIEXYZ 2.30 con signo — 16/12/2026
+
+- [x] Corregida la validación de `LCS_CALIBRATED_RGB` para respetar el formato CIEXYZ 2.30 con signo: se admiten coordenadas negativas representables en lugar de restringirlas erróneamente a valores no negativos.
+- [x] Añadida regresión con endpoints XYZ negativos, generación/lectura del perfil ICC y evaluación colorimétrica finita.
+- [ ] CI Node.js 18/20/22/24 y preflight PDF/A/PDF/X pendientes para este cambio; no se marca como validado hasta completar el run del nuevo HEAD.
+
 ## BMP V5: validación del espacio de color declarado — 16/12/2026
 
 - [x] Aceptar `LCS_sRGB` y `LCS_WINDOWS_COLOR_SPACE` (espacio predeterminado de Windows, definido como sRGB) sin perfil incrustado.
