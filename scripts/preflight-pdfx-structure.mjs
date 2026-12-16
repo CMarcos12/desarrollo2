@@ -3489,8 +3489,9 @@ function assertAnnotationRules(page, objects, profile, pageIndex) {
       profile + ": tipo de anotación " + annotation["/Subtype"] + " no permitido en PDF/X");
     if (annotation["/F"] !== undefined) {
       assert(typeof annotation["/F"] === "number" &&
-        Number.isSafeInteger(annotation["/F"]) && annotation["/F"] >= 0,
-      profile + ": /F de anotación debe ser un entero PDF no negativo");
+        Number.isSafeInteger(annotation["/F"]) && annotation["/F"] >= 0 &&
+        annotation["/F"] <= 0xFFFFFFFF,
+      profile + ": /F de anotación debe ser un entero PDF sin signo de 32 bits");
     }
     const rect = dereference(annotation["/Rect"], objects, profile,
       "Rect de anotación " + (i + 1) + " página " + (pageIndex + 1));
@@ -3589,6 +3590,8 @@ function testAnnotationRules() {
     "obj:11 0 R": { value: { "/Subtype": "/Stamp", "/Rect": "10 0 R", "/F": 4 } },
     "obj:12 0 R": { value: "not-an-array" },
     "obj:13 0 R": { value: { "/Subtype": "/Stamp", "/Rect": "12 0 R", "/F": 4 } },
+    "obj:14 0 R": { value: { "/Subtype": "/Stamp", "/Rect": [10, 10, 40, 30], "/F": 4294967296 } },
+    "obj:15 0 R": { value: { "/Subtype": "/Stamp", "/Rect": [10, 10, 40, 30], "/F": -1 } },
   };
   const page = { node: { "/Annots": ["1 0 R"] }, boxes: { trim: [50, 50, 550, 750], art: null } };
   assertAnnotationRules(page, objects, "pdfx-1a", 0);
@@ -3603,6 +3606,8 @@ function testAnnotationRules() {
     ["8 0 R", "/F de anotación debe ser un entero PDF"],
     ["9 0 R", "cada entrada de Annots debe resolver a un diccionario PDF"],
     ["13 0 R", "sin Rect de cuatro números PDF finitos"],
+    ["14 0 R", "entero PDF sin signo de 32 bits"],
+    ["15 0 R", "entero PDF sin signo de 32 bits"],
   ]) {
     let rejected = false;
     try { assertAnnotationRules({ ...page, node: { "/Annots": [reference] } }, objects, "pdfx-1a", 0); }
