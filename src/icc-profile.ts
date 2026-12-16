@@ -434,14 +434,17 @@ function readMabba(b: Buffer, o: number, isBtoA: boolean, pcsIsXyz: boolean, tag
     if (!off) return null;
     let p = o + off;
     if (off < 32 || p > limit - 12) throw new Error("Offset de curva ICC fuera de los límites del tag");
-    const start = p, out: Fn[] = [];
+    const out: Fn[] = [];
     for (let i = 0; i < n; i++) {
+      const start = p;
       const c = readCurve(b, p, limit);
       out.push(c.fn);
       p += (c.size + 3) & ~3;
       if (p > limit) throw new Error("Curvas ICC fuera de los límites del tag");
+      // Track each curve element separately: ICC allows individual curve
+      // elements in A/B/M sets to reuse the exact same encoded bytes.
+      addRange(name, start, p);
     }
-    addRange(name, start, p);
     return out;
   };
   const chB = curves(offB, isBtoA ? inCh : outCh, "B");
