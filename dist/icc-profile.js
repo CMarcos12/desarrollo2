@@ -971,7 +971,6 @@ export class ColorTransform {
     constructor(src, dst, opts = {}) {
         this.src = src;
         this.dst = dst;
-        this.opts = opts;
         if (!opts || typeof opts !== "object" || Array.isArray(opts)) {
             throw new Error("Opciones de transformación ICC no válidas.");
         }
@@ -980,6 +979,11 @@ export class ColorTransform {
         if (opts.blackPointCompensation !== undefined && typeof opts.blackPointCompensation !== "boolean") {
             throw new Error("blackPointCompensation debe ser booleano.");
         }
+        // Snapshot transform settings so caller mutation cannot change a prepared LUT.
+        this.opts = Object.freeze({
+            intent,
+            blackPointCompensation: opts.blackPointCompensation,
+        });
         this.inCh = src.channels;
         this.outCh = dst.channels;
         if (opts.blackPointCompensation ?? intent === "relative") {
