@@ -697,6 +697,14 @@ test("PDF: rejects invalid page dimensions, margins, bleed, dates and column geo
  assert.equal(sectionDoc.pageCount,2);
  assert.deepEqual(sectionDoc.margins,pageMargins,"a new section after columns must restore full-page margins");
  assert.equal(sectionDoc.pageWidth,612);
+ const landscapeDoc=new PdfDocument({landscape:true});
+ assert.ok(landscapeDoc.pageWidth>landscapeDoc.pageHeight,"initial landscape orientation must be active");
+ landscapeDoc.section({pageSize:"Letter"});
+ assert.equal(landscapeDoc.pageWidth,792,"a section without an orientation override must preserve landscape");
+ assert.equal(landscapeDoc.pageHeight,612);
+ landscapeDoc.section({pageSize:"Letter",landscape:false});
+ assert.equal(landscapeDoc.pageWidth,612,"an explicit portrait override must be honored");
+ assert.equal(landscapeDoc.pageHeight,792);
 });
 
 test("PDF/A: emits versioned XMP identification and an sRGB output intent",()=>{
