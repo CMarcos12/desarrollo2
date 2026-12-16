@@ -536,7 +536,12 @@ export class PdfDocument {
       return from === "RGB " ? (target === "cmyk" ? rgbBytesToCmyk(data) : data) : from === "GRAY" ? data : cmykBytesToRgb(data);
     }
   }
-  private isSrgbLike(p: IccProfile): boolean { return /srgb/i.test(p.description()); }
+  private isSrgbLike(p: IccProfile): boolean {
+    // A profile description is untrusted metadata, not proof of its colorimetry.
+    // Only skip conversion when the complete profile bytes match our canonical
+    // sRGB profile; otherwise even a mislabeled non-sRGB profile must be transformed.
+    return this.srgbProfile !== null && p.buf.equals(this.srgbProfile.buf);
+  }
   private static maxTac(cmyk: Uint8Array): number {
     let m = 0;
     for (let i = 0; i + 3 < cmyk.length; i += 4) { const s = cmyk[i] + cmyk[i + 1] + cmyk[i + 2] + cmyk[i + 3]; if (s > m) m = s; }
