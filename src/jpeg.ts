@@ -331,9 +331,16 @@ export function decodeJpeg(buf: Buffer): DecodedJpeg {
         for (let k = 1; k < 64; ) {
           const rs = decodeH(ac);
           const sz = rs & 15, r = rs >> 4;
-          if (sz === 0) { if (r === 15) { k += 16; continue; } break; }
+          if (sz === 0) {
+            if (r === 15) {
+              if (k + 16 > 64) throw new Error("JPEG dañado: ejecución ZRL AC excede el bloque de coeficientes");
+              k += 16;
+              continue;
+            }
+            break;
+          }
           k += r;
-          if (k > 63) break;
+          if (k > 63) throw new Error("JPEG dañado: ejecución AC excede el bloque de coeficientes");
           co[base + ZZ[k]] = extend(receive(sz), sz);
           k++;
         }
@@ -351,10 +358,12 @@ export function decodeJpeg(buf: Buffer): DecodedJpeg {
           const sz = rs & 15, r = rs >> 4;
           if (sz === 0) {
             if (r < 15) { eobrun = (1 << r) - 1 + (r ? receive(r) : 0); break; }
-            k += 16; continue;
+            if (k + 16 > se + 1) throw new Error("JPEG dañado: ejecución ZRL progresiva excede la banda espectral");
+            k += 16;
+            continue;
           }
           k += r;
-          if (k > 63) break;
+          if (k > se) throw new Error("JPEG dañado: ejecución AC progresiva excede la banda espectral");
           co[base + ZZ[k]] = extend(receive(sz), sz) * (1 << al);
           k++;
         }
