@@ -5,7 +5,7 @@
 - **PDF/X-1a:2003 y PDF/X-3:2003:** la identificación normativa principal está en `/Info /GTS_PDFXVersion`. Cuando se refleja en XMP se utiliza el esquema Adobe `pdfx` (`http://ns.adobe.com/pdfx/1.3/`), no `pdfxid`.
 - **PDF/X-4:** la identificación obligatoria está en XMP mediante `pdfxid:GTS_PDFXVersion` (`http://www.npes.org/pdfx/ns/id/`). El diccionario `/Info` es opcional; si existe, los valores PDF/X que incluya deben ser coherentes con XMP.
 - **`GTS_PDFXConformance` no se añade a ninguno de los perfiles soportados.** No debe confundirse PDF/X-1a:2003 con el mecanismo histórico de PDF/X-1a:2001.
-- El preflight aplica pruebas positivas y negativas independientes a los namespaces `pdfx` y `pdfxid`, rechaza propiedades `GTS_PDFXConformance` en los perfiles 2003 y comprueba que PDF/X-4 siga siendo válido sin `/Info`.
+- El preflight aplica pruebas positivas y negativas independientes a los namespaces `pdfx` y `pdfxid`, rechaza propiedades `GTS_PDFXConformance` en los tres perfiles soportados y comprueba que PDF/X-4 siga siendo válido sin `/Info`.
 
 Referencias técnicas: [Library of Congress — PDF/X identification](https://www.loc.gov/preservation/digital/formats/fdd/fdd000124.shtml), [ISO 15930-7:2010 preview](https://previewnorm.com/iso/ISO%2015930-7-2010%20PDF.pdf), [hyperxmp — PDF/X metadata extensions](https://ctan.math.utah.edu/tex-archive/macros/latex/contrib/hyperxmp/hyperxmp.pdf).
 
