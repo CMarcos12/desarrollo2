@@ -1,3 +1,10 @@
+## RGB: rechazo de componentes ausentes en arrays dispersos — 16/12/2026
+
+- [x] La validación de componentes ya no usa `Array.prototype.some()`, que omite posiciones vacías; recorre cada índice y rechaza huecos, `undefined`, `NaN` e infinitos.
+- [x] Añadidas regresiones para tripletes RGB dispersos y con componentes no definidos.
+- [x] Sincronizados `src/color.ts`, `dist/color.js` y `dist/cjs/color.js`.
+- [ ] La ejecución CI de este HEAD y los preflight PDF/A/PDF/X siguen pendientes; no se declara validado hasta obtener resultados.
+
 ## ICC mBA: matriz no identidad con PCS Lab — 16/12/2026
 
 - [x] La regresión anterior comprobaba únicamente que el parser aceptara la combinación mBA + matriz + PCS Lab; se fortaleció para que el resultado de color dependa de la matriz.
