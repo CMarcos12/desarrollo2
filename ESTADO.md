@@ -1,3 +1,9 @@
+## JPEG: código Huffman de relleno — 16/12/2026
+
+- [x] Rechazo de tablas completas que consumen el código reservado de bits todos a uno.
+- [x] Regresión para ausencia de tablas requeridas en el scan.
+- [ ] CI de la revisión actual pendiente.
+
 ## JPEG: validación estricta de tablas Huffman — 16/12/2026
 
 - [x] Validación del selector DHT (clase DC/AC e índice), recuentos y longitud de símbolos dentro del segmento.
