@@ -17,7 +17,7 @@ export function parseCsv(input: string): string[][] {
   const rows: string[][] = [];
   let row: string[] = [], cell = "", inQuotes = false, afterQuote = false;
   let line = 1, column = 0;
-  const fail = (message: string): never => { throw new Error(`CSV inválido en línea ${line}, columna ${column + 1}: ${message}`); };
+  const fail = (message: string): never => { throw new Error(`CSV inválido en línea ${line}, columna ${Math.max(1, column)}: ${message}`); };
   const pushRow = (): void => {
     row.push(cell);
     if (row.some((value) => value !== "")) rows.push(row);
