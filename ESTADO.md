@@ -1,16 +1,26 @@
+## Verificación integral CI — 2026-12-16
+
+- HEAD verificado: `81e0704f6957e0a5d9c2cdcc7d482a0078e9ffff`; ejecución GitHub Actions `49785771282`.
+- Node.js 18, 20, 22 y 24: 148/148 pruebas aprobadas en cada entorno (592 ejecuciones aprobadas, cero fallos).
+- PDF/A-1b, PDF/A-2b y PDF/A-3b: job de veraPDF completado correctamente.
+- PDF/X-1a:2003, PDF/X-3:2003 y PDF/X-4: qpdf, preflight estructural y contraste Kura completados correctamente.
+- callas pdfToolbox: omitido; faltan CLI, licencia, perfiles KFPX y runner configurado. No se declara certificación ISO 15930.
+- Artefactos de CI: `pdfa-verapdf-fixtures` y `pdfx-structural-fixtures`.
+- La corrección PNG tRNS y la normalización XMP UTC están incluidas en esta punta y pasaron la matriz automatizada.
+
 ## PNG: validación del rango de transparencia tRNS — 2026-12-16
 
 - Se rechazan claves de transparencia grayscale/RGB cuyos valores de 16 bits exceden la profundidad declarada en IHDR. Para profundidades inferiores a 16 bits, esos valores son imposibles y no deben aceptarse como claves que nunca coincidirán con un píxel.
 - Se añadieron regresiones para muestras fuera de rango en 1 y 8 bits, RGB de 8 bits y un caso válido de 8 bits.
 - Código: `8b5cecde429d06d2bae4a2ca306a15e9f4a6397c`; pruebas: `b51f1d371e0f78375e6b26ce6f6611206c43c853` (incluye profundidades de 1, 2, 4 y 8 bits).
-- Validación de la matriz Node.js y del pipeline PDF/A/PDF/X pendiente.
+- Validación integral confirmada en CI #49785771282: matriz Node.js 18/20/22/24, veraPDF, qpdf, preflight PDF/X estructural y Kura aprobados. callas permanece omitido por falta de configuración licenciada.
 
 ## Corrección de fecha XMP UTC — 2026-12-16
 
 - El serializador XMP elimina los milisegundos de `toISOString()` y conserva el sufijo UTC canónico `Z`; Info PDF mantiene su representación `+00'00'`.
 - Causa: CI #49783846367 falló en Node.js 18/20/22/24 por una única aserción (146/147 pruebas por entorno), que esperaba `Z` mientras XMP emitía `+00:00`.
 - Código publicado en `a1160bff11d53b0d0599aada31b3c3eca666d570`.
-- Estado: corrección implementada; CI de la corrección pendiente. No se considera validada hasta que finalicen matriz y preflight.
+- Estado: corrección implementada y validada en CI #49785771282 (148/148 pruebas en cada versión Node.js).
 
 ## Metadatos PDF: fecha de creación inmutable — 2026-12-16
 
