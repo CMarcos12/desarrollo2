@@ -601,17 +601,49 @@ export class PdfDocument {
 
   /** Inicia una sección nueva (en página nueva) con tamaño y márgenes propios. */
   section(o: { pageSize?: PageSize; landscape?: boolean; margin?: number | { top: number; right: number; bottom: number; left: number }; columns?: { n: number; gap?: number } } = {}): this {
-    if (o.pageSize) this.defaultSize = o.pageSize;
     if (o.landscape !== undefined && typeof o.landscape !== "boolean") throw new Error("La orientación de página debe ser booleana.");
-    this.defaultLandscape = o.landscape;
-    this.baseM = null; this.cols = { n: 1, gap: 0, idx: 0, top: 0 };
-    if (o.margin !== undefined) {
-      const nextMargins = typeof o.margin === "number"
+    const nextSize = o.pageSize ?? this.defaultSize;
+    const dimensions: unknown = typeof nextSize === "string" ? SIZES[nextSize] : nextSize;
+    if (!Array.isArray(dimensions) || dimensions.length !== 2 ||
+        !Number.isFinite(dimensions[0]) || !Number.isFinite(dimensions[1]) ||
+        dimensions[0] <= 0 || dimensions[1] <= 0) {
+      throw new Error(`Tamaño de página desconocido o inválido: ${String(nextSize)}`);
+    }
+    const nextLandscape = o.landscape ?? false;
+    const [pageWidth, pageHeight] = nextLandscape
+      ? [Math.max(dimensions[0], dimensions[1]), Math.min(dimensions[0], dimensions[1])]
+      : [dimensions[0], dimensions[1]];
+    // Si venimos de columnas, baseM conserva los márgenes reales de página;
+    // this.m contiene márgenes internos ajustados a la columna activa.
+    const currentMargins = this.baseM ?? this.m;
+    const nextMargins = o.margin === undefined
+      ? { ...currentMargins }
+      : typeof o.margin === "number"
         ? { top: o.margin, right: o.margin, bottom: o.margin, left: o.margin }
         : { ...o.margin };
-      this.validateMargins(nextMargins);
-      this.m = nextMargins;
+    this.validateMargins(nextMargins);
+    if (nextMargins.left + nextMargins.right >= pageWidth ||
+        nextMargins.top + nextMargins.bottom >= pageHeight) {
+      throw new Error("Los márgenes deben dejar un área imprimible positiva dentro de la página.");
     }
+    if (o.columns !== undefined) {
+      if (!o.columns || !Number.isSafeInteger(o.columns.n) || o.columns.n < 1) {
+        throw new Error("El número de columnas debe ser un entero positivo seguro.");
+      }
+      const gap = o.columns.gap ?? 18;
+      if (!Number.isFinite(gap) || gap < 0) {
+        throw new Error("La separación entre columnas debe ser finita y no negativa.");
+      }
+      if (pageWidth - nextMargins.left - nextMargins.right - gap * (o.columns.n - 1) <= 0) {
+        throw new Error("Las columnas no dejan un ancho imprimible positivo.");
+      }
+    }
+    // Validar todas las opciones antes de alterar el estado del documento.
+    this.defaultSize = Array.isArray(nextSize) ? [nextSize[0], nextSize[1]] : nextSize;
+    this.defaultLandscape = o.landscape;
+    this.m = nextMargins;
+    this.baseM = null;
+    this.cols = { n: 1, gap: 0, idx: 0, top: 0 };
     // si la página actual sigue vacía se reutiliza
     if (!this.page.ops.length && this.pages.length === 1) { this.pages.pop(); }
     this.addPage();
