@@ -3464,6 +3464,65 @@ function testXmpMetadataValidation() {
   process.stdout.write("PASS PDF/X: identificación XMP específica por perfil, XML/RDF válido y rechazo de DTD.\\n");
 }
 
+function assertCatalogOutputIntentAndInfo(qpdfJson, profile, expected, metadataXml) {
+  const objects = qpdfJson.qpdf[1];
+  const trailer = dereference(objects.trailer?.value, objects, profile, "trailer PDF/X");
+  const catalog = dereference(trailer?.["/Root"], objects, profile, "Catalog PDF/X");
+  assert(catalog && typeof catalog === "object", profile + ": Catalog no resoluble");
+  assertCatalogPdfVersion(catalog, profile, expected);
+  const intents = dereference(catalog["/OutputIntents"], objects, profile, "Catalog /OutputIntents");
+  assert(Array.isArray(intents) && intents.length === 1,
+    profile + ": Catalog debe contener exactamente un OutputIntent");
+  const intent = dereference(intents[0], objects, profile, "OutputIntent del Catalog");
+  assert(intent && typeof intent === "object", profile + ": OutputIntent del Catalog ilegible");
+  assert(intent["/Type"] === "/OutputIntent", profile + ": el elemento del Catalog no es /Type /OutputIntent");
+  assert(intent["/S"] === "/GTS_PDFX", profile + ": OutputIntent del Catalog no usa /GTS_PDFX");
+  const condition = intent["/OutputConditionIdentifier"];
+  assert(typeof decodeQpdfString(condition) === "string" && decodeQpdfString(condition).trim().length > 0,
+    profile + ": OutputConditionIdentifier ausente o vacío en el OutputIntent real");
+  const profileEntry = indirectEntry(intent["/DestOutputProfile"], objects, profile, "DestOutputProfile del Catalog");
+  assert(profileEntry?.stream, profile + ": DestOutputProfile del Catalog no es un stream ICC incrustado");
+  const profileDictionary = profileEntry.stream.dict;
+  assert(typeof profileDictionary?.["/N"] === "number" &&
+    Number.isInteger(profileDictionary["/N"]) && profileDictionary["/N"] === 4,
+    profile + ": DestOutputProfile real debe declarar /N 4 para CMYK (entero PDF, no cadena ni valor fraccionario)");
+  if (profileDictionary?.["/Alternate"] !== undefined) {
+    assert(outputIntentAlternateComponentCount(profileDictionary["/Alternate"], objects, profile) === 4,
+      profile + ": DestOutputProfile /Alternate debe ser un espacio válido de cuatro componentes");
+  }
+
+  const info = dereference(trailer?.["/Info"], objects, profile, "trailer /Info");
+  assert(info && typeof info === "object", profile + ": falta diccionario /Info real en el trailer");
+  for (const key of ["/Title", "/Creator", "/Producer", "/CreationDate", "/ModDate"]) {
+    const value = decodeQpdfString(info[key]);
+    assert(typeof value === "string" && value.trim().length > 0,
+      profile + ": " + key + " ausente o vacío en el diccionario /Info real");
+    if (key === "/CreationDate" || key === "/ModDate") {
+      assert(isValidPdfDate(value),
+        profile + ": " + key + " debe usar la sintaxis de fecha PDF y valores de calendario válidos; recibido: " + value);
+    }
+  }
+  assert(info["/Trapped"] === "/True" || info["/Trapped"] === "/False",
+    profile + ": /Trapped debe ser /True o /False en el diccionario /Info real");
+  assert(decodeQpdfString(info["/GTS_PDFXVersion"]) === expected.id,
+    profile + ": /GTS_PDFXVersion incorrecto o ausente en el diccionario /Info real");
+  assert(!Object.prototype.hasOwnProperty.call(info, "/GTS_PDFXConformance"),
+    profile + ": /GTS_PDFXConformance no está permitido para estos perfiles 2003");
+  const fileId = trailer?.["/ID"];
+  assert(Array.isArray(fileId) && fileId.length === 2 &&
+    fileId.every((item) => typeof decodeQpdfString(item) === "string" && decodeQpdfString(item).length > 0),
+  profile + ": trailer /ID debe contener dos identificadores no vacíos");
+
+  const metadataEntry = indirectEntry(catalog["/Metadata"], objects, profile, "Catalog /Metadata");
+  assert(metadataEntry?.stream && metadataEntry.stream.dict?.["/Type"] === "/Metadata" &&
+    metadataEntry.stream.dict?.["/Subtype"] === "/XML",
+  profile + ": Catalog debe referenciar un stream /Metadata /XML real");
+  assert(typeof metadataXml === "string" && metadataXml.length > 0,
+    profile + ": no se pudo leer el stream XMP real del Catalog");
+  const infoTrapped = info["/Trapped"] === "/True" ? "True" : "False";
+  assertXmpMetadata(metadataXml, profile, expected, infoTrapped);
+}
+
 function testCatalogOutputIntentValidation() {
   for (const profile of Object.keys(profiles)) {
   const expected = profiles[profile];
