@@ -1829,3 +1829,31 @@ test("RGB/CMYK color conversion rejects malformed channel data", () => {
   assert.deepEqual([...rgbBytesToCmyk(new Uint8Array([255, 0, 0]))], [0, 255, 255, 0]);
   assert.deepEqual([...cmykBytesToRgb(new Uint8Array([0, 255, 255, 0]))], [255, 0, 0]);
 });
+
+
+test("DOCX: duplicate numbering identifiers are ignored deterministically",()=>{
+ const paragraph='<w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="7"/></w:numPr></w:pPr><w:r><w:t>item</w:t></w:r></w:p>';
+ const document='<w:document><w:body>'+paragraph+'</w:body></w:document>';
+ const abstract=(id,fmt)=>'<w:abstractNum w:abstractNumId="'+id+'"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="'+fmt+'"/><w:lvlText w:val="%1."/></w:lvl></w:abstractNum>';
+ const instance=(id,abstractId,override='')=>'<w:num w:numId="'+id+'"><w:abstractNumId w:val="'+abstractId+'"/>'+override+'</w:num>';
+ const label=(numbering)=>{
+  const model=readDocx(zipPackage([["word/document.xml",document],["word/numbering.xml",numbering]]));
+  return {text:model.blocks.find(b=>b.t==="p").spans[0].text.split("\\t")[0],warnings:model.warnings};
+ };
+ let result=label('<w:numbering>'+abstract(0,"decimal")+abstract(0,"lowerRoman")+instance(7,0)+'</w:numbering>');
+ assert.equal(result.text,"1.");
+ assert.ok(result.warnings.some(w=>w.includes("abstractNumId duplicado 0")));
+ result=label('<w:numbering>'+abstract(0,"decimal")+'<w:abstractNum w:abstractNumId="1"><w:lvl w:ilvl="0"><w:numFmt w:val="lowerRoman"/><w:lvlText w:val="%1."/></w:lvl><w:lvl w:ilvl="0"><w:numFmt w:val="upperRoman"/><w:lvlText w:val="%1."/></w:lvl></w:abstractNum>'+instance(7,1)+'</w:numbering>');
+ assert.equal(result.text,"i.");
+ assert.ok(result.warnings.some(w=>w.includes("nivel ilvl duplicado 0")));
+ result=label('<w:numbering>'+abstract(0,"decimal")+'<w:abstractNum w:abstractNumId="1"><w:lvl w:ilvl="0"><w:numFmt w:val="lowerRoman"/><w:lvlText w:val="%1."/></w:lvl></w:abstractNum>'+instance(7,0)+instance(7,1)+'</w:numbering>');
+ assert.equal(result.text,"1.");
+ assert.ok(result.warnings.some(w=>w.includes("numId duplicado 7")));
+ const overrides='<w:lvlOverride w:ilvl="0"><w:startOverride w:val="3"/></w:lvlOverride><w:lvlOverride w:ilvl="0"><w:startOverride w:val="9"/></w:lvlOverride>';
+ result=label('<w:numbering>'+abstract(0,"decimal")+instance(7,0,overrides)+'</w:numbering>');
+ assert.equal(result.text,"3.");
+ assert.ok(result.warnings.some(w=>w.includes("w:lvlOverride duplicado")));
+ result=label('<w:numbering>'+instance(7,99)+'</w:numbering>');
+ assert.equal(result.text,"item");
+ assert.ok(result.warnings.some(w=>w.includes("abstractNumId inexistente 99")));
+});
