@@ -192,6 +192,11 @@ test("JPEG: rechaza transformaciones Adobe APP14 incompatibles con los component
  assert.throws(()=>jpegInfo(adobe(3,3)),/APP14 no válida/);
  assert.doesNotThrow(()=>jpegInfo(adobe(3,1)));
  assert.doesNotThrow(()=>jpegInfo(adobe(4,2)));
+ const markerAfterSof=adobe(3,2);
+ const app14=markerAfterSof.subarray(2,18), sof=markerAfterSof.subarray(18,35);
+ const sos=markerAfterSof.subarray(35);
+ const reordered=Buffer.concat([markerAfterSof.subarray(0,2),sof,app14,sos]);
+ assert.throws(()=>jpegInfo(reordered),/APP14 incompatible/,"APP14 validation must not depend on marker order");
 });
 test("JPEG: valida segmentos, SOF, SOS y límites de dimensiones",()=>{
  const info=jpegInfo(tinyJpegHeader());
