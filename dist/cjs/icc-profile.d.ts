@@ -34,7 +34,7 @@ export declare class IccProfile {
      * Se mantiene separado del parser genérico porque perfiles de origen y fixtures
      * de transformación no tienen por qué ser perfiles de salida de imprenta.
      */
-    validatePdfxOutputProfile(): void;
+    validatePdfxOutputProfile(requireOutputDeviceClass?: boolean): void;
     static parse(b: Buffer): IccProfile;
     private lut;
     /** Valores de dispositivo (0-1) → XYZ D50. */

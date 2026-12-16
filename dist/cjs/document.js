@@ -124,8 +124,11 @@ class PdfDocument {
             const profile = icc_profile_js_1.IccProfile.parse(bytes);
             if (profile.space !== "CMYK")
                 throw new Error("El archivo ICC indicado no es un perfil CMYK válido.");
-            if (this.spec.pdfx || (this.options.requireIccColorManagement && this.spec.colorSpace === "cmyk"))
-                profile.validatePdfxOutputProfile();
+            if (this.spec.pdfx || (this.options.requireIccColorManagement && this.spec.colorSpace === "cmyk")) {
+                // Strict generic CMYK output accepts a destination profile after its
+                // own class-specific diagnostics; PDF/X additionally requires prtr.
+                profile.validatePdfxOutputProfile(Boolean(this.spec.pdfx));
+            }
         }
         this.w.version = this.spec.version;
         this.catalogObj = this.w.alloc();

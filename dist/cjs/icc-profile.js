@@ -710,9 +710,18 @@ class IccProfile {
      * Se mantiene separado del parser genérico porque perfiles de origen y fixtures
      * de transformación no tienen por qué ser perfiles de salida de imprenta.
      */
-    validatePdfxOutputProfile() {
+    validatePdfxOutputProfile(requireOutputDeviceClass = true) {
         if (this.space !== "CMYK") {
             throw new Error("PDF/X requiere un perfil ICC de salida CMYK");
+        }
+        // PDF/X OutputIntent must identify an ICC output-device profile (prtr).
+        // A monitor/display or input profile can be CMYK-shaped yet is not a
+        // valid characterization of the printing condition represented by GTS_PDFX.
+        if (requireOutputDeviceClass) {
+            const profileClass = this.data.toString("latin1", 12, 16);
+            if (profileClass !== "prtr") {
+                throw new Error(`PDF/X requiere un perfil ICC de clase output (prtr); se encontró ${profileClass}`);
+            }
         }
         // A CMYK output profile is an N-component LUT-based profile in ICC v2/v4.
         // Both generations require the three rendering-intent transform pairs and gamut tag.
@@ -783,8 +792,7 @@ class IccProfile {
                 const length = this.data.readUInt32BE(record + 4);
                 const offset = this.data.readUInt32BE(record + 8);
                 if (!/^[a-z]{2}$/.test(language) || !/^[A-Z]{2}$/.test(country) ||
-                    length < 2 || length % 2 !== 0 || offset % 2 !== 0 ||
-                    offset < 16 + count * 12 || offset > tag.size || length > tag.size - offset) {
+                    length < 2 || length % 2 !== 0 || offset % 2 !== 0 || offset < 16 + count * 12 || offset > tag.size || length > tag.size - offset) {
                     throw new Error(`Tag ICC ${signature} mluc contiene un registro o una cadena fuera de límites`);
                 }
                 const end = offset + length;
