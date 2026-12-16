@@ -242,6 +242,9 @@ test("JPEG: valida segmentos, SOF, SOS y límites de dimensiones",()=>{
 test("JPEG: rechaza tablas Huffman truncadas, sobreasignadas e identificadores inválidos",()=>{
  const over=Array(16).fill(0);over[0]=3;
  assert.throws(()=>decodeJpeg(jpegWithDht(over,[0,1,2])),/Huffman sobreasignada/);
+ const complete=Array(16).fill(0);complete[0]=2;
+ assert.throws(()=>decodeJpeg(jpegWithDht(complete,[0,1])),/código de relleno reservado/);
+ assert.throws(()=>decodeJpeg(tinyJpegHeader()),/tabla Huffman requerida no definida/);
  const truncated=Array(16).fill(0);truncated[0]=2;
  assert.throws(()=>decodeJpeg(jpegWithDht(truncated,[])),/símbolos de tabla Huffman truncados/);
  assert.throws(()=>decodeJpeg(jpegWithDht([1,...Array(15).fill(0)],[0],0x40)),/identificador de tabla Huffman/);
