@@ -1,3 +1,10 @@
+## PDF/X: validación de grupos anidados en XObjects y patrones — 2026-12-16
+
+- Los recursos /Group de Form XObjects y patrones se validan como diccionarios PDF de transparencia; arrays, escalares, cadenas y diccionarios sin /S /Transparency se rechazan.
+- Se mantiene la regla de perfil: los grupos de transparencia solo se aceptan en PDF/X-4; X-1a y X-3 los rechazan.
+- Se agregaron negativos para grupos malformados en XObjects y patrones.
+- Run [#49747646940](https://github.com/CMarcos12/desarrollo2/actions/runs/49747646940), commit efc6cf39b076b68e3ac72edff87814519cec3208: Node.js 18/20/22/24 PASS; preflight estructural PDF/X-1a/X-3/X-4 PASS; Kura 1.4.1 PASS; veraPDF PASS. callas sigue omitido por falta de CLI/licencia/perfiles KFPX y runner self-hosted. No se declara certificación ISO 15930.
+
 ## PDF/X: validación de grupos de transparencia y apariencias de anotación — 2026-12-16
 
 - /Group de página, cuando existe, debe resolver a un diccionario PDF con /S /Transparency; PDF/X-1a y PDF/X-3 rechazan el grupo y PDF/X-4 lo admite.
