@@ -1,3 +1,9 @@
+## [Unreleased] — PNG: intención de representación del chunk sRGB
+
+- Se propaga el intent del chunk `sRGB` hasta la conversión raster ICC: 0 perceptual, 1 relative, 2 saturation y 3 absolute.
+- `pngInfo()` y `decodePng()` exponen la intención efectiva. Si `cICP` o `iCCP` tiene prioridad, no se aplica el intent del chunk `sRGB` de menor prioridad.
+- Se agregan pruebas que comparan los bytes CMYK emitidos contra las LUT B2A de cada intención y verifican la precedencia `cICP` > `iCCP` > `sRGB`.
+
 ## [Unreleased] — BMP V5: intención de representación ICC
 
 - Se lee y valida `bV5Intent` de `BITMAPV5HEADER`: BUSINESS→perceptual, GRAPHICS→saturation, IMAGES→relative y ABS_COLORIMETRIC→absolute; cero conserva la intención del documento y los valores desconocidos se rechazan.
