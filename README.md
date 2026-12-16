@@ -1,3 +1,5 @@
+> **Gestión ICC:** `ColorTransform` toma una instantánea inmutable de la intención de renderizado y de la compensación de punto negro para evitar que cambios posteriores en las opciones del llamador alteren una transformación ya preparada. Pendiente de validación CI.
+
 > **Distribución:** la validación Unicode y el escape de cadenas se han sincronizado en las salidas ESM (`dist/pdf.js`) y CommonJS (`dist/cjs/pdf.js`). La regeneración y las pruebas automáticas deben confirmarse en CI.
 
 > **Serialización de texto PDF:** se corrigió el reconocimiento de ASCII imprimible y el escape de paréntesis y barras inversas; los controles se codifican como UTF-16BE. Se añadieron regresiones para ASCII y Unicode. La validación CI de esta revisión está pendiente.
