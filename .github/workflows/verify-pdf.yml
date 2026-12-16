@@ -64,21 +64,27 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # npm test has already generated dist in the working tree.
-          # Discard those reproducible outputs before rebasing, then rebuild
-          # from the newest branch tip to avoid both dirty-tree and stale-build races.
-          git restore --worktree --staged dist
-          git clean -fd dist
-          git fetch origin "+refs/heads/${GITHUB_HEAD_REF}:refs/remotes/origin/${GITHUB_HEAD_REF}"
-          git rebase "origin/${GITHUB_HEAD_REF}"
-          npm run build
-          git add dist
-          if git diff --cached --quiet; then
-            echo "Compiled distribution is already synchronized."
-          else
+          # Another PR commit may arrive while the build is running. Rebuild
+          # from the newest remote tip and retry a rejected non-fast-forward push.
+          # Never force-push: the branch may contain concurrent user commits.
+          for attempt in 1 2 3; do
+            git fetch origin "+refs/heads/${GITHUB_HEAD_REF}:refs/remotes/origin/${GITHUB_HEAD_REF}"
+            git reset --hard "origin/${GITHUB_HEAD_REF}"
+            git clean -fd dist
+            npm run build
+            git add dist
+            if git diff --cached --quiet; then
+              echo "Compiled distribution is already synchronized."
+              exit 0
+            fi
             git commit -m "build: refresh ESM and CommonJS distribution"
-            git push origin "HEAD:${GITHUB_HEAD_REF}"
-          fi
+            if git push origin "HEAD:${GITHUB_HEAD_REF}"; then
+              exit 0
+            fi
+            echo "Branch advanced during distribution push (attempt ${attempt}/3); refreshing and rebuilding."
+          done
+          echo "Could not synchronize dist after three attempts." >&2
+          exit 1
 
 
   pdfx-callas-independent:
