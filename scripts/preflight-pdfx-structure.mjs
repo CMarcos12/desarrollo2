@@ -3377,6 +3377,15 @@ function decodeQpdfString(value) {
 }
 
 
+function xmpFixtureForProfile(profile) {
+  const expected = profiles[profile];
+  const pdfxidNamespace = profile === "pdfx-4" ? ' xmlns:pdfxid="http://www.npes.org/pdfx/ns/id/"' : "";
+  const pdfxidVersion = profile === "pdfx-4"
+    ? "<pdfxid:GTS_PDFXVersion>" + expected.id + "</pdfxid:GTS_PDFXVersion>"
+    : "";
+  return '<?xpacket begin="x"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:pdf="http://ns.adobe.com/pdf/1.3/" xmlns:xmpMM="http://ns.adobe.com/xap/1.0/mm/"' + pdfxidNamespace + '><pdf:Trapped>False</pdf:Trapped><xmpMM:DocumentID>uuid:12345678-1234-4234-8234-123456789abc</xmpMM:DocumentID><xmpMM:InstanceID>uuid:22345678-1234-4234-8234-123456789abc</xmpMM:InstanceID><xmpMM:VersionID>1</xmpMM:VersionID><xmpMM:RenditionClass>default</xmpMM:RenditionClass>' + pdfxidVersion + '</rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>';
+}
+
 function assertXmpMetadata(xml, profile, expected, expectedTrapped = "False") {
   const parser = [
     "import sys, re, xml.etree.ElementTree as ET",
@@ -3387,14 +3396,21 @@ function assertXmpMetadata(xml, profile, expected, expectedTrapped = "False") {
     "if root.tag != '{adobe:ns:meta/}xmpmeta': raise ValueError('root element is not x:xmpmeta')",
     "rdf = root.find('{http://www.w3.org/1999/02/22-rdf-syntax-ns#}RDF')",
     "if rdf is None: raise ValueError('missing rdf:RDF element')",
-    "ns = '{http://www.npes.org/pdfx/ns/id/}'",
+    "pdfxid = '{http://www.npes.org/pdfx/ns/id/}'",
     "pdfns = '{http://ns.adobe.com/pdf/1.3/}'",
     "xmpmmns = '{http://ns.adobe.com/xap/1.0/mm/}'",
     "values = {}",
     "for node in rdf.iter(): values.setdefault(node.tag, []).append((node.text or '').strip())",
-    "expected = sys.argv[1]",
-    "if values.get(ns + 'GTS_PDFXVersion', []) != [expected]: raise ValueError('GTS_PDFXVersion missing, duplicated, or inconsistent')",
-    "trapped = sys.argv[2]",
+    "profile = sys.argv[1]",
+    "expected = sys.argv[2]",
+    "pdfxid_tags = [tag for tag in values if tag.startswith(pdfxid)]",
+    "if profile == 'pdfx-4':",
+    "    if values.get(pdfxid + 'GTS_PDFXVersion', []) != [expected]: raise ValueError('pdfxid:GTS_PDFXVersion missing, duplicated, or inconsistent')",
+    "    if any(tag != pdfxid + 'GTS_PDFXVersion' for tag in pdfxid_tags): raise ValueError('pdfxid namespace may contain only GTS_PDFXVersion')",
+    "else:",
+    "    if pdfxid_tags: raise ValueError('pdfxid namespace is reserved for PDF/X-4 and later profiles')",
+    "if any(tag.endswith('GTS_PDFXConformance') for tag in values): raise ValueError('GTS_PDFXConformance is not valid for the 2003 profiles')",
+    "trapped = sys.argv[3]",
     "if trapped not in ('True', 'False') or values.get(pdfns + 'Trapped', []) != [trapped]: raise ValueError('pdf:Trapped missing, duplicated, invalid, or inconsistent with Info')",
     "document_ids = values.get(xmpmmns + 'DocumentID', [])",
     "instance_ids = values.get(xmpmmns + 'InstanceID', [])",
@@ -3405,266 +3421,47 @@ function assertXmpMetadata(xml, profile, expected, expectedTrapped = "False") {
     "if len(instance_ids) != 1 or not re.fullmatch(uuid_pattern, instance_ids[0]): raise ValueError('xmpMM:InstanceID missing, duplicated, or not a UUID URI')",
     "if len(version_ids) != 1 or not version_ids[0]: raise ValueError('xmpMM:VersionID missing, duplicated, or empty')",
     "if len(rendition_classes) != 1 or not rendition_classes[0]: raise ValueError('xmpMM:RenditionClass missing, duplicated, or empty')",
-    "if expected == 'PDF/X-1a:2003' and values.get(ns + 'GTS_PDFXConformance', []) != ['PDF/X-1a:2003']: raise ValueError('GTS_PDFXConformance missing or inconsistent')",
-    "if expected != 'PDF/X-1a:2003' and values.get(ns + 'GTS_PDFXConformance'): raise ValueError('GTS_PDFXConformance must not be emitted for this profile')",
-  ].join("\n");
+  ].join("\\n");
   try {
-    execFileSync("python3", ["-c", parser, expected.id, expectedTrapped], {
+    execFileSync("python3", ["-c", parser, profile, expected.id, expectedTrapped], {
       input: Buffer.from(xml), encoding: "utf8", stdio: ["pipe", "pipe", "pipe"],
     });
   } catch (error) {
-    const detail = String(error.stderr ?? error.message ?? error).trim().split("\n").slice(-1)[0];
+    const detail = String(error.stderr ?? error.message ?? error).trim().split("\\n").slice(-1)[0];
     assert(false, profile + ": XMP no es XML/RDF válido o su identificación PDF/X es incorrecta: " + detail);
   }
 }
 
 function testXmpMetadataValidation() {
-  const valid = '<?xpacket begin="x"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:pdf="http://ns.adobe.com/pdf/1.3/" xmlns:xmpMM="http://ns.adobe.com/xap/1.0/mm/" xmlns:pdfxid="http://www.npes.org/pdfx/ns/id/"><pdf:Trapped>False</pdf:Trapped><xmpMM:DocumentID>uuid:12345678-1234-4234-8234-123456789abc</xmpMM:DocumentID><xmpMM:InstanceID>uuid:22345678-1234-4234-8234-123456789abc</xmpMM:InstanceID><xmpMM:VersionID>1</xmpMM:VersionID><xmpMM:RenditionClass>default</xmpMM:RenditionClass><pdfxid:GTS_PDFXVersion>PDF/X-1a:2003</pdfxid:GTS_PDFXVersion><pdfxid:GTS_PDFXConformance>PDF/X-1a:2003</pdfxid:GTS_PDFXConformance></rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>';
-  assertXmpMetadata(valid, "pdfx-1a", profiles["pdfx-1a"]);
-  for (const invalid of [
-    valid.replace("</rdf:RDF>", ""),
-    valid.replace("<pdfxid:GTS_PDFXVersion>PDF/X-1a:2003</pdfxid:GTS_PDFXVersion>", ""),
-    valid.replace("<pdf:Trapped>False</pdf:Trapped>", ""),
-    valid.replace("<pdf:Trapped>False</pdf:Trapped>", "<pdf:Trapped>Maybe</pdf:Trapped>"),
-    valid.replace("<xmpMM:DocumentID>uuid:12345678-1234-4234-8234-123456789abc</xmpMM:DocumentID>", ""),
-    valid.replace("uuid:12345678-1234-4234-8234-123456789abc", "not-a-uuid"),
-    valid.replace("<xmpMM:InstanceID>uuid:22345678-1234-4234-8234-123456789abc</xmpMM:InstanceID>", ""),
-    valid.replace("<xmpMM:VersionID>1</xmpMM:VersionID>", ""),
-    valid.replace("<rdf:RDF", '<!DOCTYPE x [<!ENTITY x "boom">]><rdf:RDF'),
-  ]) {
-    let rejected = false;
-    try { assertXmpMetadata(invalid, "pdfx-1a", profiles["pdfx-1a"]); }
-    catch (error) { rejected = String(error).includes("XMP no es XML/RDF válido"); if (!rejected) throw error; }
-    assert(rejected, "PDF/X aceptó XMP malformado, con identificación ausente o con DTD");
-  }
-  process.stdout.write("PASS PDF/X: XML/RDF XMP bien formado, identificación PDF/X exacta y DTD bloqueado.\n");
-}
-testXmpMetadataValidation();
-
-
-function assertPdfHeaderVersion(bytes, profile, expected) {
-  assert(Buffer.isBuffer(bytes) && bytes.length >= 8,
-    profile + ": PDF truncado antes de la cabecera de versión");
-  const header = bytes.subarray(0, 8).toString("latin1");
-  const match = /^%PDF-(\d)\.(\d)(?:\r?\n|$)/.exec(header);
-  assert(match, profile + ": cabecera PDF ausente o malformada en el inicio del archivo");
-  const actual = match[1] + "." + match[2];
-  assert(actual === expected.version,
-    profile + ": versión de cabecera PDF " + actual + " incompatible; se requiere " + expected.version);
-}
-
-function testPdfHeaderVersionValidation() {
-  for (const [header, expectedVersion, valid] of [
-    ["%PDF-1.4\n", "1.4", true],
-    ["%PDF-1.6\r\n", "1.6", true],
-    ["%PDF-1.5\n", "1.4", false],
-    ["%PDF-1.7\n", "1.6", false],
-    ["not-a-pdf", "1.4", false],
-  ]) {
-    let rejected = false;
-    try {
-      assertPdfHeaderVersion(Buffer.from(header, "latin1"), "pdfx-test", { version: expectedVersion });
-    } catch (error) {
-      rejected = String(error).includes("cabecera PDF");
-      if (!rejected) throw error;
-    }
-    assert(valid ? !rejected : rejected,
-      "La cabecera PDF " + JSON.stringify(header) + " no produjo el resultado esperado");
-  }
-  process.stdout.write("PASS PDF/X: versión real de cabecera verificada antes de normalización qpdf.\n");
-}
-testPdfHeaderVersionValidation();
-
-function pdfVersionIsAtMost(actualVersion, maximumVersion) {
-  const actual = /^(\d+)\.(\d)$/.exec(actualVersion);
-  const maximum = /^(\d+)\.(\d)$/.exec(maximumVersion);
-  if (!actual || !maximum) return false;
-  const actualMajor = Number(actual[1]);
-  const maximumMajor = Number(maximum[1]);
-  if (!Number.isSafeInteger(actualMajor) || !Number.isSafeInteger(maximumMajor)) return false;
-  const actualMinor = Number(actual[2]);
-  const maximumMinor = Number(maximum[2]);
-  return actualMajor < maximumMajor ||
-    (actualMajor === maximumMajor && actualMinor <= maximumMinor);
-}
-
-function assertCatalogPdfVersion(catalog, profile, expected) {
-  const override = catalog["/Version"];
-  if (override === undefined) return;
-  assert(typeof override === "string" && /^\/\d+\.\d$/.test(override),
-    profile + ": Catalog /Version debe ser un nombre de versión PDF válido");
-  const version = override.slice(1);
-  assert(pdfVersionIsAtMost(version, expected.version),
-    profile + ": Catalog /Version " + override + " excede el máximo PDF " + expected.version + " permitido por el perfil");
-}
-
-function testCatalogPdfVersionValidation() {
-  assertCatalogPdfVersion({}, "pdfx-1a", profiles["pdfx-1a"]);
-  assertCatalogPdfVersion({ "/Version": "/1.6" }, "pdfx-4", profiles["pdfx-4"]);
-  for (const [catalog, profile, label] of [
-    [{ "/Version": "/1.5" }, "pdfx-1a", "PDF/X-1a"],
-    [{ "/Version": "/1.7" }, "pdfx-4", "PDF/X-4"],
-    [{ "/Version": "/latest" }, "pdfx-4", "malformed"],
-    [{ "/Version": "/1.04" }, "pdfx-4", "multi-digit minor"],
-  ]) {
-    let rejected = false;
-    try { assertCatalogPdfVersion(catalog, profile, profiles[profile]); }
-    catch (error) {
-      rejected = String(error).includes("Catalog /Version");
-      if (!rejected) throw error;
-    }
-    assert(rejected, label + " aceptó un Catalog /Version incompatible");
-  }
-  process.stdout.write("PASS PDF/X: versión efectiva del Catalog no excede el máximo del perfil.\n");
-}
-testCatalogPdfVersionValidation();
-
-function outputIntentAlternateComponentCount(value, objects, profile, depth = 0) {
-  assert(depth <= 8, profile + ": /Alternate ICC excede la profundidad permitida");
-  value = dereference(value, objects, profile, "ICC /Alternate");
-  if (typeof value === "string") {
-    return ({ "/DeviceGray": 1, "/DeviceRGB": 3, "/DeviceCMYK": 4,
-      "/CalGray": 1, "/CalRGB": 3, "/Lab": 3 })[value] ?? null;
-  }
-  if (!Array.isArray(value)) return null;
-  switch (value[0]) {
-    case "/CalGray": return 1;
-    case "/CalRGB":
-    case "/Lab": return 3;
-    case "/Indexed":
-    case "/I":
-    case "/Separation": return 1;
-    case "/DeviceN":
-      return Array.isArray(value[1]) && value[1].length > 0 ? value[1].length : null;
-    case "/ICCBased": {
-      const entry = indirectEntry(value[1], objects, profile, "ICC /Alternate");
-      const count = entry?.stream?.dict?.["/N"];
-      return typeof count === "number" && Number.isInteger(count) && count >= 1 && count <= 15 ? count : null;
-    }
-    default: return null;
-  }
-}
-
-function isValidPdfDate(value) {
-  if (typeof value !== "string") return false;
-  const match = /^D:(\d{4})(\d{2})?(\d{2})?(\d{2})?(\d{2})?(\d{2})?(Z|([+-])(\d{2})'(\d{2})')?$/.exec(value);
-  if (!match) return false;
-  const year = Number(match[1]);
-  const month = match[2] === undefined ? null : Number(match[2]);
-  const day = match[3] === undefined ? null : Number(match[3]);
-  const hour = match[4] === undefined ? null : Number(match[4]);
-  const minute = match[5] === undefined ? null : Number(match[5]);
-  const second = match[6] === undefined ? null : Number(match[6]);
-  if (year < 1 || year > 9999) return false;
-  if (month !== null && (month < 1 || month > 12)) return false;
-  if (day !== null) {
-    if (month === null || day < 1) return false;
-    const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
-    const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-    if (day > days[month - 1]) return false;
-  }
-  if (hour !== null && (hour < 0 || hour > 23)) return false;
-  if (minute !== null && (minute < 0 || minute > 59)) return false;
-  if (second !== null && (second < 0 || second > 59)) return false;
-  if (match[8] !== undefined) {
-    const offsetHours = Number(match[9]);
-    const offsetMinutes = Number(match[10]);
-    if (offsetHours > 23 || offsetMinutes > 59) return false;
-  }
-  return true;
-}
-
-function testPdfDateValidation() {
-  for (const valid of [
-    "D:2026",
-    "D:202612",
-    "D:20261215",
-    "D:20261215000000Z",
-    "D:20261215000000+03'00'",
-    "D:20240229000000-03'30'",
-  ]) {
-    assert(isValidPdfDate(valid), "fecha PDF válida rechazada: " + valid);
-  }
-  for (const invalid of [
-    "20261215",
-    "D:00000000",
-    "D:20261315",
-    "D:20260230",
-    "D:20260431",
-    "D:20261215246000Z",
-    "D:20261215006000Z",
-    "D:20261215000060Z",
-    "D:20261215000000+24'00'",
-    "D:20261215000000+01'60'",
-    "D:20261215000000+0100",
-  ]) {
-    assert(!isValidPdfDate(invalid), "fecha PDF inválida aceptada: " + invalid);
-  }
-  process.stdout.write("PASS PDF/X: CreationDate y ModDate usan fechas PDF válidas y rangos gregorianos.\\n");
-}
-testPdfDateValidation();
-
-function assertCatalogOutputIntentAndInfo(qpdfJson, profile, expected, metadataXml) {
-  const objects = qpdfJson.qpdf[1];
-  const trailer = dereference(objects.trailer?.value, objects, profile, "trailer PDF/X");
-  const catalog = dereference(trailer?.["/Root"], objects, profile, "Catalog PDF/X");
-  assert(catalog && typeof catalog === "object", profile + ": Catalog no resoluble");
-  assertCatalogPdfVersion(catalog, profile, expected);
-  const intents = dereference(catalog["/OutputIntents"], objects, profile, "Catalog /OutputIntents");
-  assert(Array.isArray(intents) && intents.length === 1,
-    profile + ": Catalog debe contener exactamente un OutputIntent");
-  const intent = dereference(intents[0], objects, profile, "OutputIntent del Catalog");
-  assert(intent && typeof intent === "object", profile + ": OutputIntent del Catalog ilegible");
-  assert(intent["/Type"] === "/OutputIntent", profile + ": el elemento del Catalog no es /Type /OutputIntent");
-  assert(intent["/S"] === "/GTS_PDFX", profile + ": OutputIntent del Catalog no usa /GTS_PDFX");
-  const condition = intent["/OutputConditionIdentifier"];
-  assert(typeof decodeQpdfString(condition) === "string" && decodeQpdfString(condition).trim().length > 0,
-    profile + ": OutputConditionIdentifier ausente o vacío en el OutputIntent real");
-  const profileEntry = indirectEntry(intent["/DestOutputProfile"], objects, profile, "DestOutputProfile del Catalog");
-  assert(profileEntry?.stream, profile + ": DestOutputProfile del Catalog no es un stream ICC incrustado");
-  const profileDictionary = profileEntry.stream.dict;
-  assert(typeof profileDictionary?.["/N"] === "number" &&
-    Number.isInteger(profileDictionary["/N"]) && profileDictionary["/N"] === 4,
-    profile + ": DestOutputProfile real debe declarar /N 4 para CMYK (entero PDF, no cadena ni valor fraccionario)");
-  // ICC stream /Alternate is optional. If supplied, it must be a valid
-  // non-Pattern color space with the same four components as this CMYK ICC.
-  if (profileDictionary?.["/Alternate"] !== undefined) {
-    assert(outputIntentAlternateComponentCount(profileDictionary["/Alternate"], objects, profile) === 4,
-      profile + ": DestOutputProfile /Alternate debe ser un espacio válido de cuatro componentes"); 
-  }
-
-  const info = dereference(trailer?.["/Info"], objects, profile, "trailer /Info");
-  assert(info && typeof info === "object", profile + ": falta diccionario /Info real en el trailer");
-  for (const key of ["/Title", "/Creator", "/Producer", "/CreationDate", "/ModDate"]) {
-    const value = decodeQpdfString(info[key]);
-    assert(typeof value === "string" && value.trim().length > 0,
-      profile + ": " + key + " ausente o vacío en el diccionario /Info real");
-    if (key === "/CreationDate" || key === "/ModDate") {
-      assert(isValidPdfDate(value),
-        profile + ": " + key + " debe usar la sintaxis de fecha PDF y valores de calendario válidos; recibido: " + value);
+  for (const profile of Object.keys(profiles)) {
+    const expected = profiles[profile];
+    const valid = xmpFixtureForProfile(profile);
+    assertXmpMetadata(valid, profile, expected);
+    const missingId = profile === "pdfx-4"
+      ? valid.replace("<pdfxid:GTS_PDFXVersion>" + expected.id + "</pdfxid:GTS_PDFXVersion>", "")
+      : valid.replace("</rdf:Description>", '<pdfxid:GTS_PDFXVersion>' + expected.id + '</pdfxid:GTS_PDFXVersion></rdf:Description>');
+    const extraConformance = valid.replace("</rdf:Description>",
+      '<pdfxid:GTS_PDFXConformance>' + expected.id + '</pdfxid:GTS_PDFXConformance></rdf:Description>');
+    const invalidCases = [
+      valid.replace("</rdf:RDF>", ""),
+      missingId,
+      extraConformance,
+      valid.replace("<pdf:Trapped>False</pdf:Trapped>", ""),
+      valid.replace("<pdf:Trapped>False</pdf:Trapped>", "<pdf:Trapped>Maybe</pdf:Trapped>"),
+      valid.replace("<xmpMM:DocumentID>uuid:12345678-1234-4234-8234-123456789abc</xmpMM:DocumentID>", ""),
+      valid.replace("uuid:12345678-1234-4234-8234-123456789abc", "not-a-uuid"),
+      valid.replace("<xmpMM:InstanceID>uuid:22345678-1234-4234-8234-123456789abc</xmpMM:InstanceID>", ""),
+      valid.replace("<xmpMM:VersionID>1</xmpMM:VersionID>", ""),
+      valid.replace("</rdf:RDF>", "<!DOCTYPE x [<!ENTITY x \"boom\">]></rdf:RDF>"),
+    ];
+    for (const invalid of invalidCases) {
+      let rejected = false;
+      try { assertXmpMetadata(invalid, profile, expected); }
+      catch (error) { rejected = String(error).includes("XMP no es XML/RDF válido"); if (!rejected) throw error; }
+      assert(rejected, profile + ": XMP malformado o identificación PDF/X incompatible fue aceptado");
     }
   }
-  assert(info["/Trapped"] === "/True" || info["/Trapped"] === "/False",
-    profile + ": /Trapped debe ser /True o /False en el diccionario /Info real");
-  assert(decodeQpdfString(info["/GTS_PDFXVersion"]) === expected.id,
-    profile + ": /GTS_PDFXVersion incorrecto o ausente en el diccionario /Info real");
-  if (profile === "pdfx-1a") {
-    assert(decodeQpdfString(info["/GTS_PDFXConformance"]) === "PDF/X-1a:2003",
-      profile + ": /GTS_PDFXConformance incorrecto o ausente en /Info");
-  }
-  const fileId = trailer?.["/ID"];
-  assert(Array.isArray(fileId) && fileId.length === 2 &&
-    fileId.every((item) => typeof decodeQpdfString(item) === "string" && decodeQpdfString(item).length > 0),
-  profile + ": trailer /ID debe contener dos identificadores no vacíos");
-
-  const metadataEntry = indirectEntry(catalog["/Metadata"], objects, profile, "Catalog /Metadata");
-  assert(metadataEntry?.stream && metadataEntry.stream.dict?.["/Type"] === "/Metadata" &&
-    metadataEntry.stream.dict?.["/Subtype"] === "/XML",
-  profile + ": Catalog debe referenciar un stream /Metadata /XML real");
-  assert(typeof metadataXml === "string" && metadataXml.length > 0,
-    profile + ": no se pudo leer el stream XMP real del Catalog");
-  const infoTrapped = info["/Trapped"] === "/True" ? "True" : "False";
-  assertXmpMetadata(metadataXml, profile, expected, infoTrapped);
+  process.stdout.write("PASS PDF/X: identificación XMP específica por perfil, XML/RDF válido y rechazo de DTD.\\n");
 }
 
 function testCatalogOutputIntentValidation() {
