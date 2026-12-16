@@ -324,6 +324,16 @@ test("PDF/X: rejects monitor-class ICC profiles as output intents before parsing
   assert.throws(()=>new PdfDocument({profile,iccCmyk:monitor}),/clase Output \(prtr\)/);
  }
 });
+test("PDF/X snapshots ICC OutputIntent bytes before caller mutation",()=>{
+ const profile=buildMinimalPdfxOutputProfile(2);
+ const expected=Buffer.from(profile);
+ const doc=new PdfDocument({profile:"pdfx-4",iccCmyk:profile,outputConditionIdentifier:"Snapshot test",compress:false});
+ profile.fill(0);
+ doc.rect(10,10,20,20,{fill:"#808080"});
+ const pdf=doc.toBuffer();
+ assert.notEqual(pdf.indexOf(expected),-1,"the embedded OutputIntent must use the validated ICC snapshot, not the caller's mutated buffer");
+});
+
 test("PDF/X CMYK vector conversion uses its embedded OutputIntent profile for X-1a, X-3 and X-4",()=>{
  const profileBytes=buildMinimalPdfxOutputProfile(2);
  for(const profile of ["pdfx-1a","pdfx-3","pdfx-4"]){
