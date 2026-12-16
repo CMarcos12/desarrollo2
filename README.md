@@ -1,3 +1,23 @@
+# Archivos asociados en PDF/A-3b
+
+PDF/A-3b permite adjuntar archivos como contenido asociado. MIConversorPDF acepta attachments únicamente con profile: "pdfa-3b" y exige nombre seguro, Buffer, MIME type y relación semántica:
+
+```ts
+const doc = new PdfDocument({
+  profile: "pdfa-3b",
+  attachments: [{
+    filename: "source-data.json",
+    data: Buffer.from(JSON.stringify({ id: 123 }), "utf8"),
+    mimeType: "application/json",
+    relationship: "Data",
+    description: "Datos estructurados de origen",
+  }],
+});
+```
+
+Cada archivo se incrusta con Subtype, Params (tamaño, MD5 y fecha de modificación), F/UF y AFRelationship; además, se referencia desde AF en el catálogo y el árbol de nombres Names/EmbeddedFiles. PDF/A-1b y PDF/A-2b rechazan adjuntos; PDF/A-3b se verifica con veraPDF en CI.
+
+---
 # Gestión ICC estricta para CMYK
 
 Para exigir una conversión colorimétrica real y evitar cualquier degradación silenciosa a RGB→CMYK aproximado, activa `requireIccColorManagement` y proporciona un perfil ICC CMYK de destino:
