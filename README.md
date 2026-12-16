@@ -571,3 +571,7 @@ El preflight informa cuando la conversión RGB→CMYK se realizó sin perfiles I
 
 ### CSV
 La entrada CSV admite campos entrecomillados, delimitadores dentro de campos, comillas dobles escapadas y celdas multilínea. Las estructuras de comillas inválidas se rechazan con línea y columna en lugar de convertirse silenciosamente en una tabla incorrecta.
+
+
+### DOCX: numeración de listas
+Se respetan los reinicios de numeración `w:startOverride` y las redefiniciones de nivel `w:lvl` por instancia de lista. Los valores inválidos se notifican mediante advertencias.
