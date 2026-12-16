@@ -589,3 +589,7 @@ Los niveles DOCX con `numFmt=none` omiten el marcador completo, sin conservar pu
 
 ## DOCX: protección frente a numeración OOXML ambigua
 El lector de `numbering.xml` detecta identificadores repetidos en definiciones abstractas, niveles, instancias y redefiniciones por instancia. Conserva la primera definición válida, omite las colisiones posteriores y añade advertencias; las instancias que apuntan a una definición abstracta inexistente también se descartan. Así se evita que el orden de los nodos sobrescriba silenciosamente los contadores y marcadores de listas. Las pruebas cubren duplicados y referencias huérfanas.
+
+
+### Validación del directorio ICC
+El lector valida también la sintaxis de cada firma del directorio de etiquetas: deben ser cuatro caracteres ASCII imprimibles. Los bytes de control y los bytes fuera de ASCII se rechazan explícitamente, en lugar de propagarse como nombres de etiquetas desconocidos.
