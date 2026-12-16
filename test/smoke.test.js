@@ -197,6 +197,18 @@ test("JPEG: rechaza transformaciones Adobe APP14 incompatibles con los component
  const sos=markerAfterSof.subarray(37);
  const reordered=Buffer.concat([markerAfterSof.subarray(0,2),sof,app14,sos]);
  assert.throws(()=>jpegInfo(reordered),/APP14 incompatible/,"APP14 validation must not depend on marker order");
+ assert.throws(
+  ()=>jpegInfo(Buffer.concat([markerAfterSof.subarray(0,2),app14,app14,sof,sos])),
+  /APP14 duplicado/,
+  "conflicting or repeated Adobe APP14 metadata must not silently override the color transform",
+ );
+ const truncatedApp14=Buffer.from(app14.subarray(0,15));
+ truncatedApp14.writeUInt16BE(13,2);
+ assert.throws(
+  ()=>jpegInfo(Buffer.concat([markerAfterSof.subarray(0,2),truncatedApp14,sof,sos])),
+  /longitud del segmento Adobe APP14/,
+  "an Adobe APP14 marker without its complete transform byte must be rejected",
+ );
 });
 test("JPEG: valida segmentos, SOF, SOS y límites de dimensiones",()=>{
  const info=jpegInfo(tinyJpegHeader());
