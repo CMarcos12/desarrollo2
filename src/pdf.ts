@@ -30,6 +30,12 @@ export class PdfWriter {
   }
 
   set(n: number, body: string | Buffer): void {
+    if (!Number.isSafeInteger(n) || n < 1 || n > this.objs.length) {
+      throw new RangeError("Número de objeto PDF fuera de los objetos reservados");
+    }
+    if (typeof body !== "string" && !Buffer.isBuffer(body)) {
+      throw new TypeError("El cuerpo de un objeto PDF debe ser texto o Buffer");
+    }
     this.objs[n - 1] = typeof body === "string" ? Buffer.from(body, "latin1") : body;
   }
 
