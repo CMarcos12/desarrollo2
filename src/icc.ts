@@ -208,10 +208,10 @@ export function buildPngRgbProfile(gammaValue: number, chromaticities: readonly 
   const curve = gammaCurve(gammaValue);
   return assembleMatrixProfile("RGB ", [
     ["desc", descTag("PNG RGB gamma chromaticity profile")],
-    ["wtpt", xyzTag(...d50)],
-    ["rXYZ", xyzTag(...columns[0])],
-    ["gXYZ", xyzTag(...columns[1])],
-    ["bXYZ", xyzTag(...columns[2])],
+    ["wtpt", xyzTag(d50[0], d50[1], d50[2])],
+    ["rXYZ", xyzTag(columns[0][0], columns[0][1], columns[0][2])],
+    ["gXYZ", xyzTag(columns[1][0], columns[1][1], columns[1][2])],
+    ["bXYZ", xyzTag(columns[2][0], columns[2][1], columns[2][2])],
     ["rTRC", curve],
     ["gTRC", curve],
     ["bTRC", curve],
