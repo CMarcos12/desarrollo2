@@ -891,10 +891,19 @@ function fmtNum(n: number, fmt: string): string {
     case "hex": return Math.max(0, Math.trunc(n)).toString(16).toUpperCase();
     case "none": return "";
     case "decimalEnclosedCircle":
-      // Unicode supplies precomposed circled digits 1–20; beyond that
-      // range retain the numeric value instead of emitting a misleading glyph.
+      // Unicode supplies precomposed circled digits 1–20.
       return n >= 1 && n <= 20 && Number.isInteger(n)
         ? String.fromCodePoint(0x2460 + n - 1) : String(n);
+    case "decimalEnclosedParen":
+      // Parenthesized digits 1–20 (U+2474–U+2487).
+      return n >= 1 && n <= 20 && Number.isInteger(n)
+        ? String.fromCodePoint(0x2474 + n - 1) : String(n);
+    case "decimalEnclosedFullstop":
+      // Digits followed by a full stop (U+2488–U+249B).
+      return n >= 1 && n <= 20 && Number.isInteger(n)
+        ? String.fromCodePoint(0x2488 + n - 1) : String(n);
+    case "decimalFullWidth":
+      return String(n).replace(/[0-9]/g, (digit) => String.fromCodePoint(0xff10 + Number(digit)));
     default: return String(n);
   }
 }
