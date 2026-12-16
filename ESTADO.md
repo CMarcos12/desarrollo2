@@ -947,5 +947,5 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 
 - Corregido el fallback silencioso de etiquetas LUT presentes con firma de tipo no soportada. Antes, `lut()` podía marcar el tag como ausente y continuar con otra intención disponible; ahora falla explícitamente e identifica la etiqueta y el tipo encontrado.
 - Fuente TypeScript y distribuciones ESM/CommonJS sincronizadas.
-- Nueva regresión: perfil gris con `A2B1` presente pero tipo `zzzz`, además de `A2B0` válido; la conversión debe rechazar `A2B1` y no usar `A2B0` como sustituto.
+- Nuevas regresiones en ambas direcciones: perfiles grises con `A2B1`/`B2A1` presentes pero tipo `zzzz`, además de `A2B0`/`B2A0` válidos; las conversiones deben rechazar las etiquetas malformadas y no usar otra intención como sustituto.
 - Validación CI de esta revisión pendiente; no se marca todavía como aprobada.
