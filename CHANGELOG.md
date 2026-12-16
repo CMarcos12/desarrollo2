@@ -1936,3 +1936,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Añadida regresión de texto enriquecido con dos colores RGB: los valores CMYK escritos en los operadores PDF deben coincidir canal por canal con la transformación ICC sRGB → perfil CMYK de salida.
 - La prueba confirma que el texto usa espacio ICCBased y no conserva operadores RGB de relleno.
 - Validación: run [#49814535126](https://github.com/CMarcos12/desarrollo2/actions/runs/49814535126), 170 pruebas aprobadas en Node.js 18/20/22/24; veraPDF aprobó PDF/A-1b/2b/3b; preflight estructural y Kura aprobaron los fixtures PDF/X-1a/3/4. callas pdfToolbox omitido por falta de licencia/configuración; no equivale a certificación ISO 15930.
+
+## Revalidación CMYK texto y perfiles — 2026-12-16
+
+- Run [#49816103855](https://github.com/CMarcos12/desarrollo2/actions/runs/49816103855): la prueba de texto CMYK ICC y las 170 pruebas de regresión aprobaron en Node.js 18/20/22/24.
+- veraPDF aprobó PDF/A-1b/2b/3b; el preflight estructural PDF/X-1a/3/4 y Kura 1.4.1 aprobaron los positivos y rechazaron los negativos.
+- callas pdfToolbox omitido por falta de configuración/licencia; no se declara certificación ISO 15930.
