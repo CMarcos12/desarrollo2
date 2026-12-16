@@ -300,6 +300,45 @@ export function buildPngRgbSrgbProfile(chromaticities: readonly number[]): Buffe
   return buildPngRgbProfileFromCurve(chromaticities, srgbCurve());
 }
 
+/** Curva EOTF de una transferencia SDR cICP que puede representarse con una TRC ICC. */
+function pngCicpTransferCurve(transferFunction: number): Buffer {
+  if (transferFunction === 8) {
+    const identity = Buffer.alloc(12);
+    identity.write("curv", 0, "latin1");
+    return identity;
+  }
+  if (transferFunction === 13) return srgbCurve();
+  if (transferFunction !== 1) {
+    throw new Error("PNG cICP: transferencia no soportada para perfiles ICC SDR");
+  }
+  const samples = 1024;
+  const curve = Buffer.alloc(12 + samples * 2);
+  curve.write("curv", 0, "latin1");
+  curve.writeUInt32BE(samples, 8);
+  for (let index = 0; index < samples; index++) {
+    const encoded = index / (samples - 1);
+    const linear = encoded < 0.081
+      ? encoded / 4.5
+      : Math.pow((encoded + 0.099) / 1.099, 1 / 0.45);
+    curve.writeUInt16BE(Math.round(linear * 65535), 12 + index * 2);
+  }
+  return curve;
+}
+
+/** Perfil ICC RGB para una transferencia cICP SDR y cromaticidades cHRM. */
+export function buildPngRgbTransferProfile(chromaticities: readonly number[], transferFunction: number): Buffer {
+  return buildPngRgbProfileFromCurve(chromaticities, pngCicpTransferCurve(transferFunction));
+}
+
+/** Perfil ICC Gray para una transferencia cICP SDR. */
+export function buildPngGrayTransferProfile(transferFunction: number): Buffer {
+  return assembleMatrixProfile("GRAY", [
+    ["desc", descTag("PNG cICP Gray transfer profile")],
+    ["kTRC", pngCicpTransferCurve(transferFunction)],
+    ["wtpt", xyzTag(0.9642, 1.0, 0.8249)],
+  ]);
+}
+
 export function buildSrgbProfile(): Buffer {
   const curve = srgbCurve();
   const tags: [string, Buffer][] = [

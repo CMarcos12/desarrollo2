@@ -3258,7 +3258,19 @@ test("PNG: sRGB explícito genera un perfil ICC utilizable en conversión CMYK",
  assert.deepEqual([...findPdfImageStream(p3Doc.toBuffer(),"/ColorSpace /CSICC")],p3Expected);
  const bt2020=make(pngChunk("cICP",Buffer.from([9,13,0,1])));
  assert.equal(IccProfile.parse(pngInfo(bt2020).icc).space,"RGB ");
- for(const unsupported of [Buffer.from([9,16,0,1]),Buffer.from([1,1,0,0]),Buffer.from([1,13,1,1])]) {
+ const bt709Transfer=IccProfile.parse(pngInfo(make(pngChunk("cICP",Buffer.from([1,1,0,1])))).icc);
+ const srgbTransfer=IccProfile.parse(pngInfo(cicpSrgb).icc);
+ assert.notDeepEqual(bt709Transfer.toXyz([0.5,0.5,0.5],"relative"),srgbTransfer.toXyz([0.5,0.5,0.5],"relative"),
+  "cICP transfer 1 must use the BT.709 EOTF, not silently substitute sRGB");
+ const linearTransfer=IccProfile.parse(pngInfo(make(pngChunk("cICP",Buffer.from([9,8,0,1])))).icc);
+ const linearMid=linearTransfer.toXyz([0.5,0.5,0.5],"relative");
+ assert.ok(Math.abs(linearMid[1]-0.5)<0.0001,"cICP transfer 8 must generate a linear RGB TRC");
+ const grayHeader=Buffer.from(header);grayHeader[9]=0;
+ const grayCicp=Buffer.concat([signature,pngChunk("IHDR",grayHeader),pngChunk("cICP",Buffer.from([1,1,0,1])),pngChunk("IDAT",require("node:zlib").deflateSync(Buffer.from([0,128]))),pngChunk("IEND")]);
+ assert.equal(IccProfile.parse(pngInfo(grayCicp).icc).space,"GRAY","grayscale cICP must produce a Gray profile");
+ const grayMid=IccProfile.parse(pngInfo(grayCicp).icc).toXyz([0.5],"relative");
+ assert.ok(grayMid[1] < 0.5,"grayscale cICP BT.709 transfer must use its own nonlinear TRC");
+ for(const unsupported of [Buffer.from([9,16,0,1]),Buffer.from([1,1,0,0]),Buffer.from([1,13,1,1]),Buffer.from([1,16,0,1])]) {
   assert.throws(()=>decodePng(make(pngChunk("cICP",unsupported))),/cICP no compatible/);
  }
 });

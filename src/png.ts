@@ -1,5 +1,5 @@
 import { inflateSync } from "node:zlib";
-import { buildGraySrgbProfile, buildPngGrayProfile, buildPngRgbProfile, buildPngRgbSrgbProfile, buildSrgbProfile } from "./icc.js";
+import { buildGraySrgbProfile, buildPngGrayProfile, buildPngGrayTransferProfile, buildPngRgbProfile, buildPngRgbSrgbProfile, buildPngRgbTransferProfile, buildSrgbProfile } from "./icc.js";
 
 export interface DecodedImage {
   width: number;
@@ -174,15 +174,21 @@ function pngColorProfile(chunks: PngChunk[], colorType: number): { icc: Buffer |
   const cICP = chunks.find(chunk => chunk.type === "cICP");
   if (cICP) {
     const [primaries, transfer, matrix, fullRange] = cICP.body;
-    if (transfer !== 13 || matrix !== 0 || fullRange !== 1 || ![1, 9, 12].includes(primaries)) {
-      throw new Error("PNG cICP no compatible: por ahora solo se admite rango completo, matriz identidad y transferencia sRGB con primarias BT.709, BT.2020 o Display P3");
+    if (![1, 8, 13].includes(transfer) || matrix !== 0 || fullRange !== 1 || ![1, 9, 12].includes(primaries)) {
+      throw new Error("PNG cICP no compatible: se admiten transferencias lineal, BT.709 o sRGB, rango completo, matriz identidad y primarias BT.709, BT.2020 o Display P3");
     }
-    if (colorType === 0 || colorType === 4) return { icc: buildGraySrgbProfile() };
-    if (primaries === 1) return { icc: buildSrgbProfile() };
-    const chromaticities = primaries === 12
-      ? [31270, 32900, 68000, 32000, 26500, 69000, 15000, 6000]
-      : [31270, 32900, 70800, 29200, 17000, 79700, 13100, 4600];
-    return { icc: buildPngRgbSrgbProfile(chromaticities) };
+    if (colorType === 0 || colorType === 4) {
+      return { icc: transfer === 13 ? buildGraySrgbProfile() : buildPngGrayTransferProfile(transfer) };
+    }
+    if (primaries === 1 && transfer === 13) return { icc: buildSrgbProfile() };
+    const chromaticities = primaries === 1
+      ? [31270, 32900, 64000, 33000, 30000, 60000, 15000, 6000]
+      : primaries === 12
+        ? [31270, 32900, 68000, 32000, 26500, 69000, 15000, 6000]
+        : [31270, 32900, 70800, 29200, 17000, 79700, 13100, 4600];
+    return { icc: transfer === 13
+      ? buildPngRgbSrgbProfile(chromaticities)
+      : buildPngRgbTransferProfile(chromaticities, transfer) };
   }
   const embedded = chunks.find(chunk => chunk.type === "iCCP");
   if (embedded) return { icc: decodeIccp(embedded.body) };
