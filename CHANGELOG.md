@@ -1,3 +1,10 @@
+## JPEG: validación de cuantización, DRI y SOS — 16/12/2026
+
+- El decodificador valida precisión/índice y longitud de tablas DQT, rechaza valores de cuantización cero y evita lecturas UInt16 fuera del segmento.
+- El segmento DRI exige su longitud fija; SOS valida cantidad de componentes, selectores de tablas, duplicados y parámetros espectrales/secuenciales antes de decodificar.
+- Añadidas regresiones para precisión DQT inválida, DQT truncada, cuantización cero, DRI truncado y SOS con número de componentes incoherente.
+- Sincronizados TypeScript, ESM y CommonJS.
+
 ## JPEG: reserva del código de relleno Huffman — 16/12/2026
 
 - Se rechazan también las tablas completas que asignarían el código de bits todos a uno, reservado por JPEG para el relleno del flujo de bits.
