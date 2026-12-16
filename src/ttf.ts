@@ -37,7 +37,10 @@ export class TtfFont {
 
   constructor(data: Buffer, index = 0) {
     if (!Buffer.isBuffer(data) || data.length < 12) throw new Error("Fuente dañada: cabecera SFNT truncada");
-    this.data = data;
+    // Keep a private snapshot: lazy glyph/table reads and later font embedding
+    // must not observe mutations to the caller's original Buffer.
+    this.data = Buffer.from(data);
+    data = this.data;
     let base = 0;
     let tag = data.readUInt32BE(0);
     if (tag === 0x74746366) { // colección .ttc
