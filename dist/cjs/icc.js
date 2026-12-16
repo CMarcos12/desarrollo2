@@ -1,5 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.buildGraySrgbProfile = buildGraySrgbProfile;
 exports.buildSrgbProfile = buildSrgbProfile;
 /**
  * Genera un perfil ICC v2 de pantalla sRGB construido desde cero a partir de las
@@ -43,6 +44,39 @@ function srgbCurve() {
         b.writeUInt16BE(Math.round(f * 65535), 12 + i * 2);
     }
     return b;
+}
+/** Genera el perfil ICC de escala de grises con la misma curva de transferencia sRGB. */
+function buildGraySrgbProfile() {
+    const curve = srgbCurve();
+    const whitePoint = xyzTag(0.9642, 1.0, 0.8249);
+    const tags = [["kTRC", curve], ["wtpt", whitePoint]];
+    const tableSize = 4 + tags.length * 12;
+    let offset = 128 + tableSize;
+    const entries = [];
+    for (const [sig, data] of tags) {
+        entries.push({ sig, off: offset, size: data.length, data });
+        offset += (data.length + 3) & ~3;
+    }
+    const out = Buffer.alloc(offset);
+    out.writeUInt32BE(offset, 0);
+    out.writeUInt32BE(0x02100000, 8);
+    out.write("mntr", 12, "latin1");
+    out.write("GRAY", 16, "latin1");
+    out.write("XYZ ", 20, "latin1");
+    [2024, 1, 1, 0, 0, 0].forEach((value, index) => out.writeUInt16BE(value, 24 + index * 2));
+    out.write("acsp", 36, "latin1");
+    out.writeInt32BE(s15(0.9642), 68);
+    out.writeInt32BE(s15(1.0), 72);
+    out.writeInt32BE(s15(0.8249), 76);
+    out.writeUInt32BE(tags.length, 128);
+    entries.forEach((entry, index) => {
+        const position = 132 + index * 12;
+        out.write(entry.sig, position, "latin1");
+        out.writeUInt32BE(entry.off, position + 4);
+        out.writeUInt32BE(entry.size, position + 8);
+        entry.data.copy(out, entry.off);
+    });
+    return out;
 }
 function buildSrgbProfile() {
     const curve = srgbCurve();
