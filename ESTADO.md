@@ -709,3 +709,9 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - La validación de perfiles ICC CMYK para PDF/X exige ahora la clase ICC `prtr` (output device). Evita aceptar perfiles CMYK de monitor, escáner, device-link u otras clases que no representan el perfil de salida de impresión.
 - Se añadieron seis casos negativos de clase y un caso que confirma que `prtr` pasa a la siguiente fase de validación de tags requeridos.
 - Commits: código `30f5c58f417726a4c3d872eee2912037646bc338`; prueba `6823b8a9b79607e9abe5e61f8e4b8d1e896d8a70`. CI pendiente; no se declara aprobado hasta que finalicen build, matriz Node y preflight.
+
+
+## Corrección de regresión de alcance ICC — 16/12/2026
+- La CI #49786948951 detectó que el nuevo requisito `prtr` de PDF/X se aplicaba también al modo CMYK estricto genérico. Resultado: 149/150 pruebas aprobadas; falló el diagnóstico específico esperado para un perfil de destino `mntr`.
+- Se ajustó `validatePdfxOutputProfile(requireOutputDeviceClass)` para que la clase output se exija solo al validar el OutputIntent PDF/X. La ruta CMYK estricta conserva su comprobación de clase y su mensaje de error previo.
+- Commits: `b64a1f9fa7453a4bcf4f19e4df9f7cd1f55ece60` y `8fa7b43f20b6d01b2271fd34075edf4ff28c7eed`. CI pendiente.
