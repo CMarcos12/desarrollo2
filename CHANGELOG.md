@@ -1404,3 +1404,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - El conversor estándar ahora usa un parser CSV compartido que reconoce delimitadores entrecomillados, comillas escapadas, campos multilínea, BOM UTF-8 y separadores coma/punto y coma/tabulación.
 - Los campos con comillas mal formadas, comillas dentro de texto no entrecomillado y caracteres tras el cierre se rechazan con ubicación de línea y columna, evitando generar tablas silenciosamente corruptas.
 - Se añadieron pruebas para casos válidos y entradas mal formadas.
+
+
+## DOCX: reinicios y redefiniciones de numeración — 2026-12-16
+- La lectura de `word/numbering.xml` ahora aplica `w:startOverride` para reiniciar listas desde el valor indicado.
+- Se admiten redefiniciones `w:lvl` por instancia `w:num`, incluyendo formato, patrón, inicio y propiedades de párrafo/caracteres.
+- Los niveles inválidos y los reinicios no positivos se ignoran con advertencias, evitando alterar silenciosamente la numeración.
+- Se añadieron pruebas para reinicios consecutivos, formatos redefinidos y entradas inválidas.
