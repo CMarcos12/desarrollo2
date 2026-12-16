@@ -1,3 +1,8 @@
+## [Unreleased] — Validación de colores estructurales
+
+- La serialización PDF de tintas `Separation` y `DeviceN` vuelve a validar los objetos de color, incluso cuando se construyen como literales y no mediante las factorías públicas.
+- Añadidas regresiones para tints inválidos y listas de colorantes incompletas.
+
 ## [Unreleased] — Validación de entradas ICC dispersas
 
 - La validación de componentes ICC ya no depende de `Array.prototype.some()` para `toXyz()`, `fromXyz()` ni `ColorTransform.convertColor()`; los canales omitidos en arrays dispersos ahora se rechazan explícitamente.
