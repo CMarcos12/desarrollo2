@@ -3173,7 +3173,8 @@ test("PNG: sRGB explícito genera un perfil ICC utilizable en conversión CMYK",
  grayDoc.image(grayPng,{width:72,height:72});
  assert.deepEqual([...findPdfImageStream(grayDoc.toBuffer(),"/ColorSpace /CSICC")],grayExpected,
   "grayscale sRGB metadata must use a gray ICC source profile, not an RGB profile");
- const incompleteColor=make(pngChunk("gAMA",gamma));
+ const incompleteGamma=Buffer.alloc(4);incompleteGamma.writeUInt32BE(45455);
+ const incompleteColor=make(pngChunk("gAMA",incompleteGamma));
  const warnedDoc=new PdfDocument();
  warnedDoc.image(incompleteColor,{width:72,height:72});
  assert.ok(warnedDoc.report().warnings.some(w=>w.includes("gAMA/cHRM incompletos")),
