@@ -1,3 +1,4 @@
+import { num } from "../dist/pdf.js";
 import { deflateRawSync, inflateSync } from "node:zlib";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -17,6 +18,16 @@ import { prepareLayout } from "../dist/textlayout.js";
 import { TtfFont } from "../dist/ttf.js";
 import { parseXml, textOf } from "../dist/xml.js";
 const require = createRequire(import.meta.url);
+
+test("PDF number serialization rejects non-finite and exponent-form values", () => {
+ assert.equal(num(12.34567), "12.346");
+ assert.equal(num(-0.0001), "0");
+ assert.equal(num(-0), "0");
+ for (const value of [NaN, Infinity, -Infinity, 1e21, -1e21]) {
+  assert.throws(() => num(value), /Número PDF fuera del rango serializable/);
+ }
+ assert.equal(num(1e20), "100000000000000000000");
+});
 function buildMft1Tag(inCh,outCh,grid,clutValues){
  const size=48+inCh*256+Math.pow(grid,inCh)*outCh+outCh*256;
  const tag=Buffer.alloc(size);
