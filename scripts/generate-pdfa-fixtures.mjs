@@ -17,6 +17,14 @@ for (const profile of ["pdfa-1b", "pdfa-2b", "pdfa-3b"]) {
     creator: "MiConversorPDF CI",
     lang: "es-ES",
     fonts,
+    attachments: profile === "pdfa-3b" ? [{
+      filename: "source-data.json",
+      data: Buffer.from(JSON.stringify({ document: "MiConversorPDF", profile, archived: true }), "utf8"),
+      mimeType: "application/json",
+      relationship: "Data",
+      description: "Datos estructurados asociados al documento",
+      modDate: new Date("2026-12-16T00:00:00Z"),
+    }] : undefined,
   });
   document.heading("MiConversorPDF · " + profile, 1);
   document.paragraph("Prueba de texto Unicode incrustado: áéíóú, ñ, ü, € y Ω.", { size: 11 });
