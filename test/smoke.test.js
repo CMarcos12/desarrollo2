@@ -1,5 +1,5 @@
 import { parseCsv } from "../dist/csv.js";
-import { num } from "../dist/pdf.js";
+import { num, pdfText } from "../dist/pdf.js";
 import { deflateRawSync, inflateSync } from "node:zlib";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -2307,6 +2307,16 @@ test("ICC: rechaza firmas de etiqueta que no sean ASCII imprimible",()=>{
  const printableUpper=buildSrgbProfile();
  printableUpper[132]=0x7e;
  assert.doesNotThrow(()=>IccProfile.parse(printableUpper),"la tilde ASCII es el límite superior imprimible");
+});
+
+test("PDF text strings reject malformed UTF-16 and preserve valid Unicode",()=>{
+ assert.equal(pdfText("plain (text)"),"(plain \\(text\\))");
+ assert.equal(pdfText("é"),"<feff00e9>");
+ assert.equal(pdfText("A😀"),"<feff0041d83dde00>");
+ assert.throws(()=>pdfText("\\ud800"),/sustituto UTF-16 alto sin pareja/);
+ assert.throws(()=>pdfText("\\udc00"),/sustituto UTF-16 bajo sin pareja/);
+ assert.throws(()=>pdfText("\\ud800x"),/sustituto UTF-16 alto sin pareja/);
+ assert.throws(()=>pdfText(null),/debe ser una cadena/);
 });
 
 test("PDF writer rejects invalid object references and identifiers", async () => {
