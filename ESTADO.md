@@ -641,3 +641,8 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Se añadieron pruebas para callbacks que no escriben todos los canales.
 - Commits: `b618cba39a3fd23e8d7ae2a264c88454f493b73e`, `0e95f7af825f60c986eee3cac84bb7ec9e565c5f` y `7ff1956e1c410c155e6abe3342088d5f57ddf782`.
 - La CI de esta corrección aún debe completarse; la ejecución #49777430814 falló con 140/141 pruebas y no se considera aprobada.
+
+## Seguimiento ICC — validación temprana de canales LUT — 16/12/2026
+- Se corrigió el orden de validación de A2B/B2A: los canales de entrada/salida se verifican directamente en la cabecera antes de decodificar curvas y CLUT. Esto evita errores secundarios por offsets desplazados y conserva el diagnóstico específico de incompatibilidad.
+- La CI #1339 había ejecutado 144 pruebas y falló una aserción por ese orden de validación; 143 pruebas pasaron. Los jobs PDF/X y veraPDF fueron omitidos al fallar la matriz principal.
+- Commit correctivo: f9aad01004b3559f31789e3c9c23861b5244f339. La nueva ejecución de CI queda pendiente; no se presenta esta punta como PASS.
