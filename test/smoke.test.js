@@ -1065,13 +1065,13 @@ test("ICC: a present LUT with an unsupported type must not silently fall back to
  const extended=Buffer.alloc(profile.length+24);
  profile.copy(extended,0,0,132);
  extended.writeUInt32BE(profile.readUInt32BE(128)+1,128);
- profile.copy(extended,144,132,156);
- extended.writeUInt32BE(profile.readUInt32BE(136)+12,148);
- extended.writeUInt32BE(profile.readUInt32BE(148)+12,160);
+ profile.copy(extended,132,132,156);
+ extended.writeUInt32BE(profile.readUInt32BE(136)+12,136);
+ extended.writeUInt32BE(profile.readUInt32BE(148)+12,148);
  profile.copy(extended,168,156);
  const offset=profile.length+12;
- extended.write("A2B1",168,"latin1");
- extended.writeUInt32BE(offset,172);extended.writeUInt32BE(12,176);
+ extended.write("A2B1",156,"latin1");
+ extended.writeUInt32BE(offset,160);extended.writeUInt32BE(12,164);
  extended.writeUInt32BE(extended.length,0);
  extended.write("zzzz",offset,"latin1");extended[offset+8]=1;extended[offset+9]=3;
  const parsed=IccProfile.parse(extended);
