@@ -384,3 +384,9 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd546208f`, terminó en `success`: Node.js 18/20/22/24, veraPDF PDF/A-1b/2b/3b, `qpdf --check`, preflight estructural PDF/X-1a/3/4 y contraste Kura 1.4.1 aprobaron. callas se omitió por falta de licencia/configuración; no se declara certificación normativa independiente PDF/X.
 
 - Ajuste DOCX: `numFmt=none` ahora suprime el marcador completo (incluidos los literales de `lvlText`) en lugar de dejar puntuación residual.
+
+
+## DOCX y sincronización de distribución — 2026-12-16
+- Se amplía `fmtNum` con `decimalEnclosedParen`, `decimalEnclosedFullstop` y `decimalFullWidth`; las pruebas cubren rangos Unicode 1–20, fallback decimal en 21 y el tabulador final del marcador.
+- CI #1166 (run 49760901207), sobre HEAD `3b4e566e0edc05c57aa908bf54e384e70a359db0`, terminó en `success`.
+- Auditoría de empaquetado: `package.json` publica desde `dist`, pero el paso que debía actualizar esa carpeta estaba condicionado a `push`, aunque el workflow escucha `pull_request` y `workflow_dispatch`. Se corrige para que el job Node 24 actualice `dist` en la rama del PR del mismo repositorio; el siguiente run debe verificar la generación y el push automático.
