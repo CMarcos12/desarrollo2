@@ -1,5 +1,11 @@
 ## Última verificación de conformidad — 16/12/2026
 
+- CI [#49834148326](https://github.com/CMarcos12/desarrollo2/actions/runs/49834148326), run 1567, SHA de workflow `c0233a24fd03d3119894a946796748a7e85a0a32`: 176/176 pruebas aprobadas en Node.js 18, 20, 22 y 24.
+- veraPDF: PDF/A-1b/2b/3b PASS.
+- qpdf, preflight estructural y Kura 1.4.1: PDF/X-1a:2003, PDF/X-3:2003 y PDF/X-4 PASS; Kura aceptó los fixtures válidos sin hallazgos y rechazó los negativos.
+- El motor ICC CLUT precalcula strides y reutiliza buffers en la interpolación 4D; se añadieron regresiones de interpolación multicanal.
+- callas pdfToolbox continúa SKIPPED por falta de CLI/licencia, perfiles KFPX y runner dedicado; no se declara certificación independiente ISO 15930.
+
 - CI [#49832228925](https://github.com/CMarcos12/desarrollo2/actions/runs/49832228925), run 1561, SHA probado `f5c3bbba2fbcf508f1fc4822dbd930d8de59fad9`: 175/175 pruebas aprobadas en Node.js 18, 20, 22 y 24.
 - veraPDF: PDF/A-1b/2b/3b PASS.
 - qpdf, preflight estructural y Kura 1.4.1: PDF/X-1a:2003, PDF/X-3:2003 y PDF/X-4 PASS; Kura aceptó los positivos sin hallazgos y rechazó los negativos.
