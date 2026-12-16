@@ -525,3 +525,8 @@ El preflight no trata arrays, escalares ni cadenas como diccionarios PDF. Compru
 ### Grupos de transparencia y apariencias de anotación
 
 En PDF/X, los diccionarios /Group de página y de apariencias se comprueban como diccionarios PDF y deben declarar /S /Transparency. PDF/X-1a y PDF/X-3 rechazan grupos de transparencia; PDF/X-4 permite los grupos admitidos por su perfil. El diccionario /AP de cada anotación también debe tener forma de diccionario, y no se omiten estructuras malformadas.
+
+
+### Grupos de transparencia anidados
+
+Los diccionarios /Group en Form XObjects y patrones se validan como diccionarios de grupo de transparencia con /S /Transparency. Los grupos de transparencia siguen estando permitidos únicamente en PDF/X-4; PDF/X-1a y PDF/X-3 los rechazan. Los recursos malformados no se saltan.
