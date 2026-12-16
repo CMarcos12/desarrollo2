@@ -433,3 +433,11 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Se añadieron regresiones para perfil ausente, desactivación de gestión, opción mal tipada y emisión de operadores DeviceCMYK. README y CHANGELOG actualizados.
 - CI #1191 (run 49765373478), sobre el HEAD anterior `0ba6ea77ac96d5a4c65d96e48da5b9ecbd46c3b7`, aprobó Node.js 18/20/22/24 y quedó pendiente de sus jobs veraPDF y preflight PDF/X estructural durante la inspección. callas fue omitido por falta de licencia/configuración.
 - Los commits de esta tanda posteriores a ese HEAD requieren una nueva ejecución completa. No se afirma que el modo estricto esté validado hasta que pasen compilación, regresiones y CI.
+
+
+### Ampliación de CMYK ICC — 16/12/2026
+
+- Se detectó y corrigió una regresión de compatibilidad en la prueba de generación PDF/X: el mensaje de error al desactivar la gestión ICC debía conservar el diagnóstico anterior esperado por el generador de fixtures. La ejecución #1192 falló en el paso de generación de fixtures por esa discrepancia de texto, no por una validación de PDF generado; el paso se detuvo antes de qpdf/Kura. El cambio de diagnóstico se publicó en `51c70b5`.
+- La ejecución #1191 terminó en `success` sobre el HEAD anterior a la tanda CMYK estricta, incluyendo Node.js 18/20/22/24, veraPDF y preflight PDF/X estructural.
+- CMYK estricto ahora exige ICC CMYK de destino clase Output (prtr), PCS Lab/XYZ y las tablas de transformación de perfil requeridas. Los operadores de texto y vectores, imágenes convertidas y alternativos de Separation/DeviceN se etiquetan con un espacio ICCBased CMYK. El informe identifica estas salidas como CMYK y no como tintas planas.
+- Se añadieron pruebas para perfil ausente, opción inválida, clase de perfil monitor, prohibición de fallback aproximado, operadores ICCBased, imágenes, Separation y DeviceN. La ejecución CI sobre la punta actual debe confirmar build, regresiones y validadores externos; no se declara aprobada todavía.
