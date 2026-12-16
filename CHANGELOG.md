@@ -1,6 +1,6 @@
 ## [Unreleased] — ICC mAB/mBA / PCS
 
-- Se rechaza una matriz de LUT mAB/mBA cuando el perfil declara PCS Lab; la matriz de esta estructura corresponde al dominio PCS XYZ. Se añadieron regresiones negativas en A2B y B2A. CI pendiente.
+- Se exige matriz identidad en LUT mAB/mBA cuando el perfil declara PCS Lab, según ICC.1:2022; matrices no identidad se rechazan. Se añadieron regresiones positivas y negativas en A2B y B2A. CI pendiente.
 
 ## [Unreleased] — ICC / integridad del perfil
 
