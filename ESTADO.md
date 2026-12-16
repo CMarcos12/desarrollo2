@@ -537,3 +537,5 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - La ejecución #1108 (run 49751024087) completó PASS en Node.js 18/20/22/24 y veraPDF PDF/A-1b/2b/3b. El job PDF/X estructural falló en una aserción del propio test: el control negativo de /Rect indirecto esperaba una subcadena distinta a la emitida por el preflight; qpdf había validado los seis fixtures PDF/X y la generación de fixtures terminó correctamente.
 - La rama actual contiene la corrección de la expectativa de prueba (sin Rect de cuatro números PDF finitos). No se considera validada hasta que una nueva ejecución completa confirme el preflight estructural y Kura.
 - callas continúa bloqueado por falta de CLI licenciado, perfiles KFPX y runner self-hosted. No se declara conformidad ISO 15930.
+- Commit más reciente de esta tanda: `2f6af4bc41e1fa1ae59e591aa2b4c1f55f039127`, ajuste de robustez en la aserción negativa de /Rect indirecto. No altera reglas PDF/X ni código generador.
+- GitHub Actions no devolvió una ejecución asociada a ese SHA al comprobar los eventos push/pull_request; la validación automatizada de esta punta sigue pendiente.
