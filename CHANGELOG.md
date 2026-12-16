@@ -1,3 +1,10 @@
+## ICC: validación monótona de tablas LUT mft1/mft2 — 2026-12-16
+
+- Las curvas de entrada y salida de LUT `mft1`/`mft2` se validan muestra por muestra antes de crear las funciones de interpolación.
+- Se rechazan curvas decrecientes que podían aceptarse silenciosamente y producir conversiones ambiguas o no invertibles.
+- Se añadieron regresiones para tablas de entrada y de salida malformadas dentro de un perfil ICC CMYK sintético.
+- CI del HEAD resultante pendiente; no se marca como aprobado hasta comprobar la matriz y los preflight.
+
 ## ICC: interpolación CLUT reentrante y rejillas densas — 2026-12-16
 
 - Se elimina la mutación temporal de la rejilla del objeto durante la interpolación tetraédrica de cuatro dimensiones; las dimensiones se pasan explícitamente al interpolador auxiliar.
