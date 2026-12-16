@@ -257,11 +257,6 @@ export class Clut {
     this.scratchB = new Float64Array(outCh);
   }
 
-  /** @internal Profile parser transfers ownership of its newly allocated sample buffer. */
-  static fromOwnedSamplesForProfile(grid: number[], outCh: number, data: Float32Array): Clut {
-    return new Clut(grid, outCh, data, CLUT_OWNED_SAMPLES);
-  }
-
   private static fromOwnedSamples(grid: number[], outCh: number, data: Float32Array): Clut {
     return new Clut(grid, outCh, data, CLUT_OWNED_SAMPLES);
   }
@@ -387,7 +382,7 @@ function readClutData(b: Buffer, o: number, grid: number[], outCh: number, prec:
   }
   const data = new Float32Array(total);
   for (let i = 0; i < total; i++) data[i] = prec === 1 ? b[o + i] / 255 : b.readUInt16BE(o + i * 2) / 65535;
-  return Clut.fromOwnedSamplesForProfile(grid, outCh, data);
+  return new Clut(grid, outCh, data);
 }
 
 function readMft(b: Buffer, o: number, is16: boolean, tagSize: number, isBtoA: boolean, pcsIsXyz: boolean): Lut {
