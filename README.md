@@ -583,3 +583,5 @@ La CI valida fixtures PDF/A-1b/2b/3b con veraPDF y los perfiles PDF/X-1a/3/4 con
 La numeración DOCX admite reglas multinivel `w:lvlRestart` y numeración legal `w:isLgl`, respetando la herencia y las redefiniciones por instancia.
 
 La importación DOCX reconoce también los marcadores `hex`, `none` y `decimalEnclosedCircle` en listas. El lector ICC valida directamente la pendiente de las curvas paramétricas con tramo lineal.
+
+Los niveles DOCX con `numFmt=none` omiten el marcador completo, sin conservar puntuación literal residual.
