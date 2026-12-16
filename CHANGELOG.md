@@ -1480,3 +1480,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - El modo ICC estricto rechaza perfiles ICC incrustados inválidos o cuyo espacio de color no coincide con los componentes reales de la imagen, en lugar de descartarlos y asumir sRGB.
 - Se añaden regresiones PNG con perfil ICC corrupto y con un perfil CMYK incrustado en una imagen RGB.
 - CI completa de esta revisión pendiente.
+
+
+## CMYK: gestión ICC de imágenes en escala de grises — 2026-12-16
+- Las imágenes JPEG y PNG de un canal ahora pueden convertirse de GRAY a CMYK mediante su perfil ICC de origen y el perfil CMYK de destino.
+- En modo estricto, las imágenes grises sin perfil ICC se rechazan en lugar de conservarse como DeviceGray dentro de una salida CMYK.
+- En modo de compatibilidad, una imagen gris sin perfil se asigna a tinta K y el preflight emite una advertencia explícita de que no es una conversión colorimétrica ICC.
+- Se agregan pruebas con perfil ICC GRAY, casos sin perfil y reporte de fallback K-only. CI de esta ampliación pendiente.
