@@ -56,6 +56,18 @@ if (process.env.KURA_TEST_HANG === "1") setInterval(() => {}, 1000);\nelse proce
 }
 
 
+
+test("Kura rechaza límites de timeout inválidos antes de invocar el CLI", () => {
+  const run = execute({ timeoutMs: 600001 });
+  try {
+    assert.notEqual(run.result.status, 0);
+    assert.match(run.result.stderr, /PDFX_PREFLIGHT_TIMEOUT_MS debe ser un entero/);
+    assert.equal(run.calls.length, 0);
+  } finally {
+    rmSync(run.temporary, { recursive: true, force: true });
+  }
+});
+
 test("Kura termina el proceso externo cuando supera el timeout configurado", () => {
   const run = execute({ hang: true, timeoutMs: 50 });
   try {
