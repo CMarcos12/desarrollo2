@@ -642,3 +642,9 @@ En la conversión DOCX, las combinaciones verticales de tabla (`w:vMerge`) recon
 
 ### Seguridad de numeración DOCX
 El lector de listas OOXML limita los niveles `w:ilvl` al rango estándar 0..8 y descarta niveles abstractos inválidos. Esto evita asignaciones de contadores dispersas y excesivas al convertir documentos DOCX no confiables.
+
+
+### Secciones PDF y numeración DOCX
+- La creación de secciones valida primero las dimensiones, márgenes, orientación y columnas para evitar cambios parciales si las opciones son inválidas.
+- Las secciones nuevas iniciadas después de contenido multicolumna recuperan los márgenes de página completos.
+- Los niveles DOCX `w:ilvl` malformados (negativos, fraccionarios o fuera del rango 0..8) se ignoran con advertencia; los documentos con niveles válidos mantienen su numeración.
