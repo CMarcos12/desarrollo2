@@ -33,7 +33,7 @@ appendFileSync(process.env.KURA_TEST_LOG, JSON.stringify(args) + "\\n");
 const isNegative = args[args.length - 1].endsWith("-invalid.pdf");
 process.stdout.write(isNegative ? process.env.KURA_TEST_NEGATIVE_STDOUT : process.env.KURA_TEST_STDOUT);
 process.stderr.write("fake Kura diagnostic");
-process.exitCode = Number(isNegative ? process.env.KURA_TEST_NEGATIVE_EXIT : process.env.KURA_TEST_EXIT);
+if (process.env.KURA_TEST_HANG === "1") setInterval(() => {}, 1000);\nelse process.exitCode = Number(isNegative ? process.env.KURA_TEST_NEGATIVE_EXIT : process.env.KURA_TEST_EXIT);
 `);
   chmodSync(cli, 0o755);
   const env = {
@@ -44,7 +44,7 @@ process.exitCode = Number(isNegative ? process.env.KURA_TEST_NEGATIVE_EXIT : pro
     KURA_TEST_EXIT: String(exitCode),
     KURA_TEST_STDOUT: typeof report === "string" ? report : JSON.stringify(report),
     KURA_TEST_NEGATIVE_EXIT: String(negativeExitCode),
-    KURA_TEST_NEGATIVE_STDOUT: typeof negativeReport === "string" ? negativeReport : JSON.stringify(negativeReport),
+    KURA_TEST_NEGATIVE_STDOUT: typeof negativeReport === "string" ? negativeReport : JSON.stringify(negativeReport),\n    KURA_TEST_HANG: hang ? "1" : "0",\n    PDFX_PREFLIGHT_TIMEOUT_MS: String(timeoutMs),
   };
   const result = spawnSync(process.execPath, [runner], { cwd: root, env, encoding: "utf8" });
   const calls = existsSync(log)
@@ -52,6 +52,19 @@ process.exitCode = Number(isNegative ? process.env.KURA_TEST_NEGATIVE_EXIT : pro
     : [];
   return { temporary, fixtures, result, calls };
 }
+
+
+test("Kura termina el proceso externo cuando supera el timeout configurado", () => {
+  const run = execute({ hang: true, timeoutMs: 50 });
+  try {
+    assert.notEqual(run.result.status, 0);
+    assert.match(run.result.stderr, /no se pudo ejecutar/);
+    assert.match(run.result.stderr, /ETIMEDOUT/);
+    assert.equal(run.calls.length, 1);
+  } finally {
+    rmSync(run.temporary, { recursive: true, force: true });
+  }
+});
 
 test("Kura acepta los tres fixtures válidos y rechaza los tres negativos", () => {
   const run = execute();
