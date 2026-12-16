@@ -331,8 +331,8 @@ test("CMYK strict mode requires ICC and refuses approximate RGB conversion",()=>
  assert.ok(!report.warnings.some(w=>w.includes("conversión RGB→CMYK aproximada")),
   "strict mode must never silently downgrade an ICC conversion");
  const pdf=doc.toBuffer().toString("latin1");
- assert.match(pdf,/\\bk/);
- assert.doesNotMatch(pdf,/\\brg/);
+ assert.ok(pdf.includes(" k"),"strict CMYK output must contain a DeviceCMYK fill operator");
+ assert.ok(!pdf.includes(" rg"),"strict CMYK output must not retain an RGB fill operator");
 });
 
 test("CMYK preflight flags approximate RGB conversion when no valid ICC transform is available",()=>{
