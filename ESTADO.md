@@ -1,3 +1,9 @@
+## Prueba de timeout callas determinista — 16/12/2026
+
+- La ejecución #1682 detectó una carrera en Node.js 22: el límite de 50 ms podía terminar el proceso de prueba antes de que el ejecutable simulado registrara su invocación. El runner productivo no falla por ello; la aserción del test era demasiado sensible al arranque del proceso hijo.
+- Se amplía el timeout exclusivo del test a 1000 ms, igual que la prueba equivalente de Kura. Se mantiene la comprobación de terminación forzada y diagnóstico ETIMEDOUT; el timeout predeterminado del producto no cambia.
+- La CI del nuevo HEAD debe confirmar la corrección junto con el límite de memoria JPEG.
+
 ## JPEG: presupuesto agregado de memoria de decodificación — 16/12/2026
 
 - [x] Antes de reservar coeficientes, planos IDCT y salida intercalada, el decodificador calcula el pico combinado de memoria y rechaza imágenes cuyo muestreo y padding excedan 256 MiB.

@@ -84,7 +84,7 @@ test("callas rechaza límites de timeout inválidos antes de invocar el CLI", ()
 });
 
 test("callas termina el proceso externo cuando supera el timeout configurado", () => {
-  const run = execute(0, false, 2, false, true, 50);
+  const run = execute(0, false, 2, false, true, 1000);
   try {
     assert.notEqual(run.result.status, 0);
     assert.match(run.result.stderr, /No se pudo ejecutar callas/);
