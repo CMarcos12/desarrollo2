@@ -1487,3 +1487,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - En modo estricto, las imágenes grises sin perfil ICC se rechazan en lugar de conservarse como DeviceGray dentro de una salida CMYK.
 - En modo de compatibilidad, una imagen gris sin perfil se asigna a tinta K y el preflight emite una advertencia explícita de que no es una conversión colorimétrica ICC.
 - Se agregan pruebas con perfil ICC GRAY, casos sin perfil y reporte de fallback K-only. CI de esta ampliación pendiente.
+
+
+## PDF/A-3b: archivos asociados e incrustados — 2026-12-16
+- Se añade la opción `attachments` para PDF/A-3b. Cada archivo exige nombre seguro, Buffer, MIME type y AFRelationship (Source, Data, Alternative, Supplement o Unspecified).
+- Los archivos se incrustan como EmbeddedFile con Subtype MIME y Params (Size, MD5 CheckSum y ModDate); FileSpec incluye F, UF, Desc, EF y AFRelationship.
+- El catálogo incluye AF y el árbol de nombres Names/EmbeddedFiles con claves ordenadas y límites. PDF/A-1b, PDF/A-2b y los demás perfiles rechazan adjuntos.
+- Se agregan pruebas positivas/negativas y el fixture PDF/A-3b de veraPDF incorpora un JSON asociado. Validación CI pendiente.
