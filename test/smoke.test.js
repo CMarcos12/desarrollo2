@@ -333,7 +333,7 @@ test("JPEG: Adobe YCCK invierte CMY después de decodificar YCbCr",()=>{
   "neutral YCCK samples must decode to the inverted CMYK channels, not RGB-like values");
 });
 
-test("JPEG/ICC/PDF-X: Adobe YCCK transforma CMYK de origen al perfil ICC de salida",()=>{
+test("JPEG/ICC/PDF: Adobe YCCK transforma CMYK de origen al perfil ICC de salida",()=>{
  const sourceProfile=buildMinimalPdfxOutputProfile(2);
  const destinationProfile=buildMinimalPdfxOutputProfile(4);
  const iccPayload=Buffer.concat([Buffer.from("ICC_PROFILE\0","latin1"),Buffer.from([1,1]),sourceProfile]);
