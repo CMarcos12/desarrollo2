@@ -18,3 +18,7 @@ El decodificador limita a 96 MiB la memoria estimada de la imagen GIF (lienzo RG
 ## Texto enriquecido y gestión ICC CMYK
 
 En el modo CMYK con gestión ICC estricta, los colores de fondo de fragmentos de texto, los rellenos de glifos, el falso negrita y las decoraciones de subrayado y tachado se serializan mediante los mismos operadores ICCBased que los vectores. La suite comprueba que los valores de los canales coinciden con la transformación del perfil de salida y que no quedan operadores RGB.
+
+## GIF: extensiones sin copia de memoria
+
+Los subbloques de extensiones GIF que no se necesitan para decodificar el primer cuadro (por ejemplo, comentarios) se recorren directamente sobre el buffer de entrada. Se evita concatenar en memoria payloads que se descartan, manteniendo la detección de bloques truncados y terminadores ausentes.

@@ -2183,3 +2183,8 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 ## [Unreleased] — cobertura ICC de texto enriquecido
 
 - Añadida regresión de CMYK ICC estricto para fondos de fragmentos de texto, rellenos de glifos, falso negrita, subrayado y tachado, verificando valores de canal y ausencia de operadores RGB.
+
+## [Unreleased] — GIF: recorrido de extensiones sin copia
+
+- Las extensiones GIF ignoradas se saltan recorriendo longitudes sobre el buffer fuente, evitando concatenar payloads no utilizados y reduciendo asignaciones temporales.
+- Añadida regresión para extensión de comentario válida y preservados los rechazos de estructuras truncadas.

@@ -1346,3 +1346,10 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - [x] Añadida regresión CMYK estricta que verifica los colores de fondo de texto enriquecido, relleno de glifos, falso negrita, subrayado y tachado.
 - [x] Se comparan los cuatro canales CMYK con la transformación ICC esperada y se comprueba la ausencia de operadores RGB residuales.
 - [ ] CI de este HEAD pendiente; no se considera validado hasta completar Node.js 18/20/22/24 y preflight PDF/A/PDF/X.
+
+
+## GIF: omitir extensiones sin asignaciones — 16/12/2026
+
+- [x] Los subbloques de extensiones ignoradas se recorren directamente sobre el buffer fuente, sin crear un Buffer concatenado que luego se descartaba.
+- [x] Se conservan los errores para subbloques truncados y falta de terminador; añadida regresión con extensión de comentario válida antes del primer cuadro.
+- [ ] CI de este HEAD pendiente.
