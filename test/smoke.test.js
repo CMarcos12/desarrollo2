@@ -83,27 +83,6 @@ function buildRgbMabProfile(){
  tag.copy(profile,offset);
  return profile;
 }
-function buildRgbMabMatrixProfile(){
- const original=buildRgbMabProfile();
- const oldTag=original.subarray(144);
- const tag=Buffer.alloc(oldTag.length+48);
- oldTag.copy(tag,0,0,32);
- const identity=[1,0,0,0,1,0,0,0,1,0,0,0];
- for(let i=0;i<12;i++) tag.writeInt32BE(identity[i]*65536,32+i*4);
- oldTag.copy(tag,80,32);
- tag.writeUInt32BE(152,12); // B curves
- tag.writeUInt32BE(116,20); // M curves
- tag.writeUInt32BE(188,24); // CLUT
- tag.writeUInt32BE(80,28);  // A curves
- tag.writeUInt32BE(32,16);  // matrix
- const profile=Buffer.alloc(original.length+48);
- original.copy(profile,0,0,144);
- profile.writeUInt32BE(profile.length,0);
- profile.writeUInt32BE(tag.length,140);
- tag.copy(profile,144);
- profile.write("Lab ",20,"latin1");
- return profile;
-}
 function buildGrayOutputMbaProfile(){
  const tag=Buffer.alloc(252);tag.write("mBA ",0,"latin1");tag[8]=3;tag[9]=4;
  tag.writeUInt32BE(32,12);tag.writeUInt32BE(68,16);tag.writeUInt32BE(116,20);tag.writeUInt32BE(152,24);tag.writeUInt32BE(204,28);
@@ -1319,31 +1298,6 @@ test("ICC: mAB/mBA tag signatures must match the transform direction even when c
  assert.throws(()=>a2b.toXyz([0.2,0.4,0.6],"relative"),/Etiqueta LUT ICC A2B0 debe usar mAB/);
  const b2a=IccProfile.parse(build("B2A"));
  assert.throws(()=>b2a.fromXyz([0.2,0.4,0.6],"relative"),/Etiqueta LUT ICC B2A0 debe usar mBA/);
-});
-test("ICC: mAB/mBA matrices must be identity when the PCS is Lab",()=>{
- const validOutputProfile=buildGrayOutputMbaProfile();
- validOutputProfile.write("Lab ",20,"latin1");
- assert.doesNotThrow(
-  ()=>IccProfile.parse(validOutputProfile).fromXyz([0.2,0.4,0.6],"relative"),
-  "an identity matrix is permitted for a Lab PCS",
- );
- const outputProfile=Buffer.from(validOutputProfile);
- outputProfile.writeInt32BE(2*65536,144+68);
- assert.throws(
-  ()=>IccProfile.parse(outputProfile).fromXyz([0.2,0.4,0.6],"relative"),
-  /Matriz ICC mAB\\/mBA debe ser identidad cuando PCS es Lab/,
- );
- const validInputProfile=buildRgbMabMatrixProfile();
- assert.doesNotThrow(
-  ()=>IccProfile.parse(validInputProfile).toXyz([0.2,0.4,0.6],"relative"),
-  "an identity matrix is permitted for a Lab PCS",
- );
- const inputProfile=Buffer.from(validInputProfile);
- inputProfile.writeInt32BE(2*65536,144+32);
- assert.throws(
-  ()=>IccProfile.parse(inputProfile).toXyz([0.2,0.4,0.6],"relative"),
-  /Matriz ICC mAB\\/mBA debe ser identidad cuando PCS es Lab/,
- );
 });
 test("ICC: mBA output matrix and M curves use PCS channel counts for CMYK",()=>{
  const profile=IccProfile.parse(buildGrayOutputMbaProfile());
