@@ -1151,6 +1151,22 @@ test("DOCX: legal numbering formats every referenced level as decimal",()=>{
  assert.deepEqual(labels,["i.1","1.1","i.1"]);
 });
 
+test("DOCX: supports hexadecimal, no-number and circled numbering formats",()=>{
+ const numbering='<w:numbering>'+
+  '<w:abstractNum w:abstractNumId="30"><w:lvl w:ilvl="0"><w:start w:val="10"/><w:numFmt w:val="hex"/><w:lvlText w:val="%1."/></w:lvl></w:abstractNum>'+
+  '<w:abstractNum w:abstractNumId="31"><w:lvl w:ilvl="0"><w:numFmt w:val="none"/><w:lvlText w:val="%1."/></w:lvl></w:abstractNum>'+
+  '<w:abstractNum w:abstractNumId="32"><w:lvl w:ilvl="0"><w:start w:val="3"/><w:numFmt w:val="decimalEnclosedCircle"/><w:lvlText w:val="%1."/></w:lvl></w:abstractNum>'+
+  '<w:num w:numId="30"><w:abstractNumId w:val="30"/></w:num>'+
+  '<w:num w:numId="31"><w:abstractNumId w:val="31"/></w:num>'+
+  '<w:num w:numId="32"><w:abstractNumId w:val="32"/></w:num>'+
+  '</w:numbering>';
+ const paragraph=(id)=>'<w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="'+id+'"/></w:numPr></w:pPr><w:r><w:t>item</w:t></w:r></w:p>';
+ const xml='<w:document><w:body>'+paragraph(30)+paragraph(31)+paragraph(32)+'</w:body></w:document>';
+ const model=readDocx(zipPackage([["word/document.xml",xml],["word/numbering.xml",numbering]]));
+ const labels=model.blocks.filter(b=>b.t==="p").map(b=>b.spans[0].text.split("\t")[0]);
+ assert.deepEqual(labels,["A.","","③."]);
+});
+
 test("DOCX: applies bounded XML depth to document and auxiliary OOXML parts",()=>{
  const deep="<x>".repeat(130)+"</x>".repeat(130);
  const valid="<w:document><w:body><w:p><w:r><w:t>válido</w:t></w:r></w:p></w:body></w:document>";
