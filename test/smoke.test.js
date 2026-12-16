@@ -694,7 +694,7 @@ test("PDF: rejects invalid page dimensions, margins, bleed, dates and column geo
  assert.equal(sectionDoc.pageCount,1,"invalid column geometry must not append a page");
  assert.throws(()=>sectionDoc.section({pageSize:"A6"}),/Tamaño de página/);
  assert.equal(sectionDoc.pageCount,1,"invalid page size must not append a page");
- sectionDoc.text("contenido previo a la nueva sección");
+ sectionDoc.rect(24,24,12,12,{fill:"#000000"});
  sectionDoc.section({pageSize:"Letter"});
  assert.equal(sectionDoc.pageCount,2,"a section after existing content must append a page");
  assert.deepEqual(sectionDoc.margins,pageMargins,"a new section after columns must restore full-page margins");
