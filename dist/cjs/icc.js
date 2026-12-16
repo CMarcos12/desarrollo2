@@ -138,8 +138,8 @@ function curveFromExponent(exponent) {
 /** Construye un perfil ICC RGB desde los extremos CIEXYZ 2.30 y gamma 16.16 de BITMAPV5HEADER. */
 function buildBmpCalibratedRgbProfile(endpoints, gammaExponents) {
     if (!Array.isArray(endpoints) || endpoints.length !== 9 ||
-        endpoints.some(value => !Number.isFinite(value) || value < 0 || value > 2)) {
-        throw new Error("BMP V5 calibrated RGB requiere nueve coordenadas CIEXYZ 2.30 válidas");
+        endpoints.some(value => !Number.isFinite(value) || value < -2 || value >= 2)) {
+        throw new Error("BMP V5 calibrated RGB requiere nueve coordenadas CIEXYZ 2.30 representables como enteros con signo");
     }
     if (!Array.isArray(gammaExponents) || gammaExponents.length !== 3 ||
         gammaExponents.some(value => !Number.isFinite(value) || value <= 0 || value > 65535)) {
