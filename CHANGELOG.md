@@ -1780,3 +1780,11 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Validación CI de este HEAD aún pendiente; no se marca como probado hasta obtener el resultado de Actions.
 - Se sincronizaron los puntos de entrada compilados `dist/pdf.js` y `dist/cjs/pdf.js` con la validación UTF-16 y el escapado corregido para que los consumidores ESM/CommonJS no sigan usando el serializador anterior. Commits de distribución: `85d4a06b59992ea952aa4d44bece2e359f41338f` y `137d83758d9c7457273c03c723eeb9e8cfc1f022`. La compilación automática sigue pendiente de CI.
 - Corrección de sincronización: la primera edición manual de `dist` contenía escapes de regex distintos del TypeScript. Se reemplazó el bloque completo tomando la función fuente y adaptando solo la firma; ahora los bloques ESM y CommonJS coinciden exactamente con `src/pdf.ts` tras normalizar la firma. Commits finales de distribución: `70f8de8a0ec7d2f61357872b0ba061aeb250698d` y `084a988613cf6751b704233e7b5e8c6df71b2c37`. La sincronización exacta fue comprobada leyendo los tres archivos desde GitHub; esto no sustituye la compilación ni la ejecución de pruebas.
+
+
+## Gestión ICC: opciones de transformación inmutables — 2026-12-16
+
+- `ColorTransform` valida y captura `intent` y `blackPointCompensation` en una copia congelada. Mutar después el objeto de opciones del llamador ya no puede cambiar el comportamiento de una LUT construida ni producir una discrepancia entre la LUT y la compensación de punto negro.
+- Regresión agregada: cambia ambas propiedades del objeto original después de crear la transformación y verifica que la conversión mantiene el mismo resultado.
+- Commits: implementación `aa2995965638ac724589674d6feed464709d400a`; prueba `6aa255272b54fa6bbcce6c3369cd29fa48b8ff81`; ESM `2e199d3cfe9de1fec280a12874fbd4733c9792f6`; CommonJS `bc7bf8f84df5282ef94b02bb0fab6a12b6e9a64d`.
+- Validación CI y matriz Node.js aún pendientes; esta corrección no certifica por sí misma la exactitud colorimétrica de perfiles externos.
