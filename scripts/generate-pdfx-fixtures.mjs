@@ -113,12 +113,17 @@ for (const profile of ["pdfx-1a", "pdfx-3", "pdfx-4"]) {
   if (!/<xmpMM:VersionID>[^<]+<\/xmpMM:VersionID>/.test(raw)) throw new Error(profile + " omitted its XMP xmpMM:VersionID");
   if (!/<xmpMM:RenditionClass>[^<]+<\/xmpMM:RenditionClass>/.test(raw)) throw new Error(profile + " omitted its XMP xmpMM:RenditionClass");
   const xmpVersion = profile === "pdfx-1a" ? "PDF/X-1a:2003" : profile === "pdfx-3" ? "PDF/X-3:2003" : "PDF/X-4";
-  if (!raw.includes("<pdfxid:GTS_PDFXVersion>" + xmpVersion + "</pdfxid:GTS_PDFXVersion>"))
-    throw new Error(profile + " omitted its XMP PDF/X identification");
+  const xmpNamespace = profile === "pdfx-4" ? "pdfxid" : "pdfx";
+  if (!raw.includes("<" + xmpNamespace + ":GTS_PDFXVersion>" + xmpVersion + "</" + xmpNamespace + ":GTS_PDFXVersion>"))
+    throw new Error(profile + " omitted its profile-specific XMP PDF/X identification");
+  if (profile !== "pdfx-4" && raw.includes("<pdfxid:"))
+    throw new Error(profile + " must not use the PDF/X-4 pdfxid XMP namespace");
+  if (profile === "pdfx-4" && raw.includes("<pdfx:GTS_PDFXVersion>"))
+    throw new Error(profile + " must use the PDF/X-4 pdfxid XMP namespace");
   if (!raw.includes("/GTS_PDFXVersion (" + xmpVersion + ")"))
     throw new Error(profile + " omitted its document-info PDF/X identification");
-  if (profile === "pdfx-1a" && !raw.includes("<pdfxid:GTS_PDFXConformance>PDF/X-1a:2003</pdfxid:GTS_PDFXConformance>"))
-    throw new Error("pdfx-1a omitted its XMP conformance identifier");
+  if (raw.includes("GTS_PDFXConformance"))
+    throw new Error(profile + " must not emit the legacy GTS_PDFXConformance property");
   writeFileSync(output + "/" + profile + ".pdf", pdf);
 
   // A syntactically valid negative fixture: rename the Catalog key without
