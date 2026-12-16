@@ -7,7 +7,7 @@
 
 ## JPEG: validación estricta del identificador ICC APP2 — 16/12/2026
 
-- [x] El lector exige el identificador APP2 completo `ICC_PROFILE\\0`; una coincidencia de prefijo sin el byte NUL ya no desplaza silenciosamente los campos de secuencia, cantidad y datos.
+- [x] El lector exige el identificador APP2 completo: `ICC_PROFILE` seguido del byte NUL; una coincidencia de prefijo sin ese terminador ya no desplaza silenciosamente los campos de secuencia, cantidad y datos.
 - [x] Se rechazan como perfil ausente/inválido los segmentos ICC reconocibles pero truncados antes de aportar datos.
 - [x] Regresión positiva para un fragmento APP2 válido y negativas para terminador ausente y cabecera de fragmento truncada.
 - [ ] Build, suite y matriz Node.js 18/20/22/24 pendientes para estos cambios.
