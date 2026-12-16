@@ -487,3 +487,10 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Node.js 18/20/22/24: PASS. PDF/X-1a/3/4 con qpdf/Kura: PASS. veraPDF PDF/A-1b/2b/3b: PASS; el fixture PDF/A-3b incluyó `source-data.json` como archivo asociado e incrustado.
 - Se confirma la estructura AF del catálogo, EmbeddedFiles name tree, MIME Subtype, FileSpec F/UF, AFRelationship y Params en el fixture de PDF/A-3b, validada externamente por veraPDF.
 - callas sigue omitido por falta de licencia, perfiles KFPX y runner self-hosted. La ejecución no certifica PDF/X mediante callas.
+
+
+### Revalidación de PDF/A-3 y preflight PDF/X — 16/12/2026
+
+- CI #1244 (run `49768474449`), sobre commit `0ba1413ac1f8d9cc29437018c58bc090b475ba75`, terminó en `success`: Node.js 18/20/22/24, veraPDF PDF/A-1b/2b/3b (incluido adjunto JSON en PDF/A-3b) y preflight PDF/X-1a/3/4 con qpdf/Kura aprobados.
+- El tipo público `PdfA3Attachment` y `PdfA3AttachmentRelationship` se exportó también desde `src/index.ts` para que los consumidores TypeScript puedan importar los tipos directamente. La validación de esa exportación está en CI #1247.
+- callas continúa omitido por falta de licencia/configuración externa.
