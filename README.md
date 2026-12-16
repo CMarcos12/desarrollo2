@@ -682,3 +682,8 @@ La validación del perfil ICC CMYK asociado al OutputIntent comprueba también s
 
 
 La validación ICC distingue entre el perfil de destino de CMYK estricto genérico y el perfil OutputIntent de PDF/X. La clase `prtr` se exige en PDF/X; la ruta CMYK estricta mantiene su diagnóstico específico para perfiles de destino no válidos.
+
+
+## Corrección de tipo en validación ICC PDF/X — 16/12/2026
+- La CI #49787205268 y la ejecución de documentación #49787253896 detectaron un error TypeScript: `this.spec.pdfx` es un identificador de perfil (`"1a" | "3" | "4"`), no un booleano. La llamada a `validatePdfxOutputProfile` ahora recibe `Boolean(this.spec.pdfx)`, conservando la exigencia `prtr` solo para PDF/X.
+- La compilación se detenía antes de ejecutar las pruebas en Node.js 18/20/22/24; los jobs de preflight fueron omitidos por dependencia. La corrección se publica para nueva CI; todavía no se considera aprobada.
