@@ -1321,14 +1321,24 @@ test("ICC: mAB/mBA tag signatures must match the transform direction even when c
  assert.throws(()=>b2a.fromXyz([0.2,0.4,0.6],"relative"),/Etiqueta LUT ICC B2A0 debe usar mBA/);
 });
 test("ICC: mAB/mBA matrices must be identity when the PCS is Lab",()=>{
- const outputProfile=buildGrayOutputMbaProfile();
- outputProfile.write("Lab ",20,"latin1");
+ const validOutputProfile=buildGrayOutputMbaProfile();
+ validOutputProfile.write("Lab ",20,"latin1");
+ assert.doesNotThrow(
+  ()=>IccProfile.parse(validOutputProfile).fromXyz([0.2,0.4,0.6],"relative"),
+  "an identity matrix is permitted for a Lab PCS",
+ );
+ const outputProfile=Buffer.from(validOutputProfile);
  outputProfile.writeInt32BE(2*65536,144+68);
  assert.throws(
   ()=>IccProfile.parse(outputProfile).fromXyz([0.2,0.4,0.6],"relative"),
   /Matriz ICC mAB\\/mBA debe ser identidad cuando PCS es Lab/,
  );
- const inputProfile=buildRgbMabMatrixProfile();
+ const validInputProfile=buildRgbMabMatrixProfile();
+ assert.doesNotThrow(
+  ()=>IccProfile.parse(validInputProfile).toXyz([0.2,0.4,0.6],"relative"),
+  "an identity matrix is permitted for a Lab PCS",
+ );
+ const inputProfile=Buffer.from(validInputProfile);
  inputProfile.writeInt32BE(2*65536,144+32);
  assert.throws(
   ()=>IccProfile.parse(inputProfile).toXyz([0.2,0.4,0.6],"relative"),
