@@ -1373,3 +1373,11 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - `/F` se valida como entero PDF sin signo de 32 bits (0..4294967295), no solo como entero JavaScript no negativo.
 - Se añadieron regresiones para valores negativos y superiores al máximo de 32 bits.
 - La comprobación es estructural y no impone una interpretación más restrictiva de los flags Print/Hidden que la demostrada por ISO 15930.
+
+
+## Serialización numérica PDF defensiva — 2026-12-16
+
+- La última frontera de serialización PDF rechaza NaN, ±Infinity y magnitudes que exigirían notación exponencial no admitida por la gramática de números reales PDF.
+- Se redondea a tres decimales sin multiplicar previamente por 1000, evitando overflow intermedio en valores grandes.
+- Pruebas positivas y negativas para redondeo, cero negativo, no finitos y límites de notación.
+- Pendiente CI de la revisión actual; la protección aplica transversalmente a PDF, PDF/A, CMYK y PDF/X.
