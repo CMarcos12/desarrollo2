@@ -21,18 +21,18 @@ import { parseXml, textOf } from "../dist/xml.js";
 const require = createRequire(import.meta.url);
 
 test("CSV parser handles quoted delimiters, escaped quotes, multiline cells and BOM",()=>{
- assert.deepEqual(parseCsv('\uFEFFname,description\\r\\nAlice,"hello, world"\\r\\nBob,"He said ""yes"""\\r\\nCara,"line one\\nline two"\\r\\n'),[
-  ["name","description"],["Alice","hello, world"],["Bob",'He said "yes"'],["Cara","line one\\nline two"]
+ assert.deepEqual(parseCsv('\uFEFFname,description\r\nAlice,"hello, world"\r\nBob,"He said ""yes"""\r\nCara,"line one\nline two"\r\n'),[
+  ["name","description"],["Alice","hello, world"],["Bob",'He said "yes"'],["Cara","line one\nline two"]
  ]);
- assert.deepEqual(parseCsv('name;note\\r\\nA;"x;y"\\r\\nB;"a\\r\\nb"\\r\\n'),[
-  ["name","note"],["A","x;y"],["B","a\\r\\nb"]
+ assert.deepEqual(parseCsv('name;note\r\nA;"x;y"\r\nB;"a\r\nb"\r\n'),[
+  ["name","note"],["A","x;y"],["B","a\r\nb"]
  ]);
- assert.deepEqual(parseCsv('a,b\\n1,2\\n\\n'),[["a","b"],["1","2"]]);
+ assert.deepEqual(parseCsv('a,b\n1,2\n\n'),[["a","b"],["1","2"]]);
 });
 test("CSV parser rejects malformed quoting with a location",()=>{
- assert.throws(()=>parseCsv('a,b\\n1,"broken'),/línea 2, columna 9: campo entrecomillado sin cierre/);
- assert.throws(()=>parseCsv('a,b\\n1,ab"cd'),/comilla dentro de un campo no entrecomillado/);
- assert.throws(()=>parseCsv('a,b\\n1,"ok"x'),/caracteres después de cerrar/);
+ assert.throws(()=>parseCsv('a,b\n1,"broken'),/línea 2, columna 9: campo entrecomillado sin cierre/);
+ assert.throws(()=>parseCsv('a,b\n1,ab"cd'),/comilla dentro de un campo no entrecomillado/);
+ assert.throws(()=>parseCsv('a,b\n1,"ok"x'),/caracteres después de cerrar/);
 });
 
 test("PDF number serialization rejects non-finite and exponent-form values", () => {
