@@ -10,15 +10,16 @@ export const isGif = (b: Buffer): boolean =>
 
 function readSubBlocks(b: Buffer, start: number, maxBytes = 64 * 1024 * 1024): { data: Buffer; next: number } {
   const chunks: Buffer[] = [];
-  let p = start;
+  let p = start, totalBytes = 0;
   while (true) {
     if (p >= b.length) throw new Error("GIF dañado: falta terminador de subbloques");
     const size = b[p++];
     if (size === 0) return { data: Buffer.concat(chunks), next: p };
     if (size > b.length - p) throw new Error("GIF dañado: subbloque truncado");
-    if (size > maxBytes - chunks.reduce((total, chunk) => total + chunk.length, 0)) {
+    if (size > maxBytes - totalBytes) {
       throw new Error("GIF no válido: datos comprimidos exceden el límite de memoria");
     }
+    totalBytes += size;
     chunks.push(b.subarray(p, p + size));
     p += size;
   }
