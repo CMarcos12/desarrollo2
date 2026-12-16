@@ -2,7 +2,8 @@
 
 - [x] Regresión de instantánea privada: mutar el Buffer de entrada tras el parseo no cambia el perfil validado; mutar el Buffer devuelto por `IccProfile.buf` tampoco altera lecturas posteriores.
 - [x] Regresión del directorio ICC: se permite que dos tags compartan exactamente el mismo bloque de datos, pero se rechaza el solapamiento parcial de rangos.
-- [ ] CI de estas regresiones pendiente. La ejecución #49842810600 sobre el HEAD anterior finalizó en `action_required` y no llegó a ejecutar jobs.
+- [x] CI #49844867234 sobre HEAD `2f8f001756bd03dd25f1787bf99c61eff8562433`: matriz Node.js 18/20/22/24 PASS; preflight PDF/X estructural PASS; veraPDF PDF/A PASS.
+- callas pdfToolbox SKIPPED por falta de CLI licenciado, perfiles KFPX y runner self-hosted; no se declara certificación independiente ISO 15930.
 - Tests: `test/icc-pdfx-class.test.js`.
 
 ## JPEG: validación estricta del identificador ICC APP2 — 16/12/2026
@@ -10,7 +11,7 @@
 - [x] El lector exige el identificador APP2 completo: `ICC_PROFILE` seguido del byte NUL; una coincidencia de prefijo sin ese terminador ya no desplaza silenciosamente los campos de secuencia, cantidad y datos.
 - [x] Se rechazan como perfil ausente/inválido los segmentos ICC reconocibles pero truncados antes de aportar datos.
 - [x] Regresión positiva para un fragmento APP2 válido y negativas para terminador ausente y cabecera de fragmento truncada.
-- [ ] Build, suite y matriz Node.js 18/20/22/24 pendientes para estos cambios.
+- [x] CI #49844867234 sobre HEAD `2f8f001756bd03dd25f1787bf99c61eff8562433`: build y suite de la matriz Node.js 18/20/22/24 PASS; preflight estructural PDF/X y veraPDF PDF/A PASS.
 - Código: `src/jpeg.ts`; prueba: `test/smoke.test.js`.
 
 ## ICC CLUT: inmutabilidad de la rejilla y verificación de la tanda — 16/12/2026
