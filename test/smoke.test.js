@@ -299,6 +299,9 @@ test("JPEG: rechaza tablas Huffman truncadas, sobreasignadas e identificadores i
  const truncated=Array(16).fill(0);truncated[0]=2;
  assert.throws(()=>decodeJpeg(jpegWithDht(truncated,[])),/símbolos de tabla Huffman truncados/);
  assert.throws(()=>decodeJpeg(jpegWithDht([1,...Array(15).fill(0)],[0],0x40)),/identificador de tabla Huffman/);
+ assert.throws(()=>decodeJpeg(jpegWithDht([1,...Array(15).fill(0)],[12])),/categoría DC Huffman fuera del rango/);
+ assert.throws(()=>decodeJpeg(jpegWithDht([1,...Array(15).fill(0)],[0x0b],0x10)),/símbolo AC Huffman no válido/);
+ assert.throws(()=>decodeJpeg(jpegWithDht([1,...Array(15).fill(0)],[0x10],0x10)),/símbolo AC Huffman no válido/);
 });
 test("JPEG: rechaza recuentos de componentes no soportados antes de decodificar",()=>{
  const makeHeader=(components,duplicateIds=false)=>{
