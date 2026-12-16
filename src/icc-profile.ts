@@ -483,12 +483,9 @@ function readMabba(b: Buffer, o: number, isBtoA: boolean, pcsIsXyz: boolean, tag
     if (offMat < 32 || (isBtoA ? inCh !== 3 : outCh !== 3) || p > limit - 48) throw new Error("Matriz ICC fuera de los límites del tag");
     mat = [];
     for (let i = 0; i < 12; i++) mat.push(s15(b, p + i * 4));
-    // ICC.1 requires the mAB/mBA matrix to be identity unless its input
-    // values are PCSXYZ. With a Lab PCS, a non-identity matrix would apply
-    // an XYZ-domain operation to Lab-encoded values.
-    if (!pcsIsXyz && mat.some((value, index) => value !== (index % 4 === 0 && index < 9 ? 1 : 0))) {
-      throw new Error("Matriz ICC mAB/mBA debe ser identidad cuando PCS es Lab");
-    }
+    // Unlike legacy mft1/mft2 LUTs, mAB/mBA processing elements may be
+    // used with either PCSXYZ or PCSLAB; do not impose the legacy LUT matrix
+    // identity restriction on this independently defined transform type.
     addRange("Matrix", p, p + 48);
   }
   let clut: Clut | null = null;
