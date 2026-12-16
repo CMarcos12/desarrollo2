@@ -424,3 +424,12 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - La ejecución #49764561833 (run #1186), disparada por el commit humano `62f42adf61bdc5d3c9c31f6142ac4c5365cb0718`, terminó en `success` después de los cambios de firmas ICC. Se aprobaron los jobs Node.js 18/20/22/24, veraPDF PDF/A-1b/2b/3b y preflight PDF/X estructural con qpdf/Kura. El job callas quedó `skipped` por falta de licencia/configuración.
 - Por tanto, los cambios de parser ICC de esa punta sí tienen CI completa aprobada. La ejecución #49764661548 (#1187) corresponde al commit automático posterior de regeneración de distribución ESM/CommonJS y quedó `action_required` sin jobs; no invalida el resultado #1186 ni demuestra un fallo de código.
 - La actualización documental de este archivo no modifica código fuente ni artefactos de distribución. El PR sigue abierto y en borrador; no se fusiona.
+
+
+## CMYK: gestión ICC estricta — 16/12/2026
+
+- Se añadió la opción pública `requireIccColorManagement: true` para salidas `profile: "cmyk"`. Requiere un ICC CMYK de destino (`iccCmyk` o `colorManagement.cmykProfile`) y no permite desactivar la gestión ICC.
+- En modo estricto, los errores de transformación no se degradan a la fórmula aproximada RGB→CMYK y las imágenes CMYK sin ICC de origen se rechazan. Los valores CMYK introducidos explícitamente como componentes CMYK siguen siendo valores de dispositivo.
+- Se añadieron regresiones para perfil ausente, desactivación de gestión, opción mal tipada y emisión de operadores DeviceCMYK. README y CHANGELOG actualizados.
+- CI #1191 (run 49765373478), sobre el HEAD anterior `0ba6ea77ac96d5a4c65d96e48da5b9ecbd46c3b7`, aprobó Node.js 18/20/22/24 y quedó pendiente de sus jobs veraPDF y preflight PDF/X estructural durante la inspección. callas fue omitido por falta de licencia/configuración.
+- Los commits de esta tanda posteriores a ese HEAD requieren una nueva ejecución completa. No se afirma que el modo estricto esté validado hasta que pasen compilación, regresiones y CI.
