@@ -1242,7 +1242,8 @@ test("ICC: CLUT sample and grid accessors cannot mutate the transform",()=>{
 test("ICC: mAB A2B applies A curves, CLUT, M curves and B curves in order",()=>{
  const profile=IccProfile.parse(buildRgbMabProfile());
  const xyz=profile.toXyz([0.5,0.25,0.75],"relative");
- const expected=[0.25,0.0625,0.5625];
+ const pcsScale=65535/32768;
+ const expected=[0.5*64/255*pcsScale,0.25*32/255*pcsScale,0.75*96/255*pcsScale];
  assert.ok(xyz.every((value,index)=>Math.abs(value-expected[index])<0.0001),
   "mAB output must preserve the three independently interpolated CLUT channels");
 });
