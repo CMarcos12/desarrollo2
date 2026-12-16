@@ -1181,6 +1181,21 @@ test("DOCX: rejects orphaned and geometry-mismatched vertical merges",()=>{
  assert.equal(rows[1].cells[0].vmerge,null,"a continuation with a different gridSpan must not extend the merge");
 });
 
+test("DOCX: only accepts the OOXML vMerge restart and continue values",()=>{
+ const row=(merge)=>'<w:tr><w:tc><w:tcPr>'+merge+'</w:tcPr><w:p><w:r><w:t>celda</w:t></w:r></w:p></w:tc></w:tr>';
+ const xml='<w:document><w:body><w:tbl><w:tblGrid><w:gridCol w:w="1000"/></w:tblGrid>'+
+  row('<w:vMerge w:val="restart"/>')+
+  row('<w:vMerge w:val="continue"/>')+
+  row('<w:vMerge w:val="continuation"/>')+
+  '</w:tbl></w:body></w:document>';
+ const model=readDocx(zipPackage([["word/document.xml",xml]]));
+ const rows=model.blocks.find(b=>b.t==="tbl").tbl.rows;
+ assert.equal(rows[0].cells[0].vmerge,"restart");
+ assert.equal(rows[1].cells[0].vmerge,"cont","the explicit OOXML continue value is accepted");
+ assert.equal(rows[2].cells[0].vmerge,null,"unknown values must not be interpreted as continuation");
+ assert.ok(model.warnings.some(w=>w.includes("vMerge inválido (continuation)")));
+});
+
 test("DOCX: matches vertical merges using gridBefore column offsets",()=>{
  const row=(cells,props="")=>'<w:tr>'+props+cells+'</w:tr>';
  const cell=(merge="")=>'<w:tc><w:tcPr>'+merge+'</w:tcPr><w:p><w:r><w:t>celda</w:t></w:r></w:p></w:tc>';
