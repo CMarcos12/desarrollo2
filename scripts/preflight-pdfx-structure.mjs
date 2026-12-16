@@ -1472,7 +1472,8 @@ function assertSpotColorSpaceSyntax(value, objects, profile, label, seen = new S
 }
 
 function assertOverprintState(state, profile, label) {
-  if (!state || typeof state !== "object") return;
+  assert(state && typeof state === "object" && !Array.isArray(state),
+    profile + ": recurso ExtGState debe ser un diccionario PDF en " + label);
   for (const key of ["/OP", "/op"]) {
     if (state[key] !== undefined) {
       assert(typeof state[key] === "boolean",
@@ -1702,6 +1703,22 @@ function testSpotColorAndOverprintValidation() {
     assert(rejected, "PDF/X aceptó espacio Separation/DeviceN inválido: " + expected);
   }
   assertOverprintState({ "/OP": true, "/op": true, "/OPM": 1 }, "pdfx-1a", "valid");
+  for (const invalid of [
+    { "/ExtGState": [] },
+    { "/ExtGState": "/NotADictionary" },
+    { "/ExtGState": { "/GSbad": "/DeviceCMYK" } },
+    { "/ExtGState": { "/GSbad": 42 } },
+  ]) {
+    let rejected = false;
+    try { inspectPageTransparency(invalid, {}, "pdfx-1a", 0); }
+    catch (error) {
+      rejected = String(error).includes("/ExtGState debe ser un diccionario") ||
+        String(error).includes("recurso ExtGState debe ser un diccionario");
+      if (!rejected) throw error;
+    }
+    assert(rejected, "PDF/X aceptó un recurso ExtGState que no es un diccionario PDF");
+  }
+
   assert(!inspectPageTransparency({}, {}, "pdfx-1a", 0).hasSoftMask,
     "PDF/X no debe exigir un ExtGState /GSov cuando el documento no declara sobreimpresión");
   for (const state of [{ "/OP": 1 }, { "/op": "true" }, { "/OPM": 2 }, { "/OPM": "1" }]) {
@@ -2791,11 +2808,15 @@ function inspectPageTransparency(resources, objects, profile, pageIndex, visited
   if (!resources || typeof resources !== "object" || visited.has(resources)) return result;
   visited.add(resources);
   const invalid = (message) => assert(profile === "pdfx-4", profile + ": " + message + " en " + context + " " + (pageIndex + 1));
-  const states = dereference(resources["/ExtGState"], objects, profile, "ExtGState " + context);
-  if (states && typeof states === "object") {
+  const statesReference = resources["/ExtGState"];
+  const states = dereference(statesReference, objects, profile, "ExtGState " + context);
+  if (statesReference !== undefined) {
+    assert(states && typeof states === "object" && !Array.isArray(states),
+      profile + ": /ExtGState debe ser un diccionario PDF en " + context + " " + (pageIndex + 1));
+  }
+  if (states) {
     for (const [name, reference] of Object.entries(states)) {
       const state = dereference(reference, objects, profile, "ExtGState " + name);
-      if (!state || typeof state !== "object") continue;
       assertOverprintState(state, profile, name);
       for (const key of ["/ca", "/CA"]) {
         if (state[key] !== undefined) {
