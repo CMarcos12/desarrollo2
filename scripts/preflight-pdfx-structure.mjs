@@ -3136,7 +3136,7 @@ function assertAnnotationAppearanceTransparency(annotation, objects, profile, pa
   const visited = new Set();
   function inspect(value, label) {
     if (typeof value === "string") {
-      const match = /^(?:obj:)?(\\d+)\\s+(\\d+)\\s+R$/.exec(value);
+      const match = /^(?:obj:)?(\d+)\s+(\d+)\s+R$/.exec(value);
       if (!match) return;
       const identity = match[1] + " " + match[2];
       if (visited.has(identity)) return;
