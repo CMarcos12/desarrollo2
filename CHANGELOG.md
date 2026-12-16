@@ -2278,3 +2278,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 - El lector de relaciones OPC ya no depende del nombre léxico sin prefijo `Relationship`; también reconoce elementos con prefijo XML, como permite el formato OOXML.
 - Se añadió una regresión integrada que construye un paquete DOCX mínimo con relaciones OPC prefijadas y comprueba que se carga el encabezado relacionado.
+
+
+## Diseño bidireccional — resolución de corchetes (UAX #9 N0)
+
+- La resolución bidi ahora empareja los delimitadores soportados por el mapa de espejo y aplica la dirección del contenido fuerte encerrado antes de resolver los neutros.
+- Se limita la pila de emparejamiento a 63 aperturas y se añade una regresión anidada RTL/LTR para paréntesis y corchetes.
