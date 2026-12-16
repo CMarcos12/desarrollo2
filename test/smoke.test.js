@@ -710,7 +710,7 @@ test("PDF: rejects invalid page dimensions, margins, bleed, dates and column geo
 });
 
 test("PDF tables reject invalid row, column and geometry inputs before layout",()=>{
- const fonts={regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")};
+ const fonts={regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),bold:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")};
  const doc=new PdfDocument({fonts});
  const initialY=doc.y, initialPages=doc.pageCount;
  for(const options of [
