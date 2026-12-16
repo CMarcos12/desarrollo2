@@ -709,6 +709,31 @@ test("PDF: rejects invalid page dimensions, margins, bleed, dates and column geo
  assert.equal(landscapeDoc.pageHeight,792);
 });
 
+test("PDF tables reject invalid row, column and geometry inputs before layout",()=>{
+ const fonts={regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")};
+ const doc=new PdfDocument({fonts});
+ const initialY=doc.y, initialPages=doc.pageCount;
+ for(const options of [
+  {rows:null},
+  {rows:[null]},
+  {rows:[["a","b"]],columnWidths:[1]},
+  {rows:[["a","b"]],columnWidths:[1,0]},
+  {rows:[["a","b"]],columnWidths:[1,Number.NaN]},
+  {rows:[["a","b"]],width:Infinity},
+  {rows:[["a","b"]],width:0},
+  {rows:[["a","b"]],x:Infinity},
+  {rows:[["a","b"]],fontSize:0},
+  {rows:[["a","b"]],padding:-1},
+  {rows:[["a","b"]],padding:30}
+ ]) {
+  assert.throws(()=>doc.table(options),/tabla|tabla|columnas|filas|relleno|fuente|ancho|coordenada/i);
+  assert.equal(doc.y,initialY,"invalid table input must not move the cursor");
+  assert.equal(doc.pageCount,initialPages,"invalid table input must not add pages");
+ }
+ doc.table({headers:["A","B"],rows:[["1","2"]],columnWidths:[1,2]});
+ assert.ok(doc.y>initialY,"valid table geometry must still render");
+});
+
 test("PDF/A: emits versioned XMP identification and an sRGB output intent",()=>{
  for(const [profile,part,version] of [["pdfa-1b",1,"1.4"],["pdfa-2b",2,"1.7"],["pdfa-3b",3,"1.7"]]){
   const pdf=new PdfDocument({profile}).toBuffer().toString("latin1");
