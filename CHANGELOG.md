@@ -1,3 +1,9 @@
+## PDF/X: corregir identificación XMP e Info por edición — 2026-12-16
+
+- PDF/X-1a:2003 y PDF/X-3:2003 usan el esquema XMP Adobe `pdfx`; PDF/X-4 conserva el esquema `pdfxid` de ISO 15930-7.
+- Se elimina `GTS_PDFXConformance` de los tres perfiles 2003; se mantiene `/GTS_PDFXVersion` en Info para X-1a/X-3 y se permite que PDF/X-4 no tenga diccionario Info.
+- El preflight añade regresiones para namespaces cruzados, `GTS_PDFXConformance` heredado y PDF/X-4 sin Info.
+
 ## PDF/X: aislar regresión de DeviceN /Process — 2026-12-16
 
 - El caso negativo de `/Process /Components` usa ahora nombres ya declarados en DeviceN y una cantidad incompatible con `/Process /ColorSpace`, para comprobar específicamente la aridad.
