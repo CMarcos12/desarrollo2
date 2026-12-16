@@ -1,3 +1,11 @@
+## ICC CLUT: inmutabilidad de la rejilla y verificación de la tanda — 16/12/2026
+
+- [x] Se amplió la regresión de aislamiento para comprobar que `Clut.grid` es una instantánea congelada en tiempo de ejecución y rechaza mutaciones directas, además de no reflejar cambios del array original.
+- [x] La ejecución GitHub Actions #49840597834 sobre el HEAD anterior terminó en `success`: matriz Node.js 18/20/22/24; preflight PDF/X estructural, qpdf y Kura 1.4.1; veraPDF PDF/A-1b/2b/3b.
+- [ ] La nueva aserción de inmutabilidad requiere su propia ejecución CI; no se marca todavía como aprobada.
+- callas pdfToolbox fue `skipped` por falta de CLI/licencia, perfiles KFPX y runner self-hosted. No se declara certificación independiente ISO 15930.
+- Test: `test/icc-clut.test.js`.
+
 ## ICC CLUT: aislamiento del getter de muestras — 16/12/2026
 
 - [x] Nueva prueba modifica el `Float32Array` devuelto por `Clut.data` y comprueba que las muestras internas y el resultado de interpolación permanecen intactos.
