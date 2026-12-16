@@ -334,6 +334,8 @@ test("CMYK strict mode requires ICC and refuses approximate RGB conversion",()=>
  );
  const doc=new PdfDocument({profile:"cmyk",iccCmyk:profileBytes,requireIccColorManagement:true,compress:false});
  doc.rect(10,10,40,30,{fill:"#ff0000"});
+ doc.rect(55,10,20,20,{fill:spotColor("Test Ink",{c:0,m:100,y:0,k:0})});
+ doc.rect(80,10,20,20,{fill:deviceNColor(["Ink A","Ink B"],[{c:0,m:100,y:0,k:0},{c:100,m:0,y:0,k:0}],[0.5,0.25])});
  const report=doc.report();
  assert.ok(!report.warnings.some(w=>w.includes("conversión RGB→CMYK aproximada")),
   "strict mode must never silently downgrade an ICC conversion");
@@ -342,6 +344,9 @@ test("CMYK strict mode requires ICC and refuses approximate RGB conversion",()=>
  assert.ok(pdf.includes("/CSICC cs"),"strict CMYK vectors must use the ICCBased destination space");
  assert.ok(!pdf.includes(" rg"),"strict CMYK output must not retain an RGB fill operator");
  assert.equal(report.colorOperators.cmyk,1,"the preflight report must count ICCBased CMYK vectors as CMYK");
+ assert.equal(report.colorOperators.spot,2,"Separation and DeviceN operations must remain distinct from process CMYK");
+ assert.match(pdf,/\\/Separation \\/Test#20Ink \\/CSICC/);
+ assert.match(pdf,/\\/DeviceN \\[[^\\]]+\\] \\/CSICC/);
  const pixels=tinyPng({width:1,height:1,colorType:2,raw:Buffer.from([0,255,0,0])});
  const imageDoc=new PdfDocument({profile:"cmyk",iccCmyk:profileBytes,requireIccColorManagement:true,compress:false});
  imageDoc.image(pixels,{width:72,height:72});
