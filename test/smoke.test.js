@@ -2186,4 +2186,11 @@ test("PDF writer rejects invalid object references and identifiers", async () =>
  assert.throws(() => writer.build(root, 3, Buffer.alloc(16)), /Info/);
  assert.throws(() => writer.build(root, info, Buffer.alloc(15)), /16 bytes/);
  assert.doesNotThrow(() => writer.build(root, info, Buffer.alloc(16)));
+ const mutableBody = Buffer.from("<< /Producer (stable) >>", "latin1");
+ const isolated = new PdfWriter();
+ const isolatedRoot = isolated.add("<< /Type /Catalog >>");
+ const isolatedInfo = isolated.add(mutableBody);
+ mutableBody.fill(0);
+ assert.match(isolated.build(isolatedRoot, isolatedInfo, Buffer.alloc(16)).toString("latin1"), /Producer \\(stable\\)/);
+ assert.throws(() => isolated.set(isolatedInfo, {}), /texto o Buffer/);
 });
