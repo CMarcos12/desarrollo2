@@ -1,3 +1,8 @@
+## [Unreleased] — JPEG / ICC APP2 fragmentado
+
+- Añadidas pruebas de reconstrucción de perfiles ICC distribuidos entre segmentos APP2, incluido orden físico inverso, y de rechazo silencioso de conjuntos incompletos o inconsistentes (fragmentos faltantes/duplicados, contadores contradictorios y secuencias inválidas).
+- CI de esta cobertura pendiente.
+
 ## [Unreleased] — Conversión CMYK ICC de JPEG Adobe YCCK
 
 - Añadida cobertura que verifica la conversión real de canales CMYK recuperados de YCCK desde un perfil ICC de origen incrustado a un perfil CMYK de salida distinto, inspeccionando los bytes del stream ICCBased generado.
