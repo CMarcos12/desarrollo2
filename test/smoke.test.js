@@ -1226,7 +1226,7 @@ test("DOCX: bounds hostile abstract and paragraph numbering levels",()=>{
  const model=readDocx(zipPackage([["word/document.xml",xml],["word/numbering.xml",numbering]]));
  const paragraphs=model.blocks.filter(b=>b.t==="p");
  assert.ok(paragraphs[0].spans[0].text.startsWith("nivel invalido"),"an out-of-range ilvl must not create a numbering prefix");
- assert.ok(paragraphs[1].spans[0].text.startsWith("1.\\t"),"valid zero-based level numbering must remain intact");
+ assert.ok(paragraphs[1].spans[0].text.startsWith("1.\t"),"valid zero-based level numbering must remain intact");
  assert.ok(model.warnings.some(w=>w.includes("nivel ilvl inválido")),"out-of-range abstract levels must be reported");
 });
 
