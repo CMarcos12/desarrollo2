@@ -1,10 +1,10 @@
 ## Última verificación de conformidad — 16/12/2026
 
-- CI [#49830653299](https://github.com/CMarcos12/desarrollo2/actions/runs/49830653299): 173/173 pruebas aprobadas en Node.js 18, 20, 22 y 24.
+- CI [#49832228925](https://github.com/CMarcos12/desarrollo2/actions/runs/49832228925), run 1561, SHA probado `f5c3bbba2fbcf508f1fc4822dbd930d8de59fad9`: 175/175 pruebas aprobadas en Node.js 18, 20, 22 y 24.
 - veraPDF: PDF/A-1b/2b/3b PASS.
-- qpdf, preflight estructural y Kura 1.4.1: PDF/X-1a:2003, PDF/X-3:2003 y PDF/X-4 PASS, con fixtures negativos rechazados.
-- callas pdfToolbox continúa pendiente por falta de CLI/licencia y runner dedicado; no se declara certificación independiente ISO 15930.
-- La corrección posterior de transparencia BMP BI_RGB/BI_BITFIELDS está implementada y pendiente de su propia ejecución CI.
+- qpdf, preflight estructural y Kura 1.4.1: PDF/X-1a:2003, PDF/X-3:2003 y PDF/X-4 PASS; Kura aceptó los positivos sin hallazgos y rechazó los negativos.
+- JPEG: rechazo de ZRL AC fuera del bloque cubierto por regresión y CI.
+- callas pdfToolbox continúa SKIPPED por falta de CLI/licencia, perfiles KFPX y runner dedicado; no se declara certificación independiente ISO 15930.
 
 ## JPEG: validación estricta de Adobe APP14 — 16/12/2026
 
