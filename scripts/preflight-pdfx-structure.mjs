@@ -3506,23 +3506,39 @@ function assertCatalogOutputIntentAndInfo(qpdfJson, profile, expected, metadataX
       profile + ": DestOutputProfile /Alternate debe ser un espacio válido de cuatro componentes");
   }
 
-  const info = dereference(trailer?.["/Info"], objects, profile, "trailer /Info");
-  assert(info && typeof info === "object", profile + ": falta diccionario /Info real en el trailer");
-  for (const key of ["/Title", "/Creator", "/Producer", "/CreationDate", "/ModDate"]) {
-    const value = decodeQpdfString(info[key]);
-    assert(typeof value === "string" && value.trim().length > 0,
-      profile + ": " + key + " ausente o vacío en el diccionario /Info real");
-    if (key === "/CreationDate" || key === "/ModDate") {
-      assert(isValidPdfDate(value),
-        profile + ": " + key + " debe usar la sintaxis de fecha PDF y valores de calendario válidos; recibido: " + value);
-    }
+  const infoReference = trailer?.["/Info"];
+  const info = infoReference === undefined
+    ? null
+    : dereference(infoReference, objects, profile, "trailer /Info");
+  if (profile !== "pdfx-4") {
+    assert(info && typeof info === "object", profile + ": falta diccionario /Info obligatorio en el trailer");
+  } else if (infoReference !== undefined) {
+    assert(info && typeof info === "object", profile + ": diccionario /Info presente pero ilegible");
   }
-  assert(info["/Trapped"] === "/True" || info["/Trapped"] === "/False",
-    profile + ": /Trapped debe ser /True o /False en el diccionario /Info real");
-  assert(decodeQpdfString(info["/GTS_PDFXVersion"]) === expected.id,
-    profile + ": /GTS_PDFXVersion incorrecto o ausente en el diccionario /Info real");
-  assert(!Object.prototype.hasOwnProperty.call(info, "/GTS_PDFXConformance"),
-    profile + ": /GTS_PDFXConformance no está permitido para estos perfiles 2003");
+  if (info) {
+    const requiredInfoKeys = ["/Title", "/Creator", "/Producer", "/CreationDate", "/ModDate"];
+    for (const key of requiredInfoKeys) {
+      if (profile !== "pdfx-4" || Object.prototype.hasOwnProperty.call(info, key)) {
+        const value = decodeQpdfString(info[key]);
+        assert(typeof value === "string" && value.trim().length > 0,
+          profile + ": " + key + " ausente o vacío en el diccionario /Info real");
+        if (key === "/CreationDate" || key === "/ModDate") {
+          assert(isValidPdfDate(value),
+            profile + ": " + key + " debe usar la sintaxis de fecha PDF y valores de calendario válidos; recibido: " + value);
+        }
+      }
+    }
+    if (profile !== "pdfx-4" || Object.prototype.hasOwnProperty.call(info, "/Trapped")) {
+      assert(info["/Trapped"] === "/True" || info["/Trapped"] === "/False",
+        profile + ": /Trapped debe ser /True o /False en el diccionario /Info real");
+    }
+    if (profile !== "pdfx-4" || Object.prototype.hasOwnProperty.call(info, "/GTS_PDFXVersion")) {
+      assert(decodeQpdfString(info["/GTS_PDFXVersion"]) === expected.id,
+        profile + ": /GTS_PDFXVersion incorrecto o ausente en el diccionario /Info real");
+    }
+    assert(!Object.prototype.hasOwnProperty.call(info, "/GTS_PDFXConformance"),
+      profile + ": /GTS_PDFXConformance no está permitido para estos perfiles");
+  }
   const fileId = trailer?.["/ID"];
   assert(Array.isArray(fileId) && fileId.length === 2 &&
     fileId.every((item) => typeof decodeQpdfString(item) === "string" && decodeQpdfString(item).length > 0),
@@ -3534,7 +3550,9 @@ function assertCatalogOutputIntentAndInfo(qpdfJson, profile, expected, metadataX
   profile + ": Catalog debe referenciar un stream /Metadata /XML real");
   assert(typeof metadataXml === "string" && metadataXml.length > 0,
     profile + ": no se pudo leer el stream XMP real del Catalog");
-  const infoTrapped = info["/Trapped"] === "/True" ? "True" : "False";
+  const infoTrapped = info && (info["/Trapped"] === "/True" || info["/Trapped"] === "/False")
+    ? (info["/Trapped"] === "/True" ? "True" : "False")
+    : null;
   assertXmpMetadata(metadataXml, profile, expected, infoTrapped);
 }
 
