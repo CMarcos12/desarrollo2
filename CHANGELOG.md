@@ -1,3 +1,8 @@
+## [Unreleased] — CLUT ICC mAB/mBA para perfiles CMYK
+
+- Se añaden fixtures ICC v4 de cuatro canales con A2B0/mAB (CMYK a PCS, CLUT 4 a 3) y B2A0/mBA (PCS a CMYK, CLUT 3 a 4).
+- La regresión comprueba interpolación 4D, cuantización PCS XYZ de 16 bits y recorrido de ida/vuelta a través de las LUT, además de las pruebas matriciales mAB/mBA y de solapamiento malformado.
+
 ## [Unreleased] — regresiones ICC mAB/mBA
 
 - Se incorporan perfiles sintéticos ICC v4 con tags A2B0 `mAB` y B2A0 `mBA` para verificar curvas compartidas, matriz afín y transformación en ambos sentidos.
