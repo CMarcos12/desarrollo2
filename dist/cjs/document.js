@@ -162,7 +162,7 @@ class PdfDocument {
         this.srgbProfile = icc_profile_js_1.IccProfile.parse((0, icc_js_1.buildSrgbProfile)());
         const cm = this.options.colorManagement;
         if ((this.spec.pdfx || this.options.requireIccColorManagement) && cm === false) {
-            throw new Error("No se puede desactivar la gestión ICC cuando requireIccColorManagement está activo o se genera PDF/X.");
+            throw new Error("PDF/X no permite desactivar la gestión ICC; requireIccColorManagement también exige mantenerla activa.");
         }
         const obj = typeof cm === "object" ? cm : {};
         if (this.spec.pdfx && obj.cmykProfile && !obj.cmykProfile.equals(this.options.iccCmyk)) {
