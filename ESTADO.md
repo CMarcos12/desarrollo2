@@ -1,3 +1,9 @@
+## Integración JPEG Adobe YCCK → PDF RGB — 16/12/2026
+
+- [x] Añadida una prueba de integración de `PdfDocument.image()` con un JPEG Adobe YCCK realista y decodificable.
+- [x] La prueba verifica el informe de imagen, el espacio de color del XObject y los bytes RGB del stream PDF: CMYK decodificado [127,127,127,127] → RGB [64,64,64].
+- [ ] CI del nuevo HEAD pendiente; no se considera validada la integración hasta completar la matriz y los preflight.
+
 ## JPEG: corrección de conversión Adobe YCCK a CMYK — 16/12/2026
 
 - [x] Corregida la decodificación Adobe YCCK: tras convertir YCbCr a RGB intermedio, ahora se invierten los tres canales para recuperar CMY; también se invierte K según la codificación Adobe.
