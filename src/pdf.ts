@@ -58,6 +58,11 @@ export class PdfWriter {
   }
 
   build(root: number, info: number, id: Buffer): Buffer {
+    // The public version field must never allow header injection or an invalid
+    // PDF version token to reach the serialized file header.
+    if (typeof this.version !== "string" || !/^(?:1\.[0-7]|2\.0)$/.test(this.version)) {
+      throw new Error("Versión PDF no válida; use un valor entre 1.0 y 1.7, o 2.0");
+    }
     for (const [label, object] of [["Root", root], ["Info", info]] as const) {
       if (!Number.isSafeInteger(object) || object < 1 || object > this.objs.length || !this.objs[object - 1]) {
         throw new Error(`Referencia /${label} apunta a un objeto PDF inexistente o sin definir`);
