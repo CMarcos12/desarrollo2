@@ -242,7 +242,6 @@ export function decodeJpeg(buf: Buffer): DecodedJpeg {
         qt[tq] = table;
       }
       if (s !== end) throw new Error("JPEG dañado: longitud de tabla de cuantización inconsistente");
-    }
     } else if (m === 0xc0 || m === 0xc1 || m === 0xc2) {
       const nc = buf[s + 5];
       comps = [];
