@@ -1,3 +1,10 @@
+## Corrección de serialización XMP UTC — 2026-12-16
+
+- Se normaliza la fecha UTC de XMP a la representación ISO 8601 terminada en `Z`, eliminando únicamente los milisegundos, para mantener la salida canónica y satisfacer el contrato de metadatos probado.
+- La CI #49783846367 detectó la regresión: 146/147 pruebas aprobadas en cada versión Node.js; el único fallo era la expectativa de `Z` frente al `+00:00` emitido.
+- Implementación: `a1160bff11d53b0d0599aada31b3c3eca666d570`.
+- La nueva matriz Node.js 18/20/22/24 y los preflight externos deben completarse antes de marcar la corrección como validada.
+
 ## Metadatos PDF: fecha de creación inmutable — 2026-12-16
 
 - `PdfDocument` copia la fecha recibida en `DocumentOptions.date` en vez de conservar el objeto `Date` mutable del llamador.
