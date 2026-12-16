@@ -198,7 +198,7 @@ test("JPEG: rechaza recuentos de componentes no soportados antes de decodificar"
   assert.throws(()=>jpegInfo(jpeg),/Número de componentes JPEG no soportado/);
   assert.throws(()=>decodeJpeg(jpeg),/Número de componentes JPEG no soportado/);
  }
- const excessiveSampling=makeHeader(4,0x44);
+ const excessiveSampling=makeHeader(4,false);
  assert.throws(()=>jpegInfo(excessiveSampling),/MCU no puede contener más de 10 bloques/);
  const duplicateComponents=makeHeader(3,true);
  assert.throws(()=>jpegInfo(duplicateComponents),/identificador de componente SOF duplicado/);
