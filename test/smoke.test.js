@@ -20,9 +20,10 @@ import { TtfFont } from "../dist/ttf.js";
 import { parseXml, textOf } from "../dist/xml.js";
 const require = createRequire(import.meta.url);
 
-function findPdfImageStream(pdf, colorSpaceToken) {
+function findPdfImageStream(pdf, colorSpaceToken, matchIndex=0) {
  const latin=pdf.toString("latin1"), marker="/Subtype /Image";
  let imageAt=latin.indexOf(marker);
+ let matched=0;
  while(imageAt>=0){
   const dictStart=latin.lastIndexOf("<<",imageAt);
   const streamAt=latin.indexOf("stream\n",imageAt);
@@ -38,7 +39,7 @@ function findPdfImageStream(pdf, colorSpaceToken) {
     }
     if(Number.isSafeInteger(length)&&length>=0){
      const stream=pdf.subarray(streamAt+7,streamAt+7+length);
-     return dictionary.includes("/Filter /FlateDecode") ? inflateSync(stream) : stream;
+     if(matched++===matchIndex) return dictionary.includes("/Filter /FlateDecode") ? inflateSync(stream) : stream;
     }
    }
   }
@@ -554,23 +555,39 @@ test("BMP V5: mapea bV5Intent a ICC y aplica la intención a los píxeles",()=>{
   const offset=iccTagOffset(output,tag)+48+3*256;
   output.fill(value,offset,offset+32);
  }
+ const doc=new PdfDocument({
+  profile:"cmyk",iccCmyk:output,requireIccColorManagement:true,compress:false,
+ });
+ const expectedByIntent=[];
  for(const [code,intent] of codes){
   const bmp=tinyBmpV5(buildSrgbProfile(),{intent});
   const decoded=decodeBmp(bmp);
   assert.equal(decoded.renderingIntent,intent,"bV5Intent " + code + " must map to " + intent);
-  const expected=new ColorTransform(
+  expectedByIntent.push(new ColorTransform(
    IccProfile.parse(buildSrgbProfile()),IccProfile.parse(output),
    {intent,blackPointCompensation:intent==="relative"},
-  ).convertColor([1,0,0]).map(value=>Math.round(value*255));
-  const doc=new PdfDocument({
-   profile:"cmyk",iccCmyk:output,requireIccColorManagement:true,compress:false,
-  });
+  ).convertColor([1,0,0]).map(value=>Math.round(value*255)));
   doc.image(bmp,{width:72,height:72});
-  assert.deepEqual([...findPdfImageStream(doc.toBuffer(),"/ColorSpace /CSICC")],expected,
-   "BMP V5 " + intent + " intent must select the matching ICC B2A transform");
  }
+ const pdf=doc.toBuffer();
+ assert.equal(doc.report().images.length,4,"all four intent-tagged BMPs must remain separate raster images");
+ expectedByIntent.forEach((expected,index)=>{
+  assert.deepEqual([...findPdfImageStream(pdf,"/ColorSpace /CSICC",index)],expected,
+   "BMP intent index " + index + " must select its own ICC B2A transform, without cache collisions");
+ });
  const unspecified=decodeBmp(tinyBmpV5(buildSrgbProfile()));
  assert.equal(unspecified.renderingIntent,undefined,"zero bV5Intent preserves the document-level default");
+ const globalIntentDoc=new PdfDocument({
+  profile:"cmyk",iccCmyk:output,requireIccColorManagement:true,compress:false,
+  colorManagement:{intent:"perceptual"},
+ });
+ globalIntentDoc.image(tinyBmpV5(buildSrgbProfile()),{width:72,height:72});
+ const expectedGlobalIntent=new ColorTransform(
+  IccProfile.parse(buildSrgbProfile()),IccProfile.parse(output),
+  {intent:"perceptual",blackPointCompensation:false},
+ ).convertColor([1,0,0]).map(value=>Math.round(value*255));
+ assert.deepEqual([...findPdfImageStream(globalIntentDoc.toBuffer(),"/ColorSpace /CSICC")],expectedGlobalIntent,
+  "zero bV5Intent must inherit the document-level rendering intent");
  for(const invalid of [3,5,7,9,0xffffffff]){
   assert.throws(()=>decodeBmp(tinyBmpV5(buildSrgbProfile(),{intent:invalid})),/bV5Intent no válido/,
    "unknown bV5Intent " + invalid + " must be rejected rather than guessed");
@@ -588,6 +605,7 @@ test("BMP V5: mapea bV5Intent a ICC y aplica la intención a los píxeles",()=>{
  assert.deepEqual([...findPdfImageStream(explicitNoBpc.toBuffer(),"/ColorSpace /CSICC")],expectedNoBpc,
   "an explicit document BPC setting must override the per-intent default");
 });
+
 test("BMP V5: convierte LCS_CALIBRATED_RGB desde endpoints XYZ y gamma por canal",()=>{
  const destination=buildMinimalPdfxOutputProfile(2);
  const bmp=tinyBmpV5(Buffer.alloc(0),{colorSpace:0});
