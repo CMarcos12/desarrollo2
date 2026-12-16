@@ -52,3 +52,22 @@ test("ICC header accepts defined profile flags and rejects reserved flag bits", 
     );
   }
 });
+
+test("ICC profile owns a private snapshot and exposes only defensive buffer copies", () => {
+  const source = minimalCmykProfile("prtr");
+  const profile = IccProfile.parse(source);
+
+  // Mutating the caller-owned source after parsing must not alter the
+  // already validated profile bytes.
+  source.write("RGB ", 16, "latin1");
+  assert.equal(profile.space, "CMYK");
+  assert.equal(profile.buf.toString("latin1", 16, 20), "CMYK");
+
+  // Mutating a buffer returned by the public getter must also be isolated.
+  const exposed = profile.buf;
+  exposed.write("GRAY", 16, "latin1");
+  exposed.fill(0, 36, 40);
+  assert.equal(profile.buf.toString("latin1", 16, 20), "CMYK");
+  assert.equal(profile.buf.toString("latin1", 36, 40), "acsp");
+});
+
