@@ -1,3 +1,10 @@
+## ICC: aislamiento del perfil y rangos del directorio de tags — 16/12/2026
+
+- [x] Regresión de instantánea privada: mutar el Buffer de entrada tras el parseo no cambia el perfil validado; mutar el Buffer devuelto por `IccProfile.buf` tampoco altera lecturas posteriores.
+- [x] Regresión del directorio ICC: se permite que dos tags compartan exactamente el mismo bloque de datos, pero se rechaza el solapamiento parcial de rangos.
+- [ ] CI de estas regresiones pendiente. La ejecución #49842810600 sobre el HEAD anterior finalizó en `action_required` y no llegó a ejecutar jobs.
+- Tests: `test/icc-pdfx-class.test.js`.
+
 ## ICC: aislamiento de los bytes del perfil — 16/12/2026
 
 - [x] Nueva regresión confirma que modificar el Buffer de entrada después de `IccProfile.parse` no altera el perfil ya validado.
