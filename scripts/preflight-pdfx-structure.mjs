@@ -3171,6 +3171,13 @@ function appendAppearanceFixture(sourcePath, outputPath, profile, kind = "unembe
     assert(insetTrim[2] > insetTrim[0] && insetTrim[3] > insetTrim[1],
       profile + ": page is too small to place a test annotation outside the TrimBox");
     pageDictionary = pageDictionary.replace(trimMatch[0], "/TrimBox [" + insetTrim.join(" ") + "]");
+    // Keep appearance-only fixtures outside the effective annotation exclusion
+    // area too: when the source has a BleedBox, tighten it to the same valid
+    // rectangle so these tests isolate /AP behavior rather than page placement.
+    const bleedMatch = /\/BleedBox\s*\[[^\]]+\]/.exec(pageDictionary);
+    if (bleedMatch) {
+      pageDictionary = pageDictionary.replace(bleedMatch[0], "/BleedBox [" + insetTrim.join(" ") + "]");
+    }
     const updatedPage = pageDictionary.slice(0, -2) + " /Annots [" + annotationRef + "] >>";
     const appearanceContent = kind === "unembedded-font"
       ? "BT /F1 12 Tf 2 12 Td (X) Tj ET"
