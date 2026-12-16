@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Clut } from "../dist/icc-profile.js";
+import { Clut, IccProfile } from "../dist/icc-profile.js";
 
 test("CLUT: constructor valida dimensiones, longitud y muestras normalizadas", () => {
   assert.doesNotThrow(() => new Clut([2, 2], 1, new Float32Array([0, 0.25, 0.5, 1])));
@@ -153,3 +153,72 @@ test("CLUT: muestreo funcional limita la rejilla y rechaza salidas no finitas o 
   assert.throws(() => Clut.fromFunction(2, 1, 1, (_input, output) => { output[0] = 2; }), /rango normalizado/);
   assert.throws(() => Clut.fromFunction(2, 1, 2, (_input, output) => { output[0] = 0.5; }), /finitos/);
 });
+
+
+function mABIdentityWithMatrix(isBtoA) {
+  const tag = Buffer.alloc(116);
+  tag.write(isBtoA ? "mBA " : "mAB ", 0, "latin1");
+  tag[8] = 3;
+  tag[9] = 3;
+  tag.writeUInt32BE(80, 12); // B curves
+  tag.writeUInt32BE(32, 16); // 3x3 matrix plus three offsets
+  tag.writeUInt32BE(0, 20);  // M curves
+  tag.writeUInt32BE(0, 24);  // CLUT
+  tag.writeUInt32BE(80, 28); // A curves share the exact B-curve storage
+  const matrix = [1,0,0, 0,1,0, 0,0,1, 0.1,0.05,0.025];
+  matrix.forEach((value, index) => tag.writeInt32BE(Math.round(value * 65536), 32 + index * 4));
+  for (let channel = 0; channel < 3; channel++) {
+    const offset = 80 + channel * 12;
+    tag.write("curv", offset, "latin1");
+    tag.writeUInt32BE(0, offset + 8); // identity curve
+  }
+  return tag;
+}
+
+function profileWithMabMbaTags() {
+  const a2b = mABIdentityWithMatrix(false);
+  const b2a = mABIdentityWithMatrix(true);
+  const a2bOffset = 156;
+  const b2aOffset = a2bOffset + a2b.length;
+  const profile = Buffer.alloc(b2aOffset + b2a.length);
+  profile.writeUInt32BE(profile.length, 0);
+  profile[8] = 4;
+  profile.write("mntr", 12, "latin1");
+  profile.write("RGB ", 16, "latin1");
+  profile.write("XYZ ", 20, "latin1");
+  profile.write("acsp", 36, "latin1");
+  [0.9642, 1, 0.8249].forEach((value, index) =>
+    profile.writeInt32BE(Math.round(value * 65536), 68 + index * 4),
+  );
+  profile.writeUInt32BE(2, 128);
+  profile.write("A2B0", 132, "latin1");
+  profile.writeUInt32BE(a2bOffset, 136);
+  profile.writeUInt32BE(a2b.length, 140);
+  profile.write("B2A0", 144, "latin1");
+  profile.writeUInt32BE(b2aOffset, 148);
+  profile.writeUInt32BE(b2a.length, 152);
+  a2b.copy(profile, a2bOffset);
+  b2a.copy(profile, b2aOffset);
+  return profile;
+}
+
+test("ICC mAB/mBA: aplica curvas compartidas y matriz afín en ambas direcciones", () => {
+  const profile = IccProfile.parse(profileWithMabMbaTags());
+  const xyz = profile.toXyz([0.2, 0.4, 0.6], "relative");
+  const scale = 65535 / 32768;
+  const expectedXyz = [0.3 * scale, 0.45 * scale, 0.625 * scale];
+  xyz.forEach((value, index) => assert.ok(Math.abs(value - expectedXyz[index]) < 0.0001));
+
+  const device = profile.fromXyz(xyz, "relative");
+  const expectedDevice = [0.4, 0.5, 0.65];
+  device.forEach((value, index) => assert.ok(Math.abs(value - expectedDevice[index]) < 0.0001));
+});
+
+test("ICC mAB/mBA: rechaza bloques de curvas parcialmente solapados", () => {
+  const malformed = profileWithMabMbaTags();
+  const a2bOffset = malformed.readUInt32BE(136);
+  malformed.writeUInt32BE(84, a2bOffset + 28); // A curves start inside the second B curve
+  const profile = IccProfile.parse(malformed);
+  assert.throws(() => profile.toXyz([0.2, 0.4, 0.6], "relative"), /Bloques ICC mAB\/mBA solapados/);
+});
+
