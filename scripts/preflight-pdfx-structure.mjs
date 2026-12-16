@@ -3548,10 +3548,8 @@ function testCatalogOutputIntentValidation() {
   objects["obj:2 0 R"].value["/CreationDate"] = "u:D:20261215000000Z";
   objects["obj:2 0 R"].value["/ModDate"] = "u:D:20261215000000Z";
   objects["obj:3 0 R"].value["/OutputConditionIdentifier"] = "u:FOGRA39";
-  if (profile === "pdfx-1a") objects["obj:2 0 R"].value["/GTS_PDFXConformance"] = "u:PDF/X-1a:2003";
   const valid = { qpdf: [{ jsonversion: 2, pdfversion: expected.version }, objects] };
-  const conformanceXmp = profile === "pdfx-1a" ? "<pdfxid:GTS_PDFXConformance>PDF/X-1a:2003</pdfxid:GTS_PDFXConformance>" : "";
-  const xmpFixture = '<?xpacket begin="x"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:pdf="http://ns.adobe.com/pdf/1.3/" xmlns:xmpMM="http://ns.adobe.com/xap/1.0/mm/" xmlns:pdfxid="http://www.npes.org/pdfx/ns/id/"><pdf:Trapped>False</pdf:Trapped><xmpMM:DocumentID>uuid:12345678-1234-4234-8234-123456789abc</xmpMM:DocumentID><xmpMM:InstanceID>uuid:22345678-1234-4234-8234-123456789abc</xmpMM:InstanceID><xmpMM:VersionID>1</xmpMM:VersionID><xmpMM:RenditionClass>default</xmpMM:RenditionClass><pdfxid:GTS_PDFXVersion>' + expected.id + '</pdfxid:GTS_PDFXVersion>' + conformanceXmp + '</rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>';
+  const xmpFixture = xmpFixtureForProfile(profile);
   assertCatalogOutputIntentAndInfo(valid, profile, expected, xmpFixture);
 
   // /Alternate is optional for an ICC profile stream. A valid CMYK profile
@@ -3961,7 +3959,12 @@ function inspect(path, profile) {
     assert(/\/ID\s*\[\s*<[0-9A-Fa-f]+>\s*<[0-9A-Fa-f]+>\s*\]/.test(pdf), profile + ": falta identificador de archivo en trailer");
     assert(!/\/Encrypt\b/.test(pdf), profile + ": el cifrado no está permitido en PDF/X");
 
-    assert(pdf.includes("<pdfxid:GTS_PDFXVersion>" + expected.id + "</pdfxid:GTS_PDFXVersion>"), profile + ": identificación XMP incorrecta o ausente");
+    if (profile === "pdfx-4") {
+      assert(pdf.includes("<pdfxid:GTS_PDFXVersion>" + expected.id + "</pdfxid:GTS_PDFXVersion>"), profile + ": identificación XMP incorrecta o ausente");
+    } else {
+      assert(!pdf.includes("<pdfxid:"), profile + ": pdfxid no debe utilizarse para los perfiles PDF/X 2003");
+    }
+    assert(!pdf.includes("/GTS_PDFXConformance"), profile + ": GTS_PDFXConformance no debe aparecer en perfiles PDF/X 2003");
     assert(/\/Type\s*\/Metadata\b/.test(pdf), profile + ": falta stream XMP");
 
     // Inspect only page content streams for painting operators; searching the entire
@@ -4032,10 +4035,7 @@ function inspect(path, profile) {
     assertNoUnmanagedDeviceRgbPainting(pageContent, profile, "contenido de página");
     assert(/\/CS\d+ cs 0\.85 scn/.test(pageContent), profile + ": el stream de página debe usar el espacio Separation con el tint 0.85");
     assert(/\/CS\d+ cs 0\.55 0\.7 0\.3 0\.6 0\.2 0\.8 0\.4 0\.9 scn/.test(pageContent), profile + ": el stream de página debe usar los ocho tintes DeviceN");
-    if (profile === "pdfx-1a") {
-      assert(/\/GTS_PDFXConformance\s*\(PDF\/X-1a:2003\)/.test(pdf), profile + ": falta GTS_PDFXConformance en Info");
-      assert(pdf.includes("<pdfxid:GTS_PDFXConformance>PDF/X-1a:2003</pdfxid:GTS_PDFXConformance>"), profile + ": falta conformidad XMP PDF/X-1a");
-    }
+    assert(!pdf.includes("/GTS_PDFXConformance"), profile + ": GTS_PDFXConformance no debe aparecer en perfiles PDF/X 2003");
 
     const pages = pageCount;
     assert(pages === 2, profile + ": el fixture multipágina debe contener exactamente dos páginas");
