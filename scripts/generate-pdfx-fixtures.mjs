@@ -157,6 +157,7 @@ const strictCmyk = new PdfDocument({
   author: "MiConversorPDF CI",
   creator: "MiConversorPDF CI",
   fonts,
+  compress: false,
 });
 strictCmyk.heading("CMYK ICCBased integration", 1);
 strictCmyk.paragraph("RGB text converted through the FOGRA39 output profile.", { color: "#D02020" });
