@@ -1437,3 +1437,7 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Se detectan y omiten definiciones duplicadas de `w:abstractNumId`, niveles `w:ilvl`, instancias `w:numId` y redefiniciones `w:lvlOverride`, en vez de sobrescribir silenciosamente la definición anterior.
 - Las instancias que apuntan a un `abstractNumId` inexistente se descartan con una advertencia explícita.
 - Se conserva de forma determinista la primera definición válida y se agregan regresiones para cada colisión y para referencias huérfanas.
+
+
+## ICC: regresiones de integridad de tags — 2026-12-16
+- Se agregan pruebas para los rangos de datos compartidos por tags ICC: se acepta el alias exacto permitido por el formato, se rechazan los solapamientos parciales y se detectan firmas duplicadas.
