@@ -1,3 +1,14 @@
+## JPEG: validación de identidad de componentes y Adobe APP14 — 16/12/2026
+
+- `jpegInfo()` rechaza identificadores de componente SOF duplicados antes de que el decodificador asocie los componentes a los scans.
+- Se valida el campo de transformación Adobe APP14: solo se admiten valores definidos y combinaciones compatibles con 1, 3 o 4 componentes (RGB/YCbCr y CMYK/YCCK).
+- Regresiones negativas para IDs duplicados, APP14 con transformaciones incompatibles y códigos de transformación fuera de rango; se conservan casos positivos RGB/YCbCr y CMYK/YCCK.
+- Fuente y distribuciones ESM/CommonJS sincronizadas en `src/jpeg.ts`, `dist/jpeg.js` y `dist/cjs/jpeg.js`; pruebas en `test/smoke.test.js`.
+- La tanda anterior (HEAD `c185c91b80961a039c0653e19cb1c02f2503d474`) pasó Node.js 18/20/22/24 (162 pruebas por versión), veraPDF PDF/A-1b/2b/3b, preflight PDF/X y Kura: run [#49806539300](https://github.com/CMarcos12/desarrollo2/actions/runs/49806539300).
+- La revisión actual que incluye Adobe APP14 quedó pendiente de aprobación de ejecución en GitHub Actions (`action_required`, run [#49806807674](https://github.com/CMarcos12/desarrollo2/actions/runs/49806807674)); no se declara validada por CI esta última modificación. callas continúa bloqueado por licencia/CLI y runner habilitado.
+
+---
+
 ## JPEG: rechazo temprano de cabeceras con componentes/muestreo no admitidos — 16/12/2026
 
 - `jpegInfo()` ahora rechaza recuentos de componentes distintos de 1, 3 o 4 antes de que `decodeJpeg()` reserve los planos de coeficientes.
