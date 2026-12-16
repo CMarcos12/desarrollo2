@@ -3229,7 +3229,7 @@ test("PNG: sRGB explícito genera un perfil ICC utilizable en conversión CMYK",
  const p3Profile=pngInfo(p3).icc;
  assert.ok(p3Profile);
  assert.equal(IccProfile.parse(p3Profile).space,"RGB ");
- assert.notDeepEqual(IccProfile.parse(p3Profile).toXyz([1,0,0]),IccProfile.parse(source).toXyz([1,0,0]),
+ assert.notDeepEqual(IccProfile.parse(p3Profile).toXyz([1,0,0],"relative"),IccProfile.parse(source).toXyz([1,0,0],"relative"),
   "cICP Display P3 must take precedence over a lower-priority sRGB chunk");
  const p3Expected=new ColorTransform(IccProfile.parse(p3Profile),IccProfile.parse(destination))
   .convertColor([1,0,0]).map(value=>Math.round(value*255));
