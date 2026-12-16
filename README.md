@@ -1,3 +1,7 @@
+## PDF/X: validación de recursos gráficos
+
+Los recursos PDF /ColorSpace, /XObject y /Pattern deben tener diccionarios válidos y sus entradas gráficas deben resolver a objetos PDF válidos. El preflight aplica estas comprobaciones a los recursos de página y a los recorridos de formularios, patrones e imágenes, y rechaza arrays, escalares y referencias que antes podían quedar sin inspección. Las pruebas incluyen casos negativos. Es una validación estructural, no una certificación ISO 15930.
+
 ## PDF/X: validación estricta de ExtGState y sobreimpresión
 
 Los recursos /ExtGState deben ser diccionarios PDF válidos, y cada entrada nombrada debe resolver a un diccionario de estado gráfico. El preflight rechaza recursos raíz o entradas malformadas en lugar de omitirlos silenciosamente, y valida los tipos de /OP, /op y /OPM. Incluye casos negativos para los recursos inválidos. La verificación es estructural y no sustituye un validador normativo independiente.
