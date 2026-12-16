@@ -260,6 +260,7 @@ export class PdfDocument {
   private cmx: ColorTransform | null = null;     // RGB → CMYK con perfil
   private cmxBack: ColorTransform | null = null; // CMYK → RGB con perfil
   private unmanagedCmykFallback = false; // se usó conversión RGB→CMYK aproximada sin perfil ICC
+  private unmanagedCmykImageSource = false; // imagen CMYK sin perfil de origen, asumida como perfil de salida
   private unmanagedGrayToCmykFallback = false; // escala de grises interpretada como tinta K sin perfil ICC de origen
   private readonly attachments: PdfA3Attachment[];
   /** Defensive snapshot used both for ICC transforms and the embedded OutputIntent. */
@@ -1303,6 +1304,7 @@ export class PdfDocument {
       if (!csName) throw new Error("JPEG con un número de componentes no soportado");
       const prof = info.components === 3 ? this.parseIcc(info.icc, "RGB ") : info.components === 4 ? this.parseIcc(info.icc, "CMYK") : info.components === 1 ? this.parseIcc(info.icc, "GRAY") : null;
       const pname = prof ? prof.description() || "perfil incrustado" : "ninguno";
+      if (info.components === 4 && target === "cmyk" && useIccCmyk && !prof) this.unmanagedCmykImageSource = true;
       let convert = false;
       if (info.components === 1) convert = target === "cmyk" || (target === "rgb" && !!prof);
       else if (info.components === 3) convert = target === "cmyk" || (!!prof && !this.isSrgbLike(prof));
@@ -1799,6 +1801,9 @@ export class PdfDocument {
     });
     if (sp.colorSpace === "cmyk" && this.unmanagedCmykFallback) {
       warnings.push("Se utilizó conversión RGB→CMYK aproximada sin perfiles ICC de origen/destino; no debe considerarse una conversión colorimétrica de imprenta.");
+    }
+    if (sp.colorSpace === "cmyk" && this.unmanagedCmykImageSource) {
+      warnings.push("Una imagen JPEG CMYK no contiene perfil ICC de origen; sus valores se conservaron y se interpretan como pertenecientes al perfil ICC de salida. No se realizó una conversión colorimétrica de origen.");
     }
     if (sp.colorSpace === "cmyk" && this.unmanagedGrayToCmykFallback) {
       warnings.push("Se asignó escala de grises a tinta negra K sin perfil ICC de origen; no debe considerarse una conversión colorimétrica de imprenta.");
