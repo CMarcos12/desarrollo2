@@ -1,3 +1,11 @@
+## PDF/X: validación de grupos de transparencia y apariencias de anotación — 2026-12-16
+
+- /Group de página, cuando existe, debe resolver a un diccionario PDF con /S /Transparency; PDF/X-1a y PDF/X-3 rechazan el grupo y PDF/X-4 lo admite.
+- Los diccionarios /Group de las apariencias de anotación también se validan y deben declarar /S /Transparency.
+- /AP de anotación debe ser un diccionario PDF, no un array, escalar o cadena.
+- Se añadieron controles negativos para /Group de página malformados y /AP no diccionario.
+- Run [#49747203639](https://github.com/CMarcos12/desarrollo2/actions/runs/49747203639), commit 39d97adfba714aea8fbdfcc30d9bf5c2bbc5a835: Node.js 18/20/22/24 PASS; preflight estructural PDF/X-1a/X-3/X-4 PASS; Kura 1.4.1 PASS; veraPDF PASS. callas continúa omitido por falta de CLI/licencia/perfiles KFPX y runner self-hosted. No se declara certificación ISO 15930.
+
 ## PDF/X: validación estricta de diccionarios raíz y recorridos de recursos — 2026-12-16
 
 - El preflight exige que Catalog, Info cuando está presente/obligatorio, OutputIntent y el diccionario del perfil ICC sean diccionarios PDF reales, no arrays u otros valores.
