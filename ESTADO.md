@@ -249,7 +249,7 @@
 - [x] Símbolos AC limitados a tamaños 0–10; tamaño cero solo admite EOB y ZRL.
 - [x] Refinamiento AC progresivo exige símbolo de tamaño 1 para coeficiente nuevo.
 - [x] Regresiones negativas añadidas.
-- [ ] CI del nuevo HEAD pendiente.
+- [x] CI del HEAD `e8282cae844fbb87dc8200e0da52cfe9632f11cb`: matriz Node.js 18/20/22/24 PASS; PDF/X estructural, Kura y veraPDF PASS (run #49924412724).
 
 ## CI verificado: JPEG/CMYK y PDF/A/PDF/X — 16/12/2026
 
@@ -1440,7 +1440,7 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - [x] Se admiten primarias BT.709/sRGB, Display P3 y BT.2020 con transferencias lineal, BT.709 y sRGB, matriz identidad y rango completo; P3/BT.2020 generan perfiles ICC matriciales/TRC con adaptación Bradford D50.
 - [x] Se generan perfiles Gray con la transferencia cICP correspondiente para imágenes monocromas.
 - [x] Se añadieron pruebas de precedencia sobre sRGB, transformación real P3→CMYK y rechazo de PQ, rango limitado y matrices no identidad.
-- [x] GitHub Actions run [#49919183553](https://github.com/CMarcos12/desarrollo2/actions/runs/49919183553), commit de código `2398d25c192cd749e28b084608dda594c0f18de0`: Node.js 18/20/22 206/206; Node.js 24 PASS; PDF/X estructural 1a/3/4 PASS; Kura 1.4.1 PASS en fixtures válidas y negativas; veraPDF PDF/A-1b/2b/3b PASS. Distribución ESM/CommonJS sincronizada en commit `b02b61052da00b619e90c0a78486d53e0ef2277b`.
+- [x] GitHub Actions run [#49924412724](https://github.com/CMarcos12/desarrollo2/actions/runs/49924412724), HEAD probado `e8282cae844fbb87dc8200e0da52cfe9632f11cb`: Node.js 18/20/22 207/207 y Node.js 24 PASS; PDF/X estructural 1a/3/4 PASS; Kura 1.4.1 aceptó los tres fixtures válidos (findings=0) y rechazó los tres negativos (findings=1); veraPDF PDF/A-1b/2b/3b PASS. callas quedó omitido por falta de CLI/licencia/perfiles KFPX y runner self-hosted.
 - [ ] PQ, HLG, rango limitado y otras transferencias cICP permanecen pendientes; callas independiente sigue sin estar disponible para certificación normativa PDF/X.
 
 
