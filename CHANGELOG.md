@@ -1567,3 +1567,12 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - `PdfDocument.table()` valida estructura de filas/cabeceras, tamaño de fuente, relleno, coordenada X, ancho total y pesos de columnas antes de iniciar el diseño.
 - Rechaza pesos no finitos/no positivos, cantidad de pesos distinta del número de columnas, sumas desbordadas y columnas cuyo ancho no supera el doble del relleno.
 - Pruebas negativas verifican que una tabla inválida no mueve el cursor ni agrega páginas; se conserva una prueba positiva de renderizado.
+
+
+## Endurecimiento de tablas ICC/CLUT — 2026-12-16
+
+- `Clut` valida ahora dimensiones de rejilla, canales de salida, tamaño máximo, longitud exacta del buffer y muestras finitas dentro del intervalo normalizado `[0,1]`.
+- `Clut.fromFunction` valida sus parámetros antes de reservar memoria y limita el volumen máximo de muestras; las salidas del callback quedan verificadas por el constructor común.
+- Se añadieron pruebas positivas de interpolación y negativas para dimensiones, buffers truncados, valores no finitos y muestras fuera de rango.
+- Commits: `ec0303b463700d33d3043be2bb1471a1a7c3aae0` (implementación) y `defad13979355adbb64e4303872083fc737243ad` (pruebas).
+- CI del nuevo HEAD aún pendiente; no se afirma que las pruebas estén aprobadas hasta disponer de una ejecución completa.
