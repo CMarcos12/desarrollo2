@@ -261,6 +261,7 @@ export declare class PdfDocument {
     private cmx;
     private cmxBack;
     private unmanagedCmykFallback;
+    private unmanagedCmykImageSource;
     private unmanagedGrayToCmykFallback;
     private readonly attachments;
     /** Defensive snapshot used both for ICC transforms and the embedded OutputIntent. */
