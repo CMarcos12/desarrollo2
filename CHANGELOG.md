@@ -1896,3 +1896,8 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 - Las etiquetas LUT presentes con tipos no soportados ya no se consideran ausentes ni activan el fallback a otra intención de renderizado. Se emite un error con la etiqueta y la firma del tipo.
 - Añadidas regresiones para `A2B1` y `B2A1` desconocidas frente a sus LUT alternativas válidas; código fuente y distribuciones sincronizados. CI pendiente.
+
+## Validación ICC y CI — 2026-12-16
+
+- La CI confirmó el rechazo de tipos LUT desconocidos en ambas direcciones ICC sin fallback a otra intención: 167 pruebas en Node.js 18/20/22/24.
+- veraPDF PDF/A-1b/2b/3b y preflight estructural PDF/X-1a/X-3/X-4 aprobaron; Kura 1.4.1 aceptó positivos y rechazó negativos para los tres perfiles. callas sigue omitido por falta de licencia/configuración, por lo que no se declara certificación PDF/X.
