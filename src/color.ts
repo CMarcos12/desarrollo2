@@ -104,8 +104,13 @@ const NAMED: Record<string, string> = {
 };
 
 function assertComponents(values: number[], min: number, max: number, label: string): void {
-  if (values.some((value) => typeof value !== "number" || !Number.isFinite(value) || value < min || value > max)) {
-    throw new Error(`${label}: los componentes deben ser números finitos entre ${min} y ${max}`);
+  // Array.prototype.some() skips holes in sparse arrays. Iterate every index
+  // explicitly so a tuple such as [255, , 0] cannot pass as valid RGB.
+  for (let index = 0; index < values.length; index++) {
+    const value = values[index];
+    if (typeof value !== "number" || !Number.isFinite(value) || value < min || value > max) {
+      throw new Error(`${label}: los componentes deben ser números finitos entre ${min} y ${max}`);
+    }
   }
 }
 
