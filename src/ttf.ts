@@ -5,7 +5,10 @@
 interface TableRec { offset: number; length: number }
 
 export class TtfFont {
-  readonly data: Buffer;
+  private readonly sourceData: Buffer;
+
+  /** Copia aislada de los bytes originales; no expone el buffer interno mutable. */
+  get data(): Buffer { return Buffer.from(this.sourceData); }
   readonly tables = new Map<string, TableRec>();
   unitsPerEm = 1000;
   ascent = 0;
@@ -39,8 +42,8 @@ export class TtfFont {
     if (!Buffer.isBuffer(data) || data.length < 12) throw new Error("Fuente dañada: cabecera SFNT truncada");
     // Keep a private snapshot: lazy glyph/table reads and later font embedding
     // must not observe mutations to the caller's original Buffer.
-    this.data = Buffer.from(data);
-    data = this.data;
+    this.sourceData = Buffer.from(data);
+    data = this.sourceData;
     let base = 0;
     let tag = data.readUInt32BE(0);
     if (tag === 0x74746366) { // colección .ttc
@@ -148,7 +151,7 @@ export class TtfFont {
   private parseName(): void {
     const t = this.tables.get("name");
     if (!t) return;
-    const d = this.data;
+    const d = this.sourceData;
     const count = d.readUInt16BE(t.offset + 2);
     const strOff = t.offset + d.readUInt16BE(t.offset + 4);
     for (let i = 0; i < count; i++) {
@@ -168,7 +171,7 @@ export class TtfFont {
 
   private parseCmap(): void {
     const t = this.tables.get("cmap")!;
-    const d = this.data;
+    const d = this.sourceData;
     const n = d.readUInt16BE(t.offset + 2);
     let best: { off: number; score: number } | null = null;
     for (let i = 0; i < n; i++) {
@@ -229,7 +232,7 @@ export class TtfFont {
   /** Contenido crudo de una tabla (o null). */
   table(tag: string): Buffer | null {
     const t = this.tables.get(tag);
-    return t ? this.data.subarray(t.offset, t.offset + t.length) : null;
+    return t ? Buffer.from(this.sourceData.subarray(t.offset, t.offset + t.length)) : null;
   }
 
   hasGlyph(cp: number): boolean { return this.glyphId(cp) !== 0; }
@@ -313,7 +316,7 @@ export class TtfFont {
   advance(gid: number): number {
     const hm = this.tables.get("hmtx")!.offset;
     const i = gid < this.numHMetrics ? gid : this.numHMetrics - 1;
-    return this.data.readUInt16BE(hm + i * 4);
+    return this.sourceData.readUInt16BE(hm + i * 4);
   }
 
   textWidth(text: string, size: number): number {
@@ -327,7 +330,7 @@ export class TtfFont {
     const out: number[] = [];
     const glyfLength = this.tables.get("glyf")!.length;
     for (let i = 0; i <= this.numGlyphs; i++) {
-      const offset = this.locaLong ? this.data.readUInt32BE(t.offset + i * 4) : this.data.readUInt16BE(t.offset + i * 2) * 2;
+      const offset = this.locaLong ? this.sourceData.readUInt32BE(t.offset + i * 4) : this.sourceData.readUInt16BE(t.offset + i * 2) * 2;
       if (offset < (out[out.length - 1] ?? 0) || offset > glyfLength) {
         throw new Error("Fuente dañada: offsets de loca desordenados o fuera de glyf");
       }
@@ -341,10 +344,10 @@ export class TtfFont {
    * DSIG se omite porque su firma deja de ser válida al reconstruir el contenedor.
    */
   fullFont(): Buffer {
-    if (!this.isCollection) return this.data;
+    if (!this.isCollection) return Buffer.from(this.sourceData);
     const entries = [...this.tables.entries()]
       .filter(([tag]) => tag !== "DSIG")
-      .map(([tag, table]) => [tag, Buffer.from(this.data.subarray(table.offset, table.offset + table.length))] as [string, Buffer]);
+      .map(([tag, table]) => [tag, Buffer.from(this.sourceData.subarray(table.offset, table.offset + table.length))] as [string, Buffer]);
     const head = entries.find(([tag]) => tag === "head");
     if (!head || head[1].length < 12) throw new Error("Fuente TTC dañada: falta una tabla head válida.");
     head[1].writeUInt32BE(0, 8);
@@ -354,7 +357,7 @@ export class TtfFont {
     while (power * 2 <= count) { power *= 2; selector++; }
     let offset = 12 + count * 16;
     const header = Buffer.alloc(offset);
-    header.writeUInt32BE(this.data.readUInt32BE(this.sfntOffset), 0);
+    header.writeUInt32BE(this.sourceData.readUInt32BE(this.sfntOffset), 0);
     header.writeUInt16BE(count, 4);
     header.writeUInt16BE(power * 16, 6);
     header.writeUInt16BE(selector, 8);
@@ -389,7 +392,7 @@ export class TtfFont {
    */
   subset(used: Set<number>): Buffer {
     if (this.noSubsetting) throw new Error("La licencia de esta fuente prohíbe crear subconjuntos (OS/2 fsType 0x0100).");
-    const d = this.data;
+    const d = this.sourceData;
     const loca = this.readLoca();
     const glyf = this.tables.get("glyf")!;
     used.add(0);
