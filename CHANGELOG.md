@@ -1431,3 +1431,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Se añadieron regresiones para las tres representaciones DOCX y para curvas ICC tipo 3/4 crecientes y decrecientes.
 
 - Ajuste DOCX: `numFmt=none` ahora suprime el marcador completo (incluidos los literales de `lvlText`) en lugar de dejar puntuación residual.
+
+
+## DOCX: integridad de definiciones de numeración — 2026-12-16
+- Se detectan y omiten definiciones duplicadas de `w:abstractNumId`, niveles `w:ilvl`, instancias `w:numId` y redefiniciones `w:lvlOverride`, en vez de sobrescribir silenciosamente la definición anterior.
+- Las instancias que apuntan a un `abstractNumId` inexistente se descartan con una advertencia explícita.
+- Se conserva de forma determinista la primera definición válida y se agregan regresiones para cada colisión y para referencias huérfanas.
