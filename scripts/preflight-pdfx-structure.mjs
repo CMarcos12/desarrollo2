@@ -3612,6 +3612,21 @@ function testAnnotationRules() {
     }
     assert(rejected, "PDF/X aceptó una anotación no permitida: " + expected);
   }
+  for (const profile of Object.keys(profiles)) {
+    assertAnnotationRules({ ...page, node: { "/Annots": ["11 0 R"] } }, objects, profile, 0);
+    for (const reference of ["9 0 R", "13 0 R"]) {
+      let malformedRejected = false;
+      try {
+        assertAnnotationRules({ ...page, node: { "/Annots": [reference] } }, objects, profile, 0);
+      } catch (error) {
+        malformedRejected = String(error).includes(reference === "9 0 R"
+          ? "cada entrada de Annots debe resolver a un diccionario PDF"
+          : "Rect de anotación");
+        if (!malformedRejected) throw error;
+      }
+      assert(malformedRejected, profile + ": aceptó estructura de anotación malformada " + reference);
+    }
+  }
   const appearanceBase = {
     "obj:20 0 R": { stream: { dict: { "/Type": "/XObject", "/Subtype": "/Form", "/Resources": {} } } },
     "obj:21 0 R": { stream: { dict: { "/Type": "/XObject", "/Subtype": "/Form",
