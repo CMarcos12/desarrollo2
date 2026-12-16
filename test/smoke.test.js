@@ -2226,6 +2226,8 @@ test("Separation spot inks emit named color spaces, tint transforms and overprin
  assert.throws(()=>new PdfDocument().rect(1,1,5,5,{fill:rawDeviceN}),/Tint DeviceN/);
  const sparseDeviceN={kind:"deviceN",names:["Ink A",,"Ink C"],alternates:[{c:0,m:0,y:0,k:100},{c:0,m:100,y:0,k:0},{c:100,m:0,y:0,k:0}],tints:[1,1,1]};
  assert.throws(()=>new PdfDocument().rect(1,1,5,5,{fill:sparseDeviceN}),/nombre de tinta DeviceN/);
+ const iterableDeviceN={kind:"deviceN",names:"Ink",alternates:[{c:0,m:0,y:0,k:100},{c:0,m:100,y:0,k:0},{c:100,m:0,y:0,k:0}],tints:[1,1,1]};
+ assert.throws(()=>new PdfDocument().rect(1,1,5,5,{fill:iterableDeviceN}),/DeviceN requiere arrays/);
  const conflict=new PdfDocument();
  conflict.rect(1,1,5,5,{fill:spotColor("Same Ink",{c:0,m:0,y:0,k:100})});
  assert.throws(()=>conflict.rect(8,1,5,5,{fill:spotColor("Same Ink",{c:0,m:100,y:0,k:0})}),/dos colores alternativos/);
