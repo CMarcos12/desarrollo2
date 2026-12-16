@@ -1425,6 +1425,7 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - [x] El chunk `sRGB` se interpreta como una fuente conocida: si no hay `iCCP`, se asocia un perfil ICC sRGB generado por el proyecto, RGB para imágenes RGB/indexadas y Gray con curva sRGB para escala de grises.
 - [x] Se valida longitud e intent (0–3), duplicados y orden de `sRGB`, así como longitud, valor no nulo y orden de `gAMA`, y las ocho cromaticidades y su dominio para `cHRM`.
 - [x] Se aplica la precedencia PNG: `iCCP` gana frente a `sRGB`; `cICP` se rechaza explícitamente porque todavía no existe su conversión.
-- [x] La pareja `gAMA=45455` + cromaticidades sRGB exactas también se mapea al perfil generado; combinaciones `gAMA`/`cHRM` no sRGB sin ICC se rechazan en lugar de asumir sRGB.
+- [x] Las parejas `gAMA`+`cHRM` no sRGB generan perfiles ICC matriciales/TRC con adaptación Bradford a D50; el gamma de imágenes grises genera perfiles Gray.
+- [x] Metadatos RGB incompletos se reportan en preflight y se rechazan en conversión CMYK estricta/PDF/X; no se asume sRGB de forma silenciosa.
 - [x] Añadidas regresiones de metadatos válidos/malformados y prioridad del perfil incrustado.
-- [ ] CI del nuevo HEAD pendiente; no se considera validado hasta completar la matriz y los preflight.
+- [ ] CI del HEAD con perfiles matriciales/TRC y advertencias de metadatos incompletos pendiente; no se considera validado hasta completar la matriz y los preflight.

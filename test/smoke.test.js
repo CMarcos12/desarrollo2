@@ -3199,9 +3199,22 @@ test("PNG: sRGB explícito genera un perfil ICC utilizable en conversión CMYK",
  const customProfile=pngInfo(custom).icc;
  assert.ok(customProfile);
  assert.equal(IccProfile.parse(customProfile).space,"RGB ");
+ const customExpected=new ColorTransform(IccProfile.parse(customProfile),IccProfile.parse(destination))
+  .convertColor([1,0,0]).map(value=>Math.round(value*255));
+ const customDoc=new PdfDocument({profile:"cmyk",iccCmyk:destination,requireIccColorManagement:true,compress:false});
+ customDoc.image(custom,{width:72,height:72});
+ assert.deepEqual([...findPdfImageStream(customDoc.toBuffer(),"/ColorSpace /CSICC")],customExpected,
+  "non-sRGB gAMA/cHRM must use the generated matrix/TRC ICC profile for CMYK conversion");
  const customGrayHeader=Buffer.from(header);customGrayHeader[9]=0;
  const customGray=Buffer.concat([signature,pngChunk("IHDR",customGrayHeader),pngChunk("gAMA",gammaTwo),pngChunk("IDAT",require("node:zlib").deflateSync(Buffer.from([0,128]))),pngChunk("IEND")]);
- assert.equal(IccProfile.parse(pngInfo(customGray).icc).space,"GRAY");
+ const customGrayProfile=pngInfo(customGray).icc;
+ assert.equal(IccProfile.parse(customGrayProfile).space,"GRAY");
+ const customGrayExpected=new ColorTransform(IccProfile.parse(customGrayProfile),IccProfile.parse(destination))
+  .convertColor([128/255]).map(value=>Math.round(value*255));
+ const customGrayDoc=new PdfDocument({profile:"cmyk",iccCmyk:destination,requireIccColorManagement:true,compress:false});
+ customGrayDoc.image(customGray,{width:72,height:72});
+ assert.deepEqual([...findPdfImageStream(customGrayDoc.toBuffer(),"/ColorSpace /CSICC")],customGrayExpected,
+  "grayscale gAMA must use its generated Gray ICC transfer curve for CMYK conversion");
  const invalidChroma=Buffer.from(chroma);invalidChroma.writeUInt32BE(100001,0);
  assert.throws(()=>decodePng(make(pngChunk("cHRM",invalidChroma))),/cHRM.*dominio CIE/);
  assert.throws(()=>decodePng(make(srgb,srgb)),/sRGB duplicado/);
