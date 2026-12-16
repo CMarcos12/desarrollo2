@@ -323,7 +323,7 @@ test("CMYK strict mode requires ICC and refuses approximate RGB conversion",()=>
  );
  assert.throws(
   ()=>new PdfDocument({profile:"cmyk",iccCmyk:buildMinimalPdfxOutputProfile(2),requireIccColorManagement:true,colorManagement:false}),
-  /No se puede desactivar la gestión ICC/,
+  /no permite desactivar la gestión ICC/,
  );
  const profileBytes=buildMinimalPdfxOutputProfile(2);
  const doc=new PdfDocument({profile:"cmyk",iccCmyk:profileBytes,requireIccColorManagement:true,compress:false});
