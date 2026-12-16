@@ -792,6 +792,33 @@ test("ICC: a non-sRGB profile cannot bypass conversion by claiming an sRGB descr
   "profile conversion must be based on ICC colorimetry, not a caller-controlled description string");
 });
 
+test("ICC: per-document transform cache is bounded and refreshes least-recently-used entries",()=>{
+ const profileBytes=buildMinimalPdfxOutputProfile(2);
+ const destination=IccProfile.parse(profileBytes);
+ const sources=[];
+ for(let i=0;i<10;i++){
+  const variant=Buffer.from(profileBytes);
+  // The ICC model field is descriptive header metadata; vary it to model
+  // distinct embedded profiles without changing the transform's colorimetry.
+  variant.writeUInt32BE(i+1,52);
+  sources.push(IccProfile.parse(variant));
+ }
+ const doc=new PdfDocument({profile:"pdf"});
+ for(const source of sources) doc.transform(source,destination);
+ assert.equal(doc.tcache.size,8,"a document must retain no more than eight expensive ICC CLUT transforms");
+ const before=[...doc.tcache.keys()];
+ assert.equal(before.length,8);
+ doc.transform(sources[2],destination);
+ const refreshed=[...doc.tcache.keys()].at(-1);
+ assert.notEqual(refreshed,before[0],"a cache hit must move its entry to most-recently-used");
+ const extra=Buffer.from(profileBytes);
+ extra.writeUInt32BE(99,52);
+ doc.transform(IccProfile.parse(extra),destination);
+ assert.equal(doc.tcache.size,8,"adding another profile must not grow the cache");
+ assert.ok(doc.tcache.has(refreshed),"recently reused transforms must survive eviction");
+ assert.ok(!doc.tcache.has(before[1]),"the least recently used remaining transform must be evicted first");
+});
+
 test("CMYK: untagged CMYK JPEGs disclose the output-profile assumption",()=>{
  const profileBytes=buildMinimalPdfxOutputProfile(2);
  const sof=Buffer.from([0xff,0xc0,0,20,8,0,1,0,1,4,
