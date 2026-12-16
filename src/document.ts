@@ -247,6 +247,9 @@ export class PdfDocument {
   private unmanagedCmykFallback = false; // se usó conversión aproximada sin perfil ICC
 
   constructor(readonly options: DocumentOptions = {}) {
+    if (options.requireIccColorManagement !== undefined && typeof options.requireIccColorManagement !== "boolean") {
+      throw new Error("requireIccColorManagement debe ser booleano.");
+    }
     const profile = options.profile ?? "pdf";
     this.spec = PROFILES[profile];
     if (!this.spec) throw new Error(`Perfil desconocido: ${profile}`);
