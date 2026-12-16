@@ -174,6 +174,11 @@ export class PdfDocument {
                 throw new Error(`Nombre de archivo asociado ${index + 1} no válido o contiene una ruta/caracteres de control.`);
             }
             const normalized = filename.normalize("NFC");
+            // PDF file specifications carry a filename in PDF text strings. Bound
+            // its encoded UTF-8 size as well as JS code units (multibyte names count).
+            if (Buffer.byteLength(normalized, "utf8") > 255) {
+                throw new Error(`Nombre de archivo asociado ${index + 1} supera 255 bytes UTF-8.`);
+            }
             const key = normalized.toLocaleLowerCase("en-US");
             if (seen.has(key))
                 throw new Error(`Nombre de archivo asociado duplicado: ${normalized}`);
@@ -186,8 +191,11 @@ export class PdfDocument {
             if (!["Source", "Data", "Alternative", "Supplement", "Unspecified"].includes(attachment.relationship)) {
                 throw new Error(`AFRelationship no válido para el archivo asociado ${normalized}.`);
             }
-            if (attachment.description !== undefined && (typeof attachment.description !== "string" || /[\u0000-\u001f\u007f]/u.test(attachment.description))) {
-                throw new Error(`Descripción no válida para el archivo asociado ${normalized}.`);
+            if (attachment.description !== undefined &&
+                (typeof attachment.description !== "string" ||
+                    Buffer.byteLength(attachment.description, "utf8") > 4096 ||
+                    /[\u0000-\u001f\u007f]/u.test(attachment.description))) {
+                throw new Error(`Descripción no válida para el archivo asociado ${normalized} (máximo 4096 bytes UTF-8 y sin controles).`);
             }
             if (attachment.modDate !== undefined && (!(attachment.modDate instanceof Date) || !Number.isFinite(attachment.modDate.getTime()))) {
                 throw new Error(`ModDate no válida para el archivo asociado ${normalized}.`);
