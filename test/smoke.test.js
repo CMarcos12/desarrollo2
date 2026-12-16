@@ -674,6 +674,8 @@ test("CMYK: untagged CMYK JPEGs disclose the output-profile assumption",()=>{
 
 test("CMYK: raster image stream contains the actual RGB-to-output-ICC CMYK samples",()=>{
  const sourceProfile=buildSrgbProfile(), destinationProfile=buildMinimalPdfxOutputProfile(2);
+ const sparseInput=new ColorTransform(IccProfile.parse(sourceProfile),IccProfile.parse(destinationProfile));
+ assert.throws(()=>sparseInput.convertColor([1,,0]),/Color ICC: se esperaban 3 componentes finitos/);
  const expected=new ColorTransform(
   IccProfile.parse(sourceProfile),IccProfile.parse(destinationProfile),
   {intent:"relative",blackPointCompensation:true},
@@ -1241,6 +1243,7 @@ test("ICC: CLUT sample and grid accessors cannot mutate the transform",()=>{
 });
 test("ICC: mAB A2B applies A curves, CLUT, M curves and B curves in order",()=>{
  const profile=IccProfile.parse(buildRgbMabProfile());
+ assert.throws(()=>profile.toXyz([0.5,,0.75],"relative"),/Entrada ICC.*componentes finitos/);
  const xyz=profile.toXyz([0.5,0.25,0.75],"relative");
  const pcsScale=65535/32768;
  const expected=[0.5*64/255*pcsScale,0.25*32/255*pcsScale,0.75*96/255*pcsScale];
@@ -1249,6 +1252,7 @@ test("ICC: mAB A2B applies A curves, CLUT, M curves and B curves in order",()=>{
 });
 test("ICC: mAB/mBA permits individual shared A/B/M curve elements but rejects matrix overlap",()=>{
  const profile=IccProfile.parse(buildSharedCurveMbaProfile());
+ assert.throws(()=>profile.fromXyz([0.2,,0.6],"relative"),/PCS XYZ ICC debe contener exactamente tres componentes finitos/);
  const device=profile.fromXyz([0.2,0.4,0.6],"relative");
  assert.ok(device.every((value,index)=>Math.abs(value-[26,51,77,102][index]/255)<0.000001));
  const malformed=buildGrayOutputMbaProfile();
