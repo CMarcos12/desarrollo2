@@ -671,16 +671,18 @@ export class IccProfile {
    * Se mantiene separado del parser genérico porque perfiles de origen y fixtures
    * de transformación no tienen por qué ser perfiles de salida de imprenta.
    */
-  validatePdfxOutputProfile(): void {
+  validatePdfxOutputProfile(requireOutputDeviceClass = true): void {
     if (this.space !== "CMYK") {
       throw new Error("PDF/X requiere un perfil ICC de salida CMYK");
     }
     // PDF/X OutputIntent must identify an ICC output-device profile (prtr).
     // A monitor/display or input profile can be CMYK-shaped yet is not a
     // valid characterization of the printing condition represented by GTS_PDFX.
-    const profileClass = this.data.toString("latin1", 12, 16);
-    if (profileClass !== "prtr") {
-      throw new Error(`PDF/X requiere un perfil ICC de clase output (prtr); se encontró ${profileClass}`);
+    if (requireOutputDeviceClass) {
+      const profileClass = this.data.toString("latin1", 12, 16);
+      if (profileClass !== "prtr") {
+        throw new Error(`PDF/X requiere un perfil ICC de clase output (prtr); se encontró ${profileClass}`);
+      }
     }
     // A CMYK output profile is an N-component LUT-based profile in ICC v2/v4.
     // Both generations require the three rendering-intent transform pairs and gamut tag.
