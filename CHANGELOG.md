@@ -1612,3 +1612,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - La lectura de LUT A2B/B2A comprueba ahora los canales declarados en la cabecera antes de interpretar curvas y CLUT. Un perfil con canales incompatibles se rechaza con el diagnóstico correcto, sin que el desplazamiento de offsets produzca errores secundarios engañosos.
 - Corrección motivada por la CI #1339: 143/144 pruebas pasaron; el caso restante modificaba el número de canales de una LUT y el parser intentaba leer las tablas antes de validar ese contrato.
 - Nueva CI de esta corrección pendiente; no se declara aprobada hasta que termine la matriz y los preflight.
+
+
+## Límites de metadatos en archivos asociados PDF/A-3 — 16/12/2026
+- Los nombres de archivo se limitan ahora también a 255 bytes UTF-8 después de normalización NFC, no solo a 255 unidades UTF-16.
+- Las descripciones se limitan a 4096 bytes UTF-8 y continúan rechazando caracteres de control.
+- Se añadieron regresiones para nombres multibyte que exceden el límite codificado, descripciones demasiado largas y metadatos Unicode válidos. CI de esta tanda pendiente.
