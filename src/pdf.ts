@@ -58,6 +58,14 @@ export class PdfWriter {
   }
 
   build(root: number, info: number, id: Buffer): Buffer {
+    for (const [label, object] of [["Root", root], ["Info", info]] as const) {
+      if (!Number.isSafeInteger(object) || object < 1 || object > this.objs.length || !this.objs[object - 1]) {
+        throw new Error(`Referencia /${label} apunta a un objeto PDF inexistente o sin definir`);
+      }
+    }
+    if (!Buffer.isBuffer(id) || id.length !== 16) {
+      throw new Error("El identificador PDF debe ser un digest de 16 bytes");
+    }
     const parts: Buffer[] = [Buffer.from(`%PDF-${this.version}\n%\xE2\xE3\xCF\xD3\n`, "latin1")];
     let pos = parts[0].length;
     const offsets: number[] = [];
