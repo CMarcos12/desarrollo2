@@ -3588,6 +3588,31 @@ function testCatalogOutputIntentValidation() {
   const xmpFixture = xmpFixtureForProfile(profile);
   assertCatalogOutputIntentAndInfo(valid, profile, expected, xmpFixture);
 
+  const infoWithLegacyConformance = {
+    ...objects,
+    "obj:2 0 R": {
+      value: { ...objects["obj:2 0 R"].value, "/GTS_PDFXConformance": "u:PDF/X-1a:2003" },
+    },
+  };
+  let legacyConformanceRejected = false;
+  try {
+    assertCatalogOutputIntentAndInfo(
+      { qpdf: [{ jsonversion: 2, pdfversion: expected.version }, infoWithLegacyConformance] },
+      profile, expected, xmpFixture);
+  } catch (error) {
+    legacyConformanceRejected = String(error).includes("GTS_PDFXConformance no está permitido");
+    if (!legacyConformanceRejected) throw error;
+  }
+  assert(legacyConformanceRejected, profile + ": el preflight aceptó GTS_PDFXConformance de PDF/X-1a:2001 en un perfil 2003");
+
+  if (profile === "pdfx-4") {
+    const { "/Info": _ignoredInfo, ...trailerWithoutInfo } = objects.trailer.value;
+    const noInfoObjects = { ...objects, trailer: { value: trailerWithoutInfo } };
+    assertCatalogOutputIntentAndInfo(
+      { qpdf: [{ jsonversion: 2, pdfversion: expected.version }, noInfoObjects] },
+      profile, expected, xmpFixture);
+  }
+
   // /Alternate is optional for an ICC profile stream. A valid CMYK profile
   // without that fallback must not be rejected by a PDF/X preflight.
   const optionalAlternateObjects = {
