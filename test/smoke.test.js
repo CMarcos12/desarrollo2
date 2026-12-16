@@ -281,8 +281,8 @@ test("PDF metadata date is isolated from caller Date mutation",()=>{
  const doc=new PdfDocument({profile:"pdfa-2b",title:"Date snapshot",date:supplied});
  supplied.setUTCFullYear(2035);
  const pdf=doc.toBuffer().toString("latin1");
- assert.match(pdf,/\\/CreationDate \\(D:20260102030405\\+00'00'\\)/);
- assert.match(pdf,/<xmp:CreateDate>2026-01-02T03:04:05Z<\\/xmp:CreateDate>/);
+ assert.match(pdf,/\/CreationDate \(D:20260102030405\+00'00'\)/);
+ assert.match(pdf,/<xmp:CreateDate>2026-01-02T03:04:05Z<\/xmp:CreateDate>/);
 });
 
 test("generates a structurally complete minimal PDF without requiring a font",()=>{const doc=new PdfDocument({title:"MiConversorPDF smoke test",date:new Date("2026-01-02T03:04:05Z")});const report=doc.report();assert.equal(report.pages,1);assert.equal(report.profile,"pdf");const bytes=doc.toBuffer();const pdf=bytes.toString("latin1");assert.ok(pdf.startsWith("%PDF-1.7"));assert.match(pdf,/xref\n/);assert.match(pdf,/trailer\n/);assert.ok(pdf.trimEnd().endsWith("%%EOF"));assert.ok(bytes.length>200);assert.throws(()=>doc.toBuffer(),/ya fue generado/);});
