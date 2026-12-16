@@ -148,3 +148,36 @@ for (const profile of ["pdfx-1a", "pdfx-3", "pdfx-4"]) {
   writeFileSync(output + "/" + profile + "-invalid.pdf", invalidPdf);
   process.stdout.write("Generated " + profile + " and negative missing-OutputIntents fixture: " + pdf.length + " bytes\n");
 }
+
+const strictCmyk = new PdfDocument({
+  profile: "cmyk",
+  iccCmyk: cmykBytes,
+  requireIccColorManagement: true,
+  title: "CMYK ICCBased integration fixture",
+  author: "MiConversorPDF CI",
+  creator: "MiConversorPDF CI",
+  fonts,
+});
+strictCmyk.heading("CMYK ICCBased integration", 1);
+strictCmyk.paragraph("RGB text converted through the FOGRA39 output profile.", { color: "#D02020" });
+strictCmyk.rect(48, 120, 120, 64, { fill: "#20A040", stroke: "#2040C0", lineWidth: 2 });
+strictCmyk.rect(184, 120, 64, 64, { fill: spotColor("CI Spot Ink", { c: 0, m: 85, y: 70, k: 0 }, 0.8) });
+strictCmyk.rect(260, 120, 64, 64, {
+  fill: deviceNColor(
+    ["CI Cyan", "CI Orange"],
+    [{ c: 100, m: 0, y: 0, k: 0 }, { c: 0, m: 55, y: 100, k: 0 }],
+    [0.7, 0.35],
+  ),
+});
+strictCmyk.image(alphaFixture, { x: 48, y: 220, width: 72, height: 72 });
+const strictReport = strictCmyk.report();
+if (strictReport.warnings.some((warning) => warning.includes("conversión RGB→CMYK aproximada")))
+  throw new Error("Strict CMYK integration fixture unexpectedly used approximate conversion");
+if (strictReport.colorOperators.cmyk < 2 || strictReport.colorOperators.spot !== 2)
+  throw new Error("Strict CMYK integration fixture did not account for process, Separation and DeviceN operators");
+const strictPdf = strictCmyk.toBuffer();
+const strictRaw = strictPdf.toString("latin1");
+for (const token of ["/ICCBased", "/CSICC cs", "/CSICC CS", "/ColorSpace /CSICC", "/Separation /CI#20Spot#20Ink /CSICC", "/DeviceN ["])
+  if (!strictRaw.includes(token)) throw new Error("Strict CMYK integration fixture omitted " + token);
+writeFileSync(output + "/cmyk-icc-managed.pdf", strictPdf);
+process.stdout.write("Generated strict ICCBased CMYK integration fixture with FOGRA39: " + strictPdf.length + " bytes\n");
