@@ -931,6 +931,24 @@ test("ICC: two-dimensional CLUT interpolation is bilinear in normalized sample s
  clut.eval([1,0],out);
  assert.ok(Math.abs(out[0]-2/3)<1e-7);
 });
+
+test("ICC: CLUT sample and grid accessors cannot mutate the transform",()=>{
+ const inputGrid=[2,2];
+ const inputSamples=new Float32Array([0,1/3,2/3,1]);
+ const clut=new Clut(inputGrid,1,inputSamples);
+ inputGrid[0]=3;
+ inputSamples.fill(0);
+ const output=new Float64Array(1);
+ clut.eval([0.5,0.5],output);
+ assert.ok(Math.abs(output[0]-0.5)<1e-7,"constructor snapshots both grid and samples");
+ const exposed=clut.data;
+ exposed.fill(0);
+ clut.eval([0.5,0.5],output);
+ assert.ok(Math.abs(output[0]-0.5)<1e-7,"data getter returns a defensive copy");
+ assert.deepEqual([...clut.data],[0,1/3,2/3,1]);
+ assert.throws(()=>{ clut.grid[0]=3; },TypeError,"grid is immutable");
+ assert.deepEqual([...clut.grid],[2,2]);
+});
 test("ICC: mAB/mBA reserved header and CLUT bytes are rejected",()=>{
  const base=buildGrayOutputMbaProfile();
  const malformedHeader=Buffer.from(base);
