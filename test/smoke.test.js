@@ -1956,6 +1956,16 @@ test("ICC: valida tags obligatorios y estructura de perfiles de salida PDF/X",()
  const a2bOffset=badA2BChannels.readUInt32BE(132+3*12+4);
  badA2BChannels[a2bOffset+8]=3;
  assert.throws(()=>IccProfile.parse(badA2BChannels).validatePdfxOutputProfile(),/Canales LUT ICC incompatibles/);
+ const badInputCurve=Buffer.from(valid);
+ const inputCurveOffset=iccTagOffset(valid,"A2B0")+48;
+ badInputCurve[inputCurveOffset+1]=200;
+ badInputCurve[inputCurveOffset+2]=100;
+ assert.throws(()=>IccProfile.parse(badInputCurve).validatePdfxOutputProfile(),/Tabla de curva LUT ICC no monótona/);
+ const badOutputCurve=Buffer.from(valid);
+ const outputCurveOffset=iccTagOffset(valid,"A2B0")+48+4*256+4*3*2*2;
+ badOutputCurve[outputCurveOffset+1]=220;
+ badOutputCurve[outputCurveOffset+2]=80;
+ assert.throws(()=>IccProfile.parse(badOutputCurve).validatePdfxOutputProfile(),/Tabla de curva LUT ICC no monótona/);
  const badGamutChannels=Buffer.from(valid);
  const gamutEntry=132+9*12;
  const gamutOffset=badGamutChannels.readUInt32BE(gamutEntry+4);
