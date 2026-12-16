@@ -1,3 +1,12 @@
+## Corrección del escritor PDF y verificación integral — 2026-12-16
+
+- Se corrigió PdfWriter.build(): ahora valida que /Root y /Info apunten a objetos reservados y definidos, y que /ID sea un Buffer de exactamente 16 bytes. La validación de índices y tipos de cuerpo de PdfWriter.set() se conserva.
+- Causa del fallo anterior: las comprobaciones se habían añadido solo a la distribución generada; npm test recompilaba desde TypeScript y reemplazaba esa versión con el código fuente antiguo. La validación se incorporó a src/pdf.ts y se sincronizó ESM/CommonJS.
+- Código fuente: 7e2e8b1e4781008a4abcad5c03015dab1d39b336; distribución sincronizada por CI: 361f6322874d27e061950950fc2a4b079a19821b.
+- GitHub Actions [#49789644327](https://github.com/CMarcos12/desarrollo2/actions/runs/49789644327), con checkout del HEAD 361f6322874d27e061950950fc2a4b079a19821b: Node.js 18/20/22/24 aprobaron 151/151 pruebas por entorno; preflight estructural PDF/X, qpdf y Kura 1.4.1 aprobaron; veraPDF aprobó PDF/A-1b/2b/3b.
+- callas pdfToolbox fue omitido por falta de CLI licenciado, perfiles KFPX y runner self-hosted. No se declara certificación ISO 15930.
+- PR #5 continúa abierto y sin fusionar.
+
 ## Verificación integral CI — 2026-12-16
 
 - HEAD verificado: `81e0704f6957e0a5d9c2cdcc7d482a0078e9ffff`; ejecución GitHub Actions `49785771282`.
