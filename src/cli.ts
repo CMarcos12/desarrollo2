@@ -1,5 +1,5 @@
-import { parseCsv } from "./csv.js";
 #!/usr/bin/env node
+import { parseCsv } from "./csv.js";
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, extname, join, resolve, dirname } from "node:path";
 import { PdfDocument, DocumentOptions, ProfileName, FontKey, FontSource, FontCatalog } from "./index.js";
