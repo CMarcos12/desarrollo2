@@ -1,3 +1,9 @@
+## JPEG: rechazo de scans truncados y códigos Huffman inválidos — 16/12/2026
+
+- El lector de bits ya no sintetiza ceros al alcanzar un marcador o el final del archivo: rechaza scans que no contienen todos los bits necesarios.
+- El decodificador rechaza códigos canónicos que no existen en la tabla Huffman y verifica que cada componente tenga su tabla de cuantización antes de iniciar el scan.
+- Añadida una muestra JPEG mínima decodificable para comprobar el camino positivo, además de casos de entropía truncada y códigos Huffman inexistentes.
+
 ## JPEG: validación de cuantización, DRI y SOS — 16/12/2026
 
 - El decodificador valida precisión/índice y longitud de tablas DQT, rechaza valores de cuantización cero y evita lecturas UInt16 fuera del segmento.
