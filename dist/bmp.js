@@ -1,3 +1,4 @@
+import { buildBmpCalibratedRgbProfile } from "./icc.js";
 const MAX_BMP_PIXELS = 12_000_000;
 export const isBmp = (b) => b.length >= 54 && b[0] === 0x42 && b[1] === 0x4d;
 /** BMP sin compresión (1, 4, 8, 16, 24 y 32 bits) y bitfields RGB de 16/32 bits. */
@@ -110,16 +111,21 @@ export function decodeBmp(b) {
             }
             icc = Buffer.from(b.subarray(profileStart, profileEnd));
         }
+        else if (colorSpaceType === 0x00000000) {
+            // LCS_CALIBRATED_RGB: endpoints are CIEXYZ 2.30 fixed point and
+            // each channel gamma is unsigned 16.16, per BITMAPV5HEADER.
+            const endpoints = Array.from({ length: 9 }, (_, index) => b.readInt32LE(14 + 60 + index * 4) / 1073741824);
+            const gammaExponents = [0, 1, 2].map(channel => b.readUInt32LE(14 + 96 + channel * 4) / 65536);
+            icc = buildBmpCalibratedRgbProfile(endpoints, gammaExponents);
+        }
         else if (colorSpaceType === 0x73524742 || colorSpaceType === 0x57696e20) {
             // LCS_sRGB and LCS_WINDOWS_COLOR_SPACE both explicitly identify sRGB.
             // Per BITMAPV5HEADER, profileData/profileSize are ignored unless the
             // color-space type is PROFILE_EMBEDDED or PROFILE_LINKED.
         }
         else {
-            // LCS_CALIBRATED_RGB and unknown values need
-            // colorimetric interpretation that this decoder does not implement.
-            // Never silently reinterpret those samples as sRGB during CMYK output.
-            throw new Error("BMP V5 declara un espacio de color no soportado; se requiere LCS_sRGB, LCS_WINDOWS_COLOR_SPACE o un perfil ICC incrustado.");
+            // Unknown color spaces are never silently reinterpreted as sRGB.
+            throw new Error("BMP V5 declara un espacio de color no soportado; se requiere LCS_CALIBRATED_RGB válido, LCS_sRGB, LCS_WINDOWS_COLOR_SPACE o un perfil ICC incrustado.");
         }
     }
     const rgb = new Uint8Array(w * h * 3);
