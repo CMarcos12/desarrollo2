@@ -15,7 +15,7 @@ type Edge = { w: number; color: string; space?: number } | null;
 interface Borders { top?: Edge; left?: Edge; bottom?: Edge; right?: Edge; insideH?: Edge; insideV?: Edge }
 interface CondFmt { r: RP; p: PP; fill?: string }
 interface StyleDef { id: string; type: string; basedOn?: string; p: PP; r: RP; borders: Borders; cond: Record<string, CondFmt>; fill?: string }
-interface Lvl { fmt: string; text: string; start: number; p: PP; r: RP }
+interface Lvl { fmt: string; text: string; start: number; restart?: number; p: PP; r: RP }
 
 const decimalInteger = (v: string | undefined): number | undefined => {
   if (v === undefined || !/^[+-]?[0-9]+$/.test(v)) return undefined;
@@ -270,7 +270,12 @@ class Reader {
       const lv = new Map<number, Lvl>();
       for (const l of kids(a, "w:lvl")) {
         const il = num(attr(l, "w:ilvl")) ?? 0;
-        lv.set(il, { fmt: attr(kid(l, "w:numFmt"), "w:val") ?? "decimal", text: attr(kid(l, "w:lvlText"), "w:val") ?? "", start: num(attr(kid(l, "w:start"), "w:val")) ?? 1, p: parsePPr(kid(l, "w:pPr")), r: parseRPr(kid(l, "w:rPr")) });
+        const restartNode = kid(l, "w:lvlRestart");
+        const restart = restartNode ? num(attr(restartNode, "w:val")) : undefined;
+        if (restartNode && (restart === undefined || restart < 0 || restart > il)) {
+          this.warn("Se ignoró w:lvlRestart inválido en abstractNum " + id + ", nivel " + il + ".");
+        }
+        lv.set(il, { fmt: attr(kid(l, "w:numFmt"), "w:val") ?? "decimal", text: attr(kid(l, "w:lvlText"), "w:val") ?? "", start: num(attr(kid(l, "w:start"), "w:val")) ?? 1, restart: restartNode && restart !== undefined && restart >= 0 && restart <= il ? restart : undefined, p: parsePPr(kid(l, "w:pPr")), r: parseRPr(kid(l, "w:rPr")) });
       }
       this.abstract.set(id, lv);
     }
@@ -295,6 +300,15 @@ class Reader {
             fmt: attr(kid(level, "w:numFmt"), "w:val") ?? this.abstract.get(a)?.get(ilvl)?.fmt ?? "decimal",
             text: attr(kid(level, "w:lvlText"), "w:val") ?? this.abstract.get(a)?.get(ilvl)?.text ?? "",
             start: num(attr(kid(level, "w:start"), "w:val")) ?? this.abstract.get(a)?.get(ilvl)?.start ?? 1,
+            restart: (() => {
+              const node = kid(level, "w:lvlRestart");
+              const value = node ? num(attr(node, "w:val")) : undefined;
+              if (node && (value === undefined || value < 0 || value > ilvl)) {
+                this.warn("Se ignoró w:lvlRestart inválido en numId " + id + ", nivel " + ilvl + ".");
+                return undefined;
+              }
+              return value;
+            })(),
             p: parsePPr(kid(level, "w:pPr")),
             r: parseRPr(kid(level, "w:rPr")),
           };
@@ -311,7 +325,14 @@ class Reader {
     if (!lv) return null;
     const c = this.counters.get(numId) ?? [];
     c[ilvl] = (c[ilvl] === undefined ? override?.start ?? lv.start : c[ilvl] + 1);
-    for (let k = ilvl + 1; k < c.length; k++) c[k] = undefined as unknown as number;
+    for (let k = ilvl + 1; k < c.length; k++) {
+      const deeper = this.numOverrides.get(numId)?.get(k)?.level
+        ?? this.abstract.get(this.nums.get(numId) ?? -1)?.get(k);
+      // OOXML lvlRestart is one-based; zero means that this level never restarts.
+      // When omitted, a level restarts when its immediately preceding level increments.
+      const restart = deeper?.restart ?? k;
+      if (restart !== 0 && restart === ilvl + 1) c[k] = undefined as unknown as number;
+    }
     this.counters.set(numId, c);
     if (lv.fmt === "bullet") {
       let ch = lv.text || "•";
