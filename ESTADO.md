@@ -1,3 +1,14 @@
+## Integridad de buffers de entrada y verificación integral — 2026-12-16
+
+- PdfWriter.set() conserva una copia de los Buffer recibidos; la modificación posterior del buffer del llamador no altera los objetos PDF ya registrados.
+- ZipReader crea una copia privada del archivo ZIP al construir el lector; las cabeceras y los datos comprimidos validados no pueden cambiar por mutaciones externas.
+- TtfFont conserva una copia privada del archivo TrueType para lecturas diferidas y posterior incrustación.
+- PdfDocument conserva una copia del ICC CMYK de salida y utiliza esa misma copia tanto para las transformaciones como para el OutputIntent PDF/X. Esto evita que el perfil incrustado diverja del perfil con el que se generaron los colores.
+- Implementaciones: PdfWriter 165b2eea1ce24b6e2623c714e0b9107182d2f128; ZipReader fc8587c3a65c0691ca2c6e2c65590cf5cfc8052b; perfil ICC de salida f463ff902113b717bbe741ae2f40d1125aef3b82; TtfFont e05276461627e5bafd42e1523b1cdc0379f7c6bf.
+- Pruebas de regresión añadidas para las cuatro protecciones; la suite total es de 154 pruebas.
+- GitHub Actions [#49791360339](https://github.com/CMarcos12/desarrollo2/actions/runs/49791360339): Node.js 18/20/22/24, 154/154 PASS por entorno; preflight estructural PDF/X, qpdf, Kura 1.4.1 y veraPDF PASS.
+- callas pdfToolbox se omitió por falta de CLI licenciado, perfiles KFPX y runner self-hosted. No se declara certificación ISO 15930.
+
 ## Corrección del escritor PDF y verificación integral — 2026-12-16
 
 - Se corrigió PdfWriter.build(): ahora valida que /Root y /Info apunten a objetos reservados y definidos, y que /ID sea un Buffer de exactamente 16 bytes. La validación de índices y tipos de cuerpo de PdfWriter.set() se conserva.
