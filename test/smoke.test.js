@@ -1154,20 +1154,22 @@ test("DOCX: legal numbering formats every referenced level as decimal",()=>{
  assert.deepEqual(labels,["i.1","1.1","i.1"]);
 });
 
-test("DOCX: supports hexadecimal, no-number and circled numbering formats",()=>{
- const numbering='<w:numbering>'+
-  '<w:abstractNum w:abstractNumId="30"><w:lvl w:ilvl="0"><w:start w:val="10"/><w:numFmt w:val="hex"/><w:lvlText w:val="%1."/></w:lvl></w:abstractNum>'+
-  '<w:abstractNum w:abstractNumId="31"><w:lvl w:ilvl="0"><w:numFmt w:val="none"/><w:lvlText w:val="%1."/></w:lvl></w:abstractNum>'+
-  '<w:abstractNum w:abstractNumId="32"><w:lvl w:ilvl="0"><w:start w:val="3"/><w:numFmt w:val="decimalEnclosedCircle"/><w:lvlText w:val="%1."/></w:lvl></w:abstractNum>'+
-  '<w:num w:numId="30"><w:abstractNumId w:val="30"/></w:num>'+
-  '<w:num w:numId="31"><w:abstractNumId w:val="31"/></w:num>'+
-  '<w:num w:numId="32"><w:abstractNumId w:val="32"/></w:num>'+
-  '</w:numbering>';
+test("DOCX: supports hexadecimal, no-number and Unicode enclosed numbering formats",()=>{
+ const formats=[
+  ["hex",10,"A."],["none",1,""],["decimalEnclosedCircle",3,"③."],
+  ["decimalEnclosedParen",20,"⒇."],["decimalEnclosedParen",21,"21."],
+  ["decimalEnclosedFullstop",1,"⒈."],["decimalEnclosedFullstop",20,"⒛."],
+  ["decimalEnclosedFullstop",21,"21."],["decimalFullWidth",12,"１２."]
+ ];
+ const numbering='<w:numbering>'+formats.map(([fmt,start],index)=>
+  '<w:abstractNum w:abstractNumId="'+(30+index)+'"><w:lvl w:ilvl="0"><w:start w:val="'+start+'"/><w:numFmt w:val="'+fmt+'"/><w:lvlText w:val="%1."/></w:lvl></w:abstractNum>'+
+  '<w:num w:numId="'+(30+index)+'"><w:abstractNumId w:val="'+(30+index)+'"/></w:num>'
+ ).join('')+'</w:numbering>';
  const paragraph=(id)=>'<w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="'+id+'"/></w:numPr></w:pPr><w:r><w:t>item</w:t></w:r></w:p>';
- const xml='<w:document><w:body>'+paragraph(30)+paragraph(31)+paragraph(32)+'</w:body></w:document>';
+ const xml='<w:document><w:body>'+formats.map((_,index)=>paragraph(30+index)).join('')+'</w:body></w:document>';
  const model=readDocx(zipPackage([["word/document.xml",xml],["word/numbering.xml",numbering]]));
- const labels=model.blocks.filter(b=>b.t==="p").map(b=>b.spans[0].text.split("\t")[0]);
- assert.deepEqual(labels,["A.","","③."]);
+ const labels=model.blocks.filter(b=>b.t==="p").map(b=>b.spans[0].text.split("\\t")[0]);
+ assert.deepEqual(labels,formats.map(([, ,expected])=>expected));
 });
 
 test("DOCX: applies bounded XML depth to document and auxiliary OOXML parts",()=>{
