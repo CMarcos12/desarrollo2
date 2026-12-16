@@ -936,6 +936,33 @@ test("CMYK: text glyph fills use the same ICC RGB-to-output transform as vector 
  assert.ok(!pdf.includes(" rg"),"strict CMYK text must not retain RGB text fill operators");
  assert.equal(doc.report().colorOperators.cmyk,2,"preflight must count both ICCBased text runs as CMYK");
 });
+test("CMYK: rich text backgrounds, faux-bold, underline and strike use ICC-managed color operators",()=>{
+ const profileBytes=buildMinimalPdfxOutputProfile(2);
+ const source=IccProfile.parse(buildSrgbProfile()), destination=IccProfile.parse(profileBytes);
+ const transform=new ColorTransform(source,destination,{intent:"relative",blackPointCompensation:true});
+ const expectedFill=[transform.convertColor([0,1,0]),transform.convertColor([1,0,0])];
+ const expectedStroke=transform.convertColor([1,0,0]);
+ const doc=new PdfDocument({
+  profile:"cmyk",iccCmyk:profileBytes,requireIccColorManagement:true,compress:false,
+  fonts:{regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")},
+ });
+ doc.text([{text:"RED",font:"bold",color:"#ff0000",bg:"#00ff00",underline:true,strike:true}],10,10,{size:12});
+ const pdf=doc.toBuffer().toString("latin1");
+ const fills=[...pdf.matchAll(/\\/CSICC cs ([0-9.]+) ([0-9.]+) ([0-9.]+) ([0-9.]+) scn/g)];
+ const strokes=[...pdf.matchAll(/\\/CSICC CS ([0-9.]+) ([0-9.]+) ([0-9.]+) ([0-9.]+) SCN/g)];
+ assert.equal(fills.length,2,"the rich-text background and glyph fill must each use ICCBased CMYK");
+ assert.equal(strokes.length,3,"faux-bold plus underline and strike must each use ICCBased CMYK strokes");
+ for(let run=0;run<2;run++)for(let channel=0;channel<4;channel++){
+  assert.ok(Math.abs(Number(fills[run][channel+1])-expectedFill[run][channel])<=0.001,
+   "rich text fill "+run+" channel "+channel+" must match the output ICC transform");
+ }
+ for(const stroke of strokes)for(let channel=0;channel<4;channel++){
+  assert.ok(Math.abs(Number(stroke[channel+1])-expectedStroke[channel])<=0.001,
+   "text decoration channel "+channel+" must match the output ICC transform");
+ }
+ assert.ok(!pdf.includes(" rg")&&!pdf.includes(" RG"),"strict CMYK rich text must not emit RGB color operators");
+ assert.equal(doc.report().colorOperators.cmyk,2,"preflight must count the two ICCBased text fill operations");
+});
 test("CMYK/PDF-X: RGB fill and stroke vectors emit destination-profile channel values",()=>{
  const profileBytes=buildMinimalPdfxOutputProfile(2);
  const source=IccProfile.parse(buildSrgbProfile()), destination=IccProfile.parse(profileBytes);

@@ -1339,3 +1339,10 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - [x] Eliminado el array de filas proporcional a la altura del cuadro; los cuadros entrelazados se recorren directamente por las cuatro pasadas GIF.
 - [x] Añadida regresión para bloque comprimido sobredimensionado y se conservan las pruebas de LZW válido, transparencia y límites del lienzo.
 - [ ] CI de este HEAD pendiente.
+
+
+## Texto enriquecido: cobertura de color ICC — 16/12/2026
+
+- [x] Añadida regresión CMYK estricta que verifica los colores de fondo de texto enriquecido, relleno de glifos, falso negrita, subrayado y tachado.
+- [x] Se comparan los cuatro canales CMYK con la transformación ICC esperada y se comprueba la ausencia de operadores RGB residuales.
+- [ ] CI de este HEAD pendiente; no se considera validado hasta completar Node.js 18/20/22/24 y preflight PDF/A/PDF/X.

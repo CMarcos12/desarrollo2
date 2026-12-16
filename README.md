@@ -14,3 +14,7 @@ El decodificador valida que cada cuadro esté contenido dentro del lienzo lógic
 ## GIF: presupuesto de memoria y cuadros entrelazados
 
 El decodificador limita a 96 MiB la memoria estimada de la imagen GIF (lienzo RGB/alfa, índices LZW, datos comprimidos y paleta). Los subbloques comprimidos de imagen tienen un límite previo de 24 MiB, antes de concatenarlos. El recorrido de las cuatro pasadas de entrelazado se realiza en streaming, sin crear un array de posiciones de fila proporcional a la altura del cuadro.
+
+## Texto enriquecido y gestión ICC CMYK
+
+En el modo CMYK con gestión ICC estricta, los colores de fondo de fragmentos de texto, los rellenos de glifos, el falso negrita y las decoraciones de subrayado y tachado se serializan mediante los mismos operadores ICCBased que los vectores. La suite comprueba que los valores de los canales coinciden con la transformación del perfil de salida y que no quedan operadores RGB.

@@ -2179,3 +2179,7 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Se limita a 24 MiB el flujo comprimido LZW de cada imagen antes de concatenarlo y a 96 MiB el pico estimado de memoria de decodificación.
 - El recorrido de cuadros entrelazados ya no materializa un array de filas proporcional a la altura.
 - Añadida cobertura negativa para subbloques comprimidos truncados y fuera del presupuesto.
+
+## [Unreleased] — cobertura ICC de texto enriquecido
+
+- Añadida regresión de CMYK ICC estricto para fondos de fragmentos de texto, rellenos de glifos, falso negrita, subrayado y tachado, verificando valores de canal y ausencia de operadores RGB.
