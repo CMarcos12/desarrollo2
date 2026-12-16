@@ -44,7 +44,9 @@ if (process.env.KURA_TEST_HANG === "1") setInterval(() => {}, 1000);\nelse proce
     KURA_TEST_EXIT: String(exitCode),
     KURA_TEST_STDOUT: typeof report === "string" ? report : JSON.stringify(report),
     KURA_TEST_NEGATIVE_EXIT: String(negativeExitCode),
-    KURA_TEST_NEGATIVE_STDOUT: typeof negativeReport === "string" ? negativeReport : JSON.stringify(negativeReport),\n    KURA_TEST_HANG: hang ? "1" : "0",\n    PDFX_PREFLIGHT_TIMEOUT_MS: String(timeoutMs),
+    KURA_TEST_NEGATIVE_STDOUT: typeof negativeReport === "string" ? negativeReport : JSON.stringify(negativeReport),
+    KURA_TEST_HANG: hang ? "1" : "0",
+    PDFX_PREFLIGHT_TIMEOUT_MS: String(timeoutMs),
   };
   const result = spawnSync(process.execPath, [runner], { cwd: root, env, encoding: "utf8" });
   const calls = existsSync(log)
