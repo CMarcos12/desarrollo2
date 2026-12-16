@@ -72,10 +72,17 @@ export function jpegInfo(buf) {
                 throw new Error("JPEG no válido: dimensiones nulas o límite de píxeles excedido");
             if (info.width || info.height)
                 throw new Error("JPEG dañado: múltiples segmentos SOF");
+            let mcuDataUnits = 0;
             for (let i = 0; i < components; i++) {
                 const offset = p + 10 + i * 3, sampling = buf[offset + 1], h = sampling >> 4, v = sampling & 15, tq = buf[offset + 2];
                 if (!h || !v || h > 4 || v > 4 || tq > 3)
                     throw new Error("JPEG dañado: muestreo o tabla de cuantización no válida");
+                mcuDataUnits += h * v;
+            }
+            // DCT-based JPEG frames are limited to ten data units per MCU. Enforce
+            // this before decodeJpeg sizes coefficient arrays from sampling factors.
+            if (mcuDataUnits > 10) {
+                throw new Error("JPEG dañado: una MCU no puede contener más de 10 bloques de datos");
             }
             info.progressive = marker === 0xc2;
             info.bits = buf[p + 4];
