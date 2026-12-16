@@ -567,3 +567,7 @@ Las conversiones ICC validan en tiempo de ejecución la intención de renderizad
 
 ### Preflight CMYK y cobertura PDF/A
 El preflight informa cuando la conversión RGB→CMYK se realizó sin perfiles ICC y mediante un respaldo aproximado. Los fixtures PDF/A de CI incluyen ahora dos páginas, texto Unicode y gráficos vectoriales para PDF/A-1b, PDF/A-2b y PDF/A-3b.
+
+
+### CSV
+La entrada CSV admite campos entrecomillados, delimitadores dentro de campos, comillas dobles escapadas y celdas multilínea. Las estructuras de comillas inválidas se rechazan con línea y columna en lugar de convertirse silenciosamente en una tabla incorrecta.
