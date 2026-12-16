@@ -1,6 +1,6 @@
 ## [Unreleased] — ICC / integridad del perfil
 
-- Se añadieron regresiones para el aislamiento de los bytes del perfil y para el directorio de tags: el almacenamiento exacto compartido sigue permitido, mientras que los solapamientos parciales se rechazan. CI #49844867234 aprobó la matriz Node.js 18/20/22/24, el preflight estructural PDF/X y veraPDF PDF/A; callas quedó omitido por falta de licencia/configuración.
+- Se añadieron regresiones para el aislamiento de los bytes del perfil y para el directorio de tags: el almacenamiento exacto compartido sigue permitido, mientras que los solapamientos parciales se rechazan. CI #49844867234 aprobó la matriz Node.js 18/20/22/24, el preflight estructural PDF/X y veraPDF PDF/A; callas quedó omitido por falta de licencia/configuración. Se ampliaron las regresiones mAB/mBA para precisión CLUT no soportada y rejillas inválidas; la nueva prueba requiere CI propia.
 
 ## [Unreleased] — JPEG / perfiles ICC
 
