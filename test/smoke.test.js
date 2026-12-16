@@ -255,8 +255,8 @@ test("JPEG: valida tablas de cuantización y segmentos DRI/SOS",()=>{
  assert.throws(()=>decodeJpeg(zero),/valores de cuantización deben ser distintos de cero/);
  const badDri=jpegWithSegmentBeforeSos(0xdd,Buffer.from([0]));
  assert.throws(()=>decodeJpeg(badDri),/longitud DRI no válida/);
- const badSos=Buffer.from(tinyJpegHeader());badSos[18]=2;
- assert.throws(()=>decodeJpeg(badSos),/longitud o número de componentes SOS no válido/);
+ const badSos=Buffer.from(tinyJpegHeader());badSos[20]=2;
+ assert.throws(()=>decodeJpeg(badSos),/componente SOS desconocido o duplicado/);
 });
 test("JPEG: rechaza tablas Huffman truncadas, sobreasignadas e identificadores inválidos",()=>{
  const over=Array(16).fill(0);over[0]=3;
