@@ -945,7 +945,7 @@ test("ICC: CLUT sample and grid accessors cannot mutate the transform",()=>{
  exposed.fill(0);
  clut.eval([0.5,0.5],output);
  assert.ok(Math.abs(output[0]-0.5)<1e-7,"data getter returns a defensive copy");
- assert.deepEqual([...clut.data],[0,1/3,2/3,1]);
+ assert.deepEqual([...clut.data],[0,Math.fround(1/3),Math.fround(2/3),1]);
  assert.throws(()=>{ clut.grid[0]=3; },TypeError,"grid is immutable");
  assert.deepEqual([...clut.grid],[2,2]);
 });
@@ -2359,7 +2359,8 @@ test("PDF writer rejects invalid object references and identifiers", async () =>
  const versionInfo = versioned.add("<< /Producer (test) >>");
  for (const version of ["1.0", "1.4", "1.7", "2.0"]) {
   versioned.version = version;
-  assert.ok(versioned.build(versionRoot, versionInfo, Buffer.alloc(16)).subarray(0, 8).equals(Buffer.from(`%PDF-${version}\n`, "latin1")));
+  const header = Buffer.from(`%PDF-${version}\n`, "latin1");
+  assert.ok(versioned.build(versionRoot, versionInfo, Buffer.alloc(16)).subarray(0, header.length).equals(header));
  }
  for (const version of ["", "1.8", "2.1", "1.7\n%Injected", "1.7\r", "NaN", null, 1.7]) {
   versioned.version = version;
