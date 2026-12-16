@@ -965,7 +965,7 @@ test("CMYK: rich text backgrounds, faux-bold, underline and strike use ICC-manag
    "text decoration channel "+channel+" must match the output ICC transform");
  }
  assert.ok(!pdf.includes(" rg")&&!pdf.includes(" RG"),"strict CMYK rich text must not emit RGB color operators");
- assert.equal(doc.report().colorOperators.cmyk,2,"preflight must count the two ICCBased text fill operations");
+ assert.equal(doc.report().colorOperators.cmyk,5,"preflight must count both ICCBased text fills and all three ICCBased text strokes");
 });
 test("CMYK/PDF-X: RGB fill and stroke vectors emit destination-profile channel values",()=>{
  const profileBytes=buildMinimalPdfxOutputProfile(2);

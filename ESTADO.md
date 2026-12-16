@@ -1345,7 +1345,7 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 
 - [x] Añadida regresión CMYK estricta que verifica los colores de fondo de texto enriquecido, relleno de glifos, falso negrita, subrayado y tachado.
 - [x] Se comparan los cuatro canales CMYK con la transformación ICC esperada y se comprueba la ausencia de operadores RGB residuales.
-- [ ] CI de este HEAD pendiente; la ejecución #1697 detectó un escape incorrecto en la expresión regular de la nueva prueba (fallo de sintaxis del test, no del código de conversión). Se corrige en el commit siguiente.
+- [ ] CI de este HEAD pendiente. La ejecución #1700 confirmó los operadores ICC de texto, pero detectó que el preflight cuenta cinco operaciones CMYK (dos rellenos y tres trazos), no solo los dos rellenos. La expectativa de la prueba se ajusta al recuento real.
 
 
 ## GIF: omitir extensiones sin asignaciones — 16/12/2026
@@ -1353,3 +1353,6 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - [x] Los subbloques de extensiones ignoradas se recorren directamente sobre el buffer fuente, sin crear un Buffer concatenado que luego se descartaba.
 - [x] Se conservan los errores para subbloques truncados y falta de terminador; añadida regresión con extensión de comentario válida antes del primer cuadro.
 - [ ] CI de este HEAD pendiente.
+
+
+- [ ] La última ejecución #1700 alcanzó 199/200 pruebas: la única discrepancia fue la expectativa del contador CMYK, que incluye también los tres trazos de texto; corregida en el commit siguiente.
