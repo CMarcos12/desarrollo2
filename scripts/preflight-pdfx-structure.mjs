@@ -3482,7 +3482,9 @@ function assertAnnotationRules(page, objects, profile, pageIndex) {
     assertAnnotationAppearanceDictionary(annotationValue, objects, profile, pageIndex);
     const annotation = dereference(annotations[i], objects, profile,
       "anotación " + (i + 1) + " página " + (pageIndex + 1));
-    if (!annotation || typeof annotation !== "object") continue;
+    assert(annotation && typeof annotation === "object" && !Array.isArray(annotation),
+      profile + ": cada entrada de Annots debe resolver a un diccionario PDF en página " + (pageIndex + 1) +
+        " (anotación " + (i + 1) + ")");
     assert(!PDFX_FORBIDDEN_ANNOTATION_TYPES.has(annotation["/Subtype"]),
       profile + ": tipo de anotación " + annotation["/Subtype"] + " no permitido en PDF/X");
     if (annotation["/F"] !== undefined) {
@@ -3490,7 +3492,8 @@ function assertAnnotationRules(page, objects, profile, pageIndex) {
         Number.isSafeInteger(annotation["/F"]) && annotation["/F"] >= 0,
       profile + ": /F de anotación debe ser un entero PDF no negativo");
     }
-    const rect = annotation["/Rect"];
+    const rect = dereference(annotation["/Rect"], objects, profile,
+      "Rect de anotación " + (i + 1) + " página " + (pageIndex + 1));
     assert(Array.isArray(rect) && rect.length === 4 &&
       rect.every((value) => typeof value === "number" && Number.isFinite(value)),
       profile + ": anotación " + (i + 1) + " sin Rect de cuatro números PDF finitos");
@@ -3581,10 +3584,14 @@ function testAnnotationRules() {
     "obj:6 0 R": { value: { "/Subtype": "/Stamp", "/Rect": [10, 10, 40.5, 30.25], "/F": 4 } },
     "obj:7 0 R": { value: { "/Subtype": "/Stamp", "/Rect": [10, 10, 40, 30], "/F": "4" } },
     "obj:8 0 R": { value: { "/Subtype": "/Stamp", "/Rect": [10, 10, 40, 30], "/F": 4.5 } },
+    "obj:9 0 R": { value: 42 },
+    "obj:10 0 R": { value: [10, 10, 40, 30] },
+    "obj:11 0 R": { value: { "/Subtype": "/Stamp", "/Rect": "10 0 R", "/F": 4 } },
   };
   const page = { node: { "/Annots": ["1 0 R"] }, boxes: { trim: [50, 50, 550, 750], art: null } };
   assertAnnotationRules(page, objects, "pdfx-1a", 0);
   assertAnnotationRules({ ...page, node: { "/Annots": ["6 0 R"] } }, objects, "pdfx-1a", 0);
+  assertAnnotationRules({ ...page, node: { "/Annots": ["11 0 R"] } }, objects, "pdfx-1a", 0);
   for (const [reference, expected] of [
     ["2 0 R", "área imprimible"],
     ["3 0 R", "no permitido"],
@@ -3592,6 +3599,8 @@ function testAnnotationRules() {
     ["5 0 R", "cuatro números PDF finitos"],
     ["7 0 R", "/F de anotación debe ser un entero PDF"],
     ["8 0 R", "/F de anotación debe ser un entero PDF"],
+    ["9 0 R", "cada entrada de Annots debe resolver a un diccionario PDF"],
+    ["11 0 R", "Rect de anotación"],
   ]) {
     let rejected = false;
     try { assertAnnotationRules({ ...page, node: { "/Annots": [reference] } }, objects, "pdfx-1a", 0); }
