@@ -1330,3 +1330,12 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - [x] Se rechazan descriptores cuyo rectángulo de imagen se sale del lienzo lógico GIF; ya no se aceptan mediante recorte silencioso.
 - [x] Añadida regresión con desplazamiento horizontal fuera del lienzo, manteniendo los casos válidos de cuadro completo y lienzo parcial.
 - [ ] CI de este HEAD pendiente.
+
+
+## GIF: presupuesto de memoria y recorrido Adam7 equivalente — 16/12/2026
+
+- [x] Límite de 24 MiB para subbloques LZW comprimidos de imagen, comprobado antes de concatenar los buffers.
+- [x] Límite de 96 MiB para el pico estimado de índices, datos comprimidos, paleta y lienzo RGB/alfa antes de reservar arrays de salida.
+- [x] Eliminado el array de filas proporcional a la altura del cuadro; los cuadros entrelazados se recorren directamente por las cuatro pasadas GIF.
+- [x] Añadida regresión para bloque comprimido sobredimensionado y se conservan las pruebas de LZW válido, transparencia y límites del lienzo.
+- [ ] CI de este HEAD pendiente.

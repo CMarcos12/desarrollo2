@@ -1,12 +1,14 @@
 import type { DecodedImage } from "./png.js";
 
 const MAX_GIF_PIXELS = 12_000_000;
+const MAX_GIF_DECODE_MEMORY = 96 * 1024 * 1024;
+const MAX_GIF_COMPRESSED_IMAGE = 24 * 1024 * 1024;
 const GIF_SIGNATURES = ["GIF87a", "GIF89a"];
 
 export const isGif = (b: Buffer): boolean =>
   b.length >= 6 && GIF_SIGNATURES.includes(b.toString("latin1", 0, 6));
 
-function readSubBlocks(b: Buffer, start: number): { data: Buffer; next: number } {
+function readSubBlocks(b: Buffer, start: number, maxBytes = 64 * 1024 * 1024): { data: Buffer; next: number } {
   const chunks: Buffer[] = [];
   let p = start;
   while (true) {
@@ -14,6 +16,9 @@ function readSubBlocks(b: Buffer, start: number): { data: Buffer; next: number }
     const size = b[p++];
     if (size === 0) return { data: Buffer.concat(chunks), next: p };
     if (size > b.length - p) throw new Error("GIF dañado: subbloque truncado");
+    if (size > maxBytes - chunks.reduce((total, chunk) => total + chunk.length, 0)) {
+      throw new Error("GIF no válido: datos comprimidos exceden el límite de memoria");
+    }
     chunks.push(b.subarray(p, p + size));
     p += size;
   }
@@ -143,32 +148,34 @@ export function decodeGif(b: Buffer): DecodedImage {
     if (transparent >= palette.length / 3) throw new Error("GIF dañado: índice transparente fuera de la paleta");
     if (p >= b.length) throw new Error("GIF dañado: falta tamaño mínimo LZW");
     const minCode = b[p++];
-    const compressed = readSubBlocks(b, p);
+    const compressed = readSubBlocks(b, p, MAX_GIF_COMPRESSED_IMAGE);
     p = compressed.next;
-    const indexes = decodeLzw(compressed.data, minCode, w * h);
-
-    let rows: number[] = Array.from({ length: h }, (_, i) => i);
-    if (imageFlags & 0x40) {
-      rows = [];
-      for (const [start, step] of [[0, 8], [4, 8], [2, 4], [1, 2]]) {
-        for (let y = start; y < h; y += step) rows.push(y);
-      }
+    const decodeBytes = W * H * 4 + w * h + compressed.data.length + palette.length;
+    if (!Number.isSafeInteger(decodeBytes) || decodeBytes > MAX_GIF_DECODE_MEMORY) {
+      throw new Error("GIF no válido: memoria de decodificación excede el límite de seguridad");
     }
+    const indexes = decodeLzw(compressed.data, minCode, w * h);
     const rgb = new Uint8Array(W * H * 3).fill(255);
     const alpha = new Uint8Array(W * H);
-    for (let sy = 0; sy < rows.length; sy++) {
-      const dy = rows[sy];
+    const paintRow = (sy: number, dy: number): void => {
       for (let x = 0; x < w; x++) {
         const index = indexes[sy * w + x], X = x0 + x, Y = y0 + dy;
-        if (X >= W || Y >= H) continue;
-        if (index * 3 + 2 >= palette.length) throw new Error("GIF dañado: índice de color fuera de la paleta");
+        if (index * 3 + 2 >= palette!.length) throw new Error("GIF dañado: índice de color fuera de la paleta");
         const offset = Y * W + X;
         if (index === transparent) continue;
-        rgb[offset * 3] = palette[index * 3];
-        rgb[offset * 3 + 1] = palette[index * 3 + 1];
-        rgb[offset * 3 + 2] = palette[index * 3 + 2];
+        rgb[offset * 3] = palette![index * 3];
+        rgb[offset * 3 + 1] = palette![index * 3 + 1];
+        rgb[offset * 3 + 2] = palette![index * 3 + 2];
         alpha[offset] = 255;
       }
+    };
+    if (imageFlags & 0x40) {
+      let sy = 0;
+      for (const [start, step] of [[0, 8], [4, 8], [2, 4], [1, 2]]) {
+        for (let dy = start; dy < h; dy += step) paintRow(sy++, dy);
+      }
+    } else {
+      for (let sy = 0; sy < h; sy++) paintRow(sy, sy);
     }
     const hasTransparentCanvas = x0 > 0 || y0 > 0 || x0 + w < W || y0 + h < H;
     return { width: W, height: H, channels: 3, data: rgb, alpha: transparent >= 0 || hasTransparentCanvas ? alpha : null };

@@ -10,3 +10,7 @@ El decodificador PNG limita a 128 MiB el pico estimado de memoria simultánea. A
 ## GIF: límites del descriptor de imagen
 
 El decodificador valida que cada cuadro esté contenido dentro del lienzo lógico declarado por el GIF. Los descriptores con desplazamientos o dimensiones que desbordan el lienzo se rechazan en lugar de recortarse silenciosamente.
+
+## GIF: presupuesto de memoria y cuadros entrelazados
+
+El decodificador limita a 96 MiB la memoria estimada de la imagen GIF (lienzo RGB/alfa, índices LZW, datos comprimidos y paleta). Los subbloques comprimidos de imagen tienen un límite previo de 24 MiB, antes de concatenarlos. El recorrido de las cuatro pasadas de entrelazado se realiza en streaming, sin crear un array de posiciones de fila proporcional a la altura del cuadro.

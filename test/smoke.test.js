@@ -570,6 +570,11 @@ test("GIF: rechaza dimensiones abusivas y códigos LZW inválidos",()=>{
  assert.throws(()=>decodeGif(bad),/GIF dañado/);
  const outside=tinyGif();outside.writeUInt16LE(1,20);
  assert.throws(()=>decodeGif(outside),/excede el lienzo/);
+ const hugeCompressed=Buffer.from(tinyGif());
+ const imageData=hugeCompressed.indexOf(Buffer.from([2,2,0x44,0x01,0]));
+ assert.notEqual(imageData,-1);
+ hugeCompressed[imageData]=255;
+ assert.throws(()=>decodeGif(hugeCompressed),/subbloque truncado|datos comprimidos/);
 });
 test("PNG: valida CRC, límites de chunks, dimensiones y datos descomprimidos",()=>{
  const valid=tinyPng();

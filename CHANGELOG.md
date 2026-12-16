@@ -2173,3 +2173,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 - El decodificador rechaza cuadros cuyo rectángulo excede las dimensiones del lienzo lógico, evitando aceptar estructuras inválidas mediante recorte silencioso.
 - Añadida regresión para desplazamiento de cuadro fuera del lienzo.
+
+## [Unreleased] — GIF: presupuesto de memoria
+
+- Se limita a 24 MiB el flujo comprimido LZW de cada imagen antes de concatenarlo y a 96 MiB el pico estimado de memoria de decodificación.
+- El recorrido de cuadros entrelazados ya no materializa un array de filas proporcional a la altura.
+- Añadida cobertura negativa para subbloques comprimidos fuera del presupuesto.
