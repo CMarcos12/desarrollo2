@@ -381,6 +381,6 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - ICC: las curvas paramétricas de tipo 3 y 4 rechazan explícitamente pendientes negativas en su tramo lineal inferior; esta condición se valida directamente en los parámetros, sin depender del muestreo de 1024 puntos.
 - Se añadieron regresiones para las tres representaciones DOCX y para curvas ICC tipo 3/4 crecientes y decrecientes.
 
-Validación de esta tanda pendiente de CI. La ejecución anterior #1153 sí terminó con éxito en Node 18/20/22/24, veraPDF y preflight PDF/X; no incluye estos cambios posteriores.
+CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd546208f`, terminó en `success`: Node.js 18/20/22/24, veraPDF PDF/A-1b/2b/3b, `qpdf --check`, preflight estructural PDF/X-1a/3/4 y contraste Kura 1.4.1 aprobaron. callas se omitió por falta de licencia/configuración; no se declara certificación normativa independiente PDF/X.
 
 - Ajuste DOCX: `numFmt=none` ahora suprime el marcador completo (incluidos los literales de `lvlText`) en lugar de dejar puntuación residual.
