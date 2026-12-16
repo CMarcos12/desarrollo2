@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { PdfDocument, buildSrgbProfile, FontCatalog, IccProfile, ColorTransform, convertDocx, appendDocx, readDocx, renderDocx, spotColor, deviceNColor } from "../dist/index.js";
+import { PdfDocument, buildSrgbProfile, FontCatalog, IccProfile, ColorTransform, convertDocx, appendDocx, readDocx, renderDocx, spotColor, deviceNColor, toRgb } from "../dist/index.js";
 import { Clut } from "../dist/icc-profile.js";
 function setIccD50Header(profile) {
  [0.9642,1,0.8249].forEach((value,index)=>profile.writeInt32BE(Math.round(value*65536),68+index*4));
