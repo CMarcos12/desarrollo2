@@ -1,9 +1,10 @@
 ## Desarrollo ICC más reciente — 16/12/2026
 
-- CI [#49835635578](https://github.com/CMarcos12/desarrollo2/actions/runs/49835635578), run 1574: Node.js 18/20/22/24 PASS; veraPDF PDF/A-1b/2b/3b PASS; preflight estructural PDF/X-1a:2003, X-3:2003 y X-4 PASS. callas pdfToolbox SKIPPED por falta de CLI/licencia y runner dedicado.
-- El parser ICC transfiere los buffers CLUT que acaba de crear sin duplicarlos. El constructor público mantiene la copia defensiva.
-- La última corrección valida el tamaño esperado de CLUT antes de copiar el buffer, con una regresión para entradas sobredimensionadas. Esta corrección todavía espera su propia ejecución CI.
-- No se declara certificación independiente PDF/X ni mejora porcentual de rendimiento sin validadores/benchmarks reproducibles.
+- CI [#49844867234](https://github.com/CMarcos12/desarrollo2/actions/runs/49844867234), HEAD `2f8f001756bd03dd25f1787bf99c61eff8562433`: matriz Node.js 18/20/22/24 PASS; preflight PDF/X estructural PASS; veraPDF PDF/A-1b/2b/3b PASS.
+- Las regresiones del parser ICC y JPEG APP2 están incluidas en esa ejecución aprobada. Se verificaron el aislamiento de bytes de perfiles, el solapamiento de tags, el identificador ICC APP2 completo y fragmentos truncados.
+- Las pruebas mAB/mBA cubren transformaciones CMYK B2A, matriz, CLUT, curvas A/B/M compartidas exactamente, rangos solapados, offsets, bytes reservados y correspondencia de dirección.
+- callas pdfToolbox SKIPPED por falta de CLI licenciado, perfiles KFPX y runner self-hosted. No se declara certificación independiente ISO 15930.
+- El resultado CI corresponde exactamente al SHA indicado; los cambios documentales posteriores no alteran el código validado.
 
 ## Última verificación de conformidad — 16/12/2026
 
