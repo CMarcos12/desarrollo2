@@ -244,10 +244,10 @@ function tinyBmp() {
  b.writeInt32LE(1,18);b.writeInt32LE(1,22);b.writeUInt16LE(1,26);b.writeUInt16LE(24,28);b.writeUInt32LE(0,30);b.writeUInt32LE(4,34);
  b[54]=0;b[55]=0;b[56]=255;return b;
 }
-function tinyBmpV5(icc,{colorSpace=0x4d424544,profileData=128,profileSize=icc.length}={}) {
+function tinyBmpV5(icc,{colorSpace=0x4d424544,profileData=128,profileSize=icc.length,declaredSize}={}) {
  const pixelOffset=138,profileStart=14+profileData;
  const length=Math.max(14+128+icc.length,profileStart+profileSize);
- const b=Buffer.alloc(length);b.write("BM",0,"ascii");b.writeUInt32LE(length,2);b.writeUInt32LE(pixelOffset,10);b.writeUInt32LE(124,14);
+ const b=Buffer.alloc(length);b.write("BM",0,"ascii");b.writeUInt32LE(declaredSize??length,2);b.writeUInt32LE(pixelOffset,10);b.writeUInt32LE(124,14);
  b.writeInt32LE(1,18);b.writeInt32LE(1,22);b.writeUInt16LE(1,26);b.writeUInt16LE(24,28);b.writeUInt32LE(0,30);b.writeUInt32LE(4,34);
  b.writeUInt32LE(colorSpace,70);b.writeUInt32LE(profileData,126);b.writeUInt32LE(profileSize,130);
  b[138]=0;b[139]=0;b[140]=255;
@@ -552,7 +552,7 @@ test("BMP V5: rechaza perfiles enlazados y offsets/tamaños ICC malformados",()=
  const profile=buildSrgbProfile();
  assert.throws(()=>decodeBmp(tinyBmpV5(profile,{colorSpace:0x4c494e4b})),/perfil ICC enlazado no soportado/);
  assert.throws(()=>decodeBmp(tinyBmpV5(profile,{profileData:124})),/perfil ICC incrustado fuera de límites/);
- assert.throws(()=>decodeBmp(tinyBmpV5(profile,{profileSize:profile.length+1})),/perfil ICC incrustado fuera de límites/);
+ assert.throws(()=>decodeBmp(tinyBmpV5(profile,{profileSize:profile.length+1,declaredSize:142+profile.length})),/perfil ICC incrustado fuera de límites/);
 });
 test("BMP: decodifica una imagen RGB y rechaza datos truncados",()=>{
  const bmp=tinyBmp();assert.equal(isBmp(bmp),true);
