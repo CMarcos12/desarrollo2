@@ -374,3 +374,11 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - Se implementa `w:isLgl` para convertir todos los marcadores de nivel referenciados a decimal cuando la numeración legal está activa.
 - Se respeta la herencia desde `abstractNum` y la anulación explícita en `lvlOverride`; `w:isLgl w:val="0"` desactiva la regla heredada.
 - Se añadieron pruebas para formato romano original, activación legal y desactivación explícita. CI de este commit pendiente.
+
+
+## Refuerzo de compatibilidad DOCX e ICC — 2026-12-16
+- DOCX: se amplían los formatos de numeración con hexadecimal (`hex`), sin marcador (`none`) y dígitos encerrados en círculo (`decimalEnclosedCircle`, rango Unicode precompuesto 1–20; fuera de ese rango se conserva el número decimal).
+- ICC: las curvas paramétricas de tipo 3 y 4 rechazan explícitamente pendientes negativas en su tramo lineal inferior; esta condición se valida directamente en los parámetros, sin depender del muestreo de 1024 puntos.
+- Se añadieron regresiones para las tres representaciones DOCX y para curvas ICC tipo 3/4 crecientes y decrecientes.
+
+Validación de esta tanda pendiente de CI. La ejecución anterior #1153 sí terminó con éxito en Node 18/20/22/24, veraPDF y preflight PDF/X; no incluye estos cambios posteriores.
