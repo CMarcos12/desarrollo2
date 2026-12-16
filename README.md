@@ -1,3 +1,7 @@
+## PDF/X: validación estricta de ExtGState y sobreimpresión
+
+Los recursos /ExtGState deben ser diccionarios PDF válidos, y cada entrada nombrada debe resolver a un diccionario de estado gráfico. El preflight rechaza recursos raíz o entradas malformadas en lugar de omitirlos silenciosamente, y valida los tipos de /OP, /op y /OPM. Incluye casos negativos para los recursos inválidos. La verificación es estructural y no sustituye un validador normativo independiente.
+
 ## PDF/X: apariencias de anotación y transparencias
 
 El preflight inspecciona los streams de apariencia de anotaciones (/AP /N, /R y /D) además de los recursos normales de página. Comprueba grupos de transparencia, máscaras suaves y estados alpha ocultos en esos streams: PDF/X-1a y PDF/X-3 los rechazan, mientras PDF/X-4 permite las transparencias admitidas por su perfil. Las pruebas sintéticas cubren apariencias válidas e inválidas. Esta ampliación es estructural y no constituye certificación ISO 15930.
