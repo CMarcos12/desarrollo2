@@ -464,3 +464,10 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - La primera ejecución del fixture falló únicamente porque los streams comprimidos impedían la inspección textual interna de los operadores; se corrigió usando streams sin comprimir en el fixture de diagnóstico. La nueva ejecución #1224 aprobó.
 - La validación independiente callas sigue omitida por falta de licencia, perfiles KFPX y runner.
 - La siguiente ampliación incorpora conversión ICC de imágenes GRAY a CMYK: usa perfil ICC de origen cuando existe, rechaza imágenes grises sin perfil en modo estricto y advierte cuando el modo de compatibilidad las asigna a tinta K. Sus pruebas y la matriz CI están pendientes.
+
+
+### CI completa: gestión ICC de grises y FOGRA39 — 16/12/2026
+
+- CI #1225 (run `49767612225`), sobre commit `3a6dd6da616601370ca91313f8eead830fd91cf9`, terminó en `success`: Node.js 18/20/22/24, PDF/X estructural (qpdf/Kura) y veraPDF PDF/A-1b/2b/3b aprobados.
+- La punta verificada incluye conversión ICC de imágenes GRAY a CMYK, rechazo estricto de imágenes grises sin ICC de origen, fallback K-only con advertencia en modo compatible, el fixture FOGRA39 ICCBased y las pruebas de perfiles incrustados inválidos/mal emparejados.
+- La validación callas sigue omitida por ausencia de licencia/configuración externa. La ejecución #1225 no constituye certificación independiente ISO 15930.
