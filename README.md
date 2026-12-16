@@ -676,3 +676,6 @@ El lector de listas OOXML limita los niveles `w:ilvl` al rango estándar 0..8 y 
 
 ### Integridad UTF-8 en documentos DOCX
 Las partes de texto de un paquete ZIP se decodifican como UTF-8 estricto. Si una entrada contiene secuencias de bytes malformadas, el lector la rechaza en vez de sustituir silenciosamente caracteres por U+FFFD y alterar texto, relaciones o metadatos.
+
+## Validación del perfil de salida ICC en PDF/X
+La validación del perfil ICC CMYK asociado al OutputIntent comprueba también su clase ICC: debe ser `prtr` (output device). Que un perfil tenga cuatro canales CMYK no basta para identificar una condición de impresión válida; perfiles de monitor, escáner y otras clases se rechazan. La comprobación se acompaña de regresiones negativas por clase y una prueba de continuidad hacia la validación de las etiquetas obligatorias.
