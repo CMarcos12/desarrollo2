@@ -3484,6 +3484,39 @@ function testXmpMetadataValidation() {
   process.stdout.write("PASS PDF/X: identificación XMP específica por perfil, XML/RDF válido y rechazo de DTD.\\n");
 }
 
+function assertPdfHeaderVersion(bytes, profile, expected) {
+  assert(Buffer.isBuffer(bytes) && bytes.length >= 8,
+    profile + ": PDF truncado antes de la cabecera de versión");
+  const header = bytes.subarray(0, 8).toString("latin1");
+  const match = /^%PDF-(\d)\.(\d)(?:\r?\n|$)/.exec(header);
+  assert(match, profile + ": cabecera PDF ausente o malformada en el inicio del archivo");
+  const actual = match[1] + "." + match[2];
+  assert(actual === expected.version,
+    profile + ": versión de cabecera PDF " + actual + " incompatible; se requiere " + expected.version);
+}
+
+function testPdfHeaderVersionValidation() {
+  for (const [header, expectedVersion, valid] of [
+    ["%PDF-1.4\n", "1.4", true],
+    ["%PDF-1.6\r\n", "1.6", true],
+    ["%PDF-1.5\n", "1.4", false],
+    ["%PDF-1.7\n", "1.6", false],
+    ["not-a-pdf", "1.4", false],
+  ]) {
+    let rejected = false;
+    try {
+      assertPdfHeaderVersion(Buffer.from(header, "latin1"), "pdfx-test", { version: expectedVersion });
+    } catch (error) {
+      rejected = String(error).includes("cabecera PDF");
+      if (!rejected) throw error;
+    }
+    assert(valid ? !rejected : rejected,
+      "La cabecera PDF " + JSON.stringify(header) + " no produjo el resultado esperado");
+  }
+  process.stdout.write("PASS PDF/X: versión real de cabecera verificada antes de normalización qpdf.\n");
+}
+testPdfHeaderVersionValidation();
+
 function assertCatalogPdfVersion(catalog, profile, expected) {
   const override = catalog["/Version"];
   if (override === undefined) return;
