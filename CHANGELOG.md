@@ -1,3 +1,7 @@
+## [Unreleased] — ICC / aislamiento del perfil
+
+- Se añadió una regresión para comprobar que el perfil ICC conserva una instantánea privada de los bytes originales y que modificar el Buffer devuelto por `IccProfile.buf` no afecta a lecturas posteriores. CI pendiente.
+
 ## [Unreleased] — JPEG / perfiles ICC
 
 - El lector JPEG valida ahora el terminador NUL del identificador APP2 `ICC_PROFILE` y rechaza fragmentos ICC reconocibles con cabeceras truncadas. Se añadieron pruebas positivas y negativas; CI pendiente.
