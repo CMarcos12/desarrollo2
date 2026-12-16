@@ -1,3 +1,10 @@
+## ICC v4: cobertura directa de transformaciones mAB/mBA — 16/12/2026
+
+- [x] Añadidas fixtures sintéticas independientes para A2B0/mAB y B2A0/mBA con curvas compartidas y matriz 3×3 más offset.
+- [x] Verificada la conversión dispositivo→PCS XYZ y PCS XYZ→dispositivo, con tolerancia explícita por la cuantización PCS de 16 bits.
+- [x] Añadida regresión negativa para solapamiento parcial de bloques de curvas.
+- [ ] CI Node.js 18/20/22/24 y validadores PDF/A/PDF/X del HEAD que contiene estas pruebas pendientes.
+
 ## BMP V5: componentes CIEXYZ 2.30 con signo — 16/12/2026
 
 - [x] Corregida la validación de `LCS_CALIBRATED_RGB` para respetar el formato CIEXYZ 2.30 con signo: se admiten coordenadas negativas representables en lugar de restringirlas erróneamente a valores no negativos.
