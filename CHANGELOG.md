@@ -1759,3 +1759,11 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - CI completa para este cambio pendiente; no se declara validado hasta compilar y ejecutar la matriz Node.js y los preflight aplicables.
 
 - Ajuste de tipos de la interpolación tetraédrica: acepta la rejilla de solo lectura sin convertirla ni crear una copia mutable (`fcba220df2de971e6cc27220d02a73559771d0dc`).
+
+
+## PDF estándar: validación de cadenas Unicode UTF-16 — 2026-12-16
+
+- `pdfText()` valida ahora que las cadenas JavaScript no contengan sustitutos UTF-16 altos o bajos aislados antes de emitir cadenas Unicode PDF UTF-16BE. También rechaza valores que no sean cadenas en tiempo de ejecución.
+- Se añadieron regresiones para texto ASCII escapado, caracteres BMP, pares sustitutos válidos (emoji), sustitutos altos/bajos aislados y tipo incorrecto.
+- Commits: implementación `5568f01ae0adb0a67de8963807f575e7f4a4b5cf`; pruebas `5388484a7b7d90a28edd54d12324efe879a04e59`.
+- CI completa pendiente; la validación debe incluir Node.js 18/20/22/24 y la suite completa.
