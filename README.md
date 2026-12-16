@@ -747,3 +747,7 @@ El escritor de bajo nivel valida los números de objeto y los tipos de cuerpo al
 ## Dirección obligatoria de LUT ICC mAB/mBA
 
 El lector ICC comprueba que las etiquetas `A2B*` usen el tipo `mAB ` y las etiquetas `B2A*` el tipo `mBA `. Esto también se valida cuando ambos espacios tienen el mismo número de canales (por ejemplo RGB), caso en el que la comprobación de dimensiones por sí sola no detecta una transformación invertida. Se añadieron regresiones negativas para ambas direcciones.
+
+## Tipos de LUT ICC no reconocidos
+
+Una etiqueta de transformación LUT presente (`A2B*`/`B2A*`) con un tipo de datos distinto de los formatos admitidos (`mft1`, `mft2`, `mAB ` o `mBA `) se rechaza explícitamente. No se interpreta como etiqueta ausente ni se sustituye silenciosamente por la LUT de otra intención de renderizado. La regresión construye un perfil con `A2B1` de tipo desconocido y `A2B0` válido, y comprueba que la conversión falle en lugar de recurrir a `A2B0`.
