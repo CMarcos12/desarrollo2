@@ -390,3 +390,9 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Se amplía `fmtNum` con `decimalEnclosedParen`, `decimalEnclosedFullstop` y `decimalFullWidth`; las pruebas cubren rangos Unicode 1–20, fallback decimal en 21 y el tabulador final del marcador.
 - CI #1166 (run 49760901207), sobre HEAD `3b4e566e0edc05c57aa908bf54e384e70a359db0`, terminó en `success`.
 - Auditoría de empaquetado: `package.json` publica desde `dist`, pero el paso que debía actualizar esa carpeta estaba condicionado a `push`, aunque el workflow escucha `pull_request` y `workflow_dispatch`. Se corrige para que el job Node 24 actualice `dist` en la rama del PR del mismo repositorio; el siguiente run debe verificar la generación y el push automático.
+
+
+## DOCX: integridad de numbering.xml — 2026-12-16
+- El parser identifica `abstractNumId`, `numId`, `ilvl` y `lvlOverride` duplicados y omite las definiciones posteriores, conservando la primera de forma determinista.
+- Las instancias que referencian un `abstractNumId` inexistente se descartan con advertencia en lugar de crear una numeración sin definición.
+- Se agregaron regresiones para las cuatro colisiones y la referencia huérfana. Validación CI de esta tanda pendiente.
