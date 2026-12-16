@@ -390,6 +390,11 @@ test("CMYK preflight flags approximate RGB conversion when no valid ICC transfor
  assert.ok(imageReport.warnings.some(w=>w.includes("conversión RGB→CMYK aproximada sin perfiles ICC")),
   "RGB image conversion without ICC must be reported as approximate");
  assert.equal(imageReport.images[0].colorSpace,"CMYK");
+ const grayFallback=new PdfDocument({profile:"cmyk"});
+ grayFallback.image(tinyPng({colorType:0,raw:Buffer.from([0,128])}),{width:72,height:72});
+ assert.ok(grayFallback.report().warnings.some(w=>w.includes("escala de grises a tinta negra K sin perfil ICC")),
+  "unprofiled grayscale fallback must be reported explicitly");
+ assert.equal(grayFallback.report().images[0].colorSpace,"CMYK");
  const disabled=new PdfDocument({profile:"cmyk",iccCmyk:buildMinimalPdfxOutputProfile(2),colorManagement:false});
  disabled.rect(10,10,40,30,{fill:"#ff0000"});
  assert.ok(disabled.report().warnings.some(w=>w.includes("conversión RGB→CMYK aproximada sin perfiles ICC")),
