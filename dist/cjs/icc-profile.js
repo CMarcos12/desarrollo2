@@ -49,6 +49,30 @@ function tableCurve(t) {
         return t[i] + (t[i + 1] - t[i]) * r;
     };
 }
+/** Lee una tabla de curva LUT y verifica la monotonicidad de todas sus muestras codificadas. */
+function readLutCurveTable(b, offset, count, bytesPer, limit) {
+    const byteLength = count * bytesPer;
+    if (!Number.isSafeInteger(byteLength) || count < 2 ||
+        (bytesPer !== 1 && bytesPer !== 2) ||
+        !Number.isSafeInteger(offset) || offset < 0 ||
+        !Number.isSafeInteger(limit) || limit > b.length ||
+        offset > limit - byteLength) {
+        throw new Error("Tabla de curva LUT ICC truncada o fuera de los límites");
+    }
+    const values = new Float64Array(count);
+    let previous = -1;
+    for (let i = 0; i < count; i++) {
+        const value = bytesPer === 1
+            ? b[offset + i] / 255
+            : b.readUInt16BE(offset + i * 2) / 65535;
+        if (value < previous) {
+            throw new Error("Tabla de curva LUT ICC no monótona");
+        }
+        values[i] = value;
+        previous = value;
+    }
+    return tableCurve(values);
+}
 /** Rechaza curvas TRC que puedan producir NaN, infinito, valores fuera de rango o inversión ambigua. */
 function checkedToneCurve(fn) {
     const samples = 1024;
@@ -370,23 +394,16 @@ function readMft(b, o, is16, tagSize, isBtoA, pcsIsXyz) {
     if (!Number.isSafeInteger(clutValues) || clutValues > 8_000_000 || p > limit - inBytes - clutBytes - outBytes) {
         throw new Error("LUT ICC mft truncada o excesiva");
     }
-    const rd = (off, i) => (is16 ? b.readUInt16BE(off + i * 2) / 65535 : b[off + i] / 255);
     const inCurves = [];
     for (let c = 0; c < inCh; c++) {
-        const t = new Float64Array(nIn);
-        for (let i = 0; i < nIn; i++)
-            t[i] = rd(p + c * nIn * bytesPer, i);
-        inCurves.push(tableCurve(t));
+        inCurves.push(readLutCurveTable(b, p + c * nIn * bytesPer, nIn, bytesPer, limit));
     }
     p += inBytes;
     const clut = readClutData(b, p, new Array(inCh).fill(g), outCh, bytesPer, limit);
     p += clutBytes;
     const outCurves = [];
     for (let c = 0; c < outCh; c++) {
-        const t = new Float64Array(nOut);
-        for (let i = 0; i < nOut; i++)
-            t[i] = rd(p + c * nOut * bytesPer, i);
-        outCurves.push(tableCurve(t));
+        outCurves.push(readLutCurveTable(b, p + c * nOut * bytesPer, nOut, bytesPer, limit));
     }
     const tmp = new Float64Array(outCh);
     return {
@@ -825,6 +842,14 @@ class IccProfile {
                 continue;
             }
             const sig = this.buf.toString("latin1", t.o, t.o + 4);
+            const expectedIn = dir === "A2B" ? this.channels : 3;
+            const expectedOut = dir === "A2B" ? 3 : this.channels;
+            // Check the channel contract from the LUT header before decoding its
+            // tables. Otherwise a corrupt channel count shifts the subsequent table
+            // offsets and can surface as an unrelated curve/CLUT parsing error.
+            if (t.size < 10 || this.buf[t.o + 8] !== expectedIn || this.buf[t.o + 9] !== expectedOut) {
+                throw new Error("Canales LUT ICC incompatibles con el perfil");
+            }
             let l;
             if (sig === "mft1")
                 l = readMft(this.buf, t.o, false, t.size, dir === "B2A", this.pcs === "XYZ ");
@@ -836,8 +861,6 @@ class IccProfile {
                 this.cache.set(key, null);
                 continue;
             }
-            const expectedIn = dir === "A2B" ? this.channels : 3;
-            const expectedOut = dir === "A2B" ? 3 : this.channels;
             if (l.inCh !== expectedIn || l.outCh !== expectedOut)
                 throw new Error("Canales LUT ICC incompatibles con el perfil");
             this.cache.set(key, l);
