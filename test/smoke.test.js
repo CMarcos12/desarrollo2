@@ -363,8 +363,8 @@ test("JPEG/ICC/PDF: Adobe YCCK transforma CMYK de origen al perfil ICC de salida
 test("JPEG/ICC: reconstruye perfiles APP2 fragmentados fuera de orden",()=>{
  const profile=buildMinimalPdfxOutputProfile(2);
  const split=Math.floor(profile.length/2);
- const part1=Buffer.concat([Buffer.from("ICC_PROFILE\\0","latin1"),Buffer.from([1,2]),profile.subarray(0,split)]);
- const part2=Buffer.concat([Buffer.from("ICC_PROFILE\\0","latin1"),Buffer.from([2,2]),profile.subarray(split)]);
+ const part1=Buffer.concat([Buffer.from("ICC_PROFILE\0","latin1"),Buffer.from([1,2]),profile.subarray(0,split)]);
+ const part2=Buffer.concat([Buffer.from("ICC_PROFILE\0","latin1"),Buffer.from([2,2]),profile.subarray(split)]);
  // Insertar el fragmento 2 primero prueba que la reconstrucción usa sequence,
  // no el orden físico de los marcadores APP2.
  let jpeg=insertJpegSegmentBeforeSos(tinyAdobeYcckJpeg(),0xe2,part2);
@@ -375,7 +375,7 @@ test("JPEG/ICC: reconstruye perfiles APP2 fragmentados fuera de orden",()=>{
 test("JPEG/ICC: ignora conjuntos APP2 incompletos, duplicados o inconsistentes",()=>{
  const profile=buildMinimalPdfxOutputProfile(2), split=Math.floor(profile.length/2);
  const part=(sequence,count,data)=>Buffer.concat([
-  Buffer.from("ICC_PROFILE\\0","latin1"),Buffer.from([sequence,count]),data
+  Buffer.from("ICC_PROFILE\0","latin1"),Buffer.from([sequence,count]),data
  ]);
  const base=tinyAdobeYcckJpeg();
  const cases=[
