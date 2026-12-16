@@ -360,13 +360,16 @@ export class PdfDocument {
     try {
       const p = IccProfile.parse(buf);
       if (p.space !== space) {
-        if (this.spec.pdfx) throw new Error(`el perfil declara ${p.space} y la imagen requiere ${space}`);
+        if (this.spec.pdfx || this.options.requireIccColorManagement) {
+          throw new Error(`el perfil declara ${p.space} y la imagen requiere ${space}`);
+        }
         return null;
       }
       return p;
     } catch (error) {
-      if (this.spec.pdfx) {
-        throw new Error(`PDF/X: el perfil ICC incrustado en una imagen no es válido: ${error instanceof Error ? error.message : String(error)}`);
+      if (this.spec.pdfx || this.options.requireIccColorManagement) {
+        const context = this.spec.pdfx ? "PDF/X" : "CMYK con gestión ICC estricta";
+        throw new Error(`${context}: el perfil ICC incrustado en una imagen no es válido: ${error instanceof Error ? error.message : String(error)}`);
       }
       return null;
     }
