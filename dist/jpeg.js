@@ -188,7 +188,7 @@ export function decodeJpeg(buf) {
     const readBit = () => {
         if (bitCnt === 0) {
             if (hit || pos >= len)
-                return 0;
+                throw new Error("JPEG dañado: flujo de entropía truncado");
             const b = buf[pos++];
             if (b === 0xff) {
                 const nx = buf[pos];
@@ -197,7 +197,7 @@ export function decodeJpeg(buf) {
                 else {
                     pos--;
                     hit = true;
-                    return 0;
+                    throw new Error("JPEG dañado: scan terminó antes de completar los datos de entropía");
                 }
             }
             bitBuf = b;
@@ -218,7 +218,7 @@ export function decodeJpeg(buf) {
             if (h.maxcode[l] >= 0 && code <= h.maxcode[l])
                 return h.vals[h.valptr[l] + code - h.mincode[l]];
         }
-        return 0;
+        throw new Error("JPEG dañado: código Huffman no definido en la tabla");
     };
     while (p + 2 <= len) {
         if (buf[p] !== 0xff) {
@@ -326,6 +326,8 @@ export function decodeJpeg(buf) {
                     throw new Error("JPEG dañado: componente SOS desconocido o duplicado");
                 if ((tt >> 4) > 3 || (tt & 15) > 3)
                     throw new Error("JPEG dañado: selector de tabla SOS no válido");
+                if (!qt[c.tq])
+                    throw new Error("JPEG dañado: falta la tabla de cuantización requerida por un componente");
                 seen.add(cs);
                 sc.push({ c, dc: dcT[tt >> 4], ac: acT[tt & 15] });
             }
