@@ -1,3 +1,9 @@
+## ICC CLUT: aislamiento del getter de muestras — 16/12/2026
+
+- [x] Nueva prueba modifica el `Float32Array` devuelto por `Clut.data` y comprueba que las muestras internas y el resultado de interpolación permanecen intactos.
+- [ ] CI y matriz Node.js 18/20/22/24 pendientes; no se declara validada hasta ejecutar los jobs.
+- Test: `test/icc-clut.test.js`.
+
 ## ICC CLUT: regresión de buffers sobredimensionados — 16/12/2026
 
 - [x] Se añadió una prueba que entrega un buffer caller-owned de 1.000.000 de muestras a una CLUT que solo requiere dos; el constructor debe rechazarlo por longitud antes de realizar la copia defensiva.
