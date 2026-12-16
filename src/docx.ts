@@ -172,6 +172,7 @@ class Reader {
   defaultParaStyle = "Normal";
   abstract = new Map<number, Map<number, Lvl>>();
   nums = new Map<number, number>();
+  numOverrides = new Map<number, Map<number, { start?: number; level?: Lvl }>>();
   counters = new Map<number, number[]>();
   rels = new Map<string, string>();
   theme = new Map<string, string>();
@@ -275,14 +276,41 @@ class Reader {
     }
     for (const n of kids(root, "w:num")) {
       const id = num(attr(n, "w:numId")), a = num(attr(kid(n, "w:abstractNumId"), "w:val"));
-      if (id !== undefined && a !== undefined) this.nums.set(id, a);
+      if (id === undefined || a === undefined) continue;
+      this.nums.set(id, a);
+      const overrides = new Map<number, { start?: number; level?: Lvl }>();
+      for (const override of kids(n, "w:lvlOverride")) {
+        const ilvl = num(attr(override, "w:ilvl"));
+        if (ilvl === undefined || ilvl < 0 || ilvl > 8) {
+          this.warn("Se ignoró un w:lvlOverride DOCX con nivel inválido para numId " + id + ".");
+          continue;
+        }
+        const item: { start?: number; level?: Lvl } = {};
+        const start = num(attr(kid(override, "w:startOverride"), "w:val"));
+        if (start !== undefined && start > 0) item.start = start;
+        else if (kid(override, "w:startOverride")) this.warn("Se ignoró un w:startOverride DOCX no positivo para numId " + id + ", nivel " + ilvl + ".");
+        const level = kid(override, "w:lvl");
+        if (level) {
+          item.level = {
+            fmt: attr(kid(level, "w:numFmt"), "w:val") ?? this.abstract.get(a)?.get(ilvl)?.fmt ?? "decimal",
+            text: attr(kid(level, "w:lvlText"), "w:val") ?? this.abstract.get(a)?.get(ilvl)?.text ?? "",
+            start: num(attr(kid(level, "w:start"), "w:val")) ?? this.abstract.get(a)?.get(ilvl)?.start ?? 1,
+            p: parsePPr(kid(level, "w:pPr")),
+            r: parseRPr(kid(level, "w:rPr")),
+          };
+        }
+        overrides.set(ilvl, item);
+      }
+      if (overrides.size) this.numOverrides.set(id, overrides);
     }
   }
   numberPrefix(numId: number, ilvl: number): { text: string; lvl: Lvl } | null {
-    const lv = this.abstract.get(this.nums.get(numId) ?? -1)?.get(ilvl);
+    const baseLevel = this.abstract.get(this.nums.get(numId) ?? -1)?.get(ilvl);
+    const override = this.numOverrides.get(numId)?.get(ilvl);
+    const lv = override?.level ?? baseLevel;
     if (!lv) return null;
     const c = this.counters.get(numId) ?? [];
-    c[ilvl] = (c[ilvl] === undefined ? lv.start : c[ilvl] + 1);
+    c[ilvl] = (c[ilvl] === undefined ? override?.start ?? lv.start : c[ilvl] + 1);
     for (let k = ilvl + 1; k < c.length; k++) c[k] = undefined as unknown as number;
     this.counters.set(numId, c);
     if (lv.fmt === "bullet") {
@@ -293,8 +321,9 @@ class Reader {
     }
     const text = lv.text.replace(/%(\d)/g, (_, d: string) => {
       const k = Number(d) - 1;
-      const lk = this.abstract.get(this.nums.get(numId) ?? -1)?.get(k);
-      return fmtNum(c[k] ?? lk?.start ?? 1, lk?.fmt ?? "decimal");
+      const lk = this.numOverrides.get(numId)?.get(k)?.level ?? this.abstract.get(this.nums.get(numId) ?? -1)?.get(k);
+      const start = this.numOverrides.get(numId)?.get(k)?.start ?? lk?.start ?? 1;
+      return fmtNum(c[k] ?? start, lk?.fmt ?? "decimal");
     });
     return { text, lvl: lv };
   }
