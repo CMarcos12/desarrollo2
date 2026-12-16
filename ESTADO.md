@@ -1,3 +1,12 @@
+## Tanda en curso: integridad de datos ICC/CLUT — 2026-12-16
+
+- [x] Implementación: muestras CLUT privadas, getter `data` defensivo y rejilla inmutable.
+- [x] Regresiones: snapshot del constructor, mutación del getter y congelación de la rejilla.
+- [ ] Validación: build TypeScript, suite completa Node.js 18/20/22/24, qpdf/Kura/veraPDF donde corresponda.
+- Commits: `75ec72486a36c35ac641be361a46cb4d63a75ef0` (código), `17e9826df21f1357461cec967ec381ace2f5089b` (pruebas), `8748b010a6f52313faf70537342e2884ce26523c` (CHANGELOG).
+
+---
+
 ## Tanda en curso: validación de versión del escritor PDF — 2026-12-16
 
 - `PdfWriter.build()` valida el token de versión antes de generar la cabecera: admite `1.0`–`1.7` y `2.0`; rechaza valores de tipo incorrecto, versiones fuera de rango y CR/LF.
