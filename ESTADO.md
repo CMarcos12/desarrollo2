@@ -604,3 +604,12 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Pruebas negativas verifican que una tabla inválida no mueve el cursor ni agrega páginas; se conserva una prueba positiva de renderizado.
 
 - Ajuste de regresión: la prueba de salto de sección usa ahora un rectángulo vectorial como contenido previo, evitando depender de fuentes para comprobar la creación de página. Pendiente de CI sobre el HEAD final.
+
+
+## Endurecimiento de tablas ICC/CLUT — 2026-12-16
+
+- `Clut` valida ahora dimensiones de rejilla, canales de salida, tamaño máximo, longitud exacta del buffer y muestras finitas dentro del intervalo normalizado `[0,1]`.
+- `Clut.fromFunction` valida sus parámetros antes de reservar memoria y limita el volumen máximo de muestras; las salidas del callback quedan verificadas por el constructor común.
+- Se añadieron pruebas positivas de interpolación y negativas para dimensiones, buffers truncados, valores no finitos y muestras fuera de rango.
+- Commits: `ec0303b463700d33d3043be2bb1471a1a7c3aae0` (implementación) y `defad13979355adbb64e4303872083fc737243ad` (pruebas).
+- CI del nuevo HEAD aún pendiente; no se afirma que las pruebas estén aprobadas hasta disponer de una ejecución completa.
