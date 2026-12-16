@@ -555,7 +555,7 @@ test("GIF: decodifica un cuadro LZW válido y rechaza bloques truncados",()=>{
  const withComment=Buffer.concat([gif.subarray(0,19),comment,gif.subarray(19)]);
  assert.deepEqual([...decodeGif(withComment).data],[255,0,0],
   "GIF comment extension blocks must be skipped without concatenating unused payload bytes");
- const truncatedComment=Buffer.concat([gif.subarray(0,19),Buffer.from([0x21,0xfe,3,0x61]),gif.subarray(19)]);
+ const truncatedComment=Buffer.concat([gif.subarray(0,19),Buffer.from([0x21,0xfe,3,0x61])]);
  assert.throws(()=>decodeGif(truncatedComment),/subbloque truncado/,"ignored extensions must still reject truncated sub-blocks");
  assert.throws(()=>decodeGif(gif.subarray(0,gif.length-2)),/subbloque truncado|terminador de subbloques|LZW incompleto/);
  assert.throws(()=>decodeGif(Buffer.from("GIF89a","ascii")),/GIF válido/);
