@@ -1474,3 +1474,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - El generador de fixtures de CI incorpora un PDF CMYK independiente de PDF/X, creado con el perfil FOGRA39 real y `requireIccColorManagement` activado.
 - El fixture incluye texto y vectores RGB convertidos, imagen RGBA con máscara alfa, tintas Separation y DeviceN. Se comprueba que los objetos usen el espacio ICCBased CMYK de destino y que el preflight no detecte conversión aproximada.
 - El job estructural ejecuta `qpdf --check` sobre todos los PDF generados, incluido el nuevo fixture CMYK. Validación CI pendiente.
+
+
+## CMYK: integridad del ICC de origen en modo estricto — 2026-12-16
+- El modo ICC estricto rechaza perfiles ICC incrustados inválidos o cuyo espacio de color no coincide con los componentes reales de la imagen, en lugar de descartarlos y asumir sRGB.
+- Se añaden regresiones PNG con perfil ICC corrupto y con un perfil CMYK incrustado en una imagen RGB.
+- CI completa de esta revisión pendiente.
