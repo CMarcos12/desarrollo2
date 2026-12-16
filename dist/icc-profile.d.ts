@@ -9,6 +9,11 @@ export declare class Clut {
     readonly grid: readonly number[];
     readonly outCh: number;
     private readonly samples;
+    private readonly cellStrides;
+    private readonly subGrid4;
+    private readonly subStrides4;
+    private readonly scratchA;
+    private readonly scratchB;
     /** Defensive snapshot; mutations to the returned array never affect eval(). */
     get data(): Float32Array;
     constructor(grid: number[], outCh: number, data: Float32Array);
