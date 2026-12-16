@@ -3433,13 +3433,13 @@ function assertXmpMetadata(xml, profile, expected, expectedTrapped = null) {
     "if len(instance_ids) != 1 or not re.fullmatch(uuid_pattern, instance_ids[0]): raise ValueError('xmpMM:InstanceID missing, duplicated, or not a UUID URI')",
     "if len(version_ids) != 1 or not version_ids[0]: raise ValueError('xmpMM:VersionID missing, duplicated, or empty')",
     "if len(rendition_classes) != 1 or not rendition_classes[0]: raise ValueError('xmpMM:RenditionClass missing, duplicated, or empty')",
-  ].join("\\n");
+  ].join("\n");
   try {
     execFileSync("python3", ["-c", parser, profile, expected.id, expectedTrapped ?? "any"], {
       input: Buffer.from(xml), encoding: "utf8", stdio: ["pipe", "pipe", "pipe"],
     });
   } catch (error) {
-    const detail = String(error.stderr ?? error.message ?? error).trim().split("\\n").slice(-1)[0];
+    const detail = String(error.stderr ?? error.message ?? error).trim().split("\n").slice(-1)[0];
     assert(false, profile + ": XMP no es XML/RDF válido o su identificación PDF/X es incorrecta: " + detail);
   }
 }
