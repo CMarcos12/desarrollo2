@@ -687,3 +687,9 @@ La validación ICC distingue entre el perfil de destino de CMYK estricto genéri
 ## Corrección de tipo en validación ICC PDF/X — 16/12/2026
 - La CI #49787205268 y la ejecución de documentación #49787253896 detectaron un error TypeScript: `this.spec.pdfx` es un identificador de perfil (`"1a" | "3" | "4"`), no un booleano. La llamada a `validatePdfxOutputProfile` ahora recibe `Boolean(this.spec.pdfx)`, conservando la exigencia `prtr` solo para PDF/X.
 - La compilación se detenía antes de ejecutar las pruebas en Node.js 18/20/22/24; los jobs de preflight fueron omitidos por dependencia. La corrección se publica para nueva CI; todavía no se considera aprobada.
+
+
+## Validación CI tras corregir el tipo de la bandera PDF/X — 16/12/2026
+- La ejecución [#49787806264](https://github.com/CMarcos12/desarrollo2/actions/runs/49787806264), sobre el commit `26184055c28ee17c11b5124990e491626ae72e84`, terminó con éxito: Node.js 18/20/22/24 PASS (150/150 pruebas en cada versión), preflight estructural PDF/X-1a/X-3/X-4 PASS, Kura 1.4.1 PASS (tres positivos con cero hallazgos y tres negativos rechazados) y veraPDF PDF/A PASS.
+- callas pdfToolbox fue omitido por falta de CLI licenciado, perfiles KFPX y runner self-hosted. Kura es un contraste adicional, no sustituye el preflight normativo independiente; no se declara certificación ISO 15930.
+- Después de esa ejecución se publicó `cf388fa7e93747e56bcb924a23c86ba0476e2c77`, que actualiza la distribución ESM/CommonJS generada. Esa revisión posterior requiere su propia ejecución de CI; el PASS citado corresponde al commit anterior y no se extrapola automáticamente al nuevo HEAD.
