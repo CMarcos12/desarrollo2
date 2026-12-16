@@ -2073,3 +2073,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - callas pdfToolbox independiente: SKIPPED por ausencia de CLI licenciado, perfiles KFPX y runner self-hosted; no se declara conformidad normativa independiente PDF/X ni certificación ISO 15930.
 - Los runners Kura/callas limitan ahora cada ejecución externa a 180 segundos por defecto y aceptan `PDFX_PREFLIGHT_TIMEOUT_MS` entre 1 y 600000 ms. Pruebas de timeout, diagnóstico ETIMEDOUT y límites inválidos incluidas.
 - La prueba ICC mBA con PCS Lab verifica las tres traslaciones independientes de la matriz antes de la CLUT.
+
+
+## Prueba de timeout Kura determinista — 16/12/2026
+
+- La CI #49868194615 encontró una carrera exclusiva del test de timeout con Node.js 20: 50 ms no garantizaban que el proceso hijo alcanzara a registrar su invocación antes de ser terminado.
+- Se amplió el límite de la prueba a 1000 ms; el test sigue comprobando la terminación por timeout y `ETIMEDOUT`, sin alterar el timeout predeterminado del runner productivo (180 s).
+- Commit: `3abba3a6d89c5c556a610256abc9befd43c9eac8`. La nueva ejecución CI queda pendiente.
