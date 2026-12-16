@@ -160,28 +160,35 @@ class Clut {
     outCh;
     data;
     constructor(grid, outCh, data) {
-        if (!Array.isArray(grid) || grid.length < 1 || grid.length > 4 ||
-            grid.some((size) => !Number.isInteger(size) || size < 2 || size > 33)) {
+        if (!Array.isArray(grid) || grid.length < 1 || grid.length > 4) {
+            throw new Error("CLUT ICC con dimensiones de rejilla no válidas");
+        }
+        // Array.from también inspecciona huecos de arrays dispersos (some/reduce los omiten).
+        const safeGrid = Array.from(grid);
+        if (safeGrid.some((size) => !Number.isInteger(size) || size < 2 || size > 33)) {
             throw new Error("CLUT ICC con dimensiones de rejilla no válidas");
         }
         if (!Number.isInteger(outCh) || outCh < 1 || outCh > 4) {
             throw new Error("CLUT ICC con número de canales de salida no válido");
         }
-        const cells = grid.reduce((product, size) => product * size, 1);
-        const expected = cells * outCh;
-        if (!Number.isSafeInteger(expected) || expected > 8_000_000 ||
-            !(data instanceof Float32Array) || data.length !== expected) {
+        if (!(data instanceof Float32Array)) {
             throw new Error("Datos CLUT ICC truncados, excesivos o con longitud incoherente");
         }
-        for (let i = 0; i < data.length; i++) {
-            if (!Number.isFinite(data[i]) || data[i] < 0 || data[i] > 1) {
+        // Copia antes de validar para que el objeto no dependa de un buffer externo mutable.
+        const safeData = new Float32Array(data);
+        const cells = safeGrid.reduce((product, size) => product * size, 1);
+        const expected = cells * outCh;
+        if (!Number.isSafeInteger(expected) || expected > 8_000_000 || safeData.length !== expected) {
+            throw new Error("Datos CLUT ICC truncados, excesivos o con longitud incoherente");
+        }
+        for (let i = 0; i < safeData.length; i++) {
+            if (!Number.isFinite(safeData[i]) || safeData[i] < 0 || safeData[i] > 1) {
                 throw new Error("Datos CLUT ICC deben ser finitos y estar en el rango normalizado [0,1]");
             }
         }
-        // Aísla el objeto de cambios posteriores en los buffers que aporta el llamador.
-        this.grid = [...grid];
+        this.grid = safeGrid;
         this.outCh = outCh;
-        this.data = new Float32Array(data);
+        this.data = safeData;
     }
     static fromFunction(n, inCh, outCh, fn) {
         if (!Number.isInteger(n) || n < 2 || n > 33 ||
@@ -212,8 +219,8 @@ class Clut {
         }
         return new Clut(new Array(inCh).fill(n), outCh, data);
     }
-    tetra(base, strides, x, y, z, out) {
-        const [g0, g1, g2] = [this.grid.length - 3, this.grid.length - 2, this.grid.length - 1].map((i) => this.grid[i]);
+    tetra(base, strides, grid, x, y, z, out) {
+        const [g0, g1, g2] = grid;
         const fx = x * (g0 - 1), fy = y * (g1 - 1), fz = z * (g2 - 1);
         const x0 = Math.min(Math.floor(fx), g0 - 2 < 0 ? 0 : g0 - 2), y0 = Math.min(Math.floor(fy), g1 - 2 < 0 ? 0 : g1 - 2), z0 = Math.min(Math.floor(fz), g2 - 2 < 0 ? 0 : g2 - 2);
         const rx = fx - x0, ry = fy - y0, rz = fz - z0;
@@ -289,7 +296,7 @@ class Clut {
             return;
         }
         if (n === 3) {
-            this.tetra(0, cell, clamp(inp[0]), clamp(inp[1]), clamp(inp[2]), out);
+            this.tetra(0, cell, this.grid, clamp(inp[0]), clamp(inp[1]), clamp(inp[2]), out);
             return;
         }
         if (n === 4) {
@@ -297,11 +304,9 @@ class Clut {
             const f0 = clamp(inp[0]) * (g0 - 1), i0 = Math.min(Math.floor(f0), g0 - 2), r0 = f0 - i0;
             const a = new Float64Array(o), b = new Float64Array(o);
             const sub = [cell[1], cell[2], cell[3]];
-            const saved = this.grid;
-            this.grid = saved.slice(1);
-            this.tetra(i0 * cell[0], sub, clamp(inp[1]), clamp(inp[2]), clamp(inp[3]), a);
-            this.tetra((i0 + 1) * cell[0], sub, clamp(inp[1]), clamp(inp[2]), clamp(inp[3]), b);
-            this.grid = saved;
+            const subGrid = this.grid.slice(1);
+            this.tetra(i0 * cell[0], sub, subGrid, clamp(inp[1]), clamp(inp[2]), clamp(inp[3]), a);
+            this.tetra((i0 + 1) * cell[0], sub, subGrid, clamp(inp[1]), clamp(inp[2]), clamp(inp[3]), b);
             for (let c = 0; c < o; c++)
                 out[c] = a[c] + (b[c] - a[c]) * r0;
             return;
