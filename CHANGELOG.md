@@ -1618,3 +1618,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Los nombres de archivo se limitan ahora también a 255 bytes UTF-8 después de normalización NFC, no solo a 255 unidades UTF-16.
 - Las descripciones se limitan a 4096 bytes UTF-8 y continúan rechazando caracteres de control.
 - Se añadieron regresiones para nombres multibyte que exceden el límite codificado, descripciones demasiado largas y metadatos Unicode válidos. CI de esta tanda pendiente.
+
+
+## DOCX: rechazo de texto ZIP con UTF-8 malformado — 16/12/2026
+- `ZipReader.text()` valida la decodificación UTF-8 sin pérdida. Las secuencias inválidas se rechazan explícitamente en lugar de convertirse silenciosamente en U+FFFD.
+- Se añadieron pruebas del lector ZIP y de `readDocx()` con una parte XML que contiene bytes UTF-8 inválidos.
+- CI de esta ampliación pendiente.
