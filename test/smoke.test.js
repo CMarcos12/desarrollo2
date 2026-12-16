@@ -545,6 +545,23 @@ test("BMP V5: extrae perfiles ICC incrustados y los aplica en CMYK estricto",()=
  const actual=findPdfImageStream(pdf,"/ColorSpace /CSICC");
  assert.deepEqual([...actual],expected,"BMP raster must use its embedded source profile for RGB-to-CMYK conversion");
 });
+test("BMP V5: solo acepta espacios de color explícitos o ICC incrustado",()=>{
+ const profile=buildSrgbProfile();
+ const srgb=tinyBmpV5(Buffer.alloc(0),{colorSpace:0x73524742,profileData:0,profileSize:0});
+ assert.equal(decodeBmp(srgb).icc,undefined,"LCS_sRGB is an explicit source space and needs no embedded profile");
+ for(const colorSpace of [0,0x57696e20,0x12345678]){
+  const bmp=tinyBmpV5(profile,{colorSpace});
+  assert.throws(()=>decodeBmp(bmp),/espacio de color no soportado/,
+   "calibrated, Windows-default and unknown V5 spaces must not be silently treated as sRGB");
+ }
+ assert.throws(
+  ()=>decodeBmp(tinyBmpV5(profile,{colorSpace:0x73524742,profileData:128,profileSize:profile.length})),
+  /LCS_sRGB no debe declarar offsets/,
+  "an sRGB header must not carry stale ICC profile offsets",
+ );
+ assert.ok(decodeBmp(tinyBmpV5(profile)).icc?.equals(profile),
+  "PROFILE_EMBEDDED must continue to expose the embedded ICC bytes");
+});
 test("BMP V5: rechaza perfiles enlazados y offsets/tamaños ICC malformados",()=>{
  const profile=buildSrgbProfile();
  assert.throws(()=>decodeBmp(tinyBmpV5(profile,{colorSpace:0x4c494e4b})),/perfil ICC enlazado no soportado/);

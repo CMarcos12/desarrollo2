@@ -1,3 +1,11 @@
+## BMP V5: validación del espacio de color declarado — 16/12/2026
+
+- [x] Aceptar `LCS_sRGB` sin perfil incrustado.
+- [x] Mantener `PROFILE_EMBEDDED` con validación de offsets, límites y tamaño declarado.
+- [x] Rechazar `LCS_CALIBRATED_RGB`, `LCS_WINDOWS_COLOR_SPACE` y tipos desconocidos en vez de suponer sRGB.
+- [x] Rechazar offsets/tamaños ICC residuales en una cabecera que declara `LCS_sRGB`.
+- [ ] CI Node.js 18/20/22/24 y preflight veraPDF/PDF/X pendientes para este cambio.
+
 ## Validación integral de la tanda PNG / BMP V5 / JPEG ICC — CI #1715 (16/12/2026)
 
 - Commit fuente probado: `68a05e317f05c38c3cdad9d9e26a76440eac08a5`; GitHub Actions [#49893129781](https://github.com/CMarcos12/desarrollo2/actions/runs/49893129781): SUCCESS.

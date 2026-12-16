@@ -1,3 +1,9 @@
+## [Unreleased] — BMP V5: rechazo de espacios de color no interpretados
+
+- El decodificador ya no trata como sRGB los BMP V5 con `LCS_CALIBRATED_RGB`, `LCS_WINDOWS_COLOR_SPACE` o identificadores desconocidos.
+- Se acepta explícitamente `LCS_sRGB` solo cuando no declara offsets/tamaños ICC residuales; `PROFILE_EMBEDDED` conserva la extracción del perfil validada por límites y tamaño de archivo.
+- Se añadieron pruebas positivas y negativas para espacios declarados y metadatos inconsistentes.
+
 ## [Unreleased] — Validación de PNG, BMP V5 y JPEG ICC
 
 - La CI #1715 validó la gestión de perfiles ICC raster en Node.js 18/20/22/24: 203/203 pruebas por versión.
