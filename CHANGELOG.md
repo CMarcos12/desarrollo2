@@ -1,3 +1,8 @@
+## [Unreleased] — regresiones ICC mAB/mBA
+
+- Se incorporan perfiles sintéticos ICC v4 con tags A2B0 `mAB` y B2A0 `mBA` para verificar curvas compartidas, matriz afín y transformación en ambos sentidos.
+- Se añade un caso negativo que confirma el rechazo de bloques de curvas parcialmente solapados al decodificar de forma diferida las LUT.
+ 
 ## [Unreleased] — BMP V5 calibrated RGB
 
 - Se implementa `LCS_CALIBRATED_RGB`: lectura de endpoints CIEXYZ 2.30, gammas independientes 16.16, generación de perfil ICC RGB matricial/TRC y adaptación Bradford a PCS D50.
