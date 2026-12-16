@@ -487,20 +487,51 @@ class PdfDocument {
     get pageMargins() { return this.baseM ?? this.m; }
     /** Inicia una sección nueva (en página nueva) con tamaño y márgenes propios. */
     section(o = {}) {
-        if (o.pageSize)
-            this.defaultSize = o.pageSize;
         if (o.landscape !== undefined && typeof o.landscape !== "boolean")
             throw new Error("La orientación de página debe ser booleana.");
-        this.defaultLandscape = o.landscape;
-        this.baseM = null;
-        this.cols = { n: 1, gap: 0, idx: 0, top: 0 };
-        if (o.margin !== undefined) {
-            const nextMargins = typeof o.margin === "number"
+        const nextSize = o.pageSize ?? this.defaultSize;
+        const dimensions = typeof nextSize === "string" ? SIZES[nextSize] : nextSize;
+        if (!Array.isArray(dimensions) || dimensions.length !== 2 ||
+            !Number.isFinite(dimensions[0]) || !Number.isFinite(dimensions[1]) ||
+            dimensions[0] <= 0 || dimensions[1] <= 0) {
+            throw new Error(`Tamaño de página desconocido o inválido: ${String(nextSize)}`);
+        }
+        // Si la sección no especifica orientación, conserva la orientación activa.
+        const nextLandscape = o.landscape ?? this.defaultLandscape ?? false;
+        const [pageWidth, pageHeight] = nextLandscape
+            ? [Math.max(dimensions[0], dimensions[1]), Math.min(dimensions[0], dimensions[1])]
+            : [dimensions[0], dimensions[1]];
+        // Si venimos de columnas, baseM conserva los márgenes reales de página;
+        // this.m contiene márgenes internos ajustados a la columna activa.
+        const currentMargins = this.baseM ?? this.m;
+        const nextMargins = o.margin === undefined
+            ? { ...currentMargins }
+            : typeof o.margin === "number"
                 ? { top: o.margin, right: o.margin, bottom: o.margin, left: o.margin }
                 : { ...o.margin };
-            this.validateMargins(nextMargins);
-            this.m = nextMargins;
+        this.validateMargins(nextMargins);
+        if (nextMargins.left + nextMargins.right >= pageWidth ||
+            nextMargins.top + nextMargins.bottom >= pageHeight) {
+            throw new Error("Los márgenes deben dejar un área imprimible positiva dentro de la página.");
         }
+        if (o.columns !== undefined) {
+            if (!o.columns || !Number.isSafeInteger(o.columns.n) || o.columns.n < 1) {
+                throw new Error("El número de columnas debe ser un entero positivo seguro.");
+            }
+            const gap = o.columns.gap ?? 18;
+            if (!Number.isFinite(gap) || gap < 0) {
+                throw new Error("La separación entre columnas debe ser finita y no negativa.");
+            }
+            if (pageWidth - nextMargins.left - nextMargins.right - gap * (o.columns.n - 1) <= 0) {
+                throw new Error("Las columnas no dejan un ancho imprimible positivo.");
+            }
+        }
+        // Validar todas las opciones antes de alterar el estado del documento.
+        this.defaultSize = Array.isArray(nextSize) ? [nextSize[0], nextSize[1]] : nextSize;
+        this.defaultLandscape = o.landscape ?? this.defaultLandscape;
+        this.m = nextMargins;
+        this.baseM = null;
+        this.cols = { n: 1, gap: 0, idx: 0, top: 0 };
         // si la página actual sigue vacía se reutiliza
         if (!this.page.ops.length && this.pages.length === 1) {
             this.pages.pop();
@@ -1403,14 +1434,37 @@ class PdfDocument {
     }
     // ------------------------------------------------------------------ tablas
     table(o) {
+        if (!o || !Array.isArray(o.rows) || (o.headers !== undefined && !Array.isArray(o.headers))) {
+            throw new Error("Las filas y cabeceras de la tabla deben ser arreglos válidos.");
+        }
+        if (o.rows.some((row) => !Array.isArray(row))) {
+            throw new Error("Cada fila de la tabla debe ser un arreglo.");
+        }
         const size = o.fontSize ?? 10, pad = o.padding ?? 4;
+        if (!Number.isFinite(size) || size <= 0)
+            throw new Error("El tamaño de fuente de la tabla debe ser finito y positivo.");
+        if (!Number.isFinite(pad) || pad < 0)
+            throw new Error("El relleno de la tabla debe ser finito y no negativo.");
         const ncols = Math.max(o.headers?.length ?? 0, ...o.rows.map((r) => r.length));
         if (!ncols)
             return this;
         const totalW = o.width ?? this.contentWidth, x0 = o.x ?? this.m.left;
+        if (!Number.isFinite(totalW) || totalW <= 0)
+            throw new Error("El ancho de la tabla debe ser finito y positivo.");
+        if (!Number.isFinite(x0))
+            throw new Error("La coordenada X de la tabla debe ser finita.");
         const weights = o.columnWidths ?? Array(ncols).fill(1);
+        if (!Array.isArray(weights) || weights.length !== ncols ||
+            weights.some((weight) => !Number.isFinite(weight) || weight <= 0)) {
+            throw new Error("Los pesos de las columnas deben ser finitos, positivos y coincidir con el número de columnas.");
+        }
         const sum = weights.reduce((a, b) => a + b, 0);
+        if (!Number.isFinite(sum) || sum <= 0)
+            throw new Error("La suma de los pesos de las columnas debe ser finita y positiva.");
         const widths = weights.map((wt) => (wt / sum) * totalW);
+        if (widths.some((width) => !Number.isFinite(width) || width <= 0 || pad * 2 >= width)) {
+            throw new Error("El ancho de cada columna debe ser positivo y mayor que el doble del relleno.");
+        }
         const border = o.borderColor ?? "#999999";
         const draw = (cells, header, idx) => {
             const st = { font: header ? "bold" : "regular", size, lineHeight: 1.25, color: header ? o.headerColor ?? "#000000" : "#000000", rtl: o.rtl, lang: o.lang };

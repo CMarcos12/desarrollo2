@@ -137,7 +137,9 @@ function parsePPr(n) {
     const np = (0, xml_js_1.kid)(n, "w:numPr");
     if (np) {
         p.numId = num((0, xml_js_1.attr)((0, xml_js_1.kid)(np, "w:numId"), "w:val"));
-        p.ilvl = num((0, xml_js_1.attr)((0, xml_js_1.kid)(np, "w:ilvl"), "w:val")) ?? 0;
+        const ilvlNode = (0, xml_js_1.kid)(np, "w:ilvl");
+        const rawIlvl = (0, xml_js_1.attr)(ilvlNode, "w:val");
+        p.ilvl = !ilvlNode ? 0 : rawIlvl === undefined ? Number.NaN : num(rawIlvl) ?? Number.NaN;
     }
     for (const k of Object.keys(p))
         if (p[k] === undefined)
@@ -535,10 +537,16 @@ class Reader {
         let spans = [];
         let prefix = null;
         if (pp.numId && pp.numId > 0) {
-            prefix = this.numberPrefix(pp.numId, pp.ilvl ?? 0);
-            if (prefix) {
-                const lp = prefix.lvl.p;
-                pp = merge(pp, { left: direct.left ?? lp.left ?? pp.left, hanging: direct.hanging ?? lp.hanging ?? pp.hanging, firstLine: direct.firstLine });
+            const requestedIlvl = pp.ilvl ?? 0;
+            if (!Number.isInteger(requestedIlvl) || requestedIlvl < 0 || requestedIlvl > 8) {
+                this.warn(`Se ignoró w:ilvl inválido (${String(requestedIlvl)}) en un párrafo con numId ${pp.numId}.`);
+            }
+            else {
+                prefix = this.numberPrefix(pp.numId, requestedIlvl);
+                if (prefix) {
+                    const lp = prefix.lvl.p;
+                    pp = merge(pp, { left: direct.left ?? lp.left ?? pp.left, hanging: direct.hanging ?? lp.hanging ?? pp.hanging, firstLine: direct.firstLine });
+                }
             }
         }
         const baseR = this.styleR(styleId);
