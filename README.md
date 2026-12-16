@@ -648,3 +648,9 @@ El lector de listas OOXML limita los niveles `w:ilvl` al rango estándar 0..8 y 
 - La creación de secciones valida primero las dimensiones, márgenes, orientación y columnas para evitar cambios parciales si las opciones son inválidas.
 - Las secciones nuevas iniciadas después de contenido multicolumna recuperan los márgenes de página completos.
 - Los niveles DOCX `w:ilvl` malformados (negativos, fraccionarios o fuera del rango 0..8) se ignoran con advertencia; los documentos con niveles válidos mantienen su numeración.
+
+
+## Secciones PDF: orientación heredada y regresión de página vacía — 16/12/2026
+- Si `section()` no especifica `landscape`, conserva la orientación activa de la sección/documento. Un valor explícito `true` o `false` la reemplaza.
+- La prueba de sección confirma que el motor reutiliza la página inicial vacía; ahora inserta contenido antes de exigir que la nueva sección agregue una página, preservando la semántica existente.
+- CI #1306 falló en los cuatro Node por una expectativa incorrecta del test (`pageCount` esperaba 2 en una página todavía vacía); no fue un fallo de compilación. La nueva revisión debe validar la corrección del test y la orientación heredada.
