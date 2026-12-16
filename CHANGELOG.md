@@ -1,3 +1,12 @@
+## CMYK: informar el fallback de grises RGB — 16/12/2026
+
+- Corregido un caso en `PdfDocument.cmykOf()`: los colores RGB neutros que usaban la optimización directa a tinta K no activaban el indicador de conversión aproximada cuando la gestión ICC estaba desactivada o no disponible.
+- El preflight ahora informa también ese camino sin gestión ICC; los valores K generados se mantienen sin cambios.
+- Regresión añadida para un vector neutro `#808080` con perfil de destino presente y `colorManagement: false`, además del caso cromático existente.
+- Estado: cambio publicado; validación CI de esta revisión pendiente. No se considera conversión colorimétrica gestionada.
+
+---
+
 ## Identidad ICC y gestión de color RGB — 2026-12-16
 
 - La identificación sRGB compara el perfil ICC completo con el perfil canónico, en lugar de confiar en su etiqueta descriptiva.
