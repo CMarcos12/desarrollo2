@@ -561,6 +561,19 @@ test("BMP V5: solo acepta espacios de color explícitos o ICC incrustado",()=>{
  );
  assert.ok(decodeBmp(tinyBmpV5(profile)).icc?.equals(profile),
   "PROFILE_EMBEDDED must continue to expose the embedded ICC bytes");
+ const destinationProfile=buildMinimalPdfxOutputProfile(2);
+ const expected=new ColorTransform(IccProfile.parse(buildSrgbProfile()),IccProfile.parse(destinationProfile))
+  .convertColor([1,0,0]).map(value=>Math.round(value*255));
+ const strict=new PdfDocument({profile:"cmyk",iccCmyk:destinationProfile,requireIccColorManagement:true,compress:false});
+ strict.image(srgb,{width:72,height:72});
+ const actual=findPdfImageStream(strict.toBuffer(),"/ColorSpace /CSICC");
+ assert.deepEqual([...actual],expected,"explicit LCS_sRGB must use the standard sRGB source transform in strict CMYK output");
+ assert.throws(
+  ()=>new PdfDocument({profile:"cmyk",iccCmyk:destinationProfile,requireIccColorManagement:true}).image(
+   tinyBmpV5(profile,{colorSpace:0}),{width:72,height:72}),
+  /espacio de color no soportado/,
+  "strict CMYK conversion must reject an unimplemented calibrated source space before emitting pixels",
+ );
 });
 test("BMP V5: rechaza perfiles enlazados y offsets/tamaños ICC malformados",()=>{
  const profile=buildSrgbProfile();
