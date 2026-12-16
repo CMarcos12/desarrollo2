@@ -685,6 +685,21 @@ test("ICC: color transforms reject malformed component vectors and pixel buffers
  assert.throws(()=>transform.convertBytes(new Uint8Array([0,128])),/longitud debe ser múltiplo de 3 canales/);
  assert.equal(transform.convertBytes(new Uint8Array([0,128,255])).length,3);
 });
+test("ICC: validates rendering intents and direct PCS/device vectors at runtime",()=>{
+ const profile=IccProfile.parse(buildSrgbProfile());
+ assert.throws(()=>new ColorTransform(profile,profile,{intent:"invalid"}),/Intención de renderizado ICC no válida/);
+ assert.throws(()=>new ColorTransform(profile,profile,{blackPointCompensation:"yes"}),/blackPointCompensation debe ser booleano/);
+ assert.throws(()=>new ColorTransform(profile,profile,null),/Opciones de transformación ICC no válidas/);
+ assert.throws(()=>profile.toXyz([0.5,0.5],"relative"),/se esperaban 3 componentes/);
+ assert.throws(()=>profile.toXyz([0.5,NaN,0.5],"relative"),/componentes finitos/);
+ assert.throws(()=>profile.toXyz([0.5,1.01,0.5],"relative"),/en \\[0,1\\]/);
+ assert.throws(()=>profile.toXyz([0.5,0.5,0.5],"bogus"),/Intención de renderizado ICC no válida/);
+ assert.throws(()=>profile.fromXyz([0.2,0.3],"relative"),/exactamente tres componentes finitos/);
+ assert.throws(()=>profile.fromXyz([0.2,Infinity,0.3],"relative"),/exactamente tres componentes finitos/);
+ assert.throws(()=>profile.fromXyz([0.2,0.3,0.4],"bogus"),/Intención de renderizado ICC no válida/);
+ assert.ok(profile.toXyz([0.2,0.4,0.6],"relative").every(Number.isFinite));
+});
+
 test("ICC: rejects non-zero reserved bytes in XYZ tags",()=>{
  const base=Buffer.from(buildSrgbProfile());
  const tag=base.indexOf(Buffer.from("rXYZ"),132);
