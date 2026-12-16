@@ -1361,3 +1361,8 @@ El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XM
 - El preflight exige que cada anotación tenga activado el flag PDF /Print y rechaza los flags /Invisible y /Hidden, que impedirían su representación de impresión.
 - Se añadieron controles negativos para combinaciones sin /Print y para los bits de invisibilidad/ocultación.
 - La ejecución CI de esta revisión queda pendiente; no se declara conformidad normativa independiente PDF/X.
+
+
+### Corrección de alcance — flags de anotación PDF/X — 2026-12-16
+
+La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisible y /Hidden se retiró. La evidencia disponible de ISO 15930 indica que un lector PDF/X puede ignorar el flag Print (con la excepción TrapNet); por tanto, imponer esa regla al preflight de PDF/X habría sido más restrictivo que el requisito demostrado. Se conserva la validación de tipo/rango de /F y las restricciones geométricas y de anotaciones ya implementadas. No se modifica el criterio de PDF/A, cuyos requisitos de flags son distintos.
