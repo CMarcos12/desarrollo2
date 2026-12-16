@@ -3261,8 +3261,8 @@ function assertAnnotationAppearanceTransparency(annotation, objects, profile, pa
   const appearance = dereference(annotation?.["/AP"], objects, profile,
     "AP de anotación página " + (pageIndex + 1));
   if (appearance === undefined || appearance === null) return;
-  assert(appearance && typeof appearance === "object",
-    profile + ": /AP de anotación debe ser un diccionario en página " + (pageIndex + 1));
+  assert(appearance && typeof appearance === "object" && !Array.isArray(appearance),
+    profile + ": /AP de anotación debe ser un diccionario PDF en página " + (pageIndex + 1));
 
   const visited = new Set();
   function inspect(value, label) {
@@ -3286,8 +3286,13 @@ function assertAnnotationAppearanceTransparency(annotation, objects, profile, pa
   }
 
   function inspectStream(dictionary, label) {
-    const group = dereference(dictionary["/Group"], objects, profile, label + " /Group");
-    if (group?.["/S"] === "/Transparency") {
+    const groupReference = dictionary["/Group"];
+    if (groupReference !== undefined && groupReference !== null) {
+      const group = dereference(groupReference, objects, profile, label + " /Group");
+      assert(group && typeof group === "object" && !Array.isArray(group),
+        profile + ": /Group de apariencia debe ser un diccionario PDF en " + label);
+      assert(group["/S"] === "/Transparency",
+        profile + ": /Group de apariencia debe declarar /S /Transparency en " + label);
       assert(profile === "pdfx-4",
         profile + ": apariencia de anotación con grupo de transparencia no permitida en página " + (pageIndex + 1) + " (" + label + ")");
     }
@@ -3339,13 +3344,42 @@ function assertAnnotationRules(page, objects, profile, pageIndex) {
 }
 
 function assertPageGroupTransparency(page, objects, profile, pageIndex) {
-  const group = dereference(page.node["/Group"], objects, profile,
+  const reference = page.node["/Group"];
+  if (reference === undefined || reference === null) return;
+  const group = dereference(reference, objects, profile,
     "Group de página " + (pageIndex + 1));
-  if (group?.["/S"] === "/Transparency") {
-    assert(profile === "pdfx-4",
-      profile + ": grupo de transparencia de página no permitido fuera de PDF/X-4 en página " + (pageIndex + 1));
-  }
+  assert(group && typeof group === "object" && !Array.isArray(group),
+    profile + ": /Group de página debe ser un diccionario PDF en página " + (pageIndex + 1));
+  assert(group["/S"] === "/Transparency",
+    profile + ": /Group de página debe declarar /S /Transparency en página " + (pageIndex + 1));
+  assert(profile === "pdfx-4",
+    profile + ": grupo de transparencia de página no permitido fuera de PDF/X-4 en página " + (pageIndex + 1));
 }
+
+function testMalformedPageGroupAndAppearanceDictionaries() {
+  for (const invalidGroup of [[], 7, "/NotADictionary", { "/CS": "/DeviceCMYK" }, { "/S": "/Unknown" }]) {
+    let rejected = false;
+    try {
+      assertPageGroupTransparency({ node: { "/Group": invalidGroup } }, {}, "pdfx-4", 0);
+    } catch (error) {
+      rejected = String(error).includes("/Group de página");
+      if (!rejected) throw error;
+    }
+    assert(rejected, "PDF/X-4 aceptó un /Group de página malformado");
+  }
+  for (const invalidAppearance of [[], 7, "/NotADictionary"]) {
+    let rejected = false;
+    try {
+      assertAnnotationAppearanceTransparency({ "/AP": invalidAppearance }, {}, "pdfx-4", 0);
+    } catch (error) {
+      rejected = String(error).includes("/AP de anotación debe ser un diccionario PDF");
+      if (!rejected) throw error;
+    }
+    assert(rejected, "PDF/X aceptó un /AP de anotación que no es diccionario");
+  }
+  process.stdout.write("PASS PDF/X: /Group de página y /AP de anotación deben ser diccionarios PDF válidos.\\n");
+}
+testMalformedPageGroupAndAppearanceDictionaries();
 
 function testPageGroupTransparency() {
   const objects = { "obj:1 0 R": { value: { "/S": "/Transparency", "/CS": "/DeviceCMYK" } } };
