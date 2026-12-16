@@ -480,13 +480,15 @@ function readMabba(b: Buffer, o: number, isBtoA: boolean, pcsIsXyz: boolean, tag
   let mat: number[] | null = null;
   if (offMat) {
     const p = o + offMat;
-    // ICC mAB/mBA matrix elements operate on the three-component XYZ PCS.
-    // A Lab PCS must use the surrounding curve/CLUT stages without this
-    // XYZ-domain matrix; accepting it would silently apply the wrong space.
-    if (!pcsIsXyz) throw new Error("Matriz ICC mAB/mBA solo está permitida cuando PCS es XYZ");
     if (offMat < 32 || (isBtoA ? inCh !== 3 : outCh !== 3) || p > limit - 48) throw new Error("Matriz ICC fuera de los límites del tag");
     mat = [];
     for (let i = 0; i < 12; i++) mat.push(s15(b, p + i * 4));
+    // ICC.1 requires the mAB/mBA matrix to be identity unless its input
+    // values are PCSXYZ. With a Lab PCS, a non-identity matrix would apply
+    // an XYZ-domain operation to Lab-encoded values.
+    if (!pcsIsXyz && mat.some((value, index) => value !== (index % 4 === 0 && index < 9 ? 1 : 0))) {
+      throw new Error("Matriz ICC mAB/mBA debe ser identidad cuando PCS es Lab");
+    }
     addRange("Matrix", p, p + 48);
   }
   let clut: Clut | null = null;
