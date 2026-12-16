@@ -1,3 +1,10 @@
+## Identidad ICC y gestión de color RGB — 2026-12-16
+
+- La identificación sRGB compara el perfil ICC completo con el perfil canónico, en lugar de confiar en su etiqueta descriptiva.
+- Se añadió una prueba con perfil no sRGB que declara una descripción sRGB engañosa; la conversión ICC ya no se omite.
+- CI #49795073698: 158 pruebas aprobadas en Node.js 18/20/22/24; preflight estructural PDF/X, qpdf, Kura 1.4.1 y veraPDF PASS. callas se omitió por falta de CLI/licencia/perfiles KFPX/runner; no se declara certificación ISO 15930.
+- Distribución ESM/CommonJS actualizada en e8f72347b22413a7a106d4c556c400e2f2b91375.
+
 ## Integridad de color y atributos XML — 2026-12-16
 
 - Los objetos spotColor() y deviceNColor() son profundamente inmutables y no conservan referencias a las estructuras suministradas por el llamador.
