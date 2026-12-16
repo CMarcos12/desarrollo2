@@ -1895,4 +1895,4 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 ## ICC: tipos LUT desconocidos no se ignoran — 2026-12-16
 
 - Las etiquetas LUT presentes con tipos no soportados ya no se consideran ausentes ni activan el fallback a otra intención de renderizado. Se emite un error con la etiqueta y la firma del tipo.
-- Añadida regresión para `A2B1` desconocida frente a `A2B0` válida; código fuente y distribuciones sincronizados. CI pendiente.
+- Añadidas regresiones para `A2B1` y `B2A1` desconocidas frente a sus LUT alternativas válidas; código fuente y distribuciones sincronizados. CI pendiente.
