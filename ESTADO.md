@@ -539,3 +539,9 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - callas continúa bloqueado por falta de CLI licenciado, perfiles KFPX y runner self-hosted. No se declara conformidad ISO 15930.
 - Commit más reciente de esta tanda: `2f6af4bc41e1fa1ae59e591aa2b4c1f55f039127`, ajuste de robustez en la aserción negativa de /Rect indirecto. No altera reglas PDF/X ni código generador.
 - GitHub Actions no devolvió una ejecución asociada a ese SHA al comprobar los eventos push/pull_request; la validación automatizada de esta punta sigue pendiente.
+
+## Preflight PDF/X: geometría de cajas y anotaciones — 16/12/2026
+- `assertAnnotationRules` ahora valida que `TrimBox` (o `ArtBox` cuando no hay `TrimBox`) tenga cuatro coordenadas numéricas finitas y dimensiones estrictamente positivas antes de calcular intersecciones de anotaciones. Esto evita que NaN, cadenas, cajas invertidas o de área cero hagan que la comprobación de área imprimible se omita.
+- Se añadieron negativos para cajas invertidas, degeneradas, no finitas y con coordenadas no numéricas; además, se ampliaron los casos de Rect de anotación invertido y de área cero en los tres perfiles.
+- Commits: `12b672e739defb821f2170d10d45c01a895f5e1a` (regresiones Rect) y `20a24371277e6d9b7e2c14488b3bfbde638c456b` (validación de TrimBox/ArtBox).
+- La nueva punta necesita CI completa; no se marca como PASS hasta verificar Node.js 18/20/22/24, preflight estructural y Kura. callas sigue pendiente por licencia/CLI/perfiles KFPX/runner.
