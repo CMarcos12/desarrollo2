@@ -391,6 +391,18 @@ export class PdfDocument {
   private setupColorManagement(): void {
     this.srgbProfile = IccProfile.parse(buildSrgbProfile());
     const cm = this.options.colorManagement;
+    if (cm !== undefined && typeof cm !== "boolean" &&
+        (cm === null || typeof cm !== "object" || Array.isArray(cm))) {
+      throw new Error("colorManagement debe ser booleano u objeto de opciones ICC.");
+    }
+    if (cm && typeof cm === "object") {
+      if (cm.cmykProfile !== undefined && !Buffer.isBuffer(cm.cmykProfile)) {
+        throw new Error("colorManagement.cmykProfile debe ser un Buffer ICC.");
+      }
+      if (cm.rgbProfile !== undefined && !Buffer.isBuffer(cm.rgbProfile)) {
+        throw new Error("colorManagement.rgbProfile debe ser un Buffer ICC.");
+      }
+    }
     if ((this.spec.pdfx || this.options.requireIccColorManagement) && cm === false) {
       throw new Error("PDF/X no permite desactivar la gestión ICC; requireIccColorManagement también exige mantenerla activa.");
     }
