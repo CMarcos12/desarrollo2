@@ -238,6 +238,7 @@ export class PdfDocument {
   private pageOverprint = new Set<PageData>();
   private cmx: ColorTransform | null = null;     // RGB → CMYK con perfil
   private cmxBack: ColorTransform | null = null; // CMYK → RGB con perfil
+  private unmanagedCmykFallback = false; // se usó conversión aproximada sin perfil ICC
 
   constructor(readonly options: DocumentOptions = {}) {
     const profile = options.profile ?? "pdf";
@@ -352,7 +353,11 @@ export class PdfDocument {
     const target = this.spec.colorSpace;
     try {
       if (target === "cmyk") {
-        if (from === "RGB ") return this.outCmyk ? this.transform(prof ?? this.rgbDefault ?? this.srgbProfile!, this.outCmyk).convertBytes(data) : rgbBytesToCmyk(data);
+        if (from === "RGB ") {
+          if (this.outCmyk) return this.transform(prof ?? this.rgbDefault ?? this.srgbProfile!, this.outCmyk).convertBytes(data);
+          this.unmanagedCmykFallback = true;
+          return rgbBytesToCmyk(data);
+        }
         return prof && this.outCmyk ? this.transform(prof, this.outCmyk).convertBytes(data) : data;
       }
       if (from === "CMYK") {
@@ -378,7 +383,9 @@ export class PdfDocument {
     if (typeof c === "object" && !Array.isArray(c)) return toCmyk(c);
     const [r, g, b] = toRgb(c);
     if (r === g && g === b) return [0, 0, 0, 1 - r / 255]; // neutros: solo tinta negra
-    return this.cmx ? this.cmx.convertColor([r / 255, g / 255, b / 255]) : toCmyk(c);
+    if (this.cmx) return this.cmx.convertColor([r / 255, g / 255, b / 255]);
+    this.unmanagedCmykFallback = true;
+    return toCmyk(c);
   }
   private rgbOf(c: Color): number[] {
     if (isSpotColor(c)) return toRgb(c.alternate);
@@ -1527,6 +1534,9 @@ export class PdfDocument {
       if (im.tac !== null && im.tac > 330) warnings.push(`Imagen ${im.name}: tinta total hasta ${im.tac} % (suele recomendarse ≤ 300–330 %).`);
       return { name: im.name, pixels: `${im.w}×${im.h}`, colorSpace: im.cs.replace("Device", ""), profile: im.profile, converted: im.converted, hasAlpha: im.hasAlpha, minPpi, maxPpi, tac: im.tac, uses: im.placements.length };
     });
+    if (sp.colorSpace === "cmyk" && this.unmanagedCmykFallback) {
+      warnings.push("Se utilizó conversión RGB→CMYK aproximada sin perfiles ICC de origen/destino; no debe considerarse una conversión colorimétrica de imprenta.");
+    }
     if (sp.colorSpace === "cmyk" && rgb > 0) warnings.push(`Se encontraron ${rgb} operadores de color RGB en un perfil CMYK.`);
     if ((sp.pdfa || sp.pdfx) && ![...this.entries.values()].every((e) => e.used.size >= 0)) warnings.push("Fuentes sin incrustar.");
     const fonts = [...this.entries.values()].map((e) => ({ name: e.ttf.postScriptName, embedded: true, glyphs: e.used.size }));
