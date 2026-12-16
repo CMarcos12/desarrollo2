@@ -549,3 +549,5 @@ La suite de OutputIntents incluye también controles para una segunda entrada ma
 ### PDF/X: excepción de ubicación para TrapNet — 16-12-2026
 
 Se corrigió el tratamiento de `/TrapNet`: ISO 15930 la excluye de la restricción de ubicación aplicable a anotaciones ordinarias. `/PrinterMark` sigue debiendo quedar fuera de `TrimBox`/`ArtBox`, mientras que las demás anotaciones deben quedar fuera de `BleedBox` cuando existe. Se agregó una regresión que sitúa una anotación `/TrapNet` dentro de `TrimBox` y verifica que el preflight no la rechace por ubicación.
+
+La regresión de ubicación de anotaciones se ejecuta ahora para PDF/X-1a, PDF/X-3 y PDF/X-4: anotación ordinaria dentro de BleedBox rechazada, PrinterMark dentro del sangrado aceptada, PrinterMark dentro de TrimBox rechazada y TrapNet dentro de TrimBox aceptada por su excepción de ubicación.
