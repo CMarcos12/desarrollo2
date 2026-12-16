@@ -1168,7 +1168,7 @@ test("DOCX: supports hexadecimal, no-number and Unicode enclosed numbering forma
  const paragraph=(id)=>'<w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="'+id+'"/></w:numPr></w:pPr><w:r><w:t>item</w:t></w:r></w:p>';
  const xml='<w:document><w:body>'+formats.map((_,index)=>paragraph(30+index)).join('')+'</w:body></w:document>';
  const model=readDocx(zipPackage([["word/document.xml",xml],["word/numbering.xml",numbering]]));
- const labels=model.blocks.filter(b=>b.t==="p").map(b=>b.spans[0].text.split("\\t")[0]);
+ const labels=model.blocks.filter(b=>b.t==="p").map(b=>b.spans[0].text.split("\t")[0]);
  assert.deepEqual(labels,formats.map(([, ,expected])=>expected));
 });
 
