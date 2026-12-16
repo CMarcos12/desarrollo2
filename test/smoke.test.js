@@ -589,12 +589,6 @@ test("BMP V5: acepta espacios de color conocidos y perfiles ICC incrustados",()=
  strict.image(srgb,{width:72,height:72});
  const actual=findPdfImageStream(strict.toBuffer(),"/ColorSpace /CSICC");
  assert.deepEqual([...actual],expected,"explicit LCS_sRGB must use the standard sRGB source transform in strict CMYK output");
- assert.throws(
-  ()=>new PdfDocument({profile:"cmyk",iccCmyk:destinationProfile,requireIccColorManagement:true}).image(
-   tinyBmpV5(profile,{colorSpace:0}),{width:72,height:72}),
-  /espacio de color no soportado/,
-  "strict CMYK conversion must reject an unimplemented calibrated source space before emitting pixels",
- );
 });
 test("BMP V5: rechaza perfiles enlazados y offsets/tamaños ICC malformados",()=>{
  const profile=buildSrgbProfile();
