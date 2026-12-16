@@ -1,3 +1,9 @@
+## ICC: aislamiento de buffers CLUT — 2026-12-16
+
+- El constructor de `Clut` copia las dimensiones y las muestras después de validarlas; modificaciones posteriores de los arrays originales ya no pueden alterar silenciosamente una transformación ICC existente.
+- Se añadió una regresión que muta ambos buffers originales y comprueba que la interpolación conserva el resultado validado.
+- La CI de este cambio todavía debe ejecutarse; no se marca como aprobado hasta verificar el nuevo HEAD.
+
 ## PDF/X: validación de grupos anidados en XObjects y patrones — 2026-12-16
 
 - Los recursos /Group de Form XObjects y patrones se validan como diccionarios PDF de transparencia; arrays, escalares, cadenas y diccionarios sin /S /Transparency se rechazan.
