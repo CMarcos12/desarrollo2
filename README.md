@@ -1,3 +1,5 @@
+> **Estado de verificación del HEAD:** se añadió validación estricta del token de versión PDF en el escritor de bajo nivel, con regresiones para versiones admitidas y entradas malformadas. Esta tanda todavía requiere una ejecución CI completa; los resultados históricos que aparecen abajo corresponden a sus respectivos commits y no se presentan como validación de este cambio.
+
 # Verificación CI más reciente — 2026-12-16
 
 La ejecución [GitHub Actions #49795073698](https://github.com/CMarcos12/desarrollo2/actions/runs/49795073698), sobre el código fuente `bee9f66938000b91581af28d206dd354a82c7de9`, verificó:
