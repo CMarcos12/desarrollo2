@@ -942,3 +942,10 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Corregido un caso en el que una LUT `mBA ` podía ser aceptada bajo una etiqueta `A2B*` (o `mAB ` bajo `B2A*`) cuando ambos espacios tenían igual número de canales. La comprobación de canales no detectaba la inversión y el parser podía aplicar la secuencia de etapas incorrecta.
 - `src/icc-profile.ts` y las distribuciones ESM/CommonJS ahora exigen `mAB ` para `A2B*` y `mBA ` para `B2A*`.
 - Se añadieron dos regresiones RGB de tres canales, una por cada dirección. Build y CI quedan pendientes de la siguiente ejecución; no se declara todavía la tanda validada.
+
+## ICC: rechazo de tipos LUT desconocidos — 16/12/2026
+
+- Corregido el fallback silencioso de etiquetas LUT presentes con firma de tipo no soportada. Antes, `lut()` podía marcar el tag como ausente y continuar con otra intención disponible; ahora falla explícitamente e identifica la etiqueta y el tipo encontrado.
+- Fuente TypeScript y distribuciones ESM/CommonJS sincronizadas.
+- Nueva regresión: perfil gris con `A2B1` presente pero tipo `zzzz`, además de `A2B0` válido; la conversión debe rechazar `A2B1` y no usar `A2B0` como sustituto.
+- Validación CI de esta revisión pendiente; no se marca todavía como aprobada.
