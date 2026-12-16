@@ -1,9 +1,17 @@
+## ICC: rechazo de canales ausentes en entradas dispersas — 16/12/2026
+
+- [x] Corregidos tres puntos de entrada que validaban arrays con `Array.prototype.some()`: `IccProfile.toXyz()`, `ColorTransform.convertColor()` y la validación PCS XYZ usada por `fromXyz()`.
+- [x] Ahora se inspecciona cada canal obligatorio y se rechazan huecos dispersos antes de evaluar LUT/CLUT o convertir colores.
+- [x] Regresiones añadidas para RGB de entrada disperso, XYZ disperso y conversión RGB→CMYK mediante `ColorTransform`.
+- [ ] CI #49873174900 (run 1643), asociado al nuevo HEAD, en ejecución; todavía no se marca como aprobado.
+
 ## RGB: rechazo de componentes ausentes en arrays dispersos — 16/12/2026
 
 - [x] La validación de componentes ya no usa `Array.prototype.some()`, que omite posiciones vacías; recorre cada índice y rechaza huecos, `undefined`, `NaN` e infinitos.
 - [x] Añadidas regresiones para tripletes RGB dispersos y con componentes no definidos.
 - [x] Sincronizados `src/color.ts`, `dist/color.js` y `dist/cjs/color.js`.
-- [ ] La ejecución CI de este HEAD y los preflight PDF/A/PDF/X siguen pendientes; no se declara validado hasta obtener resultados.
+- [x] CI #49872091153 (run 1642) sobre HEAD `e5125f2b285ec83ad2f0107031d844d79dcca3ca`: Node.js 18/20/22/24 PASS; PDF/A veraPDF PASS para 1b/2b/3b; PDF/X estructural + Kura PASS.
+- callas pdfToolbox SKIPPED por ausencia de CLI/licencia/perfiles y runner configurado; no se declara certificación independiente ISO 15930.
 
 ## ICC mBA: matriz no identidad con PCS Lab — 16/12/2026
 
