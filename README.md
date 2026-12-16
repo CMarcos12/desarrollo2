@@ -6,10 +6,6 @@
 - callas pdfToolbox SKIPPED por falta de CLI licenciado, perfiles KFPX y runner self-hosted. No se declara certificación independiente ISO 15930.
 - El resultado CI corresponde exactamente al SHA indicado; los cambios documentales posteriores no alteran el código validado.
 
-## ICC mAB/mBA: matriz y PCS — 16/12/2026
-
-- El parser exige matrices identidad en LUT mAB/mBA cuando el PCS es Lab y rechaza matrices no identidad; se cubren A2B y B2A. CI pendiente.
-
 ## Última verificación de conformidad — 16/12/2026
 
 - CI [#49834148326](https://github.com/CMarcos12/desarrollo2/actions/runs/49834148326), run 1567, SHA de workflow `c0233a24fd03d3119894a946796748a7e85a0a32`: 176/176 pruebas aprobadas en Node.js 18, 20, 22 y 24.
