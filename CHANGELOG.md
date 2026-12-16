@@ -1555,3 +1555,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - El lector DOCX ahora distingue un `w:ilvl` omitido (nivel cero por defecto) de un valor presente malformado. Niveles negativos, fraccionarios o fuera de 0..8 no generan prefijos y producen advertencias.
 - Regresiones nuevas cubren fallos atómicos de secciones, restauración de márgenes y niveles DOCX negativos/no enteros.
 - Validación CI de esta tanda pendiente en la ejecución disparada por el último commit; no se declara todavía aprobada.
+
+
+## Secciones PDF: orientación heredada y regresión de página vacía — 16/12/2026
+- Si `section()` no especifica `landscape`, conserva la orientación activa de la sección/documento. Un valor explícito `true` o `false` la reemplaza.
+- La prueba de sección confirma que el motor reutiliza la página inicial vacía; ahora inserta contenido antes de exigir que la nueva sección agregue una página, preservando la semántica existente.
+- CI #1306 falló en los cuatro Node por una expectativa incorrecta del test (`pageCount` esperaba 2 en una página todavía vacía); no fue un fallo de compilación. La nueva revisión debe validar la corrección del test y la orientación heredada.
