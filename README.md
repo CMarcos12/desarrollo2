@@ -520,3 +520,8 @@ El preflight estructural comprueba la cabecera binaria `%PDF-x.y` antes de proce
 ### Validación estricta de diccionarios y recursos PDF/X
 
 El preflight no trata arrays, escalares ni cadenas como diccionarios PDF. Comprueba el tipo de Catalog, Info (obligatorio en X-1a/X-3 y opcional pero válido si existe en X-4), OutputIntent y diccionario ICC. Los recorridos de color, formularios, imágenes, transparencia y apariencias de anotación rechazan recursos /Resources malformados en lugar de omitirlos. Se incluyen negativos sintéticos para cada recorrido. Estas pruebas fortalecen la validación estructural; no sustituyen el preflight PDF/X normativo independiente de callas.
+
+
+### Grupos de transparencia y apariencias de anotación
+
+En PDF/X, los diccionarios /Group de página y de apariencias se comprueban como diccionarios PDF y deben declarar /S /Transparency. PDF/X-1a y PDF/X-3 rechazan grupos de transparencia; PDF/X-4 permite los grupos admitidos por su perfil. El diccionario /AP de cada anotación también debe tener forma de diccionario, y no se omiten estructuras malformadas.
