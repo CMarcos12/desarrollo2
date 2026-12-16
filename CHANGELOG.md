@@ -1,3 +1,8 @@
+## [Unreleased] — Contratos estrictos para DeviceN
+
+- La validación de DeviceN rechaza strings e iterables arbitrarios en lugar de convertirlos implícitamente en arrays de colorantes.
+- Prueba de regresión para un campo `names` de tipo string, que anteriormente podía convertirse en varios nombres válidos mediante `Array.from()`.
+
 ## [Unreleased] — Validación de colores estructurales
 
 - La serialización PDF de tintas `Separation` y `DeviceN` vuelve a validar los objetos de color, incluso cuando se construyen como literales y no mediante las factorías públicas.
