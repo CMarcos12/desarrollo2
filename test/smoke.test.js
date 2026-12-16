@@ -952,8 +952,8 @@ test("CMYK: rich text backgrounds, faux-bold, underline and strike use ICC-manag
  });
  doc.text([{text:"RED",font:"bold",color:"#ff0000",bg:"#00ff00",underline:true,strike:true}],10,10,{size:12});
  const pdf=doc.toBuffer().toString("latin1");
- const fills=[...pdf.matchAll(/\\/CSICC cs ([0-9.]+) ([0-9.]+) ([0-9.]+) ([0-9.]+) scn/g)];
- const strokes=[...pdf.matchAll(/\\/CSICC CS ([0-9.]+) ([0-9.]+) ([0-9.]+) ([0-9.]+) SCN/g)];
+ const fills=[...pdf.matchAll(/\/CSICC cs ([0-9.]+) ([0-9.]+) ([0-9.]+) ([0-9.]+) scn/g)];
+ const strokes=[...pdf.matchAll(/\/CSICC CS ([0-9.]+) ([0-9.]+) ([0-9.]+) ([0-9.]+) SCN/g)];
  assert.equal(fills.length,2,"the rich-text background and glyph fill must each use ICCBased CMYK");
  assert.equal(strokes.length,3,"faux-bold plus underline and strike must each use ICCBased CMYK strokes");
  for(let run=0;run<2;run++)for(let channel=0;channel<4;channel++){
