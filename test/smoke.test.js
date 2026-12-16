@@ -194,6 +194,11 @@ function tinyJpegHeader(width=1,height=1) {
  const sos=Buffer.from([0xff,0xda,0,8,1,1,0,0,63,0]);
  return Buffer.concat([Buffer.from([0xff,0xd8]),sof,sos]);
 }
+function jpegWithDht(counts,symbols,selector=0) {
+ const payload=Buffer.from([selector,...counts,...symbols]),marker=Buffer.alloc(4+payload.length);
+ marker.set([0xff,0xc4]);marker.writeUInt16BE(payload.length+2,2);payload.copy(marker,4);
+ return Buffer.concat([Buffer.from([0xff,0xd8]),marker,tinyJpegHeader().subarray(2)]);
+}
 test("JPEG: rechaza transformaciones Adobe APP14 incompatibles con los componentes",()=>{
  const adobe=(components,transform)=>{
   const marker=Buffer.from([0xff,0xee,0,14,0x41,0x64,0x6f,0x62,0x65,0,100,0,0,0,0,transform]);
@@ -233,6 +238,13 @@ test("JPEG: valida segmentos, SOF, SOS y límites de dimensiones",()=>{
  assert.throws(()=>jpegInfo(Buffer.concat([Buffer.from([0xff,0xd8,0xff,0xe1,0xff,0xff])])),/segmento fuera de los límites/);
  assert.throws(()=>jpegInfo(tinyJpegHeader(0xffff,0xffff)),/dimensiones|límite/);
  assert.throws(()=>jpegInfo(tinyJpegHeader().subarray(0,-3)),/segmento fuera de los límites|SOS/);
+});
+test("JPEG: rechaza tablas Huffman truncadas, sobreasignadas e identificadores inválidos",()=>{
+ const over=Array(16).fill(0);over[0]=3;
+ assert.throws(()=>decodeJpeg(jpegWithDht(over,[0,1,2])),/Huffman sobreasignada/);
+ const truncated=Array(16).fill(0);truncated[0]=2;
+ assert.throws(()=>decodeJpeg(jpegWithDht(truncated,[])),/símbolos de tabla Huffman truncados/);
+ assert.throws(()=>decodeJpeg(jpegWithDht([1,...Array(15).fill(0)],[0],0x40)),/identificador de tabla Huffman/);
 });
 test("JPEG: rechaza recuentos de componentes no soportados antes de decodificar",()=>{
  const makeHeader=(components,duplicateIds=false)=>{
