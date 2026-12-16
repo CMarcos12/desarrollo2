@@ -1,3 +1,4 @@
+import type { Intent } from "./icc-profile.js";
 export interface DecodedImage {
     width: number;
     height: number;
@@ -5,6 +6,8 @@ export interface DecodedImage {
     channels: 1 | 3;
     data: Uint8Array;
     alpha: Uint8Array | null;
+    /** Intent ICC de la imagen, si el formato lo declara explícitamente. */
+    renderingIntent?: Intent;
     /** Perfil ICC incrustado, si lo hay. */
     icc?: Buffer | null;
     /** Resolución en ppp, si consta. */

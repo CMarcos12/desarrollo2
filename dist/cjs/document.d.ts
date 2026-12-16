@@ -256,6 +256,8 @@ export declare class PdfDocument {
     private srgbProfile;
     private cmykBack;
     private cmOpts;
+    /** Distinguish an explicit BPC choice from the intent-dependent default. */
+    private cmBpcExplicit;
     /** Bound retained 3D/4D CLUTs when a document embeds many distinct ICC profiles. */
     private static readonly MAX_CACHED_COLOR_TRANSFORMS;
     private tcache;
