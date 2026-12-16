@@ -990,6 +990,10 @@ test("ICC: rejects undefined parametric curve parameter domains",()=>{
  assert.throws(()=>IccProfile.parse(makeProfile(3,[1,1,0,1,-0.1])),/umbral d.*indefinida/i);
  assert.throws(()=>IccProfile.parse(makeProfile(3,[1,1,-0.1,-0.01,0.5])),/pendiente c.*no negativa/i);
  assert.throws(()=>IccProfile.parse(makeProfile(4,[1,1,0,-0.01,0.5,0,0])),/pendiente c.*no negativa/i);
+ // A sharp upper branch can recover before the next 1/1024 sample, hiding
+ // the downward discontinuity at d from the generic sampled monotonicity test.
+ assert.throws(()=>IccProfile.parse(makeProfile(3,[1,1000,-500,1,0.5002])),/no monótona en el umbral d/i);
+ assert.throws(()=>IccProfile.parse(makeProfile(4,[1,1000,-500,1,0.5002,0,0])),/no monótona en el umbral d/i);
  assert.doesNotThrow(()=>IccProfile.parse(makeProfile(3,[1,1,0,1,0])));
  assert.doesNotThrow(()=>IccProfile.parse(makeProfile(4,[1,1,0,0,0.5,0,0])));
 });
