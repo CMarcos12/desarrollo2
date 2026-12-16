@@ -160,9 +160,6 @@ class Clut {
     outCh;
     data;
     constructor(grid, outCh, data) {
-        this.grid = grid;
-        this.outCh = outCh;
-        this.data = data;
         if (!Array.isArray(grid) || grid.length < 1 || grid.length > 4 ||
             grid.some((size) => !Number.isInteger(size) || size < 2 || size > 33)) {
             throw new Error("CLUT ICC con dimensiones de rejilla no válidas");
@@ -181,6 +178,10 @@ class Clut {
                 throw new Error("Datos CLUT ICC deben ser finitos y estar en el rango normalizado [0,1]");
             }
         }
+        // Aísla el objeto de cambios posteriores en los buffers que aporta el llamador.
+        this.grid = [...grid];
+        this.outCh = outCh;
+        this.data = new Float32Array(data);
     }
     static fromFunction(n, inCh, outCh, fn) {
         if (!Number.isInteger(n) || n < 2 || n > 33 ||
@@ -244,6 +245,17 @@ class Clut {
     /** Interpolación tetraédrica (3 entradas) o tetraédrica + lineal en la 1.ª entrada (4 entradas). */
     eval(inp, out) {
         const n = this.grid.length, o = this.outCh;
+        if (!inp || typeof inp.length !== "number" || inp.length !== n) {
+            throw new Error("Entrada CLUT ICC debe contener exactamente los canales requeridos");
+        }
+        if (!(out instanceof Float64Array) || out.length < o) {
+            throw new Error("Salida CLUT ICC debe ser Float64Array con capacidad para todos los canales");
+        }
+        for (let i = 0; i < n; i++) {
+            if (!Number.isFinite(inp[i])) {
+                throw new Error("Entrada CLUT ICC contiene componentes no finitos");
+            }
+        }
         const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
         const strides = new Array(n);
         let s = o;
