@@ -3,6 +3,10 @@ import { existsSync, readdirSync, statSync, unlinkSync, writeFileSync } from "no
 import { resolve } from "node:path";
 
 const directory = resolve(process.env.PDFX_FIXTURE_DIRECTORY || ".tmp/pdfx");
+const timeoutMs = Number(process.env.PDFX_PREFLIGHT_TIMEOUT_MS ?? 180_000);
+if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 600_000) {
+  fail("PDFX_PREFLIGHT_TIMEOUT_MS debe ser un entero entre 1 y 600000 milisegundos.");
+}
 const executable = process.env.KURA_CLI || "kura";
 const profiles = [
   ["pdfx-1a", "x1a"],
@@ -32,6 +36,7 @@ function checkFixture(profile, level, invalid = false) {
     encoding: "utf8",
     windowsHide: true,
     maxBuffer: 16 * 1024 * 1024,
+    timeout: timeoutMs,
   });
   if (result.error) {
     fail("no se pudo ejecutar " + executable + " para " + fileName + ": " + result.error.message);
