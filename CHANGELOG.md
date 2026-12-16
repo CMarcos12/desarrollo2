@@ -1527,3 +1527,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - `PdfDocument` ahora rechaza explícitamente `colorManagement` cuando recibe null, arrays o tipos que no sean booleano/objeto, en vez de fallar después al acceder a sus propiedades.
 - Las propiedades `rgbProfile` y `cmykProfile`, cuando se declaran, deben ser Buffer antes de iniciar el parser ICC.
 - Se añadieron regresiones para null, array, string y perfiles no Buffer. CI de esta revisión pendiente.
+
+
+### Resultado de CI para conversión ICC de neutros RGB — 16/12/2026
+- GitHub Actions run [#49772894878](https://github.com/CMarcos12/desarrollo2/actions/runs/49772894878), ejecución #1276 sobre el commit de prueba `3f609f77ffee2e07841d25feb525fef6afd70e03`: build/tests Node.js 18/20/22/24 PASS; preflight estructural PDF/X-1a/X-3/X-4 PASS; Kura 1.4.1 PASS; veraPDF PDF/A-1b/2b/3b PASS.
+- callas independiente fue omitido por falta de CLI/licencia/perfiles KFPX/runner. La corrección de conversión ICC de grises RGB sí queda validada por esta ejecución.
+- La validación adicional de tipos runtime para `colorManagement` y Buffer ICC se añadió después (commits `68be81c93b7e626ad3aa7808385d766dceecfe97` y `0ee7fd3574e7a569f6177cd9915519e17d0c7879`). Sus ejecuciones #1280/#1281 fueron canceladas por sincronización de commits; queda pendiente CI para esa última ampliación.
