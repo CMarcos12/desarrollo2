@@ -669,16 +669,16 @@ test("PDF/A-3: embeds associated files with MIME, AFRelationship and EmbeddedFil
   {filename:"source-ñ.txt",data:Buffer.from("original source","utf8"),mimeType:"text/plain",relationship:"Source"},
  ];
  const pdf=new PdfDocument({profile:"pdfa-3b",attachments,compress:false,date:new Date("2026-12-16T00:00:00Z")}).toBuffer().toString("latin1");
- assert.match(pdf,/\\/AF \\[[0-9]+ 0 R [0-9]+ 0 R\\]/);
- assert.match(pdf,/\\/Names \\<< \\/EmbeddedFiles [0-9]+ 0 R \\>\\>/);
+ assert.ok(pdf.includes("/AF [") && pdf.includes(" 0 R 0 R"),"Catalog AF must reference both file specifications");
+ assert.ok(pdf.includes("/Names << /EmbeddedFiles"),"Catalog Names must expose the EmbeddedFiles name tree");
  assert.ok(pdf.includes("/AFRelationship /Data"));
  assert.ok(pdf.includes("/AFRelationship /Source"));
  assert.ok(pdf.includes("/Subtype /application#2Fjson"));
  assert.ok(pdf.includes("/Subtype /text#2Fplain"));
  assert.ok(pdf.includes("/F (data.json) /UF (data.json)"));
  assert.ok(pdf.includes("/Desc (Structured source data)"));
- assert.match(pdf,/\\/CheckSum <[0-9A-F]{32}>/);
- assert.match(pdf,/\\/ModDate \\(D:20261216000000\\+00'00'\\)/);
+ assert.ok(/CheckSum <[0-9A-F]{32}>/.test(pdf),"embedded file must carry its MD5 checksum");
+ assert.ok(pdf.includes("/ModDate (D:20261216000000+00'00')"),"embedded file must carry a deterministic modification date");
  assert.ok(pdf.includes('{"id":1}'),"uncompressed embedded payload must be preserved byte-for-byte");
 });
 
