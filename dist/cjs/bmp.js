@@ -126,6 +126,7 @@ function decodeBmp(b) {
               // Never silently reinterpret those samples as sRGB during CMYK output.
               throw new Error("BMP V5 declara un espacio de color no soportado; se requiere LCS_sRGB o un perfil ICC incrustado.");
             }
+    }
     const rgb = new Uint8Array(w * h * 3);
     // BI_RGB 32-bit stores an unused/reserved fourth byte, not a defined alpha
     // channel. Only expose transparency when an explicit BI_BITFIELDS alpha
