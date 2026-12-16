@@ -1,3 +1,10 @@
+## JPEG: rechazo de ejecuciones AC fuera del bloque — 16/12/2026
+
+- El decodificador secuencial rechaza ahora códigos ZRL que exceden los 64 coeficientes de un bloque, en vez de terminar silenciosamente el scan.
+- El primer scan AC progresivo comprueba los límites de la banda espectral `Ss..Se` para ZRL y ejecuciones AC con coeficientes nuevos.
+- Se agregó un fixture negativo con una tabla Huffman válida que produce cuatro ZRL consecutivos y demuestra el desbordamiento del bloque.
+- CI del HEAD actualizado pendiente; esta corrección no se marca como validada hasta completar build y pruebas en Node.js 18/20/22/24.
+
 ## JPEG: validación semántica de símbolos Huffman — 16/12/2026
 
 - Se validan las categorías DC (0–11) y los símbolos AC permitidos para JPEG de 8 bits; se rechazan tamaños fuera de rango y símbolos de tamaño cero que no sean EOB/ZRL.
