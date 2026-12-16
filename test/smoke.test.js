@@ -350,6 +350,7 @@ test("CMYK strict mode requires ICC and refuses approximate RGB conversion",()=>
  assert.ok(pdf.includes("/Separation /Test#20Ink /CSICC"),"spot-color alternate must use ICCBased CMYK");
  assert.ok(pdf.includes("/DeviceN [") && pdf.includes("] /CSICC"),"DeviceN alternate must use ICCBased CMYK");
  const malformedProfileImage=tinyPng({icc:Buffer.from("not an ICC profile")});
+ assert.ok(pngInfo(malformedProfileImage).icc,"the malformed-profile fixture must retain its iCCP payload");
  const strictImageDoc=new PdfDocument({profile:"cmyk",iccCmyk:profileBytes,requireIccColorManagement:true});
  assert.throws(()=>strictImageDoc.image(malformedProfileImage,{width:20,height:20}),/perfil ICC incrustado en una imagen no es válido/);
  const mismatchedProfileImage=tinyPng({icc:profileBytes});
