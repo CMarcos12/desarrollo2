@@ -1,3 +1,8 @@
+## [Unreleased] — Adobe YCCK JPEG
+
+- Corregida la inversión de canales CMY al decodificar JPEG Adobe YCCK (APP14 transform=2); se recuperan los componentes CMYK después de la transformación YCbCr.
+- Añadida una regresión basada en un JPEG YCCK decodificable que comprueba los cuatro valores de salida.
+
 ## [Unreleased] — Contratos estrictos para DeviceN
 
 - La validación de DeviceN rechaza strings e iterables arbitrarios en lugar de convertirlos implícitamente en arrays de colorantes.
