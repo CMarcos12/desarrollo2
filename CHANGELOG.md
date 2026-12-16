@@ -1,3 +1,13 @@
+## ICC: bloques de curvas A/B/M compartidos según ICC.1 — 16/12/2026
+
+- El parser de mAB/mBA ahora registra cada elemento de curva por separado y permite que A, B y M reutilicen exactamente el mismo bloque codificado, incluso cuando solo comparten algunas curvas.
+- Se mantiene el rechazo de solapamientos parciales, así como de alias entre curvas y matriz/CLUT. La regla sigue el permiso explícito de ICC.1 para compartir elementos de curva.
+- Regresión positiva para conjuntos A/B/M con rango compartido y negativa para matriz superpuesta.
+- Sincronizados `src/icc-profile.ts`, `dist/icc-profile.js` y `dist/cjs/icc-profile.js`; pruebas en `test/smoke.test.js`.
+- La validación CI de esta última revisión sigue pendiente; no se reutiliza el PASS de una revisión anterior como evidencia para este cambio.
+
+---
+
 ## ICC: soporte para bloques de curvas mAB/mBA compartidos — 16/12/2026
 
 - Corregido un falso rechazo del parser: ICC.1 permite que los bloques de curvas A, B y M compartan exactamente el mismo rango codificado. El parser ahora acepta ese caso sin relajar el rechazo de solapamientos parciales ni de solapamientos con matriz/CLUT.
