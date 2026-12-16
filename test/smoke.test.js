@@ -202,9 +202,21 @@ function jpegWithDht(counts,symbols,selector=0) {
 function jpegSegment(marker,payload) {
  const out=Buffer.alloc(4+payload.length);out[0]=0xff;out[1]=marker;out.writeUInt16BE(payload.length+2,2);payload.copy(out,4);return out;
 }
+function insertJpegSegmentBeforeSos(jpeg,marker,payload) {
+ const sos=jpeg.indexOf(Buffer.from([0xff,0xda]));
+ if(sos<0)throw new Error("Fixture JPEG sin SOS");
+ return Buffer.concat([jpeg.subarray(0,sos),jpegSegment(marker,payload),jpeg.subarray(sos)]);
+}
 function jpegWithSegmentBeforeSos(marker,payload) {
- const jpeg=tinyJpegHeader(),sofEnd=15;
- return Buffer.concat([jpeg.subarray(0,sofEnd),jpegSegment(marker,payload),jpeg.subarray(sofEnd)]);
+ return insertJpegSegmentBeforeSos(tinyJpegHeader(),marker,payload);
+}
+function tinyDecodableJpeg(entropy=Buffer.from([0x3f,0xff,0xd9])) {
+ const quant=Buffer.from([0,...Array(64).fill(1)]);
+ const counts=[1,...Array(15).fill(0)];
+ const huffman=Buffer.from([0,...counts,0,0x10,...counts,0]);
+ let jpeg=jpegWithSegmentBeforeSos(0xdb,quant);
+ jpeg=insertJpegSegmentBeforeSos(jpeg,0xc4,huffman);
+ return Buffer.concat([jpeg,entropy]);
 }
 test("JPEG: rechaza transformaciones Adobe APP14 incompatibles con los componentes",()=>{
  const adobe=(components,transform)=>{
@@ -257,6 +269,11 @@ test("JPEG: valida tablas de cuantización y segmentos DRI/SOS",()=>{
  assert.throws(()=>decodeJpeg(badDri),/longitud DRI no válida/);
  const badSos=Buffer.from(tinyJpegHeader());badSos[20]=2;
  assert.throws(()=>decodeJpeg(badSos),/componente SOS desconocido o duplicado/);
+ assert.throws(()=>decodeJpeg(tinyJpegHeader()),/falta la tabla de cuantización requerida/);
+ const valid=tinyDecodableJpeg();
+ assert.deepEqual(decodeJpeg(valid).data,Uint8Array.from([128]));
+ assert.throws(()=>decodeJpeg(tinyDecodableJpeg(Buffer.from([0xff,0xd9]))),/flujo de entropía truncado/);
+ assert.throws(()=>decodeJpeg(tinyDecodableJpeg(Buffer.from([0xff,0x00,0xff,0x00,0xff,0xd9]))),/código Huffman no definido/);
 });
 test("JPEG: rechaza tablas Huffman truncadas, sobreasignadas e identificadores inválidos",()=>{
  const over=Array(16).fill(0);over[0]=3;
