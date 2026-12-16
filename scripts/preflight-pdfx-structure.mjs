@@ -3602,7 +3602,7 @@ function testAnnotationRules() {
     ["7 0 R", "/F de anotación debe ser un entero PDF"],
     ["8 0 R", "/F de anotación debe ser un entero PDF"],
     ["9 0 R", "cada entrada de Annots debe resolver a un diccionario PDF"],
-    ["13 0 R", "Rect de anotación"],
+    ["13 0 R", "sin Rect de cuatro números PDF finitos"],
   ]) {
     let rejected = false;
     try { assertAnnotationRules({ ...page, node: { "/Annots": [reference] } }, objects, "pdfx-1a", 0); }
@@ -3621,7 +3621,7 @@ function testAnnotationRules() {
       } catch (error) {
         malformedRejected = String(error).includes(reference === "9 0 R"
           ? "cada entrada de Annots debe resolver a un diccionario PDF"
-          : "Rect de anotación");
+          : "sin Rect de cuatro números PDF finitos");
         if (!malformedRejected) throw error;
       }
       assert(malformedRejected, profile + ": aceptó estructura de anotación malformada " + reference);
