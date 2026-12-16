@@ -92,7 +92,7 @@ export function parseXml(src: string, options: XmlParseOptions = {}): XNode {
   // XML 1.0 end-of-line handling happens before tokenization and entity expansion.
   src = src.replace(/\r\n?/g, "\n");
   validateXmlSource(src);
-  const root: XNode = { name: "#root", attrs: {}, children: [] };
+  const root: XNode = { name: "#root", attrs: Object.create(null) as Record<string, string>, children: [] };
   const stack: XNode[] = [root];
   const n = src.length;
   let i = src.charCodeAt(0) === 0xfeff ? 1 : 0;
@@ -196,7 +196,7 @@ export function parseXml(src: string, options: XmlParseOptions = {}): XNode {
     if (!nameMatch) throw new Error(`XML malformado: nombre de elemento ausente (posición ${lt})`);
     const name = nameMatch[1];
     if (!isXmlName(name)) fail(`nombre de elemento inválido: ${name}`, lt);
-    const attrs: Record<string, string> = {};
+    const attrs: Record<string, string> = Object.create(null) as Record<string, string>;
     let p = name.length;
     while (p < inner.length) {
       const separatorStart = p;
