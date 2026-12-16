@@ -2118,8 +2118,10 @@ function assertResourcesColorSpaces(resources, objects, profile, pageIndex, visi
       const xobject = dereference(reference, objects, profile, "XObject " + name);
       assert(xobject && typeof xobject === "object" && !Array.isArray(xobject),
         profile + ": XObject " + name + " debe resolver a un diccionario PDF en " + context);
-      if (xobject?.["/Resources"]) {
+      if (xobject["/Resources"] !== undefined) {
         const nested = dereference(xobject["/Resources"], objects, profile, "XObject Resources " + name);
+        assert(nested && typeof nested === "object" && !Array.isArray(nested),
+          profile + ": Resources de XObject " + name + " debe ser un diccionario PDF");
         assertResourcesColorSpaces(nested, objects, profile, pageIndex, visited, context + "/XObject " + name, readStream);
       }
       if (xobject?.["/ColorSpace"] !== undefined) inspectColorSpace(xobject["/ColorSpace"], "XObject " + name);
@@ -2135,8 +2137,10 @@ function assertResourcesColorSpaces(resources, objects, profile, pageIndex, visi
       const pattern = dereference(reference, objects, profile, "Pattern " + name);
       assert(pattern && typeof pattern === "object" && !Array.isArray(pattern),
         profile + ": Pattern " + name + " debe resolver a un diccionario PDF en " + context);
-      if (pattern?.["/Resources"]) {
+      if (pattern["/Resources"] !== undefined) {
         const nested = dereference(pattern["/Resources"], objects, profile, "Pattern Resources " + name);
+        assert(nested && typeof nested === "object" && !Array.isArray(nested),
+          profile + ": Resources de Pattern " + name + " debe ser un diccionario PDF");
         assertResourcesColorSpaces(nested, objects, profile, pageIndex, visited, context + "/Pattern " + name, readStream);
       }
       if (pattern?.["/ColorSpace"] !== undefined) inspectColorSpace(pattern["/ColorSpace"], "Pattern " + name);
@@ -2146,10 +2150,12 @@ function assertResourcesColorSpaces(resources, objects, profile, pageIndex, visi
       }
     }
   }
-  const states = dereference(resources["/ExtGState"], objects, profile, "ExtGState resources " + context);
-  if (states && typeof states === "object") {
+  const states = resourceDictionary(resources, "/ExtGState", objects, profile, context);
+  if (states) {
     for (const [name, reference] of Object.entries(states)) {
       const state = dereference(reference, objects, profile, "ExtGState " + name);
+      assert(state && typeof state === "object" && !Array.isArray(state),
+        profile + ": ExtGState " + name + " debe resolver a un diccionario PDF en " + context);
       const mask = dereference(state?.["/SMask"], objects, profile, "SMask " + name);
       const group = dereference(mask?.["/G"], objects, profile, "SMask group " + name);
       if (group?.["/S"] === "/Transparency" && group["/CS"] !== undefined) {
@@ -2903,6 +2909,16 @@ function testResourceDictionaryValidation() {
     ["XObject entry scalar", () => inspectPageTransparency({ "/XObject": { "/Bad": 7 } }, {}, "pdfx-1a", 0)],
     ["Pattern entry scalar", () => inspectPageTransparency({ "/Pattern": { "/Bad": 7 } }, {}, "pdfx-1a", 0)],
     ["Image XObject entry scalar", () => assertImageXObjects({ "/XObject": { "/Bad": 7 } }, {}, "pdfx-1a", 0)],
+    ["Nested XObject Resources scalar", () => assertResourcesColorSpaces(
+      { "/XObject": { "/Form": "1 0 R" } },
+      { "obj:1 0 R": { value: { "/Subtype": "/Form", "/Resources": "/Invalid" } } }, "pdfx-1a", 0)],
+    ["Nested Pattern Resources scalar", () => assertResourcesColorSpaces(
+      { "/Pattern": { "/P1": "2 0 R" } },
+      { "obj:2 0 R": { value: { "/PatternType": 1, "/Resources": "/Invalid" } } }, "pdfx-1a", 0)],
+    ["ExtGState root scalar in color spaces", () => assertResourcesColorSpaces(
+      { "/ExtGState": "/Invalid" }, {}, "pdfx-1a", 0)],
+    ["ExtGState entry scalar in color spaces", () => assertResourcesColorSpaces(
+      { "/ExtGState": { "/GS1": 7 } }, {}, "pdfx-1a", 0)],
   ];
   for (const [label, run] of cases) {
     let rejected = false;
