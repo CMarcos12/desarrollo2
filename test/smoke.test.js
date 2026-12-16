@@ -334,8 +334,8 @@ test("PDF/X snapshots ICC OutputIntent bytes before caller mutation",()=>{
  const latin=pdf.toString("latin1");
  const intentAt=latin.indexOf("/N 4 /Alternate /DeviceCMYK /Filter /FlateDecode /Length ");
  assert.notEqual(intentAt,-1,"the PDF/X OutputIntent ICC stream must be present and compressed");
- const streamLength=Number(/\\/Length (\\d+)/.exec(latin.slice(intentAt))?.[1]);
- const streamToken=Buffer.from("stream\\n","latin1");
+ const streamLength=Number(/\/Length (\d+)/.exec(latin.slice(intentAt))?.[1]);
+ const streamToken=Buffer.from("stream\n","latin1");
  const streamStart=pdf.indexOf(streamToken,intentAt)+streamToken.length;
  const embedded=inflateSync(pdf.subarray(streamStart,streamStart+streamLength));
  assert.deepEqual(embedded,expected,"the embedded OutputIntent must use the validated ICC snapshot, not the caller's mutated buffer");
