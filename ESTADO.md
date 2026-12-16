@@ -1,3 +1,14 @@
+## Integridad de color, XML y conformidad PDF — 2026-12-16
+
+- TtfFont encapsula los bytes y el directorio SFNT; data, table() y tables devuelven copias, incluidos registros de offsets.
+- PdfDocument copia los perfiles ICC CMYK/RGB de colorManagement antes de analizarlos y construir transformaciones.
+- spotColor() congela el objeto y su alternativo CMYK; deviceNColor() congela nombres, alternativos, tintas y el objeto. Los argumentos se copian, los arrays dispersos de nombres se rechazan y toRgb() devuelve una tupla RGB nueva.
+- parseXml() usa diccionarios de atributos sin prototipo para evitar colisiones y asignaciones especiales de propiedades como __proto__.
+- Pruebas nuevas cubren mutación de buffers y estructuras de color, alias RGB, nombres DeviceN dispersos y atributos XML con nombres de propiedades heredadas.
+- GitHub Actions [#49794427810](https://github.com/CMarcos12/desarrollo2/actions/runs/49794427810), fuente 0a1c28c4dee22ca6ae80fbcfc2a80156d57fc2f1: 157/157 pruebas en Node.js 18/20/22/24; preflight estructural PDF/X, qpdf y Kura 1.4.1 PASS; veraPDF PASS para PDF/A-1b/2b/3b.
+- Distribución ESM/CommonJS actualizada en 73e75d909c6a9f649f338ef18d0d487d0b3392fa.
+- callas pdfToolbox omitido por falta de CLI licenciado, perfiles KFPX y runner self-hosted. No se declara certificación ISO 15930.
+
 ## Aislamiento de API de fuentes y perfiles ICC — 2026-12-16
 
 - TtfFont conserva los bytes originales en un buffer privado. El getter público data devuelve una copia, table() devuelve una copia de la tabla solicitada y el getter tables entrega un Map nuevo con registros clonados. Los cambios externos no pueden corromper lecturas diferidas, métricas ni la incrustación/subconjuntos.
