@@ -1,3 +1,5 @@
+> **Distribución:** la validación Unicode y el escape de cadenas se han sincronizado en las salidas ESM (`dist/pdf.js`) y CommonJS (`dist/cjs/pdf.js`). La regeneración y las pruebas automáticas deben confirmarse en CI.
+
 > **Serialización de texto PDF:** se corrigió el reconocimiento de ASCII imprimible y el escape de paréntesis y barras inversas; los controles se codifican como UTF-16BE. Se añadieron regresiones para ASCII y Unicode. La validación CI de esta revisión está pendiente.
 
 > **Unicode PDF:** `pdfText()` valida pares sustitutos UTF-16 antes de serializar cadenas Unicode PDF; se agregaron pruebas para caracteres BMP, emoji y secuencias inválidas. La CI de esta ampliación está pendiente.
