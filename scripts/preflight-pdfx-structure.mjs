@@ -3484,6 +3484,122 @@ function testXmpMetadataValidation() {
   process.stdout.write("PASS PDF/X: identificación XMP específica por perfil, XML/RDF válido y rechazo de DTD.\\n");
 }
 
+function assertCatalogPdfVersion(catalog, profile, expected) {
+  const override = catalog["/Version"];
+  if (override === undefined) return;
+  assert(typeof override === "string" && /^\/\d+\.\d$/.test(override),
+    profile + ": Catalog /Version debe ser un nombre de versión PDF válido");
+  const version = override.slice(1);
+  assert(pdfVersionIsAtMost(version, expected.version),
+    profile + ": Catalog /Version " + override + " excede el máximo PDF " + expected.version + " permitido por el perfil");
+}
+
+function testCatalogPdfVersionValidation() {
+  assertCatalogPdfVersion({}, "pdfx-1a", profiles["pdfx-1a"]);
+  assertCatalogPdfVersion({ "/Version": "/1.6" }, "pdfx-4", profiles["pdfx-4"]);
+  for (const [catalog, profile, label] of [
+    [{ "/Version": "/1.5" }, "pdfx-1a", "PDF/X-1a"],
+    [{ "/Version": "/1.7" }, "pdfx-4", "PDF/X-4"],
+    [{ "/Version": "/latest" }, "pdfx-4", "malformed"],
+    [{ "/Version": "/1.04" }, "pdfx-4", "multi-digit minor"],
+  ]) {
+    let rejected = false;
+    try { assertCatalogPdfVersion(catalog, profile, profiles[profile]); }
+    catch (error) {
+      rejected = String(error).includes("Catalog /Version");
+      if (!rejected) throw error;
+    }
+    assert(rejected, label + " aceptó un Catalog /Version incompatible");
+  }
+  process.stdout.write("PASS PDF/X: versión efectiva del Catalog no excede el máximo del perfil.\n");
+}
+testCatalogPdfVersionValidation();
+
+function outputIntentAlternateComponentCount(value, objects, profile, depth = 0) {
+  assert(depth <= 8, profile + ": /Alternate ICC excede la profundidad permitida");
+  value = dereference(value, objects, profile, "ICC /Alternate");
+  if (typeof value === "string") {
+    return ({ "/DeviceGray": 1, "/DeviceRGB": 3, "/DeviceCMYK": 4,
+      "/CalGray": 1, "/CalRGB": 3, "/Lab": 3 })[value] ?? null;
+  }
+  if (!Array.isArray(value)) return null;
+  switch (value[0]) {
+    case "/CalGray": return 1;
+    case "/CalRGB":
+    case "/Lab": return 3;
+    case "/Indexed":
+    case "/I":
+    case "/Separation": return 1;
+    case "/DeviceN":
+      return Array.isArray(value[1]) && value[1].length > 0 ? value[1].length : null;
+    case "/ICCBased": {
+      const entry = indirectEntry(value[1], objects, profile, "ICC /Alternate");
+      const count = entry?.stream?.dict?.["/N"];
+      return typeof count === "number" && Number.isInteger(count) && count >= 1 && count <= 15 ? count : null;
+    }
+    default: return null;
+  }
+}
+
+function isValidPdfDate(value) {
+  if (typeof value !== "string") return false;
+  const match = /^D:(\d{4})(\d{2})?(\d{2})?(\d{2})?(\d{2})?(\d{2})?(Z|([+-])(\d{2})'(\d{2})')?$/.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = match[2] === undefined ? null : Number(match[2]);
+  const day = match[3] === undefined ? null : Number(match[3]);
+  const hour = match[4] === undefined ? null : Number(match[4]);
+  const minute = match[5] === undefined ? null : Number(match[5]);
+  const second = match[6] === undefined ? null : Number(match[6]);
+  if (year < 1 || year > 9999) return false;
+  if (month !== null && (month < 1 || month > 12)) return false;
+  if (day !== null) {
+    if (month === null || day < 1) return false;
+    const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+    const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    if (day > days[month - 1]) return false;
+  }
+  if (hour !== null && (hour < 0 || hour > 23)) return false;
+  if (minute !== null && (minute < 0 || minute > 59)) return false;
+  if (second !== null && (second < 0 || second > 59)) return false;
+  if (match[8] !== undefined) {
+    const offsetHours = Number(match[9]);
+    const offsetMinutes = Number(match[10]);
+    if (offsetHours > 23 || offsetMinutes > 59) return false;
+  }
+  return true;
+}
+
+function testPdfDateValidation() {
+  for (const valid of [
+    "D:2026",
+    "D:202612",
+    "D:20261215",
+    "D:20261215000000Z",
+    "D:20261215000000+03'00'",
+    "D:20240229000000-03'30'",
+  ]) {
+    assert(isValidPdfDate(valid), "fecha PDF válida rechazada: " + valid);
+  }
+  for (const invalid of [
+    "20261215",
+    "D:00000000",
+    "D:20261315",
+    "D:20260230",
+    "D:20260431",
+    "D:20261215246000Z",
+    "D:20261215006000Z",
+    "D:20261215000060Z",
+    "D:20261215000000+24'00'",
+    "D:20261215000000+01'60'",
+    "D:20261215000000+0100",
+  ]) {
+    assert(!isValidPdfDate(invalid), "fecha PDF inválida aceptada: " + invalid);
+  }
+  process.stdout.write("PASS PDF/X: CreationDate y ModDate usan fechas PDF válidas y rangos gregorianos.\\n");
+}
+testPdfDateValidation();
+
 function assertCatalogOutputIntentAndInfo(qpdfJson, profile, expected, metadataXml) {
   const objects = qpdfJson.qpdf[1];
   const trailer = dereference(objects.trailer?.value, objects, profile, "trailer PDF/X");
