@@ -1,3 +1,12 @@
+## PDF/X: validación estricta de diccionarios raíz y recorridos de recursos — 2026-12-16
+
+- El preflight exige que Catalog, Info cuando está presente/obligatorio, OutputIntent y el diccionario del perfil ICC sean diccionarios PDF reales, no arrays u otros valores.
+- Los recorridos de recursos de color, Form XObjects, imágenes y transparencia ahora rechazan /Resources malformados en vez de terminar la inspección silenciosamente.
+- Las apariencias de anotación también validan el tipo de su diccionario /Resources antes de recorrer transparencia.
+- Se añadieron pruebas negativas por perfil para diccionarios raíz malformados y pruebas sintéticas para los cuatro recorridos de recursos.
+- Se corrigió el control negativo de /Info para respetar que PDF/X-4 permite omitir el diccionario, pero no acepta uno presente e ilegible.
+- Run [#49746699384](https://github.com/CMarcos12/desarrollo2/actions/runs/49746699384), commit 3f078b055194f6fa938172f3ac3dc934cd7284d9: matriz Node.js 18/20/22/24 PASS; preflight estructural PDF/X y Kura 1.4.1 PASS. veraPDF continúa ejecutándose al redactar esta nota. callas sigue omitido por falta de CLI licenciado, perfiles KFPX y runner propio. No se declara certificación ISO 15930.
+
 ## PDF/X: validación de recursos anidados y ExtGState — 2026-12-16
 
 - Se exige que /Resources anidados en Form XObjects y patrones sean diccionarios PDF válidos; los valores escalares no pueden interrumpir el recorrido de color y transparencia.
