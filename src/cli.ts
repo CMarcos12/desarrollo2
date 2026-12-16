@@ -1,3 +1,4 @@
+import { parseCsv } from "./csv.js";
 #!/usr/bin/env node
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, extname, join, resolve, dirname } from "node:path";
@@ -62,31 +63,6 @@ function args(argv: string[]): { files: string[]; o: Record<string, string | boo
     } else files.push(a);
   }
   return { files, o };
-}
-
-function parseCsv(text: string): string[][] {
-  const first = text.split(/\r?\n/)[0] ?? "";
-  const delim = (first.match(/;/g)?.length ?? 0) > (first.match(/,/g)?.length ?? 0) ? ";" : ",";
-  const rows: string[][] = [];
-  let row: string[] = [], cell = "", q = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (q) {
-      if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; }
-      else if (c === '"') q = false;
-      else cell += c;
-    } else if (c === '"') q = true;
-    else if (c === delim) { row.push(cell); cell = ""; }
-    else if (c === "\n" || c === "\r") {
-      if (c === "\r" && text[i + 1] === "\n") i++;
-      row.push(cell); cell = "";
-      if (row.some((x) => x !== "")) rows.push(row);
-      row = [];
-    } else cell += c;
-  }
-  row.push(cell);
-  if (row.some((x) => x !== "")) rows.push(row);
-  return rows;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
