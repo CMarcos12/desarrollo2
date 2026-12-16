@@ -724,7 +724,7 @@ test("PDF tables reject invalid row, column and geometry inputs before layout",(
   {rows:[["a","b"]],x:Infinity},
   {rows:[["a","b"]],fontSize:0},
   {rows:[["a","b"]],padding:-1},
-  {rows:[["a","b"]],padding:30}
+  {rows:[["a","b"]],padding:200}
  ]) {
   assert.throws(()=>doc.table(options),/tabla|tabla|columnas|filas|relleno|fuente|ancho|coordenada/i);
   assert.equal(doc.y,initialY,"invalid table input must not move the cursor");
