@@ -3380,10 +3380,12 @@ function decodeQpdfString(value) {
 function xmpFixtureForProfile(profile) {
   const expected = profiles[profile];
   const isPdfx4 = profile === "pdfx-4";
-  const pdfxNamespace = isPdfx4 ? "" : ' xmlns:pdfx="http://ns.adobe.com/pdfx/1.3/"';
+  // Declare both namespaces in test XML so cross-namespace mutations remain
+  // well-formed and the parser rejects them for the actual profile mismatch.
+  const pdfxNamespace = ' xmlns:pdfx="http://ns.adobe.com/pdfx/1.3/"';
   const pdfxVersion = isPdfx4 ? "" :
     "<pdfx:GTS_PDFXVersion>" + expected.id + "</pdfx:GTS_PDFXVersion>";
-  const pdfxidNamespace = isPdfx4 ? ' xmlns:pdfxid="http://www.npes.org/pdfx/ns/id/"' : "";
+  const pdfxidNamespace = ' xmlns:pdfxid="http://www.npes.org/pdfx/ns/id/"';
   const pdfxidVersion = isPdfx4
     ? "<pdfxid:GTS_PDFXVersion>" + expected.id + "</pdfxid:GTS_PDFXVersion>"
     : "";
