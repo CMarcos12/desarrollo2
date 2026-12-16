@@ -1,3 +1,10 @@
+## CI: seguimiento de corrección DQT — 16/12/2026
+
+- [x] Causa del TS1128 identificada en el bloque DQT y corregida en `src/jpeg.ts`.
+- [x] Distribuciones ESM/CommonJS no tenían el error sintáctico; se mantienen sincronizadas con el parser reforzado.
+- [ ] Nueva ejecución CI de la revisión corregida: pendiente. El run #49829561873 corresponde al commit anterior y falló en compilación para Node 18/20/22/24; no se reutiliza como validación.
+- callas: omitido por falta de CLI/licencia y runner habilitado.
+
 ## JPEG: integridad de entropía y dependencias de cuantización — 16/12/2026
 
 - [x] Rechazo de scans truncados; no se sustituyen bits ausentes por ceros.
