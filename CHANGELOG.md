@@ -1,3 +1,7 @@
+## [Unreleased] — Conversión CMYK ICC de JPEG Adobe YCCK
+
+- Añadida cobertura que verifica la conversión real de canales CMYK recuperados de YCCK desde un perfil ICC de origen incrustado a un perfil CMYK de salida distinto, inspeccionando los bytes del stream ICCBased generado.
+
 ## [Unreleased] — Adobe YCCK con perfil ICC incrustado
 
 - Añadida cobertura de extremo a extremo para un JPEG Adobe YCCK con perfil CMYK ICC APP2: se verifica la reconstitución del perfil y la conversión CMYK→sRGB contra los bytes reales del XObject PDF.
