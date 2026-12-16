@@ -2766,3 +2766,30 @@ test("ICC: mBA aplica la traslación afín de su matriz antes de la CLUT con PCS
  assert.ok(shifted.every(value=>Number.isFinite(value)&&value>=0&&value<=1),
   "la transformación mBA debe producir canales CMYK normalizados y finitos");
 });
+
+test("ICC: mBA aplica las tres traslaciones de matriz a los tres ejes PCS Lab",()=>{
+ const build=(translations)=>{
+  const profileBytes=buildGrayOutputMbaProfile();
+  profileBytes.write("Lab ",20,"latin1");
+  for(let axis=0;axis<3;axis++){
+   profileBytes.writeInt32BE(Math.round(translations[axis]*65536),144+68+(9+axis)*4);
+  }
+  // Cada canal CLUT reproduce uno de los tres ejes de entrada PCS.
+  // El orden de nodos ICC es el de la dimensión más significativa primero.
+  for(let node=0;node<8;node++){
+   for(let axis=0;axis<3;axis++){
+    const bit=axis===0?4:axis===1?2:1;
+    profileBytes[144+172+node*4+axis]=(node&bit)?255:0;
+   }
+  }
+  return IccProfile.parse(profileBytes);
+ };
+ const neutral=build([0,0,0]).fromXyz([0.2,0.4,0.6],"relative");
+ const translated=build([0.08,0.07,0.06]).fromXyz([0.2,0.4,0.6],"relative");
+ for(let axis=0;axis<3;axis++){
+  assert.ok(translated[axis]>neutral[axis]+0.03,
+   `la traslación de la fila ${axis} debe afectar el eje PCS correspondiente antes de la CLUT`);
+ }
+ assert.ok(translated.every(value=>Number.isFinite(value)&&value>=0&&value<=1),
+  "las tres traslaciones deben conservar una salida CMYK normalizada y finita");
+});
