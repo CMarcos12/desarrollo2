@@ -4,7 +4,7 @@
 - [x] `pngInfo()` y `decodePng()` exponen el intent efectivo para la ruta de conversión raster ICC.
 - [x] La precedencia de color se mantiene: `cICP` > `iCCP` > `sRGB`; no se propaga un intent de un chunk que quedó desplazado por otro de mayor prioridad.
 - [x] Prueba de integración con perfiles CMYK de salida cuyas LUT B2A producen muestras distintas por intención; comprobación de los bytes finales de los XObjects.
-- [ ] CI de esta tanda pendiente. No declarar validación hasta completar Node.js 18/20/22/24 y los preflight aplicables.
+- [x] CI [#49930533613](https://github.com/CMarcos12/desarrollo2/actions/runs/49930533613): build/type tests y 212/212 pruebas PASS en Node.js 18/20/22/24; veraPDF PDF/A-1b/2b/3b PASS; preflight estructural PDF/X-1a/3/4, qpdf y Kura PASS.
 
 ## BMP V5: bV5Intent y transformación ICC por imagen — 16/12/2026
 
