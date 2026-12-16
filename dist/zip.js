@@ -38,11 +38,10 @@ function need(b, p, n) {
     }
 }
 export class ZipReader {
-    buf;
     entries = new Map();
     centralOffset = 0;
+    buf;
     constructor(buf, options = {}) {
-        this.buf = buf;
         const maxEntrySize = options.maxEntrySize ?? MAX_ENTRY_SIZE;
         const maxTotalUncompressedSize = options.maxTotalUncompressedSize ?? 512 * 1024 * 1024;
         const maxEntries = options.maxEntries ?? 100_000;
@@ -52,6 +51,10 @@ export class ZipReader {
         }
         if (!Buffer.isBuffer(buf) || buf.length < 22)
             throw new Error("No es un archivo ZIP/DOCX válido");
+        // Snapshot the archive: callers must not be able to mutate validated
+        // central/local headers or compressed bytes after construction.
+        this.buf = Buffer.from(buf);
+        buf = this.buf;
         const min = Math.max(0, buf.length - 22 - 0xffff);
         let end = -1;
         // El comentario puede contener la firma EOCD. Exigimos comentario completo
