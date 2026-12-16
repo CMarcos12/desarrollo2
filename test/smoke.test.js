@@ -834,13 +834,13 @@ test("ICC: validates every entry in large sampled TRC tables",()=>{
   }
   assert.throws(()=>IccProfile.parse(profile),/Curva ICC no monótona/);
 });
-test("ICC: two-dimensional CLUT interpolation is bilinear",()=>{
- const clut=new Clut([2,2],1,new Float32Array([0,1,2,3]));
+test("ICC: two-dimensional CLUT interpolation is bilinear in normalized sample space",()=>{
+ const clut=new Clut([2,2],1,new Float32Array([0,1/3,2/3,1]));
  const out=new Float64Array(1);
  clut.eval([0.5,0.5],out);
- assert.equal(out[0],1.5);
+ assert.ok(Math.abs(out[0]-0.5)<1e-7);
  clut.eval([1,0],out);
- assert.equal(out[0],2);
+ assert.ok(Math.abs(out[0]-2/3)<1e-7);
 });
 test("ICC: mAB/mBA reserved header and CLUT bytes are rejected",()=>{
  const base=buildGrayOutputMbaProfile();
