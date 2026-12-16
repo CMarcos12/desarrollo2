@@ -8,7 +8,7 @@
 
 - [x] Aceptar `LCS_sRGB` y `LCS_WINDOWS_COLOR_SPACE` (espacio predeterminado de Windows, definido como sRGB) sin perfil incrustado.
 - [x] Mantener `PROFILE_EMBEDDED` con validación de offsets, límites y tamaño declarado.
-- [x] Rechazar `LCS_CALIBRATED_RGB` y tipos desconocidos en vez de suponer sRGB.
+- [x] Rechazar tipos de espacio de color desconocidos en vez de suponer sRGB; `LCS_CALIBRATED_RGB` se implementa y valida en la sección específica posterior.
 - [x] Ignorar `bV5ProfileData`/`bV5ProfileSize` cuando el tipo no sea `PROFILE_EMBEDDED` ni `PROFILE_LINKED`, como indica BITMAPV5HEADER.
 - [ ] CI Node.js 18/20/22/24 y preflight veraPDF/PDF/X pendientes para este cambio.
 
