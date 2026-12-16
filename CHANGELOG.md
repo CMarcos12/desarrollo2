@@ -1429,3 +1429,5 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - DOCX: se amplían los formatos de numeración con hexadecimal (`hex`), sin marcador (`none`) y dígitos encerrados en círculo (`decimalEnclosedCircle`, rango Unicode precompuesto 1–20; fuera de ese rango se conserva el número decimal).
 - ICC: las curvas paramétricas de tipo 3 y 4 rechazan explícitamente pendientes negativas en su tramo lineal inferior; esta condición se valida directamente en los parámetros, sin depender del muestreo de 1024 puntos.
 - Se añadieron regresiones para las tres representaciones DOCX y para curvas ICC tipo 3/4 crecientes y decrecientes.
+
+- Ajuste DOCX: `numFmt=none` ahora suprime el marcador completo (incluidos los literales de `lvlText`) en lugar de dejar puntuación residual.
