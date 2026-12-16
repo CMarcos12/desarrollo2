@@ -494,3 +494,11 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - CI #1244 (run `49768474449`), sobre commit `0ba1413ac1f8d9cc29437018c58bc090b475ba75`, terminó en `success`: Node.js 18/20/22/24, veraPDF PDF/A-1b/2b/3b (incluido adjunto JSON en PDF/A-3b) y preflight PDF/X-1a/3/4 con qpdf/Kura aprobados.
 - El tipo público `PdfA3Attachment` y `PdfA3AttachmentRelationship` se exportó también desde `src/index.ts` para que los consumidores TypeScript puedan importar los tipos directamente. La validación de esa exportación está en CI #1247.
 - callas continúa omitido por falta de licencia/configuración externa.
+
+
+### CMYK: inspección numérica de valores emitidos — 16/12/2026
+
+- El fixture FOGRA39 ahora calcula la transformación esperada de RGB #D02020 con ColorTransform(sRGB, FOGRA39) y busca en el contenido real del PDF los cuatro valores CMYK emitidos por ICCBased, con tolerancia de 0.00051 para el redondeo de serialización a tres decimales.
+- Esta regresión comprueba valores CMYK reales, no solo la presencia del perfil ICC ni el uso de un operador CMYK. El fixture también mantiene pruebas de vectores, texto, imagen RGBA, Separation y DeviceN.
+- CI #1250 (run `49768995703`) estaba ejecutando la matriz Node.js al registrar este cambio; el preflight PDF/X/Kura/qpdf y veraPDF de esta ampliación quedan pendientes.
+- La exportación pública de tipos PDF/A-3 desde `src/index.ts` superó CI #1247 (run `49768703535`), con matriz Node 18/20/22/24, veraPDF y preflight PDF/X aprobados.
