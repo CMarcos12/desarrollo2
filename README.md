@@ -542,3 +542,5 @@ El preflight determina el área que debe evitar cada anotación usando `BleedBox
 ### PDF/X: OutputIntents adicionales de otros estándares — 16-12-2026
 
 El preflight ya no impone que el array `/OutputIntents` contenga un único elemento total. Valida cada entrada como diccionario `/Type /OutputIntent` con `/S` de tipo nombre, exige exactamente una entrada `/GTS_PDFX` y permite que coexistan OutputIntents de otros estándares (por ejemplo, PDF/A). También rechaza la duplicación de la entrada PDF/X. Esta distinción evita falsos rechazos de documentos que declaran conformidad simultánea, sin relajar la validación del OutputIntent PDF/X requerido.
+
+La suite de OutputIntents incluye también controles para una segunda entrada malformada: el preflight rechaza objetos adicionales que no sean diccionarios `/Type /OutputIntent`, además de rechazar más de una entrada `/GTS_PDFX`.
