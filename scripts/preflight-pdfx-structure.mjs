@@ -3519,7 +3519,7 @@ testPdfHeaderVersionValidation();
 
 function pdfVersionIsAtMost(actualVersion, maximumVersion) {
   const actual = /^(\d+)\.(\d)$/.exec(actualVersion);
-  const maximum = /^(\\d+)\\.(\\d)$/.exec(maximumVersion);
+  const maximum = /^(\d+)\.(\d)$/.exec(maximumVersion);
   if (!actual || !maximum) return false;
   const actualMajor = Number(actual[1]);
   const maximumMajor = Number(maximum[1]);
