@@ -1389,3 +1389,12 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Las APIs públicas `IccProfile.toXyz()` y `fromXyz()` validan intención y dimensiones/valores finitos de los vectores antes de consultar LUT o curvas.
 - Pruebas negativas para intención desconocida, opciones nulas, vector incompleto, NaN, infinito y componentes fuera de [0,1].
 - Evita que consumidores JavaScript sin comprobación estática generen conversiones ICC silenciosamente incorrectas.
+
+
+## Preflight CMYK: visibilidad de conversiones sin ICC — 2026-12-16
+- El informe previo identifica cuando formas vectoriales o imágenes RGB se convierten a CMYK mediante la aproximación matemática de respaldo sin perfiles ICC, o cuando una conversión ICC falla y recurre a ese respaldo.
+- Se evita presentar una salida CMYK aproximada como conversión colorimétrica de imprenta. PDF/X mantiene el comportamiento estricto y falla en lugar de usar el respaldo.
+- Pruebas para formas e imágenes RGB sin ICC.
+
+## PDF/A: fixtures multipágina y vectoriales — 2026-12-16
+- Los fixtures de veraPDF para PDF/A-1b, PDF/A-2b y PDF/A-3b ahora incluyen dos páginas, formas vectoriales, líneas y texto Unicode, ampliando cobertura más allá del documento mínimo de una página.
