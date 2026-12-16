@@ -4099,12 +4099,19 @@ function assertCatalogOutputIntentAndInfo(qpdfJson, profile, expected, metadataX
   assert(catalog && typeof catalog === "object" && !Array.isArray(catalog), profile + ": Catalog no resoluble como diccionario PDF");
   assertCatalogPdfVersion(catalog, profile, expected);
   const intents = dereference(catalog["/OutputIntents"], objects, profile, "Catalog /OutputIntents");
-  assert(Array.isArray(intents) && intents.length === 1,
-    profile + ": Catalog debe contener exactamente un OutputIntent");
-  const intent = dereference(intents[0], objects, profile, "OutputIntent del Catalog");
-  assert(intent && typeof intent === "object" && !Array.isArray(intent), profile + ": OutputIntent del Catalog ilegible: debe ser un diccionario PDF");
-  assert(intent["/Type"] === "/OutputIntent", profile + ": el elemento del Catalog no es /Type /OutputIntent");
-  assert(intent["/S"] === "/GTS_PDFX", profile + ": OutputIntent del Catalog no usa /GTS_PDFX");
+  assert(Array.isArray(intents) && intents.length > 0,
+    profile + ": Catalog debe contener un array /OutputIntents no vacío");
+  const resolvedIntents = intents.map((reference, index) => {
+    const value = dereference(reference, objects, profile, "OutputIntent " + (index + 1) + " del Catalog");
+    assert(value && typeof value === "object" && !Array.isArray(value) &&
+      value["/Type"] === "/OutputIntent" && typeof value["/S"] === "string" && value["/S"].startsWith("/"),
+      profile + ": cada entrada /OutputIntents debe ser un diccionario /Type /OutputIntent con /S de tipo nombre");
+    return value;
+  });
+  const pdfxIntents = resolvedIntents.filter((value) => value["/S"] === "/GTS_PDFX");
+  assert(pdfxIntents.length === 1,
+    profile + ": Catalog debe contener exactamente un OutputIntent /GTS_PDFX (puede incluir otros OutputIntent para estándares distintos)");
+  const intent = pdfxIntents[0];
   const condition = intent["/OutputConditionIdentifier"];
   assert(typeof decodeQpdfString(condition) === "string" && decodeQpdfString(condition).trim().length > 0,
     profile + ": OutputConditionIdentifier ausente o vacío en el OutputIntent real");
@@ -4198,6 +4205,35 @@ function testCatalogOutputIntentValidation() {
   const valid = { qpdf: [{ jsonversion: 2, pdfversion: expected.version }, objects] };
   const xmpFixture = xmpFixtureForProfile(profile);
   assertCatalogOutputIntentAndInfo(valid, profile, expected, xmpFixture);
+  const additionalOutputIntentObjects = {
+    ...objects,
+    "obj:1 0 R": { value: { ...objects["obj:1 0 R"].value, "/OutputIntents": ["3 0 R", "6 0 R"] } },
+    "obj:6 0 R": { value: {
+      "/Type": "/OutputIntent", "/S": "/GTS_PDFA1",
+      "/OutputConditionIdentifier": "u:sRGB",
+    } },
+  };
+  assertCatalogOutputIntentAndInfo(
+    { qpdf: [{ jsonversion: 2, pdfversion: expected.version }, additionalOutputIntentObjects] },
+    profile, expected, xmpFixture);
+  const duplicatePdfxIntentObjects = {
+    ...additionalOutputIntentObjects,
+    "obj:6 0 R": { value: {
+      "/Type": "/OutputIntent", "/S": "/GTS_PDFX",
+      "/OutputConditionIdentifier": "u:Duplicate",
+      "/DestOutputProfile": "4 0 R",
+    } },
+  };
+  let duplicatePdfxRejected = false;
+  try {
+    assertCatalogOutputIntentAndInfo(
+      { qpdf: [{ jsonversion: 2, pdfversion: expected.version }, duplicatePdfxIntentObjects] },
+      profile, expected, xmpFixture);
+  } catch (error) {
+    duplicatePdfxRejected = String(error).includes("exactamente un OutputIntent /GTS_PDFX");
+    if (!duplicatePdfxRejected) throw error;
+  }
+  assert(duplicatePdfxRejected, profile + ": el preflight aceptó dos OutputIntent /GTS_PDFX");
 
   const infoWithLegacyConformance = {
     ...objects,
@@ -4276,7 +4312,7 @@ function testCatalogOutputIntentValidation() {
   let rejected = false;
   try { assertCatalogOutputIntentAndInfo({ qpdf: [{ jsonversion: 2, pdfversion: expected.version }, invalidObjects] }, profile, expected, xmpFixture); }
   catch (error) {
-    rejected = String(error).includes("exactamente un OutputIntent");
+    rejected = String(error).includes("array /OutputIntents no vacío");
     if (!rejected) throw error;
   }
   assert(rejected, "PDF/X aceptó un Catalog sin OutputIntent real aunque otro objeto pudiera contenerlo");
@@ -4635,7 +4671,8 @@ function inspect(path, profile) {
     assert(/\/N\s+4\b/.test(pdf), profile + ": falta perfil ICC CMYK de cuatro componentes");
     const outputIntents = [...pdf.matchAll(/\/Type\s*\/OutputIntent\b/g)];
     const pdfxIntents = [...pdf.matchAll(/\/S\s*\/GTS_PDFX\b/g)];
-    assert(outputIntents.length === 1 && pdfxIntents.length === 1, profile + ": debe existir exactamente un OutputIntent y debe ser GTS_PDFX");
+    assert(outputIntents.length >= 1 && pdfxIntents.length === 1,
+      profile + ": debe existir exactamente un OutputIntent GTS_PDFX (se permiten otros OutputIntent de estándares distintos)");
     // Resolve the ICC through the original qpdf JSON object graph. QDF may renumber
     // objects, so references parsed from the normalized copy must not be reused
     // against the original input file.
@@ -4644,8 +4681,12 @@ function inspect(path, profile) {
     const trailerJson = dereference(qpdfObjects.trailer?.value, qpdfObjects, profile, "trailer ICC");
     const catalogJson = dereference(trailerJson?.["/Root"], qpdfObjects, profile, "Catalog ICC");
     const intentsJson = dereference(catalogJson?.["/OutputIntents"], qpdfObjects, profile, "OutputIntents ICC");
-    assert(Array.isArray(intentsJson) && intentsJson.length === 1, profile + ": OutputIntent ICC no resoluble desde Catalog");
-    const intentJson = dereference(intentsJson[0], qpdfObjects, profile, "OutputIntent ICC");
+    assert(Array.isArray(intentsJson) && intentsJson.length > 0, profile + ": OutputIntent ICC no resoluble desde Catalog");
+    const pdfxIntentReferences = intentsJson.filter((reference, index) =>
+      dereference(reference, qpdfObjects, profile, "OutputIntent ICC " + (index + 1))?.["/S"] === "/GTS_PDFX");
+    assert(pdfxIntentReferences.length === 1,
+      profile + ": Catalog debe contener exactamente un OutputIntent /GTS_PDFX");
+    const intentJson = dereference(pdfxIntentReferences[0], qpdfObjects, profile, "OutputIntent ICC");
     const iccReference = intentJson?.["/DestOutputProfile"];
     const iccEntry = indirectEntry(iccReference, qpdfObjects, profile, "DestOutputProfile ICC");
     assert(iccEntry?.stream && iccEntry.stream.dict, profile + ": DestOutputProfile no referencia un stream ICC resoluble");
