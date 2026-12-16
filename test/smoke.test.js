@@ -1060,6 +1060,23 @@ test("ICC: mft2 PCS XYZ applies its matrix before input curves",()=>{
  const device=profile.fromXyz([0.2,0.4,0.6],"relative");
  assert.ok(Math.abs(device[0]-0.2)<0.0001);
 });
+test("ICC: a present LUT with an unsupported type must not silently fall back to another intent",()=>{
+ const profile=buildGrayLutProfile();
+ const extended=Buffer.alloc(profile.length+24);
+ profile.copy(extended,0,0,132);
+ extended.writeUInt32BE(profile.readUInt32BE(128)+1,128);
+ profile.copy(extended,144,132,156);
+ extended.writeUInt32BE(profile.readUInt32BE(136)+12,148);
+ extended.writeUInt32BE(profile.readUInt32BE(148)+12,160);
+ profile.copy(extended,168,156);
+ const offset=profile.length+12;
+ extended.write("A2B1",168,"latin1");
+ extended.writeUInt32BE(offset,172);extended.writeUInt32BE(12,176);
+ extended.writeUInt32BE(extended.length,0);
+ extended.write("zzzz",offset,"latin1");extended[offset+8]=1;extended[offset+9]=3;
+ const parsed=IccProfile.parse(extended);
+ assert.throws(()=>parsed.toXyz([0.5],"relative"),/Tipo de LUT ICC no soportado en A2B1: zzzz/);
+});
 test("ICC: grayscale mft1 profiles interpolate one-channel A2B and B2A CLUTs",()=>{
  const gray=IccProfile.parse(buildGrayLutProfile());
  assert.equal(gray.space,"GRAY");
