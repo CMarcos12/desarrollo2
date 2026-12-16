@@ -4368,7 +4368,7 @@ function testCatalogDictionaryShapeValidation() {
     const cases = [
       [{ ...base, "obj:1 0 R": { value: [] } }, "Catalog no resoluble como diccionario PDF"],
       [{ ...base, "obj:2 0 R": { value: [] } }, profile === "pdfx-4" ? "diccionario /Info presente pero ilegible" : "diccionario /Info obligatorio"],
-      [{ ...base, "obj:3 0 R": { value: [] } }, "OutputIntent del Catalog ilegible"],
+      [{ ...base, "obj:3 0 R": { value: [] } }, "cada entrada /OutputIntents debe ser un diccionario"],
       [{ ...base, "obj:4 0 R": { stream: { dict: [] } } }, "DestOutputProfile debe tener un diccionario PDF válido"],
     ];
     for (const [objects, expectedMessage] of cases) {
