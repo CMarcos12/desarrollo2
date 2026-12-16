@@ -1,3 +1,8 @@
+## JPEG: corrección de sintaxis tras CI — 16/12/2026
+
+- La ejecución CI #49829561873 detectó un bloque DQT con una llave de cierre duplicada (TS1128) en la fuente TypeScript; se corrigió en el commit `55fcf14d` antes de continuar.
+- La ejecución de ese SHA anterior falló durante la compilación en Node 18/20/22/24; los preflight dependientes se omitieron. La corrección todavía necesita una nueva ejecución completa para demostrar el PASS.
+
 ## JPEG: rechazo de scans truncados y códigos Huffman inválidos — 16/12/2026
 
 - El lector de bits ya no sintetiza ceros al alcanzar un marcador o el final del archivo: rechaza scans que no contienen todos los bits necesarios.
