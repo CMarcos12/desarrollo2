@@ -1,3 +1,10 @@
+## BMP: alpha explícito en bitfields — 16/12/2026
+
+- [x] BI_RGB de 32 bits ignora el byte reservado; no inventa un canal alpha.
+- [x] BI_BITFIELDS conserva alpha solo cuando existe máscara explícita.
+- [x] Regresiones positivas y negativas añadidas.
+- [ ] CI del HEAD actual pendiente.
+
 ## JPEG: rechazo de tablas DQT/DHT vacías — 16/12/2026
 
 - [x] DQT vacío rechazado antes de iniciar la decodificación.
