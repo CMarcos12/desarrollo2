@@ -1299,14 +1299,24 @@ test("ICC: mAB/mBA tag signatures must match the transform direction even when c
  const b2a=IccProfile.parse(build("B2A"));
  assert.throws(()=>b2a.fromXyz([0.2,0.4,0.6],"relative"),/Etiqueta LUT ICC B2A0 debe usar mBA/);
 });
-test("ICC: mBA permits its matrix processing element with a Lab PCS",()=>{
- const profileBytes=buildGrayOutputMbaProfile();
- profileBytes.write("Lab ",20,"latin1");
- profileBytes.writeInt32BE(2*65536,144+68);
- assert.doesNotThrow(
-  ()=>IccProfile.parse(profileBytes).fromXyz([0.2,0.4,0.6],"relative"),
-  "mAB/mBA matrix elements are defined independently of the PCS signature",
- );
+test("ICC: mBA applies its matrix processing element with a Lab PCS",()=>{
+ const build=(matrixScale)=>{
+  const profileBytes=buildGrayOutputMbaProfile();
+  profileBytes.write("Lab ",20,"latin1");
+  profileBytes.writeInt32BE(matrixScale*65536,144+68);
+  // Make the CLUT's first output channel depend on its first (L*) input.
+  // The two halves of the 2x2x2 grid represent low/high values of that axis.
+  for(let node=0;node<8;node++) profileBytes[144+172+node*4]=node>=4?255:0;
+  return IccProfile.parse(profileBytes);
+ };
+ const identity=build(1).fromXyz([0.2,0.4,0.6],"relative");
+ const doubled=build(2).fromXyz([0.2,0.4,0.6],"relative");
+ assert.ok(identity[0]>0.5&&identity[0]<1,
+  "the identity matrix should preserve the encoded Lab lightness before CLUT evaluation");
+ assert.equal(doubled[0],1,
+  "the non-identity mBA matrix must be applied to the Lab PCS before CLUT evaluation");
+ assert.ok(doubled.slice(1).every(Number.isFinite),
+  "the remaining CMYK output channels must stay finite");
 });
 test("ICC: mBA output matrix and M curves use PCS channel counts for CMYK",()=>{
  const profile=IccProfile.parse(buildGrayOutputMbaProfile());
