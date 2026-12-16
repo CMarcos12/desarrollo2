@@ -252,7 +252,7 @@ export class Clut {
     }
     return new Clut(new Array(inCh).fill(n), outCh, data);
   }
-  private tetra(base: number, strides: number[], grid: number[], x: number, y: number, z: number, out: Float64Array): void {
+  private tetra(base: number, strides: number[], grid: readonly number[], x: number, y: number, z: number, out: Float64Array): void {
     const [g0, g1, g2] = grid;
     const fx = x * (g0 - 1), fy = y * (g1 - 1), fz = z * (g2 - 1);
     const x0 = Math.min(Math.floor(fx), g0 - 2 < 0 ? 0 : g0 - 2), y0 = Math.min(Math.floor(fy), g1 - 2 < 0 ? 0 : g1 - 2), z0 = Math.min(Math.floor(fz), g2 - 2 < 0 ? 0 : g2 - 2);
