@@ -315,13 +315,15 @@ function decodeJpeg(buf) {
                     throw new Error("JPEG dañado: símbolos de tabla Huffman truncados o no válidos");
                 const vals = Array.from(buf.subarray(s, s + total));
                 s += total;
-                if (tc === 0 && vals.some((symbol) => symbol > 11))
+                if (tc === 0 && vals.some((symbol) => symbol > 11)) {
                     throw new Error("JPEG dañado: categoría DC Huffman fuera del rango de 8 bits");
+                }
                 if (tc === 1 && vals.some((symbol) => {
                     const run = symbol >> 4, size = symbol & 15;
                     return size > 10 || (size === 0 && run !== 0 && run !== 15);
-                }))
+                })) {
                     throw new Error("JPEG dañado: símbolo AC Huffman no válido para precisión de 8 bits");
+                }
                 (tc === 0 ? dcT : acT)[th] = buildHuff(counts, vals);
             }
         }
