@@ -1,3 +1,13 @@
+## Tanda ICC: límite de memoria en curvas muestreadas — 2026-12-16
+
+- [x] Añadido límite de 1.000.000 muestras antes de reservar memoria Float64 para curvas ICC `curv`.
+- [x] Prueba de perfil con 1.000.001 muestras completamente codificadas, además del contador hostil truncado.
+- [x] Código sincronizado en ESM y CommonJS.
+- [ ] CI pendiente para esta revisión.
+- Commits: fuente `5a07cee04c18e5a44e14b6443b615706a3e69dd3`; test `fba66e49398ab6ca21b22c7c46aa83d8ad92ede9`; ESM `453954c920089342bea880c427c09e4d91fe803c`; CJS `06d8376982f2f3efadb64f56b9d8e7ea2415afc9`; CHANGELOG `d20c5aed482cf7539c8ca03596db5ad5c9348f7f`.
+
+---
+
 ## Validación CI completada — 2026-12-16
 
 - [x] Node.js 18/20/22/24: build, type tests y suite JavaScript PASS.
