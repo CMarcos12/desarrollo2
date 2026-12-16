@@ -1376,13 +1376,31 @@ export class PdfDocument {
 
   // ------------------------------------------------------------------ tablas
   table(o: TableOptions): this {
+    if (!o || !Array.isArray(o.rows) || (o.headers !== undefined && !Array.isArray(o.headers))) {
+      throw new Error("Las filas y cabeceras de la tabla deben ser arreglos válidos.");
+    }
+    if (o.rows.some((row) => !Array.isArray(row))) {
+      throw new Error("Cada fila de la tabla debe ser un arreglo.");
+    }
     const size = o.fontSize ?? 10, pad = o.padding ?? 4;
+    if (!Number.isFinite(size) || size <= 0) throw new Error("El tamaño de fuente de la tabla debe ser finito y positivo.");
+    if (!Number.isFinite(pad) || pad < 0) throw new Error("El relleno de la tabla debe ser finito y no negativo.");
     const ncols = Math.max(o.headers?.length ?? 0, ...o.rows.map((r) => r.length));
     if (!ncols) return this;
     const totalW = o.width ?? this.contentWidth, x0 = o.x ?? this.m.left;
+    if (!Number.isFinite(totalW) || totalW <= 0) throw new Error("El ancho de la tabla debe ser finito y positivo.");
+    if (!Number.isFinite(x0)) throw new Error("La coordenada X de la tabla debe ser finita.");
     const weights = o.columnWidths ?? Array(ncols).fill(1);
+    if (!Array.isArray(weights) || weights.length !== ncols ||
+        weights.some((weight) => !Number.isFinite(weight) || weight <= 0)) {
+      throw new Error("Los pesos de las columnas deben ser finitos, positivos y coincidir con el número de columnas.");
+    }
     const sum = weights.reduce((a, b) => a + b, 0);
+    if (!Number.isFinite(sum) || sum <= 0) throw new Error("La suma de los pesos de las columnas debe ser finita y positiva.");
     const widths = weights.map((wt) => (wt / sum) * totalW);
+    if (widths.some((width) => !Number.isFinite(width) || width <= 0 || pad * 2 >= width)) {
+      throw new Error("El ancho de cada columna debe ser positivo y mayor que el doble del relleno.");
+    }
     const border = o.borderColor ?? "#999999";
     const draw = (cells: (string | number)[], header: boolean, idx: number): void => {
       const st: TextStyle = { font: header ? "bold" : "regular", size, lineHeight: 1.25, color: header ? o.headerColor ?? "#000000" : "#000000", rtl: o.rtl, lang: o.lang };
