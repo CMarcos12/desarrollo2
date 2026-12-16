@@ -2793,3 +2793,18 @@ test("ICC: mBA aplica las tres traslaciones de matriz a los tres ejes PCS Lab",(
  assert.ok(translated.every(value=>Number.isFinite(value)&&value>=0&&value<=1),
   "las tres traslaciones deben conservar una salida CMYK normalizada y finita");
 });
+
+
+test("PDF charts reject empty, malformed and non-finite data before drawing", () => {
+  assert.throws(() => new PdfDocument().barChart({ data: [] }), /al menos un dato o una serie/);
+  assert.throws(() => new PdfDocument().barChart({ data: [{ label: "A", value: NaN }] }), /valor numérico finito/);
+  assert.throws(() => new PdfDocument().barChart({ data: [{ label: 1, value: 2 }] }), /etiqueta de texto/);
+  assert.throws(() => new PdfDocument().pieChart({ data: [] }), /al menos un dato o una serie/);
+  assert.throws(() => new PdfDocument().pieChart({ data: [{ label: "A", value: Infinity }] }), /valor numérico finito/);
+  assert.throws(() => new PdfDocument().groupedBarChart({ labels: [], series: [{ name: "A", values: [] }] }), /al menos una etiqueta/);
+  assert.throws(() => new PdfDocument().groupedBarChart({ labels: ["A", "B"], series: [{ name: "A", values: [1] }] }), /un valor por etiqueta/);
+  assert.throws(() => new PdfDocument().groupedBarChart({ labels: ["A"], series: [{ name: "A", values: [NaN] }] }), /números finitos/);
+  assert.throws(() => new PdfDocument().lineChart({ labels: ["A"], series: [] }), /al menos un dato o una serie/);
+  assert.throws(() => new PdfDocument().lineChart({ labels: ["A", "B"], series: [{ name: "A", values: [1] }] }), /un valor por etiqueta/);
+  assert.throws(() => new PdfDocument().lineChart({ labels: ["A"], series: [{ name: "A", values: [Infinity] }] }), /números finitos/);
+});
