@@ -3,7 +3,7 @@
 - Corregido un caso en `PdfDocument.cmykOf()`: los colores RGB neutros que usaban la optimización directa a tinta K no activaban el indicador de conversión aproximada cuando la gestión ICC estaba desactivada o no disponible.
 - El preflight ahora informa también ese camino sin gestión ICC; los valores K generados se mantienen sin cambios.
 - Regresión añadida para un vector neutro `#808080` con perfil de destino presente y `colorManagement: false`, además del caso cromático existente.
-- Estado: cambio publicado; validación CI de esta revisión pendiente. No se considera conversión colorimétrica gestionada.
+- Validación CI: run [#49802456995](https://github.com/CMarcos12/desarrollo2/actions/runs/49802456995) completado con éxito: Node.js 18/20/22/24 PASS (161 pruebas, 0 fallos por versión); qpdf, preflight estructural PDF/X-1a/X-3/X-4 y Kura 1.4.1 PASS; veraPDF PDF/A-1b/2b/3b PASS. callas SKIPPED por falta de CLI/licencia, perfiles KFPX y runner self-hosted. La distribución ESM/CommonJS se regeneró en `877c3ce924a577dc67df5ab943a8c5cf63197206`; no se afirma certificación ISO 15930.
 
 ---
 
