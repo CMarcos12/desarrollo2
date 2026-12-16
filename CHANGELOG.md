@@ -1411,3 +1411,5 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Se admiten redefiniciones `w:lvl` por instancia `w:num`, incluyendo formato, patrón, inicio y propiedades de párrafo/caracteres.
 - Los niveles inválidos y los reinicios no positivos se ignoran con advertencias, evitando alterar silenciosamente la numeración.
 - Se añadieron pruebas para reinicios consecutivos, formatos redefinidos y entradas inválidas.
+
+- Ampliada la prueba de conversión vectorial CMYK con ICC para recorrer expresamente PDF/X-1a, PDF/X-3 y PDF/X-4, verificando que los tres usan el perfil OutputIntent y no activan la conversión aproximada.
