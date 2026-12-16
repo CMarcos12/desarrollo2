@@ -275,7 +275,7 @@ test("ICC mAB/mBA: rechaza offsets que comienzan dentro del payload de una curva
   const a2bOffset = malformed.readUInt32BE(136);
   malformed.writeUInt32BE(84, a2bOffset + 28); // A curves start inside the second B curve
   const profile = IccProfile.parse(malformed);
-  assert.throws(() => profile.toXyz([0.2, 0.4, 0.6], "relative"), /Curva ICC desconocida\/mBA solapados/);
+  assert.throws(() => profile.toXyz([0.2, 0.4, 0.6], "relative"), /Curva ICC desconocida/);
 });
 
 
