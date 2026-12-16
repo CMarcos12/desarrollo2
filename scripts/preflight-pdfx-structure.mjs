@@ -1755,7 +1755,7 @@ function testSpotColorAndOverprintValidation() {
     [{ "/Colorants": { "/SpotOrange": ["/Separation", "/WrongName", "/DeviceCMYK", "10 0 R"] } },
       "no coincide con el nombre del colorante"],
     [{ "/Process": { "/Components": ["/Magenta"], "/ColorSpace": "/DeviceGray" } }, null],
-    [{ "/Process": { "/Components": ["/Cyan", "/Magenta"], "/ColorSpace": "/DeviceGray" } },
+    [{ "/Process": { "/Components": ["/Cyan", "/SpotOrange"], "/ColorSpace": "/DeviceGray" } },
       "no coincide con la cantidad de /Components"],
     [{ "/Colorants": [] }, "debe ser un diccionario"],
   ]) {
