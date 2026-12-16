@@ -72,7 +72,7 @@ function buildGrayOutputMbaProfile(){
  return b;
 }
 function buildSharedCurveMbaProfile(){
- const tag=Buffer.alloc(228);tag.write("mBA ",0,"latin1");tag[8]=3;tag[9]=4;
+ const tag=Buffer.alloc(232);tag.write("mBA ",0,"latin1");tag[8]=3;tag[9]=4;
  tag.writeUInt32BE(32,12);tag.writeUInt32BE(80,16);tag.writeUInt32BE(44,20);
  tag.writeUInt32BE(128,24);tag.writeUInt32BE(180,28);
  const curve=(offset)=>{tag.write("curv",offset,"latin1");tag.writeUInt32BE(0,offset+4);tag.writeUInt32BE(0,offset+8);};
