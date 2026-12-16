@@ -669,7 +669,10 @@ class PdfDocument {
         this.page.colorSpaces.set("CSICC", this.iccCmykColorSpaceObject);
         return "CSICC";
     }
-    registerSpotColor(c) {
+    registerSpotColor(input) {
+        // Color is a public structural type: callers can construct object literals
+        // and bypass spotColor(). Revalidate at the PDF serialization boundary.
+        const c = (0, color_js_1.spotColor)(input.name, input.alternate, input.tint, { overprint: input.overprint });
         const alternate = this.cmykOf(c.alternate);
         const alternateKey = alternate.map(pdf_js_1.num).join(",");
         let entry = this.spotSpaces.get(c.name);
@@ -690,7 +693,10 @@ class PdfDocument {
         this.page.colorSpaces.set(entry.resource, entry.object);
         return entry.resource;
     }
-    registerDeviceNColor(c) {
+    registerDeviceNColor(input) {
+        // Validate even structurally-typed literals; factory validation alone is
+        // insufficient because JavaScript callers can bypass the helper.
+        const c = (0, color_js_1.deviceNColor)(Array.from(input.names), Array.from(input.alternates), Array.from(input.tints), { overprint: input.overprint });
         const key = JSON.stringify({ names: c.names, alternates: c.alternates });
         let entry = this.deviceNSpaces.get(key);
         if (!entry) {
