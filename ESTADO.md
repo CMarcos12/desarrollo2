@@ -1,3 +1,9 @@
+## JPEG Adobe YCCK con perfil ICC incrustado — 16/12/2026
+
+- [x] Añadida una regresión que construye un JPEG YCCK con perfil CMYK ICC en APP2 y verifica la reconstitución de los fragmentos ICC.
+- [x] La prueba compara los bytes RGB del stream PDF con el resultado directo de `ColorTransform` CMYK ICC → sRGB.
+- [ ] CI de los tests YCCK/ICC de integración pendiente; no se declara validación hasta finalizar la ejecución.
+
 ## Integración JPEG Adobe YCCK → PDF RGB — 16/12/2026
 
 - [x] Añadida una prueba de integración de `PdfDocument.image()` con un JPEG Adobe YCCK realista y decodificable.
