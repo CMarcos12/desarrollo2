@@ -626,6 +626,12 @@ class IccProfile {
         if (pcsIlluminant[0] !== 0.9642 || pcsIlluminant[1] !== 1.0000 || pcsIlluminant[2] !== 0.8249) {
             throw new Error("Iluminante PCS ICC debe redondear a D50 (0.9642, 1.0000, 0.8249)");
         }
+        const profileFlags = buf.readUInt32BE(44);
+        // ICC header flags: bit 0 = embedded, bit 1 = independent.
+        // Bits 2-31 are reserved and must remain zero in v2 and v4 profiles.
+        if ((profileFlags & 0xffff_fffc) !== 0) {
+            throw new Error("Bits reservados de indicadores ICC (44-47) deben ser cero");
+        }
         const renderingIntent = buf.readUInt32BE(64);
         if (renderingIntent > 3)
             throw new Error("Rendering intent ICC fuera del intervalo definido [0,3]");
