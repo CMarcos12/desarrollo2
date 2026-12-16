@@ -1,5 +1,5 @@
 export { PdfDocument } from "./document.js";
-export type { DocumentOptions, ProfileName, PageSize, TextStyle, ShapeStyle, TableOptions, FontKey, Align, RichSpan, PBorder, FontSource, FontFamilySources, PreflightReport } from "./document.js";
+export type { DocumentOptions, PdfA3Attachment, PdfA3AttachmentRelationship, ProfileName, PageSize, TextStyle, ShapeStyle, TableOptions, FontKey, Align, RichSpan, PBorder, FontSource, FontFamilySources, PreflightReport } from "./document.js";
 export type { Color, SpotColor, DeviceNColor } from "./color.js";
 export { spotColor, deviceNColor, isSpotColor, isDeviceNColor } from "./color.js";
 export { buildSrgbProfile } from "./icc.js";
