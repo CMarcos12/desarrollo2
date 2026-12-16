@@ -70,6 +70,18 @@ function assertReports(run) {
 }
 
 
+
+test("callas rechaza límites de timeout inválidos antes de invocar el CLI", () => {
+  const run = execute(0, false, 2, false, false, 0);
+  try {
+    assert.notEqual(run.result.status, 0);
+    assert.match(run.result.stderr, /PDFX_PREFLIGHT_TIMEOUT_MS debe ser un entero/);
+    assert.equal(run.calls.length, 0);
+  } finally {
+    rmSync(run.temporary, { recursive: true, force: true });
+  }
+});
+
 test("callas termina el proceso externo cuando supera el timeout configurado", () => {
   const run = execute(0, false, 2, false, true, 50);
   try {
