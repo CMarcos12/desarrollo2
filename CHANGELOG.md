@@ -1,3 +1,8 @@
+## JPEG: reserva del código de relleno Huffman — 16/12/2026
+
+- Se rechazan también las tablas completas que asignarían el código de bits todos a uno, reservado por JPEG para el relleno del flujo de bits.
+- Se añadieron regresiones para tablas completas y ausencia de la tabla requerida.
+
 ## JPEG: preflight defensivo de tablas Huffman — 16/12/2026
 
 - El decodificador valida la estructura de cada segmento DHT antes de leer símbolos: selector de clase/índice, 16 recuentos, número de símbolos y límites exactos del segmento.
