@@ -1,3 +1,9 @@
+## Verificación CI completa de PDF/A y PDF/X — 16/12/2026
+
+- Run [#49830653299](https://github.com/CMarcos12/desarrollo2/actions/runs/49830653299): 173 pruebas PASS por cada Node.js 18/20/22/24.
+- veraPDF aprobó PDF/A-1b, 2b y 3b. qpdf, preflight estructural y Kura 1.4.1 aprobaron PDF/X-1a:2003, X-3:2003 y X-4; Kura aceptó positivos y rechazó negativos.
+- callas quedó SKIPPED por falta de CLI/licencia, perfiles y runner. No equivale a certificación independiente ISO 15930.
+
 ## BMP: distinguir byte reservado BI_RGB de alpha BI_BITFIELDS — 16/12/2026
 
 - Los BMP de 32 bits con compresión BI_RGB ya no interpretan el cuarto byte reservado como transparencia implícita.
