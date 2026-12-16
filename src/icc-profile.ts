@@ -229,6 +229,17 @@ export class Clut {
   /** Interpolación tetraédrica (3 entradas) o tetraédrica + lineal en la 1.ª entrada (4 entradas). */
   eval(inp: ArrayLike<number>, out: Float64Array): void {
     const n = this.grid.length, o = this.outCh;
+    if (!inp || typeof inp.length !== "number" || inp.length !== n) {
+      throw new Error("Entrada CLUT ICC debe contener exactamente los canales requeridos");
+    }
+    if (!(out instanceof Float64Array) || out.length < o) {
+      throw new Error("Salida CLUT ICC debe ser Float64Array con capacidad para todos los canales");
+    }
+    for (let i = 0; i < n; i++) {
+      if (!Number.isFinite(inp[i])) {
+        throw new Error("Entrada CLUT ICC contiene componentes no finitos");
+      }
+    }
     const clamp = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
     const strides: number[] = new Array(n);
     let s = o;
