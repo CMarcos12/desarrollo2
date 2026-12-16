@@ -1,3 +1,9 @@
+## [Unreleased] — Validación de PNG, BMP V5 y JPEG ICC
+
+- La CI #1715 validó la gestión de perfiles ICC raster en Node.js 18/20/22/24: 203/203 pruebas por versión.
+- veraPDF aprobó PDF/A-1b, PDF/A-2b y PDF/A-3b; qpdf, preflight estructural PDF/X-1a/X-3/X-4 y Kura 1.4.1 también aprobaron sus fixtures positivos y negativos.
+- callas pdfToolbox continúa omitido por falta de CLI licenciado, perfiles KFPX y runner self-hosted; no se declara certificación ISO 15930 independiente.
+
 ## [Unreleased] — JPEG: rechazo de secuencias ICC APP2 incompletas
 
 - Los segmentos ICC APP2 con identificador truncado, NUL ausente, secuencias duplicadas/inconsistentes o fragmentos faltantes ahora generan un error explícito.

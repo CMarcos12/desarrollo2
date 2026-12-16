@@ -1,9 +1,19 @@
+## Validación integral de la tanda PNG / BMP V5 / JPEG ICC — CI #1715 (16/12/2026)
+
+- Commit fuente probado: `68a05e317f05c38c3cdad9d9e26a76440eac08a5`; GitHub Actions [#49893129781](https://github.com/CMarcos12/desarrollo2/actions/runs/49893129781): SUCCESS.
+- Distribución ESM/CommonJS regenerada por Node 24 en `49ea4eb85c7ad4854b00ffd938bd605b641d6b41`.
+- Node.js 18, 20, 22 y 24: PASS, 203/203 pruebas en cada versión, cero fallos.
+- veraPDF: PASS para PDF/A-1b, PDF/A-2b y PDF/A-3b.
+- qpdf y preflight estructural PDF/X-1a:2003, PDF/X-3:2003 y PDF/X-4: PASS.
+- Kura 1.4.1: aceptó los tres fixtures válidos con cero hallazgos y rechazó los tres negativos con un hallazgo por perfil.
+- callas pdfToolbox independiente: SKIPPED por falta de CLI/licencia, perfiles KFPX y runner self-hosted. Kura y el preflight estructural no se presentan como certificación normativa ISO 15930.
+
 ## JPEG: integridad de perfiles ICC APP2 — 16/12/2026
 
 - [x] Rechazo de identificador ICC APP2 sin terminador NUL.
 - [x] Rechazo de fragmentos truncados, duplicados, con conteos incoherentes o secuencias incompletas.
 - [x] Conservada la reconstrucción de perfiles válidos fragmentados y recibidos fuera de orden.
-- [ ] CI Node.js 18/20/22/24 y preflight PDF/A/PDF/X pendiente para este cambio.
+- [x] CI #1715: Node.js 18/20/22/24 PASS (203/203 pruebas por versión); veraPDF PDF/A-1b/2b/3b PASS; qpdf, preflight PDF/X estructural y Kura 1.4.1 PASS. callas independiente SKIPPED por falta de CLI/licencia/perfiles KFPX y runner self-hosted.
 
 ## BMP V5: gestión ICC del raster — 16/12/2026
 
@@ -20,7 +30,7 @@
 - [x] Rechazo explícito de métodos de compresión iCCP no soportados.
 - [x] Rechazo de flujos zlib inválidos o truncados en `pngInfo()` y `decodePng()`; no se degrada silenciosamente a una imagen sin perfil.
 - [x] Regresiones positivas existentes conservan la lectura de perfiles ICC bien comprimidos y el diagnóstico posterior de perfiles ICC semánticamente inválidos.
-- [ ] CI de esta tanda pendiente; no marcar como validado hasta completar Node.js 18/20/22/24 y los preflight PDF/A/PDF/X.
+- [x] CI #1715: Node.js 18/20/22/24 PASS (203/203 pruebas por versión); veraPDF PDF/A-1b/2b/3b PASS; qpdf, preflight PDF/X estructural y Kura 1.4.1 PASS. callas independiente SKIPPED por falta de CLI/licencia/perfiles KFPX y runner self-hosted.
 
 ## Validación integral de la tanda GIF / ICC — CI #1705 (16/12/2026)
 
