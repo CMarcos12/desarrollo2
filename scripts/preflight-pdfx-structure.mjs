@@ -3261,6 +3261,39 @@ function testAnnotationRules() {
     }
     assert(rejected, "PDF/X aceptó una anotación no permitida: " + expected);
   }
+  const appearanceBase = {
+    "obj:20 0 R": { stream: { dict: { "/Type": "/XObject", "/Subtype": "/Form", "/Resources": {} } } },
+    "obj:21 0 R": { stream: { dict: { "/Type": "/XObject", "/Subtype": "/Form",
+      "/Group": "22 0 R", "/Resources": {} } } },
+    "obj:22 0 R": { value: { "/S": "/Transparency", "/CS": "/DeviceCMYK" } },
+    "obj:23 0 R": { stream: { dict: { "/Type": "/XObject", "/Subtype": "/Form",
+      "/Resources": { "/ExtGState": { "/GS1": "24 0 R" } } } } },
+    "obj:24 0 R": { value: { "/ca": 0.5 } },
+  };
+  for (const profile of ["pdfx-1a", "pdfx-3", "pdfx-4"]) {
+    assertAnnotationAppearanceTransparency({ "/AP": { "/N": "20 0 R" } },
+      appearanceBase, profile, 0);
+  }
+  for (const profile of ["pdfx-1a", "pdfx-3"]) {
+    for (const [reference, expected] of [
+      ["21 0 R", "grupo de transparencia"],
+      ["23 0 R", "alpha /ca"],
+    ]) {
+      let rejected = false;
+      try {
+        assertAnnotationAppearanceTransparency({ "/AP": { "/N": reference } },
+          appearanceBase, profile, 0);
+      } catch (error) {
+        rejected = String(error).includes(expected);
+        if (!rejected) throw error;
+      }
+      assert(rejected, profile + ": aceptó transparencia dentro de apariencia de anotación (" + expected + ")");
+    }
+  }
+  assertAnnotationAppearanceTransparency({ "/AP": { "/N": "21 0 R" } },
+    appearanceBase, "pdfx-4", 0);
+  assertAnnotationAppearanceTransparency({ "/AP": { "/N": "23 0 R" } },
+    appearanceBase, "pdfx-4", 0);
   process.stdout.write("PASS PDF/X: anotaciones fuera del área imprimible y tipos multimedia rechazados.\n");
 }
 testAnnotationRules();
