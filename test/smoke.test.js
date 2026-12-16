@@ -1033,6 +1033,23 @@ test("ICC: mAB/mBA reserved header and CLUT bytes are rejected",()=>{
  missingClut.writeUInt32BE(0,144+24);
  assert.throws(()=>IccProfile.parse(missingClut).fromXyz([0.2,0.4,0.6],"relative"),/sin CLUT requiere el mismo número de canales/);
 });
+test("ICC: mAB/mBA tag signatures must match the transform direction even when channel counts match",()=>{
+ const build=(direction)=>{
+  const type=direction==="A2B"?"mBA ":"mAB ";
+  const name=direction==="A2B"?"A2B0":"B2A0";
+  const tag=Buffer.alloc(32);tag.write(type,0,"latin1");tag[8]=3;tag[9]=3;
+  const offset=144,total=offset+tag.length,profile=Buffer.alloc(total);
+  profile.writeUInt32BE(total,0);profile[8]=4;profile.write("mntr",12,"latin1");
+  profile.write("RGB ",16,"latin1");profile.write("XYZ ",20,"latin1");profile.write("acsp",36,"latin1");
+  setIccD50Header(profile);profile.writeUInt32BE(1,128);
+  profile.write(name,132,"latin1");profile.writeUInt32BE(offset,136);profile.writeUInt32BE(tag.length,140);
+  tag.copy(profile,offset);return profile;
+ };
+ const a2b=IccProfile.parse(build("A2B"));
+ assert.throws(()=>a2b.toXyz([0.2,0.4,0.6],"relative"),/Etiqueta LUT ICC A2B0 debe usar mAB/);
+ const b2a=IccProfile.parse(build("B2A"));
+ assert.throws(()=>b2a.fromXyz([0.2,0.4,0.6],"relative"),/Etiqueta LUT ICC B2A0 debe usar mBA/);
+});
 test("ICC: mBA output matrix and M curves use PCS channel counts for CMYK",()=>{
  const profile=IccProfile.parse(buildGrayOutputMbaProfile());
  const device=profile.fromXyz([0.2,0.4,0.6],"relative");
