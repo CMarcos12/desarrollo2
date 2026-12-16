@@ -22,7 +22,7 @@ export function pdfText(s: string): string {
     const unit = s.charCodeAt(i);
     if (unit >= 0xd800 && unit <= 0xdbff) {
       const next = s.charCodeAt(i + 1);
-      if (next < 0xdc00 || next > 0xdfff) throw new Error("Texto PDF contiene un sustituto UTF-16 alto sin pareja");
+      if (!(next >= 0xdc00 && next <= 0xdfff)) throw new Error("Texto PDF contiene un sustituto UTF-16 alto sin pareja");
       i++;
     } else if (unit >= 0xdc00 && unit <= 0xdfff) {
       throw new Error("Texto PDF contiene un sustituto UTF-16 bajo sin pareja");
