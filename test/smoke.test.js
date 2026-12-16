@@ -2313,9 +2313,9 @@ test("PDF text strings reject malformed UTF-16 and preserve valid Unicode",()=>{
  assert.equal(pdfText("plain (text)"),"(plain \\(text\\))");
  assert.equal(pdfText("é"),"<feff00e9>");
  assert.equal(pdfText("A😀"),"<feff0041d83dde00>");
- assert.throws(()=>pdfText("\\ud800"),/sustituto UTF-16 alto sin pareja/);
- assert.throws(()=>pdfText("\\udc00"),/sustituto UTF-16 bajo sin pareja/);
- assert.throws(()=>pdfText("\\ud800x"),/sustituto UTF-16 alto sin pareja/);
+ assert.throws(()=>pdfText("\ud800"),/sustituto UTF-16 alto sin pareja/);
+ assert.throws(()=>pdfText("\udc00"),/sustituto UTF-16 bajo sin pareja/);
+ assert.throws(()=>pdfText("\ud800x"),/sustituto UTF-16 alto sin pareja/);
  assert.throws(()=>pdfText(null),/debe ser una cadena/);
 });
 
