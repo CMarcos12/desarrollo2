@@ -25,7 +25,7 @@ export function jpegInfo(buf: Buffer): JpegInfo {
   if (!isJpeg(buf)) throw new Error("No es un JPEG válido");
   const info: JpegInfo = { width: 0, height: 0, components: 0, bits: 8, progressive: false, adobe: false, adobeTransform: -1, icc: null, dpi: null };
   const iccParts = new Map<number, Buffer>();
-  let iccCount = 0, iccInvalid = false, p = 2, sawSos = false;
+  let iccCount = 0, iccInvalid = false, p = 2, sawSos = false, adobeSeen = false;
   while (p + 2 <= buf.length) {
     if (buf[p] !== 0xff) { p++; continue; }
     const marker = buf[p + 1];
@@ -36,7 +36,16 @@ export function jpegInfo(buf: Buffer): JpegInfo {
     const len = buf.readUInt16BE(p + 2);
     if (len < 2 || len > buf.length - p - 2) throw new Error("JPEG dañado: segmento fuera de los límites");
     const segmentEnd = p + 2 + len;
-    if (marker === 0xee && len >= 14 && buf.toString("latin1", p + 4, p + 9) === "Adobe") {
+    if (marker === 0xee && len >= 7 && buf.toString("latin1", p + 4, p + 9) === "Adobe") {
+      // Adobe APP14 has a fixed 12-byte payload (segment length 14).
+      // Ignore neither truncated nor extended Adobe markers: without the
+      // complete transform byte, color interpretation would be ambiguous.
+      if (len !== 14) throw new Error("JPEG dañado: longitud del segmento Adobe APP14 no válida");
+      // Multiple Adobe APP14 markers can disagree about RGB/YCbCr or
+      // CMYK/YCCK interpretation. Reject ambiguity instead of silently
+      // letting the last marker override earlier metadata.
+      if (adobeSeen) throw new Error("JPEG dañado: marcador Adobe APP14 duplicado");
+      adobeSeen = true;
       info.adobe = true;
       info.adobeTransform = buf[p + 15];
       if (info.adobeTransform > 2) throw new Error("JPEG dañado: transformación Adobe APP14 no válida");
