@@ -1437,7 +1437,7 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 ## PNG: cICP SDR y perfiles de gama amplia — 16/12/2026
 
 - [x] Se implementó precedencia cICP sobre iCCP/sRGB/gAMA/cHRM.
-- [x] Se admiten primarias BT.709/sRGB, Display P3 y BT.2020 con transferencias lineal, BT.709 y sRGB, matriz identidad y rango completo; P3/BT.2020 generan perfiles ICC matriciales/TRC con adaptación Bradford D50.
+- [x] Se admiten primarias BT.709/sRGB, Display P3 y BT.2020 con transferencias gamma 2.2, gamma 2.8, lineal, BT.709 y sRGB, matriz identidad y rango completo; P3/BT.2020 generan perfiles ICC matriciales/TRC con adaptación Bradford D50.
 - [x] Se generan perfiles Gray con la transferencia cICP correspondiente para imágenes monocromas.
 - [x] Se añadieron pruebas de precedencia sobre sRGB, transformación real P3→CMYK y rechazo de PQ, rango limitado y matrices no identidad.
 - [x] GitHub Actions run [#49924412724](https://github.com/CMarcos12/desarrollo2/actions/runs/49924412724), HEAD probado `e8282cae844fbb87dc8200e0da52cfe9632f11cb`: Node.js 18/20/22 207/207 y Node.js 24 PASS; PDF/X estructural 1a/3/4 PASS; Kura 1.4.1 aceptó los tres fixtures válidos (findings=0) y rechazó los tres negativos (findings=1); veraPDF PDF/A-1b/2b/3b PASS. callas quedó omitido por falta de CLI/licencia/perfiles KFPX y runner self-hosted.

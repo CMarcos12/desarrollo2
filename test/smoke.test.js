@@ -3267,9 +3267,16 @@ test("PNG: sRGB explícito genera un perfil ICC utilizable en conversión CMYK",
  const linearTransfer=IccProfile.parse(pngInfo(make(pngChunk("cICP",Buffer.from([9,8,0,1])))).icc);
  const linearMid=linearTransfer.toXyz([0.5,0.5,0.5],"relative");
  assert.ok(Math.abs(linearMid[1]-0.5)<0.0001,"cICP transfer 8 must generate a linear RGB TRC");
+ for(const [code,exponent] of [[4,2.2],[5,2.8]]) {
+  const profile=IccProfile.parse(pngInfo(make(pngChunk("cICP",Buffer.from([1,code,0,1])))).icc);
+  const mid=profile.toXyz([0.5,0.5,0.5],"relative");
+  assert.ok(Math.abs(mid[1]-Math.pow(0.5,exponent))<0.0001,
+   `cICP transfer ${code} must use the specified gamma ${exponent} TRC`);
+ }
  for(const [fixture,pixel,label] of [
   [make(pngChunk("cICP",Buffer.from([1,1,0,1]))),[1,0,0],"BT.709"],
-  [make(pngChunk("cICP",Buffer.from([9,8,0,1]))),[1,0,0],"linear"]
+  [make(pngChunk("cICP",Buffer.from([9,8,0,1]))),[1,0,0],"linear"],
+  [make(pngChunk("cICP",Buffer.from([1,4,0,1]))),[1,0,0],"gamma 2.2"]
  ]) {
   const profile=IccProfile.parse(pngInfo(fixture).icc);
   const expectedCmyk=new ColorTransform(profile,IccProfile.parse(destination)).convertColor(pixel)

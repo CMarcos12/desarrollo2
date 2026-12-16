@@ -9,7 +9,7 @@
 - Un chunk `sRGB` sin `iCCP` produce un perfil ICC generado localmente; se usa un perfil RGB para imágenes RGB/indexadas y un perfil Gray con curva sRGB para escala de grises.
 - Las parejas `gAMA`+`cHRM` generan perfiles ICC matriciales/TRC con adaptación Bradford a D50; la combinación sRGB exacta usa el perfil canónico. El gamma de escala de grises genera un perfil Gray.
 - Los metadatos incompletos quedan señalados en el preflight de documentos normales y se rechazan en conversión CMYK estricta/PDF/X, evitando suponer sRGB sin evidencia.
-- Se respeta la precedencia de color PNG: `cICP` > `iCCP` > `sRGB` > `gAMA`/`cHRM`. Se admiten transferencias cICP lineal (8), BT.709 (1) y sRGB (13), con rango completo y matriz identidad para primarias BT.709, Display P3 y BT.2020; cada transferencia genera su curva ICC. PQ/HLG y rango limitado siguen rechazados.
+- Se respeta la precedencia de color PNG: `cICP` > `iCCP` > `sRGB` > `gAMA`/`cHRM`. Se admiten transferencias cICP gamma 2.2 (4), gamma 2.8 (5), lineal (8), BT.709 (1) y sRGB (13), con rango completo y matriz identidad para primarias BT.709, Display P3 y BT.2020; cada transferencia genera su curva ICC. PQ/HLG y rango limitado siguen rechazados.
 - Añadidas regresiones positivas y negativas para metadatos válidos, truncados, duplicados, fuera de orden y precedencia ICC.
 
 ## [Unreleased] — PNG: validación del chunk pHYs

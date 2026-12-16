@@ -308,7 +308,7 @@ function pngCicpTransferCurve(transferFunction: number): Buffer {
     return identity;
   }
   if (transferFunction === 13) return srgbCurve();
-  if (transferFunction !== 1) {
+  if (![1, 4, 5].includes(transferFunction)) {
     throw new Error("PNG cICP: transferencia no soportada para perfiles ICC SDR");
   }
   const samples = 1024;
@@ -317,9 +317,11 @@ function pngCicpTransferCurve(transferFunction: number): Buffer {
   curve.writeUInt32BE(samples, 8);
   for (let index = 0; index < samples; index++) {
     const encoded = index / (samples - 1);
-    const linear = encoded < 0.081
-      ? encoded / 4.5
-      : Math.pow((encoded + 0.099) / 1.099, 1 / 0.45);
+    const linear = transferFunction === 1
+      ? encoded < 0.081
+        ? encoded / 4.5
+        : Math.pow((encoded + 0.099) / 1.099, 1 / 0.45)
+      : Math.pow(encoded, transferFunction === 4 ? 2.2 : 2.8);
     curve.writeUInt16BE(Math.round(linear * 65535), 12 + index * 2);
   }
   return curve;
