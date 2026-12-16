@@ -48,8 +48,9 @@ function need(b: Buffer, p: number, n: number): void {
 export class ZipReader {
   private entries = new Map<string, Entry>();
   private centralOffset = 0;
+  private readonly buf: Buffer;
 
-  constructor(private readonly buf: Buffer, options: ZipReaderOptions = {}) {
+  constructor(buf: Buffer, options: ZipReaderOptions = {}) {
     const maxEntrySize = options.maxEntrySize ?? MAX_ENTRY_SIZE;
     const maxTotalUncompressedSize = options.maxTotalUncompressedSize ?? 512 * 1024 * 1024;
     const maxEntries = options.maxEntries ?? 100_000;
@@ -57,6 +58,10 @@ export class ZipReader {
       if (!Number.isSafeInteger(value) || value < 0) throw new Error("Límite ZIP inválido: " + label);
     }
     if (!Buffer.isBuffer(buf) || buf.length < 22) throw new Error("No es un archivo ZIP/DOCX válido");
+    // Snapshot the archive: callers must not be able to mutate validated
+    // central/local headers or compressed bytes after construction.
+    this.buf = Buffer.from(buf);
+    buf = this.buf;
     const min = Math.max(0, buf.length - 22 - 0xffff);
     let end = -1;
     // El comentario puede contener la firma EOCD. Exigimos comentario completo
