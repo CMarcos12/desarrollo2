@@ -1,3 +1,8 @@
+## PDF/X: aislar regresión de DeviceN /Process — 2026-12-16
+
+- El caso negativo de `/Process /Components` usa ahora nombres ya declarados en DeviceN y una cantidad incompatible con `/Process /ColorSpace`, para comprobar específicamente la aridad.
+- Se conserva un caso negativo separado para colorantes de proceso ausentes de la lista DeviceN; el fallo de la suite anterior provenía de que el caso de aridad activaba primero esa validación distinta.
+
 ## PDF/X: coherencia del nombre Separation en DeviceN — 2026-12-15
 
 - Se verifica que la clave de cada entrada DeviceN `/Colorants` coincida con el nombre del espacio `/Separation` correspondiente.
