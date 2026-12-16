@@ -1,3 +1,8 @@
+## [Unreleased] — Integración JPEG Adobe YCCK en PDF
+
+- Añadida una prueba de extremo a extremo que pasa un JPEG Adobe YCCK por `PdfDocument.image()`, fuerza su conversión a RGB e inspecciona los bytes reales del stream de imagen PDF.
+- La regresión verifica que la conversión CMYK→RGB se aplique a los canales YCCK ya decodificados, evitando que el PDF conserve valores RGB intermedios incorrectos.
+
 ## [Unreleased] — Adobe YCCK JPEG
 
 - Corregida la inversión de canales CMY al decodificar JPEG Adobe YCCK (APP14 transform=2); se recuperan los componentes CMYK después de la transformación YCbCr.
