@@ -1,3 +1,10 @@
+## JPEG: rechazo de tablas DQT/DHT vacías — 16/12/2026
+
+- [x] DQT vacío rechazado antes de iniciar la decodificación.
+- [x] DHT vacío rechazado antes de iniciar la decodificación.
+- [x] Regresiones negativas añadidas.
+- [ ] CI del nuevo HEAD pendiente.
+
 ## CMYK estricto: orden de validación de ICC en JPEG — 16/12/2026
 
 - [x] La ausencia de ICC de origen se rechaza antes de decodificar un JPEG CMYK en modo estricto.
