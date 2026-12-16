@@ -3500,14 +3500,19 @@ function assertAnnotationRules(page, objects, profile, pageIndex) {
     // Ordinary annotations must remain outside the BleedBox when one is
     // defined (otherwise outside TrimBox/ArtBox). PrinterMark and TrapNet
     // are production annotations and may occupy the bleed, but never the trim.
-    const productionAnnotation = annotation["/Subtype"] === "/PrinterMark" ||
-      annotation["/Subtype"] === "/TrapNet";
-    const productionArea = productionAnnotation ? trim : (bleed ?? trim);
-    const [ax0, ay0, ax1, ay1] = productionArea;
-    const overlapsPrintArea = x0 < ax1 && x1 > ax0 && y0 < ay1 && y1 > ay0;
-    assert(!overlapsPrintArea,
-      profile + ": anotación " + (i + 1) + " intersecta el área imprimible (" +
-        (productionAnnotation ? "TrimBox/ArtBox" : bleed ? "BleedBox" : "TrimBox/ArtBox") + ")");
+    const isPrinterMark = annotation["/Subtype"] === "/PrinterMark";
+    const isTrapNet = annotation["/Subtype"] === "/TrapNet";
+    // ISO 15930 exempts TrapNet annotations from the location rule entirely.
+    // PrinterMark must be outside TrimBox/ArtBox; all other annotations must
+    // be outside BleedBox (or TrimBox/ArtBox when BleedBox is absent).
+    if (!isTrapNet) {
+      const exclusionArea = isPrinterMark ? trim : (bleed ?? trim);
+      const [ax0, ay0, ax1, ay1] = exclusionArea;
+      const overlapsPrintArea = x0 < ax1 && x1 > ax0 && y0 < ay1 && y1 > ay0;
+      assert(!overlapsPrintArea,
+        profile + ": anotación " + (i + 1) + " intersecta el área imprimible (" +
+          (isPrinterMark ? "TrimBox/ArtBox" : bleed ? "BleedBox" : "TrimBox/ArtBox") + ")");
+    }
   }
 }
 
@@ -3651,6 +3656,11 @@ function testAnnotationRules() {
     bleedObjects, "pdfx-4", 0);
   assertAnnotationRules({ ...bleedPage, node: { "/Annots": ["33 0 R"] } },
     bleedObjects, "pdfx-4", 0);
+  const trapNetInsideTrimObjects = {
+    "obj:35 0 R": { value: { "/Subtype": "/TrapNet", "/Rect": [100, 100, 120, 120], "/F": 4 } },
+  };
+  assertAnnotationRules({ ...bleedPage, node: { "/Annots": ["35 0 R"] } },
+    trapNetInsideTrimObjects, "pdfx-4", 0);
   let printerMarkTrimRejected = false;
   try {
     assertAnnotationRules({ ...bleedPage, node: { "/Annots": ["34 0 R"] } },
