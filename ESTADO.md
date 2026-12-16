@@ -1417,4 +1417,4 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 
 - Se añadió validación estricta de longitud y unidad del chunk `pHYs`: nueve bytes exactos y unidad 0/1.
 - Se añadieron regresiones para resolución métrica válida (96 dpi), unidad desconocida, chunk truncado y metadatos sin unidad; se comprueban tanto `pngInfo` como `decodePng`.
-- Fuente, pruebas y documentación actualizadas. CI completa de este HEAD pendiente; no se marca como validado hasta que finalice.
+- Fuente, pruebas y documentación actualizadas. GitHub Actions run [#49903779996](https://github.com/CMarcos12/desarrollo2/actions/runs/49903779996), sobre el commit `5e01a04882f0ddd24af4503177f802996f35d696`: matriz Node.js 18/20/22/24 PASS; preflight estructural PDF/X-1a/X-3/X-4 PASS; Kura 1.4.1 PASS; veraPDF PDF/A-1b/2b/3b PASS. callas quedó omitido por falta de CLI/licencia/perfiles KFPX y runner self-hosted. La validación normativa independiente PDF/X sigue pendiente.
