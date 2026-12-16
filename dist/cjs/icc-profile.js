@@ -906,10 +906,8 @@ class IccProfile {
                 l = readMft(this.data, t.o, true, t.size, dir === "B2A", this.pcs === "XYZ ");
             else if (sig === "mAB " || sig === "mBA ")
                 l = readMabba(this.data, t.o, sig === "mBA ", this.pcs === "XYZ ", t.size);
-            else {
-                this.cache.set(key, null);
-                continue;
-            }
+            else
+                throw new Error(`Tipo de LUT ICC no soportado en ${key}: ${sig}`);
             if (l.inCh !== expectedIn || l.outCh !== expectedOut)
                 throw new Error("Canales LUT ICC incompatibles con el perfil");
             this.cache.set(key, l);
