@@ -3173,14 +3173,21 @@ test("PNG: sRGB explícito genera un perfil ICC utilizable en conversión CMYK",
  grayDoc.image(grayPng,{width:72,height:72});
  assert.deepEqual([...findPdfImageStream(grayDoc.toBuffer(),"/ColorSpace /CSICC")],grayExpected,
   "grayscale sRGB metadata must use a gray ICC source profile, not an RGB profile");
+ const incompleteColor=make(pngChunk("gAMA",gamma));
+ const warnedDoc=new PdfDocument();
+ warnedDoc.image(incompleteColor,{width:72,height:72});
+ assert.ok(warnedDoc.report().warnings.some(w=>w.includes("gAMA/cHRM incompletos")),
+  "incomplete color metadata must remain visible as a preflight warning");
+ assert.throws(()=>new PdfDocument({profile:"cmyk",iccCmyk:destination,requireIccColorManagement:true})
+  .image(incompleteColor,{width:72,height:72}),/gestión ICC estricta.*gAMA\/cHRM incompletos/);
  const gamma=Buffer.alloc(4);gamma.writeUInt32BE(45455);
- assert.throws(()=>pngInfo(make(pngChunk("gAMA",gamma))),/RGB con gAMA\/cHRM requiere ambos chunks/);
- assert.throws(()=>decodePng(make(pngChunk("gAMA",gamma))),/RGB con gAMA\/cHRM requiere ambos chunks/);
+ assert.match(pngInfo(make(pngChunk("gAMA",gamma))).colorWarning,/gAMA\/cHRM incompletos/);
+ assert.match(decodePng(make(pngChunk("gAMA",gamma))).colorWarning,/gAMA\/cHRM incompletos/);
  assert.throws(()=>decodePng(make(pngChunk("gAMA",Buffer.alloc(4)))),/gAMA.*no nulo/);
  assert.throws(()=>decodePng(make(pngChunk("gAMA",Buffer.alloc(3)))),/gAMA/);
  const chroma=Buffer.alloc(32);
  [31270,32900,64000,33000,30000,60000,15000,6000].forEach((value,index)=>chroma.writeUInt32BE(value,index*4));
- assert.throws(()=>decodePng(make(pngChunk("cHRM",chroma))),/RGB con gAMA\/cHRM requiere ambos chunks/);
+ assert.match(decodePng(make(pngChunk("cHRM",chroma))).colorWarning,/gAMA\/cHRM incompletos/);
  const srgbGamma=Buffer.alloc(4);srgbGamma.writeUInt32BE(45455);
  const knownSrgb=make(pngChunk("gAMA",srgbGamma),pngChunk("cHRM",chroma));
  assert.deepEqual(pngInfo(knownSrgb).icc,source,"the exact PNG sRGB gAMA/cHRM pair can use the generated ICC profile");

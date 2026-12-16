@@ -12,6 +12,8 @@ export interface DecodedImage {
   icc?: Buffer | null;
   /** Resolución en ppp, si consta. */
   dpi?: number | null;
+  /** Metadatos de color incompletos que no pudieron convertirse en un perfil ICC. */
+  colorWarning?: string;
 }
 
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
@@ -169,44 +171,45 @@ function decodeIccp(body: Buffer): Buffer {
 }
 
 /** El iCCP tiene prioridad sobre sRGB según PNG Third Edition. */
-function pngIccProfile(chunks: PngChunk[], colorType: number): Buffer | null {
+function pngColorProfile(chunks: PngChunk[], colorType: number): { icc: Buffer | null; warning?: string } {
   const embedded = chunks.find(chunk => chunk.type === "iCCP");
-  if (embedded) return decodeIccp(embedded.body);
+  if (embedded) return { icc: decodeIccp(embedded.body) };
   const makeSrgb = (): Buffer => colorType === 0 || colorType === 4 ? buildGraySrgbProfile() : buildSrgbProfile();
-  if (chunks.some(chunk => chunk.type === "sRGB")) return makeSrgb();
+  if (chunks.some(chunk => chunk.type === "sRGB")) return { icc: makeSrgb() };
 
   const gamma = chunks.find(chunk => chunk.type === "gAMA");
   const chromaticities = chunks.find(chunk => chunk.type === "cHRM");
-  if (!gamma && !chromaticities) return null;
+  if (!gamma && !chromaticities) return { icc: null };
   const isGray = colorType === 0 || colorType === 4;
   if (isGray) {
-    if (gamma) return buildPngGrayProfile(gamma.body.readUInt32BE(0));
-    return null; // cHRM no define primarios útiles para una imagen de escala de grises.
+    if (gamma) return { icc: buildPngGrayProfile(gamma.body.readUInt32BE(0)) };
+    return { icc: null, warning: "cHRM no define una curva de transferencia para esta imagen gris; no se generó un perfil ICC de origen." };
   }
   if (!gamma || !chromaticities) {
-    throw new Error("PNG no compatible: RGB con gAMA/cHRM requiere ambos chunks para construir un perfil ICC de origen");
+    return { icc: null, warning: "PNG RGB contiene gAMA/cHRM incompletos; no puede construirse un perfil ICC de origen sin ambos chunks." };
   }
   const srgbValues = [31270, 32900, 64000, 33000, 30000, 60000, 15000, 6000];
   const matchesSrgbGamma = gamma.body.readUInt32BE(0) === 45455;
   const matchesSrgbChromaticities = srgbValues.every((value, index) => chromaticities.body.readUInt32BE(index * 4) === value);
-  if (matchesSrgbGamma && matchesSrgbChromaticities) return makeSrgb();
+  if (matchesSrgbGamma && matchesSrgbChromaticities) return { icc: makeSrgb() };
   const coordinates = Array.from({ length: 8 }, (_, index) => chromaticities.body.readUInt32BE(index * 4));
-  return buildPngRgbProfile(gamma.body.readUInt32BE(0), coordinates);
+  return { icc: buildPngRgbProfile(gamma.body.readUInt32BE(0), coordinates) };
 }
 
 /** Datos mínimos de un PNG sin decodificarlo (dimensiones, ICC, ppp). */
-export function pngInfo(buf: Buffer): { width: number; height: number; icc: Buffer | null; dpi: number | null } {
+export function pngInfo(buf: Buffer): { width: number; height: number; icc: Buffer | null; dpi: number | null; colorWarning?: string } {
   const chunks = readPngChunks(buf);
   const header = chunks[0];
   const { width, height } = validatePngHeader(header.body);
-  const icc = pngIccProfile(chunks, header.body[9]);
+  const colorProfile = pngColorProfile(chunks, header.body[9]);
+  const icc = colorProfile.icc;
   let dpi: number | null = null;
   for (const chunk of chunks) {
     if (chunk.type === "pHYs" && chunk.body.length === 9 && chunk.body[8] === 1) {
       dpi = Math.round(chunk.body.readUInt32BE(0) * 0.0254);
     }
   }
-  return { width, height, icc, dpi };
+  return { width, height, icc, dpi, colorWarning: colorProfile.warning };
 }
 
 function unfilter(raw: Buffer, off: number, w: number, h: number, bitsPerPx: number): { img: Buffer; used: number } {
@@ -248,7 +251,8 @@ export function decodePng(buf: Buffer): DecodedImage {
   const ctype = header.colorType;
   let palette: Buffer | null = null;
   let trns: Buffer | null = null;
-  const icc = pngIccProfile(chunks, header.colorType);
+  const colorProfile = pngColorProfile(chunks, header.colorType);
+  const icc = colorProfile.icc;
   let dpi: number | null = null;
   const idat: Buffer[] = [];
   for (const chunk of chunks) {
@@ -385,5 +389,5 @@ export function decodePng(buf: Buffer): DecodedImage {
         }
       }
   }
-  return { width, height, channels, data, alpha, icc, dpi };
+  return { width, height, channels, data, alpha, icc, dpi, colorWarning: colorProfile.warning };
 }
