@@ -34,7 +34,7 @@ function deviceNAlternate(value) {
 export function deviceNColor(names, alternates, tints, options = {}) {
     if (!Array.isArray(names) || names.length < 2 || names.length > 8)
         throw new Error("DeviceN requiere entre 2 y 8 nombres de tinta.");
-    const normalized = names.map((name) => {
+    const normalized = Array.from(names, (name) => {
         if (typeof name !== "string" || !name.trim() || name.length > 127 || /[\u0000-\u001f\u007f]/u.test(name)) {
             throw new Error("Cada nombre de tinta DeviceN debe contener entre 1 y 127 caracteres imprimibles.");
         }
