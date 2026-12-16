@@ -1,3 +1,11 @@
+## ICC CLUT: evaluación 4D con menos asignaciones — 16/12/2026
+
+- Se precalculan los strides de la rejilla al construir una CLUT y se reutilizan los buffers de interpolación 4D.
+- Se eliminan los arrays temporales de trabajo de la ruta 4D y las closures creadas por canal en la interpolación tetraédrica.
+- Se añadió una prueba 4D de dos canales que verifica la interpolación lineal en las cuatro entradas, con puntos interiores y extremos.
+- CI #49834148326: 176/176 pruebas PASS en Node.js 18/20/22/24; veraPDF PDF/A-1b/2b/3b PASS; preflight estructural PDF/X-1a/3/4 y Kura 1.4.1 PASS. callas SKIPPED por falta de CLI/licencia y runner dedicado.
+- No se afirma un porcentaje de mejora sin benchmark reproducible.
+
 ## JPEG: rechazo de ejecuciones AC fuera del bloque — 16/12/2026
 
 - El decodificador secuencial rechaza ahora códigos ZRL que exceden los 64 coeficientes de un bloque, en vez de terminar silenciosamente el scan.
