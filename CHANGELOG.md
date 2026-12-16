@@ -2188,3 +2188,5 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 - Las extensiones GIF ignoradas se saltan recorriendo longitudes sobre el buffer fuente, evitando concatenar payloads no utilizados y reduciendo asignaciones temporales.
 - Añadida regresión para extensión de comentario válida y preservados los rechazos de estructuras truncadas.
+
+- Ampliada la cobertura de extensiones GIF ignoradas con un caso negativo de subbloque truncado.

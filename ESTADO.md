@@ -1356,3 +1356,5 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 
 
 - [ ] La última ejecución #1700 alcanzó 199/200 pruebas: la única discrepancia fue la expectativa del contador CMYK, que incluye también los tres trazos de texto; corregida en el commit siguiente.
+
+- [x] Ampliada la regresión de extensiones GIF para confirmar que el recorrido sin copia también rechaza subbloques de comentarios truncados.
