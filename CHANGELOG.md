@@ -1,3 +1,10 @@
+## Escritor PDF: validación de referencias del trailer — 2026-12-16
+
+- PdfWriter.build() rechaza referencias /Root y /Info no enteras, fuera del rango reservado o que apunten a objetos sin definir.
+- El identificador /ID exige un Buffer de 16 bytes; evita construir trailers con identificadores truncados o de tipo incorrecto.
+- La regresión se corrigió en src/pdf.ts (commit 7e2e8b1e4781008a4abcad5c03015dab1d39b336) y la distribución ESM/CommonJS fue regenerada por el workflow (commit 361f6322874d27e061950950fc2a4b079a19821b).
+- CI #49789644327: 151/151 pruebas en Node.js 18/20/22/24; preflight estructural PDF/X, qpdf, Kura 1.4.1 y veraPDF PASS. callas se omitió por falta de CLI/licencia/perfiles KFPX/runner. No se declara certificación ISO 15930.
+
 ## Verificación integral CI — 2026-12-16
 
 - HEAD verificado: `81e0704f6957e0a5d9c2cdcc7d482a0078e9ffff`; ejecución GitHub Actions `49785771282`.
