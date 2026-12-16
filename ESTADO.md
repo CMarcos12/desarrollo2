@@ -455,3 +455,12 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - CI #1213 (run `49766702431`), sobre commit `b43a98de98a18e38a40a8d9951dc8a7296156ff3`, terminó en `success`: Node.js 18/20/22/24, preflight estructural PDF/X-1a/3/4 y veraPDF PDF/A-1b/2b/3b aprobados. callas quedó omitido por falta de licencia/configuración.
 - El modo CMYK ICCBased superó build y regresiones en esa punta; el preflight PDF/X y veraPDF también permanecieron aprobados. Ese run no incluía aún el nuevo fixture FOGRA39 independiente ni el rechazo de ICC de origen corruptos/mal emparejados.
 - La punta posterior incorpora el fixture FOGRA39 ICCBased para qpdf y pruebas que rechazan perfiles de imagen corruptos o incompatibles con sus canales. CI #1217 (run `49766938268`) quedó en cola al registrar esta actualización; sus resultados no se dan por aprobados hasta su finalización.
+
+
+### Verificación de fixture FOGRA39 y gestión de grises — 16/12/2026
+
+- CI #1224 (run `49767405875`), sobre commit `b73a60d4b1aa04cf2b63e8b4fb5e9df4691a25a3`, terminó en `success`: Node.js 18/20/22/24, preflight estructural PDF/X-1a/3/4 con qpdf/Kura y veraPDF PDF/A-1b/2b/3b aprobados.
+- El fixture independiente `cmyk-icc-managed.pdf` generado con FOGRA39 real superó la autocomprobación de operadores ICCBased y el `qpdf --check` del conjunto de fixtures. No se presentó como PDF/X ni se envió a Kura.
+- La primera ejecución del fixture falló únicamente porque los streams comprimidos impedían la inspección textual interna de los operadores; se corrigió usando streams sin comprimir en el fixture de diagnóstico. La nueva ejecución #1224 aprobó.
+- La validación independiente callas sigue omitida por falta de licencia, perfiles KFPX y runner.
+- La siguiente ampliación incorpora conversión ICC de imágenes GRAY a CMYK: usa perfil ICC de origen cuando existe, rechaza imágenes grises sin perfil en modo estricto y advierte cuando el modo de compatibilidad las asigna a tinta K. Sus pruebas y la matriz CI están pendientes.
