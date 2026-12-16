@@ -1,18 +1,42 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.ColorTransform = exports.IccProfile = exports.Clut = void 0;
+const VALID_INTENTS = new Set(["perceptual", "relative", "saturation", "absolute"]);
+function assertIntent(value) {
+    if (typeof value !== "string" || !VALID_INTENTS.has(value)) {
+        throw new Error("Intención de renderizado ICC no válida; use perceptual, relative, saturation o absolute.");
+    }
+}
+function assertXyz(value) {
+    if (!Array.isArray(value) || value.length !== 3 ||
+        value.some((component) => typeof component !== "number" || !Number.isFinite(component))) {
+        throw new Error("PCS XYZ ICC debe contener exactamente tres componentes finitos.");
+    }
+}
 const D50 = [0.9642, 1.0, 0.8249];
 // ---------------------------------------------------------------- curvas
 function s15(b, o) { return b.readInt32BE(o) / 65536; }
 function parametric(type, p) {
     const [g, a, b, c, d, e, f] = p;
+    let curve;
     switch (type) {
-        case 0: return (x) => Math.pow(x, g);
-        case 1: return (x) => (x >= -b / a ? Math.pow(Math.max(a * x + b, 0), g) : 0);
-        case 2: return (x) => (x >= -b / a ? Math.pow(Math.max(a * x + b, 0), g) + c : c);
-        case 3: return (x) => (x >= d ? Math.pow(Math.max(a * x + b, 0), g) : c * x);
-        default: return (x) => (x >= d ? Math.pow(Math.max(a * x + b, 0), g) + e : c * x + f);
+        case 0:
+            curve = (x) => Math.pow(x, g);
+            break;
+        case 1:
+            curve = (x) => (x >= -b / a ? Math.pow(Math.max(a * x + b, 0), g) : 0);
+            break;
+        case 2:
+            curve = (x) => (x >= -b / a ? Math.pow(Math.max(a * x + b, 0), g) + c : c);
+            break;
+        case 3:
+            curve = (x) => (x >= d ? Math.pow(Math.max(a * x + b, 0), g) : c * x);
+            break;
+        default: curve = (x) => (x >= d ? Math.pow(Math.max(a * x + b, 0), g) + e : c * x + f);
     }
+    // ICC parametric curves are evaluated in the normalized [0,1] domain;
+    // results outside the normalized range are clipped, not rejected.
+    return (x) => Math.min(1, Math.max(0, curve(x)));
 }
 function tableCurve(t) {
     const n = t.length;
@@ -25,27 +49,60 @@ function tableCurve(t) {
         return t[i] + (t[i + 1] - t[i]) * r;
     };
 }
+/** Rechaza curvas TRC que puedan producir NaN, infinito, valores fuera de rango o inversión ambigua. */
+function checkedToneCurve(fn) {
+    const samples = 1024;
+    let previous = fn(0);
+    if (!Number.isFinite(previous) || previous < 0 || previous > 1) {
+        throw new Error("Curva ICC no finita o fuera del rango normalizado");
+    }
+    for (let i = 1; i <= samples; i++) {
+        const value = fn(i / samples);
+        if (!Number.isFinite(value) || value < 0 || value > 1 || value + 1e-9 < previous) {
+            throw new Error("Curva ICC no monótona, no finita o fuera del rango normalizado");
+        }
+        previous = value;
+    }
+    return fn;
+}
 /** Lee una curva 'curv' o 'para' y devuelve la función y su tamaño en bytes. */
 function readCurve(b, o, limit = b.length) {
     if (!Number.isSafeInteger(o) || o < 0 || limit > b.length || o > limit - 12)
         throw new Error("Curva ICC truncada");
     const sig = b.toString("latin1", o, o + 4);
+    if (sig === "curv" || sig === "para") {
+        if (b.readUInt32BE(o + 4) !== 0) {
+            throw new Error(`Etiqueta ICC ${sig} contiene bytes reservados distintos de cero`);
+        }
+        if (sig === "para" && b.readUInt16BE(o + 10) !== 0) {
+            throw new Error("Curva paramétrica ICC contiene bytes reservados distintos de cero");
+        }
+    }
     if (sig === "curv") {
         const n = b.readUInt32BE(o + 8);
         if (n === 0)
-            return { fn: (x) => x, size: 12 };
+            return { fn: checkedToneCurve((x) => x), size: 12 };
         if (n === 1) {
             if (o > limit - 14)
                 throw new Error("Curva ICC truncada");
             const g = b.readUInt16BE(o + 12) / 256;
-            return { fn: (x) => Math.pow(x, g), size: 14 };
+            if (!Number.isFinite(g) || g <= 0)
+                throw new Error("Gamma ICC debe ser un valor positivo");
+            return { fn: checkedToneCurve((x) => Math.pow(x, g)), size: 14 };
         }
         if (n > Math.floor((limit - o - 12) / 2))
             throw new Error("Tabla de curva ICC fuera de los límites del perfil");
         const t = new Float64Array(n);
-        for (let i = 0; i < n; i++)
+        for (let i = 0; i < n; i++) {
             t[i] = b.readUInt16BE(o + 12 + i * 2) / 65535;
-        return { fn: tableCurve(t), size: 12 + n * 2 };
+            // A sampled TRC is piecewise linear between every stored entry. Checking
+            // only a fixed set of evaluation points can miss narrow reversals in
+            // large tables, so validate the complete encoded sequence exactly.
+            if (i > 0 && t[i] < t[i - 1]) {
+                throw new Error("Curva ICC no monótona: tabla de muestras");
+            }
+        }
+        return { fn: checkedToneCurve(tableCurve(t)), size: 12 + n * 2 };
     }
     if (sig === "para") {
         const type = b.readUInt16BE(o + 8);
@@ -55,7 +112,25 @@ function readCurve(b, o, limit = b.length) {
         const p = [];
         for (let i = 0; i < cnt; i++)
             p.push(s15(b, o + 12 + i * 4));
-        return { fn: parametric(type, p), size: 12 + cnt * 4 };
+        if (!Number.isFinite(p[0]) || p[0] <= 0)
+            throw new Error("Gamma de curva paramétrica ICC debe ser positivo");
+        // ICC.1:2022 notes that non-positive a values and a type-3/4
+        // threshold below -b/a can make the power branch undefined (complex).
+        // Reject those parameter sets rather than silently accepting a sampled
+        // curve whose behavior is undefined over part of [0,1].
+        if (type >= 1 && (!Number.isFinite(p[1]) || p[1] <= 0)) {
+            throw new Error("Parámetro a de curva paramétrica ICC debe ser positivo");
+        }
+        if ((type === 3 || type === 4) && p[4] < -p[2] / p[1]) {
+            throw new Error("Umbral d de curva paramétrica ICC produce una potencia indefinida");
+        }
+        // Types 3 and 4 have a linear lower branch (c*x, optionally +f).
+        // A negative slope makes the TRC decrease before the threshold; do not
+        // rely on a finite sampling grid to detect that invalid interval.
+        if ((type === 3 || type === 4) && p[3] < 0) {
+            throw new Error("Pendiente c de curva paramétrica ICC debe ser no negativa");
+        }
+        return { fn: checkedToneCurve(parametric(type, p)), size: 12 + cnt * 4 };
     }
     throw new Error(`Curva ICC desconocida: ${sig}`);
 }
@@ -147,6 +222,29 @@ class Clut {
         }
         // trabajamos con índices de "celda" (sin multiplicar por outCh) y multiplicamos al leer
         const cell = strides.map((v) => v * o);
+        if (n === 1) {
+            const g = this.grid[0], f = clamp(inp[0]) * (g - 1);
+            const i = Math.min(Math.floor(f), g - 2), r = f - i;
+            for (let c = 0; c < o; c++) {
+                const a = this.data[i * o + c], b = this.data[(i + 1) * o + c];
+                out[c] = a + (b - a) * r;
+            }
+            return;
+        }
+        if (n === 2) {
+            const [gx, gy] = this.grid;
+            const fx = clamp(inp[0]) * (gx - 1), fy = clamp(inp[1]) * (gy - 1);
+            const x = Math.min(Math.floor(fx), gx - 2), y = Math.min(Math.floor(fy), gy - 2);
+            const rx = fx - x, ry = fy - y;
+            const base = x * cell[0] + y * cell[1];
+            for (let c = 0; c < o; c++) {
+                const a = this.data[base + c], b = this.data[base + cell[0] + c];
+                const d = this.data[base + cell[1] + c], e = this.data[base + cell[0] + cell[1] + c];
+                const top = a + (b - a) * rx, bottom = d + (e - d) * rx;
+                out[c] = top + (bottom - top) * ry;
+            }
+            return;
+        }
         if (n === 3) {
             this.tetra(0, cell, clamp(inp[0]), clamp(inp[1]), clamp(inp[2]), out);
             return;
@@ -185,13 +283,27 @@ function readClutData(b, o, grid, outCh, prec, limit = b.length) {
         data[i] = prec === 1 ? b[o + i] / 255 : b.readUInt16BE(o + i * 2) / 65535;
     return new Clut(grid, outCh, data);
 }
-function readMft(b, o, is16, tagSize) {
+function readMft(b, o, is16, tagSize, isBtoA, pcsIsXyz) {
     const limit = o + tagSize;
     if (tagSize < 48 || limit > b.length)
         throw new Error("LUT ICC truncada");
     const inCh = b[o + 8], outCh = b[o + 9], g = b[o + 10];
     if (inCh < 1 || inCh > 4 || outCh < 1 || outCh > 4 || g < 2 || g > 33)
         throw new Error("LUT ICC con canales o rejilla no soportados");
+    if (b.readUInt32BE(o + 4) !== 0 || b[o + 11] !== 0)
+        throw new Error("LUT ICC mft contiene bytes reservados distintos de cero");
+    if (!is16 && pcsIsXyz)
+        throw new Error("LUT ICC mft1 con PCS XYZ no tiene una codificación de 8 bits definida");
+    const matrix = Array.from({ length: 9 }, (_, i) => s15(b, o + 12 + i * 4));
+    const usesMatrix = is16 && isBtoA && pcsIsXyz;
+    const identityMatrix = matrix.every((value, i) => value === (i % 4 === 0 ? 1 : 0));
+    if (!usesMatrix && !identityMatrix)
+        throw new Error("Matriz LUT ICC debe ser identidad cuando la entrada no es PCS XYZ");
+    if (usesMatrix && inCh !== 3)
+        throw new Error("Matriz LUT ICC PCS XYZ requiere tres canales de entrada");
+    const applyMatrix = (v) => usesMatrix
+        ? [0, 1, 2].map((r) => matrix[r * 3] * v[0] + matrix[r * 3 + 1] * v[1] + matrix[r * 3 + 2] * v[2])
+        : v;
     let p = o + 48, nIn = 256, nOut = 256;
     if (is16) {
         if (p > limit - 4)
@@ -230,8 +342,8 @@ function readMft(b, o, is16, tagSize) {
     }
     const tmp = new Float64Array(outCh);
     return {
-        inCh, outCh, pcsEnc: is16 ? "lab16legacy" : "lab8",
-        run: (v) => { clut.eval(v.map((x, i) => inCurves[i](x)), tmp); return Array.from(tmp, (x, i) => outCurves[i](x)); },
+        inCh, outCh, pcsEnc: is16 ? (pcsIsXyz ? "xyz16" : "lab16legacy") : "lab8",
+        run: (v) => { clut.eval(applyMatrix(v).map((x, i) => inCurves[i](x)), tmp); return Array.from(tmp, (x, i) => outCurves[i](x)); },
     };
 }
 function readMabba(b, o, isBtoA, pcsIsXyz, tagSize) {
@@ -241,14 +353,28 @@ function readMabba(b, o, isBtoA, pcsIsXyz, tagSize) {
     const inCh = b[o + 8], outCh = b[o + 9];
     if (inCh < 1 || inCh > 4 || outCh < 1 || outCh > 4)
         throw new Error("LUT ICC mAB/mBA con canales no soportados");
+    if (b.readUInt32BE(o + 4) !== 0 || b.readUInt16BE(o + 10) !== 0) {
+        throw new Error("LUT ICC mAB/mBA contiene bytes reservados distintos de cero");
+    }
     const offB = b.readUInt32BE(o + 12), offMat = b.readUInt32BE(o + 16), offM = b.readUInt32BE(o + 20), offC = b.readUInt32BE(o + 24), offA = b.readUInt32BE(o + 28);
-    const curves = (off, n) => {
+    const offsets = [["B", offB], ["Matrix", offMat], ["M", offM], ["CLUT", offC], ["A", offA]];
+    for (const [name, offset] of offsets) {
+        if (offset !== 0 && (offset < 32 || offset % 4 !== 0 || offset >= tagSize)) {
+            throw new Error("Offset " + name + " de LUT ICC mAB/mBA no alineado o fuera de los límites del tag");
+        }
+    }
+    const blockRanges = [];
+    const addRange = (name, start, end) => {
+        if (end > start)
+            blockRanges.push({ name, start, end });
+    };
+    const curves = (off, n, name) => {
         if (!off)
             return null;
         let p = o + off;
         if (off < 32 || p > limit - 12)
             throw new Error("Offset de curva ICC fuera de los límites del tag");
-        const out = [];
+        const start = p, out = [];
         for (let i = 0; i < n; i++) {
             const c = readCurve(b, p, limit);
             out.push(c.fn);
@@ -256,27 +382,50 @@ function readMabba(b, o, isBtoA, pcsIsXyz, tagSize) {
             if (p > limit)
                 throw new Error("Curvas ICC fuera de los límites del tag");
         }
+        addRange(name, start, p);
         return out;
     };
-    const chB = curves(offB, isBtoA ? inCh : outCh), chM = curves(offM, outCh);
-    const chA = curves(offA, isBtoA ? outCh : inCh);
+    const chB = curves(offB, isBtoA ? inCh : outCh, "B");
+    const chM = curves(offM, isBtoA ? inCh : outCh, "M");
+    const chA = curves(offA, isBtoA ? outCh : inCh, "A");
     let mat = null;
     if (offMat) {
         const p = o + offMat;
-        if (offMat < 32 || inCh !== 3 || outCh !== 3 || p > limit - 48)
+        if (offMat < 32 || (isBtoA ? inCh !== 3 : outCh !== 3) || p > limit - 48)
             throw new Error("Matriz ICC fuera de los límites del tag");
         mat = [];
         for (let i = 0; i < 12; i++)
             mat.push(s15(b, p + i * 4));
+        addRange("Matrix", p, p + 48);
     }
     let clut = null;
     if (offC) {
         const gp = o + offC, grid = [];
         if (offC < 32 || gp > limit - 20)
             throw new Error("CLUT ICC fuera de los límites del tag");
-        for (let i = 0; i < inCh; i++)
-            grid.push(b[gp + i]);
+        for (let i = 0; i < 16; i++) {
+            const points = b[gp + i];
+            if (i < inCh)
+                grid.push(points);
+            else if (points !== 0)
+                throw new Error("CLUT ICC mAB/mBA contiene dimensiones no utilizadas distintas de cero");
+        }
+        if (b[gp + 17] !== 0 || b[gp + 18] !== 0 || b[gp + 19] !== 0) {
+            throw new Error("CLUT ICC mAB/mBA contiene bytes reservados distintos de cero");
+        }
         clut = readClutData(b, gp + 20, grid, outCh, b[gp + 16], limit);
+        const clutBytes = grid.reduce((total, points) => total * points, outCh) * b[gp + 16];
+        addRange("CLUT", gp, gp + 20 + clutBytes);
+    }
+    blockRanges.sort((a, b) => a.start - b.start || a.end - b.end);
+    for (let i = 1; i < blockRanges.length; i++) {
+        const previous = blockRanges[i - 1], current = blockRanges[i];
+        if (current.start < previous.end) {
+            throw new Error("Bloques ICC mAB/mBA solapados: " + previous.name + " y " + current.name);
+        }
+    }
+    if (!clut && inCh !== outCh) {
+        throw new Error("LUT ICC mAB/mBA sin CLUT requiere el mismo número de canales de entrada y salida");
     }
     const applyC = (cs, v) => (cs ? v.map((x, i) => cs[i](x)) : v);
     const applyMat = (v) => mat ? [0, 1, 2].map((r) => mat[r * 3] * v[0] + mat[r * 3 + 1] * v[1] + mat[r * 3 + 2] * v[2] + mat[9 + r]) : v;
@@ -322,9 +471,22 @@ function encodePcs(enc, X, Y, Z) {
         return [(L * 652.8) / 65535, ((a + 128) * 256) / 65535, ((b + 128) * 256) / 65535];
     return [L / 100, (a + 128) / 255, (b + 128) / 255];
 }
-const inv3 = (m) => {
+function matrixDeterminant(m) {
     const [a, b, c, d, e, f, g, h, i] = m;
-    const det = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
+    return a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
+}
+/** Evita invertir matrices ICC singulares o numéricamente indistinguibles de una singular. */
+function assertInvertibleMatrix(m, label) {
+    const scale = Math.max(...m.map((value) => Math.abs(value)));
+    const det = matrixDeterminant(m);
+    if (!Number.isFinite(det) || scale === 0 || Math.abs(det) <= Number.EPSILON * scale ** 3 * 16) {
+        throw new Error(`${label}: matriz RGB ICC singular o numéricamente no invertible`);
+    }
+}
+const inv3 = (m) => {
+    assertInvertibleMatrix(m, "Inversión de matriz");
+    const [a, b, c, d, e, f, g, h, i] = m;
+    const det = matrixDeterminant(m);
     return [(e * i - f * h) / det, (c * h - b * i) / det, (b * f - c * e) / det, (f * g - d * i) / det, (a * i - c * g) / det, (c * d - a * f) / det, (d * h - e * g) / det, (b * g - a * h) / det, (a * e - b * d) / det];
 };
 // ---------------------------------------------------------------- perfil
@@ -337,15 +499,21 @@ class IccProfile {
     tags = new Map();
     matrix = null; // columnas rXYZ,gXYZ,bXYZ
     trc = null;
+    grayWhitePoint = D50;
     cache = new Map();
     constructor(buf) {
         this.buf = buf;
         if (!Buffer.isBuffer(buf) || buf.length < 132 || buf.toString("latin1", 36, 40) !== "acsp")
             throw new Error("Perfil ICC no válido");
         const declaredSize = buf.readUInt32BE(0);
-        if (declaredSize < 132 || declaredSize > buf.length)
-            throw new Error("Tamaño ICC declarado fuera de los límites del archivo");
+        if (declaredSize < 132 || declaredSize !== buf.length)
+            throw new Error("Tamaño ICC declarado debe coincidir exactamente con la longitud del perfil");
         this.version = buf[8];
+        // Este lector implementa los formatos de perfil ICC v2 y v4. No debe
+        // interpretar silenciosamente una versión mayor con reglas que desconoce.
+        if (this.version !== 2 && this.version !== 4) {
+            throw new Error(`Versión ICC no soportada: ${this.version}. Se admiten ICC v2 y v4.`);
+        }
         this.space = buf.toString("latin1", 16, 20);
         this.pcs = buf.toString("latin1", 20, 24);
         this.channels = { "GRAY": 1, "RGB ": 3, "CMYK": 4, "Lab ": 3 }[this.space] ?? 0;
@@ -353,6 +521,23 @@ class IccProfile {
             throw new Error(`Espacio de color ICC no soportado: ${this.space}`);
         if (this.pcs !== "XYZ " && this.pcs !== "Lab ")
             throw new Error(`Espacio PCS ICC no soportado: ${this.pcs}`);
+        const minorVersion = buf[9] >> 4, bugfixVersion = buf[9] & 0x0f;
+        if (minorVersion > 9 || bugfixVersion > 9) {
+            throw new Error("Versión ICC no admitida o codificada fuera de BCD");
+        }
+        if (buf[10] !== 0 || buf[11] !== 0) {
+            throw new Error("Bytes reservados de versión ICC (10-11) deben ser cero");
+        }
+        const pcsIlluminant = [68, 72, 76].map((offset) => Math.round((buf.readInt32BE(offset) / 65536) * 10000) / 10000);
+        if (pcsIlluminant[0] !== 0.9642 || pcsIlluminant[1] !== 1.0000 || pcsIlluminant[2] !== 0.8249) {
+            throw new Error("Iluminante PCS ICC debe redondear a D50 (0.9642, 1.0000, 0.8249)");
+        }
+        const renderingIntent = buf.readUInt32BE(64);
+        if (renderingIntent > 3)
+            throw new Error("Rendering intent ICC fuera del intervalo definido [0,3]");
+        if (!buf.subarray(100, 128).every((byte) => byte === 0)) {
+            throw new Error("Bytes reservados de cabecera ICC deben ser cero");
+        }
         const n = buf.readUInt32BE(128);
         if (n > 4096 || 132 + n * 12 > declaredSize)
             throw new Error("Tabla de etiquetas ICC truncada o excesiva");
@@ -366,19 +551,208 @@ class IccProfile {
             if (size < 4 || offset < minTagOffset || offset > declaredSize || size > declaredSize - offset) {
                 throw new Error(`Etiqueta ICC fuera de los límites del perfil: ${signature}`);
             }
+            if (offset % 4 !== 0) {
+                throw new Error(`Etiqueta ICC no alineada a 4 bytes: ${signature}`);
+            }
             this.tags.set(signature, { o: offset, size });
         }
-        if (this.space === "RGB " && this.tags.has("rXYZ")) {
-            const col = (t) => { const o = this.tags.get(t).o + 8; return [s15(buf, o), s15(buf, o + 4), s15(buf, o + 8)]; };
-            const r = col("rXYZ"), g = col("gXYZ"), b = col("bXYZ");
-            this.matrix = [r[0], g[0], b[0], r[1], g[1], b[1], r[2], g[2], b[2]];
-            this.trc = ["rTRC", "gTRC", "bTRC"].map((t) => { const tag = this.tags.get(t); return readCurve(buf, tag.o, tag.o + tag.size).fn; });
+        // ICC permite compartir el mismo bloque de datos entre etiquetas, pero no
+        // permite rangos parcialmente solapados: pueden hacer que un tag se lea
+        // como parte de otro y ocultar datos malformados.
+        const ranges = [...this.tags.entries()]
+            .map(([signature, tag]) => ({ signature, start: tag.o, end: tag.o + tag.size }))
+            .sort((a, b) => a.start - b.start || a.end - b.end);
+        for (let i = 1; i < ranges.length; i++) {
+            const previous = ranges[i - 1], current = ranges[i];
+            if (current.start < previous.end &&
+                (current.start !== previous.start || current.end !== previous.end)) {
+                throw new Error(`Etiquetas ICC solapadas parcialmente: ${previous.signature} y ${current.signature}`);
+            }
+        }
+        if (this.space === "RGB ") {
+            const matrixTags = ["rXYZ", "gXYZ", "bXYZ", "rTRC", "gTRC", "bTRC"];
+            const present = matrixTags.filter((tag) => this.tags.has(tag));
+            // A matrix/TRC RGB profile is usable only when its complete six-tag
+            // transform is present. LUT-only RGB profiles remain valid.
+            if (present.length > 0 && present.length !== matrixTags.length) {
+                const missing = matrixTags.filter((tag) => !this.tags.has(tag));
+                throw new Error(`Perfil ICC RGB con matriz/TRC incompleto; faltan etiquetas: ${missing.join(", ")}`);
+            }
+            if (present.length === matrixTags.length) {
+                for (const tag of ["rXYZ", "gXYZ", "bXYZ"]) {
+                    const entry = this.tags.get(tag);
+                    if (entry.size < 20 || buf.toString("latin1", entry.o, entry.o + 4) !== "XYZ ") {
+                        throw new Error(`Etiqueta ICC ${tag} debe contener un valor XYZ válido`);
+                    }
+                    if (buf.readUInt32BE(entry.o + 4) !== 0) {
+                        throw new Error(`Etiqueta ICC ${tag} contiene bytes reservados distintos de cero`);
+                    }
+                }
+                const col = (t) => { const o = this.tags.get(t).o + 8; return [s15(buf, o), s15(buf, o + 4), s15(buf, o + 8)]; };
+                const r = col("rXYZ"), g = col("gXYZ"), b = col("bXYZ");
+                this.matrix = [r[0], g[0], b[0], r[1], g[1], b[1], r[2], g[2], b[2]];
+                assertInvertibleMatrix(this.matrix, "Perfil ICC RGB");
+                this.trc = ["rTRC", "gTRC", "bTRC"].map((t) => { const tag = this.tags.get(t); return readCurve(buf, tag.o, tag.o + tag.size).fn; });
+            }
         }
         else if (this.space === "GRAY" && this.tags.has("kTRC")) {
-            {
-                const tag = this.tags.get("kTRC");
-                this.trc = [readCurve(buf, tag.o, tag.o + tag.size).fn];
+            const tag = this.tags.get("kTRC");
+            this.trc = [readCurve(buf, tag.o, tag.o + tag.size).fn];
+            const white = this.tags.get("wtpt");
+            if (white) {
+                if (white.size < 20 || buf.toString("latin1", white.o, white.o + 4) !== "XYZ ") {
+                    throw new Error("Etiqueta ICC wtpt debe contener un valor XYZ válido");
+                }
+                if (buf.readUInt32BE(white.o + 4) !== 0) {
+                    throw new Error("Etiqueta ICC wtpt contiene bytes reservados distintos de cero");
+                }
+                const o = white.o + 8;
+                const xyz = [s15(buf, o), s15(buf, o + 4), s15(buf, o + 8)];
+                if (xyz.some((value) => !Number.isFinite(value) || value <= 0)) {
+                    throw new Error("Punto blanco ICC wtpt debe contener valores XYZ positivos y finitos");
+                }
+                this.grayWhitePoint = xyz;
             }
+        }
+    }
+    /**
+     * Comprueba los tags comunes obligatorios de un perfil ICC de salida PDF/X.
+     * Se mantiene separado del parser genérico porque perfiles de origen y fixtures
+     * de transformación no tienen por qué ser perfiles de salida de imprenta.
+     */
+    validatePdfxOutputProfile() {
+        if (this.space !== "CMYK") {
+            throw new Error("PDF/X requiere un perfil ICC de salida CMYK");
+        }
+        // A CMYK output profile is an N-component LUT-based profile in ICC v2/v4.
+        // Both generations require the three rendering-intent transform pairs and gamut tag.
+        const required = ["desc", "cprt", "wtpt", "A2B0", "A2B1", "A2B2", "B2A0", "B2A1", "B2A2", "gamt"];
+        for (const signature of required) {
+            if (!this.tags.has(signature)) {
+                throw new Error(`Perfil ICC de salida CMYK carece del tag obligatorio ${signature}`);
+            }
+        }
+        const validateTextTag = (signature) => {
+            const tag = this.tags.get(signature);
+            const type = this.buf.toString("latin1", tag.o, tag.o + 4);
+            if (!this.buf.subarray(tag.o + 4, tag.o + 8).every((byte) => byte === 0)) {
+                throw new Error(`Tag ICC ${signature} contiene bytes reservados distintos de cero`);
+            }
+            const majorVersion = this.buf[8];
+            const expectedType = majorVersion === 2
+                ? (signature === "desc" ? "desc" : "text")
+                : "mluc";
+            if (type !== expectedType) {
+                throw new Error(`Tag ICC ${signature} incompatible con ICC v${majorVersion}: se esperaba ${expectedType} y se encontró ${type}`);
+            }
+            if (type === "desc") {
+                if (tag.size < 13) {
+                    throw new Error("Tag ICC desc debe contener una descripción desc válida");
+                }
+                const count = this.buf.readUInt32BE(tag.o + 8);
+                if (count < 1 || count > tag.size - 12 ||
+                    this.buf[tag.o + 12 + count - 1] !== 0 ||
+                    !this.buf.subarray(tag.o + 12, tag.o + 12 + count - 1).every((byte) => byte <= 0x7f)) {
+                    throw new Error("Tag ICC desc contiene una longitud, codificación ASCII o terminación inválida");
+                }
+                const unicodeHeader = tag.o + 12 + count;
+                const end = tag.o + tag.size;
+                if (unicodeHeader > end - 8) {
+                    throw new Error("Tag ICC desc v2 truncado antes de los campos Unicode");
+                }
+                const unicodeCount = this.buf.readUInt32BE(unicodeHeader + 4);
+                const scriptOffset = unicodeHeader + 8 + unicodeCount * 2;
+                if (!Number.isSafeInteger(scriptOffset) || scriptOffset > end - 70) {
+                    throw new Error("Tag ICC desc v2 contiene una longitud Unicode o estructura script fuera de límites");
+                }
+                const scriptCount = this.buf[scriptOffset + 2];
+                if (scriptCount > 67) {
+                    throw new Error("Tag ICC desc v2 contiene un scriptCodeCount superior a 67");
+                }
+                return;
+            }
+            if (type === "text") {
+                if (tag.size < 9 || this.buf[tag.o + tag.size - 1] !== 0 ||
+                    !this.buf.subarray(tag.o + 8, tag.o + tag.size - 1).every((byte) => byte <= 0x7f)) {
+                    throw new Error("Tag ICC cprt debe contener texto ASCII terminado en NUL");
+                }
+                return;
+            }
+            if (type !== "mluc" || tag.size < 28) {
+                throw new Error(`Tag ICC ${signature} mluc truncado`);
+            }
+            const count = this.buf.readUInt32BE(tag.o + 8);
+            const recordSize = this.buf.readUInt32BE(tag.o + 12);
+            if (count < 1 || recordSize !== 12 || count > Math.floor((tag.size - 16) / 12)) {
+                throw new Error(`Tag ICC ${signature} mluc tiene una tabla de registros inválida`);
+            }
+            for (let index = 0; index < count; index++) {
+                const record = tag.o + 16 + index * 12;
+                const language = this.buf.toString("latin1", record, record + 2);
+                const country = this.buf.toString("latin1", record + 2, record + 4);
+                const length = this.buf.readUInt32BE(record + 4);
+                const offset = this.buf.readUInt32BE(record + 8);
+                if (!/^[a-z]{2}$/.test(language) || !/^[A-Z]{2}$/.test(country) ||
+                    length < 2 || length % 2 !== 0 || offset % 2 !== 0 ||
+                    offset < 16 + count * 12 || offset > tag.size || length > tag.size - offset) {
+                    throw new Error(`Tag ICC ${signature} mluc contiene un registro o una cadena fuera de límites`);
+                }
+                const end = offset + length;
+                for (let position = offset; position < end; position += 2) {
+                    const unit = this.buf.readUInt16BE(tag.o + position);
+                    if (unit >= 0xd800 && unit <= 0xdbff) {
+                        if (position + 2 >= end) {
+                            throw new Error(`Tag ICC ${signature} mluc contiene UTF-16 con surrogate incompleto`);
+                        }
+                        const next = this.buf.readUInt16BE(tag.o + position + 2);
+                        if (next < 0xdc00 || next > 0xdfff) {
+                            throw new Error(`Tag ICC ${signature} mluc contiene UTF-16 con surrogate inválido`);
+                        }
+                        position += 2;
+                    }
+                    else if (unit >= 0xdc00 && unit <= 0xdfff) {
+                        throw new Error(`Tag ICC ${signature} mluc contiene UTF-16 con surrogate aislado`);
+                    }
+                }
+            }
+        };
+        validateTextTag("desc");
+        validateTextTag("cprt");
+        // Presence alone is insufficient: each intent LUT must be structurally
+        // readable and map the device/PCS channel counts in the correct direction.
+        for (const intent of ["perceptual", "relative", "saturation"]) {
+            const a2b = this.lut("A2B", intent);
+            const b2a = this.lut("B2A", intent);
+            if (!a2b || a2b.inCh !== 4 || a2b.outCh !== 3 ||
+                !b2a || b2a.inCh !== 3 || b2a.outCh !== 4) {
+                throw new Error(`Perfil ICC de salida CMYK tiene LUT ${intent} con canales incompatibles`);
+            }
+        }
+        const gamutTag = this.tags.get("gamt");
+        const gamutType = this.buf.toString("latin1", gamutTag.o, gamutTag.o + 4);
+        let gamut;
+        if (gamutType === "mft1" || gamutType === "mft2") {
+            gamut = readMft(this.buf, gamutTag.o, gamutType === "mft2", gamutTag.size, true, this.pcs === "XYZ ");
+        }
+        else if (gamutType === "mBA ") {
+            gamut = readMabba(this.buf, gamutTag.o, true, this.pcs === "XYZ ", gamutTag.size);
+        }
+        else {
+            throw new Error("Tag ICC gamt debe contener una LUT lut8/lut16 o mBA válida");
+        }
+        if (gamut.inCh !== 3 || gamut.outCh !== 1) {
+            throw new Error("Tag ICC gamt debe transformar tres canales PCS en un indicador de gamut de un canal");
+        }
+        const white = this.tags.get("wtpt");
+        if (white.size < 20 || this.buf.toString("latin1", white.o, white.o + 4) !== "XYZ ") {
+            throw new Error("Tag ICC wtpt debe contener un valor XYZ válido");
+        }
+        if (this.buf.readUInt32BE(white.o + 4) !== 0) {
+            throw new Error("Tag ICC wtpt contiene bytes reservados distintos de cero");
+        }
+        const xyz = [0, 1, 2].map((index) => s15(this.buf, white.o + 8 + index * 4));
+        if (xyz.some((value) => !Number.isFinite(value) || value <= 0)) {
+            throw new Error("Tag ICC wtpt debe contener valores XYZ positivos y finitos");
         }
     }
     static parse(b) { return new IccProfile(b); }
@@ -400,9 +774,9 @@ class IccProfile {
             const sig = this.buf.toString("latin1", t.o, t.o + 4);
             let l;
             if (sig === "mft1")
-                l = readMft(this.buf, t.o, false, t.size);
+                l = readMft(this.buf, t.o, false, t.size, dir === "B2A", this.pcs === "XYZ ");
             else if (sig === "mft2")
-                l = readMft(this.buf, t.o, true, t.size);
+                l = readMft(this.buf, t.o, true, t.size, dir === "B2A", this.pcs === "XYZ ");
             else if (sig === "mAB " || sig === "mBA ")
                 l = readMabba(this.buf, t.o, sig === "mBA ", this.pcs === "XYZ ", t.size);
             else {
@@ -420,6 +794,11 @@ class IccProfile {
     }
     /** Valores de dispositivo (0-1) → XYZ D50. */
     toXyz(v, intent) {
+        assertIntent(intent);
+        if (!Array.isArray(v) || v.length !== this.channels ||
+            v.some((component) => typeof component !== "number" || !Number.isFinite(component) || component < 0 || component > 1)) {
+            throw new Error(`Entrada ICC ${this.space.trim()}: se esperaban ${this.channels} componentes finitos en [0,1].`);
+        }
         const l = this.lut("A2B", intent);
         if (l)
             return decodePcs(l.pcsEnc, l.run(v));
@@ -428,13 +807,15 @@ class IccProfile {
             return [m[0] * lin[0] + m[1] * lin[1] + m[2] * lin[2], m[3] * lin[0] + m[4] * lin[1] + m[5] * lin[2], m[6] * lin[0] + m[7] * lin[1] + m[8] * lin[2]];
         }
         if (this.trc && this.space === "GRAY") {
-            const y = this.trc[0](v[0]);
-            return [D50[0] * y, D50[1] * y, D50[2] * y];
+            const y = this.trc[0](v[0]), white = this.grayWhitePoint;
+            return [white[0] * y, white[1] * y, white[2] * y];
         }
         throw new Error("El perfil ICC no permite convertir desde el dispositivo");
     }
     /** XYZ D50 → valores de dispositivo (0-1). */
     fromXyz(xyz, intent) {
+        assertIntent(intent);
+        assertXyz(xyz);
         const l = this.lut("B2A", intent);
         if (l)
             return l.run(encodePcs(l.pcsEnc, xyz[0], xyz[1], xyz[2]));
@@ -442,6 +823,10 @@ class IccProfile {
             const m = inv3(this.matrix);
             const lin = [m[0] * xyz[0] + m[1] * xyz[1] + m[2] * xyz[2], m[3] * xyz[0] + m[4] * xyz[1] + m[5] * xyz[2], m[6] * xyz[0] + m[7] * xyz[1] + m[8] * xyz[2]];
             return lin.map((x, i) => invertCache(this.trc[i], i, this)(Math.min(1, Math.max(0, x))));
+        }
+        if (this.trc && this.space === "GRAY") {
+            const luminance = Math.min(1, Math.max(0, xyz[1] / this.grayWhitePoint[1]));
+            return [invertCache(this.trc[0], 0, this)(luminance)];
         }
         throw new Error("El perfil ICC no permite convertir hacia el dispositivo");
     }
@@ -488,9 +873,16 @@ class ColorTransform {
         this.src = src;
         this.dst = dst;
         this.opts = opts;
+        if (!opts || typeof opts !== "object" || Array.isArray(opts)) {
+            throw new Error("Opciones de transformación ICC no válidas.");
+        }
+        const intent = opts.intent ?? "relative";
+        assertIntent(intent);
+        if (opts.blackPointCompensation !== undefined && typeof opts.blackPointCompensation !== "boolean") {
+            throw new Error("blackPointCompensation debe ser booleano.");
+        }
         this.inCh = src.channels;
         this.outCh = dst.channels;
-        const intent = opts.intent ?? "relative";
         if (opts.blackPointCompensation ?? intent === "relative") {
             const sBlack = this.blackOf(src, intent), dBlack = this.blackOf(dst, intent);
             this.bpc = { s: sBlack, o: dBlack };
@@ -528,12 +920,22 @@ class ColorTransform {
     }
     /** Convierte un color (componentes 0-1). */
     convertColor(v) {
+        if (!Array.isArray(v) || v.length !== this.inCh ||
+            v.some((component) => !Number.isFinite(component) || component < 0 || component > 1)) {
+            throw new Error(`Color ICC: se esperaban ${this.inCh} componentes finitos en el intervalo [0,1]`);
+        }
         const o = new Float64Array(this.outCh);
-        this.link.eval(v, o);
+        if (this.link)
+            this.link.eval(v, o);
+        else
+            this.exact(v, o);
         return Array.from(o, (x) => Math.min(1, Math.max(0, x)));
     }
     /** Convierte un buffer de píxeles de 8 bits (entrelazado). */
     convertBytes(input) {
+        if (!(input instanceof Uint8Array) || input.length % this.inCh !== 0) {
+            throw new Error(`Buffer ICC: la longitud debe ser múltiplo de ${this.inCh} canales`);
+        }
         const n = input.length / this.inCh, out = new Uint8Array(n * this.outCh);
         const tmp = new Float64Array(this.outCh), inp = new Array(this.inCh).fill(0);
         let lastKey = -1, lastOut = [];
@@ -545,7 +947,10 @@ class ColorTransform {
                 key = key * 256 + v;
             }
             if (key !== lastKey) {
-                this.link.eval(inp, tmp);
+                if (this.link)
+                    this.link.eval(inp, tmp);
+                else
+                    this.exact(inp, tmp);
                 lastOut = Array.from(tmp, (x) => Math.round(Math.min(1, Math.max(0, x)) * 255));
                 lastKey = key;
             }

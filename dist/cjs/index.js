@@ -1,8 +1,13 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.FontCatalog = exports.renderDocx = exports.readDocx = exports.appendDocx = exports.convertDocx = exports.ColorTransform = exports.IccProfile = exports.buildSrgbProfile = exports.PdfDocument = void 0;
+exports.FontCatalog = exports.renderDocx = exports.readDocx = exports.appendDocx = exports.convertDocx = exports.ColorTransform = exports.IccProfile = exports.buildSrgbProfile = exports.isDeviceNColor = exports.isSpotColor = exports.deviceNColor = exports.spotColor = exports.PdfDocument = void 0;
 var document_js_1 = require("./document.js");
 Object.defineProperty(exports, "PdfDocument", { enumerable: true, get: function () { return document_js_1.PdfDocument; } });
+var color_js_1 = require("./color.js");
+Object.defineProperty(exports, "spotColor", { enumerable: true, get: function () { return color_js_1.spotColor; } });
+Object.defineProperty(exports, "deviceNColor", { enumerable: true, get: function () { return color_js_1.deviceNColor; } });
+Object.defineProperty(exports, "isSpotColor", { enumerable: true, get: function () { return color_js_1.isSpotColor; } });
+Object.defineProperty(exports, "isDeviceNColor", { enumerable: true, get: function () { return color_js_1.isDeviceNColor; } });
 var icc_js_1 = require("./icc.js");
 Object.defineProperty(exports, "buildSrgbProfile", { enumerable: true, get: function () { return icc_js_1.buildSrgbProfile; } });
 var icc_profile_js_1 = require("./icc-profile.js");

@@ -197,6 +197,7 @@ class Reader {
     defaultParaStyle = "Normal";
     abstract = new Map();
     nums = new Map();
+    numOverrides = new Map();
     counters = new Map();
     rels = new Map();
     theme = new Map();
@@ -327,25 +328,80 @@ class Reader {
             const lv = new Map();
             for (const l of kids(a, "w:lvl")) {
                 const il = num(attr(l, "w:ilvl")) ?? 0;
-                lv.set(il, { fmt: attr(kid(l, "w:numFmt"), "w:val") ?? "decimal", text: attr(kid(l, "w:lvlText"), "w:val") ?? "", start: num(attr(kid(l, "w:start"), "w:val")) ?? 1, p: parsePPr(kid(l, "w:pPr")), r: parseRPr(kid(l, "w:rPr")) });
+                const restartNode = kid(l, "w:lvlRestart");
+                const restart = restartNode ? num(attr(restartNode, "w:val")) : undefined;
+                if (restartNode && (restart === undefined || restart < 0 || restart > il)) {
+                    this.warn("Se ignoró w:lvlRestart inválido en abstractNum " + id + ", nivel " + il + ".");
+                }
+                lv.set(il, { fmt: attr(kid(l, "w:numFmt"), "w:val") ?? "decimal", text: attr(kid(l, "w:lvlText"), "w:val") ?? "", start: num(attr(kid(l, "w:start"), "w:val")) ?? 1, restart: restartNode && restart !== undefined && restart >= 0 && restart <= il ? restart : undefined, legal: tog(kid(l, "w:isLgl")), p: parsePPr(kid(l, "w:pPr")), r: parseRPr(kid(l, "w:rPr")) });
             }
             this.abstract.set(id, lv);
         }
         for (const n of kids(root, "w:num")) {
             const id = num(attr(n, "w:numId")), a = num(attr(kid(n, "w:abstractNumId"), "w:val"));
-            if (id !== undefined && a !== undefined)
-                this.nums.set(id, a);
+            if (id === undefined || a === undefined)
+                continue;
+            this.nums.set(id, a);
+            const overrides = new Map();
+            for (const override of kids(n, "w:lvlOverride")) {
+                const ilvl = num(attr(override, "w:ilvl"));
+                if (ilvl === undefined || ilvl < 0 || ilvl > 8) {
+                    this.warn("Se ignoró un w:lvlOverride DOCX con nivel inválido para numId " + id + ".");
+                    continue;
+                }
+                const item = {};
+                const start = num(attr(kid(override, "w:startOverride"), "w:val"));
+                if (start !== undefined && start > 0)
+                    item.start = start;
+                else if (kid(override, "w:startOverride"))
+                    this.warn("Se ignoró un w:startOverride DOCX no positivo para numId " + id + ", nivel " + ilvl + ".");
+                const level = kid(override, "w:lvl");
+                if (level) {
+                    item.level = {
+                        fmt: attr(kid(level, "w:numFmt"), "w:val") ?? this.abstract.get(a)?.get(ilvl)?.fmt ?? "decimal",
+                        text: attr(kid(level, "w:lvlText"), "w:val") ?? this.abstract.get(a)?.get(ilvl)?.text ?? "",
+                        start: num(attr(kid(level, "w:start"), "w:val")) ?? this.abstract.get(a)?.get(ilvl)?.start ?? 1,
+                        restart: (() => {
+                            const node = kid(level, "w:lvlRestart");
+                            const value = node ? num(attr(node, "w:val")) : undefined;
+                            const inherited = this.abstract.get(a)?.get(ilvl)?.restart;
+                            if (node && (value === undefined || value < 0 || value > ilvl)) {
+                                this.warn("Se ignoró w:lvlRestart inválido en numId " + id + ", nivel " + ilvl + ".");
+                                return inherited;
+                            }
+                            return node ? value : inherited;
+                        })(),
+                        legal: tog(kid(level, "w:isLgl")) ?? this.abstract.get(a)?.get(ilvl)?.legal,
+                        p: parsePPr(kid(level, "w:pPr")),
+                        r: parseRPr(kid(level, "w:rPr")),
+                    };
+                }
+                overrides.set(ilvl, item);
+            }
+            if (overrides.size)
+                this.numOverrides.set(id, overrides);
         }
     }
     numberPrefix(numId, ilvl) {
-        const lv = this.abstract.get(this.nums.get(numId) ?? -1)?.get(ilvl);
+        const baseLevel = this.abstract.get(this.nums.get(numId) ?? -1)?.get(ilvl);
+        const override = this.numOverrides.get(numId)?.get(ilvl);
+        const lv = override?.level ?? baseLevel;
         if (!lv)
             return null;
         const c = this.counters.get(numId) ?? [];
-        c[ilvl] = (c[ilvl] === undefined ? lv.start : c[ilvl] + 1);
-        for (let k = ilvl + 1; k < c.length; k++)
-            c[k] = undefined;
+        c[ilvl] = (c[ilvl] === undefined ? override?.start ?? lv.start : c[ilvl] + 1);
+        for (let k = ilvl + 1; k < c.length; k++) {
+            const deeper = this.numOverrides.get(numId)?.get(k)?.level
+                ?? this.abstract.get(this.nums.get(numId) ?? -1)?.get(k);
+            // OOXML lvlRestart is one-based; zero means that this level never restarts.
+            // When omitted, a level restarts when its immediately preceding level increments.
+            const restart = deeper?.restart ?? k;
+            if (restart !== 0 && restart === ilvl + 1)
+                c[k] = undefined;
+        }
         this.counters.set(numId, c);
+        if (lv.fmt === "none")
+            return { text: "", lvl: lv };
         if (lv.fmt === "bullet") {
             let ch = lv.text || "•";
             if (/[\uf000-\uf0ff]/.test(ch))
@@ -358,8 +414,9 @@ class Reader {
         }
         const text = lv.text.replace(/%(\d)/g, (_, d) => {
             const k = Number(d) - 1;
-            const lk = this.abstract.get(this.nums.get(numId) ?? -1)?.get(k);
-            return fmtNum(c[k] ?? lk?.start ?? 1, lk?.fmt ?? "decimal");
+            const lk = this.numOverrides.get(numId)?.get(k)?.level ?? this.abstract.get(this.nums.get(numId) ?? -1)?.get(k);
+            const start = this.numOverrides.get(numId)?.get(k)?.start ?? lk?.start ?? 1;
+            return fmtNum(c[k] ?? start, lv.legal ? "decimal" : lk?.fmt ?? "decimal");
         });
         return { text, lvl: lv };
     }
@@ -1116,6 +1173,22 @@ function fmtNum(n, fmt) {
         case "lowerRoman": return roman(n);
         case "upperRoman": return roman(n).toUpperCase();
         case "decimalZero": return String(n).padStart(2, "0");
+        case "hex": return Math.max(0, Math.trunc(n)).toString(16).toUpperCase();
+        case "none": return "";
+        case "decimalEnclosedCircle":
+            // Unicode supplies precomposed circled digits 1–20.
+            return n >= 1 && n <= 20 && Number.isInteger(n)
+                ? String.fromCodePoint(0x2460 + n - 1) : String(n);
+        case "decimalEnclosedParen":
+            // Parenthesized digits 1–20 (U+2474–U+2487).
+            return n >= 1 && n <= 20 && Number.isInteger(n)
+                ? String.fromCodePoint(0x2474 + n - 1) : String(n);
+        case "decimalEnclosedFullstop":
+            // Digits followed by a full stop (U+2488–U+249B).
+            return n >= 1 && n <= 20 && Number.isInteger(n)
+                ? String.fromCodePoint(0x2488 + n - 1) : String(n);
+        case "decimalFullWidth":
+            return String(n).replace(/[0-9]/g, (digit) => String.fromCodePoint(0xff10 + Number(digit)));
         default: return String(n);
     }
 }

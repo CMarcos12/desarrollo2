@@ -171,6 +171,7 @@ export interface PreflightReport {
         rgb: number;
         cmyk: number;
         gray: number;
+        spot: number;
     };
     warnings: string[];
     /** true si no se detectaron problemas para el perfil elegido. */
@@ -212,6 +213,8 @@ export declare class PdfDocument {
     private readonly pickCache;
     private readonly provider;
     private readonly images;
+    private readonly spotSpaces;
+    private readonly deviceNSpaces;
     private readonly pages;
     private page;
     private cursor;
@@ -238,6 +241,7 @@ export declare class PdfDocument {
     private pageOverprint;
     private cmx;
     private cmxBack;
+    private unmanagedCmykFallback;
     constructor(options?: DocumentOptions);
     private validateMargins;
     private setupColorManagement;
@@ -306,6 +310,8 @@ export declare class PdfDocument {
     spacer(h: number): this;
     /** Aplica el espacio pendiente del párrafo anterior (antes de colocar un objeto en el flujo). */
     flushSpace(): void;
+    private registerSpotColor;
+    private registerDeviceNColor;
     private fillOp;
     private strokeOp;
     private resolveIn;

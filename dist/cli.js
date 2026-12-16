@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { parseCsv } from "./csv.js";
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, extname, join, resolve, dirname } from "node:path";
 import { PdfDocument, FontCatalog } from "./index.js";
@@ -60,46 +61,6 @@ function args(argv) {
             files.push(a);
     }
     return { files, o };
-}
-function parseCsv(text) {
-    const first = text.split(/\r?\n/)[0] ?? "";
-    const delim = (first.match(/;/g)?.length ?? 0) > (first.match(/,/g)?.length ?? 0) ? ";" : ",";
-    const rows = [];
-    let row = [], cell = "", q = false;
-    for (let i = 0; i < text.length; i++) {
-        const c = text[i];
-        if (q) {
-            if (c === '"' && text[i + 1] === '"') {
-                cell += '"';
-                i++;
-            }
-            else if (c === '"')
-                q = false;
-            else
-                cell += c;
-        }
-        else if (c === '"')
-            q = true;
-        else if (c === delim) {
-            row.push(cell);
-            cell = "";
-        }
-        else if (c === "\n" || c === "\r") {
-            if (c === "\r" && text[i + 1] === "\n")
-                i++;
-            row.push(cell);
-            cell = "";
-            if (row.some((x) => x !== ""))
-                rows.push(row);
-            row = [];
-        }
-        else
-            cell += c;
-    }
-    row.push(cell);
-    if (row.some((x) => x !== ""))
-        rows.push(row);
-    return rows;
 }
 function aplicarBloque(doc, b, base) {
     switch (b.type) {

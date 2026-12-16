@@ -1,17 +1,96 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.isSpotColor = isSpotColor;
+exports.spotColor = spotColor;
+exports.isDeviceNColor = isDeviceNColor;
+exports.deviceNColor = deviceNColor;
 exports.toRgb = toRgb;
 exports.toCmyk = toCmyk;
 exports.rgbBytesToCmyk = rgbBytesToCmyk;
 exports.cmykBytesToRgb = cmykBytesToRgb;
+function isSpotColor(value) {
+    return value !== null && typeof value === "object" && !Array.isArray(value) && "kind" in value && value.kind === "spot";
+}
+function spotColor(name, alternate, tint = 1, options = {}) {
+    if (typeof name !== "string" || !name.trim() || name.length > 127 || /[\u0000-\u001f\u007f]/u.test(name)) {
+        throw new Error("El nombre de tinta plana debe contener entre 1 y 127 caracteres imprimibles.");
+    }
+    if (!alternate || typeof alternate !== "object")
+        throw new Error("El color alternativo de la tinta plana debe ser CMYK.");
+    assertComponents([alternate.c, alternate.m, alternate.y, alternate.k], 0, 100, "CMYK alternativo");
+    assertComponents([tint], 0, 1, "Tint de tinta plana");
+    if (!options || typeof options !== "object")
+        throw new Error("Las opciones de tinta plana deben ser un objeto.");
+    if (options.overprint !== undefined && typeof options.overprint !== "boolean") {
+        throw new Error("La opción overprint de tinta plana debe ser booleana.");
+    }
+    return { kind: "spot", name: name.trim(), alternate: { ...alternate }, tint, overprint: options.overprint ?? false };
+}
+function isDeviceNColor(value) {
+    return value !== null && typeof value === "object" && !Array.isArray(value) && "kind" in value && value.kind === "deviceN";
+}
+function deviceNAlternate(value) {
+    const keys = ["c", "m", "y", "k"];
+    const result = { c: 0, m: 0, y: 0, k: 0 };
+    for (const key of keys) {
+        let coverage = 0;
+        for (let i = 0; i < value.names.length; i++)
+            coverage += value.tints[i] * value.alternates[i][key];
+        result[key] = Math.min(100, coverage);
+    }
+    return result;
+}
+function deviceNColor(names, alternates, tints, options = {}) {
+    if (!Array.isArray(names) || names.length < 2 || names.length > 8)
+        throw new Error("DeviceN requiere entre 2 y 8 nombres de tinta.");
+    const normalized = names.map((name) => {
+        if (typeof name !== "string" || !name.trim() || name.length > 127 || /[\u0000-\u001f\u007f]/u.test(name)) {
+            throw new Error("Cada nombre de tinta DeviceN debe contener entre 1 y 127 caracteres imprimibles.");
+        }
+        return name.trim();
+    });
+    if (new Set(normalized).size !== normalized.length)
+        throw new Error("DeviceN no admite nombres de tinta duplicados.");
+    if (!Array.isArray(alternates) || alternates.length !== names.length)
+        throw new Error("DeviceN requiere un color alternativo CMYK por cada tinta.");
+    if (!Array.isArray(tints) || tints.length !== names.length)
+        throw new Error("DeviceN requiere un tint entre 0 y 1 por cada tinta.");
+    for (const alternate of alternates) {
+        if (!alternate || typeof alternate !== "object")
+            throw new Error("Cada alternativo DeviceN debe ser CMYK.");
+        assertComponents([alternate.c, alternate.m, alternate.y, alternate.k], 0, 100, "CMYK alternativo DeviceN");
+    }
+    for (const tint of tints)
+        assertComponents([tint], 0, 1, "Tint DeviceN");
+    if (!options || typeof options !== "object")
+        throw new Error("Las opciones DeviceN deben ser un objeto.");
+    if (options.overprint !== undefined && typeof options.overprint !== "boolean")
+        throw new Error("La opción overprint DeviceN debe ser booleana.");
+    return { kind: "deviceN", names: normalized, alternates: alternates.map((a) => ({ ...a })), tints: [...tints], overprint: options.overprint ?? false };
+}
 const NAMED = {
     black: "#000000", white: "#ffffff", red: "#ff0000", green: "#008000", blue: "#0000ff",
     gray: "#808080", grey: "#808080", yellow: "#ffff00", orange: "#ffa500",
 };
+function assertComponents(values, min, max, label) {
+    if (values.some((value) => typeof value !== "number" || !Number.isFinite(value) || value < min || value > max)) {
+        throw new Error(`${label}: los componentes deben ser números finitos entre ${min} y ${max}`);
+    }
+}
 function toRgb(c) {
-    if (Array.isArray(c))
+    if (isSpotColor(c))
+        return toRgb(c.alternate);
+    if (isDeviceNColor(c))
+        return toRgb(deviceNAlternate(c));
+    if (Array.isArray(c)) {
+        if (c.length !== 3)
+            throw new Error("RGB requiere exactamente tres componentes");
+        assertComponents(c, 0, 255, "RGB");
         return c;
-    if (typeof c === "object") {
+    }
+    if (c !== null && typeof c === "object") {
+        const values = [c.c, c.m, c.y, c.k];
+        assertComponents(values, 0, 100, "CMYK");
         const k = 1 - c.k / 100;
         return [
             Math.round(255 * (1 - c.c / 100) * k),
@@ -19,6 +98,8 @@ function toRgb(c) {
             Math.round(255 * (1 - c.y / 100) * k),
         ];
     }
+    if (typeof c !== "string")
+        throw new Error("Color debe ser una cadena, un triplete RGB o un cuádruple CMYK");
     let h = NAMED[c.toLowerCase()] ?? c;
     if (!/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(h))
         throw new Error(`Color no válido: ${c}`);
@@ -29,8 +110,15 @@ function toRgb(c) {
 }
 /** Devuelve CMYK en rango 0-1. */
 function toCmyk(c) {
-    if (typeof c === "object" && !Array.isArray(c))
+    if (isSpotColor(c))
+        return toCmyk(c.alternate);
+    if (isDeviceNColor(c))
+        return toCmyk(deviceNAlternate(c));
+    if (c !== null && typeof c === "object" && !Array.isArray(c)) {
+        const values = [c.c, c.m, c.y, c.k];
+        assertComponents(values, 0, 100, "CMYK");
         return [c.c / 100, c.m / 100, c.y / 100, c.k / 100];
+    }
     const [r, g, b] = toRgb(c);
     const k = 255 - Math.max(r, g, b);
     if (k === 255)
@@ -40,6 +128,9 @@ function toCmyk(c) {
 }
 /** Conversión simple RGB→CMYK de un buffer de píxeles (3 bytes/píxel → 4 bytes/píxel). */
 function rgbBytesToCmyk(rgb) {
+    if (!(rgb instanceof Uint8Array) || rgb.length % 3 !== 0) {
+        throw new Error("Buffer RGB: la longitud debe ser múltiplo de tres canales");
+    }
     const n = rgb.length / 3;
     const out = new Uint8Array(n * 4);
     for (let i = 0; i < n; i++) {
@@ -59,6 +150,9 @@ function rgbBytesToCmyk(rgb) {
 }
 /** Conversión simple CMYK→RGB (4 bytes/píxel → 3 bytes/píxel). */
 function cmykBytesToRgb(cmyk) {
+    if (!(cmyk instanceof Uint8Array) || cmyk.length % 4 !== 0) {
+        throw new Error("Buffer CMYK: la longitud debe ser múltiplo de cuatro canales");
+    }
     const n = cmyk.length / 4;
     const out = new Uint8Array(n * 3);
     for (let i = 0; i < n; i++) {

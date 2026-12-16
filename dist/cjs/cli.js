@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+const csv_js_1 = require("./csv.js");
 const node_fs_1 = require("node:fs");
 const node_path_1 = require("node:path");
 const index_js_1 = require("./index.js");
@@ -63,46 +64,6 @@ function args(argv) {
     }
     return { files, o };
 }
-function parseCsv(text) {
-    const first = text.split(/\r?\n/)[0] ?? "";
-    const delim = (first.match(/;/g)?.length ?? 0) > (first.match(/,/g)?.length ?? 0) ? ";" : ",";
-    const rows = [];
-    let row = [], cell = "", q = false;
-    for (let i = 0; i < text.length; i++) {
-        const c = text[i];
-        if (q) {
-            if (c === '"' && text[i + 1] === '"') {
-                cell += '"';
-                i++;
-            }
-            else if (c === '"')
-                q = false;
-            else
-                cell += c;
-        }
-        else if (c === '"')
-            q = true;
-        else if (c === delim) {
-            row.push(cell);
-            cell = "";
-        }
-        else if (c === "\n" || c === "\r") {
-            if (c === "\r" && text[i + 1] === "\n")
-                i++;
-            row.push(cell);
-            cell = "";
-            if (row.some((x) => x !== ""))
-                rows.push(row);
-            row = [];
-        }
-        else
-            cell += c;
-    }
-    row.push(cell);
-    if (row.some((x) => x !== ""))
-        rows.push(row);
-    return rows;
-}
 function aplicarBloque(doc, b, base) {
     switch (b.type) {
         case "heading":
@@ -147,7 +108,7 @@ function agregar(doc, file) {
                 doc.paragraph(p.trim());
     }
     else if (ext === ".csv") {
-        const rows = parseCsv((0, node_fs_1.readFileSync)(file, "utf8"));
+        const rows = (0, csv_js_1.parseCsv)((0, node_fs_1.readFileSync)(file, "utf8"));
         if (rows.length)
             doc.table({ headers: rows[0], rows: rows.slice(1), zebra: "#F5F5F5" });
     }

@@ -54,6 +54,8 @@ class PdfDocument {
     pickCache = new Map();
     provider = { pick: (cp, key, lang, family) => this.pickFont(cp, key, lang, family) };
     images = new Map();
+    spotSpaces = new Map();
+    deviceNSpaces = new Map();
     pages = [];
     page;
     cursor = 0;
@@ -80,6 +82,7 @@ class PdfDocument {
     pageOverprint = new Set();
     cmx = null; // RGB → CMYK con perfil
     cmxBack = null; // CMYK → RGB con perfil
+    unmanagedCmykFallback = false; // se usó conversión aproximada sin perfil ICC
     constructor(options = {}) {
         this.options = options;
         const profile = options.profile ?? "pdf";
@@ -112,6 +115,8 @@ class PdfDocument {
             const profile = icc_profile_js_1.IccProfile.parse(bytes);
             if (profile.space !== "CMYK")
                 throw new Error("El archivo ICC indicado no es un perfil CMYK válido.");
+            if (this.spec.pdfx)
+                profile.validatePdfxOutputProfile();
         }
         this.w.version = this.spec.version;
         this.catalogObj = this.w.alloc();
@@ -213,8 +218,12 @@ class PdfDocument {
         const target = this.spec.colorSpace;
         try {
             if (target === "cmyk") {
-                if (from === "RGB ")
-                    return this.outCmyk ? this.transform(prof ?? this.rgbDefault ?? this.srgbProfile, this.outCmyk).convertBytes(data) : (0, color_js_1.rgbBytesToCmyk)(data);
+                if (from === "RGB ") {
+                    if (this.outCmyk)
+                        return this.transform(prof ?? this.rgbDefault ?? this.srgbProfile, this.outCmyk).convertBytes(data);
+                    this.unmanagedCmykFallback = true;
+                    return (0, color_js_1.rgbBytesToCmyk)(data);
+                }
                 return prof && this.outCmyk ? this.transform(prof, this.outCmyk).convertBytes(data) : data;
             }
             if (from === "CMYK") {
@@ -227,6 +236,8 @@ class PdfDocument {
             if (this.spec.pdfx) {
                 throw new Error(`PDF/X: falló la conversión ICC ${from.trim()} → ${target.toUpperCase()}: ${error instanceof Error ? error.message : String(error)}`);
             }
+            if (from === "RGB " && target === "cmyk")
+                this.unmanagedCmykFallback = true;
             return from === "RGB " ? (target === "cmyk" ? (0, color_js_1.rgbBytesToCmyk)(data) : data) : (0, color_js_1.cmykBytesToRgb)(data);
         }
     }
@@ -246,9 +257,16 @@ class PdfDocument {
         const [r, g, b] = (0, color_js_1.toRgb)(c);
         if (r === g && g === b)
             return [0, 0, 0, 1 - r / 255]; // neutros: solo tinta negra
-        return this.cmx ? this.cmx.convertColor([r / 255, g / 255, b / 255]) : (0, color_js_1.toCmyk)(c);
+        if (this.cmx)
+            return this.cmx.convertColor([r / 255, g / 255, b / 255]);
+        this.unmanagedCmykFallback = true;
+        return (0, color_js_1.toCmyk)(c);
     }
     rgbOf(c) {
+        if ((0, color_js_1.isSpotColor)(c))
+            return (0, color_js_1.toRgb)(c.alternate);
+        if ((0, color_js_1.isDeviceNColor)(c))
+            return (0, color_js_1.toRgb)(c);
         if (typeof c === "object" && !Array.isArray(c) && this.cmxBack) {
             return this.cmxBack.convertColor([c.c / 100, c.m / 100, c.y / 100, c.k / 100]).map((v) => Math.round(v * 255));
         }
@@ -271,7 +289,7 @@ class PdfDocument {
         if (this.m.left + this.m.right >= pw || this.m.top + this.m.bottom >= ph) {
             throw new Error("Los márgenes deben dejar un área imprimible positiva dentro de la página.");
         }
-        this.page = { floats: [], ops: [], fonts: new Set(), images: new Map(), w: pw, h: ph };
+        this.page = { floats: [], ops: [], fonts: new Set(), images: new Map(), colorSpaces: new Map(), w: pw, h: ph };
         this.pages.push(this.page);
         this.cursor = this.m.top;
         this.naturalTop = false;
@@ -408,12 +426,107 @@ class PdfDocument {
         this.pendingAfter = 0;
     } }
     // ------------------------------------------------------------------ color
+    registerSpotColor(c) {
+        const alternate = this.cmykOf(c.alternate);
+        const alternateKey = alternate.map(pdf_js_1.num).join(",");
+        let entry = this.spotSpaces.get(c.name);
+        if (entry && entry.alternate !== alternateKey) {
+            throw new Error(`La tinta plana "${c.name}" se declaró con dos colores alternativos CMYK diferentes.`);
+        }
+        if (!entry) {
+            const fn = this.w.add(`<< /FunctionType 2 /Domain [0 1] /C0 [0 0 0 0] /C1 [${alternate.map(pdf_js_1.num).join(" ")}] /N 1 >>`);
+            const encodedName = "/" + [...Buffer.from(c.name, "utf8")].map((b) => {
+                const ch = String.fromCharCode(b);
+                return /[A-Za-z0-9_.-]/.test(ch) ? ch : "#" + b.toString(16).padStart(2, "0").toUpperCase();
+            }).join("");
+            const object = this.w.add(`[/Separation ${encodedName} /DeviceCMYK ${fn} 0 R]`);
+            entry = { resource: "CS" + (this.spotSpaces.size + this.deviceNSpaces.size + 1), object, alternate: alternateKey };
+            this.spotSpaces.set(c.name, entry);
+        }
+        this.page.colorSpaces.set(entry.resource, entry.object);
+        return entry.resource;
+    }
+    registerDeviceNColor(c) {
+        const key = JSON.stringify({ names: c.names, alternates: c.alternates });
+        let entry = this.deviceNSpaces.get(key);
+        if (!entry) {
+            const n = c.names.length;
+            const components = ["c", "m", "y", "k"];
+            const expressions = components.map((component, componentIndex) => {
+                const terms = [`${n} copy`];
+                for (let i = n - 1; i >= 0; i--) {
+                    if (i !== n - 1)
+                        terms.push("exch");
+                    terms.push(`${(0, pdf_js_1.num)(c.alternates[i][component] / 100)} mul`);
+                    if (i !== n - 1)
+                        terms.push("add");
+                }
+                terms.push(`${n + 1} 1 roll`);
+                return terms.join(" ");
+            });
+            const program = "{ " + expressions.join(" ") + " " + Array(n).fill("pop").join(" ") + " }";
+            const domain = Array(n).fill("0 1").join(" ");
+            const fn = this.w.addStream(`/FunctionType 4 /Domain [${domain}] /Range [0 1 0 1 0 1 0 1]`, Buffer.from(program, "ascii"), false);
+            const encodedNames = c.names.map((name) => "/" + [...Buffer.from(name, "utf8")].map((b) => {
+                const ch = String.fromCharCode(b);
+                return /[A-Za-z0-9_.-]/.test(ch) ? ch : "#" + b.toString(16).padStart(2, "0").toUpperCase();
+            }).join("")).join(" ");
+            const colorantEntries = c.names.map((name, index) => {
+                const spot = {
+                    kind: "spot",
+                    name,
+                    alternate: c.alternates[index],
+                    tint: 1,
+                    overprint: false,
+                };
+                this.registerSpotColor(spot);
+                const separation = this.spotSpaces.get(name);
+                if (!separation)
+                    throw new Error(`No se pudo registrar el colorante DeviceN "${name}".`);
+                const encodedName = "/" + [...Buffer.from(name, "utf8")].map((b) => {
+                    const ch = String.fromCharCode(b);
+                    return /[A-Za-z0-9_.-]/.test(ch) ? ch : "#" + b.toString(16).padStart(2, "0").toUpperCase();
+                }).join("");
+                return `${encodedName} ${separation.object} 0 R`;
+            });
+            const attributes = this.w.add(`<< /Colorants << ${colorantEntries.join(" ")} >> >>`);
+            const object = this.w.add(`[/DeviceN [${encodedNames}] /DeviceCMYK ${fn} 0 R ${attributes} 0 R]`);
+            entry = { resource: "CS" + (this.spotSpaces.size + this.deviceNSpaces.size + 1), object };
+            this.deviceNSpaces.set(key, entry);
+        }
+        this.page.colorSpaces.set(entry.resource, entry.object);
+        return entry.resource;
+    }
     fillOp(c) {
+        if ((0, color_js_1.isSpotColor)(c)) {
+            const resource = this.registerSpotColor(c);
+            if (c.overprint)
+                this.pageOverprint.add(this.page);
+            return `${c.overprint ? "/GSov gs " : ""}/${resource} cs ${(0, pdf_js_1.num)(c.tint)} scn`;
+        }
+        if ((0, color_js_1.isDeviceNColor)(c)) {
+            const resource = this.registerDeviceNColor(c);
+            if (c.overprint)
+                this.pageOverprint.add(this.page);
+            return `${c.overprint ? "/GSov gs " : ""}/${resource} cs ${c.tints.map(pdf_js_1.num).join(" ")} scn`;
+        }
         if (this.spec.colorSpace === "cmyk")
             return this.cmykOf(c).map(pdf_js_1.num).join(" ") + " k";
         return this.rgbOf(c).map((v) => (0, pdf_js_1.num)(v / 255)).join(" ") + " rg";
     }
     strokeOp(c) {
+        if ((0, color_js_1.isSpotColor)(c)) {
+            const resource = this.registerSpotColor(c);
+            if (c.overprint)
+                this.pageOverprint.add(this.page);
+            return `${c.overprint ? "/GSov gs " : ""}/${resource} CS ${(0, pdf_js_1.num)(c.tint)} SCN`;
+        }
+        if ((0, color_js_1.isDeviceNColor)(c)) {
+            const resource = this.registerDeviceNColor(c);
+            if (c.overprint)
+                this.pageOverprint.add(this.page);
+            return `${c.overprint ? "/GSov gs " : ""}/${resource} CS ${c.tints.map(pdf_js_1.num).join(" ")} SCN`;
+        }
         if (this.spec.colorSpace === "cmyk")
             return this.cmykOf(c).map(pdf_js_1.num).join(" ") + " K";
         return this.rgbOf(c).map((v) => (0, pdf_js_1.num)(v / 255)).join(" ") + " RG";
@@ -659,7 +772,8 @@ class PdfDocument {
         }
     }
     get overprint() { return this.options.overprintBlackText ?? this.spec.colorSpace === "cmyk"; }
-    isPureK(c) { const k = this.cmykOf(c); return k[0] === 0 && k[1] === 0 && k[2] === 0 && k[3] === 1; }
+    isPureK(c) { if ((0, color_js_1.isSpotColor)(c) || (0, color_js_1.isDeviceNColor)(c))
+        return false; const k = this.cmykOf(c); return k[0] === 0 && k[1] === 0 && k[2] === 0 && k[3] === 1; }
     lineAlign(st) { return st.align ?? "start"; }
     /** Texto en posición absoluta. Devuelve la altura usada. */
     text(content, x, y, st = {}) {
@@ -1357,8 +1471,13 @@ class PdfDocument {
         const d = this.date, p = (n) => String(n).padStart(2, "0");
         return `D:${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}${p(d.getUTCHours())}${p(d.getUTCMinutes())}${p(d.getUTCSeconds())}+00'00'`;
     }
-    xmp(title) {
-        const e = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    xmp(title, documentId, instanceId) {
+        const e = (s) => {
+            if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/u.test(s)) {
+                throw new Error("Los metadatos XMP contienen caracteres no permitidos por XML 1.0.");
+            }
+            return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        };
         const iso = this.date.toISOString().replace(/\.\d{3}Z$/, "+00:00");
         const o = this.options;
         let d = `<rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title><rdf:Alt><rdf:li xml:lang="x-default">${e(title)}</rdf:li></rdf:Alt></dc:title>`;
@@ -1367,13 +1486,22 @@ class PdfDocument {
         if (o.subject)
             d += `<dc:description><rdf:Alt><rdf:li xml:lang="x-default">${e(o.subject)}</rdf:li></rdf:Alt></dc:description>`;
         d += `</rdf:Description>`;
-        d += `<rdf:Description rdf:about="" xmlns:pdf="http://ns.adobe.com/pdf/1.3/"><pdf:Producer>${e(config_js_1.PRODUCER)}</pdf:Producer>${o.keywords ? `<pdf:Keywords>${e(o.keywords)}</pdf:Keywords>` : ""}</rdf:Description>`;
+        d += `<rdf:Description rdf:about="" xmlns:pdf="http://ns.adobe.com/pdf/1.3/"><pdf:Producer>${e(config_js_1.PRODUCER)}</pdf:Producer>${this.spec.pdfx ? "<pdf:Trapped>False</pdf:Trapped>" : ""}${o.keywords ? `<pdf:Keywords>${e(o.keywords)}</pdf:Keywords>` : ""}</rdf:Description>`;
+        if (this.spec.pdfx)
+            d += `<rdf:Description rdf:about="" xmlns:xmpMM="http://ns.adobe.com/xap/1.0/mm/"><xmpMM:DocumentID>uuid:${documentId}</xmpMM:DocumentID><xmpMM:InstanceID>uuid:${instanceId}</xmpMM:InstanceID><xmpMM:VersionID>1</xmpMM:VersionID><xmpMM:RenditionClass>default</xmpMM:RenditionClass></rdf:Description>`;
         d += `<rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/"><xmp:CreatorTool>${e(o.creator ?? config_js_1.PRODUCER)}</xmp:CreatorTool><xmp:CreateDate>${iso}</xmp:CreateDate><xmp:ModifyDate>${iso}</xmp:ModifyDate><xmp:MetadataDate>${iso}</xmp:MetadataDate></rdf:Description>`;
         if (this.spec.pdfa)
             d += `<rdf:Description rdf:about="" xmlns:pdfaid="http://www.aiim.org/pdfa/ns/id/"><pdfaid:part>${this.spec.pdfa}</pdfaid:part><pdfaid:conformance>B</pdfaid:conformance></rdf:Description>`;
-        if (this.spec.pdfx) {
-            const version = this.spec.pdfx === "1a" ? "PDF/X-1a:2003" : this.spec.pdfx === "3" ? "PDF/X-3:2003" : "PDF/X-4";
-            d += `<rdf:Description rdf:about="" xmlns:pdfxid="http://www.npes.org/pdfx/ns/id/"><pdfxid:GTS_PDFXVersion>${version}</pdfxid:GTS_PDFXVersion>${this.spec.pdfx === "1a" ? "<pdfxid:GTS_PDFXConformance>PDF/X-1a:2003</pdfxid:GTS_PDFXConformance>" : ""}</rdf:Description>`;
+        // The Adobe PDF/X extension schema (pdfx) is used by the 2003 profiles.
+        // ISO 15930-7 introduces the distinct pdfxid schema for PDF/X-4 and later.
+        // GTS_PDFXConformance is intentionally omitted: it belongs to the legacy
+        // PDF/X-1a:2001 identification mechanism, not the supported 2003 and PDF/X-4 profiles.
+        if (this.spec.pdfx === "1a" || this.spec.pdfx === "3") {
+            const version = this.spec.pdfx === "1a" ? "PDF/X-1a:2003" : "PDF/X-3:2003";
+            d += `<rdf:Description rdf:about="" xmlns:pdfx="http://ns.adobe.com/pdfx/1.3/"><pdfx:GTS_PDFXVersion>${version}</pdfx:GTS_PDFXVersion></rdf:Description>`;
+        }
+        else if (this.spec.pdfx === "4") {
+            d += `<rdf:Description rdf:about="" xmlns:pdfxid="http://www.npes.org/pdfx/ns/id/"><pdfxid:GTS_PDFXVersion>PDF/X-4</pdfxid:GTS_PDFXVersion></rdf:Description>`;
         }
         return `<?xpacket begin="\uFEFF" id="W5M0MpCehiHzreSzNTczkc9d"?>\n<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">${d}</rdf:RDF></x:xmpmeta>\n<?xpacket end="w"?>`;
     }
@@ -1382,13 +1510,14 @@ class PdfDocument {
         const tag = (0, node_crypto_1.createHash)("md5").update(t.postScriptName + en.res).digest("hex").slice(0, 6).toUpperCase().replace(/[0-9]/g, (c) => "GHIJKLMNOP"[+c]);
         const base = `${tag}+${t.postScriptName}`;
         const k = 1000 / t.unitsPerEm, r = (v) => Math.round(v * k);
+        const noSubsetting = t.noSubsetting;
         let sub, ff;
         if (t.isCff) {
-            sub = t.subsetCff(en.used);
+            sub = noSubsetting ? Buffer.from(t.table("CFF ")) : t.subsetCff(en.used);
             ff = w.addStream("/Subtype /CIDFontType0C", sub);
         }
         else {
-            sub = t.subset(en.used);
+            sub = noSubsetting ? t.fullFont() : t.subset(en.used);
             ff = w.addStream(`/Length1 ${sub.length}`, sub);
         }
         const flags = 32 | (t.isFixedPitch ? 1 : 0) | (t.italicAngle !== 0 ? 64 : 0);
@@ -1398,7 +1527,7 @@ class PdfDocument {
         const cidBits = Buffer.alloc((Math.max(...cids) >> 3) + 1);
         for (const c of cids)
             cidBits[c >> 3] |= 0x80 >> (c & 7);
-        const withCidSet = this.spec.pdfa === 1 || (!t.isCff && !this.spec.pdfa); // obligatorio en PDF/A-1; opcional (y se omite) en PDF/A-2/3; en CFF el programa conserva todos los glifos
+        const withCidSet = !noSubsetting && (this.spec.pdfa === 1 || (!this.spec.pdfa && !this.spec.pdfx && !t.isCff)); // CIDSet solo para subconjuntos; PDF/X no lo exige y una fuente completa no es subset
         const cidSetRef = withCidSet ? ` /CIDSet ${w.addStream("", cidBits)} 0 R` : "";
         const fd = w.add(`<< /Type /FontDescriptor /FontName /${base} /Flags ${flags} /FontBBox [${t.bbox.map(r).join(" ")}] /ItalicAngle ${t.italicAngle} /Ascent ${r(t.lineAscent)} /Descent ${r(-t.lineDescent)} /CapHeight ${r(t.capHeight)} /StemV 80${cidSetRef} /${t.isCff ? "FontFile3" : "FontFile2"} ${ff} 0 R >>`);
         const W = [...gids.map((g) => `${t.codeOf(g)} [${r(t.advance(g))}]`), ...[...en.dups.entries()].sort((a, b) => a[0] - b[0]).map(([c, g]) => `${c} [${r(t.advance(g))}]`)].join(" ");
@@ -1409,9 +1538,9 @@ class PdfDocument {
             const maxCode = Math.max(...cids);
             const map = Buffer.alloc((maxCode + 1) * 2);
             for (const g of gids)
-                map.writeUInt16BE(gm.get(g) ?? 0, g * 2);
+                map.writeUInt16BE(noSubsetting ? g : (gm.get(g) ?? 0), t.codeOf(g) * 2);
             for (const [c, g] of en.dups)
-                map.writeUInt16BE(gm.get(g) ?? 0, c * 2);
+                map.writeUInt16BE(noSubsetting ? g : (gm.get(g) ?? 0), c * 2);
             c2g = ` /CIDToGIDMap ${w.addStream("", map)} 0 R`;
         }
         const sub2 = t.isCff ? "CIDFontType0" : "CIDFontType2";
@@ -1455,7 +1584,9 @@ class PdfDocument {
             const fnt = [...pg.fonts].map((en) => `/${en.res} ${fontObjs.get(en)} 0 R`).join(" ");
             const xo = [...pg.images].map(([n, ob]) => `/${n} ${ob} 0 R`).join(" ");
             const gsRes = this.pageOverprint.has(pg) ? `/ExtGState << /GSov ${gsOv} 0 R >>` : "";
-            const res = `<< /ProcSet [/PDF /Text /ImageB /ImageC] ${fnt ? `/Font << ${fnt} >>` : ""} ${xo ? `/XObject << ${xo} >>` : ""} ${gsRes} >>`;
+            const colorSpaces = [...pg.colorSpaces].map(([name, object]) => `/${name} ${object} 0 R`).join(" ");
+            const colorRes = colorSpaces ? `/ColorSpace << ${colorSpaces} >>` : "";
+            const res = `<< /ProcSet [/PDF /Text /ImageB /ImageC] ${fnt ? `/Font << ${fnt} >>` : ""} ${xo ? `/XObject << ${xo} >>` : ""} ${colorRes} ${gsRes} >>`;
             const mw = pg.w + 2 * b, mh = pg.h + 2 * b;
             const boxes = sp.pdfx || b ? ` /TrimBox [${(0, pdf_js_1.num)(b)} ${(0, pdf_js_1.num)(b)} ${(0, pdf_js_1.num)(b + pg.w)} ${(0, pdf_js_1.num)(b + pg.h)}] /BleedBox [0 0 ${(0, pdf_js_1.num)(mw)} ${(0, pdf_js_1.num)(mh)}]` : "";
             pageObjs.push(w.add(`<< /Type /Page /Parent ${this.pagesObj} 0 R /MediaBox [0 0 ${(0, pdf_js_1.num)(mw)} ${(0, pdf_js_1.num)(mh)}]${boxes} /Resources ${res} /Contents ${content} 0 R >>`));
@@ -1474,14 +1605,16 @@ class PdfDocument {
             const oi = w.add(`<< /Type /OutputIntent /S /GTS_PDFX /OutputConditionIdentifier ${(0, pdf_js_1.pdfText)(id)} /OutputCondition ${(0, pdf_js_1.pdfText)(cond)} /RegistryName (http://www.color.org) /Info ${(0, pdf_js_1.pdfText)(cond)} /DestOutputProfile ${icc} 0 R >>`);
             outputIntent = `/OutputIntents [${oi} 0 R]`;
         }
-        const xmpObj = sp.pdfa || sp.pdfx ? w.addStream("/Type /Metadata /Subtype /XML", Buffer.from(this.xmp(title), "utf8"), false) : 0;
+        const documentId = (0, node_crypto_1.randomUUID)();
+        const instanceId = (0, node_crypto_1.randomUUID)();
+        const id = Buffer.from(instanceId.replace(/-/g, ""), "hex");
+        const xmpObj = sp.pdfa || sp.pdfx ? w.addStream("/Type /Metadata /Subtype /XML", Buffer.from(this.xmp(title, documentId, instanceId), "utf8"), false) : 0;
         w.set(this.catalogObj, `<< /Type /Catalog /Pages ${this.pagesObj} 0 R /Lang ${(0, pdf_js_1.pdfText)(o.lang ?? "en-US")} ${outputIntent} ${xmpObj ? `/Metadata ${xmpObj} 0 R` : ""} >>`);
-        const gts = sp.pdfx === "1a" ? "/GTS_PDFXVersion (PDF/X-1a:2003) /GTS_PDFXConformance (PDF/X-1a:2003)"
+        const gts = sp.pdfx === "1a" ? "/GTS_PDFXVersion (PDF/X-1a:2003)"
             : sp.pdfx === "3" ? "/GTS_PDFXVersion (PDF/X-3:2003)"
                 : sp.pdfx === "4" ? "/GTS_PDFXVersion (PDF/X-4)" : "";
         const d = this.datePdf();
         const info = w.add(`<< /Title ${(0, pdf_js_1.pdfText)(title)}${o.author ? ` /Author ${(0, pdf_js_1.pdfText)(o.author)}` : ""}${o.subject ? ` /Subject ${(0, pdf_js_1.pdfText)(o.subject)}` : ""}${o.keywords ? ` /Keywords ${(0, pdf_js_1.pdfText)(o.keywords)}` : ""} /Creator ${(0, pdf_js_1.pdfText)(o.creator ?? config_js_1.PRODUCER)} /Producer ${(0, pdf_js_1.pdfText)(config_js_1.PRODUCER)} /CreationDate (${d}) /ModDate (${d}) /Trapped /False ${gts} >>`);
-        const id = (0, node_crypto_1.createHash)("md5").update(title + d + String(this.pages.length) + String(Math.random())).digest();
         return w.build(this.catalogObj, info, id);
     }
     /**
@@ -1490,12 +1623,13 @@ class PdfDocument {
      */
     report() {
         const sp = this.spec, warnings = [];
-        let rgb = 0, cmyk = 0, gray = 0;
+        let rgb = 0, cmyk = 0, gray = 0, spot = 0;
         for (const pg of this.pages)
             for (const op of pg.ops) {
                 rgb += (op.match(/ (?:rg|RG)$/gm) ?? []).length;
                 cmyk += (op.match(/ (?:k|K)$/gm) ?? []).length;
                 gray += (op.match(/ (?:g|G)$/gm) ?? []).length;
+                spot += (op.match(/ (?:scn|SCN)$/gm) ?? []).length;
             }
         const images = [...this.images.values()].map((im) => {
             const ppis = im.placements.flatMap((p) => [(p.pixelW / p.w) * 72, (p.pixelH / p.h) * 72]).filter((v) => Number.isFinite(v));
@@ -1514,12 +1648,15 @@ class PdfDocument {
                 warnings.push(`Imagen ${im.name}: tinta total hasta ${im.tac} % (suele recomendarse ≤ 300–330 %).`);
             return { name: im.name, pixels: `${im.w}×${im.h}`, colorSpace: im.cs.replace("Device", ""), profile: im.profile, converted: im.converted, hasAlpha: im.hasAlpha, minPpi, maxPpi, tac: im.tac, uses: im.placements.length };
         });
+        if (sp.colorSpace === "cmyk" && this.unmanagedCmykFallback) {
+            warnings.push("Se utilizó conversión RGB→CMYK aproximada sin perfiles ICC de origen/destino; no debe considerarse una conversión colorimétrica de imprenta.");
+        }
         if (sp.colorSpace === "cmyk" && rgb > 0)
             warnings.push(`Se encontraron ${rgb} operadores de color RGB en un perfil CMYK.`);
         if ((sp.pdfa || sp.pdfx) && ![...this.entries.values()].every((e) => e.used.size >= 0))
             warnings.push("Fuentes sin incrustar.");
         const fonts = [...this.entries.values()].map((e) => ({ name: e.ttf.postScriptName, embedded: true, glyphs: e.used.size }));
-        return { profile: this.options.profile ?? "pdf", colorSpace: sp.colorSpace, pages: this.pages.length, fonts, images, colorOperators: { rgb, cmyk, gray }, warnings, ok: warnings.length === 0 };
+        return { profile: this.options.profile ?? "pdf", colorSpace: sp.colorSpace, pages: this.pages.length, fonts, images, colorOperators: { rgb, cmyk, gray, spot }, warnings, ok: warnings.length === 0 };
     }
     save(path) {
         (0, node_fs_1.writeFileSync)(path, this.toBuffer());

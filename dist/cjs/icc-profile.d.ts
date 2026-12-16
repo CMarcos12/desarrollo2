@@ -24,8 +24,15 @@ export declare class IccProfile {
     private tags;
     private matrix;
     private trc;
+    private grayWhitePoint;
     private cache;
     constructor(buf: Buffer);
+    /**
+     * Comprueba los tags comunes obligatorios de un perfil ICC de salida PDF/X.
+     * Se mantiene separado del parser genérico porque perfiles de origen y fixtures
+     * de transformación no tienen por qué ser perfiles de salida de imprenta.
+     */
+    validatePdfxOutputProfile(): void;
     static parse(b: Buffer): IccProfile;
     private lut;
     /** Valores de dispositivo (0-1) → XYZ D50. */

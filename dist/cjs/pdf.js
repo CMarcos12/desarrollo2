@@ -6,7 +6,13 @@ exports.pdfText = pdfText;
 const node_zlib_1 = require("node:zlib");
 /** Redondea números para el flujo de contenido PDF (sin notación científica). */
 function num(v) {
-    const r = Math.round(v * 1000) / 1000;
+    // PDF real numbers cannot contain NaN, Infinity or exponent notation.
+    // Keep this final serialization boundary defensive even when callers
+    // already validate their geometry and color components.
+    if (!Number.isFinite(v) || Math.abs(v) >= 1e21) {
+        throw new RangeError("Número PDF fuera del rango serializable");
+    }
+    const r = Number(v.toFixed(3));
     return Object.is(r, -0) ? "0" : String(r);
 }
 /** Cadena de texto PDF: ASCII entre paréntesis, o UTF-16BE en hexadecimal. */

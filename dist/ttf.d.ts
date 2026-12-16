@@ -22,6 +22,8 @@ export declare class TtfFont {
     lineAscent: number;
     lineDescent: number;
     fsType: number;
+    isCollection: boolean;
+    private sfntOffset;
     postScriptName: string;
     private locaLong;
     /** Tras `subset()`: glifo original → glifo nuevo. */
@@ -39,6 +41,8 @@ export declare class TtfFont {
     /** Contenido crudo de una tabla (o null). */
     table(tag: string): Buffer | null;
     hasGlyph(cp: number): boolean;
+    /** true cuando OS/2 fsType prohíbe crear subconjuntos de esta fuente. */
+    get noSubsetting(): boolean;
     /** Código de carácter que se escribe en el PDF para un glifo (GID, o CID en CFF CID-keyed). */
     codeOf(gid: number): number;
     private parseCff;
@@ -48,6 +52,11 @@ export declare class TtfFont {
     advance(gid: number): number;
     textWidth(text: string, size: number): number;
     private readLoca;
+    /**
+     * Extrae una cara TTC como SFNT autónomo sin eliminar tablas ni glifos.
+     * DSIG se omite porque su firma deja de ser válida al reconstruir el contenedor.
+     */
+    fullFont(): Buffer;
     /**
      * Devuelve una fuente TrueType reducida que conserva los mismos números de glifo
      * (los no usados quedan vacíos). Así el PDF puede usar CIDToGIDMap /Identity.

@@ -1,4 +1,5 @@
 export { PdfDocument } from "./document.js";
+export { spotColor, deviceNColor, isSpotColor, isDeviceNColor } from "./color.js";
 export { buildSrgbProfile } from "./icc.js";
 export { IccProfile, ColorTransform } from "./icc-profile.js";
 export { convertDocx, appendDocx, readDocx, renderDocx } from "./docx.js";
