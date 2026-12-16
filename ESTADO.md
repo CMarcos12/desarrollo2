@@ -554,3 +554,10 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Commits de implementación/prueba: `92b9ae18129dc3917093767d621b5f24a63cc082`, `e05c385aac5699bdeb4a21667e479825fcd469b2`, `9ac655bc1f8e7048ea3cc85d5ff9a5097ceba3b1`, `3f609f77ffee2e07841d25feb525fef6afd70e03`. El workflow sincronizó también la distribución compilada en `b44f23027272aae96f78dffb45fe6bfa100e4f70`.
 - CI #1277 (run `49773052112`) aparece `action_required` y no expone jobs ejecutados; por tanto, la nueva regresión permanece pendiente. Se requiere autorización de GitHub para iniciar/verificar los jobs; no se confunde este estado con PASS ni con un fallo del código.
 - PR #5 permanece abierto, en borrador y sin fusionar. No se modificó `main`.
+
+
+## Validación de opciones ICC de la API pública — 16/12/2026
+- `setupColorManagement` valida en runtime el tipo de `colorManagement`: solo booleano u objeto, rechazando null y arrays con un error explícito.
+- `rgbProfile` y `cmykProfile` deben ser Buffer ICC cuando se proporcionan; se evita llegar a errores de parser poco claros con tipos incorrectos.
+- Commit de código: `68be81c93b7e626ad3aa7808385d766dceecfe97`; regresiones: `0ee7fd3574e7a569f6177cd9915519e17d0c7879`; changelog: `4c169c72ba44d62f65e80c598447328779e90950`.
+- La CI #1277 permanece `action_required` sin jobs disponibles; la última corrección y sus pruebas aún no tienen ejecución CI confirmada. No se declara PASS.
