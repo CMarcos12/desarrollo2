@@ -1,3 +1,12 @@
+## ICC: soporte para bloques de curvas mAB/mBA compartidos — 16/12/2026
+
+- Corregido un falso rechazo del parser: ICC.1 permite que los bloques de curvas A, B y M compartan exactamente el mismo rango codificado. El parser ahora acepta ese caso sin relajar el rechazo de solapamientos parciales ni de solapamientos con matriz/CLUT.
+- Añadida regresión positiva para B/M compartiendo bloque y negativa para rangos parcialmente solapados.
+- Código sincronizado en `src/icc-profile.ts`, `dist/icc-profile.js` y `dist/cjs/icc-profile.js`; prueba en `test/smoke.test.js`.
+- CI para esta tanda: pendiente de ejecución/resultado. No se declara validación normativa a partir de esta corrección aislada.
+
+---
+
 ## JPEG: validación estricta de Adobe APP14 — 16/12/2026
 
 - `jpegInfo()` ahora rechaza segmentos Adobe APP14 con longitud distinta de 14 bytes y marcadores Adobe APP14 duplicados. Evita interpretar el espacio de color con metadatos incompletos o contradictorios.
