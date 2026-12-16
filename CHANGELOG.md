@@ -1,3 +1,10 @@
+## [Unreleased] — BMP V5: perfiles ICC de origen
+
+- El decodificador BMP reconoce `PROFILE_EMBEDDED` en `BITMAPV5HEADER` y extrae el perfil ICC desde el offset relativo al encabezado DIB.
+- Se validan los límites del perfil y que esté ubicado después de los datos de píxeles; el buffer del perfil se copia defensivamente.
+- Los perfiles `PROFILE_LINKED` se rechazan explícitamente porque no son autocontenidos y no se resuelven rutas externas.
+- Se añadieron fixtures BMP V5 positivos y negativos y una regresión que compara los valores CMYK rasterizados con la transformación ICC de origen/destino.
+
 ## [Unreleased] — PNG: validación estricta de perfiles iCCP
 
 - El lector valida el nombre de perfil y el método de compresión de cada chunk iCCP.

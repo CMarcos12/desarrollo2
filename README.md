@@ -1,3 +1,7 @@
+## BMP V5 e ICC
+
+Las imágenes BMP con `BITMAPV5HEADER` pueden incluir perfiles ICC incrustados. MIConversorPDF extrae esos perfiles y los utiliza como origen en las conversiones gestionadas; los perfiles vinculados a rutas externas se rechazan para mantener la conversión autocontenida y reproducible.
+
 ## PNG: perfiles ICC incrustados
 
 Los chunks `iCCP` se validan antes de exponer sus datos: el nombre del perfil debe cumplir los límites del formato y la compresión debe ser zlib válida. Un perfil presente pero dañado se rechaza en lugar de ignorarse y convertir la imagen bajo una suposición de color incorrecta.

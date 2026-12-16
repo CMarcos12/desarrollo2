@@ -244,6 +244,16 @@ function tinyBmp() {
  b.writeInt32LE(1,18);b.writeInt32LE(1,22);b.writeUInt16LE(1,26);b.writeUInt16LE(24,28);b.writeUInt32LE(0,30);b.writeUInt32LE(4,34);
  b[54]=0;b[55]=0;b[56]=255;return b;
 }
+function tinyBmpV5(icc,{colorSpace=0x4d424544,profileData=128,profileSize=icc.length}={}) {
+ const pixelOffset=138,profileStart=14+profileData;
+ const length=Math.max(14+128+icc.length,profileStart+profileSize);
+ const b=Buffer.alloc(length);b.write("BM",0,"ascii");b.writeUInt32LE(length,2);b.writeUInt32LE(pixelOffset,10);b.writeUInt32LE(124,14);
+ b.writeInt32LE(1,18);b.writeInt32LE(1,22);b.writeUInt16LE(1,26);b.writeUInt16LE(24,28);b.writeUInt32LE(0,30);b.writeUInt32LE(4,34);
+ b.writeUInt32LE(colorSpace,70);b.writeUInt32LE(profileData,126);b.writeUInt32LE(profileSize,130);
+ b[138]=0;b[139]=0;b[140]=255;
+ if(profileStart>=0&&profileStart+icc.length<=b.length)icc.copy(b,profileStart);
+ return b;
+}
 function tinyBmp32(alphaByte=0) {
  const b=Buffer.alloc(58);b.write("BM",0,"ascii");b.writeUInt32LE(58,2);b.writeUInt32LE(54,10);b.writeUInt32LE(40,14);
  b.writeInt32LE(1,18);b.writeInt32LE(1,22);b.writeUInt16LE(1,26);b.writeUInt16LE(32,28);b.writeUInt32LE(0,30);b.writeUInt32LE(4,34);
@@ -520,6 +530,29 @@ test("JPEG: rechaza recuentos de componentes no soportados antes de decodificar"
  assert.throws(()=>jpegInfo(excessiveSampling),/MCU no puede contener más de 10 bloques/);
  const duplicateComponents=makeHeader(3,true);
  assert.throws(()=>jpegInfo(duplicateComponents),/identificador de componente SOF duplicado/);
+});
+test("BMP V5: extrae perfiles ICC incrustados y los aplica en CMYK estricto",()=>{
+ const sourceProfile=buildSrgbProfile(),destinationProfile=buildMinimalPdfxOutputProfile(2);
+ const bmp=tinyBmpV5(sourceProfile),decoded=decodeBmp(bmp);
+ assert.ok(decoded.icc?.equals(sourceProfile),"BITMAPV5HEADER must expose the embedded ICC bytes");
+ const expected=new ColorTransform(IccProfile.parse(sourceProfile),IccProfile.parse(destinationProfile))
+  .convertColor([1,0,0]).map(value=>Math.round(value*255));
+ const doc=new PdfDocument({profile:"cmyk",iccCmyk:destinationProfile,requireIccColorManagement:true,compress:false});
+ doc.image(bmp,{width:72,height:72});
+ const report=doc.report(),pdf=doc.toBuffer(),latin=pdf.toString("latin1");
+ assert.equal(report.images[0].converted,true);
+ assert.equal(report.images[0].colorSpace,"CMYK (ICCBased)");
+ const imageAt=latin.indexOf("/ColorSpace /CSICC");
+ const streamAt=latin.indexOf("stream\\n",imageAt);
+ const length=Number(/\\/Length (\\d+)/.exec(latin.slice(latin.lastIndexOf("<<",imageAt),streamAt))?.[1]);
+ const actual=inflateSync(pdf.subarray(streamAt+7,streamAt+7+length));
+ assert.deepEqual([...actual],expected,"BMP raster must use its embedded source profile for RGB-to-CMYK conversion");
+});
+test("BMP V5: rechaza perfiles enlazados y offsets/tamaños ICC malformados",()=>{
+ const profile=buildSrgbProfile();
+ assert.throws(()=>decodeBmp(tinyBmpV5(profile,{colorSpace:0x4c494e4b})),/perfil ICC enlazado no soportado/);
+ assert.throws(()=>decodeBmp(tinyBmpV5(profile,{profileData:124})),/perfil ICC incrustado fuera de límites/);
+ assert.throws(()=>decodeBmp(tinyBmpV5(profile,{profileSize:profile.length+1})),/perfil ICC incrustado fuera de límites/);
 });
 test("BMP: decodifica una imagen RGB y rechaza datos truncados",()=>{
  const bmp=tinyBmp();assert.equal(isBmp(bmp),true);

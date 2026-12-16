@@ -1,3 +1,12 @@
+## BMP V5: gestión ICC del raster — 16/12/2026
+
+- [x] Lectura de perfiles `PROFILE_EMBEDDED` en BITMAPV5HEADER de 124 bytes.
+- [x] Conversión del offset relativo al DIB a la posición absoluta del archivo BMP.
+- [x] Validación de tamaño, límites y ausencia de solapamiento con los píxeles.
+- [x] Rechazo explícito de perfiles `PROFILE_LINKED` que requerirían resolver rutas externas.
+- [x] Regresión de CMYK estricto: el raster usa el perfil ICC BMP como origen y coincide con la transformación RGB→CMYK esperada.
+- [ ] CI Node.js 18/20/22/24 y preflight PDF/A/PDF/X pendiente para este commit.
+
 ## PNG: rechazo de perfiles iCCP malformados — 16/12/2026
 
 - [x] Validación del nombre del perfil PNG (1–79 bytes, caracteres permitidos y espacios).
