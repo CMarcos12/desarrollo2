@@ -342,9 +342,9 @@ test("JPEG/PDF: Adobe YCCK conserva el color CMYK al convertir la imagen a RGB",
  assert.equal(report.images[0].converted,true);
  const colorSpaceAt=latin.indexOf("/ColorSpace /DeviceRGB");
  assert.notEqual(colorSpaceAt,-1,"converted YCCK raster must be emitted as DeviceRGB");
- const dictStart=latin.lastIndexOf("<<",colorSpaceAt), streamAt=latin.indexOf("stream\\n",colorSpaceAt);
+ const dictStart=latin.lastIndexOf("<<",colorSpaceAt), streamAt=latin.indexOf("stream\n",colorSpaceAt);
  assert.ok(dictStart>=0&&streamAt>colorSpaceAt,"converted image must expose its PDF stream");
- const length=Number(/\\/Length (\\d+)/.exec(latin.slice(dictStart,streamAt))?.[1]);
+ const length=Number(/\/Length (\d+)/.exec(latin.slice(dictStart,streamAt))?.[1]);
  assert.ok(Number.isSafeInteger(length)&&length===3,"one RGB pixel must occupy exactly three bytes");
  const samples=pdf.subarray(streamAt+7,streamAt+7+length);
  assert.deepEqual([...samples],[64,64,64],
