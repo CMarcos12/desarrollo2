@@ -148,7 +148,11 @@ function invert(fn: Fn): Fn {
 
 // ---------------------------------------------------------------- CLUT
 export class Clut {
-  constructor(readonly grid: number[], readonly outCh: number, readonly data: Float32Array) {
+  readonly grid: number[];
+  readonly outCh: number;
+  readonly data: Float32Array;
+
+  constructor(grid: number[], outCh: number, data: Float32Array) {
     if (!Array.isArray(grid) || grid.length < 1 || grid.length > 4 ||
         grid.some((size) => !Number.isInteger(size) || size < 2 || size > 33)) {
       throw new Error("CLUT ICC con dimensiones de rejilla no válidas");
@@ -167,6 +171,10 @@ export class Clut {
         throw new Error("Datos CLUT ICC deben ser finitos y estar en el rango normalizado [0,1]");
       }
     }
+    // Aísla el objeto de cambios posteriores en los buffers que aporta el llamador.
+    this.grid = [...grid];
+    this.outCh = outCh;
+    this.data = new Float32Array(data);
   }
 
   static fromFunction(n: number, inCh: number, outCh: number, fn: (i: number[], o: number[]) => void): Clut {
