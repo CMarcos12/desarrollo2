@@ -3379,11 +3379,15 @@ function decodeQpdfString(value) {
 
 function xmpFixtureForProfile(profile) {
   const expected = profiles[profile];
-  const pdfxidNamespace = profile === "pdfx-4" ? ' xmlns:pdfxid="http://www.npes.org/pdfx/ns/id/"' : "";
-  const pdfxidVersion = profile === "pdfx-4"
+  const isPdfx4 = profile === "pdfx-4";
+  const pdfxNamespace = isPdfx4 ? "" : ' xmlns:pdfx="http://ns.adobe.com/pdfx/1.3/"';
+  const pdfxVersion = isPdfx4 ? "" :
+    "<pdfx:GTS_PDFXVersion>" + expected.id + "</pdfx:GTS_PDFXVersion>";
+  const pdfxidNamespace = isPdfx4 ? ' xmlns:pdfxid="http://www.npes.org/pdfx/ns/id/"' : "";
+  const pdfxidVersion = isPdfx4
     ? "<pdfxid:GTS_PDFXVersion>" + expected.id + "</pdfxid:GTS_PDFXVersion>"
     : "";
-  return '<?xpacket begin="x"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:pdf="http://ns.adobe.com/pdf/1.3/" xmlns:xmpMM="http://ns.adobe.com/xap/1.0/mm/"' + pdfxidNamespace + '><pdf:Trapped>False</pdf:Trapped><xmpMM:DocumentID>uuid:12345678-1234-4234-8234-123456789abc</xmpMM:DocumentID><xmpMM:InstanceID>uuid:22345678-1234-4234-8234-123456789abc</xmpMM:InstanceID><xmpMM:VersionID>1</xmpMM:VersionID><xmpMM:RenditionClass>default</xmpMM:RenditionClass>' + pdfxidVersion + '</rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>';
+  return '<?xpacket begin="x"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:pdf="http://ns.adobe.com/pdf/1.3/" xmlns:xmpMM="http://ns.adobe.com/xap/1.0/mm/"' + pdfxNamespace + pdfxidNamespace + '><pdf:Trapped>False</pdf:Trapped><xmpMM:DocumentID>uuid:12345678-1234-4234-8234-123456789abc</xmpMM:DocumentID><xmpMM:InstanceID>uuid:22345678-1234-4234-8234-123456789abc</xmpMM:InstanceID><xmpMM:VersionID>1</xmpMM:VersionID><xmpMM:RenditionClass>default</xmpMM:RenditionClass>' + pdfxVersion + pdfxidVersion + '</rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>';
 }
 
 function assertXmpMetadata(xml, profile, expected, expectedTrapped = "False") {
@@ -3396,6 +3400,7 @@ function assertXmpMetadata(xml, profile, expected, expectedTrapped = "False") {
     "if root.tag != '{adobe:ns:meta/}xmpmeta': raise ValueError('root element is not x:xmpmeta')",
     "rdf = root.find('{http://www.w3.org/1999/02/22-rdf-syntax-ns#}RDF')",
     "if rdf is None: raise ValueError('missing rdf:RDF element')",
+    "pdfx = '{http://ns.adobe.com/pdfx/1.3/}'",
     "pdfxid = '{http://www.npes.org/pdfx/ns/id/}'",
     "pdfns = '{http://ns.adobe.com/pdf/1.3/}'",
     "xmpmmns = '{http://ns.adobe.com/xap/1.0/mm/}'",
@@ -3403,11 +3408,15 @@ function assertXmpMetadata(xml, profile, expected, expectedTrapped = "False") {
     "for node in rdf.iter(): values.setdefault(node.tag, []).append((node.text or '').strip())",
     "profile = sys.argv[1]",
     "expected = sys.argv[2]",
+    "pdfx_tags = [tag for tag in values if tag.startswith(pdfx)]",
     "pdfxid_tags = [tag for tag in values if tag.startswith(pdfxid)]",
     "if profile == 'pdfx-4':",
     "    if values.get(pdfxid + 'GTS_PDFXVersion', []) != [expected]: raise ValueError('pdfxid:GTS_PDFXVersion missing, duplicated, or inconsistent')",
     "    if any(tag != pdfxid + 'GTS_PDFXVersion' for tag in pdfxid_tags): raise ValueError('pdfxid namespace may contain only GTS_PDFXVersion')",
+    "    if pdfx_tags: raise ValueError('legacy pdfx namespace must not be used for PDF/X-4')",
     "else:",
+    "    if values.get(pdfx + 'GTS_PDFXVersion', []) != [expected]: raise ValueError('pdfx:GTS_PDFXVersion missing, duplicated, or inconsistent')",
+    "    if any(tag != pdfx + 'GTS_PDFXVersion' for tag in pdfx_tags): raise ValueError('legacy pdfx namespace may contain only GTS_PDFXVersion for 2003 profiles')",
     "    if pdfxid_tags: raise ValueError('pdfxid namespace is reserved for PDF/X-4 and later profiles')",
     "if any(tag.endswith('GTS_PDFXConformance') for tag in values): raise ValueError('GTS_PDFXConformance is not valid for the 2003 profiles')",
     "trapped = sys.argv[3]",
@@ -3437,15 +3446,21 @@ function testXmpMetadataValidation() {
     const expected = profiles[profile];
     const valid = xmpFixtureForProfile(profile);
     assertXmpMetadata(valid, profile, expected);
-    const missingId = profile === "pdfx-4"
-      ? valid.replace("<pdfxid:GTS_PDFXVersion>" + expected.id + "</pdfxid:GTS_PDFXVersion>", "")
-      : valid.replace("</rdf:Description>", '<pdfxid:GTS_PDFXVersion>' + expected.id + '</pdfxid:GTS_PDFXVersion></rdf:Description>');
+    const versionTag = profile === "pdfx-4" ? "pdfxid:GTS_PDFXVersion" : "pdfx:GTS_PDFXVersion";
+    const versionElement = "<" + versionTag + ">" + expected.id + "</" + versionTag + ">";
+    const missingId = valid.replace(versionElement, "");
+    const conformanceNamespace = profile === "pdfx-4" ? "pdfxid" : "pdfx";
     const extraConformance = valid.replace("</rdf:Description>",
-      '<pdfxid:GTS_PDFXConformance>' + expected.id + '</pdfxid:GTS_PDFXConformance></rdf:Description>');
+      "<" + conformanceNamespace + ":GTS_PDFXConformance>" + expected.id + "</" +
+      conformanceNamespace + ":GTS_PDFXConformance></rdf:Description>");
+    const wrongNamespace = profile === "pdfx-4"
+      ? valid.replace("pdfxid:GTS_PDFXVersion", "pdfx:GTS_PDFXVersion")
+      : valid.replace("pdfx:GTS_PDFXVersion", "pdfxid:GTS_PDFXVersion");
     const invalidCases = [
       valid.replace("</rdf:RDF>", ""),
       missingId,
       extraConformance,
+      wrongNamespace,
       valid.replace("<pdf:Trapped>False</pdf:Trapped>", ""),
       valid.replace("<pdf:Trapped>False</pdf:Trapped>", "<pdf:Trapped>Maybe</pdf:Trapped>"),
       valid.replace("<xmpMM:DocumentID>uuid:12345678-1234-4234-8234-123456789abc</xmpMM:DocumentID>", ""),
