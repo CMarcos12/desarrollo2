@@ -1452,3 +1452,11 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Se amplía la regresión de firmas ICC para cubrir ambos extremos del rango ASCII imprimible: espacio (0x20) y tilde (0x7E), además de rechazar DEL (0x7F), bytes de control y bytes no ASCII.
 - El cambio es de cobertura de pruebas; no modifica el parser ni amplía el rango aceptado.
 - CI de esta revisión pendiente.
+
+
+## CMYK: modo de gestión ICC estricta — 2026-12-16
+- Se incorpora `requireIccColorManagement` para exigir un perfil ICC CMYK de destino en la salida CMYK y evitar degradaciones silenciosas a conversiones aproximadas.
+- En modo estricto, no se permite desactivar la gestión ICC, los fallos de transformación se propagan como errores y las imágenes CMYK sin perfil ICC de origen se rechazan.
+- Los componentes CMYK indicados explícitamente por el usuario se mantienen como valores de dispositivo; el modo de compatibilidad anterior sigue disponible si no se activa la opción y continúa generando advertencias de conversión aproximada.
+- Se añaden regresiones para perfil ausente, desactivación de ICC, valores de opción inválidos y operadores DeviceCMYK emitidos con un perfil ICC de destino.
+- Validación CI de esta tanda pendiente.
