@@ -37,6 +37,8 @@ function jpegInfo(buf) {
         if (marker === 0xee && len >= 14 && buf.toString("latin1", p + 4, p + 9) === "Adobe") {
             info.adobe = true;
             info.adobeTransform = buf[p + 15];
+            if (info.adobeTransform > 2)
+                throw new Error("JPEG dañado: transformación Adobe APP14 no válida");
         }
         if (marker === 0xe0 && len >= 16 && buf.toString("latin1", p + 4, p + 8) === "JFIF") {
             const unit = buf[p + 11], density = buf.readUInt16BE(p + 12);
@@ -97,6 +99,11 @@ function jpegInfo(buf) {
             info.bits = buf[p + 4];
             info.height = height;
             info.width = width;
+            if (info.adobe && ((components === 1 && info.adobeTransform !== 0) ||
+                (components === 3 && info.adobeTransform === 2) ||
+                (components === 4 && info.adobeTransform === 1)) {
+                throw new Error("JPEG dañado: transformación Adobe APP14 incompatible con el número de componentes");
+            }
             info.components = components;
         }
         if (marker === 0xda) {
