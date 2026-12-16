@@ -1,3 +1,9 @@
+## JPEG: reconstrucción de perfiles ICC APP2 fragmentados — 16/12/2026
+
+- [x] Añadida una regresión positiva que divide un perfil CMYK ICC entre dos segmentos APP2 y los inserta en orden físico inverso; la prueba exige reconstituirlo según sus números de secuencia.
+- [x] Añadidas regresiones negativas para fragmento faltante, secuencia duplicada, cantidad inconsistente, secuencia cero y secuencia fuera del total declarado.
+- [ ] CI del nuevo HEAD pendiente; no se declara validación hasta completar la matriz Node.js y los preflight.
+
 ## JPEG Adobe YCCK: conversión ICC de origen a destino — 16/12/2026
 
 - [x] Añadida una regresión con perfil CMYK ICC incrustado en APP2 y perfil CMYK de salida distinto.
