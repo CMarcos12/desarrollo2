@@ -579,3 +579,5 @@ Se respetan los reinicios de numeración `w:startOverride` y las redefiniciones 
 La numeración multinivel DOCX también respeta `w:lvlRestart`, incluidos los niveles configurados para no reiniciarse al avanzar el nivel superior.
 
 La CI valida fixtures PDF/A-1b/2b/3b con veraPDF y los perfiles PDF/X-1a/3/4 con preflight estructural independiente; estas verificaciones cubren fixtures concretos y no equivalen a certificación universal de documentos.
+
+La numeración DOCX admite reglas multinivel `w:lvlRestart` y numeración legal `w:isLgl`, respetando la herencia y las redefiniciones por instancia.
