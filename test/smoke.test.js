@@ -2175,8 +2175,8 @@ test("ICC: rechaza firmas de etiqueta que no sean ASCII imprimible",()=>{
  assert.doesNotThrow(()=>IccProfile.parse(printableUpper),"la tilde ASCII es el límite superior imprimible");
 });
 
-test("PDF writer rejects invalid object references and identifiers", () => {
- const { PdfWriter } = require("../dist/pdf.js");
+test("PDF writer rejects invalid object references and identifiers", async () => {
+ const { PdfWriter } = await import("../dist/pdf.js");
  const writer = new PdfWriter();
  const root = writer.add("<< /Type /Catalog >>");
  const info = writer.add("<< /Producer (test) >>");
