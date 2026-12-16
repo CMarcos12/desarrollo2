@@ -1381,11 +1381,14 @@ export class PdfDocument {
     if (this.spec.pdfx) d += `<rdf:Description rdf:about="" xmlns:xmpMM="http://ns.adobe.com/xap/1.0/mm/"><xmpMM:DocumentID>uuid:${documentId}</xmpMM:DocumentID><xmpMM:InstanceID>uuid:${instanceId}</xmpMM:InstanceID><xmpMM:VersionID>1</xmpMM:VersionID><xmpMM:RenditionClass>default</xmpMM:RenditionClass></rdf:Description>`;
     d += `<rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/"><xmp:CreatorTool>${e(o.creator ?? PRODUCER)}</xmp:CreatorTool><xmp:CreateDate>${iso}</xmp:CreateDate><xmp:ModifyDate>${iso}</xmp:ModifyDate><xmp:MetadataDate>${iso}</xmp:MetadataDate></rdf:Description>`;
     if (this.spec.pdfa) d += `<rdf:Description rdf:about="" xmlns:pdfaid="http://www.aiim.org/pdfa/ns/id/"><pdfaid:part>${this.spec.pdfa}</pdfaid:part><pdfaid:conformance>B</pdfaid:conformance></rdf:Description>`;
-    // ISO 15930-7 introduces the pdfxid identification schema for PDF/X-4.
-    // PDF/X-1a:2003 and PDF/X-3:2003 identify themselves through the Info
-    // dictionary's GTS_PDFXVersion entry; do not write pdfxid properties for
-    // those older profiles (nor the legacy 2001-only GTS_PDFXConformance key).
-    if (this.spec.pdfx === "4") {
+    // The Adobe PDF/X extension schema (pdfx) is used by the 2003 profiles.
+    // ISO 15930-7 introduces the distinct pdfxid schema for PDF/X-4 and later.
+    // GTS_PDFXConformance is intentionally omitted: it belongs to the legacy
+    // PDF/X-1a:2001 identification mechanism, not these 2003 profiles.
+    if (this.spec.pdfx === "1a" || this.spec.pdfx === "3") {
+      const version = this.spec.pdfx === "1a" ? "PDF/X-1a:2003" : "PDF/X-3:2003";
+      d += `<rdf:Description rdf:about="" xmlns:pdfx="http://ns.adobe.com/pdfx/1.3/"><pdfx:GTS_PDFXVersion>${version}</pdfx:GTS_PDFXVersion></rdf:Description>`;
+    } else if (this.spec.pdfx === "4") {
       d += `<rdf:Description rdf:about="" xmlns:pdfxid="http://www.npes.org/pdfx/ns/id/"><pdfxid:GTS_PDFXVersion>PDF/X-4</pdfxid:GTS_PDFXVersion></rdf:Description>`;
     }
     return `<?xpacket begin="\uFEFF" id="W5M0MpCehiHzreSzNTczkc9d"?>\n<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">${d}</rdf:RDF></x:xmpmeta>\n<?xpacket end="w"?>`;
