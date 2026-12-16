@@ -18,6 +18,7 @@ import { jpegInfo, decodeJpeg } from "../dist/jpeg.js";
 import { prepareLayout } from "../dist/textlayout.js";
 import { TtfFont } from "../dist/ttf.js";
 import { parseXml, textOf } from "../dist/xml.js";
+import { resolveBidi } from "../dist/bidi.js";
 const require = createRequire(import.meta.url);
 
 function findPdfImageStream(pdf, colorSpaceToken, matchIndex=0) {
@@ -48,6 +49,15 @@ function findPdfImageStream(pdf, colorSpaceToken, matchIndex=0) {
  throw new Error(`No PDF image XObject found for color space ${colorSpaceToken}`);
 }
 
+test("Bidi: paired brackets inherit the enclosed strong direction in RTL paragraphs",()=>{
+ const text=Array.from("אב([abc])גד");
+ const result=resolveBidi(text);
+ assert.equal(result.paragraphLevel,1);
+ for(const index of [2,3,7,8]) assert.equal(result.levels[index],2,
+  "los dos pares de corchetes que encierran texto latino deben resolverse como L");
+ assert.deepEqual(result.levels.slice(4,7),[2,2,2]);
+});
+ 
 test("CSV parser handles quoted delimiters, escaped quotes, multiline cells and BOM",()=>{
  assert.deepEqual(parseCsv('\uFEFFname,description\r\nAlice,"hello, world"\r\nBob,"He said ""yes"""\r\nCara,"line one\nline two"\r\n'),[
   ["name","description"],["Alice","hello, world"],["Bob",'He said "yes"'],["Cara","line one\nline two"]
