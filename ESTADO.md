@@ -949,3 +949,9 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Fuente TypeScript y distribuciones ESM/CommonJS sincronizadas.
 - Nuevas regresiones en ambas direcciones: perfiles grises con `A2B1`/`B2A1` presentes pero tipo `zzzz`, además de `A2B0`/`B2A0` válidos; las conversiones deben rechazar las etiquetas malformadas y no usar otra intención como sustituto.
 - Validación CI de esta revisión pendiente; no se marca todavía como aprobada.
+
+## Resultado de CI — tipos LUT ICC desconocidos — 16/12/2026
+
+- Run [#49811268590](https://github.com/CMarcos12/desarrollo2/actions/runs/49811268590), HEAD `7dd06c38d2320825de8d0e8ef871af0261a5152f`: Node.js 18/20/22/24 PASS, 167 pruebas; veraPDF PDF/A-1b/2b/3b PASS; preflight estructural PDF/X-1a/X-3/X-4 PASS; Kura 1.4.1 aceptó los tres positivos con cero hallazgos y rechazó los tres negativos con un hallazgo por perfil.
+- La regresión `A2B1`/`B2A1` con firma `zzzz` fue aprobada: no se permite el fallback silencioso a `A2B0`/`B2A0`.
+- callas pdfToolbox quedó `skipped` por falta de CLI/licencia/perfiles KFPX y runner self-hosted. La validación normativa independiente PDF/X sigue pendiente; no se declara conformidad ISO 15930.
