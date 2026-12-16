@@ -1328,3 +1328,10 @@ El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XM
 - La matriz Node.js detectó que el negativo de `gamt` cambiaba la cantidad de canales de salida sin ampliar el CLUT, por lo que el parser lo rechazaba antes de llegar a la regla de aridad de gamut.
 - El fixture ahora construye una LUT mft1 completa y estructuralmente legible con tres canales de salida; así aísla la condición que pretende probar: `gamt` debe transformar PCS de tres canales en un indicador de un canal.
 - La corrección requiere una nueva matriz CI antes de considerarse validada.
+
+## PDF/X: validación de apariencias de anotaciones — 2026-12-16
+
+- El preflight exige que `/AP` incluya `/N` y valida las entradas opcionales `/R` y `/D`.
+- Cada apariencia debe resolver a un Form XObject indirecto con `/BBox` de cuatro coordenadas finitas y área positiva; si existe `/Matrix`, debe contener seis números finitos.
+- Se validan también los diccionarios de estados de apariencia, con controles positivos y negativos para entradas ausentes, referencias no stream, tipos incorrectos y cajas inválidas.
+- Esta inspección estructural complementa la validación de fuentes, espacios de color, imágenes y transparencia de apariencias. No equivale a certificación PDF/X independiente.
