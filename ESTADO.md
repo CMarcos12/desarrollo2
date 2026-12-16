@@ -545,3 +545,12 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Se añadieron negativos para cajas invertidas, degeneradas, no finitas y con coordenadas no numéricas; además, se ampliaron los casos de Rect de anotación invertido y de área cero en los tres perfiles.
 - Commits: `12b672e739defb821f2170d10d45c01a895f5e1a` (regresiones Rect) y `20a24371277e6d9b7e2c14488b3bfbde638c456b` (validación de TrimBox/ArtBox).
 - La nueva punta necesita CI completa; no se marca como PASS hasta verificar Node.js 18/20/22/24, preflight estructural y Kura. callas sigue pendiente por licencia/CLI/perfiles KFPX/runner.
+
+
+## CMYK/PDF/X: corrección de conversión ICC para grises RGB — 16/12/2026
+- Se eliminó el bypass K-only de `cmykOf` cuando existe `ColorTransform`: los neutros RGB de texto y vectores se convierten ahora a través del perfil RGB y el perfil CMYK de destino.
+- La corrección cubre el perfil CMYK con `requireIccColorManagement: true` y los perfiles PDF/X-1a, PDF/X-3 y PDF/X-4, donde el OutputIntent debe gobernar la conversión.
+- Se añadió una prueba que compara los cuatro valores CMYK emitidos con la conversión ICC numérica de referencia.
+- Commits de implementación/prueba: `92b9ae18129dc3917093767d621b5f24a63cc082`, `e05c385aac5699bdeb4a21667e479825fcd469b2`, `9ac655bc1f8e7048ea3cc85d5ff9a5097ceba3b1`, `3f609f77ffee2e07841d25feb525fef6afd70e03`. El workflow sincronizó también la distribución compilada en `b44f23027272aae96f78dffb45fe6bfa100e4f70`.
+- CI #1277 (run `49773052112`) aparece `action_required` y no expone jobs ejecutados; por tanto, la nueva regresión permanece pendiente. Se requiere autorización de GitHub para iniciar/verificar los jobs; no se confunde este estado con PASS ni con un fallo del código.
+- PR #5 permanece abierto, en borrador y sin fusionar. No se modificó `main`.
