@@ -354,3 +354,9 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - Se añadieron pruebas para reinicios consecutivos, formatos redefinidos y entradas inválidas.
 
 - Ampliada la prueba de conversión vectorial CMYK con ICC para recorrer expresamente PDF/X-1a, PDF/X-3 y PDF/X-4, verificando que los tres usan el perfil OutputIntent y no activan la conversión aproximada.
+
+
+## DOCX: reinicio de niveles de listas — 2026-12-16
+- Se interpreta `w:lvlRestart` en niveles abstractos y redefinidos por instancia, respetando el reinicio predeterminado por el nivel anterior y el valor `0` (no reiniciar).
+- Los valores fuera del rango permitido para el nivel se notifican y se ignoran de forma segura.
+- Se agregaron regresiones para listas multinivel que reinician por defecto, listas que conservan el contador entre niveles superiores y valores inválidos.
