@@ -8,7 +8,7 @@
 
 ## ICC mAB/mBA: matriz y PCS — 16/12/2026
 
-- El parser limita los elementos Matrix de LUT mAB/mBA a perfiles con PCS XYZ. Se añadieron pruebas negativas para A2B y B2A con PCS Lab; CI pendiente.
+- El parser exige matrices identidad en LUT mAB/mBA cuando el PCS es Lab y rechaza matrices no identidad; se cubren A2B y B2A. CI pendiente.
 
 ## Última verificación de conformidad — 16/12/2026
 
