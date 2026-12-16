@@ -703,3 +703,9 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - `src/zip.ts` ahora rechaza secuencias UTF-8 malformadas en `ZipReader.text()`; no permite que la decodificación permisiva de Node sustituya bytes por U+FFFD y altere contenido OOXML.
 - Se añadió prueba negativa directa para ZIP y para la entrada por `readDocx()`.
 - Commits: implementación `f8b9ed3`, pruebas `7e71ff7`; README y CHANGELOG actualizados. CI pendiente de ejecución y validación.
+
+
+## PDF/X: clase del perfil ICC OutputIntent — 16/12/2026
+- La validación de perfiles ICC CMYK para PDF/X exige ahora la clase ICC `prtr` (output device). Evita aceptar perfiles CMYK de monitor, escáner, device-link u otras clases que no representan el perfil de salida de impresión.
+- Se añadieron seis casos negativos de clase y un caso que confirma que `prtr` pasa a la siguiente fase de validación de tags requeridos.
+- Commits: código `30f5c58f417726a4c3d872eee2912037646bc338`; prueba `6823b8a9b79607e9abe5e61f8e4b8d1e896d8a70`. CI pendiente; no se declara aprobado hasta que finalicen build, matriz Node y preflight.
