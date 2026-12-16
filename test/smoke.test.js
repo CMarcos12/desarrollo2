@@ -3249,6 +3249,8 @@ test("PNG: sRGB explícito genera un perfil ICC utilizable en conversión CMYK",
  const p3Profile=pngInfo(p3).icc;
  assert.ok(p3Profile);
  assert.equal(IccProfile.parse(p3Profile).space,"RGB ");
+ const cicpOverridesIcc=make(pngChunk("iCCP",embedded),pngChunk("cICP",Buffer.from([12,13,0,1])));
+ assert.deepEqual(pngInfo(cicpOverridesIcc).icc,p3Profile,"cICP must take precedence over an embedded iCCP profile");
  assert.notDeepEqual(IccProfile.parse(p3Profile).toXyz([1,0,0],"relative"),IccProfile.parse(source).toXyz([1,0,0],"relative"),
   "cICP Display P3 must take precedence over a lower-priority sRGB chunk");
  const p3Expected=new ColorTransform(IccProfile.parse(p3Profile),IccProfile.parse(destination))
@@ -3265,6 +3267,18 @@ test("PNG: sRGB explícito genera un perfil ICC utilizable en conversión CMYK",
  const linearTransfer=IccProfile.parse(pngInfo(make(pngChunk("cICP",Buffer.from([9,8,0,1])))).icc);
  const linearMid=linearTransfer.toXyz([0.5,0.5,0.5],"relative");
  assert.ok(Math.abs(linearMid[1]-0.5)<0.0001,"cICP transfer 8 must generate a linear RGB TRC");
+ for(const [fixture,pixel,label] of [
+  [make(pngChunk("cICP",Buffer.from([1,1,0,1]))),[1,0,0],"BT.709"],
+  [make(pngChunk("cICP",Buffer.from([9,8,0,1]))),[1,0,0],"linear"]
+ ]) {
+  const profile=IccProfile.parse(pngInfo(fixture).icc);
+  const expectedCmyk=new ColorTransform(profile,IccProfile.parse(destination)).convertColor(pixel)
+   .map(value=>Math.round(value*255));
+  const converted=new PdfDocument({profile:"cmyk",iccCmyk:destination,requireIccColorManagement:true,compress:false});
+  converted.image(fixture,{width:72,height:72});
+  assert.deepEqual([...findPdfImageStream(converted.toBuffer(),"/ColorSpace /CSICC")],expectedCmyk,
+   `cICP ${label} transfer must be used for strict RGB-to-CMYK conversion`);
+ }
  const cicpGrayHeader=Buffer.from(header);cicpGrayHeader[9]=0;
  const grayCicp=Buffer.concat([signature,pngChunk("IHDR",cicpGrayHeader),pngChunk("cICP",Buffer.from([1,1,0,1])),pngChunk("IDAT",require("node:zlib").deflateSync(Buffer.from([0,128]))),pngChunk("IEND")]);
  assert.equal(IccProfile.parse(pngInfo(grayCicp).icc).space,"GRAY","grayscale cICP must produce a Gray profile");
