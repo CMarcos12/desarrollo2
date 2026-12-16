@@ -40,7 +40,9 @@ if (process.env.CALLAS_TEST_HANG === "1") setInterval(() => {}, 1000);\nelse pro
     PDFX_4_PROFILE: join(temporary, "pdfx-4.kfpx"),
     CALLAS_TEST_LOG: log,
     CALLAS_TEST_EXIT: String(positiveExitCode),
-    CALLAS_TEST_NEGATIVE_EXIT: String(negativeExitCode),\n    CALLAS_TEST_HANG: hang ? "1" : "0",\n    PDFX_PREFLIGHT_TIMEOUT_MS: String(timeoutMs),
+    CALLAS_TEST_NEGATIVE_EXIT: String(negativeExitCode),
+    CALLAS_TEST_HANG: hang ? "1" : "0",
+    PDFX_PREFLIGHT_TIMEOUT_MS: String(timeoutMs),
   };
   for (const name of ["PDFX_1A_PROFILE", "PDFX_3_PROFILE", "PDFX_4_PROFILE"]) writeFileSync(env[name], "fixture profile");
   const result = spawnSync(process.execPath, [runner], { cwd: root, env, encoding: "utf8" });
