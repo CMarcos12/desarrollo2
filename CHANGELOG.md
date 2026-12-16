@@ -1,3 +1,7 @@
+## [Unreleased] — ICC mBA / PCS Lab
+
+- Se fortaleció la regresión mBA + PCS Lab: ya no se limita a comprobar que el perfil se parsea, sino que configura una CLUT dependiente del eje L* y compara el resultado entre una matriz identidad y otra que duplica L*. Commit de prueba: `0bb3264e3a43e102682341895d976ed69ebf0633`. La ejecución CI de este SHA todavía no está disponible.
+
 ## [Unreleased] — ICC / integridad del perfil
 
 - Se añadieron regresiones para el aislamiento de los bytes del perfil y para el directorio de tags: el almacenamiento exacto compartido sigue permitido, mientras que los solapamientos parciales se rechazan. CI #49844867234 aprobó la matriz Node.js 18/20/22/24, el preflight estructural PDF/X y veraPDF PDF/A; callas quedó omitido por falta de licencia/configuración. Se ampliaron las regresiones mAB/mBA para precisión CLUT no soportada y rejillas inválidas; la nueva prueba requiere CI propia. También se añadió una transformación RGB `mAB` A2B válida que verifica orden de etapas y cuantización PCS XYZ. Se cubrió además una matriz `mBA` no identidad con PCS Lab, sin imponer la restricción de identidad propia de las LUT mft1/mft2. La ejecución intermedia #49848510267 falló por una expresión regular inválida en una prueba experimental posteriormente retirada; la nueva regresión está pendiente de CI.
