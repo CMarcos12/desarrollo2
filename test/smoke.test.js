@@ -356,6 +356,19 @@ test("PDF/X CMYK vector conversion uses its embedded OutputIntent profile for X-
  }
 });
 
+test("ICC runtime profiles are snapshotted when the document is created",()=>{
+ const cmyk=buildMinimalPdfxOutputProfile(2);
+ const rgb=buildSrgbProfile();
+ const doc=new PdfDocument({profile:"cmyk",colorManagement:{cmykProfile:cmyk,rgbProfile:rgb},compress:false});
+ cmyk.fill(0);
+ rgb.fill(0);
+ doc.rect(10,10,40,30,{fill:"#ff0000"});
+ const report=doc.report();
+ assert.ok(!report.warnings.some(w=>w.includes("conversión RGB→CMYK aproximada")),
+  "mutating caller ICC buffers must not invalidate the already parsed color transforms");
+ assert.ok(doc.toBuffer().length>100,"document must serialize using the snapshotted ICC profiles");
+});
+
 test("ICC runtime options reject null, arrays and non-Buffer profiles",()=>{
  assert.throws(()=>new PdfDocument({colorManagement:null}),/colorManagement debe ser booleano u objeto/);
  assert.throws(()=>new PdfDocument({colorManagement:[]}),/colorManagement debe ser booleano u objeto/);
