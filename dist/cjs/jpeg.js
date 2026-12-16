@@ -99,11 +99,6 @@ function jpegInfo(buf) {
             info.bits = buf[p + 4];
             info.height = height;
             info.width = width;
-            if (info.adobe && ((components === 1 && info.adobeTransform !== 0) ||
-                (components === 3 && info.adobeTransform === 2) ||
-                (components === 4 && info.adobeTransform === 1))) {
-                throw new Error("JPEG dañado: transformación Adobe APP14 incompatible con el número de componentes");
-            }
             info.components = components;
         }
         if (marker === 0xda) {
@@ -121,6 +116,11 @@ function jpegInfo(buf) {
         throw new Error("JPEG sin cabecera SOF");
     if (!sawSos)
         throw new Error("JPEG sin inicio de scan SOS");
+    if (info.adobe && ((info.components === 1 && info.adobeTransform !== 0) ||
+        (info.components === 3 && info.adobeTransform === 2) ||
+        (info.components === 4 && info.adobeTransform === 1))) {
+        throw new Error("JPEG dañado: transformación Adobe APP14 incompatible con el número de componentes");
+    }
     if (!iccInvalid && iccCount > 0 && iccParts.size === iccCount) {
         const parts = [];
         for (let sequence = 1; sequence <= iccCount; sequence++) {
