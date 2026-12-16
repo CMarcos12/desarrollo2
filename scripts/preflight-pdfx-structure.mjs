@@ -3467,8 +3467,10 @@ function assertAnnotationRules(page, objects, profile, pageIndex) {
   assert(Array.isArray(annotations), profile + ": Annots inválido en página " + (pageIndex + 1));
   const trim = page.boxes.trim ?? page.boxes.art;
   const bleed = page.boxes.bleed;
-  assert(Array.isArray(trim) && trim.length === 4,
-    profile + ": no se puede comprobar el área de impresión de anotaciones sin TrimBox/ArtBox");
+  assert(Array.isArray(trim) && trim.length === 4 &&
+    trim.every((coordinate) => typeof coordinate === "number" && Number.isFinite(coordinate)) &&
+    trim[2] > trim[0] && trim[3] > trim[1],
+    profile + ": TrimBox/ArtBox inválido al comprobar anotaciones en página " + (pageIndex + 1));
   if (bleed !== undefined && bleed !== null) {
     assert(Array.isArray(bleed) && bleed.length === 4 &&
       bleed.every((coordinate) => typeof coordinate === "number" && Number.isFinite(coordinate)) &&
@@ -3576,6 +3578,24 @@ function testPageGroupTransparency() {
 testPageGroupTransparency();
 
 function testAnnotationRules() {
+  for (const invalidBox of [
+    [0, 0, 0, 100],
+    [0, 100, 100, 0],
+    [0, 0, Infinity, 100],
+    [0, 0, "100", 100],
+  ]) {
+    let rejected = false;
+    try {
+      assertAnnotationRules(
+        { node: { "/Annots": [] }, boxes: { trim: invalidBox, art: null } },
+        {}, "pdfx-1a", 0,
+      );
+    } catch (error) {
+      rejected = String(error).includes("TrimBox/ArtBox inválido");
+      if (!rejected) throw error;
+    }
+    assert(rejected, "PDF/X aceptó un TrimBox/ArtBox malformado para el preflight de anotaciones");
+  }
   const objects = {
     "obj:1 0 R": { value: { "/Subtype": "/Stamp", "/Rect": [10, 10, 40, 30], "/F": 4 } },
     "obj:2 0 R": { value: { "/Subtype": "/Stamp", "/Rect": [100, 100, 120, 120], "/F": 4 } },
