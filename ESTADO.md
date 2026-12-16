@@ -582,3 +582,11 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Se añadió prueba de regresión con nivel hostil 1.000.000.000, verificando que no altera la numeración válida ni crea una estructura de contadores desproporcionada.
 - Commits de implementación y pruebas: `143087a94cf17ad89e9b16355c3033b9eb76370d`, `336fb4f8633f0f60c54d6d2710d46a7938c5397d`, `1f73660c023d33cd0ce7f46dfb0c0c9c6664780c`.
 - CI #1296 todavía pendiente para esta revisión. La aprobación anterior #1292 cubre la corrección vMerge, no este nuevo endurecimiento.
+
+
+## Última tanda funcional: secciones PDF y numeración DOCX — 16/12/2026
+- PDF: la configuración de una sección se valida íntegramente antes de modificar estado interno. Se comprueban dimensiones, orientación, márgenes y geometría de columnas.
+- PDF: al salir de un flujo multicolumna y abrir una sección, se restauran los márgenes completos de página; no se reutilizan márgenes de la columna activa.
+- DOCX: un nivel `w:ilvl` ausente mantiene el valor predeterminado cero; un valor presente no entero, negativo o superior a 8 se ignora con advertencia y no altera contadores.
+- Pruebas de regresión añadidas para configuración parcial, márgenes de secciones y numeración OOXML malformada.
+- Estado de CI de esta tanda: pendiente. La verificación anterior #1299 aprobó Node.js 18/20/22/24 y veraPDF; el preflight PDF/X estructural estaba todavía ejecutándose al iniciar esta tanda. callas sigue omitido por falta de runner/licencia.
