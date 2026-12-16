@@ -1,0 +1,37 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { IccProfile } from "../dist/icc-profile.js";
+
+function minimalCmykProfile(profileClass) {
+  const profile = Buffer.alloc(132);
+  profile.writeUInt32BE(profile.length, 0);
+  profile[8] = 4;
+  profile.write(profileClass, 12, "latin1");
+  profile.write("CMYK", 16, "latin1");
+  profile.write("XYZ ", 20, "latin1");
+  profile.write("acsp", 36, "latin1");
+  [0.9642, 1, 0.8249].forEach((value, index) =>
+    profile.writeInt32BE(Math.round(value * 65536), 68 + index * 4),
+  );
+  return profile;
+}
+
+test("PDF/X rejects CMYK ICC profiles that are not output-device class", () => {
+  for (const profileClass of ["mntr", "scnr", "link", "spac", "abst", "nmcl"]) {
+    const profile = IccProfile.parse(minimalCmykProfile(profileClass));
+    assert.throws(
+      () => profile.validatePdfxOutputProfile(),
+      new RegExp("clase output.*" + profileClass),
+      "a CMYK profile with class " + profileClass + " is not a printing output condition",
+    );
+  }
+});
+
+test("PDF/X proceeds to required-tag validation for output-device ICC profiles", () => {
+  const profile = IccProfile.parse(minimalCmykProfile("prtr"));
+  assert.throws(
+    () => profile.validatePdfxOutputProfile(),
+    /carece del tag obligatorio desc/,
+    "the output class is accepted, then the remaining required profile structure is checked",
+  );
+});
