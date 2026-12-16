@@ -20,6 +20,27 @@ import { TtfFont } from "../dist/ttf.js";
 import { parseXml, textOf } from "../dist/xml.js";
 const require = createRequire(import.meta.url);
 
+function findPdfImageStream(pdf, colorSpaceToken) {
+ const latin=pdf.toString("latin1"), marker="/Subtype /Image";
+ let imageAt=latin.indexOf(marker);
+ while(imageAt>=0){
+  const dictStart=latin.lastIndexOf("<<",imageAt);
+  const streamAt=latin.indexOf("stream\n",imageAt);
+  const endObjAt=latin.indexOf("endobj",imageAt);
+  if(dictStart>=0&&streamAt>=0&&(endObjAt<0||streamAt<endObjAt)){
+   const dictionary=latin.slice(dictStart,streamAt);
+   if(dictionary.includes(colorSpaceToken)){
+    const match=/\/Length\s+(\d+)/.exec(dictionary);
+    const length=Number(match?.[1]);
+    if(Number.isSafeInteger(length)&&length>=0)
+     return pdf.subarray(streamAt+7,streamAt+7+length);
+   }
+  }
+  imageAt=latin.indexOf(marker,imageAt+marker.length);
+ }
+ throw new Error(`No PDF image XObject found for color space ${colorSpaceToken}`);
+}
+
 test("CSV parser handles quoted delimiters, escaped quotes, multiline cells and BOM",()=>{
  assert.deepEqual(parseCsv('\uFEFFname,description\r\nAlice,"hello, world"\r\nBob,"He said ""yes"""\r\nCara,"line one\nline two"\r\n'),[
   ["name","description"],["Alice","hello, world"],["Bob",'He said "yes"'],["Cara","line one\nline two"]
