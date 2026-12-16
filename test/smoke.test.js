@@ -2311,9 +2311,9 @@ test("ICC: rechaza firmas de etiqueta que no sean ASCII imprimible",()=>{
 
 test("PDF text strings reject malformed UTF-16 and preserve valid Unicode",()=>{
  assert.equal(pdfText("plain (text)"),"(plain \\(text\\))");
- assert.equal(pdfText("A\\\\B"),"(A\\\\\\\\B)");
+ assert.equal(pdfText("A\\B"),"(A\\\\B)");
  assert.equal(pdfText(""),"()");
- assert.equal(pdfText("A\\tB"),"<feff004100090042>");
+ assert.equal(pdfText("A\tB"),"<feff004100090042>");
  assert.equal(pdfText("é"),"<feff00e9>");
  assert.equal(pdfText("A😀"),"<feff0041d83dde00>");
  assert.throws(()=>pdfText("\ud800"),/sustituto UTF-16 alto sin pareja/);
