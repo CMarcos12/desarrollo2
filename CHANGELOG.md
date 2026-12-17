@@ -1,3 +1,7 @@
+## Mejoras recientes
+
+- La conversión ICC de buffers de píxeles reutiliza un único búfer temporal para los canales de salida, evitando crear un arreglo nuevo por cada color distinto y reduciendo la presión de memoria en imágenes grandes. Se añade una regresión que compara el resultado por lotes con la conversión escalar.
+
 ## 17/12/2026 — Validación ICC mAB 4D e identidad
 
 - CI #1926: 235/235 pruebas PASS en Node.js 18/20/22/24.
