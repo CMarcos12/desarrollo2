@@ -3096,3 +3096,11 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - La CI #2218 detectó que el segundo canal del fixture sintético no lineal excedía el rango normalizado ICC `[0,1]`; el parser/constructor de CLUT rechazó correctamente esos datos.
 - Ajustada la función de muestra del fixture para mantener sus dos canales dentro del rango permitido, sin cambiar el algoritmo ni debilitar la validación.
 - Commit de corrección: `38971a450cc5693d2bf507913f0f7ab804f9d04c`. La nueva CI queda pendiente.
+
+
+## ICC — conversión CMYK entre perfiles LUT independientes — 17/12/2026
+
+- Se añadió una regresión de integración que convierte un color CMYK mediante el A2B0 mft2 4D de un perfil y el B2A0 mft2 3D de otro perfil distinto.
+- La referencia esperada se calcula directamente a partir de las funciones de muestreo de ambos perfiles; se verifican los cuatro canales de salida y su orden, sin BPC para aislar la composición A2B→PCS→B2A.
+- No se modificó el motor ICC. La prueba local no se ejecutó en este entorno; validación pendiente de CI en Node.js 18/20/22/24.
+- Commits de prueba: `d8b6466987d9253da827558f81b2810663c0c618` y `af5daab7e4de9bfd742662b4eb0b3229e069fa3c`.
