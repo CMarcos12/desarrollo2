@@ -418,7 +418,8 @@ test("JPEG/PDF: grayscale sin ICC conserva DeviceGray y un solo canal",()=>{
  const dictionary=latin.slice(dictStart,streamAt);
  assert.match(dictionary,/\/ColorSpace \/DeviceGray/);
  assert.doesNotMatch(dictionary,/\/ColorSpace \/DeviceRGB/);
- assert.deepEqual(findPdfImageStream(pdf,"/ColorSpace /DeviceGray"),Buffer.from(decoded.data));
+ assert.deepEqual(findPdfImageStream(pdf,"/ColorSpace /DeviceGray"),jpeg,
+  "an untagged grayscale JPEG must retain its original DCT stream rather than being relabeled as RGB");
 });
 
 test("JPEG: valida segmentos, SOF, SOS y límites de dimensiones",()=>{
