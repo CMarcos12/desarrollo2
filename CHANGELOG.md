@@ -2655,3 +2655,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Se mide el tint de la tinta plana o la suma de los tintes DeviceN. Los alternativos se convierten y serializan normalmente, pero no contaminan el TAC.
 - Pruebas con alternativos CMYK al 400 % y coberturas emitidas del 25 % y 115 %.
 - CI [#50058829126](https://github.com/CMarcos12/desarrollo2/actions/runs/50058829126): 250/250 pruebas PASS en Node.js 18/20/22/24; validaciones externas PDF/A y PDF/X pendientes. callas SKIPPED por licencia/configuración.
+
+
+## 17/12/2026 — TAC de imágenes y transparencia
+
+- `images[].tac` ya ignora muestras CMYK de píxeles con alfa 0, que no generan tinta visible. Las muestras parcialmente transparentes siguen contabilizándose de forma conservadora.
+- Pruebas para imágenes con píxeles transparentes y completamente transparentes. CI pendiente.
