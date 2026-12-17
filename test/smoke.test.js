@@ -477,6 +477,26 @@ test("JPEG/PDF: Adobe YCCK conserva el color CMYK al convertir la imagen a RGB",
  assert.deepEqual([...samples],[64,64,64],
   "the PDF stream must contain RGB samples converted from the decoded YCCK CMYK values");
 });
+test("JPEG: exige marcadores RST consecutivos y relleno correcto en los intervalos",()=>{
+ const quant=Buffer.from([0,...Array(64).fill(1)]);
+ const counts=[1,...Array(15).fill(0)];
+ const huffman=Buffer.from([0,...counts,0,0x10,...counts,0]);
+ const sof=Buffer.from([8,0,8,0,16,1,1,0x11,0]);
+ const sos=Buffer.from([1,1,0,0,63,0]);
+ const make=(entropy)=>Buffer.concat([
+  Buffer.from([0xff,0xd8]),jpegSegment(0xc0,sof),jpegSegment(0xdb,quant),
+  jpegSegment(0xc4,huffman),jpegSegment(0xdd,Buffer.from([0,1])),
+  jpegSegment(0xda,sos),Buffer.from(entropy)
+ ]);
+ const valid=make([0x3f,0xff,0xd0,0x3f,0xff,0xd9]);
+ assert.equal(decodeJpeg(valid).data.length,16*8);
+ assert.throws(()=>decodeJpeg(make([0x3f,0x3f,0xff,0xd9])),
+  /falta el marcador de reinicio/,"decoder must not scan past unexpected entropy bytes");
+ assert.throws(()=>decodeJpeg(make([0x3f,0xff,0xd1,0x3f,0xff,0xd9])),
+  /secuencia de marcadores de reinicio incorrecta/,"the first restart marker in each scan must be RST0");
+ assert.throws(()=>decodeJpeg(make([0x3e,0xff,0xd0,0x3f,0xff,0xd9])),
+  /bits de relleno no válidos/,"unused entropy bits before a restart marker must be all ones");
+});
 test("JPEG: valida tablas de cuantización y segmentos DRI/SOS",()=>{
  assert.throws(()=>decodeJpeg(jpegWithSegmentBeforeSos(0xdb,Buffer.alloc(0))),/segmento DQT vacío/);
  assert.throws(()=>decodeJpeg(jpegWithSegmentBeforeSos(0xc4,Buffer.alloc(0))),/segmento DHT vacío/);
