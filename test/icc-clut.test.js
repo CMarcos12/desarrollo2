@@ -279,6 +279,72 @@ test("ICC mAB/mBA: rechaza offsets que comienzan dentro del payload de una curva
 });
 
 
+
+function profileWithAsymmetricCmykMabClut(grid) {
+  const inputChannels = 4, outputChannels = 3;
+  const cells = grid.reduce((product, size) => product * size, 1);
+  const tag = Buffer.alloc(52 + cells * outputChannels * 2);
+  tag.write("mAB ", 0, "latin1");
+  tag[8] = inputChannels;
+  tag[9] = outputChannels;
+  tag.writeUInt32BE(32, 24);
+  grid.forEach((size, index) => { tag[32 + index] = size; });
+  tag[48] = 2;
+  let position = 52;
+  for (let cell = 0; cell < cells; cell++) {
+    const coordinates = new Array(inputChannels);
+    let remainder = cell;
+    for (let dimension = inputChannels - 1; dimension >= 0; dimension--) {
+      coordinates[dimension] = (remainder % grid[dimension]) / (grid[dimension] - 1);
+      remainder = Math.floor(remainder / grid[dimension]);
+    }
+    const [c, m, y, k] = coordinates;
+    const outputs = [
+      0.05 + 0.20 * c + 0.10 * m + 0.05 * y + 0.10 * k,
+      0.10 + 0.05 * c + 0.20 * m + 0.10 * y + 0.05 * k,
+      0.15 + 0.10 * c + 0.05 * m + 0.20 * y + 0.10 * k,
+    ];
+    for (const value of outputs) {
+      tag.writeUInt16BE(Math.round(value * 65535), position);
+      position += 2;
+    }
+  }
+  const tagOffset = 144;
+  const profile = Buffer.alloc(tagOffset + tag.length);
+  profile.writeUInt32BE(profile.length, 0);
+  profile[8] = 4;
+  profile.write("mntr", 12, "latin1");
+  profile.write("CMYK", 16, "latin1");
+  profile.write("XYZ ", 20, "latin1");
+  profile.write("acsp", 36, "latin1");
+  [0.9642, 1, 0.8249].forEach((value, index) =>
+    profile.writeInt32BE(Math.round(value * 65536), 68 + index * 4),
+  );
+  profile.writeUInt32BE(1, 128);
+  profile.write("A2B0", 132, "latin1");
+  profile.writeUInt32BE(tagOffset, 136);
+  profile.writeUInt32BE(tag.length, 140);
+  tag.copy(profile, tagOffset);
+  return profile;
+}
+
+test("ICC mAB: asymmetric 4D CLUT interpolates independent CMYK axes", () => {
+  const profile = IccProfile.parse(profileWithAsymmetricCmykMabClut([3, 4, 5, 6]));
+  const input = [0.17, 0.39, 0.63, 0.88];
+  const [c, m, y, k] = input;
+  const expected = [
+    0.05 + 0.20 * c + 0.10 * m + 0.05 * y + 0.10 * k,
+    0.10 + 0.05 * c + 0.20 * m + 0.10 * y + 0.05 * k,
+    0.15 + 0.10 * c + 0.05 * m + 0.20 * y + 0.10 * k,
+  ];
+  const xyz = profile.toXyz(input, "relative");
+  const scale = 65535 / 32768;
+  xyz.forEach((value, index) => {
+    assert.ok(Math.abs(value - expected[index] * scale) < 0.0002,
+      `mAB 4D channel ${index} should preserve its affine response; got ${value}`);
+  });
+});
+
 test("ICC CMYK mAB/mBA: transforma CLUT 4 a 3 y 3 a 4 con interpolación 4D", () => {
   const profile = IccProfile.parse(profileWithCmykMabCluts());
   const cmyk = [0.25, 0.5, 0.75, 1];
