@@ -713,7 +713,7 @@ test("ICC mBA: ejecuta curvas M, CLUT y curvas A después de B y matriz", () => 
 test("ICC mAB/mBA: rechaza matrices que se solapan con bloques de curvas", () => {
   const malformedA2B = profileWithMabMbaTags();
   const a2bOffset = malformedA2B.readUInt32BE(136);
-  malformedA2B.writeUInt32BE(80, a2bOffset + 16); // Matrix overlaps the B/A curve block.
+  malformedA2B.writeUInt32BE(68, a2bOffset + 16); // Valid matrix range overlaps the B/A curve block.
   const a2b = IccProfile.parse(malformedA2B);
   assert.throws(
     () => a2b.toXyz([0.2, 0.4, 0.6], "relative"),
