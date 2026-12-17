@@ -1,6 +1,6 @@
 ## Último ajuste de rendimiento ICC — validado en CI #1930
 
-`ColorTransform.convertBytes()` reutiliza un `Uint8Array` de tamaño fijo para el píxel convertido, en vez de crear un arreglo temporal por cada transición de color. La regresión compara buffers con colores repetidos y alternados frente a `convertColor()`.
+`ColorTransform.convertBytes()` mantiene una caché directa acotada de 1024 claves de color para reutilizar resultados aunque los píxeles iguales estén separados. La caché compara la clave completa para que las colisiones de índice solo causen reemplazo, nunca falsos aciertos. La regresión compara buffers con colores repetidos, no contiguos y claves que colisionan frente a `convertColor()`.
 
 - CI [#50032814946](https://github.com/CMarcos12/desarrollo2/actions/runs/50032814946) terminó SUCCESS.
 - Node.js 18/20/22/24: los cuatro jobs de compilación y pruebas terminaron SUCCESS; los logs detallados de Node 18/20/22 muestran 236/236 pruebas, cero fallos y cero omitidas.
