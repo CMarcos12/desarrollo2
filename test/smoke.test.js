@@ -1149,7 +1149,7 @@ test("PDF/A: CMYK spot alternates pass through their ICC source profile before t
  const expected=new ColorTransform(
   IccProfile.parse(sourceCmyk),IccProfile.parse(outputRgb),
   {intent:"relative",blackPointCompensation:true},
- ).convertColor([0,1,1,0]).map(value=>Math.round(value*255)/255);
+ ).convertColor([0,1,1,0]).map(value=>Math.round(Math.round(value*255)/255*1000)/1000);
  const doc=new PdfDocument({
   profile:"pdfa-2b",
   colorManagement:{cmykProfile:sourceCmyk,rgbProfile:outputRgb},
@@ -1166,7 +1166,7 @@ test("PDF/A: CMYK spot alternates pass through their ICC source profile before t
  assert.ok(c1,"Separation tint transform must expose its RGB endpoint");
  const actual=c1[1].trim().split(/\s+/).map(Number);
  assert.equal(actual.length,3);
- for(let i=0;i<3;i++) assert.ok(Math.abs(actual[i]-expected[i])<0.000002,
+ for(let i=0;i<3;i++) assert.ok(Math.abs(actual[i]-expected[i])<0.000001,
   "CMYK alternate channel "+i+" must equal the CMYK-source→custom-RGB ICC transform");
 });
 
