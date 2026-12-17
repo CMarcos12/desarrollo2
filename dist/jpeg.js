@@ -10,64 +10,39 @@ export function isJpeg(b) {
 export function validateJpegEnd(buf) {
     if (!isJpeg(buf))
         throw new Error("No es un JPEG válido");
-    let p = 2, scanStart = -1;
-    // Localiza el primer SOS usando los límites de segmento; no busques FF D9
-    // a ciegas en APP payloads, donde esos bytes pueden aparecer como datos.
-    while (p + 1 < buf.length) {
-        if (buf[p] !== 0xff) {
-            p++;
-            continue;
+    let p = 2, inScan = false, sawScan = false;
+    while (p < buf.length) {
+        if (inScan) {
+            // Entropy-coded data is arbitrary: only FF introduces a marker.
+            // FF00 is byte stuffing; RSTn and TEM are standalone scan markers.
+            while (p < buf.length && buf[p] !== 0xff)
+                p++;
+            if (p >= buf.length)
+                break;
+        }
+        else if (buf[p] !== 0xff) {
+            throw new Error("JPEG dañado: byte fuera de un segmento antes del scan");
         }
         while (p < buf.length && buf[p] === 0xff)
             p++;
         if (p >= buf.length)
             break;
         const marker = buf[p++];
+        if (inScan && (marker === 0x00 || (marker >= 0xd0 && marker <= 0xd7) || marker === 0x01)) {
+            continue;
+        }
         if (marker === 0x00 || (marker >= 0xd0 && marker <= 0xd7)) {
             throw new Error("JPEG dañado: marcador de scan fuera de los datos de imagen");
         }
-        if (marker === 0xd9)
-            break;
-        if (marker === 0xd8 || marker === 0x01) {
-            if (marker === 0xd8)
-                throw new Error("JPEG dañado: marcador SOI duplicado");
-            continue;
-        }
-        if (p + 2 > buf.length)
-            break;
-        const length = buf.readUInt16BE(p);
-        if (length < 2 || length > buf.length - p)
-            break;
-        if (marker === 0xda) {
-            scanStart = p + length;
-            break;
-        }
-        p += length;
-    }
-    if (scanStart < 0)
-        throw new Error("JPEG dañado: no se encontró un segmento SOS completo");
-    p = scanStart;
-    while (p < buf.length) {
-        if (buf[p] !== 0xff) {
-            p++;
-            continue;
-        }
-        while (p < buf.length && buf[p] === 0xff)
-            p++;
-        if (p >= buf.length)
-            break;
-        const marker = buf[p++];
-        // FF00 is byte stuffing; RSTn are legal restart markers inside a scan.
-        if (marker === 0x00 || (marker >= 0xd0 && marker <= 0xd7))
-            continue;
         if (marker === 0xd9) {
-            if (p !== buf.length) {
+            if (!sawScan)
+                throw new Error("JPEG dañado: EOI antes del inicio del scan");
+            if (p !== buf.length)
                 throw new Error("JPEG dañado: datos posteriores al marcador EOI");
-            }
             return;
         }
         if (marker === 0xd8)
-            throw new Error("JPEG dañado: marcador SOI duplicado dentro del scan");
+            throw new Error("JPEG dañado: marcador SOI duplicado");
         if (marker === 0x01)
             continue;
         if (p + 2 > buf.length)
@@ -75,8 +50,10 @@ export function validateJpegEnd(buf) {
         const length = buf.readUInt16BE(p);
         if (length < 2 || length > buf.length - p)
             break;
-        // Progressive JPEGs may place tables and another SOS between scans.
         p += length;
+        inScan = marker === 0xda;
+        if (inScan)
+            sawScan = true;
     }
     throw new Error("JPEG dañado: flujo de imagen truncado o sin marcador EOI");
 }
@@ -88,10 +65,8 @@ export function jpegInfo(buf) {
     let iccCount = 0, iccInvalid = false, p = 2, sawSos = false, adobeSeen = false;
     const componentIds = new Set();
     while (p + 2 <= buf.length) {
-        if (buf[p] !== 0xff) {
-            p++;
-            continue;
-        }
+        if (buf[p] !== 0xff)
+            throw new Error("JPEG dañado: byte fuera de un segmento antes del scan");
         const marker = buf[p + 1];
         if (marker === 0xff) {
             p++;
