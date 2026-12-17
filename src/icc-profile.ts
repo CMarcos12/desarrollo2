@@ -1081,7 +1081,8 @@ export class ColorTransform {
       return [...V4_PERCEPTUAL_BLACK];
     }
     const tagged = intent === "relative" ? p.mediaBlackPointXYZ() : null;
-    const dark = p.space === "CMYK" ? [1, 1, 1, 1] : new Array(p.channels).fill(0);
+    // CMYK device black is the K-only endpoint; 400% total ink is not a valid black-point probe.
+    const dark = p.space === "CMYK" ? [0, 0, 0, 1] : new Array(p.channels).fill(0);
     // V4 matrix/TRC profiles share the relative transform for perceptual and saturation.
     const blackIntent = p.version === 4 && perceptualFamily ? "relative" : intent;
     const xyz = tagged ?? p.toXyz(dark, blackIntent);
