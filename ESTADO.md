@@ -1,3 +1,16 @@
+## Verificación del HEAD bf19ec88 — 17/12/2026
+
+- HEAD inspeccionado en la rama `work/continue-pdf-library`: `bf19ec88be0e7d1997e500bb53df8b8a44caf724`.
+- PR #5 confirmado abierto, en borrador y sin fusionar.
+- GitHub Actions [run #50096516858](https://github.com/CMarcos12/desarrollo2/actions/runs/50096516858): SUCCESS sobre el HEAD indicado.
+- Matriz Node.js 18/20/22/24: PASS; build y suite completa PASS en las cuatro versiones.
+- PDF/A-1b, PDF/A-2b y PDF/A-3b: veraPDF PASS.
+- PDF/X-1a, PDF/X-3 y PDF/X-4: preflight estructural PASS; Kura 1.4.1 PASS en fixtures positivos y negativos.
+- callas pdfToolbox: SKIPPED por ausencia de CLI/licencia, perfiles KFPX y runner self-hosted. No se declara certificación ISO 15930 independiente.
+- Esta tanda no introduce cambios funcionales; registra el resultado verificado del HEAD actual para evitar confundir CI anterior con la revisión publicada.
+
+---
+
 ## CI #2088 — campos PAGE/NUMPAGES dinámicos en el cuerpo DOCX — 17/12/2026
 
 - Commit validado: `beec9b3dc210109ac1b5fdd8e4665160abe87337`.
