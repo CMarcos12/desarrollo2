@@ -1228,6 +1228,35 @@ test("PDF/A: DeviceN CMYK alternates serialize the ICC-transformed colorant endp
  }
 });
  
+test("PDF/A preflight warns when CMYK vector and spot alternates lack a source ICC profile",()=>{
+ const unprofiled=new PdfDocument({profile:"pdfa-2b",compress:false});
+ unprofiled.rect(10,10,20,20,{fill:{c:0,m:100,y:100,k:0}});
+ unprofiled.rect(35,10,20,20,{fill:spotColor("Unprofiled Spot",{c:0,m:100,y:100,k:0},0.8)});
+ unprofiled.rect(60,10,20,20,{fill:deviceNColor(
+  ["Unprofiled Ink A","Unprofiled Ink B"],
+  [{c:0,m:100,y:100,k:0},{c:100,m:0,y:0,k:0}],
+  [0.5,0.25],
+ )});
+ const report=unprofiled.report();
+ assert.ok(report.warnings.some(w=>w.includes("CMYK→RGB aproximada")&&w.includes("colorManagement.cmykProfile")),
+  "PDF/A preflight must disclose unprofiled CMYK process, Separation and DeviceN alternate conversions");
+ const sourceCmyk=buildMinimalPdfxOutputProfile(2);
+ const profiled=new PdfDocument({
+  profile:"pdfa-2b",
+  colorManagement:{cmykProfile:sourceCmyk},
+  compress:false,
+ });
+ profiled.rect(10,10,20,20,{fill:{c:0,m:100,y:100,k:0}});
+ profiled.rect(35,10,20,20,{fill:spotColor("Profiled Spot",{c:0,m:100,y:100,k:0},0.8)});
+ profiled.rect(60,10,20,20,{fill:deviceNColor(
+  ["Profiled Ink A","Profiled Ink B"],
+  [{c:0,m:100,y:100,k:0},{c:100,m:0,y:0,k:0}],
+  [0.5,0.25],
+ )});
+ assert.ok(!profiled.report().warnings.some(w=>w.includes("CMYK→RGB aproximada")),
+  "a valid CMYK source profile must suppress the unmanaged conversion warning");
+});
+ 
 test("PDF/A: Separation and DeviceN alternates use the RGB output condition",()=>{
  for(const profile of ["pdfa-1b","pdfa-2b","pdfa-3b"]){
   const doc=new PdfDocument({profile,compress:false});
