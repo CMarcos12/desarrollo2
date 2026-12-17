@@ -2477,3 +2477,11 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - Corregida la función de tintado `/Separation`: en PDF/A el extremo `C0` del alternativo RGB ahora es blanco (`[1 1 1]`), que representa ausencia de tinta; el extremo `C1` conserva el resultado RGB calculado mediante ICC.
 - Los alternativos CMYK mantienen `C0=[0 0 0 0]`, que representa ausencia de tintas de proceso en ese espacio.
 - La regresión existente de Separation CMYK→RGB verifica el endpoint ICC y ahora exige el extremo RGB correcto. Esta corrección no cambia la gestión de perfiles ni declara validación PDF/A hasta completar CI.
+
+
+## Validación de tinta plana RGB PDF/A — CI #2173 — 17/12/2026
+
+- Corregido el extremo cero de las funciones `/Separation` con alternativo RGB: `C0=[1 1 1]` (papel blanco/sin tinta); `C1` sigue siendo el color alternativo ICC. Para alternativos CMYK se conserva `C0=[0 0 0 0]`.
+- CI [#50122227992](https://github.com/CMarcos12/desarrollo2/actions/runs/50122227992), código `b072eb632247ce1e7e035297329c90048a4ed5f5`: Node.js 18/20/22/24 PASS, 290/290 tests por matriz; preflight estructural PDF/X-1a/3/4 PASS; veraPDF PDF/A-1b/2b/3b PASS.
+- callas pdfToolbox SKIPPED por falta de CLI/licencia/perfiles KFPX/runner. No se declara certificación ISO 15930 independiente.
+- CI generó la distribución ESM/CommonJS en el commit `23eca1170bbec4a6ff639c6f49729e99ac6460a9`; PR #5 permanece abierto, en borrador y sin fusionar.
