@@ -1,3 +1,11 @@
+## [Unreleased] — precisión semántica de gráficos DOCX
+
+- Se evita representar gráficos de área como gráficos de líneas: hasta disponer de un renderizador de áreas, se omiten con advertencia explícita.
+- Se omiten los gráficos de barras `percentStacked` con advertencia específica; no se dibujan como apilados absolutos, lo que alteraría las proporciones del original.
+- Se añadieron pruebas OOXML de regresión para ambos casos.
+- Commits: parser `add861662aacb921f2a309d64f69a6237e51098f`; pruebas `6c38720af1553332ddf2330c12aae77f74b24fdd`.
+- CI y build pendientes de ejecución verificable.
+
 ## [Unreleased] — fidelidad de gráficos DOCX
 
 - El conversor DOCX conserva la orientación horizontal de `c:barDir val="bar"` y el motor PDF ahora renderiza barras horizontales agrupadas/apiladas, con categorías en el eje vertical y escala de valores horizontal.
