@@ -2991,3 +2991,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - La corrección se aplica en ambos sentidos: decodificación A2B mAB (Lab → XYZ) y codificación B2A mBA (XYZ → Lab).
 - Añadida una regresión numérica de extremo a extremo con CLUT mAB/mBA que comprueba Lab L*=50, a*=64, b*=-64 y el valor de dispositivo resultante.
 - La nueva validación CI queda pendiente; no se atribuye conformidad adicional hasta que finalice.
+
+
+## 17/12/2026 — Ajuste final de codificación PCS Lab ICC
+
+- Se afinó la corrección anterior para mantener separadas las codificaciones: Lab de 8 bits conserva su escala 255; Lab v4 de 16 bits usa 256 para a*/b*.
+- Se corrigió la rama de codificación B2A que todavía aplicaba 255 al PCS Lab de 16 bits; la decodificación A2B ya aplicaba 256.
+- La regresión mAB/mBA conserva tolerancia numérica para el recorrido XYZ ↔ Lab y comprueba ambos sentidos.
