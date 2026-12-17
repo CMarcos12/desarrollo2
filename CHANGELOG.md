@@ -1,3 +1,12 @@
+## PNG: validar el rango de tRNS en inspección de metadatos — 17/12/2026
+
+- La auditoría detectó que `pngInfo()` ya comprobaba longitudes de `tRNS`, pero no verificaba que las claves transparentes de gris/RGB cupieran en la profundidad declarada por `IHDR`; esa comprobación solo existía al decodificar píxeles.
+- La validación de cada muestra de 16 bits se traslada al lector compartido: para profundidades inferiores a 16 bits, el valor debe ser menor o igual al máximo representable. Así se evita que `pngInfo()` acepte metadatos imposibles que `decodePng()` rechaza.
+- Se añaden regresiones metadata-only para gris y RGB de 8 bits con claves fuera de rango; se conserva la protección de decodificación y se elimina la comprobación duplicada.
+- CI pendiente; no se declara validado hasta completar la matriz.
+
+---
+
 ## PNG: alinear la regresión metadata-only con el diagnóstico PLTE — 17/12/2026
 
 - La CI #2306 ejecutó 314 pruebas y encontró una única expectativa obsoleta en `pngInfo`: la prueba de PNG indexado sin paleta seguía esperando el texto anterior del error.

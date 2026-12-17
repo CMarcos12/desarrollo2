@@ -1221,6 +1221,10 @@ test("PNG: pngInfo también rechaza longitudes tRNS inválidas",()=>{
  assert.throws(()=>pngInfo(make(2,Buffer.alloc(5))),/longitud de tRNS incorrecta/);
  assert.throws(()=>pngInfo(make(3,Buffer.alloc(0),Buffer.from([255,0,0]))),/longitud de tRNS incorrecta/);
  assert.throws(()=>pngInfo(make(3,Buffer.alloc(2),Buffer.from([255,0,0]))),/longitud de tRNS incorrecta/);
+ const grayOutOfRange=Buffer.from([1,0]);
+ const rgbOutOfRange=Buffer.from([0,0,1,0,0,0]);
+ assert.throws(()=>pngInfo(make(0,grayOutOfRange)),/muestra transparente fuera de la profundidad/);
+ assert.throws(()=>pngInfo(make(2,rgbOutOfRange)),/muestra transparente fuera de la profundidad/);
  const indexedHeader=Buffer.alloc(13);indexedHeader.writeUInt32BE(1,0);indexedHeader.writeUInt32BE(1,4);indexedHeader[8]=8;indexedHeader[9]=3;
  const missingPalette=Buffer.concat([signature,pngChunk("IHDR",indexedHeader),pngChunk("IDAT",require("node:zlib").deflateSync(Buffer.from([0,0]))),pngChunk("IEND")]);
  assert.throws(()=>pngInfo(missingPalette),/imágenes indexadas requieren una paleta \(chunk PLTE\)/);
