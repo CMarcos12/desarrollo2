@@ -1,10 +1,10 @@
-## 17/12/2026 — conversión ICC de buffers y validación CI #1930
+## [Unreleased] — caché ICC de colores no contiguos (pendiente CI #1934)
 
 - `ColorTransform.convertBytes()` incorpora una caché directa acotada de 1024 claves para reutilizar conversiones de colores repetidos no contiguos; las colisiones se verifican con la clave completa.
 - La regresión compara la conversión por lotes con `convertColor()`, incluyendo colores repetidos, no contiguos y claves que colisionan.
-- CI #1930 SUCCESS: cuatro jobs Node (18/20/22/24) aprobados; 236/236 pruebas visibles en Node 18/20/22.
-- veraPDF PDF/A-1b/2b/3b PASS; PDF/X estructural X-1a/X-3/X-4 y qpdf PASS; Kura 1.4.1 positivos/negativos PASS.
-- callas independiente SKIPPED; no equivale a certificación PDF/X.
+- Validación pendiente en CI #1934; no atribuir a esta modificación los resultados de CI #1930.
+- La versión previa, con reutilización del búfer temporal pero sin caché de colores no contiguos, sí pasó CI #1930 en Node 18/20/22/24, veraPDF PDF/A-1b/2b/3b, PDF/X estructural, qpdf y Kura 1.4.1.
+- callas independiente SKIPPED en esa ejecución; no equivale a certificación PDF/X.
 
 ## 17/12/2026 — Validación ICC mAB 4D e identidad
 
