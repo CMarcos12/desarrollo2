@@ -2494,3 +2494,11 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - `test/smoke.test.js`: evaluador de regresión para dos colorantes RGB, mezclas parciales y ocho colorantes CMYK. La prueba adicional del extremo CMYK sin tinta se incorporó después de la última ejecución CI y queda pendiente de la nueva matriz.
 - Alcance: modelo determinista de mezcla de alternativos, no simulación espectral ni garantía de reproducción física de tintas. La precisión depende de los alternativos declarados y los perfiles ICC.
 - CI anterior #2186 validó el código de mezcla sobre el commit `b3a6643b50237e9501d32999f7f5bcbce4a8064a`: Node.js 18/20/22/24 PASS; veraPDF PDF/A-1b/2b/3b PASS; preflight estructural PDF/X-1a/3/4 y Kura PASS. callas SKIPPED por falta de CLI/licencia/perfiles KFPX/runner. La prueba CMYK de cero tinta añadida posteriormente requiere su propia CI.
+
+## Resultado CI #2188 — mezcla DeviceN — 17/12/2026
+
+- Run [#50125103413](https://github.com/CMarcos12/desarrollo2/actions/runs/50125103413), con el código de mezcla `c1bd522546728c1416f12d65f3b422119b334615` y la regresión CMYK de cero tinta `08bdc74a6113efd3dec583ba13b729c992e587fb`: Node.js 18/20/22/24 PASS; 290/290 pruebas por matriz.
+- veraPDF PDF/A-1b, PDF/A-2b y PDF/A-3b: PASS.
+- Preflight estructural PDF/X-1a, PDF/X-3 y PDF/X-4: PASS; Kura cruzado: PASS.
+- callas pdfToolbox: SKIPPED por falta de CLI licenciado, perfiles KFPX y runner configurado. No se declara certificación independiente ISO 15930 ni certificación normativa PDF/X.
+- La validación cubre el generador y los fixtures del workflow; el modelo DeviceN sigue siendo una mezcla determinista de alternativos y no una simulación espectral.
