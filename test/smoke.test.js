@@ -22,6 +22,23 @@ function setIccMediaWhitePoint(profile, xyz) {
  }
  throw new Error("fixture ICC sin tag wtpt");
 }
+function buildLinearRedOutputProfile() {
+ const profile=Buffer.from(buildSrgbProfile());
+ const count=profile.readUInt32BE(128);
+ for(let index=0;index<count;index++){
+  const record=132+index*12;
+  if(profile.toString("latin1",record,record+4)!=="rTRC") continue;
+  const offset=profile.readUInt32BE(record+4);
+  assert.equal(profile.toString("latin1",offset,offset+4),"curv");
+  const samples=profile.readUInt32BE(offset+8);
+  assert.ok(samples>1);
+  for(let sample=0;sample<samples;sample++){
+   profile.writeUInt16BE(Math.round(sample*65535/(samples-1)),offset+12+sample*2);
+  }
+  return profile;
+ }
+ throw new Error("fixture sRGB sin etiqueta rTRC");
+}
 import { ZipReader } from "../dist/zip.js";
 import { decodePng, pngInfo } from "../dist/png.js";
 import { decodeGif, isGif } from "../dist/gif.js";
@@ -1034,6 +1051,30 @@ test("ICC runtime options reject null, arrays and non-Buffer profiles",()=>{
  assert.throws(()=>new PdfDocument({colorManagement:"enabled"}),/colorManagement debe ser booleano u objeto/);
  assert.throws(()=>new PdfDocument({colorManagement:{rgbProfile:"not-a-buffer"}}),/rgbProfile debe ser un Buffer ICC/);
  assert.throws(()=>new PdfDocument({colorManagement:{cmykProfile:"not-a-buffer"}}),/cmykProfile debe ser un Buffer ICC/);
+});
+
+test("PDF/A: custom RGB output profile is embedded and used for RGB content",()=>{
+ const custom=buildLinearRedOutputProfile();
+ for(const profile of ["pdfa-1b","pdfa-2b","pdfa-3b"]){
+  const doc=new PdfDocument({profile,colorManagement:{rgbProfile:custom},compress:false});
+  doc.rect(10,10,30,20,{fill:"#808080"});
+  const pdf=doc.toBuffer(), latin=pdf.toString("latin1");
+  const intentAt=latin.indexOf("/N 3 /Alternate /DeviceRGB");
+  assert.notEqual(intentAt,-1,profile+" must contain an RGB OutputIntent profile");
+  const dictStart=latin.lastIndexOf("<<",intentAt);
+  const streamStart=latin.indexOf("stream\\n",intentAt)+"stream\\n".length;
+  const streamLength=Number(/\\/Length (\\d+)/.exec(latin.slice(dictStart,streamStart))?.[1]);
+  assert.ok(Number.isSafeInteger(streamLength)&&streamLength>0,profile+" OutputIntent stream must have a valid length");
+  const encoded=pdf.subarray(streamStart,streamStart+streamLength);
+  const embedded=latin.slice(dictStart,streamStart).includes("/FlateDecode")?inflateSync(encoded):encoded;
+  assert.deepEqual(embedded,custom,profile+" OutputIntent must embed the selected RGB output profile");
+  const operator=/([0-9.]+) ([0-9.]+) ([0-9.]+) rg/.exec(latin);
+  assert.ok(operator,profile+" must paint the RGB vector fixture");
+  const channels=operator.slice(1).map(Number);
+  assert.ok(channels[0]<channels[1]-0.15,profile+" RGB vector values must be transformed from sRGB into the custom linear-red output profile");
+  assert.ok(Math.abs(channels[1]-128/255)<0.01&&Math.abs(channels[2]-128/255)<0.01,
+   profile+" unaffected green/blue channels must retain the sRGB-neutral values");
+ }
 });
 
 test("PDF/A: Separation and DeviceN alternates use the RGB output condition",()=>{
