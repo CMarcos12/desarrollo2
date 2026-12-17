@@ -2936,3 +2936,8 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 - Nueva prueba de integración para JPEG Adobe YCCK/CMYK con perfil ICC incrustado APP2. Verifica la conversión de los canales DCT decodificados al perfil CMYK de salida con LUT mft2 B2A y compara los bytes reales del XObject PDF contra ColorTransform.
 - CI #2120 aprobó la matriz Node 18/20/22/24, 280/280 pruebas, preflight estructural PDF/X y veraPDF; esta nueva prueba se agregó después y requiere su propia ejecución.
+
+
+## JPEG CMYK ICC en PDF/X-1a, X-3 y X-4 — 17/12/2026
+
+- La integración de JPEG CMYK con perfil ICC APP2 de origen y conversión mft2 B2A ahora se ejecuta en los tres perfiles PDF/X soportados, verificando los bytes CMYK serializados y el OutputIntent en cada uno. CI pendiente.
