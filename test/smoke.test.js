@@ -1851,11 +1851,28 @@ test("DOCX: PAGE fields are exact and PAGEREF remains a reference result",()=>{
  const paragraphs=model.blocks.filter(block=>block.t==="p");
  const value=paragraph=>paragraph.spans.map(span=>span.text).join("");
  assert.equal(value(paragraphs[0]),"simple reference","simple PAGEREF must retain its cached result");
- assert.equal(value(paragraphs[1]),"1","simple PAGE in the document body must retain its cached value");
+ assert.equal(value(paragraphs[1]),"\\uE000","simple PAGE in the document body must become a deferred page field");
  assert.equal(value(paragraphs[2]),"complex reference","complex PAGEREF must retain its cached result");
- assert.equal(value(paragraphs[3]),"1","complex PAGE in the document body must retain its cached value");
- assert.equal(value(paragraphs[4]),"2","complex NUMPAGES in the document body must retain its cached value");
- assert.ok(model.warnings.some(warning=>/PAGE y NUMPAGES del cuerpo principal conservan su resultado almacenado/.test(warning)),"body fallback must be visible to callers");
+ assert.equal(value(paragraphs[3]),"\\uE000","complex PAGE in the document body must become a deferred page field");
+ assert.equal(value(paragraphs[4]),"\\uE001","complex NUMPAGES in the document body must become a deferred total-pages field");
+ assert.ok(!model.warnings.some(warning=>/PAGE y NUMPAGES del cuerpo principal conservan su resultado almacenado/.test(warning)),"resolved body fields must not emit the cached-value warning");
+});
+test("DOCX: resolves PAGE and NUMPAGES dynamically in body content after pagination",()=>{
+ const field=(name,cached)=>'<w:p><w:fldSimple w:instr="'+name+'"><w:r><w:t>'+cached+'</w:t></w:r></w:fldSimple></w:p>';
+ const documentXml='<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+
+  field("PAGE","99")+field("NUMPAGES","99")+
+  '<w:p><w:r><w:br w:type="page"/></w:r></w:p>'+
+  field("PAGE","99")+
+  '</w:body></w:document>';
+ const converted=convertDocx(zipPackage([["word/document.xml",documentXml]]),{compress:false});
+ assert.equal(converted.doc.pageCount,2,"explicit page break must produce two pages");
+ assert.ok(!converted.warnings.some(warning=>/PAGE y NUMPAGES del cuerpo principal/.test(warning)));
+ const pdf=converted.doc.toBuffer().toString("latin1");
+ assert.ok(!pdf.includes("\\uE000")&&!pdf.includes("\\uE001"),"private field markers must not leak into the PDF");
+ // The ToUnicode CMap must contain the final values 1 and 2, not cached 99.
+ assert.match(pdf,/<0031>/);
+ assert.match(pdf,/<0032>/);
+ assert.doesNotMatch(pdf,/<0039>/);
 });
 test("DOCX: preserves horizontal bar chart orientation in the PDF renderer",()=>{
  const documentXml='<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"><w:body><w:p><w:r><w:drawing><wp:inline><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart r:id="rId1"/></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p></w:body></w:document>';
