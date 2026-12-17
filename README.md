@@ -304,3 +304,8 @@ El validador distingue los bytes arbitrarios de los scans comprimidos de los mar
 ## Validación estricta de cabeceras BMP
 
 El lector BMP rechaza los dos campos reservados de `BITMAPFILEHEADER` cuando contienen valores distintos de cero, además de validar los campos reservados propios de `BITMAPV5HEADER`. Los controles se aplican antes de decodificar píxeles para evitar aceptar cabeceras que incumplen el formato.
+
+
+### Integridad de paletas BMP indexadas
+
+En BMP de 1, 4 y 8 bits, el lector comprueba que `biClrImportant` no exceda el número de entradas de color declarado o inferido para la paleta. Se rechazan cabeceras contradictorias antes de leer los índices de píxel; el valor cero conserva su semántica de importancia predeterminada.
