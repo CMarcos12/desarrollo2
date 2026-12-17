@@ -747,6 +747,50 @@ test("ICC mBA: rechaza el solapamiento entre matriz y CLUT", () => {
 });
 
 
+test("ICC mAB/mBA: valida dimensiones no usadas y bytes reservados del encabezado CLUT", () => {
+  for (const direction of ["A2B0", "B2A0"]) {
+    const malformedDimension = profileWithMabMbaTags();
+    const dimensionOffset = malformedDimension.readUInt32BE(direction === "A2B0" ? 136 : 148);
+    malformedDimension.write(direction === "A2B0" ? "mAB " : "mBA ", dimensionOffset, "latin1");
+    for (const fieldOffset of [12, 16, 20, 28]) malformedDimension.writeUInt32BE(0, dimensionOffset + fieldOffset);
+    malformedDimension.writeUInt32BE(32, dimensionOffset + 24);
+    malformedDimension.fill(0, dimensionOffset + 32, dimensionOffset + 116);
+    malformedDimension[dimensionOffset + 32] = 2;
+    malformedDimension[dimensionOffset + 33] = 2;
+    malformedDimension[dimensionOffset + 34] = 2;
+    malformedDimension[dimensionOffset + 35] = 1; // Unused fourth grid dimension must be zero.
+    malformedDimension[dimensionOffset + 48] = 2;
+    const dimensionProfile = IccProfile.parse(malformedDimension);
+    assert.throws(
+      () => direction === "A2B0"
+        ? dimensionProfile.toXyz([0.2, 0.4, 0.6], "relative")
+        : dimensionProfile.fromXyz([0.2, 0.4, 0.6], "relative"),
+      /dimensiones no utilizadas distintas de cero/,
+      `${direction} must reject nonzero unused CLUT dimensions`,
+    );
+
+    const malformedReserved = profileWithMabMbaTags();
+    const reservedOffset = malformedReserved.readUInt32BE(direction === "A2B0" ? 136 : 148);
+    malformedReserved.write(direction === "A2B0" ? "mAB " : "mBA ", reservedOffset, "latin1");
+    for (const fieldOffset of [12, 16, 20, 28]) malformedReserved.writeUInt32BE(0, reservedOffset + fieldOffset);
+    malformedReserved.writeUInt32BE(32, reservedOffset + 24);
+    malformedReserved.fill(0, reservedOffset + 32, reservedOffset + 116);
+    malformedReserved[reservedOffset + 32] = 2;
+    malformedReserved[reservedOffset + 33] = 2;
+    malformedReserved[reservedOffset + 34] = 2;
+    malformedReserved[reservedOffset + 48] = 2;
+    malformedReserved[reservedOffset + 49] = 1; // Reserved byte after precision must be zero.
+    const reservedProfile = IccProfile.parse(malformedReserved);
+    assert.throws(
+      () => direction === "A2B0"
+        ? reservedProfile.toXyz([0.2, 0.4, 0.6], "relative")
+        : reservedProfile.fromXyz([0.2, 0.4, 0.6], "relative"),
+      /bytes reservados distintos de cero/,
+      `${direction} must reject nonzero CLUT reserved bytes`,
+    );
+  }
+});
+
 test("ICC mAB/mBA: rechaza CLUTs que exceden el límite de muestras antes de asignar memoria", () => {
   for (const direction of ["A2B0", "B2A0"]) {
     const malformed = profileWithMabMbaTags();
