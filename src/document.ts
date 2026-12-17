@@ -2069,6 +2069,7 @@ export class PdfDocument {
       if (exactMinPpi !== null && exactMinPpi < (print ? 200 : 100)) warnings.push(`Imagen ${im.name} (${im.w}×${im.h} px): resolución efectiva baja (${minPpi} ppp).`);
       if (print && im.cs === "DeviceRGB") warnings.push(`Imagen ${im.name}: contiene RGB en un perfil CMYK.`);
       if (im.colorWarning) warnings.push(`Imagen ${im.name}: ${im.colorWarning}`);
+      if (im.tacWarning) warnings.push(`Imagen ${im.name}: ${im.tacWarning}`);
       if (!sp.transparency && im.hasAlpha) warnings.push(`Imagen ${im.name}: conserva una máscara alfa en un perfil que no admite transparencia.`);
       if (im.tac !== null && im.tac > 330) warnings.push(`Imagen ${im.name}: tinta total hasta ${im.tac} % (suele recomendarse ≤ 300–330 %).`);
       return { name: im.name, pixels: `${im.w}×${im.h}`, colorSpace: im.cs === "CSICC" ? "CMYK (ICCBased)" : im.cs.replace("Device", ""), profile: im.profile, converted: im.converted, hasAlpha: im.hasAlpha, minPpi, maxPpi, tac: im.tac, uses: im.placements.length };
