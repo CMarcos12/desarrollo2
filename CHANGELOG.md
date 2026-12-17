@@ -2750,3 +2750,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - veraPDF: PASS para PDF/A-1b/2b/3b; preflight estructural PDF/X, qpdf y Kura: PASS para X-1a:2003/X-3:2003/X-4.
 - callas pdfToolbox: SKIPPED por falta de CLI licenciado, perfiles KFPX y runner self-hosted. No se afirma certificación ISO 15930.
 - La tanda añade controles negativos de contenido del punto blanco `wtpt` en perfiles ICC RGB matrix/TRC (firma, bytes reservados y componentes XYZ), sin relajar la aceptación de perfiles D50 válidos.
+
+
+## Pruebas negativas PDF/A con veraPDF — 17/12/2026
+
+- Añadidos fixtures PDF/A-1b/2b/3b negativos por ausencia efectiva de `/OutputIntents`, manteniendo la estructura PDF y la identificación XMP.
+- La CI ahora exige código de salida 0 para los positivos y código 1 para los negativos; conserva informes por perfil como artefactos.
+- Validación CI pendiente.
