@@ -44,19 +44,26 @@ export function jpegInfo(buf: Buffer): JpegInfo {
     const len = buf.readUInt16BE(p + 2);
     if (len < 2 || len > buf.length - p - 2) throw new Error("JPEG dañado: segmento fuera de los límites");
     const segmentEnd = p + 2 + len;
-    if (marker === 0xee && len >= 7 && buf.toString("latin1", p + 4, p + 9) === "Adobe") {
-      // Adobe APP14 has a fixed 12-byte payload (segment length 14).
-      // Ignore neither truncated nor extended Adobe markers: without the
-      // complete transform byte, color interpretation would be ambiguous.
-      if (len !== 14) throw new Error("JPEG dañado: longitud del segmento Adobe APP14 no válida");
-      // Multiple Adobe APP14 markers can disagree about RGB/YCbCr or
-      // CMYK/YCCK interpretation. Reject ambiguity instead of silently
-      // letting the last marker override earlier metadata.
-      if (adobeSeen) throw new Error("JPEG dañado: marcador Adobe APP14 duplicado");
-      adobeSeen = true;
-      info.adobe = true;
-      info.adobeTransform = buf[p + 15];
-      if (info.adobeTransform > 2) throw new Error("JPEG dañado: transformación Adobe APP14 no válida");
+    if (marker === 0xee) {
+      // Adobe APP14 uses a fixed 12-byte payload beginning with "Adobe".
+      // A truncated prefix is malformed metadata too: silently ignoring it
+      // could change how the following component samples are interpreted.
+      const payload = buf.subarray(p + 4, segmentEnd);
+      const signature = Buffer.from("Adobe", "latin1");
+      const signatureLength = Math.min(payload.length, signature.length);
+      const matchesAdobePrefix = signatureLength > 0 &&
+        payload.subarray(0, signatureLength).equals(signature.subarray(0, signatureLength));
+      if (matchesAdobePrefix) {
+        if (payload.length !== 12) throw new Error("JPEG dañado: longitud del segmento Adobe APP14 no válida");
+        // Multiple Adobe APP14 markers can disagree about RGB/YCbCr or
+        // CMYK/YCCK interpretation. Reject ambiguity instead of silently
+        // letting the last marker override earlier metadata.
+        if (adobeSeen) throw new Error("JPEG dañado: marcador Adobe APP14 duplicado");
+        adobeSeen = true;
+        info.adobe = true;
+        info.adobeTransform = payload[11];
+        if (info.adobeTransform > 2) throw new Error("JPEG dañado: transformación Adobe APP14 no válida");
+      }
     }
     if (marker === 0xe0 && len >= 16 && buf.toString("latin1", p + 4, p + 8) === "JFIF") {
       const unit = buf[p + 11], density = buf.readUInt16BE(p + 12);
