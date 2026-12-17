@@ -1336,7 +1336,7 @@ test("CMYK: Separation and DeviceN honor explicit overprint independently",()=>{
  const pdf=enabled.toBuffer().toString("latin1");
  assert.ok(pdf.includes("/OP true /op true /OPM 1"),
   "explicit overprint on spot and DeviceN colors must create the shared graphics state");
- assert.ok((pdf.match(/\\/GSov gs/g)||[]).length>=2,
+ assert.ok(pdf.split("/GSov gs").length-1>=2,
   "both Separation and DeviceN painting operators must activate overprint");
  const disabled=new PdfDocument({profile:"cmyk",compress:false});
  disabled.rect(10,10,20,20,{fill:spotColor("Knockout Spot",{c:0,m:100,y:0,k:0},0.8)});
