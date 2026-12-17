@@ -1,3 +1,8 @@
+## [Unreleased] — ICC mAB: cobertura 4D CMYK asimétrica
+
+- Añadida prueba de transformación ICC v4 mAB con CLUT CMYK 4D y rejilla asimétrica [3,4,5,6], verificando respuestas afines independientes en los cuatro canales.
+- La regresión comprueba la decodificación de PCS XYZ de 16 bits con tolerancia de cuantización.
+
 ## 17/12/2026 — Validación DOCX percentStacked y cachés OOXML
 
 - CI #1917: 233/233 pruebas PASS en Node.js 18/20/22/24.
