@@ -2741,3 +2741,12 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 - Corregida la escala de referencia de la prueba mBA/B2A conforme a la codificación PCS XYZ16 de ICC.
 - Añadida una prueba integral de generación PDF/X-4 que verifica que la salida CMYK vectorial usa el B2A mBA del perfil incrustado y coincide numéricamente en sus cuatro canales.
+
+
+## CI #2025 — punto blanco ICC RGB — 17/12/2026
+
+- La ejecución [#50067908060](https://github.com/CMarcos12/desarrollo2/actions/runs/50067908060) terminó SUCCESS sobre el HEAD `b8e97738ddf8f60fd322620dfa49ffd82d675f30`.
+- Node.js 18/20/22/24: compilación y pruebas PASS.
+- veraPDF: PASS para PDF/A-1b/2b/3b; preflight estructural PDF/X, qpdf y Kura: PASS para X-1a:2003/X-3:2003/X-4.
+- callas pdfToolbox: SKIPPED por falta de CLI licenciado, perfiles KFPX y runner self-hosted. No se afirma certificación ISO 15930.
+- La tanda añade controles negativos de contenido del punto blanco `wtpt` en perfiles ICC RGB matrix/TRC (firma, bytes reservados y componentes XYZ), sin relajar la aceptación de perfiles D50 válidos.
