@@ -79,6 +79,15 @@ test("ICC inverse TRC resolves narrow transitions in high-resolution sampled cur
     );
   });
 
+  // A target at the top of a trailing plateau must resolve to its
+  // rightmost coordinate, not the penultimate sample.
+  const maximumValue = 49_151 / 65_535;
+  const maximumDevice = profile.fromXyz([maximumValue, maximumValue, maximumValue], "relative");
+  maximumDevice.forEach((value, channel) => {
+    assert.equal(value, 1,
+      `trailing plateau channel ${channel}: expected right edge 1, got ${value}`);
+  });
+
   // Preserve the established right-edge convention when the target exactly
   // matches a flat section of a monotone sampled TRC.
   const plateauValue = 16_384 / 65_535;
