@@ -2452,3 +2452,8 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Regresiones en `test/smoke.test.js`: JPEG sin EOI, EOI ausente tras FF final, stuffing, restart markers, segmentos entre scans, payload APP con bytes FF D9 y rechazo desde `PdfDocument.image`. Los fixtures CMYK directos ahora incluyen un scan/EOI completo.
 - CI [#50110207565](https://github.com/CMarcos12/desarrollo2/actions/runs/50110207565), HEAD de código `9ff89085b5c412ff6268740aabe5833ca7a2067f`: Node.js 18/20/22/24 PASS; 288/288 pruebas en cada matriz. Preflight estructural PDF/X-1a/3/4 PASS; Kura PASS; veraPDF PDF/A-1b/2b/3b PASS (positivos aceptados y negativos sin OutputIntent rechazados).
 - callas pdfToolbox: SKIPPED por falta de CLI licenciado, perfiles KFPX y runner configurado. No se declara certificación ISO 15930 independiente.
+
+
+## Revisión ICC — PCS Lab de 16 bits
+
+Se corrigió el factor de escala de a*/b* en `mAB`/`mBA` v4. El test de integración verifica ambos sentidos de transformación contra un valor PCS Lab conocido. La nueva ejecución de CI debe validar el cambio antes de considerarlo cerrado.
