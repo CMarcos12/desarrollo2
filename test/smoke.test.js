@@ -4751,8 +4751,14 @@ test("PDF/X-1a/3/4: RGB JPEG with embedded ICC converts to CMYK mft2 B2A OutputI
   destinationProfile.writeUInt32BE(entry.offset,record+4);destinationProfile.writeUInt32BE(entry.size,record+8);
   entry.data.copy(destinationProfile,entry.offset);
  });
- const jpeg=insertJpegSegmentBeforeSos(tinyRgbDecodableJpeg(),0xe2,Buffer.concat([
-  Buffer.from("ICC_PROFILE\0","latin1"),Buffer.from([1,1]),sourceProfile,
+ const split=Math.floor(sourceProfile.length/2);
+ const part1=sourceProfile.subarray(0,split),part2=sourceProfile.subarray(split);
+ // El parser debe reconstruir ICC APP2 aunque los fragmentos lleguen fuera de orden.
+ const jpegWithPart2=insertJpegSegmentBeforeSos(tinyRgbDecodableJpeg(),0xe2,Buffer.concat([
+  Buffer.from("ICC_PROFILE\0","latin1"),Buffer.from([2,2]),part2,
+ ]));
+ const jpeg=insertJpegSegmentBeforeSos(jpegWithPart2,0xe2,Buffer.concat([
+  Buffer.from("ICC_PROFILE\0","latin1"),Buffer.from([1,2]),part1,
  ]));
  const info=jpegInfo(jpeg);
  assert.equal(info.components,3);
