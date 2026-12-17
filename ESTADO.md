@@ -2919,3 +2919,6 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - **GIF:** `src/gif.ts` ahora rechaza los bits reservados 4–3 del Image Descriptor cuando no son cero, conforme al formato GIF89a. Regresión añadida en `test/smoke.test.js`.
 - Código y pruebas confirmados en HEAD `b0f3f08c7c8bed04487ca5f3047daa85b974b030`.
 - **Verificación pendiente:** no se ejecutó la suite local en este entorno. GitHub Actions para los commits de esta tanda debe completar antes de marcar estas regresiones como PASS.
+
+
+- Commit de integración de esta tanda: BMP V5 `bV5Reserved` y GIF89a Image Descriptor reserved bits. Código y regresiones presentes conjuntamente en la rama; se solicita CI sobre el HEAD consolidado para validar ambos cambios en la matriz completa.
