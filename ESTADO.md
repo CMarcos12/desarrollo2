@@ -2902,3 +2902,12 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - PDF/X: comprobación de sintaxis y preflight estructural PASS para X-1a, X-3 y X-4. Kura 1.4.1 aceptó los tres positivos con cero hallazgos y rechazó los tres negativos con un hallazgo por perfil.
 - callas pdfToolbox: SKIPPED por falta de CLI/licencia, perfiles KFPX y runner self-hosted. No se declara certificación normativa independiente ISO 15930.
 - Run: https://github.com/CMarcos12/desarrollo2/actions/runs/50172817263 — conclusión `success`.
+
+
+## Verificación adicional de HEAD — 17/12/2026
+
+- HEAD inspeccionado: `83f3160e09699f55c52808c3616e8e7c37cf95c4` (`docs: record successful JPEG and PDF verification`).
+- PR #5 permanece abierto y en borrador; base `main`, head `work/continue-pdf-library`. No se modificó ni fusionó `main`.
+- GitHub Actions run [#50173261919](https://github.com/CMarcos12/desarrollo2/actions/runs/50173261919): matriz Node.js 18/20/22/24 PASS; veraPDF PDF/A-1b/2b/3b PASS; qpdf/sintaxis y preflight estructural PDF/X-1a/3/4 PASS; Kura 1.4.1 PASS.
+- callas pdfToolbox quedó SKIPPED por ausencia de CLI licenciado, perfiles KFPX y runner self-hosted. La conformidad normativa independiente PDF/X continúa pendiente; no se declara certificación ISO 15930.
+- Esta comprobación confirma la CI del HEAD, pero no sustituye la validación externa callas ni una nueva prueba local de código.
