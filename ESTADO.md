@@ -2709,3 +2709,11 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - Commit final de la regresión: `c9db2ffe088241474cf72db77ca9272f83c66a0f`.
 - El workflow asociado a `ae3f583` completó Node.js 18/20/22/24, preflight PDF/X estructural y veraPDF PDF/A en PASS; callas quedó SKIPPED por ausencia de licencia/configuración.
 - No hay todavía una ejecución de CI asociada al nuevo commit de prueba; su validación queda pendiente y no se declara aprobada.
+
+
+## ICC — prevalidación de rangos CLUT mAB/mBA — 17/12/2026
+
+- Refactor de readClutData: clutSampleSize() centraliza la validación de dimensiones, canales, precisión, cantidad de muestras y tamaño en bytes.
+- En readMabba(), el parser ahora calcula el rango de CLUT y lo incorpora a la comprobación de solapamientos antes de decodificar/reservar el buffer Float32Array. Esto evita asignaciones grandes para perfiles cuyo bloque CLUT ya es estructuralmente inválido por solapamiento.
+- Regresiones adicionales para dimensiones CLUT no utilizadas y bytes reservados, en A2B0 y B2A0.
+- Commits de implementación y cobertura: e5ba0e9, 5f83192. CI pendiente.
