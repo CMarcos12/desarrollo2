@@ -1,3 +1,10 @@
+## Diagnóstico y corrección de CI #1862 — 17/12/2026
+
+- La ejecución #1862 terminó con fallo en Node.js 18, 20, 22 y 24: 223/226 pruebas pasaron y fallaron tres pruebas de regresión nuevas.
+- Dos pruebas de renderizado creaban `PdfDocument` sin proporcionar fuente, aunque el renderizador necesita una fuente para las etiquetas. Se corrigieron los fixtures para usar DejaVu Sans instalado por el workflow.
+- La tercera prueba todavía esperaba que los gráficos de área se omitieran, expectativa obsoleta tras implementar su soporte. Se retiró ese caso del test de exclusión y se mantiene la prueba específica de renderizado de áreas.
+- Corrección de pruebas publicada: `ba84e56b44ebf4246e9fd3ea36a254e9231f3c8a`. Reejecución CI para este commit pendiente de aparecer en GitHub Actions; no se declara PASS todavía.
+
 ## CI de gráficos de área — ejecución en curso
 
 - GitHub Actions ejecuta `MiConversorPDF verification` #1862 (run ID `49952504442`), disparada por la prueba `702ba39d65ce0658ef37735a4a8ae89e6f5998d7`.
