@@ -1,3 +1,10 @@
+## [Unreleased] — rechazo de JPEG truncados antes de DCTDecode
+
+- Se añadió validación del marcador EOI al pipeline de imágenes: un JPEG no se incrusta directamente si su flujo de imagen está truncado o carece de EOI.
+- El escáner respeta stuffing FF00, marcadores RST y segmentos entre scans progresivos, y no confunde bytes FF D9 dentro de segmentos APP con el final real.
+- Pruebas nuevas cubren JPEG sin EOI, JPEG progresivo con segmentos intermedios y rechazo desde `PdfDocument.image`; los artefactos ESM/CommonJS y sus declaraciones TypeScript se mantienen sincronizados.
+- CI #2145: Node 18/20/22/24 PASS (288/288 por versión); preflight estructural PDF/X y Kura PASS; veraPDF PDF/A-1b/2b/3b PASS. callas sigue SKIPPED por falta de entorno licenciado.
+
 ## [Unreleased] — CI #2140: metadatos JPEG y regresión RGB ICC PDF/X
 
 - La ejecución [#50108092546](https://github.com/CMarcos12/desarrollo2/actions/runs/50108092546), sobre `777d4320a463dd001bcb744e01fb6502f462b742`, completó Node.js 18/20/22/24; Node.js 22 registró 286/286 pruebas aprobadas.
