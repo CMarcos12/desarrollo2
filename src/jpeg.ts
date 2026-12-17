@@ -21,6 +21,60 @@ export function isJpeg(b: Buffer): boolean {
   return b.length > 3 && b[0] === 0xff && b[1] === 0xd8;
 }
 
+/**
+ * Comprueba que el flujo JPEG contiene un marcador EOI real después de sus
+ * datos de imagen. jpegInfo valida la cabecera, pero los JPEG conservados como
+ * DCTDecode no pasan por el decodificador; sin este control un stream truncado
+ * podía llegar intacto al PDF.
+ */
+export function validateJpegEnd(buf: Buffer): void {
+  if (!isJpeg(buf)) throw new Error("No es un JPEG válido");
+  let p = 2, scanStart = -1;
+  // Localiza el primer SOS usando los límites de segmento; no busques FF D9
+  // a ciegas en APP payloads, donde esos bytes pueden aparecer como datos.
+  while (p + 1 < buf.length) {
+    if (buf[p] !== 0xff) { p++; continue; }
+    while (p < buf.length && buf[p] === 0xff) p++;
+    if (p >= buf.length) break;
+    const marker = buf[p++];
+    if (marker === 0x00 || (marker >= 0xd0 && marker <= 0xd7)) {
+      throw new Error("JPEG dañado: marcador de scan fuera de los datos de imagen");
+    }
+    if (marker === 0xd9) break;
+    if (marker === 0xd8 || marker === 0x01) {
+      if (marker === 0xd8) throw new Error("JPEG dañado: marcador SOI duplicado");
+      continue;
+    }
+    if (p + 2 > buf.length) break;
+    const length = buf.readUInt16BE(p);
+    if (length < 2 || length > buf.length - p) break;
+    if (marker === 0xda) {
+      scanStart = p + length;
+      break;
+    }
+    p += length;
+  }
+  if (scanStart < 0) throw new Error("JPEG dañado: no se encontró un segmento SOS completo");
+  p = scanStart;
+  while (p < buf.length) {
+    if (buf[p] !== 0xff) { p++; continue; }
+    while (p < buf.length && buf[p] === 0xff) p++;
+    if (p >= buf.length) break;
+    const marker = buf[p++];
+    // FF00 is byte stuffing; RSTn are legal restart markers inside a scan.
+    if (marker === 0x00 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+    if (marker === 0xd9) return;
+    if (marker === 0xd8) throw new Error("JPEG dañado: marcador SOI duplicado dentro del scan");
+    if (marker === 0x01) continue;
+    if (p + 2 > buf.length) break;
+    const length = buf.readUInt16BE(p);
+    if (length < 2 || length > buf.length - p) break;
+    // Progressive JPEGs may place tables and another SOS between scans.
+    p += length;
+  }
+  throw new Error("JPEG dañado: flujo de imagen truncado o sin marcador EOI");
+}
+
 export function jpegInfo(buf: Buffer): JpegInfo {
   if (!isJpeg(buf)) throw new Error("No es un JPEG válido");
   const info: JpegInfo = { width: 0, height: 0, components: 0, bits: 8, progressive: false, adobe: false, adobeTransform: -1, icc: null, dpi: null };
