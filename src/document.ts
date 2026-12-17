@@ -446,7 +446,8 @@ export class PdfDocument {
       if (!attachment || typeof attachment !== "object") throw new Error(`Archivo asociado ${index + 1} no válido.`);
       const filename = attachment.filename;
       if (typeof filename !== "string" || !filename.trim() || filename.length > 255 || filename === "." || filename === ".." ||
-          /[\\\/:*?"<>|\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u.test(filename)),\n          !isWellFormedUnicode(filename) {
+          !isWellFormedUnicode(filename) ||
+          /[\\\\\\/:*?"<>|\\u0000-\\u001f\\u007f\\u202a-\\u202e\\u2066-\\u2069]/u.test(filename)) {
         throw new Error(`Nombre de archivo asociado ${index + 1} no válido o contiene una ruta/caracteres de control.`);
       }
       const normalized = filename.normalize("NFC");
@@ -466,7 +467,8 @@ export class PdfDocument {
         throw new Error(`AFRelationship no válido para el archivo asociado ${normalized}.`);
       }
       if (attachment.description !== undefined &&
-          (typeof attachment.description !== "string",\n           !isWellFormedUnicode(attachment.description) ||
+          (typeof attachment.description !== "string" ||
+           !isWellFormedUnicode(attachment.description) ||
            Buffer.byteLength(attachment.description, "utf8") > 4096 ||
            /[\u0000-\u001f\u007f]/u.test(attachment.description))) {
         throw new Error(`Descripción no válida para el archivo asociado ${normalized} (máximo 4096 bytes UTF-8 y sin controles).`);
