@@ -1059,6 +1059,11 @@ export class IccProfile {
   }
 
   hasLut(dir: "A2B" | "B2A"): boolean { return !!this.lut(dir, "perceptual"); }
+
+  /** Compare the private ICC snapshots without allocating defensive buffer copies. */
+  isByteIdenticalTo(other: IccProfile): boolean {
+    return other instanceof IccProfile && this.data.equals(other.data);
+  }
 }
 
 const V4_PERCEPTUAL_BLACK: [number, number, number] = [0.00336, 0.0034731, 0.00287];
@@ -1108,7 +1113,7 @@ export class ColorTransform {
     // callers commonly parse the same embedded/output ICC independently. Building
     // a sampled CLUT for identical profiles adds interpolation error to a transform
     // that must preserve device values exactly (including when BPC is enabled).
-    this.identity = src === dst || src.buf.equals(dst.buf);
+    this.identity = src === dst || src.isByteIdenticalTo(dst);
     // Resolve BPC endpoints even for an identity transform. Besides preserving
     // the same initialization contract as non-identity transforms, this keeps
     // CMYK black probing tied to the K-only endpoint rather than silently
