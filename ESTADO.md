@@ -1,3 +1,11 @@
+## DOCX: normalización percentStacked sin desbordamiento — 17/12/2026
+
+- La normalización por categoría escala primero los valores positivos y negativos antes de sumar; evita que datos finitos grandes desborden el denominador a `Infinity` y se conviertan erróneamente en cero.
+- Se mantiene la normalización independiente de signos y el resultado cero para categorías sin magnitud positiva/negativa.
+- Añadida regresión con magnitudes `1e308`, que deben producir `[50, -50]` por serie sin valores no finitos.
+- Commits: código `0036d09999907de39cc93b470084fba8cabbb280`; prueba `89202aed78f862ffda9a4302f69d42eca44af826`.
+- CI pendiente para el HEAD que contiene esta corrección.
+
 ## DOCX: selección del caché de categorías más completo — 17/12/2026
 
 - Cuando las series de un gráfico contienen cachés de categorías de distinta longitud, el parser conserva el más completo en vez de depender exclusivamente del primero.
