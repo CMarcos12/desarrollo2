@@ -533,7 +533,8 @@ export class PdfDocument {
             if (sum > m)
                 m = sum;
         }
-        return Math.round((m / 255) * 100);
+        // TAC is a safety limit: round upward so quantization can never hide an over-limit pixel.
+        return Math.ceil((m / 255) * 100);
     }
     recordVectorTac(components) {
         if (this.spec.colorSpace !== "cmyk")
@@ -541,7 +542,8 @@ export class PdfDocument {
         const tac = components.reduce((sum, value) => sum + value, 0) * 100;
         if (!Number.isFinite(tac))
             return;
-        const rounded = Math.round(tac);
+        // This is a preflight upper bound, not a display estimate: never round ink coverage down.
+        const rounded = Math.ceil(tac);
         this.maxVectorTac = this.maxVectorTac === null ? rounded : Math.max(this.maxVectorTac, rounded);
     }
     cmykOf(c, recordTac = true) {
