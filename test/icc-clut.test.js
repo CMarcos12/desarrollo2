@@ -381,6 +381,27 @@ test("ICC transform: convertBytes cachea colores no contiguos y resuelve colisio
   assert.deepEqual([...actual], expected);
 });
 
+test("ICC transform byte cache: full tuple comparison remains exact above six channels", () => {
+  // ICC permits device color spaces with more than six channels. A Float64
+  // packed key aliases these two 7-channel values because the final low bit is
+  // below the mantissa precision; the cache must never reuse the wrong color.
+  const fake = Object.create(ColorTransform.prototype);
+  Object.assign(fake, { inCh: 7, outCh: 1, identity: false, link: null });
+  fake.exact = (input, output) => { output[0] = input[6]; };
+  const pixels = new Uint8Array([
+    255, 255, 255, 255, 255, 255, 0,
+    255, 255, 255, 255, 255, 255, 1,
+    255, 255, 255, 255, 255, 255, 0,
+    255, 255, 255, 255, 255, 255, 1,
+  ]);
+  const packed = values => values.reduce((key, value) => key * 256 + value, 0);
+  assert.equal(packed([...pixels.subarray(0, 7)]), packed([...pixels.subarray(7, 14)]),
+    "fixture must demonstrate Float64 packed-key precision loss");
+  const output = ColorTransform.prototype.convertBytes.call(fake, pixels);
+  assert.deepEqual([...output], [0, 1, 0, 1],
+    "distinct high-channel-count color tuples must never alias in the cache");
+});
+
 test("ICC mAB: asymmetric 4D CLUT interpolates independent CMYK axes", () => {
   const profile = IccProfile.parse(profileWithAsymmetricCmykMabClut([3, 4, 5, 6]));
   const input = [0.17, 0.39, 0.63, 0.88];
