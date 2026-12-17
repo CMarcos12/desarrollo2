@@ -2510,3 +2510,10 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - Regresión añadida: JPEG Adobe YCCK con ICC incrustado igual al OutputIntent PDF/X-4; inspección de los bytes reales del stream DeviceCMYK.
 - Commits de esta tanda: código `0703989bacac0c6eaba7b3671ddc0d96ca08e1b9`; prueba `e9420f21d23417910cbf2e4d3fee0133253b8759`.
 - Estado: implementado; CI pendiente. La validación independiente callas continúa bloqueada por licencia/CLI/perfiles KFPX/runner. No se declara conformidad ISO 15930.
+
+
+### Corrección CI — fixture ICC APP2 de identidad CMYK
+
+- La ejecución #2196 falló únicamente en la nueva prueba añadida: el fixture usaba `ICC_PROFILE\\0` literal en lugar de `ICC_PROFILE\0` (NUL real). Las otras 290 pruebas pasaron en Node.js 18/20/22/24.
+- Corregido el fixture en `f480370266268b6a13113e27a0e3dfe3e92b3638`; el parser JPEG actuó correctamente y no se modificó.
+- La validación de la corrección queda pendiente de la siguiente CI. callas sigue condicionado a licencia, CLI, perfiles KFPX y runner self-hosted.
