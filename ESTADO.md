@@ -2928,3 +2928,5 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - Corregida la combinación CMYK usada para previsualizar tintas DeviceN: ahora aplica reflectancia multiplicativa `1 - product(1 - tint × cobertura)`, en concordancia con la función de tintes PDF FunctionType 4 que se serializa.
 - La suma lineal anterior podía sobrestimar canales solapados y producir un color RGB de previsualización distinto del alternativo PDF.
 - Añadidas regresiones numéricas para coberturas parciales, tintes cero y superposición completa. La confirmación queda pendiente de CI Node.js 18/20/22/24.
+
+- Corrección de integración: se reutiliza la importación existente de `toCmyk` en `smoke.test.js`; la primera ejecución CI detectó la declaración duplicada antes de ejecutar ese archivo. Nueva CI pendiente.

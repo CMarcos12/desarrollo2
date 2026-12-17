@@ -3401,3 +3401,5 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - La conversión CMYK→RGB auxiliar de colores DeviceN combina ahora las tintas mediante reflectancia multiplicativa, igual que el tint transform FunctionType 4 generado en el PDF.
 - Se evita que la suma lineal anterior sobrestime las coberturas de proceso cuando se superponen varias tintas.
 - Añadidas regresiones para mezclas parciales y los extremos de cobertura cero y completa; pendiente de CI.
+
+- Corrección de integración de la regresión DeviceN: eliminada la importación duplicada de `toCmyk` en el archivo de pruebas; la ejecución CI anterior identificó este error de carga.
