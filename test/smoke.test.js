@@ -5209,3 +5209,9 @@ test("BMP V5: rechaza el campo reservado bV5Reserved distinto de cero",()=>{
  bmp.writeUInt32LE(1,14+120);
  assert.throws(()=>decodeBmp(bmp),/bV5Reserved debe ser cero/);
 });
+
+test("GIF: rechaza bits reservados del descriptor de imagen",()=>{
+ const malformed=tinyGif();
+ malformed[28] |= 0x08;
+ assert.throws(()=>decodeGif(malformed),/bits reservados del descriptor de imagen/);
+});
