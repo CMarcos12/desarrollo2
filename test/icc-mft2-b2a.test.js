@@ -294,3 +294,125 @@ test("ICC CMYK-to-CMYK: convertBytes preserves the four-channel LUT path and pix
     }
   }
 });
+
+
+function buildMinimalCmykProfileWithLuts(a2b, b2a) {
+  const entries = [
+    ["A2B0", a2b],
+    ["B2A0", b2a],
+  ];
+  const tableEnd = 132 + entries.length * 12;
+  let offset = (tableEnd + 3) & ~3;
+  const records = [];
+  for (const [signature, data] of entries) {
+    records.push({ signature, offset, data });
+    offset = (offset + data.length + 3) & ~3;
+  }
+  const whiteOffset = offset;
+  const white = Buffer.alloc(20);
+  white.write("XYZ ", 0, "latin1");
+  [0.9642, 1, 0.8249].forEach((value, index) =>
+    white.writeInt32BE(Math.round(value * 65536), 8 + index * 4),
+  );
+  const profile = Buffer.alloc(whiteOffset + white.length);
+  profile.writeUInt32BE(profile.length, 0);
+  profile[8] = 4;
+  profile.write("mntr", 12, "latin1");
+  profile.write("CMYK", 16, "latin1");
+  profile.write("XYZ ", 20, "latin1");
+  profile.write("acsp", 36, "latin1");
+  [0.9642, 1, 0.8249].forEach((value, index) =>
+    profile.writeInt32BE(Math.round(value * 65536), 68 + index * 4),
+  );
+  profile.writeUInt32BE(entries.length + 1, 128);
+  records.forEach(({ signature, offset: tagOffset, data }, index) => {
+    const record = 132 + index * 12;
+    profile.write(signature, record, "latin1");
+    profile.writeUInt32BE(tagOffset, record + 4);
+    profile.writeUInt32BE(data.length, record + 8);
+    data.copy(profile, tagOffset);
+  });
+  const whiteRecord = 132 + entries.length * 12;
+  profile.write("wtpt", whiteRecord, "latin1");
+  profile.writeUInt32BE(whiteOffset, whiteRecord + 4);
+  profile.writeUInt32BE(white.length, whiteRecord + 8);
+  white.copy(profile, whiteOffset);
+  return profile;
+}
+
+function referenceBlackPoint(xyz) {
+  const delta = 6 / 29;
+  const f = (value) => value > delta ** 3
+    ? Math.cbrt(value)
+    : value / (3 * delta ** 2) + 4 / 29;
+  const fx = f(xyz[0] / 0.9642);
+  const fy = f(xyz[1]);
+  const fz = f(xyz[2] / 0.8249);
+  const lightness = Math.min(50, Math.max(0, 116 * fy - 16));
+  const inverse = (value) => value > delta
+    ? value ** 3
+    : 3 * delta ** 2 * (value - 4 / 29);
+  const neutral = (lightness + 16) / 116;
+  return [
+    0.9642 * inverse(neutral),
+    inverse(neutral),
+    0.8249 * inverse(neutral),
+  ];
+}
+
+test("ICC CMYK BPC: distinct A2B/B2A profiles map K-only black endpoints independently", () => {
+  const sourceA2B = buildMft2Tag(4, 3, 2, (cyan, magenta, yellow, black) => [
+    0.12 + 0.20 * cyan + 0.10 * black,
+    0.10 + 0.20 * magenta + 0.08 * black,
+    0.08 + 0.20 * yellow + 0.06 * black,
+  ]);
+  const destinationA2B = buildMft2Tag(4, 3, 2, (_cyan, _magenta, _yellow, black) => [
+    0.04 + 0.30 * black,
+    0.03 + 0.25 * black,
+    0.02 + 0.20 * black,
+  ]);
+  const destinationB2A = buildMft2Tag(3, 4, 5, (x, y, z) => [
+    0.08 + 0.55 * x,
+    0.09 + 0.50 * y,
+    0.10 + 0.45 * z,
+    0.06 + (x + 2 * y + 3 * z) / 15,
+  ]);
+  const source = IccProfile.parse(buildMinimalCmykProfileWithLuts(sourceA2B, buildMft2Tag(3, 4, 5, (x, y, z) => [x, y, z, (x + y + z) / 3])));
+  const destination = IccProfile.parse(buildMinimalCmykProfileWithLuts(destinationA2B, destinationB2A));
+  const input = [0.20, 0.35, 0.45, 0.40];
+
+  const sourceBlack = referenceBlackPoint([
+    0.12 + 0.10,
+    0.10 + 0.08,
+    0.08 + 0.06,
+  ]);
+  const destinationBlack = referenceBlackPoint([0.04 + 0.30, 0.03 + 0.25, 0.02 + 0.20]);
+  const sourcePcs = [
+    0.12 + 0.20 * input[0] + 0.10 * input[3],
+    0.10 + 0.20 * input[1] + 0.08 * input[3],
+    0.08 + 0.20 * input[2] + 0.06 * input[3],
+  ];
+  const adjustedPcs = sourcePcs.map((value, index) => {
+    const denominator = [0.9642, 1, 0.8249][index] - sourceBlack[index];
+    return ((value - sourceBlack[index]) * ([0.9642, 1, 0.8249][index] - destinationBlack[index])) / denominator + destinationBlack[index];
+  });
+  const expected = [
+    0.08 + 0.55 * adjustedPcs[0],
+    0.09 + 0.50 * adjustedPcs[1],
+    0.10 + 0.45 * adjustedPcs[2],
+    0.06 + (adjustedPcs[0] + 2 * adjustedPcs[1] + 3 * adjustedPcs[2]) / 15,
+  ];
+  const converted = new ColorTransform(source, destination, {
+    intent: "relative",
+    blackPointCompensation: true,
+  }).convertColor(input);
+
+  assert.equal(converted.length, 4);
+  converted.forEach((value, channel) => {
+    assert.ok(Number.isFinite(value) && value >= 0 && value <= 1);
+    assert.ok(
+      Math.abs(value - expected[channel]) < 0.002,
+      `BPC CMYK channel ${channel}: expected ${expected[channel]}, got ${value}`,
+    );
+  });
+});
