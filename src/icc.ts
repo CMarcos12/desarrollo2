@@ -355,7 +355,7 @@ function pngCicpTransferCurve(transferFunction: number, fullRange = true): Buffe
       ]);
     }
     const exponent = transferFunction === 4 ? 2.2 : transferFunction === 5 ? 2.8 : 1;
-    return parametricCurve([exponent, 1 / span, -low / span, 0, low, 0, 0]);
+    return parametricCurve([exponent, 1 / span, -low / span, 0, low + 2 / 65536, 0, 0]);
   }
 
   const samples = 1024;
