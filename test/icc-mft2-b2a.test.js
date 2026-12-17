@@ -239,3 +239,45 @@ test("ICC CMYK-to-CMYK: mft2 A2B 4D feeds a different profile's B2A with channel
     );
   });
 });
+
+
+test("ICC CMYK-to-CMYK: convertBytes preserves the four-channel LUT path and pixel order", () => {
+  const sourceA2B = buildMft2Tag(4, 3, 2, (cyan, magenta, yellow, black) => [
+    0.08 + 0.22 * cyan + 0.12 * black,
+    0.06 + 0.24 * magenta + 0.10 * black,
+    0.04 + 0.26 * yellow + 0.08 * black,
+  ]);
+  const destinationB2A = buildMft2Tag(3, 4, 5, (x, y, z) => [
+    0.10 + 0.70 * x,
+    0.12 + 0.65 * y,
+    0.14 + 0.60 * z,
+    0.08 + (x + 2 * y + 3 * z) / 12,
+  ]);
+  const source = IccProfile.parse(buildMinimalCmykLutProfile("A2B0", sourceA2B));
+  const destination = IccProfile.parse(buildMinimalCmykLutProfile("B2A0", destinationB2A));
+  const transform = new ColorTransform(source, destination, {
+    intent: "relative",
+    blackPointCompensation: false,
+  });
+  const pixels = new Uint8Array([
+    0, 0, 0, 255,
+    59, 120, 173, 79,
+    255, 255, 255, 0,
+    17, 231, 92, 144,
+    59, 120, 173, 79,
+  ]);
+  const converted = transform.convertBytes(pixels);
+
+  assert.equal(converted.length, pixels.length, "CMYK-to-CMYK byte conversion must preserve pixel and channel counts");
+  for (let pixel = 0; pixel < pixels.length / 4; pixel++) {
+    const input = Array.from(pixels.subarray(pixel * 4, pixel * 4 + 4), (value) => value / 255);
+    const expected = transform.convertColor(input);
+    for (let channel = 0; channel < 4; channel++) {
+      assert.equal(
+        converted[pixel * 4 + channel],
+        Math.round(expected[channel] * 255),
+        `pixel ${pixel}, CMYK channel ${channel} must match convertColor quantization`,
+      );
+    }
+  }
+});
