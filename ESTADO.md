@@ -1,3 +1,9 @@
+## CI y límites de gráficos de área — actualización 17/12/2026
+
+- CI #1862 (`49952504442`) terminó FAIL en Node 18/20/22/24: 223/226 pruebas; los tres fallos se analizaron en logs. Dos pruebas no proporcionaban fuente a PdfDocument; una todavía esperaba que el área se omitiera. Se corrigieron los fixtures con DejaVu Sans y se actualizó la expectativa.
+- Nueva ejecución #1868 (`49952814126`) disparada por el commit `4e02c8fd358ac2e9f73637d51d6407d09e8849f2`; al último chequeo estaba `pending`.
+- Los gráficos de área 3D se excluyen expresamente del renderizador 2D; prueba nueva para impedir la pérdida silenciosa de profundidad.
+
 ## Diagnóstico y corrección de CI #1862 — 17/12/2026
 
 - La ejecución #1862 terminó con fallo en Node.js 18, 20, 22 y 24: 223/226 pruebas pasaron y fallaron tres pruebas de regresión nuevas.
