@@ -2596,3 +2596,9 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - También se verifica que el buffer de entrada no sea modificado.
 - Estado: test reforzado; pendiente CI del HEAD. Sin cambios en código de producción.
 - Commits: prueba `e4390fb66d375f04544c18c8ddccfc4814e8523d`; CHANGELOG `1b145ca41030d3ad0e3aac9ed824c2f647b75241`.
+
+
+### Tolerancia de cuantización CMYK — 17/12/2026
+
+- Oráculo matemático independiente de `convertBytes()` con tolerancia máxima de 1 nivel de 8 bits para el redondeo de mft2/CLUT. La entrada sigue verificándose como inmutable.
+- Estado: test actualizado; CI pendiente. Commit de prueba `c4a937f10897d91b09f4dbe6ca2640d33e59463e`, CHANGELOG `20081c6b6fa5f0cf1aba841a73975079321a5504`.
