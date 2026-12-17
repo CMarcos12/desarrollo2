@@ -353,11 +353,27 @@ export function decodeJpeg(buf: Buffer): DecodedJpeg {
   function decodeScan(start: number, sc: { c: Comp; dc: Huff; ac: Huff }[], prog: boolean, ss: number, se: number, ah: number, al: number): number {
     pos = start; bitBuf = 0; bitCnt = 0; hit = false;
     let eobrun = 0;
+    let expectedRestart = 0;
     const doRestart = (): void => {
-      bitCnt = 0; hit = false; eobrun = 0;
-      while (pos + 1 < len && !(buf[pos] === 0xff && buf[pos + 1] >= 0xd0 && buf[pos + 1] <= 0xd7)) pos++;
-      pos += 2;
-      for (const s of sc) s.c.pred = 0;
+      // Entropy-coded segments are padded to the next byte with one bits.
+      // A restart marker must immediately follow that byte; searching ahead
+      // could silently discard corrupt entropy and desynchronize the scan.
+      if (bitCnt > 0 && bitBuf !== (1 << bitCnt) - 1) {
+        throw new Error("JPEG dañado: bits de relleno no válidos antes del marcador de reinicio");
+      }
+      bitCnt = 0;
+      hit = false;
+      if (pos >= len || buf[pos] !== 0xff) {
+        throw new Error("JPEG dañado: falta el marcador de reinicio en el límite del intervalo");
+      }
+      while (pos < len && buf[pos] === 0xff) pos++;
+      const marker = pos < len ? buf[pos++] : -1;
+      if (marker !== 0xd0 + expectedRestart) {
+        throw new Error("JPEG dañado: secuencia de marcadores de reinicio incorrecta");
+      }
+      expectedRestart = (expectedRestart + 1) & 7;
+      eobrun = 0;
+      for (const component of sc) component.c.pred = 0;
     };
     const decodeBlock = (c: Comp, dc: Huff, ac: Huff, bx: number, by: number): void => {
       const base = (by * c.bw + bx) * 64, co = c.coef;
