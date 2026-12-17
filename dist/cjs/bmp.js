@@ -110,6 +110,11 @@ function decodeBmp(b) {
     if (hdr === 108 || hdr === 124) {
         const colorSpaceType = b.readUInt32LE(14 + 56);
         if (hdr === 124) {
+            // BITMAPV5HEADER.bV5Reserved is reserved by Windows and must be zero.
+            // Reject non-conforming files instead of silently accepting undefined metadata.
+            if (b.readUInt32LE(14 + 120) !== 0) {
+                throw new Error("BMP V5 no válido: bV5Reserved debe ser cero");
+            }
             const rawIntent = b.readUInt32LE(14 + 108);
             const intents = { 1: "perceptual", 2: "saturation", 4: "relative", 8: "absolute" };
             if (rawIntent !== 0 && !Object.hasOwn(intents, rawIntent)) {

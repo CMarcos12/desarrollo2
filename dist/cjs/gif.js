@@ -189,6 +189,9 @@ function decodeGif(b) {
         const x0 = b.readUInt16LE(p), y0 = b.readUInt16LE(p + 2);
         const w = b.readUInt16LE(p + 4), h = b.readUInt16LE(p + 6), imageFlags = b[p + 8];
         p += 9;
+        // GIF89a Image Descriptor bits 4-3 are reserved and must be zero.
+        if (imageFlags & 0x18)
+            throw new Error("GIF dañado: bits reservados del descriptor de imagen distintos de cero");
         if (!w || !h || w * h > MAX_GIF_PIXELS)
             throw new Error("GIF no válido: dimensiones del cuadro no válidas");
         if (x0 + w > W || y0 + h > H)
