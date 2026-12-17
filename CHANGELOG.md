@@ -1,3 +1,11 @@
+## [Unreleased] — gráficos apilados al 100 %
+
+- DOCX `percentStacked`: normalización por categoría y signo; positivos totalizan +100 % y negativos −100 %; categorías con total cero permanecen en cero.
+- `ChartSpec.percent` propaga la unidad porcentual a los ejes de barras horizontales/verticales y áreas; los agrupamientos porcentuales en tipos no compatibles se omiten con advertencia.
+- Pruebas OOXML para series `[30,-2]` y `[70,-6]`, que deben convertirse en `[30,-25]` y `[70,-75]`, además de verificar unidades `%` en barras y áreas.
+- Commits: parser `8a6734068fd4ba089e5fc54cd19b0cb93cff574c`, renderizador `dbff78970c5b0a90014736515e4ac71c88265454`, pruebas `ba538033fdd4472f1fad680bc15e9c820d796e29`, guard `4d8887cd33f498942b08e63295752f8d6b9d8ec5`, eje `0c347bdf617508221ba5708c64689a49f68f34b8`, test área `5e36294eb06c52f0f735cc87839c58c00b837e80`.
+- CI pendiente; no se declara build ni suite aprobados.
+
 ## [Unreleased] — diagnóstico de CI y aviso 3D
 
 - La ejecución #1862 falló en tres fixtures; se corrigieron las fuentes ausentes y la expectativa obsoleta en `8ffa155ed6ff1acd4ee8de8bcb36eeae150cbe63`.
