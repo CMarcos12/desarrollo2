@@ -563,11 +563,20 @@ class PdfDocument {
             this.recordVectorTac(components);
         return components;
     }
+    /** Convierte una tinta CMYK a componentes RGB continuos para funciones PDF. */
+    rgbUnitOfCmyk(c) {
+        if (this.cmxBack) {
+            return this.cmxBack.convertColor([c.c / 100, c.m / 100, c.y / 100, c.k / 100])
+                .map((value) => Math.min(1, Math.max(0, value)));
+        }
+        // Without a source CMYK profile this remains a compatibility preview;
+        // preserve the warning so preflight never reports it as color-managed.
+        this.unmanagedCmykToRgbFallback = true;
+        return this.toOutputRgbComponents((0, color_js_1.toRgb)(c)).map((value) => value / 255);
+    }
     rgbOf(c) {
         if ((0, color_js_1.isSpotColor)(c)) {
-            if (!this.cmxBack)
-                this.unmanagedCmykToRgbFallback = true;
-            return this.toOutputRgbComponents((0, color_js_1.toRgb)(c.alternate));
+            return this.rgbUnitOfCmyk(c.alternate).map((value) => Math.round(value * 255));
         }
         if ((0, color_js_1.isDeviceNColor)(c)) {
             if (!this.cmxBack)
@@ -575,15 +584,7 @@ class PdfDocument {
             return this.toOutputRgbComponents((0, color_js_1.toRgb)(c));
         }
         if (typeof c === "object" && !Array.isArray(c)) {
-            if (this.cmxBack) {
-                return this.cmxBack.convertColor([c.c / 100, c.m / 100, c.y / 100, c.k / 100])
-                    .map((v) => Math.round(v * 255));
-            }
-            // A CMYK tuple has no colorimetric meaning in an RGB output condition
-            // without its source ICC profile. Keep the compatibility preview, but
-            // make preflight disclose that it was not a managed conversion.
-            this.unmanagedCmykToRgbFallback = true;
-            return this.toOutputRgbComponents((0, color_js_1.toRgb)(c));
+            return this.rgbUnitOfCmyk(c).map((value) => Math.round(value * 255));
         }
         return this.toOutputRgbComponents((0, color_js_1.toRgb)(c));
     }
@@ -793,7 +794,7 @@ class PdfDocument {
         // an uncharacterized DeviceCMYK space under an RGB output condition.
         const pdfaRgb = this.spec.pdfa;
         const alternate = pdfaRgb
-            ? this.rgbOf(c.alternate).map((value) => value / 255)
+            ? this.rgbUnitOfCmyk(c.alternate)
             : this.cmykOf(c.alternate, false);
         const alternateKey = alternate.map(pdf_js_1.num).join(",");
         let entry = this.spotSpaces.get(c.name);
@@ -832,7 +833,7 @@ class PdfDocument {
             const pdfaRgb = this.spec.pdfa;
             const components = pdfaRgb ? ["r", "g", "b"] : ["c", "m", "y", "k"];
             const alternateValues = pdfaRgb
-                ? c.alternates.map((alternate) => this.rgbOf(alternate).map((value) => value / 255))
+                ? c.alternates.map((alternate) => this.rgbUnitOfCmyk(alternate))
                 : c.alternates.map((alternate) => this.cmykOf(alternate, false));
             const expressions = components.map((_component, componentIndex) => {
                 const terms = [`${n} copy`];

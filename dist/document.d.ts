@@ -292,6 +292,8 @@ export declare class PdfDocument {
     private static maxTac;
     private recordVectorTac;
     private cmykOf;
+    /** Convierte una tinta CMYK a componentes RGB continuos para funciones PDF. */
+    private rgbUnitOfCmyk;
     private rgbOf;
     addPage(size?: PageSize, landscape?: boolean): this;
     pageBreak(): this;
