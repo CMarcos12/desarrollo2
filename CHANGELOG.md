@@ -2930,3 +2930,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Matriz Node.js 18/20/22/24 PASS; Node.js 22 registró 280/280 pruebas aprobadas.
 - Preflight estructural PDF/X-1a/X-3/X-4 PASS y veraPDF PDF/A-1b/2b/3b PASS.
 - callas SKIPPED por falta de licencia/configuración. El resultado cubre RGB/RGBA, mft2 B2A y el tratamiento de alpha por perfil. La prueba Gray añadida posteriormente sigue pendiente de CI.
+
+
+## JPEG CMYK con ICC → OutputIntent mft2 B2A en PDF/X-4 — 17/12/2026
+
+- Nueva prueba de integración para JPEG Adobe YCCK/CMYK con perfil ICC incrustado APP2. Verifica la conversión de los canales DCT decodificados al perfil CMYK de salida con LUT mft2 B2A y compara los bytes reales del XObject PDF contra ColorTransform.
+- CI #2120 aprobó la matriz Node 18/20/22/24, 280/280 pruebas, preflight estructural PDF/X y veraPDF; esta nueva prueba se agregó después y requiere su propia ejecución.
