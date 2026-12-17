@@ -140,3 +140,8 @@ El lector admite rejillas CLUT ICC de 2 a 255 puntos por dimensión, según el f
 
 
 La cobertura de integración incluye perfiles mft1 y mft2 con CLUT unidimensional de 64 puntos, para verificar la lectura de muestras ICC de 8 y 16 bits.
+
+
+## PDF/A: perfil RGB de salida personalizado
+
+Al generar PDF/A, `colorManagement.rgbProfile` permite seleccionar el perfil RGB de salida. MIConversorPDF transforma a ese espacio los colores RGB con perfil conocido, los colores vectoriales y las conversiones CMYK→RGB gestionadas; el mismo perfil ICC se incrusta en el `OutputIntent` del documento. Si no se especifica, se utiliza sRGB. Para perfiles CMYK de origen se puede indicar además `colorManagement.cmykProfile`. En la salida CMYK, `rgbProfile` conserva su función de perfil RGB de origen.
