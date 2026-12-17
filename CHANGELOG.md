@@ -1,8 +1,17 @@
+## CI #1957 — TAC vectorial/texto y reporte de preflight — 17/12/2026
+
+- GitHub Actions [#50040458444](https://github.com/CMarcos12/desarrollo2/actions/runs/50040458444): SUCCESS sobre el commit funcional/de pruebas `25d2728b0207cc2d4e53a4f245aa71249c64b1ab`.
+- Node.js 18/20/22/24: 238/238 pruebas PASS en cada entorno; TypeScript compila correctamente.
+- veraPDF: PASS para PDF/A-1b, PDF/A-2b y PDF/A-3b.
+- PDF/X: preflight estructural, qpdf y Kura PASS para X-1a:2003, X-3:2003 y X-4.
+- Distribución ESM/CommonJS ya sincronizada en el commit generado por Node 24 `22b510a013adab3517b4d3c2b885e8c44abe871a`; no hubo cambios adicionales de distribución en #1957.
+- callas pdfToolbox: SKIPPED por falta de CLI/licencia/configuración independiente; no se declara certificación ISO 15930.
+
 ## Preflight TAC vectorial y de texto — ampliación de regresión — 17/12/2026
 
 - Se añade una regresión que confirma que los rellenos de glifos también alimentan `maxVectorTac`, no solo las formas geométricas.
 - README documenta el alcance exacto: máximo por color individual, tintas Separation/DeviceN, umbral de advertencia y ausencia de composición geométrica de objetos superpuestos. El TAC de imágenes sigue en `images[].tac`.
-- CI #1955: Node.js 18/20/22/24 aprobados; veraPDF y preflight PDF/X aún se ejecutan para el commit funcional anterior. Esta ampliación documental/de prueba queda pendiente de su propia ejecución CI.
+- CI #1957 aprobó esta ampliación: 238/238 pruebas en Node.js 18/20/22/24; veraPDF y preflight PDF/X también PASS.
 
 ## Preflight TAC para vectores y tintas planas — 17/12/2026
 
