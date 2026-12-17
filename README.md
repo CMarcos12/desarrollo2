@@ -22,6 +22,10 @@ Los gráficos de barras agrupadas o apiladas con `c:barDir val="bar"` conservan 
 
 
 
+## Gestión de color ICC: transformaciones identidad y CLUT 4D
+
+Cuando origen y destino de una transformación son la misma instancia de perfil ICC, la conversión conserva exactamente los valores de dispositivo y evita generar una CLUT intermedia. Las transformaciones LUT 4D admiten rejillas asimétricas por canal y se prueban con respuestas independientes de los cuatro ejes CMYK.
+
 ## DOCX: tolerancia a cachés de gráficos incompletos
 
 Las series OOXML con distinta cantidad de valores se alinean con las categorías disponibles, completando las muestras ausentes con cero. Si los cachés de categorías difieren entre series, se utiliza el más completo. La normalización de gráficos apilados al 100 % escala los valores antes de sumar para evitar desbordamientos con magnitudes finitas grandes.
