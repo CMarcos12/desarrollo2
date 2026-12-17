@@ -1968,7 +1968,14 @@ test("ICC v2: mediaBlackPointTag is validated, cached defensively and used as th
  assert.deepEqual(transform.blackOf(IccProfile.parse(buildSrgbProfile()),"relative"),[0,0,0],
   "profiles without bkpt must derive their black point from the device black");
  assert.equal(transform.convertColor([0.2,0.3,0.4]).length,4);
- assert.equal(IccProfile.parse(buildMinimalPdfxOutputProfile(4)).mediaBlackPointXYZ(),null);
+ assert.equal(IccProfile.parse(buildMinimalPdfxOutputProfile(2)).mediaBlackPointXYZ(),null,
+  "a v2 profile without the optional legacy tag must report no stored media black point");
+ assert.equal(IccProfile.parse(buildMinimalPdfxOutputProfile(4,true)).mediaBlackPointXYZ(),null,
+  "even a v4 profile carrying a legacy bkpt tag must not consume it");
+ const truncated=Buffer.from(bytes);
+ const bkptEntry=132+(truncated.readUInt32BE(128)-1)*12;
+ truncated.writeUInt32BE(12,bkptEntry+8);
+ assert.throws(()=>IccProfile.parse(truncated).mediaBlackPointXYZ(),/bkpt debe contener un valor XYZ válido/);
  const badType=Buffer.from(bytes);badType.write("BAD ",iccTagOffset(bytes,"bkpt"),"latin1");
  assert.throws(()=>IccProfile.parse(badType).mediaBlackPointXYZ(),/bkpt debe contener un valor XYZ válido/);
  const badReserved=Buffer.from(bytes);badReserved.writeUInt32BE(1,iccTagOffset(bytes,"bkpt")+4);
@@ -3063,7 +3070,7 @@ function buildMinimalPdfxOutputProfile(version = 2, includeBlackPoint = false) {
   for(const name of ["A2B0","A2B1","A2B2"]) tags.push({name,data:buildMft1Tag(4,3,2,new Array(48).fill(128))});
   for(const name of ["B2A0","B2A1","B2A2"]) tags.push({name,data:buildMft1Tag(3,4,2,new Array(32).fill(128))});
   tags.push({name:"gamt",data:buildMft1Tag(3,1,2,new Array(8).fill(128))});
-  if(includeBlackPoint && !isV4) tags.push({name:"bkpt",type:"XYZ ",size:20});
+  if(includeBlackPoint) tags.push({name:"bkpt",type:"XYZ ",size:20});
  }
  let offset=132+tags.length*12;
  for(const tag of tags){tag.size=tag.data?.length??tag.size;tag.offset=offset;offset+=(tag.size+3)&~3;}

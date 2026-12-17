@@ -3,6 +3,7 @@
 - [x] La prueba de integración verifica que `bkpt` ICC v2 solo se usa para intención relativa y que el punto negro se neutraliza sobre el eje PCS D50.
 - [x] La misma regresión verifica que un perfil sin `bkpt` deriva el punto negro desde el negro del dispositivo.
 - [x] Para perceptual/saturation el punto negro se obtiene de la LUT de esa intención; ICC v4 no consume el tag heredado. Se conserva validación, cacheado y rechazo de tags malformados.
+- [x] Casos límite añadidos: tag opcional ausente, `bkpt` truncado y tag heredado presente en ICC v4 (se ignora).
 - [ ] Pendiente CI de esta ampliación; no implica todavía certificación BPC para todos los perfiles ICC.
 
 ## PNG: intención sRGB aplicada a la conversión ICC — 16/12/2026
