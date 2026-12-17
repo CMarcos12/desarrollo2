@@ -1,3 +1,10 @@
+## [Unreleased] — CI #2140: metadatos JPEG y regresión RGB ICC PDF/X
+
+- La ejecución [#50108092546](https://github.com/CMarcos12/desarrollo2/actions/runs/50108092546), sobre `777d4320a463dd001bcb744e01fb6502f462b742`, completó Node.js 18/20/22/24; Node.js 22 registró 286/286 pruebas aprobadas.
+- Preflight estructural PDF/X-1a/3/4 y veraPDF PDF/A-1b/2b/3b: PASS. Kura 1.4.1 aceptó los tres fixtures PDF/X positivos con cero hallazgos y rechazó los tres negativos.
+- La regresión RGB JPEG con ICC APP2 vuelve a pasar en los tres perfiles PDF/X. Se conservan controles de metadatos JFIF APP0, incluidos identificadores truncados, longitudes de miniatura inconsistentes y miniaturas RGB válidas.
+- callas pdfToolbox permanece SKIPPED por falta de CLI licenciado, perfiles KFPX y runner self-hosted; no se declara certificación ISO 15930.
+
 ## [Unreleased] — corrección de aserción OutputIntent en prueba PDF/X mft2
 
 - La primera CI de la nueva prueba detectó que la expresión regular usada para comprobar `/S /GTS_PDFX` estaba mal escapada y provocaba un error de sintaxis JavaScript antes de ejecutar la suite completa.
