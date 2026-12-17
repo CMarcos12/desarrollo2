@@ -68,3 +68,8 @@ La extensión Graphic Control Extension debe tener a cero sus bits reservados y 
 ## Límites defensivos del lector PNG
 
 El lector valida CRC y orden de cada chunk y limita a 100.000 los chunks por archivo antes de crear sus entradas internas. Este límite protege tanto la lectura de metadatos (`pngInfo`) como la decodificación completa frente a archivos que multiplican estructuras pequeñas para agotar memoria; no altera los límites de dimensiones ni el presupuesto de memoria de rasterización.
+
+
+## Intención ICC colorimétrica absoluta
+
+La intención `absolute` usa las LUT relativas A2B1/B2A1 y aplica la conversión entre colorimetría relativa al medio y colorimetría ICC absoluta mediante `mediaWhitePointTag` (`wtpt`). Se escala el PCS XYZ por el punto blanco del perfil de origen y se normaliza por el punto blanco del perfil de destino; `toXyz()` devuelve nCIEXYZ y `fromXyz()` recibe nCIEXYZ cuando se solicita esta intención. La compensación de punto negro se rechaza junto con `absolute`.

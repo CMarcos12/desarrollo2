@@ -1517,3 +1517,13 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - [x] Kura 1.4.1: los tres fixtures válidos aceptados con findings=0; los tres fixtures negativos rechazados con findings=1.
 - [ ] callas pdfToolbox: no ejecutado; faltan CLI/licencia, perfiles KFPX y runner self-hosted. Los resultados estructurales y Kura no equivalen a certificación normativa ISO 15930.
 - [x] El HEAD actual `a3243d573a7b3ed7b964b2e27fcb1deb3a8dd5b4` añade únicamente la distribución generada `dist/png.js` y `dist/cjs/png.js` al SHA de código probado.
+
+
+## ICC: conversión colorimétrica absoluta mediante mediaWhitePointTag — 17/12/2026
+
+- [x] `toXyz(..., "absolute")` convierte PCS media-relativo a nCIEXYZ usando `wtpt / D50`.
+- [x] `fromXyz(..., "absolute")` convierte nCIEXYZ a PCS media-relativo usando `D50 / wtpt`.
+- [x] `ColorTransform` conecta perfiles con el factor `wtpt` origen/destino; se valida el punto blanco de ambos lados.
+- [x] BPC explícita junto a `absolute` se rechaza; la configuración predeterminada absoluta sigue sin BPC.
+- [x] Regresiones de fórmula, conversión directa, `wtpt` ausente/no positivo y BPC incompatible.
+- [ ] Build, suite Node.js 18/20/22/24, veraPDF y preflight PDF/X pendientes para este commit.

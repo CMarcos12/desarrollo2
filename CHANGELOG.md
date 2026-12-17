@@ -2315,3 +2315,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 - Se limita a 100.000 la cantidad de chunks PNG procesados, incluido IHDR/IDAT y metadatos, antes de almacenar cada entrada interna.
 - Se agregan regresiones para `pngInfo` y `decodePng` con archivos que exceden el límite.
+
+
+## [Unreleased] — ICC: intención colorimétrica absoluta
+
+- Implementada la conversión PCS media-relativa ↔ ICC-absoluta mediante `mediaWhitePointTag` (`wtpt`) para `toXyz`, `fromXyz` y `ColorTransform`.
+- La intención absoluta valida el punto blanco de ambos perfiles y rechaza BPC explícita; las intenciones restantes conservan su ruta previa.
+- Añadidas regresiones para el factor fuente/destino, conversión PCS directa, tag ausente, valores no positivos y conflicto con BPC.

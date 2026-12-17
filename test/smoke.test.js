@@ -10,6 +10,18 @@ import { Clut } from "../dist/icc-profile.js";
 function setIccD50Header(profile) {
  [0.9642,1,0.8249].forEach((value,index)=>profile.writeInt32BE(Math.round(value*65536),68+index*4));
 }
+function setIccMediaWhitePoint(profile, xyz) {
+ const copy=Buffer.from(profile), count=copy.readUInt32BE(128);
+ for(let index=0;index<count;index++){
+  const record=132+index*12;
+  if(copy.toString("latin1",record,record+4)!=="wtpt") continue;
+  const offset=copy.readUInt32BE(record+4);
+  copy.write("XYZ ",offset,"latin1");copy.writeUInt32BE(0,offset+4);
+  xyz.forEach((value,channel)=>copy.writeInt32BE(Math.round(value*65536),offset+8+channel*4));
+  return copy;
+ }
+ throw new Error("fixture ICC sin tag wtpt");
+}
 import { ZipReader } from "../dist/zip.js";
 import { decodePng, pngInfo } from "../dist/png.js";
 import { decodeGif, isGif } from "../dist/gif.js";
@@ -1884,6 +1896,40 @@ test("ICC: validates rendering intents and direct PCS/device vectors at runtime"
  assert.ok(profile.toXyz([0.2,0.4,0.6],"relative").every(Number.isFinite));
 });
 
+test("ICC: absolute colorimetric intent scales PCS by source and destination media white points",()=>{
+ const base=buildSrgbProfile();
+ const sourceWhite=[0.9,1.0,0.72], destinationWhite=[0.82,1.0,0.91];
+ const source=IccProfile.parse(setIccMediaWhitePoint(base,sourceWhite));
+ const destination=IccProfile.parse(setIccMediaWhitePoint(base,destinationWhite));
+ const input=[0.22,0.47,0.81];
+ const relative=new ColorTransform(source,destination,{intent:"relative",blackPointCompensation:false}).convertColor(input);
+ const absoluteTransform=new ColorTransform(source,destination,{intent:"absolute",blackPointCompensation:false});
+ const absolute=absoluteTransform.convertColor(input);
+ const relativePcs=source.toXyz(input,"relative"), d50=[0.9642,1,0.8249];
+ const absolutePcs=relativePcs.map((value,index)=>value*sourceWhite[index]/d50[index]);
+ const destinationRelative=absolutePcs.map((value,index)=>value*d50[index]/destinationWhite[index]);
+ const expected=destination.fromXyz(destinationRelative,"relative");
+ assert.ok(absolute.every((value,index)=>Math.abs(value-expected[index])<1e-6));
+ assert.ok(absolute.some((value,index)=>Math.abs(value-relative[index])>1e-4));
+ const sourceAbsolute=source.toXyz(input,"absolute");
+ assert.ok(sourceAbsolute.every((value,index)=>Math.abs(value-absolutePcs[index])<1e-9));
+ const directDestination=destination.fromXyz(sourceAbsolute,"absolute");
+ assert.ok(directDestination.every((value,index)=>Math.abs(value-absolute[index])<1e-6));
+});
+test("ICC: absolute colorimetric intent requires valid media white points and excludes BPC",()=>{
+ const base=buildSrgbProfile(), input=[0.3,0.4,0.5];
+ const missing=Buffer.from(base), count=missing.readUInt32BE(128);
+ let record=-1;
+ for(let index=0;index<count;index++){const p=132+index*12;if(missing.toString("latin1",p,p+4)==="wtpt"){record=p;break;}}
+ assert.ok(record>=132);
+ missing.write("zzzz",record,"latin1");
+ const profile=IccProfile.parse(missing);
+ assert.throws(()=>profile.toXyz(input,"absolute"),/mediaWhitePointTag \(wtpt\) XYZ válido/);
+ const valid=IccProfile.parse(base);
+ assert.throws(()=>new ColorTransform(valid,valid,{intent:"absolute",blackPointCompensation:true}),/no admite compensación de punto negro/);
+ const invalidWhite=setIccMediaWhitePoint(base,[0,-1,0.8]);
+ assert.throws(()=>IccProfile.parse(invalidWhite).toXyz(input,"absolute"),/wtpt debe contener valores XYZ positivos y finitos/);
+});
 test("ICC: color transform snapshots mutable caller options",()=>{
  const profile=IccProfile.parse(buildSrgbProfile());
  const options={intent:"relative",blackPointCompensation:false};
