@@ -180,24 +180,35 @@ function readCurve(b, o, limit = b.length) {
     }
     throw new Error(`Curva ICC desconocida: ${sig}`);
 }
-/** Inversa numérica de una curva monótona. */
+/** Inversa numérica de una curva monótona.
+ * Busca directamente sobre la curva original: una tabla inversa fija de 4096
+ * puntos puede borrar transiciones estrechas de TRC ICC de alta resolución.
+ */
 function invert(fn) {
-    const N = 4096, t = new Float64Array(N);
-    for (let i = 0; i < N; i++)
-        t[i] = fn(i / (N - 1));
-    const inc = t[N - 1] >= t[0];
     return (y) => {
-        let lo = 0, hi = N - 1;
-        while (hi - lo > 1) {
-            const m = (lo + hi) >> 1;
-            if ((t[m] <= y) === inc)
-                lo = m;
+        const first = fn(0), last = fn(1);
+        if (y < first)
+            return 0;
+        if (y > last)
+            return 1;
+        // Upper-bound bisection preserves the previous right-edge convention for
+        // flat TRC plateaus while resolving steep transitions without depending
+        // on the resolution of an auxiliary lookup table.
+        let lo = 0, hi = 1;
+        for (let iteration = 0; iteration < 40; iteration++) {
+            const middle = (lo + hi) / 2;
+            if (fn(middle) <= y)
+                lo = middle;
             else
-                hi = m;
+                hi = middle;
         }
-        const d = t[hi] - t[lo];
-        const r = d === 0 ? 0 : (y - t[lo]) / d;
-        return Math.min(1, Math.max(0, (lo + Math.min(1, Math.max(0, r))) / (N - 1)));
+        // Interpolate inside the final bracket. This also improves convergence
+        // for piecewise-linear sampled TRCs and avoids a systematic quantization
+        // bias at sharp but valid transitions.
+        const lowValue = fn(lo), highValue = fn(hi);
+        const delta = highValue - lowValue;
+        const fraction = delta > 0 ? Math.min(1, Math.max(0, (y - lowValue) / delta)) : 0;
+        return Math.min(1, Math.max(0, lo + (hi - lo) * fraction));
     };
 }
 // Internal ownership token: only module code that freshly allocated a sample
