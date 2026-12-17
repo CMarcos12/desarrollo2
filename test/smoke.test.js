@@ -4710,7 +4710,7 @@ test("PDF/X: mft2 B2A converts RGB/RGBA/Gray PNGs with profile-specific transpar
 });
 
 
-test("PDF/X-4: CMYK JPEG with embedded source ICC converts to mft2 B2A OutputIntent",()=>{
+test("PDF/X-1a/3/4: CMYK JPEG with embedded source ICC converts to mft2 B2A OutputIntent",()=>{
  const sourceProfile=buildMinimalPdfxOutputProfile(2);
  const output=buildMinimalPdfxOutputProfile(2),grid=5,values=[];
  for(let x=0;x<grid;x++) for(let y=0;y<grid;y++) for(let z=0;z<grid;z++){
@@ -4742,18 +4742,20 @@ test("PDF/X-4: CMYK JPEG with embedded source ICC converts to mft2 B2A OutputInt
   IccProfile.parse(sourceProfile),IccProfile.parse(destinationProfile),
   {intent:"relative",blackPointCompensation:true},
  ).convertBytes(decoded.data);
- const doc=new PdfDocument({
-  profile:"pdfx-4",iccCmyk:destinationProfile,
-  outputConditionIdentifier:"JPEG CMYK mft2 B2A PDF/X-4 integration test",
-  compress:false,
- });
- doc.image(jpeg,{width:72,height:72});
- const report=doc.report(),pdf=doc.toBuffer(),latin=pdf.toString("latin1");
- assert.equal(report.images[0].colorSpace,"CMYK");
- assert.equal(report.images[0].converted,true);
- assert.deepEqual([...findPdfImageStream(pdf,"/ColorSpace /DeviceCMYK")],[...expected],
-  "the DCT-decoded CMYK JPEG must be transformed from its embedded source ICC through the destination mft2 B2A LUT");
- assert.ok(latin.includes("/S /GTS_PDFX"),"the JPEG PDF/X-4 OutputIntent must remain present");
+ for(const profile of ["pdfx-1a","pdfx-3","pdfx-4"]){
+  const doc=new PdfDocument({
+   profile,iccCmyk:destinationProfile,
+   outputConditionIdentifier:"JPEG CMYK mft2 B2A "+profile+" integration test",
+   compress:false,
+  });
+  doc.image(jpeg,{width:72,height:72});
+  const report=doc.report(),pdf=doc.toBuffer(),latin=pdf.toString("latin1");
+  assert.equal(report.images[0].colorSpace,"CMYK",profile);
+  assert.equal(report.images[0].converted,true,profile);
+  assert.deepEqual([...findPdfImageStream(pdf,"/ColorSpace /DeviceCMYK")],[...expected],
+   profile+" must transform DCT-decoded CMYK JPEG samples from their embedded source ICC through the destination mft2 B2A LUT");
+  assert.ok(latin.includes("/S /GTS_PDFX"),profile+" must retain the JPEG OutputIntent");
+ }
 });
 
 test("PDF/X: RGB vector serialization uses a CMYK output profile with an mft2 B2A transform",()=>{
