@@ -1,3 +1,11 @@
+## Corrección tras CI: sintaxis de prueba ICC B2A — 17/12/2026
+
+- La primera CI del nuevo test detectó que un archivo JavaScript `.js` contenía una aserción de tipo exclusiva de TypeScript. No fue un fallo de la transformación ICC: el módulo no llegó a ejecutarse.
+- Corregido en commit `61b17f4004cdc4368e8409af15256a3c02f82a35`; documentación en `6a1f0a0b90ec7110f9b42c0ae9d4b6dc62af7547`.
+- La nueva ejecución de CI debe confirmar la prueba en Node.js 18/20/22/24. No se marca como PASS hasta ver los resultados.
+
+---
+
 ## Tanda ICC B2A CMYK — regresión de CLUT 3D a cuatro canales — 17/12/2026
 
 - Commit de prueba: `ed02832c73de248932985802641874126e21ba8a`.
