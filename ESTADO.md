@@ -1,9 +1,18 @@
+## Escritor PDF — prevención de truncamiento Latin-1 — 17/12/2026
+
+- `PdfWriter.set()` rechaza cuerpos de texto que contengan unidades UTF-16 superiores a U+00FF antes de convertirlos a bytes Latin-1.
+- Se evita que caracteres Unicode (incluidos euro, emoji y sustitutos aislados) se transformen silenciosamente en bytes diferentes. Se mantiene la vía explícita `pdfText()` para cadenas PDF Unicode y `Buffer` para cuerpos binarios.
+- Regresiones añadidas en `test/smoke.test.js`: sintaxis ASCII y Buffer binario admitidos; U+0100, euro, emoji y sustitutos aislados rechazados; `pdfText()` sigue serializando texto Unicode.
+- Commit de implementación: `01cba41af52643ff3cdae9f66bc3ae247e606b66`. CI específica del cambio todavía pendiente; no se atribuye PASS a esta tanda.
+
+---
+
 ## Endurecimiento PDF/A-3 — cadenas Unicode de archivos asociados — 17/12/2026
 
 - `src/document.ts` valida que `filename` y `description` no contengan sustitutos UTF-16 aislados antes de serializar /F, /UF y /Desc como cadenas PDF.
 - Se mantienen admitidos los pares sustitutos válidos y los caracteres suplementarios (por ejemplo, emoji); se añaden regresiones para sustituto alto aislado, bajo aislado y descripción malformada.
 - Commits de implementación y pruebas: e9fd6a4a5dc6c64334d2a5bded5c0019b234d250 y 41e6c7baab97477258be2a7191d069fba94ce926 (la guarda de validación se corrigió posteriormente en 06b34a2899ffda3cea2da23e43808d344551db9a).
-- Pendiente: confirmar compilación, suite completa y verificadores externos sobre el nuevo HEAD; no se declara conformidad PDF/A-3 por este cambio aislado.
+- Validación posterior: CI #2155 aprobó la compilación y suite Node 18/20/22/24, preflight PDF/X estructural + Kura y veraPDF PDF/A-1b/2b/3b. callas continúa omitido por falta de entorno licenciado. La ejecución #2155 validó el cambio de Unicode PDF/A-3, no la tanda posterior de `PdfWriter`.
 
 ---
 
