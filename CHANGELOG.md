@@ -2946,3 +2946,8 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 ## Corrección de firma ICC APP2 en fixture JPEG — 17/12/2026
 
 - Se corrigió el fixture de integración: el identificador ICC_PROFILE debe terminar con un byte NUL real, no con una barra invertida y el carácter 0. El rechazo del parser era correcto; no se alteró el código de producción. CI pendiente.
+
+
+## JPEG grayscale ICC a CMYK en los tres perfiles PDF/X — 17/12/2026
+
+- Nueva regresión de extremo a extremo para JPEG grayscale con perfil ICC Gray APP2, transformado a CMYK con OutputIntent ICC mft2 B2A en PDF/X-1a, X-3 y X-4. Compara muestras CMYK reales contra ColorTransform. CI pendiente.
