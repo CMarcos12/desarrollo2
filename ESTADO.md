@@ -1,3 +1,12 @@
+## Endurecimiento PDF/A-3 — cadenas Unicode de archivos asociados — 17/12/2026
+
+- `src/document.ts` valida que `filename` y `description` no contengan sustitutos UTF-16 aislados antes de serializar /F, /UF y /Desc como cadenas PDF.
+- Se mantienen admitidos los pares sustitutos válidos y los caracteres suplementarios (por ejemplo, emoji); se añaden regresiones para sustituto alto aislado, bajo aislado y descripción malformada.
+- Commits de implementación y pruebas: e9fd6a4a5dc6c64334d2a5bded5c0019b234d250 y 41e6c7baab97477258be2a7191d069fba94ce926 (la guarda de validación se corrigió posteriormente en 06b34a2899ffda3cea2da23e43808d344551db9a).
+- Pendiente: confirmar compilación, suite completa y verificadores externos sobre el nuevo HEAD; no se declara conformidad PDF/A-3 por este cambio aislado.
+
+---
+
 ## Corrección de CI — aserción OutputIntent de prueba mft2 — 17/12/2026
 
 - La ejecución #2102 detectó un error sintáctico en una expresión regular de `test/smoke.test.js` (53 de 54 pruebas del archivo habían sido contabilizadas antes de que Node rechazara el módulo al analizar la expresión). No fue un fallo de conversión ICC.
