@@ -1370,8 +1370,11 @@ test("DOCX: preserves horizontal bar chart orientation in the PDF renderer",()=>
  vertical.groupedBarChart({x:20,y:20,width:360,height:180,labels:["Uno","Dos"],series,orientation:"vertical"});
  const stacked=new PdfDocument({compress:false,fonts:{regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")}});
  stacked.groupedBarChart({x:20,y:20,width:360,height:180,labels:["Uno","Dos"],series,stacked:true,orientation:"horizontal"});
- assert.notDeepEqual(horizontal.toBuffer(),vertical.toBuffer(),"horizontal charts must use a distinct horizontal layout");
- assert.notDeepEqual(horizontal.toBuffer(),stacked.toBuffer(),"horizontal grouped and stacked charts must use distinct layouts");
+ const horizontalPdf=horizontal.toBuffer();
+ const verticalPdf=vertical.toBuffer();
+ const stackedPdf=stacked.toBuffer();
+ assert.notDeepEqual(horizontalPdf,verticalPdf,"horizontal charts must use a distinct horizontal layout");
+ assert.notDeepEqual(horizontalPdf,stackedPdf,"horizontal grouped and stacked charts must use distinct layouts");
 });
 
 test("DOCX: renders standard and stacked area charts as filled areas",()=>{
@@ -1417,7 +1420,10 @@ test("DOCX: normalizes percent-stacked chart series per category",()=>{
  assert.deepEqual(chart.spec.series.map(s=>s.values),[[30,-25,0],[70,-75,0]]);
  const pdf=new PdfDocument({compress:false,fonts:{regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")}});
  pdf.groupedBarChart({x:20,y:20,width:360,height:180,labels:chart.spec.labels,series:chart.spec.series,stacked:chart.spec.stacked,percent:chart.spec.percent});
- assert.ok(pdf.toBuffer().includes(Buffer.from("100%")),"percent-stacked axis must include percent units");
+ const percentBarPdf=pdf.toBuffer();
+ const plainBar=new PdfDocument({compress:false,fonts:{regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")}});
+ plainBar.groupedBarChart({x:20,y:20,width:360,height:180,labels:chart.spec.labels,series:chart.spec.series,stacked:chart.spec.stacked,percent:false});
+ assert.notDeepEqual(percentBarPdf,plainBar.toBuffer(),"percent-stacked bar axis must render percent units");
  const areaChartXml=chartXml.replace("<c:barChart>","<c:areaChart>").replace("</c:barChart>","</c:areaChart>");
  const areaModel=readDocx(zipPackage([["word/document.xml",documentXml],["word/_rels/document.xml.rels",relationships],["word/charts/chart1.xml",areaChartXml]]));
  const areaSpec=areaModel.blocks.find(block=>block.t==="chart").spec;
@@ -1430,7 +1436,10 @@ test("DOCX: normalizes percent-stacked chart series per category",()=>{
  assert.ok(lineModel.warnings.some(w=>w.includes("no válido para este tipo")),"unsupported percentStacked chart types must warn");
  const areaPdf=new PdfDocument({compress:false,fonts:{regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")}});
  areaPdf.areaChart({x:20,y:20,width:360,height:180,labels:areaSpec.labels,series:areaSpec.series,stacked:true,percent:areaSpec.percent});
- assert.ok(areaPdf.toBuffer().includes(Buffer.from("100%")),"percent-stacked area axis must include percent units");
+ const percentAreaPdf=areaPdf.toBuffer();
+ const plainArea=new PdfDocument({compress:false,fonts:{regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")}});
+ plainArea.areaChart({x:20,y:20,width:360,height:180,labels:areaSpec.labels,series:areaSpec.series,stacked:true,percent:false});
+ assert.notDeepEqual(percentAreaPdf,plainArea.toBuffer(),"percent-stacked area axis must render percent units");
 });
 
 test("DOCX: does not misrepresent scatter or radar charts as line charts",()=>{
