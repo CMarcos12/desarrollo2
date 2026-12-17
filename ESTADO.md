@@ -2109,3 +2109,15 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - La ejecución CI del commit anterior detectó que la nueva prueba de CLUT B2A esperaba XYZ en escala 0–1 sin aplicar la codificación PCS XYZ16 del ICC. Se corrigió la expectativa para usar el factor 32768/65535; no se modificó ni relajó el parser.
 - Se añadió una prueba de integración que construye un perfil de salida CMYK PDF/X válido con B2A0 de tipo mBA, genera un PDF/X-4 con un vector RGB y compara los cuatro canales serializados contra el resultado de ColorTransform.
 - La nueva CI debe confirmar la corrección y la integración antes de considerar cerrada esta tanda.
+
+
+## CI #2025 — regresión de punto blanco ICC RGB — 17/12/2026
+
+- HEAD de la rama y del PR #5: `b8e97738ddf8f60fd322620dfa49ffd82d675f30`.
+- GitHub Actions [#50067908060](https://github.com/CMarcos12/desarrollo2/actions/runs/50067908060): SUCCESS.
+- Matriz de compilación y pruebas Node.js 18, 20, 22 y 24: PASS.
+- Preflight estructural PDF/X-1a:2003, PDF/X-3:2003 y PDF/X-4: PASS; qpdf y contraste Kura: PASS.
+- veraPDF: PASS para PDF/A-1b, PDF/A-2b y PDF/A-3b.
+- callas pdfToolbox: SKIPPED; faltan CLI licenciado, perfiles KFPX y runner self-hosted. Kura no sustituye esta validación normativa independiente; no se declara certificación ISO 15930.
+- La ejecución anterior #2024 terminó en FAILURE; la ejecución #2025 sobre el HEAD actual completó correctamente todos los jobs habilitados. El job callas continúa condicionado por configuración externa.
+- Alcance de esta tanda: controles negativos del punto blanco `wtpt` para perfiles ICC RGB matrix/TRC. Se mantiene el rechazo de firmas incorrectas, bytes reservados no nulos y componentes XYZ no positivos; los casos válidos D50 permanecen aceptados.
