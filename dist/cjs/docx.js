@@ -684,9 +684,12 @@ class Reader {
                             const f = fields[fields.length - 1];
                             if (f) {
                                 f.phase = "result";
-                                f.token = this.resolvePageFields ? pageFieldToken(f.instr) : null;
+                                const token = pageFieldToken(f.instr);
+                                f.token = this.resolvePageFields ? token : null;
                                 if (f.token)
                                     spans.push(makeSpan(f.token, rp));
+                                else if (token)
+                                    this.warn("Los campos PAGE y NUMPAGES del cuerpo principal conservan su resultado almacenado; no se recalculan durante la paginación.");
                             }
                         }
                         else if (ty === "end")
@@ -714,11 +717,14 @@ class Reader {
                 if (c.name === "w:r")
                     addRun(c);
                 else if (c.name === "w:fldSimple") {
-                    const tok = this.resolvePageFields ? pageFieldToken((0, xml_js_1.attr)(c, "w:instr") ?? "") : null;
-                    if (tok)
+                    const tok = pageFieldToken((0, xml_js_1.attr)(c, "w:instr") ?? "");
+                    if (tok && this.resolvePageFields)
                         spans.push(makeSpan(tok, baseR));
-                    else
+                    else {
+                        if (tok)
+                            this.warn("Los campos PAGE y NUMPAGES del cuerpo principal conservan su resultado almacenado; no se recalculan durante la paginación.");
                         walk(c);
+                    }
                 }
                 else if (["w:hyperlink", "w:ins", "w:smartTag", "w:sdt", "w:sdtContent", "w:customXml"].includes(c.name))
                     walk(c);
