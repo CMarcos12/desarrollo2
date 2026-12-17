@@ -1,3 +1,9 @@
+## [Unreleased] — validación de offsets ICC mAB/mBA
+
+- Se corrige una fixture de prueba de solapamiento para que la matriz esté dentro de los límites del tag y se superponga realmente con los datos de curvas.
+- Se agregan casos para los cinco offsets mAB/mBA que rechazan offsets no alineados a cuatro bytes y offsets que apuntan exactamente al final del tag.
+- CI del commit de corrección de la fixture: Node 18/20/22/24 PASS; veraPDF PDF/A-1b/2b/3b PASS; PDF/X-1a/3/4 preflight estructural y Kura PASS. callas omitido por licencia. La nueva prueba de límites queda pendiente de CI.
+
 ## [Unreleased] — solapamiento de matriz y CLUT ICC
 
 - Se amplía la cobertura negativa de LUT `mBA` para rechazar un bloque matricial que invade el rango de datos del CLUT.
