@@ -1024,6 +1024,9 @@ export function readDocx(data: Buffer): DocxModel {
   const root = parseDocxXml(xml);
   const bodyNode = kid(root, "w:body");
   if (!bodyNode) throw new Error("Documento sin cuerpo");
+  // PAGE/NUMPAGES are deferred until the final page count is known. This mode
+  // applies to body paragraphs, table cells and nested text containers.
+  rd.resolvePageFields = true;
   const blocks = rd.body(bodyNode);
   const sections = rd.sections.length ? rd.sections : [{ w: 595.3, h: 841.9, top: 72, right: 72, bottom: 72, left: 72, header: 36, footer: 36 } as Sect];
   const core = zip.text("docProps/core.xml");
@@ -1431,11 +1434,12 @@ export function renderDocx(doc: PdfDocument, model: DocxModel, opts: { continueD
   const pageSectionPages: number[] = Array.from({ length: doc.pageCount }, (_, i) => i);
   const sectionStartPages: number[] = [0];
   const hasHeaderFooter = model.sections.some((s) => [s.headerBlocks, s.footerBlocks, s.headerFirstBlocks, s.footerFirstBlocks, s.headerEvenBlocks, s.footerEvenBlocks].some((v) => (v?.length ?? 0) > 0));
-  doc.setHeaderFooter(hasHeaderFooter ? (d, pi, total) => {
+  doc.setHeaderFooter((d, pi, total) => {
     const sectionIndex = Math.min(pageSections[pi] ?? 0, model.sections.length - 1);
     const section = model.sections[sectionIndex] ?? s0;
-    drawHeaderFooter(d, model, section, pi, total, pageSectionPages[pi] ?? Math.max(0, pi - (sectionStartPages[sectionIndex] ?? 0)));
-  } : null);
+    if (hasHeaderFooter) drawHeaderFooter(d, model, section, pi, total, pageSectionPages[pi] ?? Math.max(0, pi - (sectionStartPages[sectionIndex] ?? 0)));
+    d.drawDeferredPageFields(pi, total);
+  });
   const flowItem = (b: Block): void => {
     const m = doc.margins, avail = doc.pageWidth - m.left - m.right;
     const { h, items } = prepBlocks(doc, [b], avail);
