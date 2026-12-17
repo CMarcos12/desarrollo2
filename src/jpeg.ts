@@ -476,7 +476,10 @@ export function decodeJpeg(buf: Buffer): DecodedJpeg {
           count++;
         }
     }
-    while (pos + 1 < len && !(buf[pos] === 0xff && buf[pos + 1] !== 0 && !(buf[pos + 1] >= 0xd0 && buf[pos + 1] <= 0xd7))) pos++;
+    // Any unstuffed marker ends the entropy segment. RST markers are
+    // consumed only by doRestart at their exact DRI boundary; leaving them
+    // for the outer marker parser makes stray or out-of-order RST fail closed.
+    while (pos + 1 < len && !(buf[pos] === 0xff && buf[pos + 1] !== 0)) pos++;
     return pos;
   }
 
