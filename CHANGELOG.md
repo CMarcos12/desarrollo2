@@ -2718,3 +2718,8 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - CI y veraPDF/Kura pendientes para el nuevo commit.
 
 - Ampliada la prueba para cubrir tanto perfiles GRAY como RGB matrix/TRC, en casos positivos y negativos.
+
+
+## [Unreleased] — ICC mBA/B2A: offsets truncados
+
+- Añadidas regresiones negativas para offsets alineados de CLUT y curvas B que quedan fuera del tamaño declarado del tag mBA. La conversión inversa PCS → dispositivo debe rechazar ambas estructuras truncadas.

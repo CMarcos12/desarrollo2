@@ -2081,3 +2081,10 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - CI de `134116a` detectó un error en el desplazamiento de la mutación de prueba: afectaba a canales distintos y no creaba una curva descendente.
 - Se corrigió para alterar dos muestras consecutivas del mismo canal. No se modificó el parser ni se debilitó ninguna validación.
 - Nueva CI pendiente.
+
+
+## ICC mBA/B2A — offsets fuera de límites — 17/12/2026
+
+- Ampliada la regresión del recorrido inverso PCS → dispositivo con perfiles mBA: se prueban offsets alineados que apuntan a una cabecera CLUT incompleta y a una curva B sin espacio suficiente dentro del tag.
+- Ambos perfiles malformados deben rechazarse al ejecutar `fromXyz()`; no se cambia ni se relaja el parser.
+- La verificación CI de este commit queda pendiente hasta completar la matriz Node.js 18/20/22/24 y los preflight externos.

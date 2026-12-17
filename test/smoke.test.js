@@ -2300,6 +2300,12 @@ test("ICC: mAB/mBA reserved header and CLUT bytes are rejected",()=>{
  const missingClut=Buffer.from(base);
  missingClut.writeUInt32BE(0,144+24);
  assert.throws(()=>IccProfile.parse(missingClut).fromXyz([0.2,0.4,0.6],"relative"),/sin CLUT requiere el mismo número de canales/);
+ const clutOutsideTag=Buffer.from(base);
+ clutOutsideTag.writeUInt32BE(248,144+24);
+ assert.throws(()=>IccProfile.parse(clutOutsideTag).fromXyz([0.2,0.4,0.6],"relative"),/CLUT ICC fuera de los límites del tag/);
+ const curveOutsideTag=Buffer.from(base);
+ curveOutsideTag.writeUInt32BE(244,144+12);
+ assert.throws(()=>IccProfile.parse(curveOutsideTag).fromXyz([0.2,0.4,0.6],"relative"),/Offset de curva ICC fuera de los límites del tag/);
 });
 test("ICC: mAB/mBA tag signatures must match the transform direction even when channel counts match",()=>{
  const build=(direction)=>{
