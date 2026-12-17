@@ -2553,3 +2553,12 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - Implementado: comparación byte a byte entre snapshots privados ICC mediante `IccProfile.isByteIdenticalTo()`; `ColorTransform` deja de clonar ambos perfiles a través del getter defensivo `buf`.
 - Pruebas añadidas/actualizadas: perfiles parseados independientemente con bytes iguales y distintos.
 - Estado de validación: CI pendiente para el HEAD resultante; no se marca como probado ni validado externamente.
+
+
+## ICC — cobertura de interpolación tetraédrica 3D — 17/12/2026
+
+- Prueba añadida en test/icc-clut.test.js: CLUT 3D anisotrópica 3×4×5, dos canales de salida, funciones afines y las seis regiones tetraédricas.
+- Se comprueban además los extremos del dominio y una muestra interior.
+- Clasificación: cobertura de regresión añadida; algoritmo existente sin cambios.
+- Commit de prueba: eb78a85129921a0727261824c393adb3b241f850.
+- Validación: pendiente de la CI del HEAD actualizado. No se declara aprobada hasta que termine.
