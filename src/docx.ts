@@ -765,6 +765,10 @@ class Reader {
       if (!kind) continue;
       const orientation = kind === "bar" && attr(kid(c, "c:barDir"), "val") === "bar" ? "horizontal" : "vertical";
       const grouping = attr(kid(c, "c:grouping"), "val") ?? "clustered";
+      if (grouping === "percentStacked" && kind !== "bar" && kind !== "area") {
+        this.warn("Agrupamiento percentStacked no válido para este tipo de gráfico; se omite");
+        return null;
+      }
       const series = kids(c, "c:ser").map((s) => ({
         name: pts(kid(s, "c:tx"))[0] ?? "",
         values: pts(kid(s, "c:val") ?? kid(s, "c:yVal")).map((v) => Number(v) || 0),
