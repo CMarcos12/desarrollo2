@@ -2386,3 +2386,10 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - CI #2120 completó correctamente Node.js 18/20/22/24, preflight estructural PDF/X-1a/X-3/X-4 y veraPDF PDF/A-1b/2b/3b. La matriz incluye 280/280 pruebas; callas fue omitido por falta de CLI/licencia, perfiles KFPX y runner configurado.
 - Se añadió una integración JPEG CMYK real: decodifica una imagen Adobe YCCK/CMYK con perfil ICC de origen APP2, transforma los canales decodificados al OutputIntent CMYK cuyo B2A0 es mft2 y compara los bytes DeviceCMYK del XObject PDF/X-4 contra ColorTransform.
 - La prueba verifica además el informe converted=true y la presencia del OutputIntent. Commit de código: 469ca047a4c9ea8979159c607eeac04053b1f8ca. CI de esta nueva prueba pendiente.
+
+
+## JPEG CMYK ICC en los tres perfiles PDF/X — 17/12/2026
+
+- La nueva integración JPEG se amplió para ejecutar la misma imagen Adobe YCCK/CMYK con perfil ICC APP2 de origen y OutputIntent mft2 B2A en PDF/X-1a, PDF/X-3 y PDF/X-4.
+- En cada perfil se comparan los bytes DeviceCMYK del XObject contra ColorTransform y se comprueba converted=true y la presencia del OutputIntent GTS_PDFX. La prueba no implica que se haya certificado normativamente el documento.
+- Commit de cobertura cruzada: 2f91eba4ba2d61a347a605e87f1ce961464d13dd. CI pendiente.
