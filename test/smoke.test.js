@@ -1203,10 +1203,10 @@ test("PDF/A: DeviceN CMYK alternates serialize the ICC-transformed colorant endp
   assert.ok(latin.includes("/Separation /"+encoded+" /DeviceRGB"),
    "each DeviceN colorant must expose an RGB Separation alternate");
  }
- const tintFunctions=[...latin.matchAll(/\\/FunctionType 2 \\/Domain \\[0 1\\] \\/C0 \\[[^\\]]+\\] \\/C1 \\[([^\\]]+)\\]/g)];
+ const tintFunctions=[...latin.matchAll(/\/FunctionType 2 \/Domain \[0 1\] \/C0 \[[^\]]+\] \/C1 \[([^\]]+)\]/g)];
  assert.equal(tintFunctions.length,2,"each DeviceN colorant must have its own tint transform");
  for(let ink=0;ink<2;ink++){
-  const actual=tintFunctions[ink][1].trim().split(/\\s+/).map(Number);
+  const actual=tintFunctions[ink][1].trim().split(/\s+/).map(Number);
   assert.equal(actual.length,3);
   for(let channel=0;channel<3;channel++){
    assert.equal(actual[channel],expected[ink][channel],
