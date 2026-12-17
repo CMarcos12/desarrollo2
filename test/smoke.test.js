@@ -468,13 +468,14 @@ test("JPEG: exige EOI real y permite stuffing, restart markers y scans progresiv
  const valid=Buffer.concat([header,Buffer.from([0x21,0xff,0x00,0x22,0xff,0xd0,0x23,0xff,0xd9])]);
  assert.doesNotThrow(()=>validateJpegEnd(valid),
   "FF00 y los marcadores RSTn deben conservarse como datos válidos del scan");
+ const secondSos=header.subarray(header.indexOf(Buffer.from([0xff,0xda])));
  const progressive=Buffer.concat([
-  header.subarray(0,header.length-0),
-  jpegSegment(0xc4,Buffer.from([0,...Array(16).fill(0),0])),
-  Buffer.from([0x11,0xff,0xd9]),
+  header,Buffer.from([0x11]),
+  jpegSegment(0xc4,Buffer.from([0,1,...Array(15).fill(0),0])),
+  secondSos,Buffer.from([0x12,0xff,0xd9]),
  ]);
- // El primer SOS del fixture ya existe; el marcador DHT entre scans se
- // reconoce como segmento y no se confunde con el fin del documento.
+ // El DHT y el SOS del segundo scan aparecen después de los primeros datos;
+ // el validador debe saltar segmentos intermedios sin confundirlos con EOI.
  assert.doesNotThrow(()=>validateJpegEnd(progressive));
  const payloadWithEoiBytes=Buffer.from([0xff,0xe1,0,6,0x45,0xff,0xd9,0x58]);
  const safeHeader=Buffer.concat([Buffer.from([0xff,0xd8]),payloadWithEoiBytes,header.subarray(2)]);
