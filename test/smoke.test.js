@@ -1573,6 +1573,23 @@ test("CMYK: Separation and DeviceN honor explicit overprint independently",()=>{
  assert.ok(!knockoutPdf.includes("/GSov gs"),
   "no local overprint activation should be emitted for knockout spot inks");
 });
+
+test("CMYK TAC ignores spot alternate preview coverage and measures actual ink tints",()=>{
+ const spot=new PdfDocument({profile:"cmyk"});
+ spot.rect(10,10,20,20,{fill:spotColor("Heavy Preview Spot",
+  {c:100,m:100,y:100,k:100},0.25)});
+ assert.equal(spot.report().maxVectorTac,25,
+  "a spot plate's TAC is its emitted tint; its CMYK alternate is only a preview");
+ const deviceN=new PdfDocument({profile:"cmyk"});
+ deviceN.rect(10,10,20,20,{fill:deviceNColor(
+  ["Heavy Preview A","Heavy Preview B"],
+  [{c:100,m:100,y:100,k:100},{c:100,m:100,y:100,k:100}],
+  [0.6,0.55],
+ )});
+ assert.equal(deviceN.report().maxVectorTac,115,
+  "DeviceN TAC must sum the emitted colorant tints, not the separate CMYK preview alternates");
+});
+ 
 test("CMYK preflight reports maximum vector and spot-ink TAC without claiming overlap analysis",()=>{
  const process=new PdfDocument({profile:"cmyk"});
  process.rect(10,10,40,30,{fill:{c:100,m:100,y:100,k:40}});
