@@ -1748,3 +1748,12 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Se verifican puntos interiores y límites de la rejilla; la prueba comprueba que la interpolación tetraédrica en las tres dimensiones internas y la interpolación lineal en la primera conservan exactamente funciones afines dentro de la tolerancia Float32.
 - Commit de prueba: 0d760f0d099fd764e870ebce4e102e9fda33070f.
 - [ ] CI de esta ampliación pendiente; no se marca como aprobada hasta completar la matriz Node.js 18/20/22/24 y los preflight dependientes.
+
+
+## PDF/A-3: rechazo de arreglos dispersos en adjuntos — 17/12/2026
+
+- `validateAttachments` ya no usa `Array.prototype.map` sobre la entrada pública, porque omite índices vacíos y podía dejar elementos `undefined` que fallaban tardíamente al construir el árbol `EmbeddedFiles`.
+- La validación recorre todos los índices con `Array.from` y rechaza explícitamente cualquier hueco, con el índice del archivo ausente en el mensaje.
+- Regresiones para arreglo vacío disperso y hueco posterior a un adjunto válido.
+- Commits: fuente `d996a2ca17c50c5df98719fe0b99b8ea3e8b623c`; prueba `81318a03e551289bb567fb0a2a22b388e19e4d7c`.
+- CI pendiente; no se marca como aprobado hasta ejecutar matriz y veraPDF.
