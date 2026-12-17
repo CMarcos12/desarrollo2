@@ -1,3 +1,11 @@
+## [Unreleased] — DOCX: preservar campos PAGE/NUMPAGES sin resolver en el cuerpo
+
+- Corregida la conversión para no emitir los marcadores internos de `PAGE` y `NUMPAGES` en el cuerpo principal; se conserva el resultado almacenado del DOCX.
+- Los encabezados y pies continúan resolviendo ambos campos dinámicamente con el número de página y el total final.
+- Añadidas regresiones para campos simples/complejos, nombres parecidos y resultados almacenados de `PAGEREF`.
+- CI [#50083687634](https://github.com/CMarcos12/desarrollo2/actions/runs/50083687634): SUCCESS; matriz Node.js 18/20/22/24, 271 pruebas PASS en Node.js 18/20/22, veraPDF PDF/A PASS y preflight estructural/Kura PDF/X PASS.
+- La resolución dinámica de campos dentro del cuerpo principal permanece pendiente; no se declara implementada.
+
 ## DOCX — distinguir PAGE de PAGEREF — 17/12/2026
 
 - Corregida la identificación de campos de paginación. Antes se usaba `startsWith("PAGE")`, lo que clasificaba incorrectamente `PAGEREF` como el número de página actual.

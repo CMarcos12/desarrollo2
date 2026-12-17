@@ -1,3 +1,13 @@
+## CI #2060 — campos PAGE/NUMPAGES DOCX seguros en cuerpo y encabezados — 17/12/2026
+
+- Corregido el tratamiento de campos de paginación en `src/docx.ts`: el cuerpo principal conserva el resultado almacenado para `PAGE` y `NUMPAGES`, en lugar de emitir marcadores privados que no se sustituían durante el renderizado.
+- Los encabezados y pies siguen resolviendo dinámicamente `PAGE` y `NUMPAGES` con el índice de página y el total final.
+- Regresiones para campos simples y complejos, nombres similares (`PAGECOUNT`, `NUMPAGESX`), referencias `PAGEREF` y campos de encabezado.
+- Commit funcional: `acb112dfc573ef5c970a24e5067dadae3d88787a`; pruebas: `48c70937e5790ba384c20d5c9ba87c60ff9719a2`; distribución ESM/CommonJS: `844999fae30bb27e45269f95067bd65af793dbfe`.
+- GitHub Actions [#50083687634](https://github.com/CMarcos12/desarrollo2/actions/runs/50083687634): SUCCESS. Matriz Node.js 18/20/22/24 PASS; 271/271 pruebas en Node.js 18, 20 y 22; veraPDF PDF/A-1b/2b/3b PASS; preflight PDF/X estructural y Kura PASS.
+- callas pdfToolbox: SKIPPED por falta de CLI/licencia, perfiles KFPX y runner self-hosted. No se declara certificación ISO 15930 independiente.
+- Pendiente conocido: recalcular dinámicamente `PAGE` y `NUMPAGES` dentro del cuerpo principal; por ahora se conserva el valor almacenado en el DOCX.
+
 ## CI #2054 — campos PAGE/NUMPAGES y PAGEREF en DOCX — 17/12/2026
 
 - Commit funcional y de regresión: `3ccf3c094b486b87c2253e6dff4e79d96ea0dc39`.
