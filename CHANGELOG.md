@@ -2303,3 +2303,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 - La resolución bidi ahora empareja los delimitadores soportados por el mapa de espejo y aplica la dirección del contenido fuerte encerrado antes de resolver los neutros.
 - Se limita la pila de emparejamiento a 63 aperturas y se añade una regresión anidada RTL/LTR para paréntesis y corchetes.
+
+
+## [Unreleased] — GIF: bits reservados del control gráfico
+
+- El decodificador valida los tres bits reservados de Graphic Control Extension y rechaza métodos de disposición 4–7, que están reservados por el formato GIF.
+- Añadidas regresiones positivas para los cuatro métodos definidos y negativas para bits/métodos reservados.

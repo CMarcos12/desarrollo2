@@ -58,3 +58,8 @@ Se admiten los tres modos de color autocontenidos definidos por BITMAPV5HEADER: 
 ## BMP V5: intención de representación ICC
 
 `BITMAPV5HEADER.bV5Intent` se interpreta como intención de renderizado ICC: `LCS_GM_BUSINESS` → perceptual, `LCS_GM_GRAPHICS` → saturation, `LCS_GM_IMAGES` → relative y `LCS_GM_ABS_COLORIMETRIC` → absolute. El valor cero deja la elección al documento; otros valores se rechazan. Cuando la imagen se convierte mediante ICC, la intención selecciona la LUT correspondiente. La compensación de punto negro sigue la intención relativa por defecto, salvo que el documento haya configurado explícitamente `blackPointCompensation`.
+
+
+## GIF: validación estricta del control gráfico
+
+La extensión Graphic Control Extension debe tener a cero sus bits reservados y utilizar uno de los cuatro métodos de disposición definidos (0–3). Se rechazan los valores reservados en lugar de interpretarlos como controles válidos; los cuatro métodos definidos siguen siendo aceptados.

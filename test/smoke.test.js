@@ -747,6 +747,21 @@ test("GIF: conserva transparencia del control gráfico y del lienzo parcial",()=
  const gce=Buffer.from([0x21,0xf9,4,1,0,0,0,0]);
  const transparent=Buffer.concat([base.subarray(0,19),gce,base.subarray(19)]);
  assert.deepEqual([...decodeGif(transparent).alpha],[0]);
+ for (let disposal=0;disposal<=3;disposal++) {
+  const control=Buffer.from([0x21,0xf9,4,(disposal<<2)|1,0,0,0,0]);
+  const valid=Buffer.concat([base.subarray(0,19),control,base.subarray(19)]);
+  assert.deepEqual([...decodeGif(valid).alpha],[0],"GIF disposal methods 0-3 are valid");
+ }
+ for (const packed of [0x20,0x80,0xe1]) {
+  const control=Buffer.from([0x21,0xf9,4,packed,0,0,0,0]);
+  const invalid=Buffer.concat([base.subarray(0,19),control,base.subarray(19)]);
+  assert.throws(()=>decodeGif(invalid),/bits reservados/,"reserved Graphic Control Extension bits must be zero");
+ }
+ for (const disposal of [4,5,6,7]) {
+  const control=Buffer.from([0x21,0xf9,4,disposal<<2,0,0,0,0]);
+  const invalid=Buffer.concat([base.subarray(0,19),control,base.subarray(19)]);
+  assert.throws(()=>decodeGif(invalid),/método de disposición reservado/);
+ }
  const plainText=Buffer.from([0x21,0x01,0x0c,...Array(12).fill(0),0]);
  const consumed=Buffer.concat([base.subarray(0,19),gce,plainText,base.subarray(19)]);
  assert.equal(decodeGif(consumed).alpha,null,

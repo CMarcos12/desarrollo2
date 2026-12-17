@@ -1491,3 +1491,11 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - [x] `bV5ProfileData`/`bV5ProfileSize` se ignoran para `LCS_CALIBRATED_RGB`; siguen reservados para perfiles enlazados/incrustados.
 - [x] Pruebas añadidas para conversión CMYK ICC estricta y rechazos de gamma/endpoints inválidos.
 - [ ] CI del nuevo HEAD pendiente.
+
+
+## GIF: validación de bits reservados del control gráfico — 16/12/2026
+
+- [x] Se rechazan los tres bits reservados de Graphic Control Extension cuando no son cero.
+- [x] Se aceptan únicamente los métodos de disposición definidos (0–3); los valores 4–7 se rechazan explícitamente.
+- [x] Añadidas regresiones para los cuatro métodos válidos, los bits reservados y todos los métodos reservados.
+- [ ] Build, suite Node.js 18/20/22/24 y preflight PDF/A/PDF/X pendientes para este commit; no se reutiliza CI de un HEAD anterior.
