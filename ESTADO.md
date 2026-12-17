@@ -1,9 +1,9 @@
 ## Precisión de inversión de curvas TRC ICC de alta resolución — 17/12/2026
 
-- `src/icc-profile.ts` reemplaza la tabla inversa fija de 4096 puntos por búsqueda binaria sobre la curva TRC original. Esto evita perder precisión en curvas ICC muestreadas de alta resolución con transiciones muy estrechas.
+- `src/icc-profile.ts` invierte las TRC muestreadas con búsqueda binaria sobre la tabla codificada completa (O(log n)); las curvas paramétricas usan bisección directa. Se elimina el límite de precisión de la antigua tabla inversa fija de 4096 puntos y se conserva una ruta eficiente para TRC muestreadas.
 - Se mantiene el criterio histórico de seleccionar el extremo derecho de una meseta cuando el valor PCS coincide exactamente con ella.
 - `test/icc-inverse.test.js` crea un perfil RGB matricial ICC sintético con TRC `curv` de 65.536 muestras y valida tanto la inversión de la transición como el límite de la meseta.
-- Commits de implementación y pruebas: `2f3ca00115053215c1cc4f97a7789bc194f75f11`, `46abcb371a51e968ab33e198b4398467d800a5c9`, `571b96b985b8a4902d1ce4de9fe9ed4859958400`, `f3b5817c8974400780bcb952ac397274a7949e41`, `1a399ebbbf6790432c402f58f1ed321abbc0508f`, `2b0786ca74f815e0395c8611ebfe01e9a3197177`.
+- Commits de implementación y pruebas: `2f3ca00115053215c1cc4f97a7789bc194f75f11`, `46abcb371a51e968ab33e198b4398467d800a5c9`, `571b96b985b8a4902d1ce4de9fe9ed4859958400`, `f3b5817c8974400780bcb952ac397274a7949e41`, `1a399ebbbf6790432c402f58f1ed321abbc0508f`, `2b0786ca74f815e0395c8611ebfe01e9a3197177`, `4a9c753a1d354a1bb586810153235244db90a130`.
 - CI del HEAD documentado pendiente; no se atribuye PASS todavía.
 
 ---
