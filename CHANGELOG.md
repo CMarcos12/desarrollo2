@@ -3294,3 +3294,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Esto evita amplificar el consumo de memoria al serializar fragmentos de diccionario u objetos PDF grandes; se mantiene el rechazo de caracteres fuera de Latin-1.
 - Añadida una regresión con un fragmento Latin-1 válido de 512 KiB.
 - Validación de CI pendiente.
+
+
+## PNG: rechazar tRNS indexado vacío — 17/12/2026
+
+- El parser ahora rechaza un chunk `tRNS` presente con longitud cero para imágenes indexadas. El estándar requiere al menos una muestra de alfa y como máximo una por entrada de la paleta.
+- Se añadió un fixture negativo de longitud cero junto a la cobertura de orden y límites de paleta. No cambia el tratamiento de transparencia válido.
+- CI de esta corrección pendiente.

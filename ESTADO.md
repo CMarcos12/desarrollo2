@@ -2808,3 +2808,11 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - CI #50164780135 detectó un error exclusivamente en la nueva aserción: comparaba seis caracteres del literal hexadecimal con un prefijo de cuatro. La serialización sí generó BOM UTF-16BE; la expectativa estaba mal dimensionada.
 - Corregida la prueba para verificar el prefijo `<feff` sin asumir una longitud incorrecta. La longitud total y el primer code unit continúan comprobándose por separado.
 - Nueva ejecución de matriz CI pendiente; no se atribuye PASS hasta que GitHub complete el workflow.
+
+
+## PNG indexado: longitud mínima de tRNS — 17/12/2026
+
+- Corregida la validación de transparencia PNG indexada: el chunk `tRNS` debe contener al menos un byte y no puede superar el número de entradas de `PLTE`.
+- Antes, un `tRNS` vacío con paleta válida pasaba el preflight y se interpretaba como si la imagen no tuviera transparencia, aunque el chunk presente era inválido según PNG.
+- Añadida una regresión con `tRNS` de longitud cero; se conserva el caso válido con una entrada y el control de longitud máxima.
+- Estado: implementación y test publicados; CI pendiente. No se declara validado hasta completar Node.js 18/20/22/24.

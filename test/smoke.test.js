@@ -1217,6 +1217,8 @@ test("PNG: rechaza chunks de metadatos duplicados y orden inválido",()=>{
  assert.throws(()=>decodePng(duplicate),/PLTE duplicado/);
  const lateTransparency=Buffer.concat([signature,pngChunk("IHDR",header),palette,idat,pngChunk("tRNS",Buffer.from([0])),end]);
  assert.throws(()=>decodePng(lateTransparency),/tRNS debe preceder/);
+ const emptyTransparency=Buffer.concat([signature,pngChunk("IHDR",header),palette,pngChunk("tRNS",Buffer.alloc(0)),idat,end]);
+ assert.throws(()=>decodePng(emptyTransparency),/tRNS no válido/);
  const lowDepth=Buffer.from(header);lowDepth[8]=1;
  const oversizedPalette=Buffer.concat([signature,pngChunk("IHDR",lowDepth),pngChunk("PLTE",Buffer.alloc(768,1)),idat,end]);
  assert.throws(()=>decodePng(oversizedPalette),/PLTE excede la profundidad/);

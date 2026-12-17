@@ -301,7 +301,7 @@ export function decodePng(buf: Buffer): DecodedImage {
     throw new Error("PNG indexado con paleta no válida");
   }
   if (palette && (palette.length === 0 || palette.length % 3 !== 0 || palette.length > 768)) throw new Error("Paleta PNG no válida");
-  if (trns && (ctype === 0 && trns.length !== 2 || ctype === 2 && trns.length !== 6 || ctype === 3 && (!palette || trns.length > palette.length / 3) || ctype === 4 || ctype === 6)) {
+  if (trns && (ctype === 0 && trns.length !== 2 || ctype === 2 && trns.length !== 6 || ctype === 3 && (!palette || trns.length < 1 || trns.length > palette.length / 3) || ctype === 4 || ctype === 6)) {
     throw new Error("Chunk tRNS no válido para el tipo de color PNG");
   }
   // PNG stores grayscale/RGB transparent samples in 16-bit big-endian fields,
