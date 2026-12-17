@@ -299,3 +299,8 @@ Los lectores de cabecera JPEG rechazan bytes ajenos entre segmentos y después d
 ### JPEG: datos de entropía y límites de segmentos
 
 El validador distingue los bytes arbitrarios de los scans comprimidos de los marcadores JPEG: admite stuffing `FF00`, marcadores de reinicio y scans progresivos múltiples, pero rechaza bytes ajenos entre segmentos de cabecera y exige que EOI cierre exactamente el archivo.
+
+
+## Validación estricta de cabeceras BMP
+
+El lector BMP rechaza los dos campos reservados de `BITMAPFILEHEADER` cuando contienen valores distintos de cero, además de validar los campos reservados propios de `BITMAPV5HEADER`. Los controles se aplican antes de decodificar píxeles para evitar aceptar cabeceras que incumplen el formato.
