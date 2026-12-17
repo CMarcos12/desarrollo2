@@ -5280,3 +5280,12 @@ test("GIF: rechaza bits reservados del descriptor de imagen",()=>{
  malformed[28] |= 0x08;
  assert.throws(()=>decodeGif(malformed),/bits reservados del descriptor de imagen/);
 });
+
+
+test("BMP: rechaza los campos reservados no nulos del BITMAPFILEHEADER",()=>{
+ for(const offset of [6,8]){
+  const bmp=tinyBmpV5(buildSrgbProfile());
+  bmp.writeUInt16LE(1,offset);
+  assert.throws(()=>decodeBmp(bmp),/campos reservados del encabezado de archivo deben ser cero/);
+ }
+});
