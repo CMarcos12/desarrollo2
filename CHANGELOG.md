@@ -2647,3 +2647,11 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Se mantiene el fallback de compatibilidad, pero el informe ya no presenta ese resultado como una conversión colorimétrica gestionada. Configurar `colorManagement.cmykProfile` activa la transformación ICC y elimina esa advertencia.
 - Pruebas de regresión para CMYK de proceso, `Separation` y `DeviceN`, con y sin perfil de origen.
 - CI [#50057937998](https://github.com/CMarcos12/desarrollo2/actions/runs/50057937998): 249/249 pruebas en Node.js 18/20/22/24; veraPDF y preflight estructural/Kura PASS; callas SKIPPED por falta de licencia/configuración.
+
+
+## 17/12/2026 — TAC: los alternativos de tintas planas no cuentan como tinta impresa
+
+- El preflight CMYK ya no suma la cobertura del alternativo CMYK de previsualización de un `Separation`/`DeviceN` como si fuera la cobertura de la tinta real.
+- Se mide el tint de la tinta plana o la suma de los tintes DeviceN. Los alternativos se convierten y serializan normalmente, pero no contaminan el TAC.
+- Pruebas con alternativos CMYK al 400 % y coberturas emitidas del 25 % y 115 %.
+- CI [#50058829126](https://github.com/CMarcos12/desarrollo2/actions/runs/50058829126): 250/250 pruebas PASS en Node.js 18/20/22/24; validaciones externas PDF/A y PDF/X pendientes. callas SKIPPED por licencia/configuración.
