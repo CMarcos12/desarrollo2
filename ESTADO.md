@@ -2944,3 +2944,11 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - La primera CI de la validación de fecha ICC detectó perfiles sintéticos construidos en archivos de prueba independientes que todavía dejaban `dateTimeNumber` en cero.
 - Se corrigieron los generadores de `icc-clut.test.js`, `icc-inverse.test.js`, `icc-mft2-4d.test.js` y `icc-mft2-b2a.test.js` para emitir una fecha válida, sin relajar la validación de producción.
 - La ejecución posterior sobre el HEAD actualizado debe confirmar el conjunto completo; la CI anterior falló por fixtures, no por los cálculos LUT evaluados en esos casos.
+
+
+## Cobertura de todos los fixtures ICC — 17/12/2026
+
+- La siguiente matriz detectó generadores ICC adicionales en suites independientes y un índice de campo equivocado en el test de hora/minuto/segundo.
+- Se añadieron fechas válidas a los perfiles sintéticos de `icc-mft2.test.js` y `icc-pdfx-class.test.js`; las suites CLUT, inversión TRC y mft2 4D/B2A ya recibieron la misma corrección.
+- Se corrigieron los índices de los campos de hora, minuto y segundo en el test de fecha, manteniendo los controles de calendario y año bisiesto.
+- La validación de producción permanece estricta; la CI del commit actual debe confirmar las siete suites y la matriz completa.

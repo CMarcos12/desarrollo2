@@ -10,6 +10,7 @@ function minimalCmykProfile(profileClass) {
   profile.write("CMYK", 16, "latin1");
   profile.write("XYZ ", 20, "latin1");
   profile.write("acsp", 36, "latin1");
+  [2024, 1, 1, 0, 0, 0].forEach((value, index) => profile.writeUInt16BE(value, 24 + index * 2));
   [0.9642, 1, 0.8249].forEach((value, index) =>
     profile.writeInt32BE(Math.round(value * 65536), 68 + index * 4),
   );
@@ -24,6 +25,7 @@ function profileWithTwoTagRanges(secondOffset) {
   profile.write("CMYK", 16, "latin1");
   profile.write("XYZ ", 20, "latin1");
   profile.write("acsp", 36, "latin1");
+  [2024, 1, 1, 0, 0, 0].forEach((value, index) => profile.writeUInt16BE(value, 24 + index * 2));
   [0.9642, 1, 0.8249].forEach((value, index) =>
     profile.writeInt32BE(Math.round(value * 65536), 68 + index * 4),
   );
@@ -120,6 +122,7 @@ function profileWithGrayTrc(includeWhitePoint) {
   profile.write("GRAY", 16, "latin1");
   profile.write("XYZ ", 20, "latin1");
   profile.write("acsp", 36, "latin1");
+  [2024, 1, 1, 0, 0, 0].forEach((value, index) => profile.writeUInt16BE(value, 24 + index * 2));
   [0.9642, 1, 0.8249].forEach((value, index) =>
     profile.writeInt32BE(Math.round(value * 65536), 68 + index * 4),
   );
@@ -165,6 +168,7 @@ function profileWithRgbMatrixTrc(includeWhitePoint) {
   profile.write("RGB ", 16, "latin1");
   profile.write("XYZ ", 20, "latin1");
   profile.write("acsp", 36, "latin1");
+  [2024, 1, 1, 0, 0, 0].forEach((value, index) => profile.writeUInt16BE(value, 24 + index * 2));
   [0.9642, 1, 0.8249].forEach((value, index) =>
     profile.writeInt32BE(Math.round(value * 65536), 68 + index * 4),
   );
@@ -261,6 +265,7 @@ function profileWithMft1RgbA2B() {
   profile.write("RGB ", 16, "latin1");
   profile.write("Lab ", 20, "latin1");
   profile.write("acsp", 36, "latin1");
+  [2024, 1, 1, 0, 0, 0].forEach((value, index) => profile.writeUInt16BE(value, 24 + index * 2));
   [0.9642, 1, 0.8249].forEach((value, index) =>
     profile.writeInt32BE(Math.round(value * 65536), 68 + index * 4),
   );
@@ -328,6 +333,7 @@ function profileWithMft2RgbA2B() {
   profile.write("RGB ", 16, "latin1");
   profile.write("Lab ", 20, "latin1");
   profile.write("acsp", 36, "latin1");
+  [2024, 1, 1, 0, 0, 0].forEach((value, index) => profile.writeUInt16BE(value, 24 + index * 2));
   [0.9642, 1, 0.8249].forEach((value, index) =>
     profile.writeInt32BE(Math.round(value * 65536), 68 + index * 4),
   );
@@ -409,6 +415,7 @@ function profileWithMabRgbA2B() {
   profile.write("RGB ", 16, "latin1");
   profile.write("Lab ", 20, "latin1");
   profile.write("acsp", 36, "latin1");
+  [2024, 1, 1, 0, 0, 0].forEach((value, index) => profile.writeUInt16BE(value, 24 + index * 2));
   [0.9642, 1, 0.8249].forEach((value, index) =>
     profile.writeInt32BE(Math.round(value * 65536), 68 + index * 4),
   );

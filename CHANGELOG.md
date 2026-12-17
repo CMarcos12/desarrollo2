@@ -3414,3 +3414,8 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 ## 17/12/2026 — Compatibilidad de fixtures ICC
 
 - Actualizados los generadores ICC sintéticos distribuidos en los tests CLUT, inversión TRC y mft2 4D/B2A para incluir una fecha de creación válida, manteniendo estricta la validación del parser de producción.
+
+
+## 17/12/2026 — Completar la normalización de fixtures ICC
+
+- Todos los generadores ICC sintéticos de las suites CLUT, TRC, mft2 y PDF/X incluyen ahora una fecha de cabecera válida. Corregidos también los índices de la prueba de campos temporales.

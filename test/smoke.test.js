@@ -2612,7 +2612,7 @@ test("PDF/X: requires an embedded CMYK ICC profile for all supported revisions",
 test("ICC: validates the complete header creation dateTimeNumber",()=>{
  const invalid=[
   [0,0],[2,0],[2,13],[4,0],[4,32],[2,2,29,2023],
-  [6,24],[8,60],[10,60],
+  [3,24],[4,60],[5,60],
  ];
  for(const [field,value,dayYear] of invalid){
   const profile=Buffer.from(buildSrgbProfile());
@@ -2623,7 +2623,7 @@ test("ICC: validates the complete header creation dateTimeNumber",()=>{
   }else{
    profile.writeUInt16BE(value,24+field*2);
   }
-  assert.throws(()=>IccProfile.parse(profile),/dateTimeNumber/);
+  assert.throws(()=>IccProfile.parse(profile),/dateTimeNumber/,`invalid ICC date field ${field}=${value}`);
  }
  const leap=Buffer.from(buildSrgbProfile());
  leap.writeUInt16BE(2024,24);
