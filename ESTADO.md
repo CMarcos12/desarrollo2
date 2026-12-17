@@ -2399,3 +2399,10 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 
 - La primera CI de la prueba JPEG detectó que el fixture escribía literalmente los dos caracteres `\\0` en vez del terminador NUL obligatorio del identificador `ICC_PROFILE` en APP2. El parser rechazó correctamente ese marcador malformado antes de convertir los píxeles.
 - Se corrigió el literal del fixture; no se modificó el parser JPEG ni el pipeline ICC. Commit: 424ed94f9ae535019b015ac4db6a5c238a43bdfe. La nueva CI debe confirmar la corrección.
+
+
+## JPEG Gray con ICC hacia CMYK en PDF/X — 17/12/2026
+
+- Se añadió una prueba de integración que incrusta un JPEG grayscale con perfil ICC Gray APP2, decodifica su canal y verifica la conversión ICC Gray→CMYK mediante el OutputIntent CMYK con LUT mft2 B2A.
+- La prueba compara los bytes reales DeviceCMYK del XObject con ColorTransform y comprueba el OutputIntent en PDF/X-1a, PDF/X-3 y PDF/X-4. El fixture APP2 utiliza el identificador ICC_PROFILE terminado en NUL.
+- Commit de prueba: `a2f5a472c472724208e18b923f6af9b3d368ac05`. CI pendiente.
