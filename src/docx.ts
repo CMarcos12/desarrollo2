@@ -753,6 +753,10 @@ class Reader {
       return Array.from(out, (v) => v ?? "");
     };
     for (const c of elems(plot)) {
+      if (c.name === "c:area3DChart") {
+        this.warn("Gráfico de área 3D no soportado: se omite para no perder profundidad o proyección");
+        return null;
+      }
       let kind: ChartSpec["kind"] | null = null;
       if (/^c:(bar|bar3D)Chart$/.test(c.name)) kind = "bar";
       else if (/^c:(line|line3D)Chart$/.test(c.name)) kind = "line";
