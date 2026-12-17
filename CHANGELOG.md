@@ -1,3 +1,9 @@
+## [Unreleased] — solapamiento de matriz y CLUT ICC
+
+- Se amplía la cobertura negativa de LUT `mBA` para rechazar un bloque matricial que invade el rango de datos del CLUT.
+- Esta comprobación complementa los casos de matriz/curvas `mAB` y `mBA`.
+- CI pendiente para la revisión final de estas pruebas.
+
 ## [Unreleased] — rechazo de bloques ICC mAB/mBA solapados
 
 - Se añaden regresiones negativas para matrices cuyos rangos se superponen con bloques de curvas en LUT `mAB` y `mBA`.
