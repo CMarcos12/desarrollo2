@@ -1,3 +1,10 @@
+## [Unreleased] — integración PDF/X con LUT ICC B2A mft2
+
+- Se añadió una prueba de extremo a extremo que sustituye B2A0 en un perfil ICC CMYK PDF/X válido por una LUT `mft2` de 16 bits con CLUT 3D no separable.
+- La prueba compara los cuatro valores CMYK serializados en el operador vectorial PDF contra la conversión realizada por `ColorTransform` con el mismo perfil e intención relativa/BPC.
+- Verifica también que el OutputIntent PDF/X sigue incrustado. No es una certificación ISO 15930 ni reemplaza Kura/callas.
+- Commit de prueba: `0361712750eaaf55d9ca08e063b8bd62aa49f973`; CI pendiente.
+
 ## [Unreleased] — corrección de compatibilidad JavaScript en prueba ICC B2A
 
 - La primera ejecución Node 24 detectó una aserción de tipo TypeScript (`as [...]`) escrita accidentalmente en un archivo `.js`.
