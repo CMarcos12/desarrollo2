@@ -1228,6 +1228,24 @@ test("PDF/A: DeviceN CMYK alternates serialize the ICC-transformed colorant endp
  }
 });
  
+test("CMYK image TAC ignores fully transparent pixels while retaining visible pixel coverage",()=>{
+ const hiddenBlack=tinyPng({width:2,height:1,colorType:6,
+  raw:Buffer.from([0,0,0,0,0,255,255,255,255,255])});
+ const visibleOnly=tinyPng({width:1,height:1,colorType:6,
+  raw:Buffer.from([0,255,255,255,255])});
+ const options={profile:"cmyk",iccCmyk:buildMinimalPdfxOutputProfile(2)};
+ const withHidden=new PdfDocument(options);withHidden.image(hiddenBlack,{width:72,height:36});
+ const onlyVisible=new PdfDocument(options);onlyVisible.image(visibleOnly,{width:72,height:36});
+ assert.equal(withHidden.report().images[0].tac,onlyVisible.report().images[0].tac,
+  "a fully transparent black source pixel must not raise the image TAC above its visible pixels");
+ assert.equal(withHidden.report().images[0].hasAlpha,true);
+ const allHidden=tinyPng({width:1,height:1,colorType:6,
+  raw:Buffer.from([0,0,0,0,0])});
+ const invisible=new PdfDocument(options);invisible.image(allHidden,{width:72,height:72});
+ assert.equal(invisible.report().images[0].tac,0,
+  "an entirely transparent raster has no visible ink coverage");
+});
+
 test("PDF/A preflight warns when CMYK vector and spot alternates lack a source ICC profile",()=>{
  const unprofiled=new PdfDocument({profile:"pdfa-2b",compress:false});
  unprofiled.rect(10,10,20,20,{fill:{c:0,m:100,y:100,k:0}});
