@@ -178,3 +178,8 @@ Se añadió una fixture RGB A2B `mAB` con CLUT 3D. Las pruebas ejercitan una tra
 ### Controles negativos PDF/A con veraPDF
 
 La CI genera, para PDF/A-1b, PDF/A-2b y PDF/A-3b, un fixture positivo y otro negativo sintácticamente intacto. El negativo elimina la entrada `/OutputIntents` del Catalog sin modificar el contenido de página ni la identificación XMP; veraPDF debe rechazarlo con el código de salida de no conformidad (1). Así se comprueba que el job detecta al menos un incumplimiento deliberado y no se limita a aceptar los fixtures positivos.
+
+
+### Compatibilidad explícita de cabeceras BMP
+
+El decodificador acepta los tamaños de cabecera DIB Windows que implementa de forma explícita: 40 (BITMAPINFOHEADER), 52 (V2), 56 (V3), 108 (V4) y 124 bytes (V5). Rechaza tamaños intermedios o desconocidos en lugar de inferir posiciones de máscaras RGB/alpha que podrían apuntar a bytes de campos distintos o a datos de píxel. Esto evita aceptar silenciosamente imágenes con canales de color mal interpretados.
