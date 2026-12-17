@@ -2330,3 +2330,15 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - La CI #2107 encontró que la nueva prueba de intención absoluta usaba un perfil sintético sin el tag obligatorio `wtpt`. La transformación absoluta falló correctamente con ese perfil incompleto; no fue un fallo de la interpolación mft2.
 - Se corrigió el fixture incorporando un tag `mediaWhitePointTag` XYZ D50 válido y actualizando la tabla de tags ICC. Código: `fe3fbcaf7f35746567529090ec07731db5950a0b`.
 - La ejecución anterior quedó en rojo por ese defecto del fixture (277/278 pruebas); la corrección requiere una CI nueva antes de declarar el caso aprobado.
+
+
+## PDF/X — imagen RGB convertida mediante mft2 B2A — 17/12/2026
+
+- `test/smoke.test.js` añade una prueba de integración que inserta un PNG RGB con perfil sRGB en PDF/X-4 usando un OutputIntent CMYK cuyo `B2A0` es una LUT `mft2` tridimensional no separable.
+- La prueba calcula la salida esperada con `ColorTransform`, extrae el stream de imagen CMYK del PDF y compara los cuatro bytes emitidos; también comprueba que la imagen está marcada como convertida y que el OutputIntent PDF/X permanece presente.
+- Código: `6a5c8c1e380a2e77cd332c451aefeff87a334602`. CI del nuevo HEAD pendiente.
+
+## Resultado CI #2108 — fixture B2A0 — 17/12/2026
+
+- Node.js 18/20/22/24: PASS tras añadir `wtpt` XYZ D50 al perfil sintético de prueba.
+- veraPDF y preflight estructural PDF/X seguían ejecutándose al momento de esta actualización; callas fue omitido por falta de licencia/configuración.
