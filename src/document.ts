@@ -1586,7 +1586,7 @@ export class PdfDocument {
     const yOf = (v: number): number => bottom - ((v - sc.min) / (sc.max - sc.min)) * (bottom - top);
     for (let v = sc.min; v <= sc.max + sc.step / 1000; v += sc.step) {
       this.line(left, yOf(v), right, yOf(v), { stroke: "#DDDDDD", lineWidth: 0.5 });
-      this.label(fmt(v), left - 4, yOf(v), { align: "right" });
+      this.label(fmt(v) + (o.percent ? "%" : ""), left - 4, yOf(v), { align: "right" });
     }
     this.line(left, yOf(0), right, yOf(0), { stroke: "#666666", lineWidth: 0.8 });
     const slot = (right - left) / o.data.length, bw = slot * 0.6;
