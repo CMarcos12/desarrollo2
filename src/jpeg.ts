@@ -238,7 +238,10 @@ export function decodeJpeg(buf: Buffer): DecodedJpeg {
     const m = buf[p + 1];
     p += 2;
     if (m === 0xff) { p--; continue; }
-    if (m === 0xd8 || m === 0x01 || m === 0x00 || (m >= 0xd0 && m <= 0xd7)) continue;
+    if (m === 0xd8 || m === 0x01 || m === 0x00) continue;
+    if (m >= 0xd0 && m <= 0xd7) {
+      throw new Error("JPEG dañado: marcador de reinicio fuera del intervalo DRI");
+    }
     if (m === 0xd9) break;
     if (p + 2 > len) throw new Error("JPEG dañado: longitud de segmento truncada");
     const segLen = buf.readUInt16BE(p);
