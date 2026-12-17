@@ -1,3 +1,9 @@
+## [Unreleased] — DOCX: series de gráficos con cachés desiguales
+
+- Las series OOXML con distinto número de valores se alinean ahora con las categorías del gráfico; las muestras ausentes se representan como cero para evitar fallos de renderizado.
+- Añadida regresión de gráfico percentStacked con una serie incompleta y comprobación de que el renderizador acepta la estructura alineada.
+- Validación CI pendiente.
+
 ## [Unreleased] — corrección de tipado del eje porcentual
 
 - CI #1877 detectó que el formato porcentual se había aplicado por error al método de barras simples (`barChart`) y no al eje vertical del método agrupado. Se reubicó la etiqueta `%` exclusivamente en los renderizadores grouped/stacked y se mantuvo el `barChart` simple sin cambios.
