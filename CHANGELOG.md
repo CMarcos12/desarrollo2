@@ -3141,3 +3141,11 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Incluye muestras de negro, sombra y color, repetición de píxel para cubrir la caché, preservación del buffer de entrada y orden de cuatro canales.
 - Tolerancia de cuantización/interpolación: máximo 2 niveles de 8 bits; pendiente de CI.
 - Commit: `5d69a18d25b0c2f2e2ce3caef8f27d46b8f4ea09`.
+
+
+## Regresión de colisión de caché ICC por buffer — 17/12/2026
+
+- Añadida una prueba CMYK `convertBytes()` con dos píxeles distintos que producen deliberadamente el mismo slot del hash FNV-1a de la caché directa de 1024 entradas.
+- La prueba verifica que la comparación de la tupla completa evita reutilizar la salida de otro píxel y contrasta los cuatro canales contra una referencia A2B0→PCS→B2A0 independiente.
+- No se modificó producción: el test protege el comportamiento anticolisión ya implementado.
+- Commit: `a9751ef7063bb06bcd464ab19b64c0077dac3912`. Validación CI pendiente.
