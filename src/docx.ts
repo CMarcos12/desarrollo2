@@ -553,7 +553,7 @@ class Reader {
             flush();
             const ty = attr(c, "w:fldCharType");
             if (ty === "begin") fields.push({ instr: "", phase: "instr", token: null });
-            else if (ty === "separate") { const f = fields[fields.length - 1]; if (f) { f.phase = "result"; f.token = this.resolvePageFields ? pageFieldToken(f.instr) : null; if (f.token) spans.push(makeSpan(f.token, rp)); } }
+            else if (ty === "separate") { const f = fields[fields.length - 1]; if (f) { f.phase = "result"; const token = pageFieldToken(f.instr); f.token = this.resolvePageFields ? token : null; if (f.token) spans.push(makeSpan(f.token, rp)); else if (token) this.warn("Los campos PAGE y NUMPAGES del cuerpo principal conservan su resultado almacenado; no se recalculan durante la paginación."); } }
             else if (ty === "end") fields.pop();
             break;
           }
@@ -568,8 +568,9 @@ class Reader {
       for (const c of elems(n)) {
         if (c.name === "w:r") addRun(c);
         else if (c.name === "w:fldSimple") {
-          const tok = this.resolvePageFields ? pageFieldToken(attr(c, "w:instr") ?? "") : null;
-          if (tok) spans.push(makeSpan(tok, baseR)); else walk(c);
+          const tok = pageFieldToken(attr(c, "w:instr") ?? "");
+          if (tok && this.resolvePageFields) spans.push(makeSpan(tok, baseR));
+          else { if (tok) this.warn("Los campos PAGE y NUMPAGES del cuerpo principal conservan su resultado almacenado; no se recalculan durante la paginación."); walk(c); }
         } else if (["w:hyperlink", "w:ins", "w:smartTag", "w:sdt", "w:sdtContent", "w:customXml"].includes(c.name)) walk(c);
       }
     };
