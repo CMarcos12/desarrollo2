@@ -1,3 +1,13 @@
+## CI completada — CLUT ICC 4D anisotrópica — 17/12/2026
+
+- Run [#50159849505](https://github.com/CMarcos12/desarrollo2/actions/runs/50159849505), commit `4030d57640213b436e413c2eb8481aa65dee3fe5`: matriz Node.js 18/20/22/24 completada con 312/312 pruebas PASS en cada versión.
+- El preflight PDF/X estructural terminó PASS para PDF/X-1a, PDF/X-3 y PDF/X-4; qpdf y Kura 1.4.1 también PASS.
+- veraPDF terminó PASS para PDF/A-1b, PDF/A-2b y PDF/A-3b.
+- callas independiente quedó SKIPPED porque siguen faltando CLI licenciado, perfiles KFPX y runner self-hosted. No se declara certificación ISO 15930.
+- La nueva regresión cubre una CLUT 2×3×4×5 con tres canales de salida, interacciones cruzadas CMYK, puntos interiores, límites y clipping.
+
+---
+
 ## Regresión CLUT CMYK 4D anisotrópica — 17/12/2026
 
 - Se amplía `test/icc-clut.test.js` con una CLUT de rejilla 2×3×4×5 y tres salidas.

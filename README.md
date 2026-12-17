@@ -1,6 +1,6 @@
 ## CLUT ICC de cuatro dimensiones para CMYK
 
-Las CLUT ICC de cuatro entradas se interpolan de forma multilineal sobre sus 16 vértices, preservando interacciones entre canales (por ejemplo C×M×Y×K). La suite incluye una regresión con rejilla anisotrópica 2×3×4×5 y términos cruzados en tres canales de salida; esta prueba verifica la interpolación del motor, pero no sustituye la validación colorimétrica con perfiles de producción.
+Las CLUT ICC de cuatro entradas se interpolan de forma multilineal sobre sus 16 vértices, preservando interacciones entre canales (por ejemplo C×M×Y×K). La suite incluye una regresión con rejilla anisotrópica 2×3×4×5 y términos cruzados en tres canales de salida; la regresión quedó aprobada en CI #50159849505 con 312/312 pruebas en Node.js 18/20/22/24; veraPDF PDF/A-1b/2b/3b y el preflight estructural/Kura PDF/X-1a/3/4 también terminaron PASS. Esto no sustituye la validación colorimétrica con perfiles de producción ni la certificación independiente callas.
 
 ## Escritura segura de cuerpos de objeto PDF
 
