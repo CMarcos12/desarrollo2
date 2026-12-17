@@ -76,7 +76,12 @@ export declare class ColorTransform {
     private readonly opts;
     private bpc;
     constructor(src: IccProfile, dst: IccProfile, opts?: TransformOptions);
-    /** Punto negro: usa bkpt en ICC v2 y estima el negro desde la transformación en ICC v4. */
+    /**
+     * Punto negro para BPC: el bkpt heredado solo se consulta en intención relativa.
+     * El punto PCS se neutraliza en Lab antes de escalar, evitando introducir un tinte
+     * de negro en toda la transformación; perceptual/saturation derivan el negro de
+     * sus propias LUT, y v4 nunca consume el tag obsoleto.
+     */
     private blackOf;
     private exact;
     /** Convierte un color (componentes 0-1). */
