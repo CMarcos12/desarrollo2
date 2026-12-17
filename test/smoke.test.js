@@ -4709,6 +4709,53 @@ test("PDF/X: mft2 B2A converts RGB/RGBA/Gray PNGs with profile-specific transpar
  assert.ok(grayLatin.includes("/S /GTS_PDFX"),"the grayscale PDF/X-4 OutputIntent must remain present");
 });
 
+
+test("PDF/X-4: CMYK JPEG with embedded source ICC converts to mft2 B2A OutputIntent",()=>{
+ const sourceProfile=buildMinimalPdfxOutputProfile(2);
+ const output=buildMinimalPdfxOutputProfile(2),grid=5,values=[];
+ for(let x=0;x<grid;x++) for(let y=0;y<grid;y++) for(let z=0;z<grid;z++){
+  const a=x/(grid-1),b=y/(grid-1),d=z/(grid-1);
+  values.push(a,b,d,(a+2*b+3*d)/6);
+ }
+ const b2a=buildMft2Tag(3,4,grid,values);
+ const count=output.readUInt32BE(128),entries=[];
+ for(let index=0;index<count;index++){
+  const record=132+index*12,name=output.toString("latin1",record,record+4);
+  const offset=output.readUInt32BE(record+4),size=output.readUInt32BE(record+8);
+  entries.push({name,data:name==="B2A0"?b2a:Buffer.from(output.subarray(offset,offset+size))});
+ }
+ let cursor=132+count*12;
+ for(const entry of entries){entry.offset=cursor;entry.size=entry.data.length;cursor+=(entry.size+3)&~3;}
+ const destinationProfile=Buffer.alloc(cursor);output.copy(destinationProfile,0,0,128);
+ destinationProfile.writeUInt32BE(cursor,0);destinationProfile.writeUInt32BE(count,128);
+ entries.forEach((entry,index)=>{
+  const record=132+index*12;destinationProfile.write(entry.name,record,"latin1");
+  destinationProfile.writeUInt32BE(entry.offset,record+4);destinationProfile.writeUInt32BE(entry.size,record+8);
+  entry.data.copy(destinationProfile,entry.offset);
+ });
+ const iccPayload=Buffer.concat([
+  Buffer.from("ICC_PROFILE\\0","latin1"),Buffer.from([1,1]),sourceProfile,
+ ]);
+ const jpeg=insertJpegSegmentBeforeSos(tinyAdobeYcckJpeg(),0xe2,iccPayload);
+ const decoded=decodeJpeg(jpeg);
+ const expected=new ColorTransform(
+  IccProfile.parse(sourceProfile),IccProfile.parse(destinationProfile),
+  {intent:"relative",blackPointCompensation:true},
+ ).convertBytes(decoded.data);
+ const doc=new PdfDocument({
+  profile:"pdfx-4",iccCmyk:destinationProfile,
+  outputConditionIdentifier:"JPEG CMYK mft2 B2A PDF/X-4 integration test",
+  compress:false,
+ });
+ doc.image(jpeg,{width:72,height:72});
+ const report=doc.report(),pdf=doc.toBuffer(),latin=pdf.toString("latin1");
+ assert.equal(report.images[0].colorSpace,"CMYK");
+ assert.equal(report.images[0].converted,true);
+ assert.deepEqual([...findPdfImageStream(pdf,"/ColorSpace /DeviceCMYK")],[...expected],
+  "the DCT-decoded CMYK JPEG must be transformed from its embedded source ICC through the destination mft2 B2A LUT");
+ assert.ok(latin.includes("/S /GTS_PDFX"),"the JPEG PDF/X-4 OutputIntent must remain present");
+});
+
 test("PDF/X: RGB vector serialization uses a CMYK output profile with an mft2 B2A transform",()=>{
  const output=buildMinimalPdfxOutputProfile(2);
  const grid=5,values=[];
