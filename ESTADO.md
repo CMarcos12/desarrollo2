@@ -4,7 +4,7 @@
 - Se mantiene el criterio histórico de seleccionar el extremo derecho de una meseta cuando el valor PCS coincide exactamente con ella.
 - `test/icc-inverse.test.js` crea un perfil RGB matricial ICC sintético con TRC `curv` de 65.536 muestras y valida tanto la inversión de la transición como el límite de la meseta.
 - Commits de implementación y pruebas: `2f3ca00115053215c1cc4f97a7789bc194f75f11`, `46abcb371a51e968ab33e198b4398467d800a5c9`, `571b96b985b8a4902d1ce4de9fe9ed4859958400`, `f3b5817c8974400780bcb952ac397274a7949e41`, `1a399ebbbf6790432c402f58f1ed321abbc0508f`, `2b0786ca74f815e0395c8611ebfe01e9a3197177`, `4a9c753a1d354a1bb586810153235244db90a130`.
-- CI del HEAD documentado pendiente; no se atribuye PASS todavía.
+- CI #50145520248 aprobó Node 18/20/22/24; 300/300 pruebas en Node 18, 20 y 22 y job Node 24 PASS. PDF/A-1b/2b/3b con veraPDF PASS; PDF/X-1a/3/4 estructural y Kura PASS (fixtures válidos aceptados sin hallazgos y negativos rechazados). callas SKIPPED por falta de entorno licenciado. El job Node 24 regeneró ESM/CommonJS en el commit `3c35dd43132f3910f4f92a066bda1a79cf11e97a`.
 
 ---
 
