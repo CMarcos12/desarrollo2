@@ -2457,3 +2457,8 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 ## Revisión ICC — PCS Lab de 16 bits
 
 Se corrigió el factor de escala de a*/b* en `mAB`/`mBA` v4. El test de integración verifica ambos sentidos de transformación contra un valor PCS Lab conocido. La nueva ejecución de CI debe validar el cambio antes de considerarlo cerrado.
+
+
+### Ajuste ICC PCS Lab
+
+La revisión de CI detectó que la primera corrección había dejado el factor 256 en la rama Lab de 8 bits y 255 en la rama Lab de 16 bits de la codificación B2A. Se corrigió el reparto: Lab 8-bit = 255; Lab v4 16-bit = 256. La prueba mAB/mBA cubre ahora el camino completo y usa tolerancia apropiada para la conversión numérica XYZ/Lab.
