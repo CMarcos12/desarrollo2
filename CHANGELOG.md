@@ -1,3 +1,8 @@
+## [Unreleased] — Unicode bien formado en adjuntos PDF/A-3
+
+- Se rechazan nombres y descripciones con sustitutos UTF-16 aislados antes de serializar las cadenas PDF /F, /UF y /Desc.
+- Se conservan nombres y descripciones con caracteres suplementarios válidos; se agregan pruebas negativas y positivas.
+
 ## [Unreleased] — rechazo de JPEG truncados antes de DCTDecode
 
 - Se añadió validación del marcador EOI al pipeline de imágenes: un JPEG no se incrusta directamente si su flujo de imagen está truncado o carece de EOI.
