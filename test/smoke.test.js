@@ -1000,6 +1000,26 @@ test("ICC runtime options reject null, arrays and non-Buffer profiles",()=>{
  assert.throws(()=>new PdfDocument({colorManagement:{cmykProfile:"not-a-buffer"}}),/cmykProfile debe ser un Buffer ICC/);
 });
 
+test("PDF/A: Separation and DeviceN alternates use the RGB output condition",()=>{
+ for(const profile of ["pdfa-1b","pdfa-2b","pdfa-3b"]){
+  const doc=new PdfDocument({profile,compress:false});
+  doc.rect(10,10,30,20,{fill:spotColor("PDF-A Spot",{c:0,m:100,y:100,k:0},0.75)});
+  doc.rect(45,10,30,20,{fill:deviceNColor(
+   ["PDF-A Ink A","PDF-A Ink B"],
+   [{c:0,m:100,y:100,k:0},{c:100,m:0,y:0,k:0}],
+   [0.5,0.25],
+  )});
+  const pdf=doc.toBuffer().toString("latin1");
+  assert.match(pdf,/\\/Separation \\/PDF-A#20Spot \\/DeviceRGB/);
+  assert.match(pdf,/\\/DeviceN \\[\\/PDF-A#20Ink#20A \\/PDF-A#20Ink#20B\\] \\/DeviceRGB/);
+  assert.match(pdf,/\\/FunctionType 2 \\/Domain \\[0 1\\] \\/C0 \\[0 0 0\\] \\/C1 \\[[^\\]]+\\] \\/N 1/);
+  assert.match(pdf,/\\/FunctionType 4 \\/Domain \\[0 1 0 1\\] \\/Range \\[0 1 0 1 0 1\\]/);
+  assert.ok(!pdf.includes("/Separation /PDF-A#20Spot /DeviceCMYK"),
+   profile+" must not put DeviceCMYK behind the sRGB PDF/A OutputIntent");
+  assert.ok(!pdf.includes("] /DeviceCMYK"),
+   profile+" DeviceN alternate must match the RGB PDF/A output condition");
+ }
+});
 test("CMYK strict mode requires ICC and refuses approximate RGB conversion",()=>{
  assert.throws(()=>new PdfDocument({profile:"cmyk",requireIccColorManagement:"yes"}),/requireIccColorManagement debe ser booleano/);
  assert.throws(()=>new PdfDocument({profile:"pdf",requireIccColorManagement:true}),/solo está disponible para perfiles de salida CMYK/);

@@ -1,3 +1,9 @@
+## PDF/A — espacios alternativos RGB para tintas planas — 17/12/2026 (CI pendiente)
+
+- `Separation` y `DeviceN` ahora serializan alternativos `/DeviceRGB` en PDF/A, coherentes con el OutputIntent sRGB de este generador; se evita dejar un alternativo `/DeviceCMYK` no caracterizado bajo esa condición de salida.
+- `DeviceN` genera un FunctionType 4 de tres canales RGB para PDF/A (frente a cuatro canales CMYK en los perfiles de impresión), y sus colorantes `Separation` usan el mismo espacio alternativo RGB.
+- Se añadieron regresiones para PDF/A-1b, PDF/A-2b y PDF/A-3b. La suite y veraPDF deben ejecutarse antes de considerar el cambio validado.
+
 ## CI #1942 — colisión real de caché ICC verificada — 17/12/2026
 
 - Commit de prueba `a642688109a818ff31b7dc517149b4b6880df8af`: la regresión usa dos claves empaquetadas distintas (0 y 65536) que colisionan en la ranura 0 de la caché de 1024 entradas.

@@ -805,7 +805,13 @@ export class PdfDocument {
     // Color is a public structural type: callers can construct object literals
     // and bypass spotColor(). Revalidate at the PDF serialization boundary.
     const c = spotColor(input.name, input.alternate, input.tint, { overprint: input.overprint });
-    const alternate = this.cmykOf(c.alternate);
+    // PDF/A uses an sRGB OutputIntent in this writer. Its Separation
+    // alternate must therefore be RGB (or independently ICCBased), never
+    // an uncharacterized DeviceCMYK space under an RGB output condition.
+    const pdfaRgb = this.spec.pdfa;
+    const alternate = pdfaRgb
+      ? this.rgbOf(c.alternate).map((value) => value / 255)
+      : this.cmykOf(c.alternate);
     const alternateKey = alternate.map(num).join(",");
     let entry = this.spotSpaces.get(c.name);
     if (entry && entry.alternate !== alternateKey) {
@@ -817,7 +823,9 @@ export class PdfDocument {
         const ch = String.fromCharCode(b);
         return /[A-Za-z0-9_.-]/.test(ch) ? ch : "#" + b.toString(16).padStart(2, "0").toUpperCase();
       }).join("");
-      const alternateSpace = this.outCmyk && !this.spec.pdfx ? `/${this.registerOutputIccColorSpace()}` : "/DeviceCMYK";
+      const alternateSpace = pdfaRgb
+        ? "/DeviceRGB"
+        : this.outCmyk && !this.spec.pdfx ? `/${this.registerOutputIccColorSpace()}` : "/DeviceCMYK";
       const object = this.w.add(`[/Separation ${encodedName} ${alternateSpace} ${fn} 0 R]`);
       entry = { resource: "CS" + (this.spotSpaces.size + this.deviceNSpaces.size + 1), object, alternate: alternateKey };
       this.spotSpaces.set(c.name, entry);
@@ -842,12 +850,16 @@ export class PdfDocument {
     let entry = this.deviceNSpaces.get(key);
     if (!entry) {
       const n = c.names.length;
-      const components = ["c", "m", "y", "k"] as const;
-      const expressions = components.map((component, componentIndex) => {
+      const pdfaRgb = this.spec.pdfa;
+      const components = pdfaRgb ? ["r", "g", "b"] as const : ["c", "m", "y", "k"] as const;
+      const alternateValues = pdfaRgb
+        ? c.alternates.map((alternate) => this.rgbOf(alternate).map((value) => value / 255))
+        : c.alternates.map((alternate) => this.cmykOf(alternate));
+      const expressions = components.map((_component, componentIndex) => {
         const terms = [`${n} copy`];
         for (let i = n - 1; i >= 0; i--) {
           if (i !== n - 1) terms.push("exch");
-          terms.push(`${num(c.alternates[i][component] / 100)} mul`);
+          terms.push(`${num(alternateValues[i][componentIndex])} mul`);
           if (i !== n - 1) terms.push("add");
         }
         terms.push(`${n + 1} 1 roll`);
@@ -855,7 +867,8 @@ export class PdfDocument {
       });
       const program = "{ " + expressions.join(" ") + " " + Array(n).fill("pop").join(" ") + " }";
       const domain = Array(n).fill("0 1").join(" ");
-      const fn = this.w.addStream(`/FunctionType 4 /Domain [${domain}] /Range [0 1 0 1 0 1 0 1]`, Buffer.from(program, "ascii"), false);
+      const range = Array(components.length).fill("0 1").join(" ");
+      const fn = this.w.addStream(`/FunctionType 4 /Domain [${domain}] /Range [${range}]`, Buffer.from(program, "ascii"), false);
       const encodedNames = c.names.map((name) => "/" + [...Buffer.from(name, "utf8")].map((b) => {
         const ch = String.fromCharCode(b);
         return /[A-Za-z0-9_.-]/.test(ch) ? ch : "#" + b.toString(16).padStart(2, "0").toUpperCase();
@@ -878,7 +891,9 @@ export class PdfDocument {
         return `${encodedName} ${separation.object} 0 R`;
       });
       const attributes = this.w.add(`<< /Colorants << ${colorantEntries.join(" ")} >> >>`);
-      const alternateSpace = this.outCmyk && !this.spec.pdfx ? `/${this.registerOutputIccColorSpace()}` : "/DeviceCMYK";
+      const alternateSpace = pdfaRgb
+        ? "/DeviceRGB"
+        : this.outCmyk && !this.spec.pdfx ? `/${this.registerOutputIccColorSpace()}` : "/DeviceCMYK";
       const object = this.w.add(`[/DeviceN [${encodedNames}] ${alternateSpace} ${fn} 0 R ${attributes} 0 R]`);
       entry = { resource: "CS" + (this.spotSpaces.size + this.deviceNSpaces.size + 1), object };
       this.deviceNSpaces.set(key, entry);
