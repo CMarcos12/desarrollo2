@@ -1,3 +1,10 @@
+## DOCX — distinguir PAGE de PAGEREF — 17/12/2026
+
+- Corregida la identificación de campos de paginación. Antes se usaba `startsWith("PAGE")`, lo que clasificaba incorrectamente `PAGEREF` como el número de página actual.
+- Ahora se analiza el identificador exacto del campo, sin alterar los resultados almacenados de referencias cruzadas u otros campos.
+- Regresiones para campos simples y complejos; se conservan los marcadores de `PAGE` y `NUMPAGES`.
+- CI [#50081876059](https://github.com/CMarcos12/desarrollo2/actions/runs/50081876059): SUCCESS; Node.js 18/20/22/24, 269 pruebas aprobadas en Node 18/20/22, veraPDF PDF/A PASS, PDF/X estructural y Kura PASS. callas SKIPPED por falta de entorno licenciado.
+
 ## JPEG — validar componentes y parámetros SOS — 17/12/2026
 
 - `jpegInfo()` valida que cada componente del scan esté declarado en `SOF`, rechaza componentes SOS duplicados o desconocidos, cuenta de componentes fuera de rango y selectores de tabla Huffman mayores que 3.

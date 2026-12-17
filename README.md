@@ -1,3 +1,7 @@
+## Campos de paginación y referencias cruzadas DOCX
+
+La conversión distingue los campos Word `PAGE` y `NUMPAGES` por nombre exacto. Campos como `PAGEREF` conservan su resultado almacenado y no se sustituyen por el número de página actual. Se cubren las variantes de campo simple (`w:fldSimple`) y de campo complejo (`w:fldChar` / `w:instrText`).
+
 ## Validación estricta de segmentos JPEG SOS
 
 El analizador de cabecera valida el contenido de `SOS` antes de permitir la incrustación directa del JPEG: cada componente debe estar declarado en `SOF`, no puede repetirse dentro del scan, los selectores de tablas Huffman deben estar entre 0 y 3 y los parámetros espectrales deben ser coherentes con JPEG secuencial o progresivo. Así, un JPEG malformado no se acepta solo porque el segmento tenga una longitud correcta.

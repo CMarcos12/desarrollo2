@@ -1,3 +1,12 @@
+## CI #2054 — campos PAGE/NUMPAGES y PAGEREF en DOCX — 17/12/2026
+
+- Commit funcional y de regresión: `3ccf3c094b486b87c2253e6dff4e79d96ea0dc39`.
+- `pageFieldToken()` identifica los nombres exactos `PAGE` y `NUMPAGES`; deja intactos los resultados almacenados de `PAGEREF` y otros campos con prefijos similares.
+- Pruebas para campos simples y complejos, incluyendo `PAGE \\* MERGEFORMAT`, `NUMPAGES` y `PAGEREF`.
+- Distribución ESM/CommonJS regenerada por CI: `91390286d5611b1cf486a3abb135851fea7d558d`.
+- GitHub Actions [#50081876059](https://github.com/CMarcos12/desarrollo2/actions/runs/50081876059): SUCCESS. Node.js 18/20/22/24: PASS; 269/269 pruebas en Node.js 18, 20 y 22 (Node 24 también completó correctamente); veraPDF PDF/A-1b/2b/3b PASS; preflight estructural PDF/X-1a/3/4 PASS; Kura PASS.
+- callas pdfToolbox: SKIPPED por falta de CLI/licencia/perfiles KFPX y runner propio. No se declara certificación ISO 15930 independiente.
+
 ## CI #2050 — validación estructural de JPEG SOS — 17/12/2026
 
 - Commit de implementación: `23f31f6e5a1e4a9e25b68156224667a49e4298f9`.
