@@ -4735,7 +4735,7 @@ test("PDF/X-1a/3/4: Gray JPEG with embedded ICC converts to CMYK mft2 B2A Output
   entry.data.copy(destinationProfile,entry.offset);
  });
  const jpeg=insertJpegSegmentBeforeSos(tinyDecodableJpeg(),0xe2,Buffer.concat([
-  Buffer.from("ICC_PROFILE\\0","latin1"),Buffer.from([1,1]),sourceProfile,
+  Buffer.from("ICC_PROFILE\0","latin1"),Buffer.from([1,1]),sourceProfile,
  ]));
  const decoded=decodeJpeg(jpeg);
  const expected=new ColorTransform(
