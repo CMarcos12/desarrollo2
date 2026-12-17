@@ -1851,10 +1851,10 @@ test("DOCX: PAGE fields are exact and PAGEREF remains a reference result",()=>{
  const paragraphs=model.blocks.filter(block=>block.t==="p");
  const value=paragraph=>paragraph.spans.map(span=>span.text).join("");
  assert.equal(value(paragraphs[0]),"simple reference","simple PAGEREF must retain its cached result");
- assert.equal(value(paragraphs[1]),"\uE000","simple PAGE must remain a pagination token");
+ assert.equal(value(paragraphs[1]),"1","simple PAGE in the document body must retain its cached value");
  assert.equal(value(paragraphs[2]),"complex reference","complex PAGEREF must retain its cached result");
- assert.equal(value(paragraphs[3]),"\uE000","complex PAGE must remain a pagination token");
- assert.equal(value(paragraphs[4]),"\uE001","complex NUMPAGES must remain a total-pages token");
+ assert.equal(value(paragraphs[3]),"1","complex PAGE in the document body must retain its cached value");
+ assert.equal(value(paragraphs[4]),"2","complex NUMPAGES in the document body must retain its cached value");
 });
 test("DOCX: preserves horizontal bar chart orientation in the PDF renderer",()=>{
  const documentXml='<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"><w:body><w:p><w:r><w:drawing><wp:inline><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart r:id="rId1"/></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p></w:body></w:document>';
@@ -4465,10 +4465,35 @@ test("DOCX: pagination field names are exact and unsupported lookalikes retain c
  const paragraphs=model.blocks.filter(block=>block.t==="p");
  const value=paragraph=>paragraph.spans.map(span=>span.text).join("");
  assert.deepEqual(paragraphs.map(value),[
-  String.fromCharCode(0xe000),
-  String.fromCharCode(0xe001),
+  "1",
+  "3",
   "cached page count",
   "cached extended count",
   "cached reference",
  ]);
+});
+
+
+test("DOCX: resolves PAGE and NUMPAGES dynamically in headers while preserving body fallback", () => {
+ const documentXml='<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>'+
+  '<w:p><w:r><w:t>Body text</w:t></w:r></w:p>'+
+  '<w:sectPr><w:headerReference w:type="default" r:id="rIdHeader"/></w:sectPr>'+
+  '</w:body></w:document>';
+ const relationships='<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
+  '<Relationship Id="rIdHeader" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>'+
+  '</Relationships>';
+ const headerXml='<?xml version="1.0"?><w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'+
+  '<w:p><w:fldSimple w:instr="PAGE"><w:r><w:t>1</w:t></w:r></w:fldSimple></w:p>'+
+  '<w:p><w:fldSimple w:instr="NUMPAGES"><w:r><w:t>2</w:t></w:r></w:fldSimple></w:p>'+
+  '</w:hdr>';
+ const model=readDocx(zipPackage([
+  ["word/document.xml",documentXml],
+  ["word/_rels/document.xml.rels",relationships],
+  ["word/header1.xml",headerXml],
+ ]));
+ const value=paragraph=>paragraph.spans.map(span=>span.text).join("");
+ const headerParagraphs=model.header.filter(block=>block.t==="p");
+ assert.equal(value(headerParagraphs[0]),String.fromCharCode(0xe000));
+ assert.equal(value(headerParagraphs[1]),String.fromCharCode(0xe001));
+ assert.equal(value(model.blocks.find(block=>block.t==="p")),"Body text");
 });
