@@ -1,6 +1,4 @@
-## [Unreleased] — PDF/A-3: límite de adjuntos; ICC: interpolación multilineal completa de CLUT 4D
-
-## [Unreleased] — DOCX: PAGE/NUMPAGES dinámicos en el cuerpo
+## [Unreleased] — DOCX: PAGE/NUMPAGES dinámicos; PDF/A-3: límite de adjuntos; ICC: interpolación multilineal completa de CLUT 4D
 
 - Los campos simples y complejos `PAGE`/`NUMPAGES` del cuerpo principal se resuelven al final de la paginación, no con el valor almacenado en el DOCX.
 - El ancho del campo se reserva antes del corte de línea; la sustitución final conserva la posición y el flujo de texto.
