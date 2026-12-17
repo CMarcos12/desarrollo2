@@ -1034,14 +1034,25 @@ class Reader {
             }));
             if (grouping === "percentStacked") {
                 const count = Math.max(0, ...series.map((item) => item.values.length));
-                const positive = Array.from({ length: count }, (_, i) => series.reduce((sum, item) => sum + Math.max(0, item.values[i] ?? 0), 0));
-                const negative = Array.from({ length: count }, (_, i) => series.reduce((sum, item) => sum + Math.abs(Math.min(0, item.values[i] ?? 0)), 0));
+                // Escalar antes de sumar evita que valores finitos grandes desborden
+                // el denominador a Infinity y conviertan silenciosamente todo a cero.
+                const positiveScale = Array.from({ length: count }, (_, i) => Math.max(0, ...series.map((item) => Math.max(0, item.values[i] ?? 0))));
+                const negativeScale = Array.from({ length: count }, (_, i) => Math.max(0, ...series.map((item) => Math.abs(Math.min(0, item.values[i] ?? 0)))));
+                const positive = Array.from({ length: count }, (_, i) => positiveScale[i]
+                    ? series.reduce((sum, item) => sum + Math.max(0, item.values[i] ?? 0) / positiveScale[i], 0)
+                    : 0);
+                const negative = Array.from({ length: count }, (_, i) => negativeScale[i]
+                    ? series.reduce((sum, item) => sum + Math.abs(Math.min(0, item.values[i] ?? 0)) / negativeScale[i], 0)
+                    : 0);
                 for (const item of series)
                     item.values = item.values.map((value, i) => value >= 0
-                        ? (positive[i] ? value / positive[i] * 100 : 0)
-                        : (negative[i] ? value / negative[i] * 100 : 0));
+                        ? (positive[i] ? (value / positiveScale[i]) / positive[i] * 100 : 0)
+                        : (negative[i] ? (Math.abs(value) / negativeScale[i]) / negative[i] * -100 : 0));
             }
-            const cat = pts(kid(kids(c, "c:ser")[0], "c:cat") ?? kid(kids(c, "c:ser")[0], "c:xVal"));
+            const categoryCaches = kids(c, "c:ser").map((item) => pts(kid(item, "c:cat") ?? kid(item, "c:xVal")));
+            // Los cachés OOXML suelen repetir las categorías en cada serie; si uno
+            // está truncado, conserva el caché más completo disponible.
+            const cat = categoryCaches.reduce((best, current) => current.length > best.length ? current : best, []);
             const n = Math.max(cat.length, ...series.map((s) => s.values.length), 0);
             const labels = Array.from({ length: n }, (_, i) => cat[i] ?? String(i + 1));
             // OOXML puede tener cachés de valores de distinta longitud entre series.
