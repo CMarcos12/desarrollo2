@@ -2965,3 +2965,11 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - El parser ICC ahora acepta únicamente las siete firmas de clase definidas por ICC. Rechaza valores desconocidos en el campo de clase de la cabecera antes de exponer el perfil a la gestión de color.
 - Se añadió una regresión con una clase válida de monitor y valores arbitrarios que deben rechazarse.
 - Esta comprobación valida la firma de clase; no certifica por sí sola que cualquier combinación de clase, espacio de color, PCS y etiquetas sea un perfil apto para PDF/A o PDF/X.
+
+
+## 17/12/2026 — BMP: campos reservados de BITMAPFILEHEADER
+
+- **Implementado:** `src/bmp.ts` rechaza `bfReserved1` y `bfReserved2` distintos de cero.
+- **Pruebas agregadas:** `test/smoke.test.js` verifica por separado ambos offsets con un fixture BMP V5 válido.
+- **Estado de validación:** pendiente de GitHub Actions en Node.js 18/20/22/24. No se marca como aprobado hasta completar la CI.
+- **Alcance:** endurecimiento del lector BMP; no cambia el comportamiento de imágenes conformes ni constituye una validación externa de PDF/A o PDF/X.
