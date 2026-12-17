@@ -1,3 +1,8 @@
+## [Unreleased] — ICC: CLUT 4D asimétrica e identidad de perfil
+
+- Añadida cobertura de transformación ICC v4 mAB CMYK con CLUT 4D de rejilla asimétrica [3,4,5,6] y respuestas afines independientes.
+- La transformación de un perfil hacia la misma instancia de perfil evita construir una CLUT muestreada y devuelve componentes idénticos en copias independientes, evitando coste e interpolación innecesarios.
+
 ## [Unreleased] — ICC mAB: cobertura 4D CMYK asimétrica
 
 - Añadida prueba de transformación ICC v4 mAB con CLUT CMYK 4D y rejilla asimétrica [3,4,5,6], verificando respuestas afines independientes en los cuatro canales.
