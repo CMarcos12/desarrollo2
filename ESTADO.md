@@ -1499,3 +1499,11 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - [x] Se aceptan únicamente los métodos de disposición definidos (0–3); los valores 4–7 se rechazan explícitamente.
 - [x] Añadidas regresiones para los cuatro métodos válidos, los bits reservados y todos los métodos reservados.
 - [ ] Build, suite Node.js 18/20/22/24 y preflight PDF/A/PDF/X pendientes para este commit; no se reutiliza CI de un HEAD anterior.
+
+
+## PNG: límite defensivo de chunks — 16/12/2026
+
+- [x] Límite de 100.000 chunks por archivo, aplicado en el parser compartido antes de almacenar cada chunk.
+- [x] Protege lectura de metadatos y decodificación completa sin modificar la semántica de los formatos admitidos.
+- [x] Regresiones para `pngInfo` y `decodePng` con 100.000 chunks auxiliares además de IHDR.
+- [ ] Build, matriz Node.js 18/20/22/24 y validadores PDF/A/PDF/X pendientes para el nuevo commit.

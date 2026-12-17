@@ -2309,3 +2309,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 - El decodificador valida los tres bits reservados de Graphic Control Extension y rechaza métodos de disposición 4–7, que están reservados por el formato GIF.
 - Añadidas regresiones positivas para los cuatro métodos definidos y negativas para bits/métodos reservados.
+
+
+## [Unreleased] — PNG: límite de cantidad de chunks
+
+- Se limita a 100.000 la cantidad de chunks PNG procesados, incluido IHDR/IDAT y metadatos, antes de almacenar cada entrada interna.
+- Se agregan regresiones para `pngInfo` y `decodePng` con archivos que exceden el límite.

@@ -63,3 +63,8 @@ Se admiten los tres modos de color autocontenidos definidos por BITMAPV5HEADER: 
 ## GIF: validación estricta del control gráfico
 
 La extensión Graphic Control Extension debe tener a cero sus bits reservados y utilizar uno de los cuatro métodos de disposición definidos (0–3). Se rechazan los valores reservados en lugar de interpretarlos como controles válidos; los cuatro métodos definidos siguen siendo aceptados.
+
+
+## Límites defensivos del lector PNG
+
+El lector valida CRC y orden de cada chunk y limita a 100.000 los chunks por archivo antes de crear sus entradas internas. Este límite protege tanto la lectura de metadatos (`pngInfo`) como la decodificación completa frente a archivos que multiplican estructuras pequeñas para agotar memoria; no altera los límites de dimensiones ni el presupuesto de memoria de rasterización.

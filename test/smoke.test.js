@@ -816,6 +816,15 @@ test("PNG: valida CRC, límites de chunks, dimensiones y datos descomprimidos",(
  const badFilter=tinyPng({raw:Buffer.from([5,255,0,0])});
  assert.throws(()=>decodePng(badFilter),/filtro de fila/);
 });
+test("PNG: limita el número de chunks antes de crear estructuras de metadatos",()=>{
+ const signature=Buffer.from([137,80,78,71,13,10,26,10]);
+ const header=Buffer.alloc(13);header.writeUInt32BE(1,0);header.writeUInt32BE(1,4);header[8]=8;header[9]=2;
+ const ancillary=pngChunk("vpAg");
+ const excessive=Buffer.concat([signature,pngChunk("IHDR",header),...Array(100_000).fill(ancillary),pngChunk("IDAT",require("node:zlib").deflateSync(Buffer.from([0,255,0,0]))),pngChunk("IEND")]);
+ assert.throws(()=>pngInfo(excessive),/máximo de seguridad de 100000 chunks/);
+ assert.throws(()=>decodePng(excessive),/máximo de seguridad de 100000 chunks/);
+});
+
 test("PNG: limita el pico combinado de memoria antes de inflar imágenes RGBA",()=>{
  const oversized=tinyPng({width:4000,height:3000,colorType:6,raw:Buffer.from([0])});
  assert.throws(()=>decodePng(oversized),/memoria de decodificación/);
