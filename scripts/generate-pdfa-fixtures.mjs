@@ -1,5 +1,5 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { PdfDocument } from "../dist/index.js";
+import { PdfDocument, spotColor, deviceNColor } from "../dist/index.js";
 
 const directory = ".tmp/verapdf";
 const fontDirectory = "/usr/share/fonts/truetype/dejavu";
@@ -31,6 +31,17 @@ for (const profile of ["pdfa-1b", "pdfa-2b", "pdfa-3b"]) {
   document.rect(48, 150, 180, 54, { fill: "#E8F0FA", stroke: "#234A72", lineWidth: 1 });
   document.paragraph("Formas vectoriales y contenido de página", { size: 10, color: "#234A72" });
   document.line(48, 220, 228, 220, { stroke: "#234A72", lineWidth: 1.5 });
+  // Exercise PDF/A alternate color spaces for both single spot inks and DeviceN.
+  document.rect(48, 238, 72, 24, {
+    fill: spotColor("PDF-A CI Spot", { c: 0, m: 92, y: 78, k: 0 }, 0.8),
+  });
+  document.rect(132, 238, 96, 24, {
+    fill: deviceNColor(
+      ["PDF-A CI Ink A", "PDF-A CI Ink B"],
+      [{ c: 0, m: 90, y: 80, k: 0 }, { c: 100, m: 0, y: 0, k: 0 }],
+      [0.55, 0.25],
+    ),
+  });
   document.pageBreak();
   document.heading("Segunda página · " + profile, 2);
   document.paragraph("Verificación multipágina: texto, fuentes incrustadas y gráficos vectoriales.", { size: 10 });

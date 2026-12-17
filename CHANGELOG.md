@@ -1,3 +1,11 @@
+## CI #1946 — alternativos PDF/A RGB — 17/12/2026
+
+- Commit de código `e566742881896c2887bab5ea63ad613cd5801d38` más corrección de pruebas `feac7cf9fe73f2d6836c1a6f7d23091c96fddd80`: 237/237 pruebas PASS en Node.js 18/20/22/24.
+- La regresión PDF/A de `Separation` y `DeviceN` pasa en los tres perfiles; veraPDF aprobó los fixtures estándar PDF/A-1b, PDF/A-2b y PDF/A-3b.
+- Preflight PDF/X estructural y Kura aprobaron X-1a:2003, X-3:2003 y X-4.
+- La ejecución veraPDF #1946 todavía no incluía tintas planas en sus fixtures externos. Esta tanda amplía los fixtures para que la próxima ejecución valide también `Separation` y `DeviceN`; no se atribuye todavía aprobación externa a esos casos.
+- callas pdfToolbox sigue omitido por falta de CLI/licencia/configuración independiente.
+
 ## PDF/A — espacios alternativos RGB para tintas planas — 17/12/2026 (CI pendiente)
 
 - `Separation` y `DeviceN` ahora serializan alternativos `/DeviceRGB` en PDF/A, coherentes con el OutputIntent sRGB de este generador; se evita dejar un alternativo `/DeviceCMYK` no caracterizado bajo esa condición de salida.
