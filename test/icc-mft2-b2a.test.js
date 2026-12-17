@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { IccProfile } from "../dist/icc-profile.js";
+import { ColorTransform, IccProfile } from "../dist/icc-profile.js";
 
 /**
  * Builds a minimal CMYK output profile whose B2A0 mft2 LUT maps PCS XYZ
