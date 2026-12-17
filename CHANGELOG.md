@@ -1,3 +1,9 @@
+## Regresión de fallo de análisis TAC en JPEG CMYK — 17/12/2026
+
+- Se añadió un JPEG CMYK con cabecera y flujo DCT conservables, pero con datos Huffman dañados, para cubrir el camino en el que el preflight no puede decodificar los píxeles.
+- La regresión exige TAC `null`, advertencia explícita y conservación byte por byte del JPEG original. No se acepta un TAC estimado ni se altera el DCT.
+- Pendiente de CI.
+
 ## Preflight TAC en JPEG CMYK conservado — 17/12/2026
 
 - El preflight medía TAC en JPEG CMYK cuando había conversión raster, pero no cuando el flujo DCT podía conservarse directamente.

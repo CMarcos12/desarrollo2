@@ -505,6 +505,24 @@ test("JPEG/PDF: mide TAC de CMYK conservado sin recomprimir el DCT",()=>{
  assert.ok(pdf.toString("latin1").includes("/Filter /DCTDecode"));
  assert.equal(report.warnings.some(w=>w.includes("No se pudo medir el TAC")),false);
 });
+test("JPEG/PDF: informa TAC no disponible cuando falla la decodificación del CMYK conservado",()=>{
+ const jpeg=Buffer.from(tinyAdobeYcckJpeg());
+ const sos=jpeg.indexOf(Buffer.from([0xff,0xda]));
+ assert.notEqual(sos,-1);
+ const scanLength=jpeg.readUInt16BE(sos+2);
+ const scanStart=sos+2+scanLength;
+ jpeg[scanStart]=0x80; // no existe un código Huffman válido para este prefijo en el fixture mínimo
+ assert.equal(jpegInfo(jpeg).components,4,"the JPEG header remains readable and eligible for direct DCT embedding");
+ assert.throws(()=>decodeJpeg(jpeg),/Huffman|JPEG/,"the test fixture must fail only when entropy decoding is attempted");
+ const doc=new PdfDocument({profile:"cmyk",compress:false});
+ doc.image(jpeg,{width:72,height:72});
+ const report=doc.report(), pdf=doc.toBuffer();
+ assert.equal(report.images[0].converted,false,"a retained DCT stream must not be silently converted");
+ assert.equal(report.images[0].tac,null,"an undecodable raster must never produce a fabricated TAC");
+ assert.ok(report.warnings.some(w=>w.includes("No se pudo medir el TAC del JPEG CMYK conservado")),
+  "the preflight warning must explain why the TAC is unavailable");
+ assert.ok(pdf.includes(jpeg),"preflight failure must not rewrite the retained JPEG bytes");
+});
 test("JPEG/PDF: Adobe YCCK conserva el color CMYK al convertir la imagen a RGB",()=>{
  const jpeg=tinyAdobeYcckJpeg();
  const doc=new PdfDocument({profile:"pdf",compress:false});
