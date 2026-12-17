@@ -502,7 +502,7 @@ test("JPEG/PDF: mide TAC de CMYK conservado sin recomprimir el DCT",()=>{
  assert.equal(report.images[0].converted,false,"same-space CMYK JPEG should remain DCT-compressed");
  assert.equal(report.images[0].tac,expected,"preflight must report the decoded CMYK pixel TAC");
  assert.ok(pdf.includes(jpeg),"the original JPEG bytes must be embedded unchanged");
- assert.match(pdf.toString("latin1"),/\\/Filter \\/DCTDecode/);
+ assert.ok(pdf.toString("latin1").includes("/Filter /DCTDecode"));
  assert.equal(report.warnings.some(w=>w.includes("No se pudo medir el TAC")),false);
 });
 test("JPEG/PDF: Adobe YCCK conserva el color CMYK al convertir la imagen a RGB",()=>{
