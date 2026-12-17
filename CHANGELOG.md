@@ -1,3 +1,9 @@
+## [Unreleased] — mezcla de colorantes DeviceN sin suma lineal
+
+- `src/document.ts`: las funciones `/DeviceN` combinan tintas RGB como reflectancias multiplicativas y CMYK como coberturas combinadas. El extremo de todos los tintes a cero conserva blanco RGB o cero CMYK; cada colorante individual al 100 % conserva su alternativo.
+- El programa `FunctionType 4` usa solo operadores de la calculadora PDF compatibles (`copy`, `exch`, `mul`, `sub`, `roll`, `pop`); no depende de arrays PostScript ni de operadores `get`/`astore`.
+- `test/smoke.test.js` interpreta la función generada, cubre extremos y mezclas de dos colorantes, y valida ocho colorantes independientes y el extremo CMYK sin tinta.
+- El modelo mezcla alternativos de forma determinista; no equivale a una simulación espectral ni a una certificación de comportamiento de tintas físicas.
 ## [Unreleased] — rechazo de cuerpos PDF con conversión Latin-1 con pérdida
 
 - `PdfWriter.set()` ya no trunca silenciosamente caracteres fuera de Latin-1 al serializar cuerpos de objeto como texto.
