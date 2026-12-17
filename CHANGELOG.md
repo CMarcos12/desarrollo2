@@ -1,3 +1,8 @@
+## [Unreleased] — DOCX: caché de categorías más completo
+
+- El parser de gráficos selecciona el caché de categorías más completo disponible entre las series, evitando sustituir categorías reales por índices cuando el primer caché está truncado.
+- Añadida regresión con cachés de categorías de longitudes diferentes.
+
 ## [Unreleased] — DOCX: series de gráficos con cachés desiguales
 
 - Las series OOXML con distinto número de valores se alinean ahora con las categorías del gráfico; las muestras ausentes se representan como cero para evitar fallos de renderizado.
