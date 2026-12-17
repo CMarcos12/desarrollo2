@@ -3056,3 +3056,11 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Cada perfil comprueba `converted=false`, conservación byte a byte del JPEG DCT original, `/DCTDecode`, `/DeviceCMYK` y presencia del OutputIntent `/GTS_PDFX`.
 - La lógica productiva no cambia en esta tanda: el objetivo es proteger el comportamiento común de los tres perfiles contra regresiones.
 - Commit de pruebas: `4f4b1cebce87628434ff5692a3c56007f779ecb6`. CI de esta ampliación pendiente; no se declara aprobada hasta completar los jobs.
+
+
+## 17/12/2026 — Identidad exacta entre perfiles ICC parseados por separado
+
+- `ColorTransform` reconoce ahora la identidad del perfil por igualdad byte a byte, además de la referencia al mismo objeto. Dos cargas independientes del mismo ICC ya no generan una CLUT de ida y vuelta que pueda introducir error de interpolación.
+- Se conserva la ruta rápida exacta para `convertColor` y `convertBytes`, también con compensación de punto negro activada.
+- Se añadió una regresión con dos objetos `IccProfile` distintos que contienen el mismo sRGB: exige igualdad exacta de muestras continuas y de píxeles de 8 bits.
+- Validación CI de este cambio pendiente; no se declara aprobado hasta completar la matriz.
