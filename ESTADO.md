@@ -2414,3 +2414,14 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Añadida regresión negativa para cada prefijo truncado de la firma, además de conservar las pruebas de identificador completo, NUL ausente, fragmentos fuera de orden, duplicados, secuencias incompletas y conversión ICC.
 - Commits: `b28ce0405eb5f866259a30e80d6a182d6214a4bf` (parser) y `d79fa4edec91fa4d6e538f8112839a71dc44bce8` (pruebas).
 - CI [#50107051194](https://github.com/CMarcos12/desarrollo2/actions/runs/50107051194): Node.js 18/20/22/24 PASS; Node.js 22: 284/284 pruebas; preflight estructural PDF/X-1a/X-3/X-4 PASS; Kura PASS; veraPDF PDF/A-1b/2b/3b PASS. callas SKIPPED por falta de CLI/licencia/configuración. No se declara certificación ISO 15930.
+
+
+## Resultado CI #2140 — endurecimiento de metadatos JPEG — 17/12/2026
+
+- HEAD verificado: `777d4320a463dd001bcb744e01fb6502f462b742` (`test(jpeg): preserve valid JFIF RGB thumbnails`). La rama `work/continue-pdf-library` conserva el PR #5 abierto.
+- GitHub Actions [#50108092546](https://github.com/CMarcos12/desarrollo2/actions/runs/50108092546): Node.js 18/20/22/24 PASS; Node.js 22 ejecutó 286/286 pruebas (0 fallos).
+- Preflight estructural PDF/X-1a, PDF/X-3 y PDF/X-4: PASS.
+- Kura 1.4.1: aceptó los tres fixtures positivos con cero hallazgos y rechazó los tres negativos con un hallazgo cada uno. Es una comprobación cruzada, no certificación normativa independiente.
+- veraPDF PDF/A-1b/2b/3b: PASS.
+- callas pdfToolbox: SKIPPED; siguen faltando CLI licenciado, perfiles KFPX y runner self-hosted configurado. No se afirma conformidad ISO 15930 certificada.
+- La CI #2131 falló en una prueba JPEG RGB ICC porque el fixture contenía un APP2 ICC truncado/inconsistente al coexistir con metadatos JFIF. La tanda posterior endureció los límites APP0 JFIF, añadió regresiones de metadatos malformados y preservó miniaturas JFIF RGB válidas; el HEAD actual supera la matriz y los preflights anteriores.
