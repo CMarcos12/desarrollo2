@@ -2717,3 +2717,13 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - En readMabba(), el parser ahora calcula el rango de CLUT y lo incorpora a la comprobación de solapamientos antes de decodificar/reservar el buffer Float32Array. Esto evita asignaciones grandes para perfiles cuyo bloque CLUT ya es estructuralmente inválido por solapamiento.
 - Regresiones adicionales para dimensiones CLUT no utilizadas y bytes reservados, en A2B0 y B2A0.
 - Commits de implementación y cobertura: e5ba0e9, 5f83192. CI pendiente.
+
+
+## Validación CI — prevalidación CLUT ICC — 17/12/2026
+
+- Checkout de trabajo verificado: `24f125cd9df155f168f1024f6a2494ed0fb08184`, con `src/icc-profile.ts`, regresiones nuevas y `dist/icc-profile.js` + `dist/cjs/icc-profile.js` sincronizados.
+- Node.js 18, 20 y 22: 310/310 PASS, 0 FAIL. Node.js 24: build y pruebas PASS.
+- PDF/A-1b, PDF/A-2b y PDF/A-3b: veraPDF PASS.
+- PDF/X-1a, PDF/X-3 y PDF/X-4: preflight estructural y cross-check Kura PASS.
+- callas quedó SKIPPED por falta de licencia/configuración; no se afirma certificación independiente callas.
+- Run: https://github.com/CMarcos12/desarrollo2/actions/runs/50154047878 (evento asociado a `fc7df5f`; los jobs de build/test hicieron checkout de la rama actualizada `24f125c`).
