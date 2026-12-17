@@ -1901,13 +1901,14 @@ test("ICC: absolute colorimetric intent scales PCS by source and destination med
  const sourceWhite=[0.9,1.0,0.72], destinationWhite=[0.82,1.0,0.91];
  const source=IccProfile.parse(setIccMediaWhitePoint(base,sourceWhite));
  const destination=IccProfile.parse(setIccMediaWhitePoint(base,destinationWhite));
+ const sourceWhiteActual=source.mediaWhitePointXYZ(), destinationWhiteActual=destination.mediaWhitePointXYZ();
  const input=[0.22,0.47,0.81];
  const relative=new ColorTransform(source,destination,{intent:"relative",blackPointCompensation:false}).convertColor(input);
  const absoluteTransform=new ColorTransform(source,destination,{intent:"absolute",blackPointCompensation:false});
  const absolute=absoluteTransform.convertColor(input);
  const relativePcs=source.toXyz(input,"relative"), d50=[0.9642,1,0.8249];
- const absolutePcs=relativePcs.map((value,index)=>value*sourceWhite[index]/d50[index]);
- const destinationRelative=absolutePcs.map((value,index)=>value*d50[index]/destinationWhite[index]);
+ const absolutePcs=relativePcs.map((value,index)=>value*sourceWhiteActual[index]/d50[index]);
+ const destinationRelative=absolutePcs.map((value,index)=>value*d50[index]/destinationWhiteActual[index]);
  const expected=destination.fromXyz(destinationRelative,"relative");
  assert.ok(absolute.every((value,index)=>Math.abs(value-expected[index])<0.002));
  assert.ok(absolute.some((value,index)=>Math.abs(value-relative[index])>1e-4));

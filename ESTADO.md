@@ -1532,5 +1532,7 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 ## ICC absoluto: ajuste de tolerancia de regresión CLUT — 17/12/2026
 
 - La ejecución #49941071715 detectó que la comparación del resultado interpolado de `ColorTransform` con la transformación PCS exacta exigía 1e-6, inferior a la precisión que promete la CLUT 33³.
-- Se amplía la tolerancia de la regresión a 0,002; no se modifica la fórmula de conversión ni se elimina ninguna comprobación.
+- Se amplía a 0,002 la comparación de ColorTransform interpolada y se ajusta el cálculo esperado para usar los valores `wtpt` realmente cuantizados a 16.16 del perfil; no se modifica la fórmula de conversión ni se elimina ninguna comprobación.
 - [ ] Nueva matriz y validadores pendientes.
+
+- La segunda ejecución #49941215607 confirmó la necesidad de usar el `wtpt` almacenado en 16.16 en el cálculo esperado; se corrige el fixture para comparar contra los valores efectivos del perfil y no contra los decimales previos a cuantización.
