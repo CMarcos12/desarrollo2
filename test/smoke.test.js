@@ -4286,9 +4286,59 @@ test("ICC: mBA B2A interpolates each CMYK channel from the PCS CLUT",()=>{
  const profile=IccProfile.parse(profileBytes);
  const pcs=[0.2,0.4,0.6];
  const device=profile.fromXyz(pcs,"relative");
- const expected=[pcs[0],pcs[1],pcs[2],(pcs[0]+pcs[1]+pcs[2])/3];
+ // ICC XYZ16 PCS encoding uses 1.15 fixed-point: normalized values are
+ // scaled by 32768/65535 before entering the CLUT.
+ const encoded=pcs.map(value=>value*32768/65535);
+ const expected=[encoded[0],encoded[1],encoded[2],(encoded[0]+encoded[1]+encoded[2])/3];
  assert.equal(device.length,4,"B2A output must retain all four CMYK device channels");
  expected.forEach((value,channel)=>assert.ok(Math.abs(device[channel]-value)<0.006,
   `CMYK channel ${channel} must interpolate its own CLUT output samples`));
  assert.ok(device.every(value=>Number.isFinite(value)&&value>=0&&value<=1));
+});
+
+
+test("PDF/X: RGB vector serialization uses a CMYK output profile with an mBA B2A transform",()=>{
+ const output=buildMinimalPdfxOutputProfile(2);
+ const mBA=Buffer.alloc(252);
+ mBA.write("mBA ",0,"latin1");mBA[8]=3;mBA[9]=4;
+ mBA.writeUInt32BE(32,12);mBA.writeUInt32BE(68,16);mBA.writeUInt32BE(116,20);
+ mBA.writeUInt32BE(152,24);mBA.writeUInt32BE(204,28);
+ const curve=offset=>{mBA.write("curv",offset,"latin1");mBA.writeUInt32BE(0,offset+8);};
+ for(let channel=0;channel<3;channel++)curve(32+channel*12);
+ [1,0,0,0,1,0,0,0,1,0,0,0].forEach((value,index)=>mBA.writeInt32BE(value*65536,68+index*4));
+ for(let channel=0;channel<3;channel++)curve(116+channel*12);
+ mBA[152]=2;mBA[153]=2;mBA[154]=2;mBA[168]=1;
+ for(let node=0;node<8;node++){
+  const x=(node&4)?1:0,y=(node&2)?1:0,z=(node&1)?1:0;
+  [x,y,z,(x+y+z)/3].forEach((value,channel)=>{mBA[172+node*4+channel]=Math.round(value*255);});
+ }
+ for(let channel=0;channel<4;channel++)curve(204+channel*12);
+ // Replace only B2A0 while rebuilding the tag directory with aligned,
+ // non-overlapping payloads; all other validated PDF/X tags remain intact.
+ const count=output.readUInt32BE(128),entries=[];
+ for(let index=0;index<count;index++){
+  const entry=132+index*12,name=output.toString("latin1",entry,entry+4);
+  const offset=output.readUInt32BE(entry+4),size=output.readUInt32BE(entry+8);
+  entries.push({name,data:name==="B2A0"?mBA:Buffer.from(output.subarray(offset,offset+size))});
+ }
+ let cursor=132+count*12;
+ for(const entry of entries){entry.offset=cursor;entry.size=entry.data.length;cursor+=(entry.size+3)&~3;}
+ const rebuilt=Buffer.alloc(cursor);output.copy(rebuilt,0,0,128);
+ rebuilt.writeUInt32BE(cursor,0);rebuilt.writeUInt32BE(count,128);
+ entries.forEach((entry,index)=>{
+  const p=132+index*12;rebuilt.write(entry.name,p,"latin1");
+  rebuilt.writeUInt32BE(entry.offset,p+4);rebuilt.writeUInt32BE(entry.size,p+8);
+  entry.data.copy(rebuilt,entry.offset);
+ });
+ const source=IccProfile.parse(buildSrgbProfile()),destination=IccProfile.parse(rebuilt);
+ const expected=new ColorTransform(source,destination,{intent:"relative",blackPointCompensation:true})
+  .convertColor([1,0,0]);
+ const doc=new PdfDocument({profile:"pdfx-4",iccCmyk:rebuilt,outputConditionIdentifier:"mBA B2A integration test",compress:false});
+ doc.rect(10,10,30,20,{fill:"#ff0000"});
+ const pdf=doc.toBuffer().toString("latin1");
+ const match=pdf.match(/([0-9.]+) ([0-9.]+) ([0-9.]+) ([0-9.]+) k/);
+ assert.ok(match,"PDF/X vector fill must be serialized as a four-channel CMYK operator");
+ match.slice(1).map(Number).forEach((value,index)=>assert.ok(Math.abs(value-expected[index])<=0.001,
+  "PDF/X CMYK channel "+index+" must match the output profile's mBA B2A transform"));
+ assert.match(pdf,/\/S \/GTS_PDFX/,"the output ICC profile must be embedded as a PDF/X OutputIntent");
 });

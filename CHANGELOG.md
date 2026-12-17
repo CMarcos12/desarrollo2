@@ -2735,3 +2735,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Añadida una prueba numérica de la transformación inversa PCS XYZ → CMYK con una CLUT 3D no constante.
 - Los cuatro canales de salida siguen funciones distintas de las tres coordenadas PCS; la regresión detecta errores de orden, stride o pérdida del canal K.
 - CI pendiente para el commit que incorpora la prueba.
+
+
+## Corrección de expectativa XYZ16 y cobertura PDF/X mBA/B2A — 17/12/2026
+
+- Corregida la escala de referencia de la prueba mBA/B2A conforme a la codificación PCS XYZ16 de ICC.
+- Añadida una prueba integral de generación PDF/X-4 que verifica que la salida CMYK vectorial usa el B2A mBA del perfil incrustado y coincide numéricamente en sus cuatro canales.

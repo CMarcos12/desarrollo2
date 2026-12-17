@@ -2102,3 +2102,10 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Añadida una regresión de conversión inversa PCS XYZ → CMYK con una CLUT 2×2×2 no constante y cuatro canales de salida deliberadamente distintos.
 - La prueba comprueba numéricamente la interpolación independiente de C, M, Y y K, la conservación de cuatro canales y la normalización/finitez de la salida.
 - La ejecución CI del nuevo HEAD queda pendiente; no se anticipa su resultado.
+
+
+## Corrección de regresión PCS XYZ16 y prueba PDF/X con mBA/B2A — 17/12/2026
+
+- La ejecución CI del commit anterior detectó que la nueva prueba de CLUT B2A esperaba XYZ en escala 0–1 sin aplicar la codificación PCS XYZ16 del ICC. Se corrigió la expectativa para usar el factor 32768/65535; no se modificó ni relajó el parser.
+- Se añadió una prueba de integración que construye un perfil de salida CMYK PDF/X válido con B2A0 de tipo mBA, genera un PDF/X-4 con un vector RGB y compara los cuatro canales serializados contra el resultado de ColorTransform.
+- La nueva CI debe confirmar la corrección y la integración antes de considerar cerrada esta tanda.
