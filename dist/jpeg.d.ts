@@ -18,6 +18,7 @@ export interface JpegInfo {
 }
 export declare function isJpeg(b: Buffer): boolean;
 export declare function jpegInfo(buf: Buffer): JpegInfo;
+export declare function validateJpegEnd(buf: Buffer): void;
 export interface DecodedJpeg {
     width: number;
     height: number;
