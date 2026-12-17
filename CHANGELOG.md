@@ -2,6 +2,7 @@
 
 - La normalización percentStacked evita el desbordamiento de sumas positivas/negativas escalando los valores por categoría antes de calcular los porcentajes.
 - Añadida regresión con valores finitos de magnitud `1e308`.
+- El cálculo de escalas usa recorridos iterativos en lugar de expandir todas las series como argumentos de función, evitando límites de argumentos con gráficos de muchas series.
 
 ## [Unreleased] — DOCX: caché de categorías más completo
 
