@@ -1526,13 +1526,21 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - [x] `ColorTransform` conecta perfiles con el factor `wtpt` origen/destino; se valida el punto blanco de ambos lados.
 - [x] BPC explícita junto a `absolute` se rechaza; la configuración predeterminada absoluta sigue sin BPC.
 - [x] Regresiones de fórmula, conversión directa, `wtpt` ausente/no positivo y BPC incompatible.
-- [ ] Primera CI #49941071715: Node 24 registró 218/219; falló solo la comparación de ColorTransform contra PCS exacto por tolerancia demasiado estricta para la CLUT 33³. Se ajusta a 0,002 (mantiene comparación colorimétrica y no cambia el motor); repetir matriz completa y preflight.
+- [x] Corrección verificada en CI #49941348440: 219/219 pruebas PASS en Node.js 18/20/22/24; veraPDF PDF/A-1b/2b/3b PASS; preflight PDF/X 1a/3/4 PASS; Kura 1.4.1 aceptó fixtures válidos (findings=0) y rechazó negativos (findings=1).
 
 
 ## ICC absoluto: ajuste de tolerancia de regresión CLUT — 17/12/2026
 
 - La ejecución #49941071715 detectó que la comparación del resultado interpolado de `ColorTransform` con la transformación PCS exacta exigía 1e-6, inferior a la precisión que promete la CLUT 33³.
 - Se amplía a 0,002 la comparación de ColorTransform interpolada y se ajusta el cálculo esperado para usar los valores `wtpt` realmente cuantizados a 16.16 del perfil; no se modifica la fórmula de conversión ni se elimina ninguna comprobación.
-- [ ] Nueva matriz y validadores pendientes.
+- [x] La nueva matriz y validadores externos terminaron correctamente en la ejecución #49941348440. callas permanece omitido por falta de licencia, CLI, perfiles KFPX y runner.
 
 - La segunda ejecución #49941215607 confirmó la necesidad de usar el `wtpt` almacenado en 16.16 en el cálculo esperado; se corrige el fixture para comparar contra los valores efectivos del perfil y no contra los decimales previos a cuantización.
+
+
+## Verificación de intención ICC absoluta — 17/12/2026
+
+- [x] Ejecución [#49941348440](https://github.com/CMarcos12/desarrollo2/actions/runs/49941348440), código fuente `7c92432e3cb75f93daae91b7bfc63fe328331698`: 219/219 pruebas aprobadas en Node.js 18, 20, 22 y 24.
+- [x] veraPDF PDF/A-1b/2b/3b PASS y preflight estructural PDF/X-1a/3/4 PASS; Kura 1.4.1 aceptó los tres fixtures válidos y rechazó los tres negativos.
+- [x] El HEAD `fe6efc74ad0db94ecde8f80fb39f3034e278ce8a` añade únicamente distribución ESM/CommonJS y declaraciones TypeScript generadas por CI.
+- [ ] callas pdfToolbox no ejecutado por falta de licencia, CLI, perfiles KFPX y runner; no se declara certificación ISO 15930.
