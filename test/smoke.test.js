@@ -403,6 +403,28 @@ test("JPEG: rechaza transformaciones Adobe APP14 incompatibles con los component
   "an Adobe APP14 marker without its complete transform byte must be rejected",
  );
 });
+test("JPEG/ICC/PDF: grayscale with embedded Gray ICC is converted to three-channel RGB",()=>{
+ const profile=buildGrayLutProfile();
+ const payload=Buffer.concat([
+  Buffer.from("ICC_PROFILE\\0","latin1"),Buffer.from([1,1]),profile,
+ ]);
+ const jpeg=insertJpegSegmentBeforeSos(tinyDecodableJpeg(),0xe2,payload);
+ const info=jpegInfo(jpeg);
+ assert.deepEqual(info.icc,profile);
+ const decoded=decodeJpeg(jpeg);
+ assert.equal(decoded.components,1);
+ const doc=new PdfDocument({profile:"pdf",compress:false});
+ doc.image(jpeg,{width:72,height:72});
+ const report=doc.report(),pdf=doc.toBuffer(),latin=pdf.toString("latin1");
+ assert.equal(report.images[0].colorSpace,"RGB");
+ assert.equal(report.images[0].converted,true);
+ const samples=findPdfImageStream(pdf,"/ColorSpace /DeviceRGB");
+ assert.equal(samples.length,decoded.data.length*3,
+  "Gray ICC conversion must emit three RGB samples per source pixel");
+ assert.ok(!latin.includes("/ColorSpace /DeviceGray"),
+  "a transformed Gray JPEG must not retain a one-channel DeviceGray declaration");
+});
+
 test("JPEG/PDF: grayscale sin ICC conserva DeviceGray y un solo canal",()=>{
  const jpeg=tinyDecodableJpeg();
  const decoded=decodeJpeg(jpeg);
