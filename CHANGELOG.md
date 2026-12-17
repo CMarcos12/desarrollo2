@@ -2998,3 +2998,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Se afinó la corrección anterior para mantener separadas las codificaciones: Lab de 8 bits conserva su escala 255; Lab v4 de 16 bits usa 256 para a*/b*.
 - Se corrigió la rama de codificación B2A que todavía aplicaba 255 al PCS Lab de 16 bits; la decodificación A2B ya aplicaba 256.
 - La regresión mAB/mBA conserva tolerancia numérica para el recorrido XYZ ↔ Lab y comprueba ambos sentidos.
+
+
+## 17/12/2026 — Validación CI de PCS Lab ICC mAB/mBA
+
+- CI [#50120083420](https://github.com/CMarcos12/desarrollo2/actions/runs/50120083420): Node.js 18/20/22/24 PASS; preflight estructural PDF/X-1a/3/4 PASS; veraPDF PDF/A-1b/2b/3b PASS.
+- Confirmada por la suite la corrección de codificación Lab: escala 255 para PCS Lab de 8 bits y 256 para a*/b* Lab v4 de 16 bits en mAB/mBA.
+- callas SKIPPED por falta de CLI/licencia/perfiles KFPX/runner; no se declara certificación ISO 15930.
