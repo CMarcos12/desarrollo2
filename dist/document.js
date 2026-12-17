@@ -889,16 +889,21 @@ export class PdfDocument {
             const alternateValues = pdfaRgb
                 ? c.alternates.map((alternate) => this.rgbUnitOfCmyk(alternate))
                 : c.alternates.map((alternate) => this.cmykOf(alternate, false));
+            // PDF calculator functions have a restricted operator set: keep the
+            // tint inputs on the stack and use only copy/exch/mul/sub/roll/pop.
+            // RGB alternates are reflectances; CMYK alternates are ink coverages.
             const expressions = components.map((_component, componentIndex) => {
-                const terms = [`${n} copy`];
+                const terms = [`${n} copy`, "1"];
                 for (let i = n - 1; i >= 0; i--) {
-                    if (i !== n - 1)
-                        terms.push("exch");
-                    terms.push(`${num(alternateValues[i][componentIndex])} mul`);
-                    if (i !== n - 1)
-                        terms.push("add");
+                    const alternate = alternateValues[i][componentIndex];
+                    const coefficient = pdfaRgb ? 1 - alternate : alternate;
+                    terms.push(`exch ${num(coefficient)} mul 1 exch sub mul`);
                 }
-                terms.push(`${n + 1} 1 roll`);
+                if (!pdfaRgb)
+                    terms.push("1 exch sub");
+                // Move the new output ahead of the retained tint inputs so the next
+                // component can duplicate the original tints rather than prior output.
+                terms.push(`${n + 1} -1 roll`);
                 return terms.join(" ");
             });
             const program = "{ " + expressions.join(" ") + " " + Array(n).fill("pop").join(" ") + " }";
