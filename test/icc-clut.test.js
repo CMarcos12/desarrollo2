@@ -708,3 +708,25 @@ test("ICC mBA: ejecuta curvas M, CLUT y curvas A después de B y matriz", () => 
       `mBA M/CLUT/A stage channel ${channel}: ${value} != ${expected[channel]}`),
   );
 });
+
+
+test("ICC mAB/mBA: rechaza matrices que se solapan con bloques de curvas", () => {
+  const malformedA2B = profileWithMabMbaTags();
+  const a2bOffset = malformedA2B.readUInt32BE(136);
+  malformedA2B.writeUInt32BE(80, a2bOffset + 16); // Matrix overlaps the B/A curve block.
+  const a2b = IccProfile.parse(malformedA2B);
+  assert.throws(
+    () => a2b.toXyz([0.2, 0.4, 0.6], "relative"),
+    /Bloques ICC mAB\/mBA solapados/,
+  );
+
+  const malformedB2A = buildMbaBMatrixOrderProfile();
+  const b2aOffset = malformedB2A.readUInt32BE(136);
+  const tagOffset = b2aOffset;
+  malformedB2A.writeUInt32BE(32, tagOffset + 16); // Matrix overlaps the B-curve block.
+  const b2a = IccProfile.parse(malformedB2A);
+  assert.throws(
+    () => b2a.fromXyz([0.8 * 65535 / 32768, 0.25 * 65535 / 32768, 0.75 * 65535 / 32768], "relative"),
+    /Bloques ICC mAB\/mBA solapados/,
+  );
+});
