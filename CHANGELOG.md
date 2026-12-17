@@ -1,3 +1,12 @@
+## CI #1942 — colisión real de caché ICC verificada — 17/12/2026
+
+- Commit de prueba `a642688109a818ff31b7dc517149b4b6880df8af`: la regresión usa dos claves empaquetadas distintas (0 y 65536) que colisionan en la ranura 0 de la caché de 1024 entradas.
+- GitHub Actions [#50036117075](https://github.com/CMarcos12/desarrollo2/actions/runs/50036117075) terminó SUCCESS.
+- Node.js 18/20/22/24: compilación y suite de pruebas PASS en las cuatro versiones.
+- veraPDF: PDF/A-1b, PDF/A-2b y PDF/A-3b PASS.
+- PDF/X estructural X-1a:2003, X-3:2003 y X-4 PASS; qpdf y Kura 1.4.1 PASS en los controles automatizados.
+- callas pdfToolbox independiente SKIPPED por falta de CLI/licencia, perfiles KFPX y runner self-hosted. No se declara certificación normativa PDF/X ni conformidad ISO 15930.
+
 ## 17/12/2026 — regresión ICC de colisión real en caché (CI pendiente)
 
 - Se corrigió el fixture de colisiones de `convertBytes()`: dos colores distintos ahora comparten realmente el índice `key % 1024` (claves empaquetadas 0 y 65536).
