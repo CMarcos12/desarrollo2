@@ -261,3 +261,8 @@ La corrección de PCS Lab v4 de 16 bits para LUT ICC mAB/mBA quedó cubierta por
 ### Tintas planas RGB en PDF/A
 
 Las funciones `/Separation` con alternativo RGB usan blanco (`C0=[1 1 1]`) para el tinte cero, porque representa ausencia de tinta; el tinte completo (`C1`) conserva el alternativo ICC. Los alternativos CMYK mantienen `C0=[0 0 0 0]`.
+
+
+### Validación de tinta plana PDF/A (CI #2173)
+
+La ausencia de tinta en una función `/Separation` con alternativo RGB se serializa como blanco (`C0=[1 1 1]`); el endpoint de cobertura completa sigue usando el alternativo transformado por ICC. La CI #2173 pasó 290/290 pruebas en Node 18/20/22/24, preflight estructural PDF/X-1a/3/4 y veraPDF PDF/A-1b/2b/3b. callas no estuvo disponible, por lo que no se afirma certificación ISO 15930 independiente.
