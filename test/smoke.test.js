@@ -43,7 +43,7 @@ import { ZipReader } from "../dist/zip.js";
 import { decodePng, pngInfo } from "../dist/png.js";
 import { decodeGif, isGif } from "../dist/gif.js";
 import { decodeBmp, isBmp } from "../dist/bmp.js";
-import { jpegInfo, decodeJpeg } from "../dist/jpeg.js";
+import { jpegInfo, decodeJpeg, validateJpegEnd } from "../dist/jpeg.js";
 import { prepareLayout } from "../dist/textlayout.js";
 import { TtfFont } from "../dist/ttf.js";
 import { parseXml, textOf } from "../dist/xml.js";
