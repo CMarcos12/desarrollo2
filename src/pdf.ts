@@ -72,6 +72,15 @@ export class PdfWriter {
 
   /** `entries` son pares clave/valor ya serializados, p. ej. "/Type /XObject". */
   addStream(entries: string, data: Buffer, compress = true): number {
+    if (typeof entries !== "string" || entries.split("").some((character) => character.charCodeAt(0) > 0xff)) {
+      throw new TypeError("Las entradas del diccionario PDF deben usar solo caracteres Latin-1");
+    }
+    if (!Buffer.isBuffer(data)) {
+      throw new TypeError("Los datos del stream PDF deben ser un Buffer");
+    }
+    if (typeof compress !== "boolean") {
+      throw new TypeError("La opción compress del stream PDF debe ser booleana");
+    }
     let d = data;
     let filter = "";
     if (compress) {

@@ -93,6 +93,22 @@ test("PdfWriter: rechaza cuerpos string que se truncarían al codificar Latin-1"
   assert.match(pdfText("texto € 😀"), /^</, "Unicode PDF strings remain supported through pdfText()");
 });
 
+test("PdfWriter: addStream valida el diccionario Latin-1 y el tipo de datos antes de serializar", () => {
+  const writer = new PdfWriter();
+  const payload = Buffer.from("contenido de prueba", "utf8");
+  assert.doesNotThrow(() => writer.addStream("/Type /Metadata", payload, false));
+  assert.doesNotThrow(() => writer.addStream("/Type /Metadata", payload));
+  for (const entries of ["/Type /Metadata €", "/Type /Metadata 😀", "\u0100"]) {
+    assert.throws(
+      () => writer.addStream(entries, payload),
+      /solo caracteres Latin-1/,
+      "dictionary fragments must not be silently truncated by Latin-1 encoding",
+    );
+  }
+  assert.throws(() => writer.addStream("/Type /Metadata", "not a buffer"), /deben ser un Buffer/);
+  assert.throws(() => writer.addStream("/Type /Metadata", payload, "yes"), /debe ser booleana/);
+});
+
 test("Bidi: paired brackets apply N0 context resolution in RTL paragraphs",()=>{
  const oppositeContext=resolveBidi(Array.from("אבA([bc])גד"));
  assert.equal(oppositeContext.paragraphLevel,1);

@@ -1,3 +1,12 @@
+## Escritor PDF: validación del diccionario de streams — 17/12/2026
+
+- `PdfWriter.addStream()` ahora rechaza fragmentos de diccionario con caracteres fuera de Latin-1 antes de codificarlos; evita truncamiento silencioso en la serialización PDF.
+- Valida también que los datos sean un `Buffer` y que `compress` sea booleano, con errores deterministas antes de crear el objeto.
+- Se añade regresión positiva (comprimido y sin comprimir) y negativa para Unicode no representable, tipo de datos incorrecto y opción de compresión inválida.
+- Se actualizan las salidas ESM y CommonJS junto con el código fuente. Pendiente de la ejecución de CI para confirmar la tanda.
+
+---
+
 ## CI completada — CLUT ICC 4D anisotrópica — 17/12/2026
 
 - Run [#50159849505](https://github.com/CMarcos12/desarrollo2/actions/runs/50159849505), commit `4030d57640213b436e413c2eb8481aa65dee3fe5`: matriz Node.js 18/20/22/24 completada con 312/312 pruebas PASS en cada versión.
