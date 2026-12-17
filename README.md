@@ -226,6 +226,8 @@ La caché de `ColorTransform.convertBytes()` utiliza un hash únicamente para se
 
 En PDF/A, los colores alternativos CMYK de tintas planas (`/Separation`) y colorantes múltiples (`/DeviceN`) se convierten directamente desde el perfil ICC CMYK de origen al perfil RGB de salida. Las funciones de tintas conservan los componentes RGB continuos del transform (limitados al rango [0, 1]) y evitan una cuantización intermedia a 8 bits. Cuando no se configura un perfil CMYK de origen, se mantiene el fallback de compatibilidad y se informa en el preflight como conversión no gestionada.
 
+Para `DeviceN`, la función calculadora PDF combina los colorantes sin sumar canales de forma lineal: los alternativos RGB se tratan como reflectancias multiplicativas y los CMYK como coberturas combinadas (`1 − producto(1 − tinta × alternativo)`). El extremo de tintas al 0 % conserva blanco en RGB y ausencia de tinta en CMYK; cada colorante al 100 % conserva su alternativo individual. Es un modelo determinista de mezcla de alternativos, no una simulación espectral de tintas reales: la fidelidad de impresión sigue dependiendo de los alternativos declarados y de los perfiles ICC usados.
+
 
 ### PNG cICP con rango limitado
 
