@@ -1,3 +1,12 @@
+## Orden de procesamiento mft2 B2A — 17/12/2026
+
+- Añadida una regresión específica para la secuencia normativa de `lut16Type`: matriz PCS XYZ, curvas 1D de entrada, CLUT y curvas 1D de salida.
+- El caso usa una matriz que lleva un canal fuera de rango y una curva de entrada no identidad. Comprueba el recorte entre matriz y curva y distingue el orden correcto de la secuencia inversa.
+- La implementación existente ya ejecutaba matriz antes de curvas; esta tanda blinda ese comportamiento frente a regresiones.
+- La prueba y la suite completa quedan pendientes de CI en el nuevo commit. No se declara PASS hasta observar el resultado.
+
+---
+
 ## Inversión de TRC con meseta final ICC — 17/12/2026
 
 - `tableCurve()` devuelve 1.0 cuando el PCS objetivo alcanza o supera la última muestra. Esto resuelve la búsqueda de cota superior cuando el tramo final contiene valores repetidos, manteniendo el extremo derecho de las mesetas.
