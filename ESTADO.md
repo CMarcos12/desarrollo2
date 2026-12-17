@@ -2029,3 +2029,11 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - La prueba compara el mismo píxel con alfa 128 y alfa 255; ambos deben informar el mismo TAC y el caso parcial debe conservar `hasAlpha=true`.
 - Esta comprobación complementa los casos de alfa 0, que se excluyen, y de imágenes totalmente transparentes, cuyo TAC es 0.
 - Validación CI pendiente para el nuevo caso.
+
+
+## ICC — punto blanco obligatorio en perfiles matrix/TRC — 17/12/2026
+
+- El parser ahora rechaza perfiles ICC GRAY que declaran `kTRC` sin `wtpt`, requisito del modelo de perfil de escala de grises.
+- Se añadió una regresión positiva con `kTRC` y `wtpt` D50 y otra negativa sin el punto blanco.
+- La misma regla se aplica a perfiles RGB matrix/TRC: los seis tags de matriz/curvas ya no se consideran completos si falta `wtpt`. Los perfiles RGB LUT-only no se alteran.
+- CI pendiente; no se declara validación hasta completar la matriz Node y los validadores externos.

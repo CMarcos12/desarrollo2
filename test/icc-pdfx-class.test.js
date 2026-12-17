@@ -108,3 +108,47 @@ test("ICC tag directory permits exact shared storage but rejects partial overlap
     "partially overlapping tag payloads must not be interpreted as independent tags",
   );
 });
+
+
+function profileWithGrayTrc(includeWhitePoint) {
+  const tags = includeWhitePoint ? ["kTRC", "wtpt"] : ["kTRC"];
+  const tableOffset = 132 + tags.length * 12;
+  const profile = Buffer.alloc(tableOffset + (includeWhitePoint ? 32 : 12));
+  profile.writeUInt32BE(profile.length, 0);
+  profile[8] = 4;
+  profile.write("mntr", 12, "latin1");
+  profile.write("GRAY", 16, "latin1");
+  profile.write("XYZ ", 20, "latin1");
+  profile.write("acsp", 36, "latin1");
+  [0.9642, 1, 0.8249].forEach((value, index) =>
+    profile.writeInt32BE(Math.round(value * 65536), 68 + index * 4),
+  );
+  profile.writeUInt32BE(tags.length, 128);
+  let offset = tableOffset;
+  for (let index = 0; index < tags.length; index++) {
+    const entry = 132 + index * 12;
+    profile.write(tags[index], entry, "latin1");
+    profile.writeUInt32BE(offset, entry + 4);
+    const size = tags[index] === "kTRC" ? 12 : 20;
+    profile.writeUInt32BE(size, entry + 8);
+    if (tags[index] === "kTRC") {
+      profile.write("curv", offset, "latin1");
+      profile.writeUInt32BE(0, offset + 8);
+    } else {
+      profile.write("XYZ ", offset, "latin1");
+      [0.9642, 1, 0.8249].forEach((value, channel) =>
+        profile.writeInt32BE(Math.round(value * 65536), offset + 8 + channel * 4),
+      );
+    }
+    offset += size;
+  }
+  return profile;
+}
+
+test("ICC GRAY matrix/TRC profile requires its media white point", () => {
+  assert.throws(
+    () => IccProfile.parse(profileWithGrayTrc(false)),
+    /GRAY con curva kTRC requiere la etiqueta obligatoria wtpt/,
+  );
+  assert.doesNotThrow(() => IccProfile.parse(profileWithGrayTrc(true)));
+});

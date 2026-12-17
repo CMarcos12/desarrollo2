@@ -150,3 +150,8 @@ Al generar PDF/A, `colorManagement.rgbProfile` permite seleccionar el perfil RGB
 ## Preflight TAC de imágenes con transparencia
 
 En salida CMYK, `images[].tac` excluye únicamente los píxeles con alfa exactamente 0 cuando el PDF conserva la transparencia mediante una máscara suave. Los píxeles parcialmente transparentes se cuentan conservadoramente con su cobertura CMYK completa: el resultado compuesto depende del fondo y del espacio de mezcla, y el informe no pretende simular un aplanado geométrico. En perfiles que no admiten transparencia, la imagen se aplana primero sobre blanco y el TAC se calcula sobre los píxeles resultantes.
+
+
+### Validación de estructura ICC matrix/TRC
+
+Los perfiles RGB matrix/TRC y GRAY con curva `kTRC` deben incluir también el tag de punto blanco del medio (`wtpt`). El parser rechaza las variantes incompletas; los perfiles RGB basados exclusivamente en LUT no se ven afectados por esta comprobación.

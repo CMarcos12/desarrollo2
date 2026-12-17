@@ -2669,3 +2669,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - El preflight mantiene la cobertura completa de forma conservadora cuando el píxel tiene alfa parcial y conserva la máscara suave; no simula la composición sobre un fondo desconocido.
 - README y ESTADO documentan la distinción entre alfa 0 (sin tinta visible), alfa parcial (medición conservadora) y aplanado en perfiles sin transparencia.
 - CI pendiente.
+
+
+## 17/12/2026 — Validación de punto blanco ICC
+
+- Endurecido el análisis de perfiles ICC GRAY con `kTRC` y RGB matrix/TRC: ambos requieren `wtpt`.
+- Añadida prueba positiva/negativa para perfiles GRAY; el camino RGB matrix/TRC también valida explícitamente la presencia del punto blanco.
+- CI y veraPDF/Kura pendientes para el nuevo commit.
