@@ -2611,25 +2611,27 @@ test("PDF/X: requires an embedded CMYK ICC profile for all supported revisions",
 
 test("ICC: validates the complete header creation dateTimeNumber",()=>{
  const invalid=[
-  [0,0],[2,0],[2,13],[4,0],[4,32],[2,2,29,2023],
-  [3,24],[4,60],[5,60],
+  [0,1,1,0,0,0],
+  [2024,0,1,0,0,0],
+  [2024,13,1,0,0,0],
+  [2024,1,0,0,0,0],
+  [2024,1,32,0,0,0],
+  [2023,2,29,0,0,0],
+  [2024,1,1,24,0,0],
+  [2024,1,1,0,60,0],
+  [2024,1,1,0,0,60],
+  [1900,2,29,0,0,0],
  ];
- for(const [field,value,dayYear] of invalid){
+ for(const date of invalid){
   const profile=Buffer.from(buildSrgbProfile());
-  if(field===2&&value===2&&dayYear===29){
-   profile.writeUInt16BE(2023,24);
-   profile.writeUInt16BE(2,26);
-   profile.writeUInt16BE(29,28);
-  }else{
-   profile.writeUInt16BE(value,24+field*2);
-  }
-  assert.throws(()=>IccProfile.parse(profile),/dateTimeNumber/,`invalid ICC date field ${field}=${value}`);
+  date.forEach((value,index)=>profile.writeUInt16BE(value,24+index*2));
+  assert.throws(()=>IccProfile.parse(profile),/dateTimeNumber/,"invalid ICC date "+date.join("/"));
  }
- const leap=Buffer.from(buildSrgbProfile());
- leap.writeUInt16BE(2024,24);
- leap.writeUInt16BE(2,26);
- leap.writeUInt16BE(29,28);
- assert.doesNotThrow(()=>IccProfile.parse(leap),"29 February in a Gregorian leap year is valid");
+ for(const date of [[2024,2,29,0,0,0],[2000,2,29,23,59,59]]){
+  const profile=Buffer.from(buildSrgbProfile());
+  date.forEach((value,index)=>profile.writeUInt16BE(value,24+index*2));
+  assert.doesNotThrow(()=>IccProfile.parse(profile),date.join("/")+" is a valid Gregorian dateTimeNumber");
+ }
 });
 
 test("ICC: rejects invalid TRC gamma and non-monotonic transfer curves",()=>{

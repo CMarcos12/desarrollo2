@@ -3419,3 +3419,8 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 ## 17/12/2026 — Completar la normalización de fixtures ICC
 
 - Todos los generadores ICC sintéticos de las suites CLUT, TRC, mft2 y PDF/X incluyen ahora una fecha de cabecera válida. Corregidos también los índices de la prueba de campos temporales.
+
+
+## 17/12/2026 — Corrección de vectores de fecha ICC
+
+- Reescrita la regresión de `dateTimeNumber` con vectores completos (año, mes, día, hora, minuto y segundo), incluyendo la regla de siglos 1900/2000.

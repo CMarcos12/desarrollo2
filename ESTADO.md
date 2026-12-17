@@ -2952,3 +2952,9 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - Se añadieron fechas válidas a los perfiles sintéticos de `icc-mft2.test.js` y `icc-pdfx-class.test.js`; las suites CLUT, inversión TRC y mft2 4D/B2A ya recibieron la misma corrección.
 - Se corrigieron los índices de los campos de hora, minuto y segundo en el test de fecha, manteniendo los controles de calendario y año bisiesto.
 - La validación de producción permanece estricta; la CI del commit actual debe confirmar las siete suites y la matriz completa.
+
+
+## Corrección de pruebas dateTimeNumber — 17/12/2026
+
+- La CI de Node 18 detectó que dos vectores negativos asignaban 13 al campo día y no al mes; se reemplazó la prueba por vectores explícitos de seis campos y casos gregorianos de 1900/2000.
+- El parser no necesitó cambios: el fallo estaba en la construcción de la prueba. La nueva CI debe confirmar las fechas inválidas y los años bisiestos válidos.
