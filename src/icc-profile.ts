@@ -1035,6 +1035,7 @@ export interface TransformOptions { intent?: Intent; blackPointCompensation?: bo
 
 export class ColorTransform {
   private link: Clut | null = null;
+  private readonly identity: boolean;
   private readonly inCh: number;
   private readonly outCh: number;
   private readonly opts: Readonly<TransformOptions>;
@@ -1060,6 +1061,11 @@ export class ColorTransform {
     });
     this.inCh = src.channels;
     this.outCh = dst.channels;
+    // A profile transformed to itself under the same rendering intent is an
+    // exact identity. Avoid building a sampled 3D/4D link CLUT, which would
+    // both waste substantial time/memory and introduce interpolation error.
+    this.identity = src === dst;
+    if (this.identity) return;
     if (opts.blackPointCompensation ?? intent === "relative") {
       const sBlack = this.blackOf(src, intent), dBlack = this.blackOf(dst, intent);
       this.bpc = { s: sBlack, o: dBlack };
@@ -1120,6 +1126,7 @@ export class ColorTransform {
         throw new Error(`Color ICC: se esperaban ${this.inCh} componentes finitos en el intervalo [0,1]`);
       }
     }
+    if (this.identity) return [...v];
     const o = new Float64Array(this.outCh);
     if (this.link) this.link.eval(v, o);
     else this.exact(v, o);
@@ -1131,6 +1138,7 @@ export class ColorTransform {
     if (!(input instanceof Uint8Array) || input.length % this.inCh !== 0) {
       throw new Error(`Buffer ICC: la longitud debe ser múltiplo de ${this.inCh} canales`);
     }
+    if (this.identity) return new Uint8Array(input);
     const n = input.length / this.inCh, out = new Uint8Array(n * this.outCh);
     const tmp = new Float64Array(this.outCh), inp = new Array(this.inCh).fill(0);
     let lastKey = -1, lastOut: number[] = [];
