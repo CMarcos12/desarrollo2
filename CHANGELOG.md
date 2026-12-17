@@ -3,7 +3,7 @@
 - Las TRC muestreadas se invierten con búsqueda binaria sobre todas sus muestras originales (O(log n)); las curvas paramétricas se resuelven por bisección sobre la función original. Se elimina la pérdida de detalle de la tabla inversa fija de 4096 muestras sin imponer ese coste a cada consulta de TRC muestreada.
 - Se preserva la convención anterior del extremo derecho en mesetas para evitar cambios innecesarios en TRC no estrictamente crecientes.
 - `test/icc-inverse.test.js` añade una curva `curv` de 16 bits y 65.536 muestras con una transición estrecha; comprueba precisión sub-5e-6 y el límite de una meseta.
-- CI de esta modificación pendiente; no se declara validación hasta completar las matrices Node y los preflights.
+- CI [#50145520248](https://github.com/CMarcos12/desarrollo2/actions/runs/50145520248): Node 18/20/22/24 PASS (300/300 en Node 18, 20 y 22; Node 24 PASS); PDF/A-1b/2b/3b veraPDF PASS; PDF/X-1a/3/4 estructural + Kura PASS. callas SKIPPED por falta de entorno licenciado.
 
 ## [Unreleased] — mezcla de colorantes DeviceN sin suma lineal
 
