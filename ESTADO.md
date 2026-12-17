@@ -1937,3 +1937,13 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Las regresiones CLUT ICC mft1/mft2 de alta resolución, mft2 RGB 3D/CMYK 4D, interpolación 4D asimétrica y validación de adjuntos PDF/A-3 están incluidas en las 242 pruebas aprobadas.
 - callas pdfToolbox permanece SKIPPED: faltan CLI/licencia, perfiles KFPX y runner self-hosted. No se afirma certificación independiente ISO 15930.
 - La prueba de DOCX y las pruebas unitarias no sustituyen validaciones externas de conversión/renderizado en todos los lectores; continuar ampliando fixtures y validación independiente.
+
+
+## 17/12/2026 — PDF/A: OutputIntent RGB personalizado coherente con la conversión ICC
+
+- Corregida la ruta PDF/A para que `colorManagement.rgbProfile` defina el perfil RGB de salida, se utilice en la conversión de colores/imágenes y se incruste exactamente en el `DestOutputProfile` del OutputIntent. Antes, el conversor podía escribir valores RGB calculados para un perfil personalizado mientras declaraba sRGB como condición de salida.
+- El perfil RGB personalizado ahora se acepta incluso cuando el documento PDF/A no necesita un perfil CMYK de origen; sRGB sigue siendo el comportamiento predeterminado.
+- Las rutas de colores vectoriales, alternativas Separation/DeviceN y conversiones de imagen RGB/CMYK se alinean con el perfil RGB de salida; las conversiones RGB personalizadas no se omiten por coincidencia del nombre descriptivo.
+- Añadida regresión con un perfil RGB de prueba cuyo TRC rojo es lineal. Verifica para PDF/A-1b, PDF/A-2b y PDF/A-3b que el OutputIntent contiene los bytes ICC seleccionados y que los operadores RGB de los vectores se transforman al espacio de salida.
+- Matriz Node.js 18/20/22/24: PASS; preflight estructural PDF/X-1a/3/4: PASS; veraPDF PDF/A-1b/2b/3b: PASS en run [#50049485061](https://github.com/CMarcos12/desarrollo2/actions/runs/50049485061). callas pdfToolbox: SKIPPED por ausencia de licencia, perfiles KFPX y runner self-hosted.
+- Fuentes y pruebas: `src/document.ts`, `test/smoke.test.js`; distribución ESM/CommonJS regenerada por CI en `095ebb246e4e25238cad124f6f38bd7161f9177a`.
