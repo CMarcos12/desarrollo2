@@ -214,4 +214,4 @@ En PDF/A, los colores alternativos CMYK de tintas planas (`/Separation`) y color
 
 ### PNG cICP con rango limitado
 
-Las imágenes PNG que declaran `cICP` con `full_range_flag=0` se interpretan ahora con expansión de niveles de vídeo (16–235 en la escala normalizada de 8 bits) integrada en la curva TRC del perfil ICC generado. La expansión se aplica antes de la EOTF declarada, tanto para RGB como para escala de grises. El rango completo conserva el comportamiento anterior. Las transferencias HDR PQ/HLG y las matrices YCbCr no se anuncian como soportadas.
+Las imágenes PNG que declaran `cICP` con `full_range_flag=0` se interpretan ahora con expansión de niveles de vídeo (16–235 en la escala normalizada de 8 bits) integrada en una curva paramétrica TRC del perfil ICC generado, evitando el error de umbral de las tablas muestreadas. La expansión se aplica antes de la EOTF declarada, tanto para RGB como para escala de grises. El rango completo conserva el comportamiento anterior. Las transferencias HDR PQ/HLG y las matrices YCbCr no se anuncian como soportadas.
