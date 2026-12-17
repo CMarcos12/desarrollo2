@@ -3388,3 +3388,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Confirmada la ejecución GitHub Actions [#50173261919](https://github.com/CMarcos12/desarrollo2/actions/runs/50173261919): Node.js 18/20/22/24 PASS, veraPDF para PDF/A-1b/2b/3b PASS y preflight estructural PDF/X-1a/3/4 con Kura 1.4.1 PASS.
 - callas pdfToolbox quedó omitido por falta de CLI licenciado, perfiles KFPX y runner self-hosted. No se declara certificación independiente ISO 15930.
 - Registro de estado en `ESTADO.md`; esta actualización documenta la ejecución existente y no presenta una nueva prueba de código.
+
+
+## Correcciones de validación de imágenes — 17/12/2026
+
+- BMP V5: validar que `bV5Reserved` sea cero; agregar regresión para cabecera inválida.
+- GIF89a: rechazar los bits reservados del descriptor de imagen; agregar regresión para flags inválidos.
+- Las pruebas están añadidas, pendientes de ejecución confirmatoria en CI para esta revisión.
