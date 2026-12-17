@@ -2911,3 +2911,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 - Nueva regresión que comprueba los bytes CMYK de un PNG RGBA convertidos mediante mft2 B2A y la preservación independiente del canal alpha mediante /SMask.
 - Se valida que el alpha no se mezcle con los canales de tinta y que el OutputIntent PDF/X-4 permanezca en el documento. CI pendiente.
+
+
+## Transparencia PNG en PDF/X-1a, X-3 y X-4 — 17/12/2026
+
+- La prueba RGBA ahora cubre los tres perfiles con la misma LUT mft2 B2A: PDF/X-4 mantiene un soft mask; PDF/X-1a/X-3 aplanan el alpha sobre blanco antes de la conversión ICC y no emiten /SMask.
+- Se validan los bytes CMYK reales del stream para los casos con transparencia conservada y aplanada. CI pendiente.
