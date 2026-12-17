@@ -2951,3 +2951,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 ## JPEG grayscale ICC a CMYK en los tres perfiles PDF/X — 17/12/2026
 
 - Nueva regresión de extremo a extremo para JPEG grayscale con perfil ICC Gray APP2, transformado a CMYK con OutputIntent ICC mft2 B2A en PDF/X-1a, X-3 y X-4. Compara muestras CMYK reales contra ColorTransform. CI pendiente.
+
+
+## [Unreleased] — JPEG: rechazo de firmas ICC APP2 truncadas
+
+- El parser ya no ignora silenciosamente segmentos APP2 cuyo payload coincide con un prefijo incompleto de `ICC_PROFILE`; los rechaza como ICC malformados antes de permitir una incrustación JPEG sin perfil.
+- Añadida una prueba negativa para todos los prefijos truncados anteriores al byte NUL. Se mantienen las regresiones de NUL ausente, fragmentos fuera de orden, duplicados e incompletos.
+- CI [#50107051194](https://github.com/CMarcos12/desarrollo2/actions/runs/50107051194): matriz Node.js 18/20/22/24 PASS; 284/284 pruebas en Node 22; preflight PDF/X estructural/Kura PASS; veraPDF PDF/A-1b/2b/3b PASS. callas omitido por falta de licencia/configuración; no implica certificación ISO 15930.
