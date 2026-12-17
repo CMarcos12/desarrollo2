@@ -1010,7 +1010,7 @@ export class PdfDocument {
       // alternates are ink coverages: combine them as 1 - product(1 - tint
       // * alternate). Both models preserve the neutral no-ink endpoint.
       const expressions = components.map((_component, componentIndex) => {
-        const arrayIndex = componentIndex + 1;
+        const arrayIndex = componentIndex;
         const terms = ["1"];
         for (let i = 0; i < n; i++) {
           const alternate = alternateValues[i][componentIndex];
@@ -1021,7 +1021,7 @@ export class PdfDocument {
         if (!pdfaRgb) terms.push("1 exch sub");
         return terms.join(" ");
       });
-      const program = `{ ${n} array astore ${expressions.join(" ")} pop }`;
+      const program = `{ ${n} array astore ${expressions.join(" ")} ${components.length + 1} -1 roll pop }`;
       const domain = Array(n).fill("0 1").join(" ");
       const range = Array(components.length).fill("0 1").join(" ");
       const fn = this.w.addStream(`/FunctionType 4 /Domain [${domain}] /Range [${range}]`, Buffer.from(program, "ascii"), false);
