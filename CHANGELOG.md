@@ -1,3 +1,11 @@
+## [Unreleased] — prevalidación de rangos CLUT ICC mAB/mBA
+
+- Se separa el cálculo seguro del tamaño de muestras CLUT de la lectura de sus datos.
+- El parser ahora calcula y valida el rango completo de la CLUT y comprueba los solapamientos con curvas/matriz antes de reservar el buffer Float32Array.
+- Se agregan regresiones para dimensiones de rejilla no utilizadas y bytes reservados no nulos en A2B0 y B2A0.
+- Se mantiene el límite de 8.000.000 de muestras y la validación de límites del tag.
+- CI de este cambio pendiente.
+
 ## ICC — límite de memoria para CLUT mAB/mBA — 17/12/2026
 
 - Añadida una regresión para perfiles A2B0 y B2A0 con CLUT 3D de dimensiones máximas (255×255×255) y precisión de 16 bits.
