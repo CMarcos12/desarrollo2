@@ -156,6 +156,11 @@ function decodeGif(b) {
                 if (p >= b.length || b[p++] !== 4 || p > b.length - 5)
                     throw new Error("GIF dañado: control gráfico truncado");
                 const packed = b[p], index = b[p + 3];
+                const disposal = (packed >> 2) & 7;
+                if (packed & 0xe0)
+                    throw new Error("GIF dañado: bits reservados del control gráfico no son cero");
+                if (disposal > 3)
+                    throw new Error("GIF dañado: método de disposición reservado");
                 p += 4;
                 if (p >= b.length || b[p++] !== 0)
                     throw new Error("GIF dañado: terminador de control gráfico ausente");
