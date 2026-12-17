@@ -2899,3 +2899,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Se añadió una integración PDF/X-4 que convierte un PNG RGB con perfil sRGB al CMYK del OutputIntent mediante una LUT `mft2 B2A0`.
 - La regresión inspecciona los bytes reales del stream CMYK y los compara con `ColorTransform`; no basta con comprobar la etiqueta del espacio de color.
 - La matriz Node.js 18/20/22/24 de la corrección del fixture ICC B2A0 pasó en CI #2108. La nueva prueba raster requiere una ejecución CI propia.
+
+
+## Ajuste de expectativa de serialización raster PDF/X — 17/12/2026
+
+- Se corrigió la prueba de imagen `mft2 B2A`: PDF/X serializa los píxeles convertidos como `DeviceCMYK` bajo su OutputIntent, no como un espacio de imagen `ICCBased` independiente. El informe refleja `CMYK` y `converted=true`.
+- La regresión sigue comparando los bytes CMYK reales del stream con la transformación ICC; nueva CI pendiente.
