@@ -1722,3 +1722,12 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - [x] Añadida fixture de perfil Gray/Lab con CLUT A2B unidimensional de 64 puntos en formato mft2, usando muestras de 16 bits.
 - [x] La prueba verifica que la conversión produce XYZ finito y conserva la luminancia PCS esperada en el punto medio.
 - [ ] CI de esta nueva regresión pendiente; no se declara todavía PASS.
+
+
+## ICC mft2: CLUT RGB 3D de 16 bits — 17/12/2026
+
+- [x] Añadida prueba de integración con perfil RGB/XYZ y CLUT mft2 3D de 17 puntos por canal (4.913 celdas, 14.739 muestras de 16 bits).
+- [x] La prueba comprueba el orden de canales y la interpolación tetraédrica en coordenadas no coincidentes con nodos de la rejilla, usando rampas lineales independientes R/G/B.
+- [x] Añadida regresión negativa que exige rechazar un tag mft2 truncado en la tabla de salida.
+- Commit: `9bc7b367874a17ea647c2175c4eb1bddf5e33ad3`.
+- [ ] CI de esta revisión pendiente; no se declara todavía PASS.
