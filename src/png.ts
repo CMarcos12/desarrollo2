@@ -135,7 +135,7 @@ function readPngChunks(buf: Buffer): PngChunk[] {
   }
   if (!sawHeader || !sawEnd) throw new Error("PNG dañado: falta IHDR o IEND");
   if (chunks[0]?.body[9] === 3 && !seen.has("PLTE")) {
-    throw new Error("PNG no válido: las imágenes indexadas requieren un chunk PLTE");
+    throw new Error("PNG no válido: las imágenes indexadas requieren una paleta (chunk PLTE)");
   }
   return chunks;
 }

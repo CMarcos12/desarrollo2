@@ -1249,7 +1249,7 @@ test("PNG: rechaza profundidades incompatibles y paletas indexadas ausentes",()=
  const badDepth=tinyPng({depth:4,colorType:2});
  assert.throws(()=>decodePng(badDepth),/profundidad/);
  const indexed=tinyPng({colorType:3,raw:Buffer.from([0,0])});
- assert.throws(()=>decodePng(indexed),/paleta/);
+ assert.throws(()=>decodePng(indexed),/paleta.*PLTE/);
 });
 
 test("public JavaScript API exports the documented entry points",()=>{for(const value of[PdfDocument,buildSrgbProfile,FontCatalog,convertDocx,appendDocx,readDocx,renderDocx])assert.equal(typeof value,"function");});

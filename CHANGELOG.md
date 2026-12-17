@@ -1,3 +1,12 @@
+## PNG: diagnóstico de paleta indexada ausente — 17/12/2026
+
+- La CI #2305 detectó que la nueva validación común de PNG rechazaba correctamente imágenes indexadas sin PLTE, pero el diagnóstico no contenía la palabra «paleta» que esperaba una regresión existente.
+- Se armoniza el mensaje para identificar la ausencia de la paleta y el chunk PLTE; se refuerza la aserción para comprobar ambos términos sin relajar el rechazo.
+- La corrección funcional es solo diagnóstica: el parser sigue rechazando el PNG tanto en inspección metadata-only como en decodificación.
+- La repetición de la matriz y los preflights queda pendiente; no se atribuye PASS antes de completar CI.
+
+---
+
 ## Corrección de prueba Unicode — 17/12/2026
 
 - Ajustada la aserción del BOM UTF-16BE para validar el prefijo hexadecimal correcto. La regresión de longitud y contenido se mantiene.
