@@ -1,3 +1,10 @@
+## JPEG — validar componentes y parámetros SOS — 17/12/2026
+
+- `jpegInfo()` valida que cada componente del scan esté declarado en `SOF`, rechaza componentes SOS duplicados o desconocidos, cuenta de componentes fuera de rango y selectores de tabla Huffman mayores que 3.
+- Valida además los parámetros espectrales para JPEG secuencial y progresivo: rango espectral, scans DC/AC, scans AC de un componente y refinamiento sucesivo.
+- Pruebas positivas y negativas para RGB secuencial, componentes duplicados/desconocidos, número de componentes, selectores inválidos y scans DC/AC progresivos.
+- CI [#50080596954](https://github.com/CMarcos12/desarrollo2/actions/runs/50080596954): SUCCESS; matriz Node.js 18/20/22/24 aprobada, 268 pruebas, veraPDF PDF/A-1b/2b/3b PASS, preflight PDF/X estructural y Kura PASS. callas SKIPPED por ausencia de entorno licenciado.
+
 ## JPEG — rechazar marcadores de scan fuera de SOS — 17/12/2026
 
 - `jpegInfo()` ya no ignora un SOI duplicado, un byte `FF00` fuera del flujo de entropía ni los marcadores de reinicio RST0–RST7 en la cabecera. Esto evita aceptar para incrustación directa JPEG con marcadores situados fuera de su contexto válido.

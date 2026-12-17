@@ -1,3 +1,11 @@
+## CI #2050 — validación estructural de JPEG SOS — 17/12/2026
+
+- Commit de implementación: `23f31f6e5a1e4a9e25b68156224667a49e4298f9`.
+- Commit de corrección de fixtures: `f2d5f1079ad39c550c034f435c7bb667529cb216`. La primera ejecución reveló que el fixture negativo usaba dos componentes, no admitidos por el decodificador; se cambió a un fixture RGB de tres componentes sin debilitar el código de producción.
+- Distribución ESM/CommonJS regenerada por CI: `e138a7b77fa04f617dcd32b7be2bde4fd2be2cdc`.
+- GitHub Actions [#50080596954](https://github.com/CMarcos12/desarrollo2/actions/runs/50080596954): SUCCESS. Node.js 18/20/22/24: PASS (268 pruebas; logs explícitos 268/268 en Node 18, 20 y 22; Node 24 job completado correctamente); veraPDF PDF/A-1b/2b/3b PASS; preflight estructural PDF/X-1a/3/4 PASS; Kura PASS.
+- callas pdfToolbox: SKIPPED por falta de CLI/licencia/perfiles KFPX y runner propio. No se declara certificación ISO 15930 independiente.
+
 ## CI #2046 — validación de marcadores JPEG fuera de scans — 17/12/2026
 
 - Commit funcional y de regresión: `c52a497273ba27f64ea1851f9775303100b18a48`.

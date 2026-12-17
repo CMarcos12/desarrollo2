@@ -1,3 +1,7 @@
+## Validación estricta de segmentos JPEG SOS
+
+El analizador de cabecera valida el contenido de `SOS` antes de permitir la incrustación directa del JPEG: cada componente debe estar declarado en `SOF`, no puede repetirse dentro del scan, los selectores de tablas Huffman deben estar entre 0 y 3 y los parámetros espectrales deben ser coherentes con JPEG secuencial o progresivo. Así, un JPEG malformado no se acepta solo porque el segmento tenga una longitud correcta.
+
 ## Validación estricta de marcadores JPEG
 
 El lector de cabecera rechaza un segundo marcador SOI, bytes de escape `FF00` y marcadores de reinicio `RST0`–`RST7` si aparecen antes del inicio del scan (`SOS`). Estos marcadores solo son válidos en sus posiciones definidas por el flujo JPEG; no se omiten silenciosamente para permitir la incrustación directa del DCT. La validación se ejecuta también cuando el JPEG se conserva sin recomprimir.
