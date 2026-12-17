@@ -1,3 +1,8 @@
+## CI de la tanda DOCX — 17/12/2026
+
+- GitHub Actions ha creado la ejecución `MiConversorPDF verification` #1860 (run ID `49952260665`) para el PR #5, asociada al commit `92f462a443884a4a7dc6951ee121cdda85bea3b6`.
+- Estado observado al cierre de esta tanda: `pending`; todavía no hay jobs publicados. No es un resultado PASS ni FAIL y no permite afirmar que build/tests hayan terminado.
+
 ## DOCX: prevenir representación engañosa de gráficos — 16/12/2026
 
 - [x] Los gráficos de área ya no se reinterpretan como líneas.
