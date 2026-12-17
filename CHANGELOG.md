@@ -1,3 +1,10 @@
+## ICC — límite de memoria para CLUT mAB/mBA — 17/12/2026
+
+- Añadida una regresión para perfiles A2B0 y B2A0 con CLUT 3D de dimensiones máximas (255×255×255) y precisión de 16 bits.
+- El parser debe rechazar el total de muestras por encima del límite de seguridad antes de asignar el buffer Float32Array; se comprueba la ruta de conversión en ambas direcciones.
+- Cobertura de protección existente; no se modifica el algoritmo de conversión.
+- Validación CI pendiente para Node.js 18/20/22/24.
+
 ## [Unreleased] — validación de offsets ICC mAB/mBA
 
 - Se corrige una fixture de prueba de solapamiento para que la matriz esté dentro de los límites del tag y se superponga realmente con los datos de curvas.
