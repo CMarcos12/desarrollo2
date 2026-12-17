@@ -1524,7 +1524,7 @@ test("PDF/A: Separation and DeviceN alternates use the RGB output condition",()=
   const pdf=doc.toBuffer().toString("latin1");
   assert.ok(pdf.includes("/Separation /PDF-A#20Spot /DeviceRGB"),profile+" Separation alternate must be RGB");
   assert.ok(pdf.includes("/DeviceN [/PDF-A#20Ink#20A /PDF-A#20Ink#20B] /DeviceRGB"),profile+" DeviceN alternate must be RGB");
-  assert.ok(pdf.includes("/FunctionType 2 /Domain [0 1] /C0 [0 0 0]"),profile+" Separation tint function must have three RGB components");
+  assert.ok(pdf.includes("/FunctionType 2 /Domain [0 1] /C0 [1 1 1]"),profile+" Separation tint function must have three RGB components");
   assert.ok(pdf.includes("/FunctionType 4 /Domain [0 1 0 1] /Range [0 1 0 1 0 1]"),profile+" DeviceN tint function must return three RGB components");
   assert.ok(!pdf.includes("/Separation /PDF-A#20Spot /DeviceCMYK"),
    profile+" must not put DeviceCMYK behind the sRGB PDF/A OutputIntent");
