@@ -2608,7 +2608,7 @@ test("PDF/X: requires an embedded CMYK ICC profile for all supported revisions",
 
 test("ICC: validates the complete header creation dateTimeNumber",()=>{
  const invalid=[
-  [0,2024],[2,0],[2,13],[4,0],[4,32],[2,2,29,2023],
+  [0,0],[2,0],[2,13],[4,0],[4,32],[2,2,29,2023],
   [6,24],[8,60],[10,60],
  ];
  for(const [field,value,dayYear] of invalid){
