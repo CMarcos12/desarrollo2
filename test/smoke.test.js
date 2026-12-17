@@ -4603,5 +4603,5 @@ test("PDF/X: RGB vector serialization uses a CMYK output profile with an mft2 B2
  assert.ok(match,"PDF/X vector fill must be serialized as a four-channel CMYK operator");
  match.slice(1).map(Number).forEach((value,index)=>assert.ok(Math.abs(value-expected[index])<=0.001,
   "PDF/X CMYK channel "+index+" must match the output profile's mft2 B2A transform"));
- assert.match(pdf,/\\/S \\/GTS_PDFX/,"the output ICC profile must be embedded as a PDF/X OutputIntent");
+ assert.ok(pdf.includes("/S /GTS_PDFX"),"the output ICC profile must be embedded as a PDF/X OutputIntent");
 });
