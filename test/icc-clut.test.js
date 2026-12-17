@@ -176,17 +176,17 @@ test("CLUT: muestreo funcional limita la rejilla y rechaza salidas no finitas o 
 
 
 function mABIdentityWithMatrix(isBtoA, shareIndividualCurves = false) {
-  // In the shared case A[0] and A[1] alias B[1] and B[2] exactly,
-  // while A[2] is stored independently after the B curve set.
+  // In the shared case M aliases the full B set, A[0] and A[1]
+  // alias B[1] and B[2] exactly, and A[2] is stored independently.
   const tag = Buffer.alloc(shareIndividualCurves ? 128 : 116);
   tag.write(isBtoA ? "mBA " : "mAB ", 0, "latin1");
   tag[8] = 3;
   tag[9] = 3;
   tag.writeUInt32BE(80, 12); // B curves
   tag.writeUInt32BE(32, 16); // 3x3 matrix plus three offsets
-  tag.writeUInt32BE(0, 20);  // M curves
+  tag.writeUInt32BE(shareIndividualCurves ? 80 : 0, 20); // M curves may alias B exactly
   tag.writeUInt32BE(0, 24);  // CLUT
-  tag.writeUInt32BE(shareIndividualCurves ? 92 : 80, 28); // A curves
+  tag.writeUInt32BE(shareIndividualCurves ? 92 : 80, 28); // A curves alias individual B records
   const matrix = [1,0,0, 0,1,0, 0,0,1, 0.1,0.05,0.025];
   matrix.forEach((value, index) => tag.writeInt32BE(Math.round(value * 65536), 32 + index * 4));
   for (const offset of [80, 92, 104, ...(shareIndividualCurves ? [116] : [])]) {
