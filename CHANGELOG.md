@@ -1,3 +1,10 @@
+## 17/12/2026 — Validación ICC mAB 4D e identidad
+
+- CI #1926: 235/235 pruebas PASS en Node.js 18/20/22/24.
+- veraPDF PDF/A-1b/2b/3b PASS; PDF/X estructural X-1a/X-3/X-4 y qpdf PASS; Kura 1.4.1 positivos/negativos PASS en los tres perfiles.
+- Distribución ESM/CommonJS regenerada en `b6ad8553aedc757a4abfdc5c470d753d80fa56be`.
+- callas independiente SKIPPED por falta de CLI/licencia/perfiles KFPX/runner; no se afirma certificación ISO 15930.
+
 ## [Unreleased] — ICC: CLUT 4D asimétrica e identidad de perfil
 
 - Añadida cobertura de transformación ICC v4 mAB CMYK con CLUT 4D de rejilla asimétrica [3,4,5,6] y respuestas afines independientes.
