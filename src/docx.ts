@@ -756,7 +756,7 @@ class Reader {
       let kind: ChartSpec["kind"] | null = null;
       if (/^c:(bar|bar3D)Chart$/.test(c.name)) kind = "bar";
       else if (/^c:(line|line3D)Chart$/.test(c.name)) kind = "line";
-      else if (/^c:(area|area3D)Chart$/.test(c.name)) kind = "area";
+      else if (c.name === "c:areaChart") kind = "area";
       else if (/^c:(pie|pie3D|doughnut|ofPie)Chart$/.test(c.name)) kind = "pie";
       if (!kind) continue;
       const orientation = kind === "bar" && attr(kid(c, "c:barDir"), "val") === "bar" ? "horizontal" : "vertical";
