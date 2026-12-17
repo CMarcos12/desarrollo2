@@ -2060,3 +2060,10 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Se incorporó una fixture ICC RGB con A2B0/mft1, curvas de entrada/salida de 256 muestras y CLUT 2×2×2.
 - La prueba ejecuta la conversión válida y verifica que una caída entre muestras de la curva de entrada sea rechazada al materializar la LUT.
 - README y CHANGELOG actualizados; CI pendiente.
+
+
+## 17/12/2026 — Cobertura LUT mft2
+
+- Se añadió una fixture ICC RGB A2B0/mft2 con muestras de 16 bits y CLUT 2×2×2.
+- Se cubren ejecución válida, monotonicidad de tablas, número mínimo de muestras y bytes reservados.
+- CI pendiente.

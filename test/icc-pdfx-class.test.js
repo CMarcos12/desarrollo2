@@ -313,3 +313,87 @@ test("ICC mft1 RGB A2B accepts monotone tables and rejects a decreasing input TR
     /Tabla de curva LUT ICC no monótona/,
   );
 });
+
+
+function profileWithMft2RgbA2B() {
+  const tagOffset = 144;
+  const inputEntries = 3 * 2;
+  const clutEntries = 2 * 2 * 2 * 3;
+  const outputEntries = 3 * 2;
+  const tagSize = 48 + 4 + (inputEntries + clutEntries + outputEntries) * 2;
+  const profile = Buffer.alloc(tagOffset + tagSize);
+  profile.writeUInt32BE(profile.length, 0);
+  profile[8] = 4;
+  profile.write("mntr", 12, "latin1");
+  profile.write("RGB ", 16, "latin1");
+  profile.write("Lab ", 20, "latin1");
+  profile.write("acsp", 36, "latin1");
+  [0.9642, 1, 0.8249].forEach((value, index) =>
+    profile.writeInt32BE(Math.round(value * 65536), 68 + index * 4),
+  );
+  profile.writeUInt32BE(1, 128);
+  profile.write("A2B0", 132, "latin1");
+  profile.writeUInt32BE(tagOffset, 136);
+  profile.writeUInt32BE(tagSize, 140);
+
+  profile.write("mft2", tagOffset, "latin1");
+  profile[tagOffset + 8] = 3;
+  profile[tagOffset + 9] = 3;
+  profile[tagOffset + 10] = 2;
+  for (let index = 0; index < 9; index++) {
+    profile.writeInt32BE(index % 4 === 0 ? 65536 : 0, tagOffset + 12 + index * 4);
+  }
+  profile.writeUInt16BE(2, tagOffset + 48);
+  profile.writeUInt16BE(2, tagOffset + 50);
+  let cursor = tagOffset + 52;
+  for (let channel = 0; channel < 3; channel++) {
+    profile.writeUInt16BE(0, cursor); cursor += 2;
+    profile.writeUInt16BE(65535, cursor); cursor += 2;
+  }
+  for (let r = 0; r < 2; r++) {
+    for (let g = 0; g < 2; g++) {
+      for (let b = 0; b < 2; b++) {
+        profile.writeUInt16BE(r * 65535, cursor); cursor += 2;
+        profile.writeUInt16BE(g * 65535, cursor); cursor += 2;
+        profile.writeUInt16BE(b * 65535, cursor); cursor += 2;
+      }
+    }
+  }
+  for (let channel = 0; channel < 3; channel++) {
+    profile.writeUInt16BE(0, cursor); cursor += 2;
+    profile.writeUInt16BE(65535, cursor); cursor += 2;
+  }
+  assert.equal(cursor, profile.length);
+  return profile;
+}
+
+test("ICC mft2 RGB A2B executes valid 16-bit tables and rejects malformed table data", () => {
+  const valid = IccProfile.parse(profileWithMft2RgbA2B());
+  assert.doesNotThrow(() => valid.toXyz([0.25, 0.5, 0.75], "perceptual"));
+
+  const nonMonotone = profileWithMft2RgbA2B();
+  const firstInputTable = 144 + 52;
+  nonMonotone.writeUInt16BE(50000, firstInputTable + 2);
+  nonMonotone.writeUInt16BE(40000, firstInputTable + 4);
+  const nonMonotoneProfile = IccProfile.parse(nonMonotone);
+  assert.throws(
+    () => nonMonotoneProfile.toXyz([0.25, 0.5, 0.75], "perceptual"),
+    /Tabla de curva LUT ICC no monótona/,
+  );
+
+  const invalidCount = profileWithMft2RgbA2B();
+  invalidCount.writeUInt16BE(1, 144 + 48);
+  const invalidCountProfile = IccProfile.parse(invalidCount);
+  assert.throws(
+    () => invalidCountProfile.toXyz([0.25, 0.5, 0.75], "perceptual"),
+    /LUT ICC con tablas de curva excesivas/,
+  );
+
+  const reserved = profileWithMft2RgbA2B();
+  reserved.writeUInt32BE(1, 144 + 4);
+  const reservedProfile = IccProfile.parse(reserved);
+  assert.throws(
+    () => reservedProfile.toXyz([0.25, 0.5, 0.75], "perceptual"),
+    /LUT ICC mft contiene bytes reservados distintos de cero/,
+  );
+});

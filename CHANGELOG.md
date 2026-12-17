@@ -1,3 +1,10 @@
+## ICC — pruebas de transformación LUT mft2 — 17/12/2026
+
+- Añadida fixture RGB A2B0/mft2 de 16 bits con curvas de entrada y salida y CLUT.
+- Se comprueba la conversión válida y se rechazan tablas de entrada no monótonas, tamaños de tabla inferiores al mínimo y bytes reservados incorrectos.
+- Las pruebas invocan `toXyz()` para cubrir la decodificación diferida de la LUT.
+- CI pendiente para este commit.
+
 ## ICC — regresión de monotonicidad LUT mft1 RGB A2B — 17/12/2026
 
 - Se añadió un perfil ICC RGB sintético con transformación `mft1` A2B completa (tablas de entrada, CLUT y tablas de salida).

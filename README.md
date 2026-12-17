@@ -163,3 +163,8 @@ Las tablas de entrada y salida de una LUT `mft1` se comprueban muestra por muest
 Los perfiles RGB matrix/TRC y GRAY con curva `kTRC` deben incluir también el tag de punto blanco del medio (`wtpt`). El parser rechaza las variantes incompletas; los perfiles RGB basados exclusivamente en LUT no se ven afectados por esta comprobación.
 
 La regresión incluye perfiles GRAY y RGB matrix/TRC mínimos: verifica el rechazo de `wtpt` ausente y la aceptación cuando está presente y es válido. También verifica que `wtpt` no tenga una firma incorrecta, bytes reservados no nulos ni componentes XYZ cero o negativos en ambas familias de perfiles.
+
+
+### Cobertura de LUT ICC mft2 de 16 bits
+
+La batería incluye una transformación RGB A2B `mft2` sintética con curvas de entrada/salida de 16 bits y CLUT. Comprueba ejecución válida, rechazo de muestras no monótonas, recuentos de muestras inferiores al mínimo y bytes reservados no nulos. La decodificación es diferida: estas condiciones se ejercitan al solicitar la conversión, no únicamente al analizar la cabecera.
