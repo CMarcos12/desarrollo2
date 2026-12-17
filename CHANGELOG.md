@@ -3430,3 +3430,11 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 - Endurecida la lectura de cabecera ICC para rechazar firmas de clase no definidas y aceptar las siete clases reconocidas por ICC.
 - Añadidas pruebas de regresión para clases desconocidas.
+
+
+## 17/12/2026 — Validación de campos reservados BMP
+
+- `decodeBmp()` rechaza ahora `bfReserved1` y `bfReserved2` no nulos en `BITMAPFILEHEADER`, conforme al formato BMP.
+- Se añadieron regresiones independientes para ambos campos utilizando un BMP V5 válido como fixture base.
+- La validación ocurre antes de procesar dimensiones o datos de píxeles; no altera archivos BMP conformes.
+- CI Node.js 18/20/22/24 pendiente para esta tanda.
