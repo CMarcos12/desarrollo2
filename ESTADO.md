@@ -1,3 +1,11 @@
+## Cobertura adicional percentStacked — 17/12/2026
+
+- La prueba OOXML ahora verifica normalización también al parsear `areaChart`, además de barras.
+- Se comprueba que `lineChart` con `percentStacked` se omita con advertencia específica, en lugar de aplicar una semántica no implementada.
+- La categoría C tiene suma total cero y permanece en cero, sin división por cero.
+- Prueba ampliada: `a583083e7c4cd4cf220601a0ff209f4f08bdbbba`.
+- La corrección de compilación está en `fe4d9a6b0f096736d1e6ac0dcc08ec1a11f61fe0`; pendiente CI nuevo para ese HEAD actualizado.
+
 ## Diagnóstico CI percentStacked — actualización 17/12/2026
 
 - CI #1877 (`49953394217`) falló en Node 18/20/22/24 durante compilación: `src/document.ts(1589,30)`, propiedad `percent` no existente en las opciones de `barChart`.
