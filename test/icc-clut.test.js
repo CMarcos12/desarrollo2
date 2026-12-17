@@ -345,7 +345,7 @@ test("ICC transform: same profile is an exact identity without sampled CLUT", ()
   assert.notEqual(output, bytes, "identity byte conversion must return an independent buffer");
 });
 
-test("ICC transform: convertBytes reutiliza el buffer de salida entre colores distintos", () => {
+test("ICC transform: convertBytes cachea colores no contiguos y resuelve colisiones por clave completa", () => {
   const profileBytes = profileWithCmykMabCluts();
   const source = IccProfile.parse(profileBytes);
   const destination = IccProfile.parse(profileBytes);
@@ -357,6 +357,8 @@ test("ICC transform: convertBytes reutiliza el buffer de salida entre colores di
     10, 40, 90, 160,
     220, 180, 130, 70,
     10, 40, 90, 160,
+    0, 0, 0, 0,
+    0, 0, 4, 0,
     0, 0, 0, 0,
     255, 255, 255, 255,
     220, 180, 130, 70,
