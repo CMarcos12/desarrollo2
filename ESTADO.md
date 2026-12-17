@@ -1,3 +1,11 @@
+## Solapamiento entre matriz y CLUT ICC — 17/12/2026
+
+- Se prepara una regresión negativa adicional para `mBA`: el bloque matricial y el bloque CLUT apuntan deliberadamente al mismo rango.
+- El parser debe rechazar el solapamiento, además de los casos ya añadidos de matriz/curvas para `mAB` y `mBA`.
+- La validación queda pendiente de la CI que ejecutará la revisión completa de pruebas.
+
+---
+
 ## Rechazo de solapamientos matriz/curvas en LUT ICC — 17/12/2026
 
 - Se añaden controles negativos para perfiles `mAB` y `mBA` donde el bloque matricial invade el rango de datos de las curvas.
