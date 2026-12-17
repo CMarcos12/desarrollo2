@@ -2961,7 +2961,7 @@ test("Separation spot inks emit named color spaces, tint transforms and overprin
  assert.equal(report.colorOperators.spot,2);
  const pdf=doc.toBuffer().toString("latin1");
  assert.match(pdf,/\/ColorSpace\s*<<\s*\/CS1\s+\d+\s+\d+\s+R\s*>>/);
-  assert.ok(pdf.includes("/Separation /PDF-A#20Spot /DeviceRGB"),profile+" Separation alternate must be RGB");
+ assert.match(pdf,/\/Separation\s+\/PANTONE#20185#20C\s+\/DeviceCMYK\s+\d+\s+\d+\s+R/);
  assert.match(pdf,/\/FunctionType\s+2\s+\/Domain\s+\[0 1\]\s+\/C0\s+\[0 0 0 0\]\s+\/C1\s+\[0 0.91 0.76 0\]\s+\/N\s+1/);
  assert.match(pdf,/0.75 scn/);
  assert.match(pdf,/0.75 SCN/);
@@ -2993,7 +2993,7 @@ test("DeviceN inks preserve multiple colorants and Type 4 tint transforms",()=>{
  doc.rect(12,12,80,32,{fill:ink});
  assert.equal(doc.report().colorOperators.spot,1);
  const pdf=doc.toBuffer().toString("latin1");
-  assert.ok(pdf.includes("/DeviceN [/PDF-A#20Ink#20A /PDF-A#20Ink#20B] /DeviceRGB"),profile+" DeviceN alternate must be RGB");
+ assert.match(pdf,/\/DeviceN\s+\[\/PANTONE#20185#20C\s+\/PANTONE#20286#20C\]\s+\/DeviceCMYK\s+\d+\s+\d+\s+R/);
  assert.match(pdf,/\/FunctionType\s+4\s+\/Domain\s+\[0 1 0 1\]\s+\/Range\s+\[0 1 0 1 0 1 0 1\]/);
  assert.match(pdf,/0.55 0.7 scn/);
  assert.match(pdf,/\/OP\s+true\s+\/op\s+true\s+\/OPM\s+1/);
