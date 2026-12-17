@@ -103,3 +103,8 @@ La curva `kTRC` convierte el canal Gray al componente acromático del PCS; para 
 
 
 Los perfiles Gray con PCS Lab usan el L* normalizado como canal acromático y convierten mediante el blanco D50 del PCS; los perfiles Gray con PCS XYZ usan el canal Y. En ambos casos `wtpt` se aplica únicamente al ajuste ICC-absoluto.
+
+
+## Gráficos DOCX percentStacked
+
+Los gráficos de barras y áreas con agrupación `percentStacked` normalizan los valores por categoría a porcentajes. Los positivos se normalizan respecto de la suma positiva y los negativos respecto de la suma de magnitudes negativas, conservando el signo. Las categorías cuya suma sea cero permanecen en cero. Los tipos de gráfico incompatibles no se convierten silenciosamente a otra semántica y generan una advertencia.
