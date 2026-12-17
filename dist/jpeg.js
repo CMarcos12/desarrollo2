@@ -1,6 +1,75 @@
 export function isJpeg(b) {
     return b.length > 3 && b[0] === 0xff && b[1] === 0xd8;
 }
+/**
+ * Comprueba que el flujo JPEG contiene un marcador EOI real después de sus
+ * datos de imagen. Los JPEG conservados como DCTDecode no pasan por el
+ * decodificador; sin este control un stream truncado podía llegar intacto al PDF.
+ */
+export function validateJpegEnd(buf) {
+    if (!isJpeg(buf))
+        throw new Error("No es un JPEG válido");
+    let p = 2, scanStart = -1;
+    while (p + 1 < buf.length) {
+        if (buf[p] !== 0xff) {
+            p++;
+            continue;
+        }
+        while (p < buf.length && buf[p] === 0xff)
+            p++;
+        if (p >= buf.length)
+            break;
+        const marker = buf[p++];
+        if (marker === 0x00 || (marker >= 0xd0 && marker <= 0xd7))
+            throw new Error("JPEG dañado: marcador de scan fuera de los datos de imagen");
+        if (marker === 0xd9)
+            break;
+        if (marker === 0xd8 || marker === 0x01) {
+            if (marker === 0xd8)
+                throw new Error("JPEG dañado: marcador SOI duplicado");
+            continue;
+        }
+        if (p + 2 > buf.length)
+            break;
+        const length = buf.readUInt16BE(p);
+        if (length < 2 || length > buf.length - p)
+            break;
+        if (marker === 0xda) {
+            scanStart = p + length;
+            break;
+        }
+        p += length;
+    }
+    if (scanStart < 0)
+        throw new Error("JPEG dañado: no se encontró un segmento SOS completo");
+    p = scanStart;
+    while (p < buf.length) {
+        if (buf[p] !== 0xff) {
+            p++;
+            continue;
+        }
+        while (p < buf.length && buf[p] === 0xff)
+            p++;
+        if (p >= buf.length)
+            break;
+        const marker = buf[p++];
+        if (marker === 0x00 || (marker >= 0xd0 && marker <= 0xd7))
+            continue;
+        if (marker === 0xd9)
+            return;
+        if (marker === 0xd8)
+            throw new Error("JPEG dañado: marcador SOI duplicado dentro del scan");
+        if (marker === 0x01)
+            continue;
+        if (p + 2 > buf.length)
+            break;
+        const length = buf.readUInt16BE(p);
+        if (length < 2 || length > buf.length - p)
+            break;
+        p += length;
+    }
+    throw new Error("JPEG dañado: flujo de imagen truncado o sin marcador EOI");
+}
 export function jpegInfo(buf) {
     if (!isJpeg(buf))
         throw new Error("No es un JPEG válido");
