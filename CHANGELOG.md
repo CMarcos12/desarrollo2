@@ -1,3 +1,9 @@
+## [Unreleased] — diagnóstico de CI y aviso 3D
+
+- La ejecución #1862 falló en tres fixtures; se corrigieron las fuentes ausentes y la expectativa obsoleta en `8ffa155ed6ff1acd4ee8de8bcb36eeae150cbe63`.
+- Se evita aplanar `area3DChart` a 2D y ahora se emite una advertencia específica: commits `b921550a1573efed0b6c5a098c6967fbee16a638`, `4e02c8fd358ac2e9f73637d51d6407d09e8849f2`, `23a610f17d4446fb7077633f5645cce01a8e11f3` y `8d7a0494d20ffb312199cfcba2944a2c02f2f83d`.
+- CI #1868 se canceló antes de crear jobs al actualizarse la rama. Nueva ejecución #1871 (`49952935852`) pendiente.
+
 ## [Unreleased] — precisión 2D/3D de gráficos DOCX
 
 - El parser acepta únicamente `c:areaChart` para el renderizador 2D. `c:area3DChart` se omite con advertencia para no perder profundidad/proyección.
