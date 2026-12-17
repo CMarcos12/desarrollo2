@@ -1,3 +1,15 @@
+## Tanda CMYK TAC conservador — 17/12/2026
+
+- Commit funcional: `4f77a9197be29ae8ef799ac2939b1bd6c15b6ab7`.
+- `src/document.ts`: TAC de raster y vectores/texto ahora se redondea hacia arriba para evitar que el informe oculte una superación fraccionaria del límite.
+- `test/smoke.test.js`: regresión de 330,2 % vectorial (debe informar 331 %) y expectativa JPEG actualizada al criterio conservador.
+- `README.md` y `CHANGELOG.md`: documentan el significado y alcance de la métrica.
+- Validación local no ejecutada en esta sesión: no hay checkout/runner Node disponible en la sesión de herramientas. GitHub Actions aún no muestra una ejecución asociada a este SHA; no se declara PASS.
+- Los preflights anteriores corresponden a commits anteriores y no validan este cambio. Pendiente ejecutar suite completa Node 18/20/22/24, veraPDF y preflight Kura/estructural.
+- Alcance: TAC por píxel o por objeto vectorial/texto; no calcula suma geométrica de objetos superpuestos. callas continúa bloqueado por licencia/runner independiente.
+
+---
+
 ## Verificación del HEAD bf19ec88 — 17/12/2026
 
 - HEAD inspeccionado en la rama `work/continue-pdf-library`: `bf19ec88be0e7d1997e500bb53df8b8a44caf724`.
