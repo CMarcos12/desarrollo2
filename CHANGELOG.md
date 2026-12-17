@@ -2342,3 +2342,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - La detección de punto negro para perfiles CMYK usa ahora negro K-only (0, 0, 0, 1) en lugar de 400% de cobertura total (1, 1, 1, 1).
 - Añadida regresión para comprobar la entrada de dispositivo utilizada al calcular BPC.
 - CI pendiente.
+
+
+## 17/12/2026 — Validación BPC con FOGRA39L
+
+- El generador de fixtures PDF/X ejecuta ahora una comprobación de BPC relativa con el perfil CMYK de impresión FOGRA39L instalado en CI, comparando la salida con BPC activada y desactivada para seis muestras de sombras a blanco.
+- Las salidas CMYK deben ser finitas y estar dentro de [0,1]; la prueba requiere un efecto medible de BPC en las muestras oscuras. CI #49949695795 registró una diferencia máxima de 0.090212.
+- La misma ejecución aprobó 222 pruebas en Node.js 18/20/22/24, veraPDF PDF/A-1b/2b/3b y preflight estructural/Kura para PDF/X-1a/3/4. callas independiente sigue sin ejecutarse.
