@@ -2886,3 +2886,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Se amplía la prueba de la LUT CMYK mft2 B2A0 para verificar el fallback de las cuatro intenciones de renderizado (perceptual, relativa, saturación y absoluta) cuando no existen LUT específicas B2A1/B2A2.
 - Se comprueban los cuatro canales CMYK, su rango y la respuesta de una CLUT 3D no separable.
 - CI pendiente.
+
+
+## Corrección del fixture de intención absoluta ICC — 17/12/2026
+
+- Se añadió `wtpt` XYZ D50 al perfil ICC sintético B2A0. La CI había detectado correctamente que el fixture no podía ejecutar la intención absoluta sin ese tag obligatorio.
+- Commit de corrección: `fe3fbcaf7f35746567529090ec07731db5950a0b`. Nueva CI pendiente.
