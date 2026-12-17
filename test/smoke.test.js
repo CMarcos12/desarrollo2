@@ -3648,3 +3648,19 @@ test("PNG: valida la estructura y unidad del chunk pHYs",()=>{
  assert.equal(pngInfo(make(unitless)).dpi,null);
  assert.equal(decodePng(make(unitless)).dpi,null);
 });
+
+
+test("ICC BPC: CMYK device black is K-only, not maximum total ink",()=>{
+ const source=IccProfile.parse(buildMinimalPdfxOutputProfile());
+ const original=source.toXyz.bind(source);
+ let probedBlack=null;
+ source.toXyz=(values,intent)=>{
+  if(probedBlack===null) probedBlack=[...values];
+  return original(values,intent);
+ };
+ new ColorTransform(source,IccProfile.parse(buildSrgbProfile()),{
+  intent:"relative",blackPointCompensation:true,
+ });
+ assert.deepEqual(probedBlack,[0,0,0,1],
+  "CMYK BPC must probe the K-only black endpoint (0,0,0,100%), not 400% total ink");
+});
