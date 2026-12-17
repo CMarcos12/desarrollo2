@@ -3064,3 +3064,11 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Se conserva la ruta rápida exacta para `convertColor` y `convertBytes`, también con compensación de punto negro activada.
 - Se añadió una regresión con dos objetos `IccProfile` distintos que contienen el mismo sRGB: exige igualdad exacta de muestras continuas y de píxeles de 8 bits.
 - Validación CI de este cambio pendiente; no se declara aprobado hasta completar la matriz.
+
+
+## 17/12/2026 — Mantener el análisis BPC al optimizar perfiles ICC idénticos
+
+- La CI de la comparación byte a byte detectó una regresión en la inicialización BPC: al salir antes para perfiles idénticos, se omitía el análisis de los puntos negros de origen y destino.
+- Se corrigió el constructor de `ColorTransform`: calcula primero los extremos BPC (incluida la sonda CMYK de 100 % K) y aplica después el atajo de identidad exacta.
+- La conversión de perfiles idénticos sigue preservando exactamente las muestras; no se sacrifica la validación del punto negro.
+- Corrección publicada en `2518c6529d7edbc4d07c4cb2863cf487a843d305`. CI de la corrección pendiente.
