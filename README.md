@@ -183,3 +183,8 @@ La CI genera, para PDF/A-1b, PDF/A-2b y PDF/A-3b, un fixture positivo y otro neg
 ### Compatibilidad explícita de cabeceras BMP
 
 El decodificador acepta los tamaños de cabecera DIB Windows que implementa de forma explícita: 40 (BITMAPINFOHEADER), 52 (V2), 56 (V3), 108 (V4) y 124 bytes (V5). Rechaza tamaños intermedios o desconocidos en lugar de inferir posiciones de máscaras RGB/alpha que podrían apuntar a bytes de campos distintos o a datos de píxel. Esto evita aceptar silenciosamente imágenes con canales de color mal interpretados.
+
+
+### Colorimetría BMP V4/V5
+
+Tanto BITMAPV4HEADER (108 bytes) como BITMAPV5HEADER (124 bytes) declaran `LCS_CALIBRATED_RGB` mediante endpoints CIEXYZ 2.30 con signo y gammas 16.16 por canal; ambos se convierten a un perfil ICC RGB para que la gestión de color use la caracterización real de origen. V5 añade el mapeo de intención de renderizado y los offsets de perfil ICC incrustado. En V4 se rechazan los indicadores de perfil enlazado/incrustado porque no existen los campos de offsets de V5.

@@ -2764,3 +2764,11 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - El parser rechaza tamaños DIB no reconocidos en lugar de aplicar offsets de máscaras ambiguos.
 - Añadida cobertura negativa para diez tamaños desconocidos y regresiones positivas para cabeceras Windows de 40 y 56 bytes.
 - CI pendiente.
+
+
+## BMP V4/V5 y validación integral — 17/12/2026
+
+- Se corrigió la lectura de `LCS_CALIBRATED_RGB` para BITMAPV4HEADER, que antes podía ignorar endpoints XYZ y gamma y tratar la imagen como sRGB.
+- Se añadió cobertura V4 para endpoints CIEXYZ con signo, gamma por canal, sRGB y rechazo de indicadores de perfil ICC que requieren offsets V5.
+- Se restringieron los tamaños DIB a layouts Windows reconocidos para evitar interpretar bytes ajenos como máscaras RGB/alpha.
+- CI [#2034](https://github.com/CMarcos12/desarrollo2/actions/runs/50072086258): Node.js 18/20/22/24 PASS; PDF/X estructural y Kura PASS; veraPDF PDF/A-1b/2b/3b PASS. callas SKIPPED por falta de configuración licenciada.
