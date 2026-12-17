@@ -212,8 +212,7 @@ export class Clut {
   private readonly cellStrides: number[];
   private readonly subGrid4: number[];
   private readonly subStrides4: number[];
-  private readonly scratchA: Float64Array;
-  private readonly scratchB: Float64Array;
+  private readonly scratchFractions: Float64Array;
 
   /** Defensive snapshot; mutations to the returned array never affect eval(). */
   get data(): Float32Array {
@@ -263,8 +262,7 @@ export class Clut {
     this.cellStrides = strides;
     this.subGrid4 = safeGrid.length === 4 ? safeGrid.slice(1) : [];
     this.subStrides4 = safeGrid.length === 4 ? strides.slice(1) : [];
-    this.scratchA = new Float64Array(outCh);
-    this.scratchB = new Float64Array(outCh);
+    this.scratchFractions = new Float64Array(4);
   }
 
   private static fromOwnedSamples(grid: number[], outCh: number, data: Float32Array): Clut {
@@ -364,7 +362,7 @@ export class Clut {
       // it loses multilinear cross terms (for example C×M×Y×K interactions).
       // Accumulate the 16 cell corners directly, without per-pixel allocations.
       let base = 0;
-      const fractions = new Float64Array(4);
+      const fractions = this.scratchFractions;
       for (let dimension = 0; dimension < 4; dimension++) {
         const size = this.grid[dimension];
         const position = clampClutInput(inp[dimension]) * (size - 1);
