@@ -1,10 +1,10 @@
-## Último ajuste de rendimiento ICC — pendiente de validación CI #1934
+## Último ajuste de rendimiento ICC — pendiente de validación CI #1939
 
 `ColorTransform.convertBytes()` mantiene una caché directa acotada de 1024 claves de color para reutilizar resultados aunque los píxeles iguales estén separados. La caché compara la clave completa para que las colisiones de índice solo causen reemplazo, nunca falsos aciertos. La regresión compara buffers con colores repetidos, no contiguos y claves que colisionan frente a `convertColor()`.
 
 - La regresión está añadida y compara buffers con colores repetidos, no contiguos y claves que colisionan frente a `convertColor()`.
-- La ejecución CI para el nuevo HEAD `67bdf8d2c7a234c1263c9d0edf94535959bcbcec` está en cola: [run #50034653915](https://github.com/CMarcos12/desarrollo2/actions/runs/50034653915). No se atribuyen todavía resultados a esta modificación.
-- La versión anterior de `convertBytes()` (búfer temporal reutilizado, sin caché no contigua) sí fue validada en CI #1930: Node 18/20/22/24 jobs SUCCESS, 236/236 pruebas visibles en Node 18/20/22; veraPDF PDF/A-1b/2b/3b PASS; PDF/X estructural X-1a/X-3/X-4 y qpdf PASS; Kura 1.4.1 positivos/negativos PASS.
+- La ejecución CI para el nuevo HEAD `67bdf8d2c7a234c1263c9d0edf94535959bcbcec` está en cola: [run #50034969396](https://github.com/CMarcos12/desarrollo2/actions/runs/50034969396). No se atribuyen todavía resultados a esta modificación.
+- La versión anterior de `convertBytes()` (búfer temporal reutilizado, sin caché no contigua) pasó CI #1930 y CI #1934 (este último antes de incorporar la regresión específica de la caché): Node 18/20/22/24 jobs SUCCESS, 236/236 pruebas visibles en Node 18/20/22; veraPDF PDF/A-1b/2b/3b PASS; PDF/X estructural X-1a/X-3/X-4 y qpdf PASS; Kura 1.4.1 positivos/negativos PASS.
 - Distribución ESM/CommonJS de esa versión anterior regenerada en `14e458f1b5c3a0b5fb8ed8bd86837903dc051191`.
 - callas independiente SKIPPED por falta de CLI/licencia, perfiles KFPX y runner self-hosted. La validación estructural/Kura no equivale a certificación normativa PDF/X; no se declara certificación ISO 15930.
 - No se publica un porcentaje de mejora: todavía no hay benchmark comparativo medido.
