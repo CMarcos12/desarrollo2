@@ -101,6 +101,10 @@ function decodeBmp(b) {
     };
     const nPal = b.readUInt32LE(46) || (bpp <= 8 ? 1 << bpp : 0);
     const palOff = 14 + hdr, paletteBytes = nPal * 4;
+    const importantColors = b.readUInt32LE(50);
+    if (bpp <= 8 && importantColors > nPal) {
+        throw new Error("BMP dañado: biClrImportant supera el número de entradas de la paleta");
+    }
     if (bpp <= 8 && (!nPal || nPal > (1 << bpp) || paletteBytes > b.length - palOff || palOff + paletteBytes > off)) {
         throw new Error("BMP dañado: paleta truncada o fuera de límites");
     }
