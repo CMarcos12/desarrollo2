@@ -4465,8 +4465,8 @@ test("DOCX: pagination field names are exact and unsupported lookalikes retain c
  const paragraphs=model.blocks.filter(block=>block.t==="p");
  const value=paragraph=>paragraph.spans.map(span=>span.text).join("");
  assert.deepEqual(paragraphs.map(value),[
-  "\\uE000",
-  "\\uE001",
+  String.fromCharCode(0xe000),
+  String.fromCharCode(0xe001),
   "cached page count",
   "cached extended count",
   "cached reference",
