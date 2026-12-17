@@ -1560,6 +1560,14 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - [x] `fromXyz` recupera el L* normalizado antes de invertir `grayTRC`; para PCS XYZ conserva el canal Y.
 - [x] El ajuste ICC-absoluto por `wtpt` se aplica después de convertir a XYZ y se invierte antes de obtener la conexión Gray.
 - [x] Añadida regresión de perfil Gray Lab con blanco de medio distinto de D50 y recorrido relativo/absoluto.
-- [ ] CI #49942315490 detectó una aserción incorrecta del fixture Gray Lab: se esperaba neutralidad XYZ con X/Y=Z/Y=1, pero el eje acromático PCS usa la cromaticidad D50 (X/Y=0,9642; Z/Y=0,8249). Se corrige la expectativa; no se modifica la transformación.
+- [x] CI #49942460027: la expectativa corregida de cromaticidad D50 pasa en Node.js 18/20/22/24; 219/219 pruebas por runtime. veraPDF PDF/A-1b/2b/3b PASS; preflight PDF/X 1a/3/4 PASS; Kura 1.4.1 PASS en fixtures válidos y negativos.
 
 - La regresión Gray Lab se ajusta para comprobar la cromaticidad D50 del eje acromático, en lugar de una igualdad XYZ=Y que no corresponde al blanco PCS.
+
+
+## Verificación de perfiles ICC Gray XYZ/Lab — 17/12/2026
+
+- [x] Ejecución [#49942460027](https://github.com/CMarcos12/desarrollo2/actions/runs/49942460027), código fuente `e9b2530cb6c987cba62b79d32895c8c923d87e49`: matriz Node.js 18/20/22/24 aprobada, 219 pruebas por runtime.
+- [x] veraPDF PDF/A-1b/2b/3b PASS; PDF/X-1a/3/4 estructural PASS y Kura 1.4.1 PASS con fixtures positivos y negativos.
+- [x] El HEAD `45fa661b7a880a232715dd8e6f3f4e50c265ac68` solo añade los artefactos ESM/CommonJS generados por Node 24.
+- [ ] callas pdfToolbox no ejecutado por falta de licencia, CLI, perfiles KFPX y runner; no se declara certificación ISO 15930.
