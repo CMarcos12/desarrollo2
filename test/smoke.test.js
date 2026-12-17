@@ -1418,6 +1418,9 @@ test("DOCX: normalizes percent-stacked chart series per category",()=>{
  const pdf=new PdfDocument({compress:false,fonts:{regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")}});
  pdf.groupedBarChart({x:20,y:20,width:360,height:180,labels:chart.spec.labels,series:chart.spec.series,stacked:chart.spec.stacked,percent:chart.spec.percent});
  assert.ok(pdf.toBuffer().includes(Buffer.from("100%")),"percent-stacked axis must include percent units");
+ const areaPdf=new PdfDocument({compress:false,fonts:{regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")}});
+ areaPdf.areaChart({x:20,y:20,width:360,height:180,labels:chart.spec.labels,series:chart.spec.series,stacked:true,percent:true});
+ assert.ok(areaPdf.toBuffer().includes(Buffer.from("100%")),"percent-stacked area axis must include percent units");
 });
 
 test("DOCX: does not misrepresent scatter or radar charts as line charts",()=>{
