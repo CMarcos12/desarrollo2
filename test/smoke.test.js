@@ -1526,11 +1526,11 @@ test("PDF/A: Separation and DeviceN alternates use the RGB output condition",()=
   assert.ok(pdf.includes("/DeviceN [/PDF-A#20Ink#20A /PDF-A#20Ink#20B] /DeviceRGB"),profile+" DeviceN alternate must be RGB");
   assert.ok(pdf.includes("/FunctionType 2 /Domain [0 1] /C0 [1 1 1]"),profile+" Separation tint function must have three RGB components");
   assert.ok(pdf.includes("/FunctionType 4 /Domain [0 1 0 1] /Range [0 1 0 1 0 1]"),profile+" DeviceN tint function must return three RGB components");
-  const functionMatch=pdf.match(/\\/FunctionType 4[^>]*stream\\r?\\n([\\s\\S]*?)\\r?\\nendstream/);
+  const functionMatch=pdf.match(/\/FunctionType 4[^>]*stream\r?\n([\s\S]*?)\r?\nendstream/);
   assert.ok(functionMatch,profile+" DeviceN must contain an executable tint transform");
   const evaluate=(program,tints)=>{
    const stack=[...tints];
-   const tokens=program.replace(/[{}]/g," ").trim().split(/\\s+/);
+   const tokens=program.replace(/[{}]/g," ").trim().split(/\s+/);
    for(let i=0;i<tokens.length;i++){
     const token=tokens[i];
     if(token==="array"){const length=stack.pop();stack.push(new Array(length));}
@@ -1550,7 +1550,7 @@ test("PDF/A: Separation and DeviceN alternates use the RGB output condition",()=
      const part=stack.splice(start,count),amount=((shift%count)+count)%count;
      stack.push(...part.slice(amount),...part.slice(0,amount));
     }else if(token==="pop"){stack.pop();}
-    else if(/^-?(?:\\d+\\.?\\d*|\\.\\d+)$/.test(token))stack.push(Number(token));
+    else if(/^-?(?:\d+\.?\d*|\.\d+)$/.test(token))stack.push(Number(token));
     else throw new Error("Unsupported calculator token: "+token);
    }
    return stack;
