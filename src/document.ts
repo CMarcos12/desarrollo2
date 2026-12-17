@@ -52,6 +52,23 @@ export const PALETTE: Color[] = ["#4E79A7", "#F28E2B", "#E15759", "#76B7B2", "#5
 
 const MAX_PDF_A3_ATTACHMENT_BYTES = 64 * 1024 * 1024;
 
+// PDF text strings encoded as UTF-16BE must contain Unicode scalar values.
+// JavaScript strings can contain lone surrogate code units; reject them
+// instead of serializing malformed PDF strings.
+function isWellFormedUnicode(value: string): boolean {
+  for (let index = 0; index < value.length; index++) {
+    const unit = value.charCodeAt(index);
+    if (unit >= 0xd800 && unit <= 0xdbff) {
+      const next = value.charCodeAt(index + 1);
+      if (!(next >= 0xdc00 && next <= 0xdfff)) return false;
+      index++;
+    } else if (unit >= 0xdc00 && unit <= 0xdfff) {
+      return false;
+    }
+  }
+  return true;
+}
+
 export type PdfA3AttachmentRelationship = "Source" | "Data" | "Alternative" | "Supplement" | "Unspecified";
 
 /** Archivo asociado e incrustado en un documento PDF/A-3. */
@@ -429,7 +446,7 @@ export class PdfDocument {
       if (!attachment || typeof attachment !== "object") throw new Error(`Archivo asociado ${index + 1} no válido.`);
       const filename = attachment.filename;
       if (typeof filename !== "string" || !filename.trim() || filename.length > 255 || filename === "." || filename === ".." ||
-          /[\\\/:*?"<>|\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u.test(filename)) {
+          /[\\\/:*?"<>|\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u.test(filename)),\n          !isWellFormedUnicode(filename) {
         throw new Error(`Nombre de archivo asociado ${index + 1} no válido o contiene una ruta/caracteres de control.`);
       }
       const normalized = filename.normalize("NFC");
@@ -449,7 +466,7 @@ export class PdfDocument {
         throw new Error(`AFRelationship no válido para el archivo asociado ${normalized}.`);
       }
       if (attachment.description !== undefined &&
-          (typeof attachment.description !== "string" ||
+          (typeof attachment.description !== "string",\n           !isWellFormedUnicode(attachment.description) ||
            Buffer.byteLength(attachment.description, "utf8") > 4096 ||
            /[\u0000-\u001f\u007f]/u.test(attachment.description))) {
         throw new Error(`Descripción no válida para el archivo asociado ${normalized} (máximo 4096 bytes UTF-8 y sin controles).`);
