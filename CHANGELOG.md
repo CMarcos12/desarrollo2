@@ -3072,3 +3072,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Se corrigió el constructor de `ColorTransform`: calcula primero los extremos BPC (incluida la sonda CMYK de 100 % K) y aplica después el atajo de identidad exacta.
 - La conversión de perfiles idénticos sigue preservando exactamente las muestras; no se sacrifica la validación del punto negro.
 - Corrección publicada en `2518c6529d7edbc4d07c4cb2863cf487a843d305`. CI de la corrección pendiente.
+
+
+## ICC — comparación de perfiles idénticos sin copias temporales — 17/12/2026
+
+- `IccProfile.isByteIdenticalTo()` compara los snapshots privados de dos perfiles directamente, sin crear las dos copias defensivas expuestas por `buf`.
+- `ColorTransform` usa esta comparación para reconocer perfiles byte a byte idénticos y mantener el camino de identidad exacta sin duplicar buffers ICC durante la construcción.
+- La regresión comprueba perfiles iguales y distintos parseados por separado. La CI de este cambio está pendiente; no se declara validado hasta completar la matriz.
