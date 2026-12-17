@@ -278,6 +278,87 @@ function profileWithCmykMabCluts() {
   return profile;
 }
 
+
+function buildMbaBMatrixOrderProfile() {
+  const tag = Buffer.alloc(32 + 48 + 48 + 48 + 148 + 48);
+  tag.write("mBA ", 0, "latin1");
+  tag[8] = 3;
+  tag[9] = 3;
+  const bOffset = 32;
+  const matrixOffset = bOffset + 48;
+  const mOffset = matrixOffset + 48;
+  const clutOffset = mOffset + 48;
+  const aOffset = clutOffset + 148;
+  tag.writeUInt32BE(bOffset, 12);
+  tag.writeUInt32BE(matrixOffset, 16);
+  tag.writeUInt32BE(mOffset, 20);
+  tag.writeUInt32BE(clutOffset, 24);
+  tag.writeUInt32BE(aOffset, 28);
+
+  const writeCurves = (offset, halfFirstChannel) => {
+    for (let channel = 0; channel < 3; channel++) {
+      const position = offset + channel * 16;
+      tag.write("curv", position, "latin1");
+      tag.writeUInt32BE(2, position + 8);
+      tag.writeUInt16BE(0, position + 12);
+      tag.writeUInt16BE(halfFirstChannel && channel === 0 ? 32768 : 65535, position + 14);
+    }
+  };
+  writeCurves(bOffset, true);
+  writeCurves(mOffset, false);
+  writeCurves(aOffset, false);
+
+  // B-curve channel 0 halves 0.8 to 0.4; the following matrix
+  // doubles it to 0.8. If matrix and B curves are reversed, clipping
+  // makes the result 0.5 instead. Other channels are identity.
+  const matrix = [2, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0];
+  matrix.forEach((value, index) =>
+    tag.writeInt32BE(Math.round(value * 65536), matrixOffset + index * 4),
+  );
+
+  for (let dimension = 0; dimension < 3; dimension++) tag[clutOffset + dimension] = 2;
+  tag[clutOffset + 16] = 2;
+  let sampleOffset = clutOffset + 20;
+  for (let cell = 0; cell < 8; cell++) {
+    const x = (cell >> 2) & 1;
+    const y = (cell >> 1) & 1;
+    const z = cell & 1;
+    for (const value of [x, y, z]) {
+      tag.writeUInt16BE(value ? 65535 : 0, sampleOffset);
+      sampleOffset += 2;
+    }
+  }
+
+  const profile = Buffer.alloc(156 + tag.length);
+  profile.writeUInt32BE(profile.length, 0);
+  profile[8] = 4;
+  profile.write("mntr", 12, "latin1");
+  profile.write("RGB ", 16, "latin1");
+  profile.write("XYZ ", 20, "latin1");
+  profile.write("acsp", 36, "latin1");
+  [0.9642, 1, 0.8249].forEach((value, index) =>
+    profile.writeInt32BE(Math.round(value * 65536), 68 + index * 4),
+  );
+  profile.writeUInt32BE(1, 128);
+  profile.write("B2A0", 132, "latin1");
+  profile.writeUInt32BE(156, 136);
+  profile.writeUInt32BE(tag.length, 140);
+  tag.copy(profile, 156);
+  return profile;
+}
+
+test("ICC mBA: aplica curvas B antes de la matriz y no invierte la secuencia", () => {
+  const profile = IccProfile.parse(buildMbaBMatrixOrderProfile());
+  const scale = 65535 / 32768;
+  const xyz = [0.8 * scale, 0.25 * scale, 0.75 * scale];
+  const device = profile.fromXyz(xyz, "relative");
+  const expected = [0.8, 0.25, 0.75];
+  device.forEach((value, channel) =>
+    assert.ok(Math.abs(value - expected[channel]) < 0.0002,
+      `mBA B-curves/matrix order channel ${channel}: ${value} != ${expected[channel]}`),
+  );
+});
+
 test("ICC mAB/mBA: aplica curvas compartidas y matriz afín en ambas direcciones", () => {
   const profile = IccProfile.parse(profileWithMabMbaTags());
   const xyz = profile.toXyz([0.2, 0.4, 0.6], "relative");
