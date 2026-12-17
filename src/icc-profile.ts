@@ -1141,23 +1141,33 @@ export class ColorTransform {
     if (this.identity) return new Uint8Array(input);
     const n = input.length / this.inCh, out = new Uint8Array(n * this.outCh);
     const tmp = new Float64Array(this.outCh), inp = new Array(this.inCh).fill(0);
-    let lastKey = -1;
-    // Reuse one packed pixel buffer: allocating an Array.from result for every
-    // color transition creates avoidable garbage on photographic images.
-    const lastOut = new Uint8Array(this.outCh);
+    // A small direct-mapped cache reuses converted colors even when equal
+    // pixels are separated by other colors (common in icons, diagrams and
+    // palette-like artwork). Full packed keys make collisions harmless.
+    const cacheSize = 1024;
+    const cacheKeys = new Float64Array(cacheSize);
+    cacheKeys.fill(-1);
+    const cacheValues = new Uint8Array(cacheSize * this.outCh);
     for (let p = 0; p < n; p++) {
       let key = 0;
-      for (let c = 0; c < this.inCh; c++) { const v = input[p * this.inCh + c]; inp[c] = v / 255; key = key * 256 + v; }
-      if (key !== lastKey) {
+      for (let c = 0; c < this.inCh; c++) {
+        const value = input[p * this.inCh + c];
+        inp[c] = value / 255;
+        key = key * 256 + value;
+      }
+      const slot = key % cacheSize;
+      if (cacheKeys[slot] !== key) {
         if (this.link) this.link.eval(inp, tmp);
         else this.exact(inp, tmp);
+        const cacheOffset = slot * this.outCh;
         for (let c = 0; c < this.outCh; c++) {
-          lastOut[c] = Math.round(Math.min(1, Math.max(0, tmp[c])) * 255);
+          cacheValues[cacheOffset + c] = Math.round(Math.min(1, Math.max(0, tmp[c])) * 255);
         }
-        lastKey = key;
+        cacheKeys[slot] = key;
       }
-      const offset = p * this.outCh;
-      for (let c = 0; c < this.outCh; c++) out[offset + c] = lastOut[c];
+      const cacheOffset = slot * this.outCh;
+      const outputOffset = p * this.outCh;
+      for (let c = 0; c < this.outCh; c++) out[outputOffset + c] = cacheValues[cacheOffset + c];
     }
     return out;
   }
