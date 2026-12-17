@@ -1140,7 +1140,9 @@ export class ColorTransform {
             return [...V4_PERCEPTUAL_BLACK];
         }
         const tagged = intent === "relative" ? p.mediaBlackPointXYZ() : null;
-        // CMYK device black is the K-only endpoint; 400% total ink is not a valid black-point probe.
+        // ICC CMYK black-point detection probes 100% K with CMY at zero; 400% total ink
+        // is a different device condition and can trigger ink-limit/nonlinear behavior.
+        // This same device endpoint is used when probing either side of the BPC mapping.
         const dark = p.space === "CMYK" ? [0, 0, 0, 1] : new Array(p.channels).fill(0);
         // V4 matrix/TRC profiles share the relative transform for perceptual and saturation.
         const blackIntent = p.version === 4 && perceptualFamily ? "relative" : intent;
