@@ -6,6 +6,10 @@ La conversión identifica los campos Word `PAGE` y `NUMPAGES` por nombre exacto 
 
 El analizador de cabecera valida el contenido de `SOS` antes de permitir la incrustación directa del JPEG: cada componente debe estar declarado en `SOF`, no puede repetirse dentro del scan, los selectores de tablas Huffman deben estar entre 0 y 3 y los parámetros espectrales deben ser coherentes con JPEG secuencial o progresivo. Así, un JPEG malformado no se acepta solo porque el segmento tenga una longitud correcta.
 
+## Validación de integridad del flujo JPEG
+
+Antes de incrustar un JPEG sin recomprimir como `/DCTDecode`, el conversor comprueba que el primer `SOS` está completo y que el flujo de imagen termina en un marcador EOI real. El recorrido respeta bytes escapados `FF00`, marcadores de reinicio y segmentos de tablas/SOS entre scans progresivos; no busca `FF D9` a ciegas dentro de los payloads APP. Así se rechazan JPEG truncados antes de escribir el XObject, incluso cuando no hace falta convertir sus píxeles. La validación no sustituye un decodificador/preflight completo del contenido JPEG.
+
 ## Validación estricta de marcadores JPEG
 
 El lector de cabecera rechaza un segundo marcador SOI, bytes de escape `FF00` y marcadores de reinicio `RST0`–`RST7` si aparecen antes del inicio del scan (`SOS`). Estos marcadores solo son válidos en sus posiciones definidas por el flujo JPEG; no se omiten silenciosamente para permitir la incrustación directa del DCT. La validación se ejecuta también cuando el JPEG se conserva sin recomprimir.
