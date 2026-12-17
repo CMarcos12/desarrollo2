@@ -51,8 +51,14 @@ function buildCmykB2aMft2Profile(grid = 5) {
     position += 4;
   }
 
-  const tagOffset = 144;
-  const profile = Buffer.alloc(tagOffset + tag.length);
+  const tagOffset = 156;
+  const whiteOffset = (tagOffset + tag.length + 3) & ~3;
+  const whiteTag = Buffer.alloc(20);
+  whiteTag.write("XYZ ", 0, "latin1");
+  [0.9642, 1, 0.8249].forEach((value, index) =>
+    whiteTag.writeInt32BE(Math.round(value * 65536), 8 + index * 4),
+  );
+  const profile = Buffer.alloc(whiteOffset + whiteTag.length);
   profile.writeUInt32BE(profile.length, 0);
   profile[8] = 4;
   profile.write("prtr", 12, "latin1");
@@ -62,11 +68,15 @@ function buildCmykB2aMft2Profile(grid = 5) {
   [0.9642, 1, 0.8249].forEach((value, index) =>
     profile.writeInt32BE(Math.round(value * 65536), 68 + index * 4),
   );
-  profile.writeUInt32BE(1, 128);
+  profile.writeUInt32BE(2, 128);
   profile.write("B2A0", 132, "latin1");
   profile.writeUInt32BE(tagOffset, 136);
   profile.writeUInt32BE(tag.length, 140);
+  profile.write("wtpt", 144, "latin1");
+  profile.writeUInt32BE(whiteOffset, 148);
+  profile.writeUInt32BE(whiteTag.length, 152);
   tag.copy(profile, tagOffset);
+  whiteTag.copy(profile, whiteOffset);
   return profile;
 }
 
