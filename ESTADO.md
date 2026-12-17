@@ -2121,3 +2121,10 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - callas pdfToolbox: SKIPPED; faltan CLI licenciado, perfiles KFPX y runner self-hosted. Kura no sustituye esta validación normativa independiente; no se declara certificación ISO 15930.
 - La ejecución anterior #2024 terminó en FAILURE; la ejecución #2025 sobre el HEAD actual completó correctamente todos los jobs habilitados. El job callas continúa condicionado por configuración externa.
 - Alcance de esta tanda: controles negativos del punto blanco `wtpt` para perfiles ICC RGB matrix/TRC. Se mantiene el rechazo de firmas incorrectas, bytes reservados no nulos y componentes XYZ no positivos; los casos válidos D50 permanecen aceptados.
+
+
+## Controles negativos PDF/A — 17/12/2026
+
+- Se amplió `scripts/generate-pdfa-fixtures.mjs` para crear un negativo por perfil (PDF/A-1b, PDF/A-2b y PDF/A-3b), sustituyendo la clave Catalog `/OutputIntents` por una clave desconocida de igual longitud. El contenido, XMP y resto de objetos permanecen intactos.
+- `.github/workflows/verify-pdf.yml` valida los positivos con veraPDF y exige que cada negativo sea rechazado específicamente con código 1; los informes positivos y negativos se conservan como artefactos.
+- Estado: cambios publicados; CI #2027/#2028 pendiente de completar. No se anticipa el resultado externo hasta revisar los logs.
