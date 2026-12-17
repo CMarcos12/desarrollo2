@@ -103,48 +103,53 @@ function decodeBmp(b) {
     }
     let icc;
     let renderingIntent;
-    // BITMAPV5HEADER stores rendering intent and profileData relative to the start of the DIB header.
-    // In a packed BMP file the embedded profile follows the pixel array.
-    if (hdr === 124) {
-        const rawIntent = b.readUInt32LE(14 + 108);
-        const intents = { 1: "perceptual", 2: "saturation", 4: "relative", 8: "absolute" };
-        if (rawIntent !== 0 && !Object.hasOwn(intents, rawIntent)) {
-            throw new Error("BMP V5 declara un bV5Intent no válido; se admiten LCS_GM_BUSINESS, LCS_GM_GRAPHICS, LCS_GM_IMAGES y LCS_GM_ABS_COLORIMETRIC.");
-        }
-        renderingIntent = intents[rawIntent];
+    // BITMAPV4HEADER and BITMAPV5HEADER both define colorSpaceType,
+    // calibrated RGB endpoints and per-channel gamma. V5 adds rendering intent
+    // and embedded-profile offsets; do not silently treat V4 calibrated pixels
+    // as sRGB merely because the profile-offset fields are absent.
+    if (hdr === 108 || hdr === 124) {
         const colorSpaceType = b.readUInt32LE(14 + 56);
-        const profileData = b.readUInt32LE(14 + 112);
-        const profileSize = b.readUInt32LE(14 + 116);
-        if (colorSpaceType === 0x4c494e4b) {
-            throw new Error("BMP con perfil ICC enlazado no soportado: solo se aceptan perfiles incrustados y autocontenidos.");
-        }
-        if (colorSpaceType === 0x4d424544) {
-            const profileStart = 14 + profileData;
-            const profileEnd = profileStart + profileSize;
-            const pixelEnd = off + pixelBytes;
-            if (!profileData || profileData < hdr || !profileSize ||
-                !Number.isSafeInteger(profileStart) || !Number.isSafeInteger(profileEnd) ||
-                profileStart < pixelEnd || profileEnd > b.length ||
-                (declaredSize !== 0 && profileEnd > declaredSize)) {
-                throw new Error("BMP dañado: perfil ICC incrustado fuera de límites o solapado con los píxeles");
+        if (hdr === 124) {
+            const rawIntent = b.readUInt32LE(14 + 108);
+            const intents = { 1: "perceptual", 2: "saturation", 4: "relative", 8: "absolute" };
+            if (rawIntent !== 0 && !Object.hasOwn(intents, rawIntent)) {
+                throw new Error("BMP V5 declara un bV5Intent no válido; se admiten LCS_GM_BUSINESS, LCS_GM_GRAPHICS, LCS_GM_IMAGES y LCS_GM_ABS_COLORIMETRIC.");
             }
-            icc = Buffer.from(b.subarray(profileStart, profileEnd));
+            renderingIntent = intents[rawIntent];
+            const profileData = b.readUInt32LE(14 + 112);
+            const profileSize = b.readUInt32LE(14 + 116);
+            if (colorSpaceType === 0x4c494e4b) {
+                throw new Error("BMP con perfil ICC enlazado no soportado: solo se aceptan perfiles incrustados y autocontenidos.");
+            }
+            if (colorSpaceType === 0x4d424544) {
+                const profileStart = 14 + profileData;
+                const profileEnd = profileStart + profileSize;
+                const pixelEnd = off + pixelBytes;
+                if (!profileData || profileData < hdr || !profileSize ||
+                    !Number.isSafeInteger(profileStart) || !Number.isSafeInteger(profileEnd) ||
+                    profileStart < pixelEnd || profileEnd > b.length ||
+                    (declaredSize !== 0 && profileEnd > declaredSize)) {
+                    throw new Error("BMP dañado: perfil ICC incrustado fuera de límites o solapado con los píxeles");
+                }
+                icc = Buffer.from(b.subarray(profileStart, profileEnd));
+            }
         }
-        else if (colorSpaceType === 0x00000000) {
-            // LCS_CALIBRATED_RGB: endpoints are CIEXYZ 2.30 fixed point and
-            // each channel gamma is unsigned 16.16, per BITMAPV5HEADER.
+        else if (colorSpaceType === 0x4c494e4b || colorSpaceType === 0x4d424544) {
+            throw new Error("BMP V4 no contiene offsets de perfil ICC; use BITMAPV5HEADER para perfiles enlazados o incrustados.");
+        }
+        if (colorSpaceType === 0x00000000) {
+            // LCS_CALIBRATED_RGB: endpoints are signed CIEXYZ 2.30 fixed point
+            // and each channel gamma is unsigned 16.16 in both V4 and V5.
             const endpoints = Array.from({ length: 9 }, (_, index) => b.readInt32LE(14 + 60 + index * 4) / 1073741824);
             const gammaExponents = [0, 1, 2].map(channel => b.readUInt32LE(14 + 96 + channel * 4) / 65536);
             icc = (0, icc_js_1.buildBmpCalibratedRgbProfile)(endpoints, gammaExponents);
         }
         else if (colorSpaceType === 0x73524742 || colorSpaceType === 0x57696e20) {
-            // LCS_sRGB and LCS_WINDOWS_COLOR_SPACE both explicitly identify sRGB.
-            // Per BITMAPV5HEADER, profileData/profileSize are ignored unless the
-            // color-space type is PROFILE_EMBEDDED or PROFILE_LINKED.
+            // LCS_sRGB and LCS_WINDOWS_COLOR_SPACE explicitly identify sRGB.
+            // V5 profileData/profileSize are ignored for these color-space types.
         }
-        else {
-            // Unknown color spaces are never silently reinterpreted as sRGB.
-            throw new Error("BMP V5 declara un espacio de color no soportado; se requiere LCS_CALIBRATED_RGB válido, LCS_sRGB, LCS_WINDOWS_COLOR_SPACE o un perfil ICC incrustado.");
+        else if (colorSpaceType !== 0x4d424544) {
+            throw new Error("BMP V4/V5 declara un espacio de color no soportado; se requiere LCS_CALIBRATED_RGB válido, LCS_sRGB, LCS_WINDOWS_COLOR_SPACE o un perfil ICC incrustado en V5.");
         }
     }
     const rgb = new Uint8Array(w * h * 3);
