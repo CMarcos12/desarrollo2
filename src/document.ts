@@ -304,6 +304,7 @@ export class PdfDocument {
   private cmx: ColorTransform | null = null;     // RGB → CMYK con perfil
   private cmxBack: ColorTransform | null = null; // CMYK → RGB con perfil
   private unmanagedCmykFallback = false; // se usó conversión RGB→CMYK aproximada sin perfil ICC
+  private unmanagedCmykToRgbFallback = false; // valores CMYK vectoriales/spot sin perfil ICC de origen al emitir RGB
   private unmanagedCmykImageSource = false; // imagen CMYK sin perfil de origen, asumida como perfil de salida
   private unmanagedGrayToCmykFallback = false; // escala de grises interpretada como tinta K sin perfil ICC de origen
   /** Máximo TAC especificado por un único color vectorial/texto; no modela solapamientos geométricos. */
@@ -704,13 +705,23 @@ export class PdfDocument {
     return components;
   }
   private rgbOf(c: Color): number[] {
-    if (isSpotColor(c)) return this.toOutputRgbComponents(toRgb(c.alternate));
-    if (isDeviceNColor(c)) return this.toOutputRgbComponents(toRgb(c));
+    if (isSpotColor(c)) {
+      if (!this.cmxBack) this.unmanagedCmykToRgbFallback = true;
+      return this.toOutputRgbComponents(toRgb(c.alternate));
+    }
+    if (isDeviceNColor(c)) {
+      if (!this.cmxBack) this.unmanagedCmykToRgbFallback = true;
+      return this.toOutputRgbComponents(toRgb(c));
+    }
     if (typeof c === "object" && !Array.isArray(c)) {
       if (this.cmxBack) {
         return this.cmxBack.convertColor([c.c / 100, c.m / 100, c.y / 100, c.k / 100])
           .map((v) => Math.round(v * 255));
       }
+      // A CMYK tuple has no colorimetric meaning in an RGB output condition
+      // without its source ICC profile. Keep the compatibility preview, but
+      // make preflight disclose that it was not a managed conversion.
+      this.unmanagedCmykToRgbFallback = true;
       return this.toOutputRgbComponents(toRgb(c));
     }
     return this.toOutputRgbComponents(toRgb(c));
@@ -2136,6 +2147,9 @@ export class PdfDocument {
       if (im.tac !== null && im.tac > 330) warnings.push(`Imagen ${im.name}: tinta total hasta ${im.tac} % (suele recomendarse ≤ 300–330 %).`);
       return { name: im.name, pixels: `${im.w}×${im.h}`, colorSpace: im.cs === "CSICC" ? "CMYK (ICCBased)" : im.cs.replace("Device", ""), profile: im.profile, converted: im.converted, hasAlpha: im.hasAlpha, minPpi, maxPpi, tac: im.tac, uses: im.placements.length };
     });
+    if (sp.colorSpace === "rgb" && this.unmanagedCmykToRgbFallback) {
+      warnings.push("Se utilizó conversión CMYK→RGB aproximada sin perfil ICC CMYK de origen; los alternativos y colores CMYK no tienen una conversión colorimétrica fiable. Configure colorManagement.cmykProfile.");
+    }
     if (sp.colorSpace === "cmyk" && this.unmanagedCmykFallback) {
       warnings.push("Se utilizó conversión RGB→CMYK aproximada sin perfiles ICC de origen/destino; no debe considerarse una conversión colorimétrica de imprenta.");
     }
