@@ -30,6 +30,24 @@ const SIZES = {
 };
 exports.PALETTE = ["#4E79A7", "#F28E2B", "#E15759", "#76B7B2", "#59A14F", "#EDC948", "#B07AA1", "#FF9DA7"];
 const MAX_PDF_A3_ATTACHMENT_BYTES = 64 * 1024 * 1024;
+// PDF text strings encoded as UTF-16BE must contain Unicode scalar values.
+// JavaScript strings can contain lone surrogate code units; reject them
+// instead of serializing malformed PDF strings.
+function isWellFormedUnicode(value) {
+    for (let index = 0; index < value.length; index++) {
+        const unit = value.charCodeAt(index);
+        if (unit >= 0xd800 && unit <= 0xdbff) {
+            const next = value.charCodeAt(index + 1);
+            if (!(next >= 0xdc00 && next <= 0xdfff))
+                return false;
+            index++;
+        }
+        else if (unit >= 0xdc00 && unit <= 0xdfff) {
+            return false;
+        }
+    }
+    return true;
+}
 function niceNum(x, round) {
     const exp = Math.floor(Math.log10(x));
     const f = x / Math.pow(10, exp);
@@ -259,6 +277,7 @@ class PdfDocument {
                 throw new Error(`Archivo asociado ${index + 1} no válido.`);
             const filename = attachment.filename;
             if (typeof filename !== "string" || !filename.trim() || filename.length > 255 || filename === "." || filename === ".." ||
+                !isWellFormedUnicode(filename) ||
                 /[\\\/:*?"<>|\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u.test(filename)) {
                 throw new Error(`Nombre de archivo asociado ${index + 1} no válido o contiene una ruta/caracteres de control.`);
             }
@@ -282,6 +301,7 @@ class PdfDocument {
             }
             if (attachment.description !== undefined &&
                 (typeof attachment.description !== "string" ||
+                    !isWellFormedUnicode(attachment.description) ||
                     Buffer.byteLength(attachment.description, "utf8") > 4096 ||
                     /[\u0000-\u001f\u007f]/u.test(attachment.description))) {
                 throw new Error(`Descripción no válida para el archivo asociado ${normalized} (máximo 4096 bytes UTF-8 y sin controles).`);
