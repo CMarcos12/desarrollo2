@@ -1556,46 +1556,6 @@ test("PDF/A: Separation and DeviceN alternates use the RGB output condition",()=
   assert.equal(mixed.length,3,profile+" DeviceN must return exactly three components");
   assert.ok(mixed.every(value=>Number.isFinite(value)&&value>=0&&value<=1),
    profile+" mixed DeviceN components must remain finite and inside the declared range");
-  const functionMatch=pdf.match(/\/FunctionType 4[^>]*stream\r?\n([\s\S]*?)\r?\nendstream/);
-  assert.ok(functionMatch,profile+" DeviceN must contain an executable tint transform");
-  const evaluate=(program,tints)=>{
-   const stack=[...tints];
-   const tokens=program.replace(/[{}]/g," ").trim().split(/\s+/);
-   for(let i=0;i<tokens.length;i++){
-    const token=tokens[i];
-    if(token==="array"){const length=stack.pop();stack.push(new Array(length));}
-    else if(token==="astore"){
-     const array=stack.pop();
-     for(let j=array.length-1;j>=0;j--)array[j]=stack.pop();
-     stack.push(array);
-    }else if(token==="index"){
-     const index=stack.pop();stack.push(stack[stack.length-1-index]);
-    }else if(token==="get"){
-     const index=stack.pop(),array=stack.pop();stack.push(array[index]);
-    }else if(token==="mul"){const b=stack.pop(),a=stack.pop();stack.push(a*b);}
-    else if(token==="exch"){const b=stack.pop(),a=stack.pop();stack.push(b,a);}
-    else if(token==="sub"){const b=stack.pop(),a=stack.pop();stack.push(a-b);}
-    else if(token==="roll"){
-     const shift=stack.pop(),count=stack.pop(),start=stack.length-count;
-     const part=stack.splice(start,count),amount=((shift%count)+count)%count;
-     stack.push(...part.slice(amount),...part.slice(0,amount));
-    }else if(token==="pop"){stack.pop();}
-    else if(/^-?(?:\d+\.?\d*|\.\d+)$/.test(token))stack.push(Number(token));
-    else throw new Error("Unsupported calculator token: "+token);
-   }
-   return stack;
-  };
-  const program=functionMatch[1].trim();
-  assert.deepEqual(evaluate(program,[0,0]),[1,1,1],
-   profile+" zero DeviceN tints must preserve paper white");
-  assert.deepEqual(evaluate(program,[1,0]),[1,0,0],
-   profile+" a fully applied first ink must match its RGB alternate");
-  assert.deepEqual(evaluate(program,[0,1]),[0,1,1],
-   profile+" a fully applied second ink must match its RGB alternate");
-  const mixed=evaluate(program,[0.5,0.25]);
-  assert.equal(mixed.length,3,profile+" DeviceN must return exactly three components");
-  assert.ok(mixed.every(value=>Number.isFinite(value)&&value>=0&&value<=1),
-   profile+" mixed DeviceN components must remain finite and inside the declared range");
   assert.ok(!pdf.includes("/Separation /PDF-A#20Spot /DeviceCMYK"),
    profile+" must not put DeviceCMYK behind the sRGB PDF/A OutputIntent");
   assert.ok(!pdf.includes("] /DeviceCMYK"),
