@@ -4568,3 +4568,40 @@ test("DOCX: resolves PAGE and NUMPAGES dynamically in headers while preserving b
  assert.equal(value(model.blocks.find(block=>block.t==="p")),"Body text");
  assert.equal(model.warnings.length,0,"dynamic header fields must not report a body fallback");
 });
+
+
+test("PDF/X: RGB vector serialization uses a CMYK output profile with an mft2 B2A transform",()=>{
+ const output=buildMinimalPdfxOutputProfile(2);
+ const grid=5,values=[];
+ for(let x=0;x<grid;x++) for(let y=0;y<grid;y++) for(let z=0;z<grid;z++){
+  const a=x/(grid-1),b=y/(grid-1),c=z/(grid-1);
+  values.push(a,b,c,(a+2*b+3*c)/6);
+ }
+ const b2a=buildMft2Tag(3,4,grid,values);
+ const count=output.readUInt32BE(128),entries=[];
+ for(let index=0;index<count;index++){
+  const record=132+index*12,name=output.toString("latin1",record,record+4);
+  const offset=output.readUInt32BE(record+4),size=output.readUInt32BE(record+8);
+  entries.push({name,data:name==="B2A0"?b2a:Buffer.from(output.subarray(offset,offset+size))});
+ }
+ let cursor=132+count*12;
+ for(const entry of entries){entry.offset=cursor;entry.size=entry.data.length;cursor+=(entry.size+3)&~3;}
+ const rebuilt=Buffer.alloc(cursor);output.copy(rebuilt,0,0,128);
+ rebuilt.writeUInt32BE(cursor,0);rebuilt.writeUInt32BE(count,128);
+ entries.forEach((entry,index)=>{
+  const record=132+index*12;rebuilt.write(entry.name,record,"latin1");
+  rebuilt.writeUInt32BE(entry.offset,record+4);rebuilt.writeUInt32BE(entry.size,record+8);
+  entry.data.copy(rebuilt,entry.offset);
+ });
+ const source=IccProfile.parse(buildSrgbProfile()),destination=IccProfile.parse(rebuilt);
+ const expected=new ColorTransform(source,destination,{intent:"relative",blackPointCompensation:true})
+  .convertColor([1,0,0]);
+ const doc=new PdfDocument({profile:"pdfx-4",iccCmyk:rebuilt,outputConditionIdentifier:"mft2 B2A integration test",compress:false});
+ doc.rect(10,10,30,20,{fill:"#ff0000"});
+ const pdf=doc.toBuffer().toString("latin1");
+ const match=pdf.match(/([0-9.]+) ([0-9.]+) ([0-9.]+) ([0-9.]+) k/);
+ assert.ok(match,"PDF/X vector fill must be serialized as a four-channel CMYK operator");
+ match.slice(1).map(Number).forEach((value,index)=>assert.ok(Math.abs(value-expected[index])<=0.001,
+  "PDF/X CMYK channel "+index+" must match the output profile's mft2 B2A transform"));
+ assert.match(pdf,/\\/S \\/GTS_PDFX/,"the output ICC profile must be embedded as a PDF/X OutputIntent");
+});
