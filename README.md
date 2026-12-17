@@ -251,3 +251,8 @@ El motor ICC admite transformaciones mAB/mBA con PCS Lab de 16 bits. La conversi
 
 
 La codificación PCS Lab distingue correctamente las escalas: 255 para Lab de 8 bits y 256 para los componentes a*/b* de Lab v4 de 16 bits, tanto al convertir desde PCS como hacia PCS. Las pruebas de integración mAB/mBA comprueban ambas direcciones.
+
+
+### Verificación ICC PCS Lab (17/12/2026)
+
+La corrección de PCS Lab v4 de 16 bits para LUT ICC mAB/mBA quedó cubierta por CI #2168: matriz Node.js 18/20/22/24, preflight estructural PDF/X-1a/3/4 y veraPDF PDF/A-1b/2b/3b completados correctamente. Lab 8-bit conserva escala 255; Lab v4 16-bit usa 256 para a*/b*. callas no estuvo disponible, por lo que este resultado no equivale a certificación normativa independiente PDF/X.
