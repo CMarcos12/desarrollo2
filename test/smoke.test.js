@@ -1432,6 +1432,14 @@ test("DOCX: normalizes percent-stacked chart series per category",()=>{
  assert.equal(chart.spec.stacked,true);
  assert.equal(chart.spec.percent,true);
  assert.deepEqual(chart.spec.series.map(s=>s.values),[[30,-25,0],[70,-75,0]]);
+ const shortChartXml=chartXml.replace(series("Dos",[70,-6,0]),series("Dos",[70,-6]));
+ const shortModel=readDocx(zipPackage([["word/document.xml",documentXml],["word/_rels/document.xml.rels",relationships],["word/charts/chart1.xml",shortChartXml]]));
+ const shortChart=shortModel.blocks.find(block=>block.t==="chart");
+ assert.ok(shortChart,"chart with a shorter series cache must be parsed");
+ assert.deepEqual(shortChart.spec.labels,["A","B","C"]);
+ assert.deepEqual(shortChart.spec.series.map(s=>s.values),[[30,-25,0],[70,-75,0]],"missing category values must be padded with zero after percent normalization");
+ const shortPdf=new PdfDocument({compress:false,fonts:{regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")}});
+ assert.doesNotThrow(()=>shortPdf.groupedBarChart({x:20,y:20,width:360,height:180,labels:shortChart.spec.labels,series:shortChart.spec.series,stacked:shortChart.spec.stacked,percent:shortChart.spec.percent}),"aligned OOXML series must be renderable");
  const pdf=new PdfDocument({compress:false,fonts:{regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")}});
  pdf.groupedBarChart({x:20,y:20,width:360,height:180,labels:chart.spec.labels,series:chart.spec.series,stacked:chart.spec.stacked,percent:chart.spec.percent});
  const percentBarPdf=pdf.toBuffer();
