@@ -1,3 +1,12 @@
+## Inversión de TRC con meseta final ICC — 17/12/2026
+
+- `tableCurve()` devuelve 1.0 cuando el PCS objetivo alcanza o supera la última muestra. Esto resuelve la búsqueda de cota superior cuando el tramo final contiene valores repetidos, manteniendo el extremo derecho de las mesetas.
+- `test/icc-inverse.test.js` verifica la transición estrecha, una meseta interior y la meseta final de una TRC `curv` de 65.536 muestras.
+- Commits: `10f7bedd` (implementación y regresión), `a2d7d9c2` (sincronización de distribuciones), `999249b2` (regeneración CI ESM/CommonJS).
+- CI #50147599562: Node 18/20/22 PASS (302/302); Node 24 PASS. VeraPDF y preflight estructural PDF/X todavía en ejecución; callas SKIPPED por falta de licencia.
+
+---
+
 ## Precisión de inversión de curvas TRC ICC de alta resolución — 17/12/2026
 
 - `src/icc-profile.ts` invierte las TRC muestreadas con búsqueda binaria sobre la tabla codificada completa (O(log n)); las curvas paramétricas usan bisección directa. Se elimina el límite de precisión de la antigua tabla inversa fija de 4096 puntos y se conserva una ruta eficiente para TRC muestreadas.

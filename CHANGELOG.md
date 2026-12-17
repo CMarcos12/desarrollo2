@@ -1,3 +1,9 @@
+## [Unreleased] — inversión de TRC con meseta final ICC
+
+- `src/icc-profile.ts` corrige el caso límite de la inversa de curvas muestreadas cuyo tramo final es una meseta: un PCS igual al último valor ahora devuelve el extremo derecho real (1.0), en vez de la penúltima muestra.
+- `test/icc-inverse.test.js` amplía el perfil RGB sintético de 65.536 muestras y verifica explícitamente el extremo superior de la meseta, además de la transición estrecha y la meseta interior.
+- ESM y CommonJS se regeneraron mediante TypeScript en CI; Node 18, 20 y 22 aprobaron 302/302 pruebas; Node 24 terminó correctamente. VeraPDF y el preflight estructural PDF/X siguen ejecutándose en el run [#50147599562](https://github.com/CMarcos12/desarrollo2/actions/runs/50147599562); callas se omite por requerir licencia.
+
 ## [Unreleased] — inversión precisa de curvas TRC ICC de alta resolución
 
 - Las TRC muestreadas se invierten con búsqueda binaria sobre todas sus muestras originales (O(log n)); las curvas paramétricas se resuelven por bisección sobre la función original. Se elimina la pérdida de detalle de la tabla inversa fija de 4096 muestras sin imponer ese coste a cada consulta de TRC muestreada.
