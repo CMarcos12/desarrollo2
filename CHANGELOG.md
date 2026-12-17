@@ -2335,3 +2335,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 - Soporte correcto del modelo `grayTRC` cuando el PCS del perfil es Lab: se convierte entre L* normalizado y XYZ D50.
 - Añadida regresión relativa/absoluta para perfil Gray con PCS Lab y `wtpt` distinto de D50.
+
+
+## 17/12/2026 — Corrección de referencia BPC CMYK
+
+- La detección de punto negro para perfiles CMYK usa ahora negro K-only (0, 0, 0, 1) en lugar de 400% de cobertura total (1, 1, 1, 1).
+- Añadida regresión para comprobar la entrada de dispositivo utilizada al calcular BPC.
+- CI pendiente.
