@@ -1522,7 +1522,7 @@ export class PdfDocument {
       else if (img.channels === 1 && target === "rgb" && prof) { out = this.convertPixels(data, "GRAY", prof, img.renderingIntent); cs = "DeviceRGB"; converted = true; }
       else if (img.channels === 3) {
         if (target === "cmyk") { out = this.convertPixels(data, "RGB ", prof, img.renderingIntent); cs = useIccCmyk ? "CSICC" : "DeviceCMYK"; converted = true; }
-        else { cs = "DeviceRGB"; if (prof && !this.isSrgbLike(prof)) { out = this.convertPixels(data, "RGB ", prof, img.renderingIntent); converted = true; } }
+        else { cs = "DeviceRGB"; if (prof && !this.isOutputRgbLike(prof)) { out = this.convertPixels(data, "RGB ", prof, img.renderingIntent); converted = true; } }
       }
       const sm = useSmask ? this.xobj(img.width, img.height, "DeviceGray", alpha!) : 0;
       res = mk(this.xobj(img.width, img.height, cs, out, sm ? `/SMask ${sm} 0 R ` : ""), img.width, img.height, cs, {
