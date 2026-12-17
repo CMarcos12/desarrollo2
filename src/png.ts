@@ -83,7 +83,7 @@ function readPngChunks(buf: Buffer): PngChunk[] {
       // in decodePng: pngInfo is also used on paths that never inflate pixels.
       if (colorType === 0 && len !== 2 || colorType === 2 && len !== 6 ||
           colorType === 3 && (!header || len < 1 || len > chunks.find(chunk => chunk.type === "PLTE")!.body.length / 3)) {
-        throw new Error("PNG no válido: longitud de tRNS incorrecta para el tipo de color");
+        throw new Error("Chunk tRNS no válido: longitud de tRNS incorrecta para el tipo de color");
       }
     }
     if (type === "iCCP") {

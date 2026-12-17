@@ -3314,3 +3314,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 - Las imágenes PNG indexadas ahora requieren una paleta `PLTE` desde el lector compartido, evitando que `pngInfo` acepte archivos estructuralmente incompletos.
 - Añadida una prueba negativa sin paleta. CI pendiente.
+
+
+## PNG: unificar diagnóstico de longitud tRNS — 17/12/2026
+
+- Ajustado el mensaje del error común de longitud `tRNS` para identificar el chunk inválido y conservar una expectativa estable en las pruebas existentes y metadata-only.
+- CI anterior encontró únicamente una discrepancia entre el mensaje antiguo esperado por un test y la nueva capa común de validación; se repite la matriz tras el ajuste.

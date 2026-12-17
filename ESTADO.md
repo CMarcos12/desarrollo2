@@ -2832,3 +2832,10 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - Antes, la inspección metadata-only podía informar dimensiones de una imagen indexada sin tabla de paleta, aunque `decodePng` ya la rechazaba.
 - Añadida una regresión que comprueba el rechazo desde `pngInfo`.
 - CI pendiente para este commit.
+
+
+## Ajuste de regresión tRNS — 17/12/2026
+
+- La primera matriz de CI para la validación común detectó una expectativa de texto desactualizada en un test previo: la validación se ejecutaba correctamente antes de `decodePng`, pero el test solo esperaba el mensaje antiguo de esa capa.
+- Se unificó el mensaje para mantener el diagnóstico específico de `tRNS` y que las pruebas de decodificación y metadata-only comprueben la misma condición.
+- No fue un fallo de parsing; se corrige la expectativa observable y se repite la matriz completa.
