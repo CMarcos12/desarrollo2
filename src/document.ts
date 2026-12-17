@@ -1004,24 +1004,23 @@ export class PdfDocument {
       const alternateValues = pdfaRgb
         ? c.alternates.map((alternate) => this.rgbUnitOfCmyk(alternate))
         : c.alternates.map((alternate) => this.cmykOf(alternate, false));
-      // Keep the original tint inputs in one array while calculating each
-      // alternate component. RGB alternates are reflectances: each ink
-      // attenuates the remaining light by tint * (1 - alternate). CMYK
-      // alternates are ink coverages: combine them as 1 - product(1 - tint
-      // * alternate). Both models preserve the neutral no-ink endpoint.
+      // PDF calculator functions have a restricted operator set: keep the
+      // tint inputs on the stack and use only copy/exch/mul/sub/roll/pop.
+      // RGB alternates are reflectances; CMYK alternates are ink coverages.
       const expressions = components.map((_component, componentIndex) => {
-        const arrayIndex = componentIndex;
-        const terms = ["1"];
-        for (let i = 0; i < n; i++) {
+        const terms = [`${n} copy`, "1"];
+        for (let i = n - 1; i >= 0; i--) {
           const alternate = alternateValues[i][componentIndex];
           const coefficient = pdfaRgb ? 1 - alternate : alternate;
-          terms.push(`${arrayIndex} index ${i} get`);
-          terms.push(`${num(coefficient)} mul 1 exch sub mul`);
+          terms.push(`exch ${num(coefficient)} mul 1 exch sub mul`);
         }
         if (!pdfaRgb) terms.push("1 exch sub");
+        // Move the new output ahead of the retained tint inputs so the next
+        // component can duplicate the original tints rather than prior output.
+        terms.push(`${n + 1} -1 roll`);
         return terms.join(" ");
       });
-      const program = `{ ${n} array astore ${expressions.join(" ")} ${components.length + 1} 1 roll pop }`;
+      const program = "{ " + expressions.join(" ") + " " + Array(n).fill("pop").join(" ") + " }";
       const domain = Array(n).fill("0 1").join(" ");
       const range = Array(components.length).fill("0 1").join(" ");
       const fn = this.w.addStream(`/FunctionType 4 /Domain [${domain}] /Range [${range}]`, Buffer.from(program, "ascii"), false);
