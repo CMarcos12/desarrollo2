@@ -1,3 +1,13 @@
+## Validación final de curvas ICC compartidas A/B/M — 17/12/2026
+
+- Run [#50156427824](https://github.com/CMarcos12/desarrollo2/actions/runs/50156427824), checkout `09e78f8`: Node.js 18/20/22, 311/311 PASS; Node.js 24, build y test job PASS.
+- La regresión extendida pasa en ambas direcciones: el conjunto M reutiliza el almacenamiento B, A reutiliza dos registros B individuales exactos y conserva un registro A independiente.
+- veraPDF PDF/A-1b/2b/3b PASS. Preflight estructural PDF/X-1a/3/4 y contraste Kura 1.4.1 PASS.
+- callas independiente SKIPPED por falta de CLI/licencia/perfiles KFPX/runner. No se declara certificación PDF/X normativa independiente.
+- La caché de producción queda validada junto con la prueba de alias A/B/M en el checkout de la ejecución.
+
+---
+
 ## CI — caché de curvas ICC compartidas — 17/12/2026
 
 - Run [#50156215049](https://github.com/CMarcos12/desarrollo2/actions/runs/50156215049), HEAD de producción `433129f`: Node.js 18/20/22, 311/311 pruebas PASS; Node.js 24 job de build y pruebas PASS.
@@ -14,7 +24,7 @@
 - Nueva cobertura en ambas direcciones: M comparte las curvas B, dos registros A reutilizan exactamente registros B individuales y el último registro A se almacena aparte. La prueba ejecuta las transformaciones completas `mAB` y `mBA`.
 - La validación de rangos sigue siendo estricta: el caché solo comparte curvas con el mismo offset; no autoriza solapamientos parciales ni cruces con matriz/CLUT.
 - Commits de esta tanda: `fa515e9` (regresión inicial), `c74a47e` (fixture corregido), `433129f` (caché de producción), `3a7c598` (ampliación A/B/M).
-- CI de este HEAD pendiente. No se declara validado hasta completar Node.js 18/20/22/24 y los preflight configurados.
+- Validación completada en CI #50156427824; resultados de matriz y preflight registrados al inicio de este archivo.
 
 ---
 
