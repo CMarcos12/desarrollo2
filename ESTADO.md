@@ -1994,3 +1994,13 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - CI [#50056697509](https://github.com/CMarcos12/desarrollo2/actions/runs/50056697509): 248/248 pruebas PASS en Node.js 18/20/22/24; veraPDF PDF/A-1b/2b/3b PASS; preflight estructural PDF/X-1a/3/4 y Kura 1.4.1 PASS.
 - callas pdfToolbox independiente: SKIPPED por falta de CLI licenciado, perfiles KFPX y runner self-hosted. No se declara certificación normativa PDF/X independiente.
 - PR #5 continúa abierto y en borrador; no se fusionó ni se modificó main.
+
+
+## 17/12/2026 — Preflight PDF/A: CMYK sin perfil de origen
+
+- Corregido un punto ciego del informe: los colores vectoriales CMYK y los alternativos CMYK de `Separation`/`DeviceN` podían convertirse mediante el fallback CMYK→RGB sin perfil ICC de origen, pero el preflight no lo comunicaba.
+- El conversor mantiene el fallback de compatibilidad para no romper documentos existentes, pero `report()` ahora emite una advertencia explícita y recomienda `colorManagement.cmykProfile`.
+- Con un perfil CMYK de origen válido, la conversión usa `ColorTransform` CMYK→RGB y la advertencia no aparece.
+- Regresión añadida para colores de proceso, tintas planas `Separation` y `DeviceN`, comparando el caso sin perfil y el caso perfilado.
+- Commit funcional: `9ea9fa07e07efc718e718eb584510ca195f90ea8`; commit de regresión: `62343c9b65a65316f3a276ef9a4570ed41544bb7`; distribución ESM/CommonJS regenerada por CI en `f7dd05284f99eb5b2ba3c0ce1045d304ab61dda2`.
+- CI [#50057937998](https://github.com/CMarcos12/desarrollo2/actions/runs/50057937998): 249/249 pruebas PASS en Node.js 18/20/22/24; veraPDF PDF/A-1b/2b/3b PASS; preflight estructural PDF/X-1a/3/4 y Kura PASS. callas pdfToolbox SKIPPED por falta de licencia, perfiles KFPX y runner self-hosted.
