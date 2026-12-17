@@ -1,8 +1,8 @@
 ## ICC BPC: comprobación del punto negro aplicado — 16/12/2026
 
-- [x] La prueba de integración comprueba directamente que `ColorTransform` consume el `bkpt` ICC v2 como punto negro de salida.
+- [x] La prueba de integración verifica que `bkpt` ICC v2 solo se usa para intención relativa y que el punto negro se neutraliza sobre el eje PCS D50.
 - [x] La misma regresión verifica que un perfil sin `bkpt` deriva el punto negro desde el negro del dispositivo.
-- [x] Se conserva la validación defensiva del tag, el cacheado y el rechazo de estructuras malformadas.
+- [x] Para perceptual/saturation el punto negro se obtiene de la LUT de esa intención; ICC v4 no consume el tag heredado. Se conserva validación, cacheado y rechazo de tags malformados.
 - [ ] Pendiente CI de esta ampliación; no implica todavía certificación BPC para todos los perfiles ICC.
 
 ## PNG: intención sRGB aplicada a la conversión ICC — 16/12/2026

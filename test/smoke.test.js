@@ -1958,8 +1958,13 @@ test("ICC v2: mediaBlackPointTag is validated, cached defensively and used as th
  first[0]=0.9;
  assert.deepEqual(profile.mediaBlackPointXYZ(),expected,"callers cannot mutate the cached ICC media black point");
  const transform=new ColorTransform(IccProfile.parse(buildSrgbProfile()),profile,{intent:"relative",blackPointCompensation:true});
- assert.deepEqual(transform.blackOf(profile,"relative"),expected,
-  "BPC must use the v2 media black point instead of estimating a substitute");
+ const relativeBlack=transform.blackOf(profile,"relative");
+ assert.ok(Math.abs(relativeBlack[0]/relativeBlack[1]-0.9642)<0.0001 &&
+  Math.abs(relativeBlack[2]/relativeBlack[1]-0.8249)<0.0001,
+  "the v2 media black point must be neutralized on the D50 PCS axis before BPC");
+ const noTagProfile=IccProfile.parse(buildMinimalPdfxOutputProfile(2));
+ assert.deepEqual(transform.blackOf(profile,"perceptual"),transform.blackOf(noTagProfile,"perceptual"),
+  "perceptual BPC derives its black point from the perceptual transform, not legacy bkpt");
  assert.deepEqual(transform.blackOf(IccProfile.parse(buildSrgbProfile()),"relative"),[0,0,0],
   "profiles without bkpt must derive their black point from the device black");
  assert.equal(transform.convertColor([0.2,0.3,0.4]).length,4);

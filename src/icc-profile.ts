@@ -1059,14 +1059,18 @@ export class ColorTransform {
     else if (this.inCh === 4) this.link = Clut.fromFunction(17, 4, this.outCh, (i, o) => this.exact(i, o));
   }
 
-  /** Punto negro: usa bkpt en ICC v2 y estima el negro desde la transformación en ICC v4. */
+  /**
+   * Punto negro para BPC: el bkpt heredado solo se consulta en intención relativa.
+   * El punto PCS se neutraliza en Lab antes de escalar, evitando introducir un tinte
+   * de negro en toda la transformación; perceptual/saturation derivan el negro de
+   * sus propias LUT, y v4 nunca consume el tag obsoleto.
+   */
   private blackOf(p: IccProfile, intent: Intent): [number, number, number] {
-    const tagged = p.mediaBlackPointXYZ();
-    if (tagged) return tagged;
+    const tagged = intent === "relative" ? p.mediaBlackPointXYZ() : null;
     const dark = p.space === "CMYK" ? [1, 1, 1, 1] : new Array(p.channels).fill(0);
-    const xyz = p.toXyz(dark, intent);
-    if (xyz.some((value) => !Number.isFinite(value))) {
-      throw new Error("No se pudo estimar un punto negro ICC finito para la compensación BPC.");
+    const xyz = tagged ?? p.toXyz(dark, intent);
+    if (xyz.some((value) => !Number.isFinite(value) || value < 0)) {
+      throw new Error("No se pudo determinar un punto negro ICC finito y no negativo para la compensación BPC.");
     }
     const [L] = xyz2lab(xyz[0], xyz[1], xyz[2]);
     return lab2xyz(Math.min(Math.max(L, 0), 50), 0, 0);
