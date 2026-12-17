@@ -185,16 +185,16 @@ function readCurve(b: Buffer, o: number, limit = b.length): { fn: Fn; size: numb
 function invert(fn: Fn): Fn {
   return (y) => {
     const first = fn(0), last = fn(1);
-    if (y <= first) return 0;
-    if (y >= last) return 1;
+    if (y < first) return 0;
+    if (y > last) return 1;
 
-    // Lower-bound bisection finds the left edge of a plateau when y is exactly
-    // represented by repeated samples, and resolves steep transitions without
-    // depending on the resolution of an auxiliary lookup table.
+    // Upper-bound bisection preserves the previous right-edge convention for
+    // flat TRC plateaus while resolving steep transitions without depending
+    // on the resolution of an auxiliary lookup table.
     let lo = 0, hi = 1;
     for (let iteration = 0; iteration < 40; iteration++) {
       const middle = (lo + hi) / 2;
-      if (fn(middle) < y) lo = middle;
+      if (fn(middle) <= y) lo = middle;
       else hi = middle;
     }
 
