@@ -1,3 +1,9 @@
+## 17/12/2026 — Validación DOCX percentStacked y cachés OOXML
+
+- CI #1917: 233/233 pruebas PASS en Node.js 18/20/22/24.
+- veraPDF PDF/A-1b/2b/3b PASS; PDF/X estructural, qpdf y Kura 1.4.1 PASS para X-1a/X-3/X-4.
+- callas independiente SKIPPED por falta de CLI/licencia, perfiles KFPX y runner self-hosted; no se afirma certificación ISO 15930.
+
 ## [Unreleased] — DOCX: percentStacked con valores finitos grandes
 
 - La normalización percentStacked evita el desbordamiento de sumas positivas/negativas escalando los valores por categoría antes de calcular los porcentajes.
