@@ -43,7 +43,7 @@ function parametric(type, p) {
 }
 function tableCurve(t) {
     const n = t.length;
-    return (x) => {
+    const curve = (x) => {
         if (x <= 0)
             return t[0];
         if (x >= 1)
@@ -51,6 +51,23 @@ function tableCurve(t) {
         const p = x * (n - 1), i = Math.floor(p), r = p - i;
         return t[i] + (t[i + 1] - t[i]) * r;
     };
+    // Sampled ICC TRCs are piecewise linear between their encoded entries.
+    // Invert the original table directly in O(log n), retaining every sample
+    // instead of approximating it with a smaller, fixed-resolution LUT.
+    curve.inverse = (y) => {
+        let lo = 0, hi = n - 1;
+        while (hi - lo > 1) {
+            const middle = (lo + hi) >> 1;
+            if (t[middle] <= y)
+                lo = middle;
+            else
+                hi = middle;
+        }
+        const delta = t[hi] - t[lo];
+        const fraction = delta > 0 ? Math.min(1, Math.max(0, (y - t[lo]) / delta)) : 0;
+        return Math.min(1, Math.max(0, (lo + fraction) / (n - 1)));
+    };
+    return curve;
 }
 /** Lee una tabla de curva LUT y verifica la monotonicidad de todas sus muestras codificadas. */
 function readLutCurveTable(b, offset, count, bytesPer, limit) {
@@ -185,15 +202,17 @@ function readCurve(b, o, limit = b.length) {
  * puntos puede borrar transiciones estrechas de TRC ICC de alta resolución.
  */
 function invert(fn) {
+    if (fn.inverse)
+        return fn.inverse;
+    // Parametric TRCs do not have an encoded sample table to search. Resolve
+    // their inverse directly against the original monotone function.
     return (y) => {
         const first = fn(0), last = fn(1);
         if (y < first)
             return 0;
         if (y > last)
             return 1;
-        // Upper-bound bisection preserves the previous right-edge convention for
-        // flat TRC plateaus while resolving steep transitions without depending
-        // on the resolution of an auxiliary lookup table.
+        // Upper-bound bisection preserves the right-edge convention for plateaus.
         let lo = 0, hi = 1;
         for (let iteration = 0; iteration < 40; iteration++) {
             const middle = (lo + hi) / 2;
@@ -202,9 +221,6 @@ function invert(fn) {
             else
                 hi = middle;
         }
-        // Interpolate inside the final bracket. This also improves convergence
-        // for piecewise-linear sampled TRCs and avoids a systematic quantization
-        // bias at sharp but valid transitions.
         const lowValue = fn(lo), highValue = fn(hi);
         const delta = highValue - lowValue;
         const fraction = delta > 0 ? Math.min(1, Math.max(0, (y - lowValue) / delta)) : 0;
