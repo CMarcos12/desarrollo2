@@ -3,7 +3,7 @@
 - `tableCurve()` devuelve 1.0 cuando el PCS objetivo alcanza o supera la última muestra. Esto resuelve la búsqueda de cota superior cuando el tramo final contiene valores repetidos, manteniendo el extremo derecho de las mesetas.
 - `test/icc-inverse.test.js` verifica la transición estrecha, una meseta interior y la meseta final de una TRC `curv` de 65.536 muestras.
 - Commits: `10f7bedd` (implementación y regresión), `a2d7d9c2` (sincronización de distribuciones), `999249b2` (regeneración CI ESM/CommonJS).
-- CI #50147599562: Node 18/20/22 PASS (302/302); Node 24 PASS. VeraPDF y preflight estructural PDF/X todavía en ejecución; callas SKIPPED por falta de licencia.
+- CI #50147599562 completada: Node 18/20/22 PASS (302/302); Node 24 PASS; PDF/A-1b/2b/3b veraPDF PASS; PDF/X-1a/3/4 estructural y Kura PASS; callas SKIPPED por falta de licencia.
 
 ---
 
