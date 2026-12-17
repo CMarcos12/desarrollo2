@@ -2879,3 +2879,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - La primera CI detectó y corrigió una discontinuidad por cuantización 16.16 en el umbral de la TRC; la curva paramétrica ahora corrige la continuidad sin relajar la validación de monotonicidad.
 - CI #2078 (run `50091447642`): SUCCESS. 272/272 pruebas PASS en Node.js 18/20/22/24; veraPDF PDF/A-1b/2b/3b PASS; preflight PDF/X estructural, qpdf y Kura PASS. callas SKIPPED por falta de CLI/licencia, perfiles KFPX y runner self-hosted.
 - PQ, HLG, YCbCr y otros modelos cICP no se incorporan en esta tanda.
+
+
+## ICC — regresión B2A0 para todas las intenciones — 17/12/2026
+
+- Se amplía la prueba de la LUT CMYK mft2 B2A0 para verificar el fallback de las cuatro intenciones de renderizado (perceptual, relativa, saturación y absoluta) cuando no existen LUT específicas B2A1/B2A2.
+- Se comprueban los cuatro canales CMYK, su rango y la respuesta de una CLUT 3D no separable.
+- CI pendiente.
