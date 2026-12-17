@@ -579,14 +579,14 @@ const lab2xyz = (L: number, a: number, b: number): [number, number, number] => {
 function decodePcs(enc: Lut["pcsEnc"], v: number[]): [number, number, number] {
   switch (enc) {    case "lab8": return lab2xyz(v[0] * 100, v[1] * 255 - 128, v[2] * 255 - 128);
     case "lab16legacy": return lab2xyz((v[0] * 65535) / 652.8, (v[1] * 65535) / 256 - 128, (v[2] * 65535) / 256 - 128);
-    case "lab16": return lab2xyz(v[0] * 100, v[1] * 255 - 128, v[2] * 255 - 128);
+    case "lab16": return lab2xyz(v[0] * 100, v[1] * 256 - 128, v[2] * 256 - 128);
     default: { const k = 65535 / 32768; return [v[0] * k, v[1] * k, v[2] * k]; }
   }
 }
 function encodePcs(enc: Lut["pcsEnc"], X: number, Y: number, Z: number): number[] {
   if (enc === "xyz16") { const k = 32768 / 65535; return [X * k, Y * k, Z * k]; }
   const [L, a, b] = xyz2lab(X, Y, Z);
-  if (enc === "lab8") return [L / 100, (a + 128) / 255, (b + 128) / 255];
+  if (enc === "lab8") return [L / 100, (a + 128) / 256, (b + 128) / 256];
   if (enc === "lab16legacy") return [(L * 652.8) / 65535, ((a + 128) * 256) / 65535, ((b + 128) * 256) / 65535];
   return [L / 100, (a + 128) / 255, (b + 128) / 255];
 }
