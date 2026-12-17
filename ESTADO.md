@@ -2930,3 +2930,10 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - Añadidas regresiones numéricas para coberturas parciales, tintes cero y superposición completa. La confirmación queda pendiente de CI Node.js 18/20/22/24.
 
 - Corrección de integración: se reutiliza la importación existente de `toCmyk` en `smoke.test.js`; la primera ejecución CI detectó la declaración duplicada antes de ejecutar ese archivo. Nueva CI pendiente.
+
+
+## Cabecera ICC: fecha de creación — 17/12/2026
+
+- El parser ICC valida ahora los seis campos de `dateTimeNumber`: año, mes, día (incluidos años bisiestos gregorianos), hora, minuto y segundo.
+- Se rechazan fechas imposibles antes de consumir las etiquetas del perfil; se conserva una regresión positiva para el 29 de febrero de un año bisiesto y negativas para campos fuera de rango y fechas de calendario inexistentes.
+- El cambio está publicado en la rama de trabajo; queda sujeto a la matriz CI Node.js 18/20/22/24 y a los perfiles ICC reales usados por las pruebas.

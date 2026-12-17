@@ -2606,6 +2606,29 @@ test("PDF/X: requires an embedded CMYK ICC profile for all supported revisions",
  }
 });
 
+test("ICC: validates the complete header creation dateTimeNumber",()=>{
+ const invalid=[
+  [0,2024],[2,0],[2,13],[4,0],[4,32],[2,2,29,2023],
+  [6,24],[8,60],[10,60],
+ ];
+ for(const [field,value,dayYear] of invalid){
+  const profile=Buffer.from(buildSrgbProfile());
+  if(field===2&&value===2&&dayYear===29){
+   profile.writeUInt16BE(2023,24);
+   profile.writeUInt16BE(2,26);
+   profile.writeUInt16BE(29,28);
+  }else{
+   profile.writeUInt16BE(value,24+field*2);
+  }
+  assert.throws(()=>IccProfile.parse(profile),/dateTimeNumber/);
+ }
+ const leap=Buffer.from(buildSrgbProfile());
+ leap.writeUInt16BE(2024,24);
+ leap.writeUInt16BE(2,26);
+ leap.writeUInt16BE(29,28);
+ assert.doesNotThrow(()=>IccProfile.parse(leap),"29 February in a Gregorian leap year is valid");
+});
+
 test("ICC: rejects invalid TRC gamma and non-monotonic transfer curves",()=>{
  const base=Buffer.from(buildSrgbProfile());
  const tag=base.indexOf(Buffer.from("rTRC"),132);

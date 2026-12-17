@@ -714,6 +714,19 @@ export class IccProfile {
     if (buf[10] !== 0 || buf[11] !== 0) {
       throw new Error("Bytes reservados de versión ICC (10-11) deben ser cero");
     }
+    // ICC header dateTimeNumber is a six-field UTC calendar value. Reject
+    // impossible dates before accepting the profile; a merely in-range month
+    // and day can still describe dates such as 31 February or 29 February
+    // in a non-leap year.
+    const [year, month, day, hour, minute, second] =
+      Array.from({ length: 6 }, (_, index) => buf.readUInt16BE(24 + index * 2));
+    const leapYear = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+    const daysInMonth = [31, leapYear ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    if (year === 0 || month < 1 || month > 12 ||
+        day < 1 || day > daysInMonth[month - 1] ||
+        hour > 23 || minute > 59 || second > 59) {
+      throw new Error("Fecha de creación ICC (dateTimeNumber) no válida");
+    }
     const pcsIlluminant = [68, 72, 76].map((offset) =>
       Math.round((buf.readInt32BE(offset) / 65536) * 10000) / 10000);
     if (pcsIlluminant[0] !== 0.9642 || pcsIlluminant[1] !== 1.0000 || pcsIlluminant[2] !== 0.8249) {

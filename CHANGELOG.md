@@ -3403,3 +3403,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Añadidas regresiones para mezclas parciales y los extremos de cobertura cero y completa; pendiente de CI.
 
 - Corrección de integración de la regresión DeviceN: eliminada la importación duplicada de `toCmyk` en el archivo de pruebas; la ejecución CI anterior identificó este error de carga.
+
+
+## 17/12/2026 — Validación de fecha ICC
+
+- Endurecida la lectura de cabeceras ICC v2/v4: se valida el calendario completo del campo `dateTimeNumber`, incluyendo el día real de cada mes y los años bisiestos.
+- Añadidas pruebas de fechas inválidas y del caso válido 29/02/2024.
