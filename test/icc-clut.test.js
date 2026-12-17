@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Clut, IccProfile } from "../dist/icc-profile.js";
+import { Clut, ColorTransform, IccProfile } from "../dist/icc-profile.js";
 
 test("CLUT: constructor valida dimensiones, longitud y muestras normalizadas", () => {
   assert.doesNotThrow(() => new Clut([2, 2], 1, new Float32Array([0, 0.25, 0.5, 1])));
@@ -327,6 +327,23 @@ function profileWithAsymmetricCmykMabClut(grid) {
   tag.copy(profile, tagOffset);
   return profile;
 }
+
+test("ICC transform: same profile is an exact identity without sampled CLUT", () => {
+  const profile = IccProfile.parse(profileWithAsymmetricCmykMabClut([3, 4, 5, 6]));
+  const transform = new ColorTransform(profile, profile, {
+    intent: "relative",
+    blackPointCompensation: true,
+  });
+  const input = [0.13, 0.37, 0.61, 0.89];
+  const converted = transform.convertColor(input);
+  assert.deepEqual(converted, input);
+  assert.notEqual(converted, input, "identity conversion must return an independent array");
+
+  const bytes = new Uint8Array([0, 17, 128, 255, 255, 128, 17, 0]);
+  const output = transform.convertBytes(bytes);
+  assert.deepEqual([...output], [...bytes]);
+  assert.notEqual(output, bytes, "identity byte conversion must return an independent buffer");
+});
 
 test("ICC mAB: asymmetric 4D CLUT interpolates independent CMYK axes", () => {
   const profile = IccProfile.parse(profileWithAsymmetricCmykMabClut([3, 4, 5, 6]));
