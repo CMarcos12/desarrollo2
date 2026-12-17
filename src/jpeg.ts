@@ -62,22 +62,31 @@ export function jpegInfo(buf: Buffer): JpegInfo {
       const unit = buf[p + 11], density = buf.readUInt16BE(p + 12);
       if (density > 0) info.dpi = unit === 1 ? density : unit === 2 ? Math.round(density * 2.54) : null;
     }
-    if (marker === 0xe2 && len >= 13 && buf.toString("latin1", p + 4, p + 15) === "ICC_PROFILE") {
-      // The APP2 identifier is the 12-byte string "ICC_PROFILE\0".
-      // Do not accept a prefix-only match: a missing NUL shifts the sequence,
-      // count and payload fields and can make arbitrary APP2 bytes look like ICC.
-      if (len <= 16 || buf[p + 15] !== 0) {
-        iccInvalid = true;
-      } else {
-        const sequence = buf[p + 16], count = buf[p + 17];
-        if (!sequence || !count || sequence > count || (iccCount && iccCount !== count) || iccParts.has(sequence)) {
+    if (marker === 0xe2) {
+      // APP2 ICC_PROFILE identifiers may be truncated before the complete
+      // signature. Treat a matching partial signature as malformed metadata
+      // instead of silently embedding the JPEG without its intended profile.
+      const payload = buf.subarray(p + 4, segmentEnd);
+      const signature = Buffer.from("ICC_PROFILE", "latin1");
+      const signatureLength = Math.min(payload.length, signature.length);
+      const matchesIccPrefix = signatureLength > 0 &&
+        payload.subarray(0, signatureLength).equals(signature.subarray(0, signatureLength));
+      if (matchesIccPrefix) {
+        // The APP2 identifier is the 12-byte string "ICC_PROFILE\0",
+        // followed by sequence/count bytes and a non-empty profile fragment.
+        if (payload.length < 15 || payload[11] !== 0) {
           iccInvalid = true;
         } else {
-          iccCount = count;
-          const part = Buffer.from(buf.subarray(p + 18, segmentEnd));
-          if (part.length > 16 * 1024 * 1024 || [...iccParts.values()].reduce((n, v) => n + v.length, 0) > 16 * 1024 * 1024 - part.length) {
+          const sequence = payload[12], count = payload[13];
+          if (!sequence || !count || sequence > count || (iccCount && iccCount !== count) || iccParts.has(sequence)) {
             iccInvalid = true;
-          } else iccParts.set(sequence, part);
+          } else {
+            iccCount = count;
+            const part = Buffer.from(payload.subarray(14));
+            if (part.length > 16 * 1024 * 1024 || [...iccParts.values()].reduce((n, v) => n + v.length, 0) > 16 * 1024 * 1024 - part.length) {
+              iccInvalid = true;
+            } else iccParts.set(sequence, part);
+          }
         }
       }
     }
