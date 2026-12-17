@@ -3650,17 +3650,25 @@ test("PNG: valida la estructura y unidad del chunk pHYs",()=>{
 });
 
 
-test("ICC BPC: CMYK device black is K-only, not maximum total ink",()=>{
+test("ICC BPC: CMYK source and destination black use the K-only endpoint",()=>{
  const source=IccProfile.parse(buildMinimalPdfxOutputProfile());
- const original=source.toXyz.bind(source);
- let probedBlack=null;
+ const destination=IccProfile.parse(buildMinimalPdfxOutputProfile());
+ const sourceToXyz=source.toXyz.bind(source);
+ const destinationToXyz=destination.toXyz.bind(destination);
+ let sourceBlack=null,destinationBlack=null;
  source.toXyz=(values,intent)=>{
-  if(probedBlack===null) probedBlack=[...values];
-  return original(values,intent);
+  if(sourceBlack===null) sourceBlack=[...values];
+  return sourceToXyz(values,intent);
  };
- new ColorTransform(source,IccProfile.parse(buildSrgbProfile()),{
+ destination.toXyz=(values,intent)=>{
+  if(destinationBlack===null) destinationBlack=[...values];
+  return destinationToXyz(values,intent);
+ };
+ new ColorTransform(source,destination,{
   intent:"relative",blackPointCompensation:true,
  });
- assert.deepEqual(probedBlack,[0,0,0,1],
-  "CMYK BPC must probe the K-only black endpoint (0,0,0,100%), not 400% total ink");
+ assert.deepEqual(sourceBlack,[0,0,0,1],
+  "CMYK source BPC must probe 100% K, not 400% total ink");
+ assert.deepEqual(destinationBlack,[0,0,0,1],
+  "CMYK destination BPC must probe 100% K, not 400% total ink");
 });
