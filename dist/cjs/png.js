@@ -7,6 +7,7 @@ const node_zlib_1 = require("node:zlib");
 const icc_js_1 = require("./icc.js");
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const MAX_PNG_PIXELS = 12_000_000;
+const MAX_PNG_CHUNKS = 100_000;
 const MAX_PNG_DECODE_MEMORY = 128 * 1024 * 1024;
 function pngCrc32(data) {
     let crc = 0xffffffff;
@@ -133,6 +134,9 @@ function readPngChunks(buf) {
             if (p !== buf.length)
                 throw new Error("PNG dañado: datos posteriores a IEND");
             break;
+        }
+        if (chunks.length >= MAX_PNG_CHUNKS) {
+            throw new Error(`PNG supera el máximo de seguridad de ${MAX_PNG_CHUNKS} chunks`);
         }
         chunks.push({ type, body });
         p += 12 + len;
