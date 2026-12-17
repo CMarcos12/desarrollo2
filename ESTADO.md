@@ -1,3 +1,12 @@
+## Cobertura completa de etapas mBA — 17/12/2026
+
+- Se añade una prueba de extremo a extremo que activa curvas B, matriz, curvas M, CLUT y curvas A en una misma LUT `mBA`.
+- El vector sigue las cinco etapas y comprueba el resultado numérico del primer canal; los otros dos canales actúan como controles de identidad.
+- Esta regresión complementa el caso específico que distingue el orden curvas B → matriz mediante clipping.
+- La nueva CI debe confirmar la prueba en Node.js 18/20/22/24 y los preflights PDF/A y PDF/X. No se declara PASS antes de observarlos.
+
+---
+
 ## Secuencia inversa mBA — 17/12/2026
 
 - Se añade una regresión numérica de extremo a extremo para el orden B-curves → matriz → M-curves → CLUT → A-curves en una LUT `mBA`.
