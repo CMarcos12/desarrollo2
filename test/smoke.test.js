@@ -480,6 +480,16 @@ test("JPEG: valida identificador y longitud del segmento JFIF APP0",()=>{
   /longitud del segmento JFIF/,
   "el APP0 JFIF no debe contener bytes sobrantes fuera de su miniatura declarada"
  );
+ const thumbnail=Buffer.from(jfif);thumbnail[12]=1;thumbnail[13]=1;
+ assert.doesNotThrow(
+  ()=>jpegInfo(jpegWithSegmentBeforeSos(0xe0,Buffer.concat([thumbnail,Buffer.from([0x11,0x22,0x33])]))),
+  "un APP0 JFIF con miniatura RGB completa debe seguir siendo válido"
+ );
+ assert.throws(
+  ()=>jpegInfo(jpegWithSegmentBeforeSos(0xe0,Buffer.concat([thumbnail,Buffer.from([0x11,0x22])]))),
+  /longitud del segmento JFIF/,
+  "una miniatura RGB incompleta debe rechazarse"
+ );
  const invalidUnit=Buffer.from(jfif);invalidUnit[7]=3;
  assert.throws(
   ()=>jpegInfo(jpegWithSegmentBeforeSos(0xe0,invalidUnit)),
