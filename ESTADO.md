@@ -2609,3 +2609,10 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - La primera comparación numérica falló por una diferencia aproximada de 0,0021. Se rastreó hasta la codificación XYZ PCS 1.15 de las LUT mft2; el oráculo trataba erróneamente los valores codificados como XYZ sin escala.
 - El test ahora decodifica/recodifica la escala ICC antes y después de la transformación BPC. Se conservó la tolerancia original; no se cambió producción.
 - Commit: `fbdea09ae302f1a37d0b406845001df34679fc6f`. CI pendiente.
+
+
+### CMYK BPC en convertBytes()
+
+- Se agregó cobertura por buffer de píxeles con perfiles CMYK diferentes y BPC relativa activada. El oráculo independiente usa la escala XYZ PCS ICC 1.15 y calcula cada uno de los cuatro canales esperados.
+- Se verifican muestras repetidas (caché), orden y longitud CMYK, y que el buffer original permanezca intacto. La tolerancia máxima es 2 niveles de 8 bits para cuantización/interpolación.
+- Estado: prueba implementada; CI pendiente. Commit `5d69a18d25b0c2f2e2ce3caef8f27d46b8f4ea09`.
