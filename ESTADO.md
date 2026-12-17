@@ -2425,3 +2425,12 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - veraPDF PDF/A-1b/2b/3b: PASS.
 - callas pdfToolbox: SKIPPED; siguen faltando CLI licenciado, perfiles KFPX y runner self-hosted configurado. No se afirma conformidad ISO 15930 certificada.
 - La CI #2131 falló en una prueba JPEG RGB ICC porque el fixture contenía un APP2 ICC truncado/inconsistente al coexistir con metadatos JFIF. La tanda posterior endureció los límites APP0 JFIF, añadió regresiones de metadatos malformados y preservó miniaturas JFIF RGB válidas; el HEAD actual supera la matriz y los preflights anteriores.
+
+
+## JPEG — validación del final del flujo antes de DCTDecode — 17/12/2026
+
+- `src/jpeg.ts`: nueva función `validateJpegEnd` que localiza el primer SOS por límites de segmentos y recorre los datos de imagen hasta un EOI real. Respeta FF00, RST0–RST7 y segmentos intermedios (incluidos DHT/SOS de JPEG progresivo); ignora secuencias FF D9 que solo aparezcan dentro de payloads APP.
+- `src/document.ts`: valida el final del JPEG antes de conservarlo como XObject `/DCTDecode`, evitando que streams truncados entren al PDF por la ruta que no ejecuta el decodificador raster.
+- Regresiones en `test/smoke.test.js`: JPEG sin EOI, EOI ausente tras FF final, stuffing, restart markers, segmentos entre scans, payload APP con bytes FF D9 y rechazo desde `PdfDocument.image`. Los fixtures CMYK directos ahora incluyen un scan/EOI completo.
+- CI [#50110207565](https://github.com/CMarcos12/desarrollo2/actions/runs/50110207565), HEAD de código `9ff89085b5c412ff6268740aabe5833ca7a2067f`: Node.js 18/20/22/24 PASS; 288/288 pruebas en cada matriz. Preflight estructural PDF/X-1a/3/4 PASS; Kura PASS; veraPDF PDF/A-1b/2b/3b PASS (positivos aceptados y negativos sin OutputIntent rechazados).
+- callas pdfToolbox: SKIPPED por falta de CLI licenciado, perfiles KFPX y runner configurado. No se declara certificación ISO 15930 independiente.
