@@ -1069,8 +1069,8 @@ export class ColorTransform {
     const tagged = intent === "relative" ? p.mediaBlackPointXYZ() : null;
     const dark = p.space === "CMYK" ? [1, 1, 1, 1] : new Array(p.channels).fill(0);
     const xyz = tagged ?? p.toXyz(dark, intent);
-    if (xyz.some((value) => !Number.isFinite(value) || value < 0)) {
-      throw new Error("No se pudo determinar un punto negro ICC finito y no negativo para la compensación BPC.");
+    if (xyz.some((value) => !Number.isFinite(value))) {
+      throw new Error("No se pudo determinar un punto negro ICC finito para la compensación BPC.");
     }
     const [L] = xyz2lab(xyz[0], xyz[1], xyz[2]);
     return lab2xyz(Math.min(Math.max(L, 0), 50), 0, 0);
