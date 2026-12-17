@@ -1044,7 +1044,14 @@ class Reader {
             const cat = pts(kid(kids(c, "c:ser")[0], "c:cat") ?? kid(kids(c, "c:ser")[0], "c:xVal"));
             const n = Math.max(cat.length, ...series.map((s) => s.values.length), 0);
             const labels = Array.from({ length: n }, (_, i) => cat[i] ?? String(i + 1));
-            return { t: "chart", w: ew || 360, h: eh || 220, align, spec: { kind, title, labels, series, stacked: grouping === "stacked" || grouping === "percentStacked", percent: grouping === "percentStacked", orientation } };
+            // OOXML puede tener cachés de valores de distinta longitud entre series.
+            // El renderizador necesita una muestra por categoría: las ausentes son cero,
+            // no un motivo para abortar toda la conversión DOCX.
+            const alignedSeries = series.map((item) => ({
+                ...item,
+                values: Array.from({ length: n }, (_, index) => item.values[index] ?? 0),
+            }));
+            return { t: "chart", w: ew || 360, h: eh || 220, align, spec: { kind, title, labels, series: alignedSeries, stacked: grouping === "stacked" || grouping === "percentStacked", percent: grouping === "percentStacked", orientation } };
         }
         this.warn("Tipo de gráfico no soportado (se admiten barras, líneas, áreas y circulares)");
         return null;
