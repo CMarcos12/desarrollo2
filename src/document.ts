@@ -659,9 +659,15 @@ export class PdfDocument {
     return !!this.outputRgbProfile && !!this.srgbProfile &&
       !this.outputRgbProfile.buf.equals(this.srgbProfile.buf);
   }
-  private static maxTac(cmyk: Uint8Array): number {
+  private static maxTac(cmyk: Uint8Array, alpha?: Uint8Array | null): number {
     let m = 0;
-    for (let i = 0; i + 3 < cmyk.length; i += 4) { const s = cmyk[i] + cmyk[i + 1] + cmyk[i + 2] + cmyk[i + 3]; if (s > m) m = s; }
+    for (let i = 0, pixel = 0; i + 3 < cmyk.length; i += 4, pixel++) {
+      // A fully transparent pixel is not painted. Its hidden CMYK sample must
+      // not inflate the image's ink-coverage preflight result.
+      if (alpha && alpha[pixel] === 0) continue;
+      const sum = cmyk[i] + cmyk[i + 1] + cmyk[i + 2] + cmyk[i + 3];
+      if (sum > m) m = sum;
+    }
     return Math.round((m / 255) * 100);
   }
 
@@ -1562,7 +1568,7 @@ export class PdfDocument {
       }
       const sm = useSmask ? this.xobj(img.width, img.height, "DeviceGray", alpha!) : 0;
       res = mk(this.xobj(img.width, img.height, cs, out, sm ? `/SMask ${sm} 0 R ` : ""), img.width, img.height, cs, {
-        dpi: img.dpi ?? null, hasAlpha: useSmask, converted, colorWarning: img.colorWarning, profile: cs === "CSICC" && this.outCmyk ? (this.outCmyk.description() || "perfil ICC de destino") : prof ? prof.description() || "perfil incrustado" : "ninguno", tac: cs === "DeviceCMYK" || cs === "CSICC" ? PdfDocument.maxTac(out) : null,
+        dpi: img.dpi ?? null, hasAlpha: useSmask, converted, colorWarning: img.colorWarning, profile: cs === "CSICC" && this.outCmyk ? (this.outCmyk.description() || "perfil ICC de destino") : prof ? prof.description() || "perfil incrustado" : "ninguno", tac: cs === "DeviceCMYK" || cs === "CSICC" ? PdfDocument.maxTac(out, useSmask ? alpha : null) : null,
       });
     } else throw new Error("Formato de imagen no soportado (JPG, PNG, GIF o BMP)");
     this.images.set(key, res);
