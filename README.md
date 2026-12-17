@@ -1,3 +1,7 @@
+## Rendimiento de conversión ICC
+
+La conversión de buffers de píxeles reutiliza memoria temporal para el resultado de cada píxel, evitando asignaciones de arreglos por cada cambio de color. La salida mantiene la misma cuantización de 8 bits que la conversión escalar.
+
 La normalización de `percentStacked` mantiene las categorías cuyo total sea cero en 0 %, sin producir divisiones por cero. Los ejes porcentuales se aplican únicamente a barras/áreas apiladas al 100 %; los gráficos de barras simples conservan su escala numérica normal.
 
 ## Gráficos apilados al 100 % en DOCX
