@@ -2836,4 +2836,6 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - La expansión de niveles nominales 16–235 se integra en la TRC ICC antes de la EOTF, para RGB y Gray; evita alterar píxeles en una etapa separada y mantiene el mismo camino de gestión ICC.
 - Se evita reutilizar perfiles sRGB canónicos de rango completo cuando el PNG declara rango limitado.
 - Añadidas regresiones de negro, blanco y nivel medio para RGB gamma 2.2, RGB sRGB y Gray.
-- Validación CI de esta revisión pendiente. PQ, HLG, YCbCr y otros modelos cICP no se incorporan en esta tanda.
+- La primera CI detectó y corrigió una discontinuidad por cuantización 16.16 en el umbral de la TRC; la curva paramétrica ahora corrige la continuidad sin relajar la validación de monotonicidad.
+- CI #2078 (run `50091447642`): SUCCESS. 272/272 pruebas PASS en Node.js 18/20/22/24; veraPDF PDF/A-1b/2b/3b PASS; preflight PDF/X estructural, qpdf y Kura PASS. callas SKIPPED por falta de CLI/licencia, perfiles KFPX y runner self-hosted.
+- PQ, HLG, YCbCr y otros modelos cICP no se incorporan en esta tanda.
