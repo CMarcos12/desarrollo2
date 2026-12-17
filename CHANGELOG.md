@@ -1,3 +1,9 @@
+## Corrección de prueba Unicode — 17/12/2026
+
+- Ajustada la aserción del BOM UTF-16BE para validar el prefijo hexadecimal correcto. La regresión de longitud y contenido se mantiene.
+
+---
+
 ## Serialización Unicode PDF: reducir copias temporales — 17/12/2026
 
 - `pdfText()` escribe el BOM y cada code unit directamente en un único `Buffer` UTF-16BE después de validar los pares sustitutos.

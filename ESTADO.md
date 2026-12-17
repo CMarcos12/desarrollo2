@@ -2801,3 +2801,10 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - `test/smoke.test.js`: regresión de texto largo con caracteres Latin-1, BMP y suplementarios; comprueba BOM, longitud y primer code unit.
 - README y CHANGELOG actualizados. No se modifica la distribución generada: el workflow de Node 24 la recompila y publica desde el HEAD actualizado.
 - Estado: implementación y regresión publicadas; CI Node.js 18/20/22/24 pendiente. Sin validación externa adicional aplicable a esta optimización.
+
+
+### Corrección de regresión Unicode — 17/12/2026
+
+- CI #50164780135 detectó un error exclusivamente en la nueva aserción: comparaba seis caracteres del literal hexadecimal con un prefijo de cuatro. La serialización sí generó BOM UTF-16BE; la expectativa estaba mal dimensionada.
+- Corregida la prueba para verificar el prefijo `<feff` sin asumir una longitud incorrecta. La longitud total y el primer code unit continúan comprobándose por separado.
+- Nueva ejecución de matriz CI pendiente; no se atribuye PASS hasta que GitHub complete el workflow.

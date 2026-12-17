@@ -284,8 +284,3 @@ La ausencia de tinta en una función `/Separation` con alternativo RGB se serial
 - Esto evita amplificar el consumo de memoria al serializar fragmentos de diccionario u objetos PDF grandes; se mantiene el rechazo de caracteres fuera de Latin-1.
 - Añadida una regresión con un fragmento Latin-1 válido de 512 KiB.
 - Validación de CI pendiente.
-
-
-## Serialización Unicode PDF con una sola asignación
-
-`pdfText()` valida primero los pares sustitutos UTF-16 y después escribe directamente los code units en un único `Buffer` UTF-16BE con BOM. Evita crear buffers UTF-16LE intermedios, intercambiar bytes y concatenar otra copia completa. La codificación conserva caracteres BMP y suplementarios; la regresión incluye una cadena Unicode extensa. La mejora queda pendiente de la matriz CI Node.js 18/20/22/24.

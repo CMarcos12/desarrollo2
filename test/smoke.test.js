@@ -93,7 +93,7 @@ test("PdfWriter: rechaza cuerpos string que se truncarían al codificar Latin-1"
   assert.match(pdfText("texto € 😀"), /^</, "Unicode PDF strings remain supported through pdfText()");
   const longUnicode = "á€😀漢".repeat(8192);
   const serialized = pdfText(longUnicode);
-  assert.equal(serialized.slice(0, 6), "<feff", "UTF-16BE output retains its BOM");
+  assert.ok(serialized.startsWith("<feff"), "UTF-16BE output retains its BOM");
   assert.equal(serialized.length, 6 + longUnicode.length * 4, "long Unicode text is encoded without truncation");
   assert.equal(Buffer.from(serialized.slice(1, -1), "hex").readUInt16BE(2), longUnicode.charCodeAt(0));
 });
