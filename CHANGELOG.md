@@ -1,6 +1,10 @@
-## Mejoras recientes
+## 17/12/2026 — conversión ICC de buffers y validación CI #1930
 
-- La conversión ICC de buffers de píxeles reutiliza un único búfer temporal para los canales de salida, evitando crear un arreglo nuevo por cada color distinto y reduciendo la presión de memoria en imágenes grandes. Se añade una regresión que compara el resultado por lotes con la conversión escalar.
+- `ColorTransform.convertBytes()` reutiliza un búfer temporal de salida, evitando asignaciones de arreglos por cada cambio de color.
+- La regresión compara la conversión por lotes con `convertColor()`, con colores repetidos y alternados.
+- CI #1930 SUCCESS: cuatro jobs Node (18/20/22/24) aprobados; 236/236 pruebas visibles en Node 18/20/22.
+- veraPDF PDF/A-1b/2b/3b PASS; PDF/X estructural X-1a/X-3/X-4 y qpdf PASS; Kura 1.4.1 positivos/negativos PASS.
+- callas independiente SKIPPED; no equivale a certificación PDF/X.
 
 ## 17/12/2026 — Validación ICC mAB 4D e identidad
 
