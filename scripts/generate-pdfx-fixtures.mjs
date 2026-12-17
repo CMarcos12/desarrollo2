@@ -46,6 +46,39 @@ const rgb = IccProfile.parse(buildSrgbProfile());
 const roundTrip = rgb.fromXyz(xyz, "relative");
 if (![...xyz, ...roundTrip].every(Number.isFinite)) throw new Error("ICC FOGRA39 conversion produced non-finite values");
 
+ // Exercise relative BPC against the real FOGRA39L CMYK output profile, not only
+ // synthetic ICC fixtures. Compare the dark end with BPC explicitly disabled.
+ const fograWithBpc = new ColorTransform(rgb, cmyk, {
+  intent: "relative", blackPointCompensation: true,
+ });
+ const fograWithoutBpc = new ColorTransform(rgb, cmyk, {
+  intent: "relative", blackPointCompensation: false,
+ });
+ const bpcSamples = [
+  [0, 0, 0],
+  [0.01, 0.01, 0.01],
+  [0.05, 0.05, 0.05],
+  [0.15, 0.15, 0.15],
+  [0.5, 0.5, 0.5],
+  [1, 1, 1],
+ ];
+ let darkBpcDelta = 0;
+ for (const sample of bpcSamples) {
+  const withBpc = fograWithBpc.convertColor(sample);
+  const withoutBpc = fograWithoutBpc.convertColor(sample);
+  if (withBpc.length !== 4 || withoutBpc.length !== 4 ||
+      ![...withBpc, ...withoutBpc].every((value) => Number.isFinite(value) && value >= 0 && value <= 1)) {
+    throw new Error("FOGRA39 relative BPC produced invalid CMYK components for " + sample.join(","));
+  }
+  if (sample[0] <= 0.05) {
+   darkBpcDelta = Math.max(darkBpcDelta, ...withBpc.map((value, index) => Math.abs(value - withoutBpc[index])));
+  }
+ }
+ if (darkBpcDelta < 0.00001) {
+  throw new Error("FOGRA39 relative BPC did not measurably alter any tested shadow sample");
+ }
+ process.stdout.write("PASS ICC FOGRA39L relative BPC: finite CMYK output; maximum shadow delta=" + darkBpcDelta.toFixed(6) + "\\n");
+
 const fontDirectory = "/usr/share/fonts/truetype/dejavu";
 const fonts = {
   regular: readFileSync(fontDirectory + "/DejaVuSans.ttf"),
