@@ -2128,3 +2128,11 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Se amplió `scripts/generate-pdfa-fixtures.mjs` para crear un negativo por perfil (PDF/A-1b, PDF/A-2b y PDF/A-3b), sustituyendo la clave Catalog `/OutputIntents` por una clave desconocida de igual longitud. El contenido, XMP y resto de objetos permanecen intactos.
 - `.github/workflows/verify-pdf.yml` valida los positivos con veraPDF y exige que cada negativo sea rechazado específicamente con código 1; los informes positivos y negativos se conservan como artefactos.
 - Estado: cambios publicados; CI #2027/#2028 pendiente de completar. No se anticipa el resultado externo hasta revisar los logs.
+
+
+## BMP — rechazo de cabeceras DIB ambiguas — 17/12/2026
+
+- `src/bmp.ts` limita el parser a los layouts Windows con offsets implementados y conocidos: 40, 52, 56, 108 y 124 bytes.
+- Se rechazan cabeceras de tamaño desconocido antes de leer máscaras RGB/alpha, evitando interpretar bytes de cabecera o píxeles como máscaras.
+- `test/smoke.test.js` incorpora diez tamaños inválidos (41, 51, 53, 55, 57, 64, 107, 109, 123 y 125) y conserva controles positivos de BITMAPINFOHEADER 40 y BITMAPV3 56.
+- Estado: código y pruebas publicados; ejecución CI pendiente. No se declara validado hasta revisar matriz y preflights.
