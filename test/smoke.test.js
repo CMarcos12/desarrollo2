@@ -1309,14 +1309,15 @@ test("CMYK/PDF-X: RGB fill and stroke vectors emit destination-profile channel v
  }
 });
 test("CMYK: pure-K text overprints by default and honors explicit opt-out",()=>{
- const automatic=new PdfDocument({profile:"cmyk",compress:false});
+ const fonts={regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")};
+ const automatic=new PdfDocument({profile:"cmyk",fonts,compress:false});
  automatic.text("Negro de una sola tinta",10,10,{color:{c:0,m:0,y:0,k:100}});
  const automaticPdf=automatic.toBuffer().toString("latin1");
  assert.ok(automaticPdf.includes("/OP true /op true /OPM 1"),
   "CMYK default pure-K text should create the overprint graphics state");
  assert.ok(automaticPdf.includes("/GSov gs"),
   "pure-K text should activate the overprint graphics state locally");
- const disabled=new PdfDocument({profile:"cmyk",overprintBlackText:false,compress:false});
+ const disabled=new PdfDocument({profile:"cmyk",fonts,overprintBlackText:false,compress:false});
  disabled.text("Negro sin sobreimpresión",10,10,{color:{c:0,m:0,y:0,k:100}});
  const disabledPdf=disabled.toBuffer().toString("latin1");
  assert.ok(!disabledPdf.includes("/OP true /op true /OPM 1"),
