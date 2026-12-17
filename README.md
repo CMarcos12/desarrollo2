@@ -1,3 +1,5 @@
+Los gráficos de área 3D (`c:area3DChart`) no se aplanan a gráficos 2D: se mantienen como no soportados con advertencia, ya que la proyección y profundidad no están implementadas.
+
 ## Gráficos de áreas en DOCX
 
 Los gráficos `c:areaChart` y `c:area3DChart` se convierten a áreas rellenas en PDF. Se admiten las modalidades estándar y apilada, con escala común, categorías, leyendas y valores positivos/negativos. Los gráficos apilados al 100 % (`percentStacked`) siguen excluidos hasta implementar la normalización porcentual exacta.
