@@ -511,6 +511,17 @@ test("JPEG: ICC APP2 exige el identificador completo terminado en NUL",()=>{
  assert.throws(()=>jpegInfo(jpegWithSegmentBeforeSos(0xe2,truncated)),/ICC APP2/);
 });
 
+test("JPEG: rechaza firmas ICC APP2 truncadas incluso antes del byte NUL",()=>{
+ const signature=Buffer.from("ICC_PROFILE","latin1");
+ for(let length=1;length<signature.length;length++){
+  const truncated=signature.subarray(0,length);
+  assert.throws(
+   ()=>jpegInfo(jpegWithSegmentBeforeSos(0xe2,truncated)),
+   /ICC APP2/,
+   "un prefijo truncado de ICC_PROFILE no debe tratarse como un APP2 ajeno"
+  );
+ }
+});
 test("JPEG: Adobe YCCK invierte CMY después de decodificar YCbCr",()=>{
  const jpeg=tinyAdobeYcckJpeg();
  assert.equal(jpegInfo(jpeg).adobeTransform,2);
