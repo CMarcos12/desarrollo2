@@ -1855,6 +1855,7 @@ test("DOCX: PAGE fields are exact and PAGEREF remains a reference result",()=>{
  assert.equal(value(paragraphs[2]),"complex reference","complex PAGEREF must retain its cached result");
  assert.equal(value(paragraphs[3]),"1","complex PAGE in the document body must retain its cached value");
  assert.equal(value(paragraphs[4]),"2","complex NUMPAGES in the document body must retain its cached value");
+ assert.ok(model.warnings.some(warning=>/PAGE y NUMPAGES del cuerpo principal conservan su resultado almacenado/.test(warning)),"body fallback must be visible to callers");
 });
 test("DOCX: preserves horizontal bar chart orientation in the PDF renderer",()=>{
  const documentXml='<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"><w:body><w:p><w:r><w:drawing><wp:inline><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart r:id="rId1"/></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p></w:body></w:document>';
@@ -4496,4 +4497,5 @@ test("DOCX: resolves PAGE and NUMPAGES dynamically in headers while preserving b
  assert.equal(value(headerParagraphs[0]),String.fromCharCode(0xe000));
  assert.equal(value(headerParagraphs[1]),String.fromCharCode(0xe001));
  assert.equal(value(model.blocks.find(block=>block.t==="p")),"Body text");
+ assert.equal(model.warnings.length,0,"dynamic header fields must not report a body fallback");
 });
