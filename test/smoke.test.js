@@ -1289,6 +1289,9 @@ test("CMYK preflight reports maximum vector and spot-ink TAC without claiming ov
  safe.rect(10,10,40,30,{fill:{c:70,m:60,y:50,k:30}});
  assert.equal(safe.report().maxVectorTac,210);
  assert.ok(!safe.report().warnings.some(w=>w.includes("Color vectorial/texto")));
+ const textDoc=new PdfDocument({profile:"cmyk",fonts:{regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")}});
+ textDoc.text("TAC alto",10,10,{color:{c:100,m:100,y:100,k:40}});
+ assert.equal(textDoc.report().maxVectorTac,340,"text glyph fill colors must contribute to vector TAC");
  const spots=new PdfDocument({profile:"cmyk"});
  spots.rect(10,10,20,20,{fill:spotColor("TAC Spot", {c:0,m:0,y:0,k:0},0.85)});
  spots.rect(35,10,20,20,{fill:deviceNColor(["Ink A","Ink B"],[

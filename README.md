@@ -69,6 +69,8 @@ El decodificador limita a 96 MiB la memoria estimada de la imagen GIF (lienzo RG
 
 ## Texto enriquecido y gestión ICC CMYK
 
+El preflight `doc.report()` incluye `maxVectorTac`, la máxima suma de canales de un único color CMYK vectorial/texto o de tints Separation/DeviceN. Avisa por encima de 330 %. Es un control por color individual: no rasteriza la página ni suma objetos geométricamente superpuestos. El TAC de imágenes se informa por separado en `images[].tac`.
+
 En el modo CMYK con gestión ICC estricta, los colores de fondo de fragmentos de texto, los rellenos de glifos, el falso negrita y las decoraciones de subrayado y tachado se serializan mediante los mismos operadores ICCBased que los vectores. La suite comprueba que los valores de los canales coinciden con la transformación del perfil de salida y que no quedan operadores RGB.
 
 ## GIF: extensiones sin copia de memoria

@@ -1,3 +1,9 @@
+## Preflight TAC vectorial y de texto — ampliación de regresión — 17/12/2026
+
+- Se añade una regresión que confirma que los rellenos de glifos también alimentan `maxVectorTac`, no solo las formas geométricas.
+- README documenta el alcance exacto: máximo por color individual, tintas Separation/DeviceN, umbral de advertencia y ausencia de composición geométrica de objetos superpuestos. El TAC de imágenes sigue en `images[].tac`.
+- CI #1955: Node.js 18/20/22/24 aprobados; veraPDF y preflight PDF/X aún se ejecutan para el commit funcional anterior. Esta ampliación documental/de prueba queda pendiente de su propia ejecución CI.
+
 ## Preflight TAC para vectores y tintas planas — 17/12/2026
 
 - El informe `PreflightReport` incorpora `maxVectorTac`: máxima cobertura de tinta declarada por un único color vectorial/texto, incluyendo conversión CMYK gestionada por ICC y colorantes Separation/DeviceN.
