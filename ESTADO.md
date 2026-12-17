@@ -1598,3 +1598,12 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - [x] Preflight estructural PDF/X-1a:2003, PDF/X-3:2003 y PDF/X-4 PASS; Kura 1.4.1 aceptó los fixtures válidos (findings=0) y rechazó los negativos (findings=1).
 - [ ] callas pdfToolbox omitido por falta de CLI/licencia/perfiles KFPX/runner. Kura y el preflight estructural son controles cruzados, no certificación normativa ISO 15930.
 - [x] README actualizado con el alcance de BPC CMYK y la limitación de validación con perfiles de producción.
+
+
+## ICC BPC: ejercicio con perfil de impresión FOGRA39L — 17/12/2026
+
+- [x] `scripts/generate-pdfx-fixtures.mjs` ejecuta transformaciones RGB sRGB → CMYK FOGRA39L con BPC relativa activada y desactivada.
+- [x] Se comprueban seis muestras desde negro y sombras hasta blanco: las cuatro salidas CMYK deben ser finitas y permanecer en [0,1].
+- [x] La BPC produjo una diferencia máxima de 0.090212 en las muestras oscuras frente a la misma transformación sin BPC; el perfil real ejercita la LUT A2B/B2A del flujo de impresión.
+- [x] GitHub Actions [#49949695795](https://github.com/CMarcos12/desarrollo2/actions/runs/49949695795): 222/222 pruebas PASS en Node.js 18/20/22/24; FOGRA39L BPC PASS; veraPDF PDF/A-1b/2b/3b PASS; preflight estructural PDF/X-1a/3/4 PASS; Kura 1.4.1 aceptó los tres fixtures válidos (findings=0) y rechazó los tres negativos (findings=1).
+- [ ] callas pdfToolbox omitido por falta de CLI/licencia/perfiles KFPX/runner. Estos controles no certifican conformidad normativa ISO 15930.
