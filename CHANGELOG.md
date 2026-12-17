@@ -2329,3 +2329,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Corregido el modelo Gray: `kTRC` genera el componente acromático del PCS D50; `wtpt` se reserva para el ajuste de intención ICC absoluta.
 - `fromXyz` invierte la curva usando el canal acromático PCS sin dividir por el Y del medio.
 - Ampliadas las regresiones para comprobar transformaciones relativas D50 y absolutas mediante `wtpt`.
+
+
+## [Unreleased] — ICC Gray con PCS Lab
+
+- Soporte correcto del modelo `grayTRC` cuando el PCS del perfil es Lab: se convierte entre L* normalizado y XYZ D50.
+- Añadida regresión relativa/absoluta para perfil Gray con PCS Lab y `wtpt` distinto de D50.

@@ -1851,6 +1851,18 @@ test("ICC: grayscale mft1 profiles interpolate one-channel A2B and B2A CLUTs",()
  assert.ok(Math.abs(bytes[2]-128)<=3);
  assert.ok(Math.abs(bytes[4]-255)<=3);
 });
+test("ICC Gray: Lab PCS uses normalized L* as the achromatic connection channel",()=>{
+ const white=[0.9,1.1,0.75], profile=Buffer.from(buildGrayProfile(white));
+ profile.write("Lab ",20,"latin1");
+ const gray=IccProfile.parse(profile);
+ const xyz=gray.toXyz([0.5],"relative");
+ assert.ok(Math.abs(xyz[1]-0.1841865)<0.00002, "L*=50 maps to the expected D50 PCS XYZ luminance");
+ assert.ok(Math.abs(xyz[0]/xyz[1]-1)<0.00002 && Math.abs(xyz[2]/xyz[1]-1)<0.00002);
+ assert.ok(Math.abs(gray.fromXyz(xyz,"relative")[0]-0.5)<0.00002);
+ const absolute=gray.toXyz([0.5],"absolute");
+ assert.ok(absolute.every((value,index)=>Math.abs(value-white[index]*xyz[1])<0.00003));
+ assert.ok(Math.abs(gray.fromXyz(absolute,"absolute")[0]-0.5)<0.00002);
+});
 test("ICC: grayscale transforms honor the profile media white point",()=>{
  const white=[0.9,1.1,0.75];
  const gray=IccProfile.parse(buildGrayProfile(white));

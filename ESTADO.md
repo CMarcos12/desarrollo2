@@ -1551,4 +1551,13 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - [x] `kTRC` se interpreta como componente acromático del PCS y se convierte a XYZ usando el blanco D50.
 - [x] `wtpt` se aplica al pasar entre colorimetría relativa al medio e ICC-absoluta, no como sustituto del blanco PCS en la intención relativa.
 - [x] Añadidas regresiones Gray relativas y absolutas, incluida la conversión inversa.
-- [ ] Build, matriz Node.js 18/20/22/24, veraPDF y preflight PDF/X pendientes para este commit.
+- [x] CI GitHub Actions #49941821328: 219/219 pruebas PASS en Node.js 18/20/22/24; veraPDF PDF/A-1b/2b/3b PASS; PDF/X estructural 1a/3/4 PASS; Kura 1.4.1 aceptó fixtures válidos (findings=0) y rechazó negativos (findings=1). callas omitido por falta de CLI/licencia/perfiles KFPX/runner.
+
+
+## ICC Gray: PCS Lab y conexión acromática — 17/12/2026
+
+- [x] `toXyz` convierte el `grayTRC` normalizado a L* y luego a XYZ D50 cuando el PCS del perfil es Lab.
+- [x] `fromXyz` recupera el L* normalizado antes de invertir `grayTRC`; para PCS XYZ conserva el canal Y.
+- [x] El ajuste ICC-absoluto por `wtpt` se aplica después de convertir a XYZ y se invierte antes de obtener la conexión Gray.
+- [x] Añadida regresión de perfil Gray Lab con blanco de medio distinto de D50 y recorrido relativo/absoluto.
+- [ ] Build, matriz Node.js 18/20/22/24 y validadores externos pendientes para este commit.

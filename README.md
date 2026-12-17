@@ -78,3 +78,6 @@ La intención `absolute` usa las LUT relativas A2B1/B2A1 y aplica la conversión
 ## Perfiles ICC Gray: PCS relativo y blanco del medio
 
 La curva `kTRC` convierte el canal Gray al componente acromático del PCS; para PCS XYZ se multiplica por el blanco D50. El tag `wtpt` no sustituye el blanco PCS en la transformación relativa: se utiliza para convertir entre PCS media-relativo e ICC-absoluto. Las rutas `toXyz`/`fromXyz` aplican el mismo ajuste que los perfiles RGB y CMYK.
+
+
+Los perfiles Gray con PCS Lab usan el L* normalizado como canal acromático y convierten mediante el blanco D50 del PCS; los perfiles Gray con PCS XYZ usan el canal Y. En ambos casos `wtpt` se aplica únicamente al ajuste ICC-absoluto.
