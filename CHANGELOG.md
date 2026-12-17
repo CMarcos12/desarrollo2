@@ -1,3 +1,9 @@
+## [Unreleased] — cobertura de las cinco etapas ICC mBA
+
+- Se añade una prueba de extremo a extremo con curvas B, matriz, curvas M, CLUT y curvas A no identidad en una sola LUT `mBA`.
+- La expectativa numérica verifica la contribución encadenada de todas las etapas, manteniendo los canales restantes como controles.
+- CI pendiente para el commit de pruebas y esta actualización documental.
+
 ## [Unreleased] — orden de procesamiento ICC mBA
 
 - Añadida una regresión numérica para el orden B-curves → matriz → M-curves → CLUT → A-curves en LUT `mBA`.
