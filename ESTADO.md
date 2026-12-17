@@ -2588,3 +2588,11 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - Se comprueba una secuencia de píxeles CMYK, una muestra repetida (caché), la longitud del buffer y los cuatro canales cuantizados contra `convertColor()`.
 - Estado: cobertura añadida; no se modifica producción. BPC se desactiva para aislar el trayecto A2B→PCS→B2A y la cuantización del buffer. CI pendiente.
 - Commits: prueba `64ab65b0c0e87180349325e73b46f546e3323378`; CHANGELOG `b8d38436b21197550aa35a0498deaff30397cf6d`.
+
+
+### Oráculo independiente para CMYK convertBytes — 17/12/2026
+
+- Reforzada la regresión de buffer CMYK: los cuatro canales de cada píxel se calculan desde las ecuaciones de referencia A2B0→PCS→B2A0 y se comparan tras cuantización a 8 bits. Ya no se utiliza `convertColor()` como oráculo de la propia conversión por bytes.
+- También se verifica que el buffer de entrada no sea modificado.
+- Estado: test reforzado; pendiente CI del HEAD. Sin cambios en código de producción.
+- Commits: prueba `e4390fb66d375f04544c18c8ddccfc4814e8523d`; CHANGELOG `1b145ca41030d3ad0e3aac9ed824c2f647b75241`.
