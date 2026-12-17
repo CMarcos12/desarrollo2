@@ -1,3 +1,11 @@
+## CI #2081 — límite agregado de archivos asociados PDF/A-3 — 17/12/2026
+
+- Commit validado: `1ec48025e568c78cd84ce764a8bdbaedf7efe568`.
+- `src/document.ts`: límite agregado de 64 MiB validado antes de copiar buffers; se conserva el máximo de 1.000 adjuntos.
+- `test/smoke.test.js`: 273/273 pruebas PASS en Node.js 18, 20, 22 y 24; TypeScript/build PASS.
+- GitHub Actions [#50092728515](https://github.com/CMarcos12/desarrollo2/actions/runs/50092728515): SUCCESS. veraPDF PDF/A-1b/2b/3b PASS; preflight estructural PDF/X-1a/3/4 y Kura PASS.
+- callas pdfToolbox: SKIPPED por falta de CLI/licencia, perfiles KFPX y runner self-hosted; no se declara certificación ISO 15930 independiente.
+
 ## PDF/A-3 — límite de memoria para archivos asociados — 17/12/2026
 
 - src/document.ts: se limita el contenido agregado de adjuntos a 64 MiB, además del máximo existente de 1.000 archivos. El tamaño se acumula y valida antes de clonar cualquier Buffer, evitando copias parciales antes del rechazo.
