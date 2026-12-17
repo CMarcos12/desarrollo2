@@ -3119,3 +3119,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Fortalecida la prueba de `convertBytes()`: cada píxel se contrasta ahora con el resultado matemático independiente de las funciones sintéticas A2B0 y B2A0, no con `convertColor()` del mismo motor.
 - Se añade además la comprobación de que el buffer de entrada permanece intacto. Esto evita que dos rutas compartan un mismo error y verifica la semántica de solo lectura de la API.
 - Commit de prueba: `e4390fb66d375f04544c18c8ddccfc4814e8523d`. CI pendiente.
+
+
+## ICC — tolerancia de cuantización del oráculo CMYK — 17/12/2026
+
+- La comparación del buffer frente a las ecuaciones sintéticas independientes admite una diferencia máxima de una unidad de 8 bits. Esto contempla el redondeo de las muestras mft2 y la interpolación CLUT sin ocultar desviaciones de canal o de orden.
+- Commit: `c4a937f10897d91b09f4dbe6ca2640d33e59463e`. CI pendiente.
