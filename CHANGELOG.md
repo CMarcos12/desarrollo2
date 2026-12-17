@@ -1,5 +1,10 @@
 ## [Unreleased] — ICC: interpolación multilineal completa de CLUT 4D
 
+## Unreleased
+
+- PDF/A-3: se limita a 64 MiB el tamaño agregado de archivos asociados y se valida antes de copiar sus buffers, reduciendo el riesgo de agotamiento de memoria con adjuntos excesivos.
+
+
 - Las CLUT ICC de cuatro dimensiones ahora interpolan multilinealmente los 16 vértices de cada celda, preservando interacciones no lineales entre C, M, Y y K.
 - El espacio de trabajo de fracciones se reutiliza para evitar asignaciones por píxel.
 - Añadida regresión con productos cruzados de cuatro canales y múltiples salidas.
