@@ -1,3 +1,8 @@
+## [Unreleased] — DOCX: percentStacked con valores finitos grandes
+
+- La normalización percentStacked evita el desbordamiento de sumas positivas/negativas escalando los valores por categoría antes de calcular los porcentajes.
+- Añadida regresión con valores finitos de magnitud `1e308`.
+
 ## [Unreleased] — DOCX: caché de categorías más completo
 
 - El parser de gráficos selecciona el caché de categorías más completo disponible entre las series, evitando sustituir categorías reales por índices cuando el primer caché está truncado.
