@@ -3049,12 +3049,12 @@ function buildMinimalPdfxOutputProfile(version = 2) {
   {name:"desc",type:isV4?"mluc":"desc",size:isV4?30:91},
   {name:"cprt",type:isV4?"mluc":"text",size:isV4?30:9},
   {name:"wtpt",type:"XYZ ",size:20},
-  ...(!isV4?[{name:"bkpt",type:"XYZ ",size:20}]:[]),
  ];
  {
   for(const name of ["A2B0","A2B1","A2B2"]) tags.push({name,data:buildMft1Tag(4,3,2,new Array(48).fill(128))});
   for(const name of ["B2A0","B2A1","B2A2"]) tags.push({name,data:buildMft1Tag(3,4,2,new Array(32).fill(128))});
   tags.push({name:"gamt",data:buildMft1Tag(3,1,2,new Array(8).fill(128))});
+  if(!isV4) tags.push({name:"bkpt",type:"XYZ ",size:20});
  }
  let offset=132+tags.length*12;
  for(const tag of tags){tag.size=tag.data?.length??tag.size;tag.offset=offset;offset+=(tag.size+3)&~3;}
