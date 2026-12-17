@@ -4734,7 +4734,7 @@ test("PDF/X-1a/3/4: CMYK JPEG with embedded source ICC converts to mft2 B2A Outp
   entry.data.copy(destinationProfile,entry.offset);
  });
  const iccPayload=Buffer.concat([
-  Buffer.from("ICC_PROFILE\\0","latin1"),Buffer.from([1,1]),sourceProfile,
+  Buffer.from("ICC_PROFILE\0","latin1"),Buffer.from([1,1]),sourceProfile,
  ]);
  const jpeg=insertJpegSegmentBeforeSos(tinyAdobeYcckJpeg(),0xe2,iccPayload);
  const decoded=decodeJpeg(jpeg);
