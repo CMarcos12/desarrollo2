@@ -2323,3 +2323,10 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Se verifica que cada intención devuelve cuatro canales CMYK finitos, normalizados y coherentes con la CLUT no separable; el caso absoluto usa el white point D50 del fixture.
 - Código de prueba publicado en `72ec11b9bf8858db393bee86bb500d8c229349fa`.
 - CI del nuevo commit pendiente; no se declara PASS hasta completar la matriz y los preflights aplicables.
+
+
+## Corrección de fixture ICC B2A0 — 17/12/2026
+
+- La CI #2107 encontró que la nueva prueba de intención absoluta usaba un perfil sintético sin el tag obligatorio `wtpt`. La transformación absoluta falló correctamente con ese perfil incompleto; no fue un fallo de la interpolación mft2.
+- Se corrigió el fixture incorporando un tag `mediaWhitePointTag` XYZ D50 válido y actualizando la tabla de tags ICC. Código: `fe3fbcaf7f35746567529090ec07731db5950a0b`.
+- La ejecución anterior quedó en rojo por ese defecto del fixture (277/278 pruebas); la corrección requiere una CI nueva antes de declarar el caso aprobado.
