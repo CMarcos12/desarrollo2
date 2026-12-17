@@ -461,6 +461,31 @@ test("JPEG/PDF: grayscale sin ICC conserva DeviceGray y un solo canal",()=>{
   "an untagged grayscale JPEG must retain its original DCT stream rather than being relabeled as RGB");
 });
 
+test("JPEG: exige EOI real y permite stuffing, restart markers y scans progresivos",()=>{
+ const header=tinyJpegHeader();
+ assert.throws(()=>validateJpegEnd(header),/sin marcador EOI/,
+  "un JPEG sin datos de imagen ni EOI no debe llegar a un XObject DCTDecode");
+ const valid=Buffer.concat([header,Buffer.from([0x21,0xff,0x00,0x22,0xff,0xd0,0x23,0xff,0xd9])]);
+ assert.doesNotThrow(()=>validateJpegEnd(valid),
+  "FF00 y los marcadores RSTn deben conservarse como datos válidos del scan");
+ const progressive=Buffer.concat([
+  header.subarray(0,header.length-0),
+  jpegSegment(0xc4,Buffer.from([0,...Array(16).fill(0),0])),
+  Buffer.from([0x11,0xff,0xd9]),
+ ]);
+ // El primer SOS del fixture ya existe; el marcador DHT entre scans se
+ // reconoce como segmento y no se confunde con el fin del documento.
+ assert.doesNotThrow(()=>validateJpegEnd(progressive));
+ const payloadWithEoiBytes=Buffer.from([0xff,0xe1,0,6,0x45,0xff,0xd9,0x58]);
+ const safeHeader=Buffer.concat([Buffer.from([0xff,0xd8]),payloadWithEoiBytes,header.subarray(2)]);
+ assert.doesNotThrow(()=>validateJpegEnd(Buffer.concat([safeHeader,Buffer.from([0x10,0xff,0xd9])])),
+  "una secuencia FF D9 dentro de APP payload no debe confundirse con EOI");
+ assert.throws(()=>validateJpegEnd(Buffer.concat([header,Buffer.from([0x10,0xff])])),/sin marcador EOI/);
+});
+test("PDF: rechaza JPEG truncado antes de incrustarlo como DCTDecode",()=>{
+ const doc=new PdfDocument({profile:"pdf",compress:false});
+ assert.throws(()=>doc.image(tinyJpegHeader(),{width:72,height:72}),/sin marcador EOI/);
+});
 test("JPEG: valida identificador y longitud del segmento JFIF APP0",()=>{
  const jfif=Buffer.from([0x4a,0x46,0x49,0x46,0,1,2,1,0,72,0,72,0,0]);
  assert.doesNotThrow(()=>jpegInfo(jpegWithSegmentBeforeSos(0xe0,jfif)));
