@@ -1947,3 +1947,12 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Añadida regresión con un perfil RGB de prueba cuyo TRC rojo es lineal. Verifica para PDF/A-1b, PDF/A-2b y PDF/A-3b que el OutputIntent contiene los bytes ICC seleccionados y que los operadores RGB de los vectores se transforman al espacio de salida.
 - Matriz Node.js 18/20/22/24: PASS; preflight estructural PDF/X-1a/3/4: PASS; veraPDF PDF/A-1b/2b/3b: PASS en run [#50049485061](https://github.com/CMarcos12/desarrollo2/actions/runs/50049485061). callas pdfToolbox: SKIPPED por ausencia de licencia, perfiles KFPX y runner self-hosted.
 - Fuentes y pruebas: `src/document.ts`, `test/smoke.test.js`; distribución ESM/CommonJS regenerada por CI en `095ebb246e4e25238cad124f6f38bd7161f9177a`.
+
+
+## 17/12/2026 — PDF/A: conversión de imágenes RGB sin perfil al OutputIntent personalizado
+
+- Ampliada la conversión ICC PDF/A para que PNG/GIF/BMP y JPEG RGB sin perfil ICC se interpreten como sRGB y se conviertan al perfil RGB personalizado de salida, en lugar de conservar sus valores sRGB bajo un OutputIntent distinto.
+- La decisión de conversión evita reprocesar imágenes que ya están etiquetadas exactamente con el perfil de salida; se compara el contenido ICC, no su descripción.
+- Añadida regresión de imagen PNG RGB sin perfil con un perfil de salida cuyo TRC rojo es lineal. Se inspeccionan los bytes raster reales del XObject PDF y se comprueba que los canales G/B permanecen estables.
+- Run [#50050704610](https://github.com/CMarcos12/desarrollo2/actions/runs/50050704610): Node.js 18/20/22/24 PASS; veraPDF PDF/A-1b/2b/3b PASS; preflight PDF/X estructural y Kura PASS. callas pdfToolbox SKIPPED por falta de licencia, perfiles KFPX y runner self-hosted.
+- Distribución ESM/CommonJS regenerada por CI en `f2bb1473fd259397bd7de2bee502c112800f8894`.
