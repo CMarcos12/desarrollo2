@@ -1731,3 +1731,12 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - [x] Añadida regresión negativa que exige rechazar un tag mft2 truncado en la tabla de salida.
 - Commit: `9bc7b367874a17ea647c2175c4eb1bddf5e33ad3`.
 - [ ] CI de esta revisión pendiente; no se declara todavía PASS.
+
+
+## ICC mft2: cobertura multidimensional y CI — 17/12/2026
+
+- [x] Perfil RGB/XYZ con CLUT mft2 3D de 17 puntos por canal: orden de canales y precisión de interpolación tetraédrica verificados en entradas fuera de los nodos de rejilla.
+- [x] Perfil CMYK/XYZ con CLUT mft2 4D: interpolación comprobada en las cuatro dimensiones con tres salidas PCS.
+- [x] Control negativo de tabla de salida truncada: el parser rechaza el tag sin leer fuera de sus límites.
+- [x] GitHub Actions #49962214244: 232/232 pruebas PASS en Node.js 18/20/22/24; PDF/A-1b/2b/3b PASS con veraPDF; preflight estructural PDF/X-1a/3/4 PASS; Kura 1.4.1 aceptó fixtures válidos (findings=0) y rechazó los negativos (findings=1).
+- [ ] callas pdfToolbox sigue omitido por falta de CLI/licencia, perfiles KFPX y runner self-hosted. No se declara certificación normativa ISO 15930.
