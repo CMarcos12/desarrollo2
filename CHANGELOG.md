@@ -1,8 +1,8 @@
-## [Unreleased] — caché ICC de colores no contiguos (pendiente CI #1934)
+## [Unreleased] — caché ICC de colores no contiguos (pendiente CI #1939)
 
 - `ColorTransform.convertBytes()` incorpora una caché directa acotada de 1024 claves para reutilizar conversiones de colores repetidos no contiguos; las colisiones se verifican con la clave completa.
 - La regresión compara la conversión por lotes con `convertColor()`, incluyendo colores repetidos, no contiguos y claves que colisionan.
-- Validación pendiente en CI #1934; no atribuir a esta modificación los resultados de CI #1930.
+- Validación pendiente en CI #1939; no atribuir a esta modificación los resultados de CI #1930.
 - La versión previa, con reutilización del búfer temporal pero sin caché de colores no contiguos, sí pasó CI #1930 en Node 18/20/22/24, veraPDF PDF/A-1b/2b/3b, PDF/X estructural, qpdf y Kura 1.4.1.
 - callas independiente SKIPPED en esa ejecución; no equivale a certificación PDF/X.
 
