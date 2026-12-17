@@ -49,5 +49,16 @@ for (const profile of ["pdfa-1b", "pdfa-2b", "pdfa-3b"]) {
   document.rect(140, 126, 90, 48, { fill: "#F8E7D8", stroke: "#9A4B21", lineWidth: 1 });
   const pdf = document.toBuffer();
   writeFileSync(directory + "/" + profile + ".pdf", pdf);
-  process.stdout.write("Generated " + profile + " with embedded Unicode text: " + pdf.length + " bytes\n");
+
+  // Syntactically intact negative control: remove the Catalog's required
+  // OutputIntents entry while leaving page content and XMP unchanged.
+  const invalid = Buffer.from(pdf);
+  const outputIntents = Buffer.from("/OutputIntents", "ascii");
+  const offset = invalid.indexOf(outputIntents);
+  if (offset < 0 || invalid.indexOf(outputIntents, offset + outputIntents.length) >= 0) {
+    throw new Error("Expected exactly one Catalog /OutputIntents entry in " + profile);
+  }
+  Buffer.from("/OutputIntentx", "ascii").copy(invalid, offset);
+  writeFileSync(directory + "/" + profile + "-missing-output-intent.pdf", invalid);
+  process.stdout.write("Generated " + profile + " positive/negative fixtures: " + pdf.length + " bytes\\n");
 }
