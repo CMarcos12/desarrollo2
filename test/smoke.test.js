@@ -1308,6 +1308,49 @@ test("CMYK/PDF-X: RGB fill and stroke vectors emit destination-profile channel v
   assert.ok(!pdf.includes(" rg")&&!pdf.includes(" RG"),profile+" must not leave RGB fill or stroke operators");
  }
 });
+test("CMYK: pure-K text overprints by default and honors explicit opt-out",()=>{
+ const automatic=new PdfDocument({profile:"cmyk",compress:false});
+ automatic.text("Negro de una sola tinta",10,10,{color:{c:0,m:0,y:0,k:100}});
+ const automaticPdf=automatic.toBuffer().toString("latin1");
+ assert.ok(automaticPdf.includes("/OP true /op true /OPM 1"),
+  "CMYK default pure-K text should create the overprint graphics state");
+ assert.ok(automaticPdf.includes("/GSov gs"),
+  "pure-K text should activate the overprint graphics state locally");
+ const disabled=new PdfDocument({profile:"cmyk",overprintBlackText:false,compress:false});
+ disabled.text("Negro sin sobreimpresión",10,10,{color:{c:0,m:0,y:0,k:100}});
+ const disabledPdf=disabled.toBuffer().toString("latin1");
+ assert.ok(!disabledPdf.includes("/OP true /op true /OPM 1"),
+  "explicit false must suppress the black-text overprint graphics state");
+ assert.ok(!disabledPdf.includes("/GSov gs"),
+  "explicit false must not emit a local overprint activation");
+});
+test("CMYK: Separation and DeviceN honor explicit overprint independently",()=>{
+ const enabled=new PdfDocument({profile:"cmyk",overprintBlackText:false,compress:false});
+ enabled.rect(10,10,20,20,{fill:spotColor("Overprint Spot",{c:0,m:100,y:0,k:0},0.8,{overprint:true})});
+ enabled.rect(35,10,20,20,{fill:deviceNColor(
+  ["Overprint A","Overprint B"],
+  [{c:0,m:100,y:0,k:0},{c:100,m:0,y:0,k:0}],
+  [0.6,0.4],
+  {overprint:true},
+ )});
+ const pdf=enabled.toBuffer().toString("latin1");
+ assert.ok(pdf.includes("/OP true /op true /OPM 1"),
+  "explicit overprint on spot and DeviceN colors must create the shared graphics state");
+ assert.ok((pdf.match(/\\/GSov gs/g)||[]).length>=2,
+  "both Separation and DeviceN painting operators must activate overprint");
+ const disabled=new PdfDocument({profile:"cmyk",compress:false});
+ disabled.rect(10,10,20,20,{fill:spotColor("Knockout Spot",{c:0,m:100,y:0,k:0},0.8)});
+ disabled.rect(35,10,20,20,{fill:deviceNColor(
+  ["Knockout A","Knockout B"],
+  [{c:0,m:100,y:0,k:0},{c:100,m:0,y:0,k:0}],
+  [0.6,0.4],
+ )});
+ const knockoutPdf=disabled.toBuffer().toString("latin1");
+ assert.ok(!knockoutPdf.includes("/OP true /op true /OPM 1"),
+  "spot and DeviceN colors without overprint must retain knockout behavior");
+ assert.ok(!knockoutPdf.includes("/GSov gs"),
+  "no local overprint activation should be emitted for knockout spot inks");
+});
 test("CMYK preflight reports maximum vector and spot-ink TAC without claiming overlap analysis",()=>{
  const process=new PdfDocument({profile:"cmyk"});
  process.rect(10,10,40,30,{fill:{c:100,m:100,y:100,k:40}});

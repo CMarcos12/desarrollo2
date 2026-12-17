@@ -1,3 +1,9 @@
+## Regresiones de sobreimpresión CMYK — 17/12/2026
+
+- Se cubre la sobreimpresión automática de texto negro puro K, su desactivación explícita con `overprintBlackText: false`, y la activación independiente de `Separation` y `DeviceN` mediante `overprint: true`.
+- Se comprueba que las tintas planas sin sobreimpresión conservan el comportamiento de knockout y no generan un estado gráfico de overprint.
+- Pendiente de CI.
+
 ## Regresión de fallo de análisis TAC en JPEG CMYK — 17/12/2026
 
 - Se añadió un JPEG CMYK con cabecera y flujo DCT conservables, pero con datos Huffman dañados, para cubrir el camino en el que el preflight no puede decodificar los píxeles.
