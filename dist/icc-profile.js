@@ -56,7 +56,8 @@ function tableCurve(t) {
     // instead of approximating it with a smaller, fixed-resolution LUT.
     curve.inverse = (y) => {
         // The upper-bound search below needs a sentinel above the final sample.
-        // A target matching a trailing plateau resolves to its rightmost coordinate.
+        // When the target equals a trailing plateau (including a fully constant
+        // curve), its rightmost valid inverse is the final table coordinate.
         if (y >= t[n - 1])
             return 1;
         let lo = 0, hi = n - 1;
