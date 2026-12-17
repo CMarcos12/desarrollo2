@@ -2610,3 +2610,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Las imágenes RGB sin ICC incrustado se consideran sRGB y se convierten al perfil RGB de salida seleccionado en PDF/A. Se corrige la incoherencia de conservar bytes sRGB mientras el OutputIntent identifica un perfil diferente.
 - Añadida prueba que inspecciona los valores raster del XObject PNG generado bajo un perfil con TRC rojo lineal.
 - Run [#50050704610](https://github.com/CMarcos12/desarrollo2/actions/runs/50050704610): Node.js 18/20/22/24 PASS; veraPDF y preflight estructural/Kura PASS. callas sigue omitido por ausencia de licencia/configuración.
+
+
+## 17/12/2026 — Validación de opciones ICC antes de iniciar conversión
+
+- Se validan la intención de renderizado, BPC y el perfil RGB de origen incluso cuando falta un perfil CMYK de destino. Se evitan configuraciones inválidas que antes podían pasar inadvertidas por una salida temprana al modo de compatibilidad.
+- Pruebas negativas para intención no válida, BPC no booleana, conflicto intención absoluta/BPC y perfil RGB con espacio incorrecto.
+- Run [#50051624506](https://github.com/CMarcos12/desarrollo2/actions/runs/50051624506): matriz Node.js 18/20/22/24 PASS; veraPDF PDF/A y preflight PDF/X estructural/Kura PASS. callas continúa SKIPPED por falta de licencia/configuración.
