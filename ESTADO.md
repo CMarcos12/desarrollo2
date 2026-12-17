@@ -2013,3 +2013,11 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Regresiones añadidas con alternativos 400 % y tintes reales 25 % y 60 % + 55 %; el informe debe devolver 25 % y 115 %, respectivamente.
 - Commits de código y prueba: `ce368884b7d2e6f078c63ca8c5c90f87e1629a4c` y `a542ca06593d16decb36c4c6d4350ce77e99f6fe`; distribución ESM/CommonJS actualizada automáticamente en `d7b41de886a433b43836e268809dfa5d9c52bc87`.
 - CI [#50058829126](https://github.com/CMarcos12/desarrollo2/actions/runs/50058829126): 250/250 pruebas PASS en Node.js 18/20/22/24; veraPDF y preflight estructural PDF/X todavía en ejecución al registrar esta nota. callas SKIPPED por falta de licencia y runner configurado.
+
+
+## 17/12/2026 — TAC de imágenes con transparencia
+
+- El preflight de imágenes CMYK ahora excluye píxeles con alfa exactamente 0 al calcular `images[].tac`. El color oculto de un píxel completamente transparente no se imprime y no debe elevar el máximo de cobertura.
+- Los píxeles parcialmente transparentes se mantienen en el cálculo conservador: su contribución final depende del fondo y del espacio de mezcla, por lo que no se presenta como una simulación exacta de aplanado.
+- Añadidas regresiones con un píxel negro totalmente transparente junto a un píxel blanco visible y con una imagen completamente transparente.
+- Commits de código y prueba: `466170919287d82a7923380f596cabd3b0365e65` y `699bd2102187c4a823229c8a96df45bf864b74f2`. Validación CI pendiente al momento de esta anotación.
