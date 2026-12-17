@@ -1531,6 +1531,7 @@ class PdfDocument {
         let res;
         if ((0, jpeg_js_1.isJpeg)(buf)) {
             const info = (0, jpeg_js_1.jpegInfo)(buf);
+            (0, jpeg_js_1.validateJpegEnd)(buf);
             const csName = { 1: "DeviceGray", 3: "DeviceRGB", 4: "DeviceCMYK" }[info.components];
             if (!csName)
                 throw new Error("JPEG con un número de componentes no soportado");
