@@ -694,8 +694,19 @@ export class IccProfile {
         throw new Error(`Perfil ICC RGB con matriz/TRC incompleto; faltan etiquetas: ${missing.join(", ")}`);
       }
       if (present.length === matrixTags.length) {
-        if (!this.tags.has("wtpt")) {
+        const white = this.tags.get("wtpt");
+        if (!white) {
           throw new Error("Perfil ICC RGB con matriz/TRC requiere la etiqueta obligatoria wtpt");
+        }
+        if (white.size < 20 || buf.toString("latin1", white.o, white.o + 4) !== "XYZ ") {
+          throw new Error("Etiqueta ICC wtpt debe contener un valor XYZ válido");
+        }
+        if (buf.readUInt32BE(white.o + 4) !== 0) {
+          throw new Error("Etiqueta ICC wtpt contiene bytes reservados distintos de cero");
+        }
+        const whiteXyz = [0, 1, 2].map((index) => s15(buf, white.o + 8 + index * 4));
+        if (whiteXyz.some((value) => !Number.isFinite(value) || value <= 0)) {
+          throw new Error("Punto blanco ICC wtpt debe contener valores XYZ positivos y finitos");
         }
         for (const tag of ["rXYZ", "gXYZ", "bXYZ"]) {
           const entry = this.tags.get(tag)!;

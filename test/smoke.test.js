@@ -2476,12 +2476,11 @@ test("ICC: absolute colorimetric intent requires valid media white points and ex
  for(let index=0;index<count;index++){const p=132+index*12;if(missing.toString("latin1",p,p+4)==="wtpt"){record=p;break;}}
  assert.ok(record>=132);
  missing.write("zzzz",record,"latin1");
- const profile=IccProfile.parse(missing);
- assert.throws(()=>profile.toXyz(input,"absolute"),/mediaWhitePointTag \(wtpt\) XYZ válido/);
+ assert.throws(()=>IccProfile.parse(missing),/RGB con matriz\/TRC requiere la etiqueta obligatoria wtpt/);
  const valid=IccProfile.parse(base);
  assert.throws(()=>new ColorTransform(valid,valid,{intent:"absolute",blackPointCompensation:true}),/no admite compensación de punto negro/);
  const invalidWhite=setIccMediaWhitePoint(base,[0,-1,0.8]);
- assert.throws(()=>IccProfile.parse(invalidWhite).toXyz(input,"absolute"),/wtpt debe contener valores XYZ positivos y finitos/);
+ assert.throws(()=>IccProfile.parse(invalidWhite),/wtpt debe contener valores XYZ positivos y finitos/);
 });
 test("ICC v2: mediaBlackPointTag is validated, cached defensively and used as the BPC black point",()=>{
  const bytes=buildMinimalPdfxOutputProfile(2,true), profile=IccProfile.parse(bytes);
