@@ -2152,4 +2152,12 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 
 - `src/icc-profile.ts`: sustituida la clave de caché Float64 empaquetada por hash FNV-1a de 32 bits como selector de ranura y comparación byte a byte de la tupla completa de entrada. Las colisiones del hash no pueden devolver un color incorrecto.
 - `test/icc-clut.test.js`: prueba de regresión de siete canales que demuestra la pérdida de precisión de la clave Float64 anterior y exige resultados distintos para las tuplas que solo difieren en el último canal.
-- Estado: cambios publicados; CI pendiente. No se declara aprobado hasta que terminen build, pruebas y matriz Node.
+- Estado: CI #2043 SUCCESS; 266 pruebas JavaScript aprobadas en Node 18/20/22/24; veraPDF y preflight estructural/Kura PDF/X aprobados. callas continúa SKIPPED por falta de runner/licencia/perfiles KFPX; no se declara certificación independiente callas.
+
+
+## PDF/A — precisión ICC de Separation y DeviceN — 17/12/2026
+
+- `src/document.ts`: nuevo camino `rgbUnitOfCmyk()` para mantener resultados RGB continuos del transform CMYK→RGB. Se usa al construir los alternativos RGB de Separation y DeviceN, sin redondeo intermedio a 8 bits.
+- `test/smoke.test.js`: prueba con CLUT mft1 CMYK de cuatro dimensiones no uniforme; verifica que el extremo C1 de Separation contiene el resultado ICC interpolado serializado a precisión PDF, además de actualizar las expectativas DeviceN/Separation para no exigir la cuantización antigua.
+- CI #2043 (run 50074418878): SUCCESS. 266 pruebas JavaScript aprobadas; Node 18/20/22/24 PASS; veraPDF PDF/A-1b/2b/3b PASS; preflight estructural PDF/X-1a/3/4 y Kura PASS. callas SKIPPED por ausencia de entorno licenciado. Esto no equivale a certificación ISO independiente por callas.
+- HEAD de código y distribución: `e3bde6ffcc85edb5c8a856623644ad693cd63052`.

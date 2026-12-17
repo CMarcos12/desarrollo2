@@ -193,3 +193,8 @@ Tanto BITMAPV4HEADER (108 bytes) como BITMAPV5HEADER (124 bytes) declaran `LCS_C
 ### Caché de conversiones ICC multicanal
 
 La caché de `ColorTransform.convertBytes()` utiliza un hash únicamente para seleccionar la ranura y compara después la tupla completa de canales antes de reutilizar el resultado. No empaqueta los componentes en un número IEEE-754: esa técnica pierde precisión para colores de más de seis canales y puede confundir dos valores distintos. La prueba de regresión fuerza precisamente una colisión de ese tipo con entradas de siete canales.
+
+
+### Precisión ICC en alternativos Separation y DeviceN (PDF/A)
+
+En PDF/A, los colores alternativos CMYK de tintas planas (`/Separation`) y colorantes múltiples (`/DeviceN`) se convierten directamente desde el perfil ICC CMYK de origen al perfil RGB de salida. Las funciones de tintas conservan los componentes RGB continuos del transform (limitados al rango [0, 1]) y evitan una cuantización intermedia a 8 bits. Cuando no se configura un perfil CMYK de origen, se mantiene el fallback de compatibilidad y se informa en el preflight como conversión no gestionada.

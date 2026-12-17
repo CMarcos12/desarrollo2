@@ -2779,3 +2779,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Corregida una posible colisión de colores en `convertBytes()` para espacios ICC de más de seis canales: el hash ahora solo indexa la caché y la coincidencia se verifica con todos los canales originales.
 - Añadida regresión con dos colores de siete canales que colisionaban al empaquetarse en Float64.
 - CI pendiente.
+
+
+## PDF/A — precisión ICC en tintas planas y DeviceN — 17/12/2026
+
+- Se evita cuantizar a 8 bits los alternativos RGB de Separation y DeviceN cuando se convierten desde CMYK mediante perfiles ICC; las funciones PDF reciben los valores continuos del transform y los serializan con la precisión numérica del writer.
+- Añadida regresión de CLUT CMYK de cuatro dimensiones y actualizadas las expectativas previas que asumían el redondeo intermedio.
+- CI #2043 SUCCESS: 266 pruebas; Node 18/20/22/24, veraPDF PDF/A y preflight estructural/Kura PDF/X aprobados. callas omitido por falta de licencia/runner/perfiles; no se afirma certificación independiente.
