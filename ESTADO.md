@@ -1,3 +1,10 @@
+## ICC: transformación identidad y CLUT mAB 4D asimétrica — 17/12/2026
+
+- Se añadió una regresión de CLUT ICC v4 `mAB` CMYK 4D con rejilla asimétrica `[3,4,5,6]`, tres salidas afines independientes y tolerancia de cuantización PCS XYZ de 16 bits. Commit de prueba: `a5536d204a7d08c278203235837f27179b5f51f0`.
+- `ColorTransform` detecta cuando origen y destino son la misma instancia de perfil: evita construir la CLUT muestreada 3D/4D y devuelve una copia exacta de los componentes/buffer, sin error de interpolación. Commit de código: `c8559ed62f720692a34bee271268c1b1d36202cd`.
+- Añadida regresión que verifica identidad exacta para valores CMYK y bytes, además de comprobar que las salidas son copias independientes. Commit de prueba: `c8bdf1ca21197dba30fe5454c8779962a0b08e65`.
+- CI pendiente para estos cambios; distribución y pruebas deben validarse en la próxima ejecución completa.
+
 ## ICC: CLUT mAB CMYK 4D con rejilla asimétrica — 17/12/2026
 
 - Se añadió una regresión para perfiles ICC v4 CMYK con transformación `mAB` y CLUT 4D de rejilla `[3,4,5,6]`.
