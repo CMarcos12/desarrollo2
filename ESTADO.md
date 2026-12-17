@@ -1,3 +1,12 @@
+## CI #2088 — campos PAGE/NUMPAGES dinámicos en el cuerpo DOCX — 17/12/2026
+
+- Commit validado: `beec9b3dc210109ac1b5fdd8e4665160abe87337`.
+- `src/docx.ts`: activa la resolución diferida de campos de paginación en el cuerpo del DOCX; campos simples y complejos dejan de emitir el valor almacenado y no generan la advertencia de fallback.
+- `src/document.ts` y `src/textlayout.ts`: registran la posición de cada campo por página y dibujan el valor después de conocer el total; el ancho de cuatro dígitos se reserva antes del corte de línea, también en el flujo de diseño perezoso.
+- `test/smoke.test.js`: 274/274 pruebas PASS en Node.js 18, 20, 22 y 24; regresión de documento de dos páginas, `PAGE`/`NUMPAGES`, ausencia de marcadores privados y verificación del mapa ToUnicode frente a valores almacenados obsoletos.
+- GitHub Actions [#50095846642](https://github.com/CMarcos12/desarrollo2/actions/runs/50095846642): SUCCESS. veraPDF PDF/A-1b/2b/3b PASS; preflight estructural PDF/X-1a/3/4 y Kura PASS.
+- callas pdfToolbox: SKIPPED por falta de CLI/licencia, perfiles KFPX y runner self-hosted; no se declara certificación ISO 15930 independiente.
+
 ## CI #2081 — límite agregado de archivos asociados PDF/A-3 — 17/12/2026
 
 - Commit validado: `1ec48025e568c78cd84ce764a8bdbaedf7efe568`.
