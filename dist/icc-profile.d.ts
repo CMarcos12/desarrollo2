@@ -73,6 +73,7 @@ export declare class ColorTransform {
     readonly src: IccProfile;
     readonly dst: IccProfile;
     private link;
+    private readonly identity;
     private readonly inCh;
     private readonly outCh;
     private readonly opts;
