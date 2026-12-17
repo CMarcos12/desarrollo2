@@ -3756,30 +3756,35 @@ test("DeviceN supports the advertised eight independent colorants",()=>{
  const functionMatch=pdf.match(/\/FunctionType 4[^\n]*\nstream\n([\s\S]*?)\nendstream/);
  assert.ok(functionMatch,"DeviceN debe incrustar el programa FunctionType 4");
  const tokens=functionMatch[1].replace(/[{}]/g," ").trim().split(/\s+/);
- const stack=[...tints];
- for(const token of tokens){
-  if(/^[-+]?(?:\d+\.?\d*|\.\d+)$/.test(token)){stack.push(Number(token));continue;}
-  if(token==="copy"){const count=stack.pop();assert.ok(Number.isInteger(count)&&count>0&&count<=stack.length);stack.push(...stack.slice(-count));continue;}
-  if(token==="mul"||token==="sub"){
-   const b=stack.pop(),a=stack.pop();assert.ok(Number.isFinite(a)&&Number.isFinite(b));
-   stack.push(token==="mul"?a*b:a-b);continue;
+ const evaluate=inputTints=>{
+  const stack=[...inputTints];
+  for(const token of tokens){
+   if(/^[-+]?(?:\d+\.?\d*|\.\d+)$/.test(token)){stack.push(Number(token));continue;}
+   if(token==="copy"){const count=stack.pop();assert.ok(Number.isInteger(count)&&count>0&&count<=stack.length);stack.push(...stack.slice(-count));continue;}
+   if(token==="mul"||token==="sub"){
+    const b=stack.pop(),a=stack.pop();assert.ok(Number.isFinite(a)&&Number.isFinite(b));
+    stack.push(token==="mul"?a*b:a-b);continue;
+   }
+   if(token==="exch"){const b=stack.pop(),a=stack.pop();stack.push(b,a);continue;}
+   if(token==="roll"){
+    const shift=stack.pop(),count=stack.pop();assert.ok(Number.isInteger(shift)&&Number.isInteger(count)&&count>0&&count<=stack.length);
+    const start=stack.length-count,values=stack.splice(start,count),offset=((shift%count)+count)%count;
+    stack.push(...values.slice(offset),...values.slice(0,offset));continue;
+   }
+   if(token==="pop"){stack.pop();continue;}
+   assert.fail("Operador inesperado en tint transform DeviceN: "+token);
   }
-  if(token==="exch"){const b=stack.pop(),a=stack.pop();stack.push(b,a);continue;}
-  if(token==="roll"){
-   const shift=stack.pop(),count=stack.pop();assert.ok(Number.isInteger(shift)&&Number.isInteger(count)&&count>0&&count<=stack.length);
-   const start=stack.length-count,values=stack.splice(start,count),offset=((shift%count)+count)%count;
-   stack.push(...values.slice(offset),...values.slice(0,offset));continue;
-  }
-  if(token==="pop"){stack.pop();continue;}
-  assert.fail("Operador inesperado en tint transform DeviceN: "+token);
- }
+  return stack;
+ };
+ const stack=evaluate(tints);
  assert.equal(stack.length,4,"FunctionType 4 debe dejar exactamente cuatro componentes CMYK");
  for(let component=0;component<4;component++){
   const expected=1-alternates.reduce((product,alternate,index)=>product*(1-tints[index]*alternate[["c","m","y","k"][component]]/100),1);
   assert.ok(Math.abs(stack[component]-expected)<1e-9,"componente CMYK "+component+" incorrecto: "+stack[component]+" vs "+expected);
  }
- assert.match(functionMatch[1],/9 -1 roll/);
- assert.match(pdf,/0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 scn/);
+ assert.deepEqual(evaluate(Array(8).fill(0)),[0,0,0,0],
+  "zero DeviceN tints must preserve the no-ink CMYK endpoint");
+ assert.match(functionMatch[1],/9 -1 roll/); assert.match(pdf,/0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 scn/);
  assert.throws(()=>deviceNColor([...names,"Ink 9"],[...alternates,{c:0,m:0,y:0,k:0}],[...tints,0.9]),/entre 2 y 8/);
 });
 test("image placement rejects invalid geometry before writing PDF operations",()=>{
