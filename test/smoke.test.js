@@ -1401,7 +1401,7 @@ test("DOCX: does not flatten 3D area charts into 2D charts",()=>{
  const chartXml='<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart><c:plotArea><c:area3DChart><c:grouping val="standard"/></c:area3DChart></c:plotArea></c:chart></c:chartSpace>';
  const model=readDocx(zipPackage([["word/document.xml",documentXml],["word/_rels/document.xml.rels",relationships],["word/charts/chart1.xml",chartXml]]));
  assert.equal(model.blocks.some(block=>block.t==="chart"),false,"3D area charts must not be flattened into 2D");
- assert.ok(model.warnings.some(w=>w.includes("Tipo de gráfico no soportado")),"unsupported 3D charts must produce a warning");
+ assert.ok(model.warnings.some(w=>w.includes("Gráfico de área 3D no soportado")),"unsupported 3D charts must produce a specific warning");
 });
 
 test("DOCX: skips percent-stacked charts instead of changing their meaning",()=>{
