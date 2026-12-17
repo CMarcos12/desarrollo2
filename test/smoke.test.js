@@ -190,6 +190,20 @@ function buildGrayXyzMft2Profile(){
  b.writeUInt32BE(1,128);b.write("B2A0",132,"latin1");b.writeUInt32BE(offset,136);b.writeUInt32BE(tag.length,140);tag.copy(b,offset);
  return b;
 }
+function buildGrayMft2HighResolutionProfile(grid=64){
+ const values=[];
+ for(let i=0;i<grid;i++){
+  values.push(i/(grid-1),0.5,0.5);
+ }
+ const a2b=buildMft2Tag(1,3,grid,values);
+ const offset=156,total=offset+a2b.length,b=Buffer.alloc(total);
+ b.writeUInt32BE(total,0);b[8]=4;b.write("mntr",12,"latin1");
+ b.write("GRAY",16,"latin1");b.write("Lab ",20,"latin1");b.write("acsp",36,"latin1");
+ setIccD50Header(b);
+ b.writeUInt32BE(1,128);b.write("A2B0",132,"latin1");
+ b.writeUInt32BE(offset,136);b.writeUInt32BE(a2b.length,140);a2b.copy(b,offset);
+ return b;
+}
 function buildGrayLutProfile(){
  const a2b=buildMft1Tag(1,3,2,[0,128,128,255,128,128]);
  const b2bValues=[];
@@ -1796,6 +1810,12 @@ test("ICC: validates every entry in large sampled TRC tables",()=>{
     profile.writeUInt16BE(value,offset+12+i*2);
   }
   assert.throws(()=>IccProfile.parse(profile),/Curva ICC no monótona/);
+});
+test("ICC: parsed one-dimensional mft2 CLUT accepts 64 grid points",()=>{
+ const profile=IccProfile.parse(buildGrayMft2HighResolutionProfile());
+ const xyz=profile.toXyz([0.5],"relative");
+ assert.ok(xyz.every(Number.isFinite),"64-point mft2 CLUT must produce finite PCS values");
+ assert.ok(Math.abs(xyz[1]-0.184)<0.01,"the 16-bit CLUT midpoint must preserve the encoded Lab lightness");
 });
 test("ICC: parsed one-dimensional mft1 CLUT accepts 64 grid points",()=>{
  const grid=64,values=[];
