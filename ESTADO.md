@@ -1,3 +1,10 @@
+## DOCX: evitar conversiones engañosas de gráficos — 16/12/2026
+
+- [x] Se retiró `scatter` y `radar` de la ruta que los interpretaba como gráficos de líneas; se mantiene soporte declarado para barras, líneas, áreas y circulares.
+- [x] Añadida prueba de integración con paquetes OOXML mínimos para ambos tipos, verificando ausencia de bloque de gráfico incorrecto y aviso explícito.
+- [ ] CI de Node.js 18/20/22/24 y validadores PDF/A/PDF/X pendiente para esta tanda. No se marca como verificada hasta completar la ejecución.
+- Commits: código `02261768a5cf3bd7fa137129852290557a82a343`; regresión `5b6a5d994dc5eab24b0572dd61dbcec9c1c10e32`.
+
 ## ICC BPC: comprobación del punto negro aplicado — 16/12/2026
 
 - [x] La prueba de integración verifica que `bkpt` ICC v2 solo se usa para intención relativa y que el punto negro se neutraliza sobre el eje PCS D50.
