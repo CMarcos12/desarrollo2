@@ -1,3 +1,9 @@
+## [Unreleased] — alcance del control gráfico GIF
+
+- El control gráfico pendiente se consume al encontrar una extensión de texto plano, que también es un bloque de representación gráfica según GIF; su transparencia ya no se filtra incorrectamente al siguiente cuadro de imagen.
+- Se valida el tamaño fijo de 12 bytes de la cabecera de texto plano y se comprueban sus subbloques.
+- Se añade una regresión que intercala GCE, texto plano y descriptor de imagen.
+
 ## [Unreleased] — validación de marcadores de reinicio JPEG
 
 - Los scans JPEG ahora exigen que cada marcador RST aparezca exactamente en el límite del intervalo DRI; dejan de buscar y saltar bytes de entropía hasta encontrar uno.
