@@ -4622,7 +4622,7 @@ test("PDF/X: RGB PNG image serialization uses a CMYK output profile with an mft2
 });
 
 
-test("PDF/X-4: mft2 B2A converts RGBA PNG pixels and preserves alpha as a soft mask",()=>{
+test("PDF/X: mft2 B2A converts RGBA PNG pixels and applies profile-specific transparency handling",()=>{
  const output=buildMinimalPdfxOutputProfile(2),grid=5,values=[];
  for(let x=0;x<grid;x++) for(let y=0;y<grid;y++) for(let z=0;z<grid;z++){
   const a=x/(grid-1),b=y/(grid-1),d=z/(grid-1);
@@ -4665,6 +4665,28 @@ test("PDF/X-4: mft2 B2A converts RGBA PNG pixels and preserves alpha as a soft m
  assert.deepEqual([...findPdfImageStream(pdf,"/ColorSpace /DeviceGray")],[128],
   "the soft mask must preserve the source alpha sample independently of CMYK conversion");
  assert.ok(latin.includes("/S /GTS_PDFX"),"the PDF/X-4 OutputIntent must remain present");
+
+ // PDF/X-1a and PDF/X-3 do not permit live transparency: flatten against white
+ // before applying the same destination ICC transform.
+ const flattenedExpected=new ColorTransform(
+  IccProfile.parse(source),IccProfile.parse(rebuilt),
+  {intent:"relative",blackPointCompensation:true},
+ ).convertColor([1,127/255,127/255]).map(value=>Math.round(value*255));
+ for(const profile of ["pdfx-1a","pdfx-3"]){
+  const flatDoc=new PdfDocument({
+   profile,iccCmyk:rebuilt,outputConditionIdentifier:profile+" mft2 alpha flatten test",
+   colorManagement:{rgbProfile:source},compress:false,
+  });
+  flatDoc.image(png,{width:72,height:72});
+  const flatReport=flatDoc.report(),flatPdf=flatDoc.toBuffer(),flatLatin=flatPdf.toString("latin1");
+  assert.equal(flatReport.images[0].colorSpace,"CMYK");
+  assert.equal(flatReport.images[0].converted,true);
+  assert.equal(flatReport.images[0].hasAlpha,false,profile+" must flatten alpha instead of retaining a soft mask");
+  assert.ok(!flatLatin.includes("/SMask"),profile+" must not serialize a soft mask");
+  assert.deepEqual([...findPdfImageStream(flatPdf,"/ColorSpace /DeviceCMYK")],flattenedExpected,
+   profile+" must flatten RGBA over white before the output-profile B2A conversion");
+  assert.ok(flatLatin.includes("/S /GTS_PDFX"),profile+" must retain its PDF/X OutputIntent");
+ }
 });
 
 test("PDF/X: RGB vector serialization uses a CMYK output profile with an mft2 B2A transform",()=>{
