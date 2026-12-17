@@ -1,3 +1,12 @@
+## JPEG: exigir que EOI cierre el flujo — 17/12/2026
+
+- La auditoría detectó que `validateJpegEnd()` devolvía éxito al encontrar el primer marcador EOI aunque el archivo contuviera bytes adicionales o un segundo EOI después del final lógico.
+- El validador ahora exige que EOI sea el último marcador/byte del flujo; los bytes residuales se rechazan antes de incrustar el JPEG como `DCTDecode`.
+- Se agregan regresiones para un byte residual y un segundo EOI, manteniendo los casos positivos de stuffing, restart markers, scans progresivos y bytes `FF D9` dentro de APP payloads.
+- CI pendiente; no se declara validado hasta completar Node.js 18/20/22/24 y los preflights.
+
+---
+
 ## PNG: validar el rango de tRNS en inspección de metadatos — 17/12/2026
 
 - La auditoría detectó que `pngInfo()` ya comprobaba longitudes de `tRNS`, pero no verificaba que las claves transparentes de gris/RGB cupieran en la profundidad declarada por `IHDR`; esa comprobación solo existía al decodificar píxeles.

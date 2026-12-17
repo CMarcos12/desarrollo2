@@ -543,6 +543,10 @@ test("JPEG: exige EOI real y permite stuffing, restart markers y scans progresiv
  assert.doesNotThrow(()=>validateJpegEnd(Buffer.concat([safeHeader,Buffer.from([0x10,0xff,0xd9])])),
   "una secuencia FF D9 dentro de APP payload no debe confundirse con EOI");
  assert.throws(()=>validateJpegEnd(Buffer.concat([header,Buffer.from([0x10,0xff])])),/sin marcador EOI/);
+ assert.throws(()=>validateJpegEnd(Buffer.concat([valid,Buffer.from([0x00])])),/datos posteriores al marcador EOI/,
+  "el EOI debe terminar el flujo; no se deben incrustar bytes residuales como parte de un JPEG válido");
+ assert.throws(()=>validateJpegEnd(Buffer.concat([valid,Buffer.from([0xff,0xd9])])),/datos posteriores al marcador EOI/,
+  "un segundo marcador EOI después del final tampoco debe aceptarse");
 });
 test("PDF: rechaza JPEG truncado antes de incrustarlo como DCTDecode",()=>{
  const doc=new PdfDocument({profile:"pdf",compress:false});

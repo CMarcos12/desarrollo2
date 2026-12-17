@@ -284,3 +284,8 @@ La ausencia de tinta en una función `/Separation` con alternativo RGB se serial
 - Esto evita amplificar el consumo de memoria al serializar fragmentos de diccionario u objetos PDF grandes; se mantiene el rechazo de caracteres fuera de Latin-1.
 - Añadida una regresión con un fragmento Latin-1 válido de 512 KiB.
 - Validación de CI pendiente.
+
+
+## Validación del final de JPEG
+
+Antes de incrustar una imagen JPEG como `DCTDecode`, el validador exige un marcador EOI real y que este cierre el flujo. Se rechazan bytes residuales o marcadores adicionales después del final, sin confundir secuencias `FF D9` que aparezcan dentro de segmentos APP. La regresión cubre además stuffing, restart markers y múltiples scans progresivos.
