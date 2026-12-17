@@ -724,6 +724,20 @@ export class IccProfile {
                 throw new Error(`Perfil ICC RGB con matriz/TRC incompleto; faltan etiquetas: ${missing.join(", ")}`);
             }
             if (present.length === matrixTags.length) {
+                const white = this.tags.get("wtpt");
+                if (!white) {
+                    throw new Error("Perfil ICC RGB con matriz/TRC requiere la etiqueta obligatoria wtpt");
+                }
+                if (white.size < 20 || buf.toString("latin1", white.o, white.o + 4) !== "XYZ ") {
+                    throw new Error("Etiqueta ICC wtpt debe contener un valor XYZ válido");
+                }
+                if (buf.readUInt32BE(white.o + 4) !== 0) {
+                    throw new Error("Etiqueta ICC wtpt contiene bytes reservados distintos de cero");
+                }
+                const whiteXyz = [0, 1, 2].map((index) => s15(buf, white.o + 8 + index * 4));
+                if (whiteXyz.some((value) => !Number.isFinite(value) || value <= 0)) {
+                    throw new Error("Punto blanco ICC wtpt debe contener valores XYZ positivos y finitos");
+                }
                 for (const tag of ["rXYZ", "gXYZ", "bXYZ"]) {
                     const entry = this.tags.get(tag);
                     if (entry.size < 20 || buf.toString("latin1", entry.o, entry.o + 4) !== "XYZ ") {
@@ -741,6 +755,9 @@ export class IccProfile {
             }
         }
         else if (this.space === "GRAY" && this.tags.has("kTRC")) {
+            if (!this.tags.has("wtpt")) {
+                throw new Error("Perfil ICC GRAY con curva kTRC requiere la etiqueta obligatoria wtpt");
+            }
             const tag = this.tags.get("kTRC");
             this.trc = [readCurve(buf, tag.o, tag.o + tag.size).fn];
             const white = this.tags.get("wtpt");
