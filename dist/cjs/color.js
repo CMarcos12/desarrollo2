@@ -34,10 +34,15 @@ function deviceNAlternate(value) {
     const keys = ["c", "m", "y", "k"];
     const result = { c: 0, m: 0, y: 0, k: 0 };
     for (const key of keys) {
-        let coverage = 0;
-        for (let i = 0; i < value.names.length; i++)
-            coverage += value.tints[i] * value.alternates[i][key];
-        result[key] = Math.min(100, coverage);
+        // Match the DeviceN PDF tint transform: combine process-ink reflectance
+        // multiplicatively, then convert the remaining reflectance to coverage.
+        // A linear sum overstates overlapping inks and can disagree with the
+        // alternate color actually rendered by the serialized FunctionType 4.
+        let reflectance = 1;
+        for (let i = 0; i < value.names.length; i++) {
+            reflectance *= 1 - value.tints[i] * value.alternates[i][key] / 100;
+        }
+        result[key] = 100 * (1 - reflectance);
     }
     return result;
 }
