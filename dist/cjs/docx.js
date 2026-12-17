@@ -1015,7 +1015,7 @@ class Reader {
             let kind = null;
             if (/^c:(bar|bar3D)Chart$/.test(c.name))
                 kind = "bar";
-            else if (/^c:(line|line3D|area|area3D|scatter|radar)Chart$/.test(c.name))
+            else if (/^c:(line|line3D|area|area3D)Chart$/.test(c.name))
                 kind = "line";
             else if (/^c:(pie|pie3D|doughnut|ofPie)Chart$/.test(c.name))
                 kind = "pie";
