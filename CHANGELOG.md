@@ -1,3 +1,9 @@
+## [Unreleased] — DOCX: advertir cuando PAGE/NUMPAGES conservan el valor almacenado
+
+- Las conversiones DOCX ahora incluyen una advertencia deduplicada en `warnings` cuando los campos de página del cuerpo principal no se recalculan y se conserva su resultado almacenado.
+- Los campos de encabezados y pies continúan resolviéndose dinámicamente y no generan esa advertencia.
+- CI [#50084820527](https://github.com/CMarcos12/desarrollo2/actions/runs/50084820527): SUCCESS; matriz Node.js 18/20/22/24, 271 pruebas PASS en Node.js 18/20/22, veraPDF PDF/A PASS y preflight estructural/Kura PDF/X PASS.
+
 ## [Unreleased] — DOCX: preservar campos PAGE/NUMPAGES sin resolver en el cuerpo
 
 - Corregida la conversión para no emitir los marcadores internos de `PAGE` y `NUMPAGES` en el cuerpo principal; se conserva el resultado almacenado del DOCX.

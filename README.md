@@ -1,6 +1,6 @@
 ## Campos de paginación y referencias cruzadas DOCX
 
-La conversión identifica los campos Word `PAGE` y `NUMPAGES` por nombre exacto y cubre los formatos simple (`w:fldSimple`) y complejo (`w:fldChar` / `w:instrText`). En encabezados y pies, ambos campos se resuelven con el número de página y el total del documento. En el cuerpo principal se conserva el resultado almacenado en el DOCX, porque el motor todavía no recalcula esos campos durante la composición final; así se evita emitir caracteres internos sin resolver. `PAGEREF` y los campos no soportados también conservan su resultado almacenado.
+La conversión identifica los campos Word `PAGE` y `NUMPAGES` por nombre exacto y cubre los formatos simple (`w:fldSimple`) y complejo (`w:fldChar` / `w:instrText`). En encabezados y pies, ambos campos se resuelven con el número de página y el total del documento. En el cuerpo principal se conserva el resultado almacenado en el DOCX, porque el motor todavía no recalcula esos campos durante la composición final; esta limitación se informa en `warnings` y evita emitir caracteres internos sin resolver. `PAGEREF` y los campos no soportados también conservan su resultado almacenado.
 
 ## Validación estricta de segmentos JPEG SOS
 

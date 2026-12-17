@@ -1,3 +1,12 @@
+## CI #2064 — aviso explícito para campos de paginación DOCX almacenados — 17/12/2026
+
+- `Reader.warn()` informa una sola vez cuando `PAGE` o `NUMPAGES` aparecen en el cuerpo principal y se conserva su valor almacenado; la limitación queda expuesta a través de `DocxModel.warnings` y `convertDocx().warnings`.
+- Los encabezados y pies siguen resolviendo los campos dinámicamente y no emiten ese aviso.
+- Prueba de regresión para el aviso del cuerpo y su ausencia en encabezados.
+- Commit funcional: `4b1876244ad80ad1769d137345098630a8bd8c11`; prueba: `edc5987e5ecb1af333b8c0fd102394ce72b545d9`; distribución ESM/CommonJS: `a4c9e2dc03758f28fbe59b7349532231695d26a7`.
+- GitHub Actions [#50084820527](https://github.com/CMarcos12/desarrollo2/actions/runs/50084820527): SUCCESS. Node.js 18/20/22/24 PASS; 271/271 pruebas en Node.js 18, 20 y 22; veraPDF PDF/A-1b/2b/3b PASS; preflight PDF/X estructural y Kura PASS.
+- callas pdfToolbox: SKIPPED por falta de CLI/licencia, perfiles KFPX y runner self-hosted. No se declara certificación ISO 15930 independiente.
+
 ## CI #2060 — campos PAGE/NUMPAGES DOCX seguros en cuerpo y encabezados — 17/12/2026
 
 - Corregido el tratamiento de campos de paginación en `src/docx.ts`: el cuerpo principal conserva el resultado almacenado para `PAGE` y `NUMPAGES`, en lugar de emitir marcadores privados que no se sustituían durante el renderizado.
