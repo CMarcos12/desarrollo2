@@ -256,8 +256,11 @@ function decodeJpeg(buf) {
             p--;
             continue;
         }
-        if (m === 0xd8 || m === 0x01 || m === 0x00 || (m >= 0xd0 && m <= 0xd7))
+        if (m === 0xd8 || m === 0x01 || m === 0x00)
             continue;
+        if (m >= 0xd0 && m <= 0xd7) {
+            throw new Error("JPEG dañado: marcador de reinicio fuera del intervalo DRI");
+        }
         if (m === 0xd9)
             break;
         if (p + 2 > len)
@@ -560,7 +563,10 @@ function decodeJpeg(buf) {
                     count++;
                 }
         }
-        while (pos + 1 < len && !(buf[pos] === 0xff && buf[pos + 1] !== 0 && !(buf[pos + 1] >= 0xd0 && buf[pos + 1] <= 0xd7)))
+        // Any unstuffed marker ends the entropy segment. RST markers are
+        // consumed only by doRestart at their exact DRI boundary; leaving them
+        // for the outer marker parser makes stray or out-of-order RST fail closed.
+        while (pos + 1 < len && !(buf[pos] === 0xff && buf[pos + 1] !== 0))
             pos++;
         return pos;
     }
