@@ -1715,3 +1715,10 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Añadida cobertura de integración para un perfil ICC mft1 de escala de grises con 64 puntos en su CLUT A2B.
 - Commits: `6461eae026ce921e945d48b7e0afcb1055d0425d`, `205461702c673d7ce355bcb07c96d103a8d89596`, `ad232e2e9112123cc970a5a15073fb2556305526`.
 - [ ] CI de esta revisión pendiente; no se afirma todavía que la nueva prueba pase.
+
+
+## ICC: CLUT mft2 de 16 bits y alta resolución — 17/12/2026
+
+- [x] Añadida fixture de perfil Gray/Lab con CLUT A2B unidimensional de 64 puntos en formato mft2, usando muestras de 16 bits.
+- [x] La prueba verifica que la conversión produce XYZ finito y conserva la luminancia PCS esperada en el punto medio.
+- [ ] CI de esta nueva regresión pendiente; no se declara todavía PASS.
