@@ -1,6 +1,6 @@
 ## Rendimiento de conversión ICC
 
-La conversión de buffers de píxeles reutiliza memoria temporal para el resultado de cada píxel, evitando asignaciones de arreglos por cada cambio de color. La salida mantiene la misma cuantización de 8 bits que la conversión escalar.
+La conversión de buffers de píxeles usa una caché directa acotada de 1024 colores para reutilizar conversiones incluso cuando los píxeles iguales no son contiguos. Las colisiones se verifican con la clave completa, por lo que no alteran el resultado; la salida mantiene la misma cuantización de 8 bits que la conversión escalar.
 
 La normalización de `percentStacked` mantiene las categorías cuyo total sea cero en 0 %, sin producir divisiones por cero. Los ejes porcentuales se aplican únicamente a barras/áreas apiladas al 100 %; los gráficos de barras simples conservan su escala numérica normal.
 
