@@ -301,8 +301,8 @@ export function buildPngRgbSrgbProfile(chromaticities: readonly number[]): Buffe
 }
 
 /** Curva EOTF de una transferencia SDR cICP que puede representarse con una TRC ICC. */
-function pngCicpTransferCurve(transferFunction: number): Buffer {
-  if (transferFunction === 8) {
+function pngCicpTransferCurve(transferFunction: number, fullRange = true): Buffer {
+  if (transferFunction === 8 && fullRange) {
     const identity = Buffer.alloc(12);
     identity.write("curv", 0, "latin1");
     return identity;
@@ -316,7 +316,11 @@ function pngCicpTransferCurve(transferFunction: number): Buffer {
   curve.write("curv", 0, "latin1");
   curve.writeUInt32BE(samples, 8);
   for (let index = 0; index < samples; index++) {
-    const encoded = index / (samples - 1);
+    const sample = index / (samples - 1);
+    // cICP full_range_flag=0 uses nominal video levels. Express the range
+    // expansion in the TRC so every downstream ICC consumer sees linearized
+    // samples without a separate, easily-forgotten pixel preprocessing step.
+    const encoded = fullRange ? sample : Math.min(1, Math.max(0, (sample - 16 / 255) / (219 / 255)));
     const linear = transferFunction === 1
       ? encoded < 0.081
         ? encoded / 4.5
@@ -328,15 +332,15 @@ function pngCicpTransferCurve(transferFunction: number): Buffer {
 }
 
 /** Perfil ICC RGB para una transferencia cICP SDR y cromaticidades cHRM. */
-export function buildPngRgbTransferProfile(chromaticities: readonly number[], transferFunction: number): Buffer {
-  return buildPngRgbProfileFromCurve(chromaticities, pngCicpTransferCurve(transferFunction));
+export function buildPngRgbTransferProfile(chromaticities: readonly number[], transferFunction: number, fullRange = true): Buffer {
+  return buildPngRgbProfileFromCurve(chromaticities, pngCicpTransferCurve(transferFunction, fullRange));
 }
 
 /** Perfil ICC Gray para una transferencia cICP SDR. */
-export function buildPngGrayTransferProfile(transferFunction: number): Buffer {
+export function buildPngGrayTransferProfile(transferFunction: number, fullRange = true): Buffer {
   return assembleMatrixProfile("GRAY", [
     ["desc", descTag("PNG cICP Gray transfer profile")],
-    ["kTRC", pngCicpTransferCurve(transferFunction)],
+    ["kTRC", pngCicpTransferCurve(transferFunction, fullRange)],
     ["wtpt", xyzTag(0.9642, 1.0, 0.8249)],
   ]);
 }
