@@ -130,10 +130,17 @@ export function prepareLayout(spans, fp, o) {
             // los clústeres se expresan respecto al texto del párrafo
             for (const g of glyphs)
                 g.cluster += a;
-            let w = 0;
-            for (const g of glyphs)
-                w += g.xAdv;
-            out.push({ glyphs, rf: curRf, style: st, width: (w * st.size) / curRf.ttf.unitsPerEm, level, kind: p.kind === "space" ? "space" : "word", text: chars.slice(a, end).join(""), script });
+            const tokenText = chars.slice(a, end).join("");
+            let layoutGlyphs = glyphs;
+            let w = glyphs.reduce((sum, glyph) => sum + glyph.xAdv, 0);
+            if (tokenText === "\uE000" || tokenText === "\uE001") {
+                // Reserve the width of four tabular-looking digits before line breaking.
+                // The actual value is painted after pagination, once the final page
+                // index and total are known; the placeholder glyphs are never emitted.
+                layoutGlyphs = shapeRun(curRf.ttf, Array.from("8888"), { script, rtl, lang: st.lang ? LANG_TAG[st.lang.split("-")[0]] : undefined });
+                w = layoutGlyphs.reduce((sum, glyph) => sum + glyph.xAdv, 0);
+            }
+            out.push({ glyphs: layoutGlyphs, rf: curRf, style: st, width: (w * st.size) / curRf.ttf.unitsPerEm, level, kind: p.kind === "space" ? "space" : "word", text: tokenText, script });
             a = end;
         };
         for (let i = a + 1; i < p.e; i++) {
