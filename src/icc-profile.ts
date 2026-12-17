@@ -1141,17 +1141,23 @@ export class ColorTransform {
     if (this.identity) return new Uint8Array(input);
     const n = input.length / this.inCh, out = new Uint8Array(n * this.outCh);
     const tmp = new Float64Array(this.outCh), inp = new Array(this.inCh).fill(0);
-    let lastKey = -1, lastOut: number[] = [];
+    let lastKey = -1;
+    // Reuse one packed pixel buffer: allocating an Array.from result for every
+    // color transition creates avoidable garbage on photographic images.
+    const lastOut = new Uint8Array(this.outCh);
     for (let p = 0; p < n; p++) {
       let key = 0;
       for (let c = 0; c < this.inCh; c++) { const v = input[p * this.inCh + c]; inp[c] = v / 255; key = key * 256 + v; }
       if (key !== lastKey) {
         if (this.link) this.link.eval(inp, tmp);
         else this.exact(inp, tmp);
-        lastOut = Array.from(tmp, (x) => Math.round(Math.min(1, Math.max(0, x)) * 255));
+        for (let c = 0; c < this.outCh; c++) {
+          lastOut[c] = Math.round(Math.min(1, Math.max(0, tmp[c])) * 255);
+        }
         lastKey = key;
       }
-      for (let c = 0; c < this.outCh; c++) out[p * this.outCh + c] = lastOut[c];
+      const offset = p * this.outCh;
+      for (let c = 0; c < this.outCh; c++) out[offset + c] = lastOut[c];
     }
     return out;
   }
