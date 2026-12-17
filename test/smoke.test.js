@@ -1404,16 +1404,20 @@ test("DOCX: does not flatten 3D area charts into 2D charts",()=>{
  assert.ok(model.warnings.some(w=>w.includes("Gráfico de área 3D no soportado")),"unsupported 3D charts must produce a specific warning");
 });
 
-test("DOCX: skips percent-stacked charts instead of changing their meaning",()=>{
- const documentXml='<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"><w:body><w:p><w:r><w:drawing><wp:inline><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart r:id="rId1"/></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p></w:body></w:document>';
- const relationships='<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart" Target="charts/chart1.xml"/></Relationships>';
- for(const [chartXml,warning] of [
-  ['<c:barChart><c:barDir val="col"/><c:grouping val="percentStacked"/></c:barChart>','apiladas al 100%']
- ]){
-  const model=readDocx(zipPackage([["word/document.xml",documentXml],["word/_rels/document.xml.rels",relationships],["word/charts/chart1.xml",'<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart><c:plotArea>'+chartXml+'</c:plotArea></c:chart></c:chartSpace>']]));
-  assert.equal(model.blocks.some(block=>block.t==="chart"),false,"unsupported chart must not be rendered with different semantics");
-  assert.ok(model.warnings.some(value=>value.includes(warning)),"unsupported chart must produce a specific warning");
- }
+test("DOCX: normalizes percent-stacked chart series per category",()=>{
+ const documentXml='<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"><w:body><w:p><w:r><w:drawing><wp:inline><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart r:id="rId1"/></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p></w:body></w:document>';
+ const relationships='<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart" Target="charts/chart1.xml"/></Relationships>';
+ const series=(name,values)=>'<c:ser><c:tx><c:v>'+name+'</c:v></c:tx><c:cat><c:strRef><c:strCache><c:pt idx="0"><c:v>A</c:v></c:pt><c:pt idx="1"><c:v>B</c:v></c:pt></c:strCache></c:strRef></c:cat><c:val><c:numRef><c:numCache>'+values.map((v,i)=>'<c:pt idx="'+i+'"><c:v>'+v+'</c:v></c:pt>').join('')+'</c:numCache></c:numRef></c:val></c:ser>';
+ const chartXml='<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart><c:plotArea><c:barChart><c:barDir val="col"/><c:grouping val="percentStacked"/>'+series("Uno",[30,-2])+series("Dos",[70,-6])+'</c:barChart></c:plotArea></c:chart></c:chartSpace>';
+ const model=readDocx(zipPackage([["word/document.xml",documentXml],["word/_rels/document.xml.rels",relationships],["word/charts/chart1.xml",chartXml]]));
+ const chart=model.blocks.find(block=>block.t==="chart");
+ assert.ok(chart,"percent-stacked chart must be parsed");
+ assert.equal(chart.spec.stacked,true);
+ assert.equal(chart.spec.percent,true);
+ assert.deepEqual(chart.spec.series.map(s=>s.values),[[30,-25],[70,-75]]);
+ const pdf=new PdfDocument({compress:false,fonts:{regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")}});
+ pdf.groupedBarChart({x:20,y:20,width:360,height:180,labels:chart.spec.labels,series:chart.spec.series,stacked:chart.spec.stacked,percent:chart.spec.percent});
+ assert.ok(pdf.toBuffer().includes(Buffer.from("100%")),"percent-stacked axis must include percent units");
 });
 
 test("DOCX: does not misrepresent scatter or radar charts as line charts",()=>{
