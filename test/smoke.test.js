@@ -496,6 +496,8 @@ test("JPEG: exige marcadores RST consecutivos y relleno correcto en los interval
   /secuencia de marcadores de reinicio incorrecta/,"the first restart marker in each scan must be RST0");
  assert.throws(()=>decodeJpeg(make([0x3e,0xff,0xd0,0x3f,0xff,0xd9])),
   /bits de relleno no válidos/,"unused entropy bits before a restart marker must be all ones");
+ assert.throws(()=>decodeJpeg(tinyDecodableJpeg(Buffer.from([0x3f,0xff,0xd0,0xff,0xd9]))),
+  /marcador de reinicio fuera del intervalo DRI/,"a restart marker must not appear when no DRI interval is active");
 });
 test("JPEG: valida tablas de cuantización y segmentos DRI/SOS",()=>{
  assert.throws(()=>decodeJpeg(jpegWithSegmentBeforeSos(0xdb,Buffer.alloc(0))),/segmento DQT vacío/);
