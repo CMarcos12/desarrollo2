@@ -124,3 +124,118 @@ test("ICC mft2 B2A: PCS XYZ CLUT produces four ordered CMYK channels", () => {
     );
   });
 });
+
+
+function buildMft2Tag(inputChannels, outputChannels, grid, sample) {
+  const values = [];
+  const coordinates = new Array(inputChannels).fill(0);
+  const visit = (dimension) => {
+    if (dimension === inputChannels) {
+      values.push(...sample(...coordinates.map((value) => value / (grid - 1))));
+      return;
+    }
+    for (let value = 0; value < grid; value++) {
+      coordinates[dimension] = value;
+      visit(dimension + 1);
+    }
+  };
+  visit(0);
+  const tag = Buffer.alloc(52 + inputChannels * 4 + values.length * 2 + outputChannels * 4);
+  tag.write("mft2", 0, "latin1");
+  tag[8] = inputChannels;
+  tag[9] = outputChannels;
+  tag[10] = grid;
+  for (let index = 0; index < 9; index++) {
+    tag.writeInt32BE(index % 4 === 0 ? 65536 : 0, 12 + index * 4);
+  }
+  let offset = 48;
+  tag.writeUInt16BE(2, offset);
+  tag.writeUInt16BE(2, offset + 2);
+  offset += 4;
+  for (let channel = 0; channel < inputChannels; channel++) {
+    tag.writeUInt16BE(0, offset);
+    tag.writeUInt16BE(65535, offset + 2);
+    offset += 4;
+  }
+  for (const value of values) {
+    tag.writeUInt16BE(Math.round(value * 65535), offset);
+    offset += 2;
+  }
+  for (let channel = 0; channel < outputChannels; channel++) {
+    tag.writeUInt16BE(0, offset);
+    tag.writeUInt16BE(65535, offset + 2);
+    offset += 4;
+  }
+  return tag;
+}
+
+function buildMinimalCmykLutProfile(signature, tag) {
+  const tagOffset = 156;
+  const whiteOffset = (tagOffset + tag.length + 3) & ~3;
+  const white = Buffer.alloc(20);
+  white.write("XYZ ", 0, "latin1");
+  [0.9642, 1, 0.8249].forEach((value, index) =>
+    white.writeInt32BE(Math.round(value * 65536), 8 + index * 4),
+  );
+  const profile = Buffer.alloc(whiteOffset + white.length);
+  profile.writeUInt32BE(profile.length, 0);
+  profile[8] = 4;
+  profile.write("mntr", 12, "latin1");
+  profile.write("CMYK", 16, "latin1");
+  profile.write("XYZ ", 20, "latin1");
+  profile.write("acsp", 36, "latin1");
+  [0.9642, 1, 0.8249].forEach((value, index) =>
+    profile.writeInt32BE(Math.round(value * 65536), 68 + index * 4),
+  );
+  profile.writeUInt32BE(2, 128);
+  profile.write(signature, 132, "latin1");
+  profile.writeUInt32BE(tagOffset, 136);
+  profile.writeUInt32BE(tag.length, 140);
+  profile.write("wtpt", 144, "latin1");
+  profile.writeUInt32BE(whiteOffset, 148);
+  profile.writeUInt32BE(white.length, 152);
+  tag.copy(profile, tagOffset);
+  white.copy(profile, whiteOffset);
+  return profile;
+}
+
+test("ICC CMYK-to-CMYK: mft2 A2B 4D feeds a different profile's B2A with channel order intact", () => {
+  const sourceA2B = buildMft2Tag(4, 3, 2, (cyan, magenta, yellow, black) => [
+    0.08 + 0.22 * cyan + 0.12 * black,
+    0.06 + 0.24 * magenta + 0.10 * black,
+    0.04 + 0.26 * yellow + 0.08 * black,
+  ]);
+  const destinationB2A = buildMft2Tag(3, 4, 5, (x, y, z) => [
+    0.10 + 0.70 * x,
+    0.12 + 0.65 * y,
+    0.14 + 0.60 * z,
+    0.08 + (x + 2 * y + 3 * z) / 12,
+  ]);
+  const source = IccProfile.parse(buildMinimalCmykLutProfile("A2B0", sourceA2B));
+  const destination = IccProfile.parse(buildMinimalCmykLutProfile("B2A0", destinationB2A));
+  const input = [0.23, 0.47, 0.68, 0.31];
+  const pcs = [
+    0.08 + 0.22 * input[0] + 0.12 * input[3],
+    0.06 + 0.24 * input[1] + 0.10 * input[3],
+    0.04 + 0.26 * input[2] + 0.08 * input[3],
+  ];
+  const expected = [
+    0.10 + 0.70 * pcs[0],
+    0.12 + 0.65 * pcs[1],
+    0.14 + 0.60 * pcs[2],
+    0.08 + (pcs[0] + 2 * pcs[1] + 3 * pcs[2]) / 12,
+  ];
+  const converted = new ColorTransform(source, destination, {
+    intent: "relative",
+    blackPointCompensation: false,
+  }).convertColor(input);
+
+  assert.equal(converted.length, 4, "CMYK output must retain four ordered device channels");
+  converted.forEach((value, channel) => {
+    assert.ok(Number.isFinite(value) && value >= 0 && value <= 1);
+    assert.ok(
+      Math.abs(value - expected[channel]) < 0.0002,
+      `destination CMYK channel ${channel}: expected ${expected[channel]}, got ${value}`,
+    );
+  });
+});
