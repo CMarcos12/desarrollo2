@@ -600,6 +600,7 @@ export class IccProfile {
   private trc: Fn[] | null = null;
   private cache = new Map<string, Lut | null>();
   private mediaWhitePointCache: [number, number, number] | null = null;
+  private mediaBlackPointCache: [number, number, number] | null = null;
 
   private readonly data: Buffer;
 
@@ -928,6 +929,28 @@ export class IccProfile {
     return [...xyz];
   }
 
+  /**
+   * Media black point ICC (bkpt), disponible como dato de compensación en perfiles v2.
+   * El tag es opcional; los perfiles v4 usan la estimación derivada de su transformación.
+   * Se devuelve una copia defensiva para evitar mutaciones del estado cacheado.
+   */
+  mediaBlackPointXYZ(): [number, number, number] | null {
+    if (this.version !== 2) return null;
+    if (this.mediaBlackPointCache) return [...this.mediaBlackPointCache];
+    const tag = this.tags.get("bkpt");
+    if (!tag) return null;
+    if (tag.size < 20 || this.data.toString("latin1", tag.o, tag.o + 4) !== "XYZ ") {
+      throw new Error("Tag ICC bkpt debe contener un valor XYZ válido.");
+    }
+    if (this.data.readUInt32BE(tag.o + 4) !== 0) throw new Error("Tag ICC bkpt contiene bytes reservados distintos de cero.");
+    const xyz: [number, number, number] = [s15(this.data, tag.o + 8), s15(this.data, tag.o + 12), s15(this.data, tag.o + 16)];
+    if (xyz.some((value) => !Number.isFinite(value) || value < 0)) {
+      throw new Error("Tag ICC bkpt debe contener valores XYZ finitos y no negativos.");
+    }
+    this.mediaBlackPointCache = xyz;
+    return [...xyz];
+  }
+
   /** Valores de dispositivo (0-1) → XYZ PCS; la intención absoluta devuelve nCIEXYZ. */
   toXyz(v: number[], intent: Intent): [number, number, number] {
     assertIntent(intent);
@@ -1036,14 +1059,17 @@ export class ColorTransform {
     else if (this.inCh === 4) this.link = Clut.fromFunction(17, 4, this.outCh, (i, o) => this.exact(i, o));
   }
 
-  /** Punto negro del perfil: colorante más oscuro, neutralizado y con L* máximo de 50 (criterio habitual). */
+  /** Punto negro: usa bkpt en ICC v2 y estima el negro desde la transformación en ICC v4. */
   private blackOf(p: IccProfile, intent: Intent): [number, number, number] {
-    try {
-      const dark = p.space === "CMYK" ? [1, 1, 1, 1] : new Array(p.channels).fill(0);
-      const [X, Y, Z] = p.toXyz(dark, intent);
-      const [L] = xyz2lab(X, Y, Z);
-      return lab2xyz(Math.min(Math.max(L, 0), 50), 0, 0);
-    } catch { return [0, 0, 0]; }
+    const tagged = p.mediaBlackPointXYZ();
+    if (tagged) return tagged;
+    const dark = p.space === "CMYK" ? [1, 1, 1, 1] : new Array(p.channels).fill(0);
+    const xyz = p.toXyz(dark, intent);
+    if (xyz.some((value) => !Number.isFinite(value))) {
+      throw new Error("No se pudo estimar un punto negro ICC finito para la compensación BPC.");
+    }
+    const [L] = xyz2lab(xyz[0], xyz[1], xyz[2]);
+    return lab2xyz(Math.min(Math.max(L, 0), 50), 0, 0);
   }
 
   private exact(inp: number[], out: number[] | Float64Array): void {

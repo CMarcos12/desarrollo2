@@ -1950,6 +1950,24 @@ test("ICC: absolute colorimetric intent requires valid media white points and ex
  const invalidWhite=setIccMediaWhitePoint(base,[0,-1,0.8]);
  assert.throws(()=>IccProfile.parse(invalidWhite).toXyz(input,"absolute"),/wtpt debe contener valores XYZ positivos y finitos/);
 });
+test("ICC v2: mediaBlackPointTag is validated, cached defensively and used as the BPC black point",()=>{
+ const bytes=buildMinimalPdfxOutputProfile(2), profile=IccProfile.parse(bytes);
+ const expected=[0.012,0.014,0.011].map(value=>Math.round(value*65536)/65536);
+ const first=profile.mediaBlackPointXYZ();
+ assert.deepEqual(first,expected);
+ first[0]=0.9;
+ assert.deepEqual(profile.mediaBlackPointXYZ(),expected,"callers cannot mutate the cached ICC media black point");
+ const transform=new ColorTransform(IccProfile.parse(buildSrgbProfile()),profile,{intent:"relative",blackPointCompensation:true});
+ assert.equal(transform.convertColor([0.2,0.3,0.4]).length,4);
+ assert.equal(IccProfile.parse(buildMinimalPdfxOutputProfile(4)).mediaBlackPointXYZ(),null);
+ const badType=Buffer.from(bytes);badType.write("BAD ",iccTagOffset(bytes,"bkpt"),"latin1");
+ assert.throws(()=>IccProfile.parse(badType).mediaBlackPointXYZ(),/bkpt debe contener un valor XYZ válido/);
+ const badReserved=Buffer.from(bytes);badReserved.writeUInt32BE(1,iccTagOffset(bytes,"bkpt")+4);
+ assert.throws(()=>IccProfile.parse(badReserved).mediaBlackPointXYZ(),/bkpt contiene bytes reservados/);
+ const negative=Buffer.from(bytes);negative.writeInt32BE(-1,iccTagOffset(bytes,"bkpt")+8);
+ assert.throws(()=>IccProfile.parse(negative).mediaBlackPointXYZ(),/bkpt debe contener valores XYZ finitos y no negativos/);
+});
+
 test("ICC: color transform snapshots mutable caller options",()=>{
  const profile=IccProfile.parse(buildSrgbProfile());
  const options={intent:"relative",blackPointCompensation:false};
@@ -3031,6 +3049,7 @@ function buildMinimalPdfxOutputProfile(version = 2) {
   {name:"desc",type:isV4?"mluc":"desc",size:isV4?30:91},
   {name:"cprt",type:isV4?"mluc":"text",size:isV4?30:9},
   {name:"wtpt",type:"XYZ ",size:20},
+  ...(!isV4?[{name:"bkpt",type:"XYZ ",size:20}]:[]),
  ];
  {
   for(const name of ["A2B0","A2B1","A2B2"]) tags.push({name,data:buildMft1Tag(4,3,2,new Array(48).fill(128))});
@@ -3064,6 +3083,9 @@ function buildMinimalPdfxOutputProfile(version = 2) {
   }
   if(tag.name==="wtpt"){
    [0.9642,1,0.8249].forEach((value,i)=>profile.writeInt32BE(Math.round(value*65536),tag.offset+8+i*4));
+  }
+  if(tag.name==="bkpt"){
+   [0.012,0.014,0.011].forEach((value,i)=>profile.writeInt32BE(Math.round(value*65536),tag.offset+8+i*4));
   }
  });
  return profile;
