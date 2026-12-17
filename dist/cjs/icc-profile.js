@@ -607,7 +607,7 @@ function decodePcs(enc, v) {
     switch (enc) {
         case "lab8": return lab2xyz(v[0] * 100, v[1] * 255 - 128, v[2] * 255 - 128);
         case "lab16legacy": return lab2xyz((v[0] * 65535) / 652.8, (v[1] * 65535) / 256 - 128, (v[2] * 65535) / 256 - 128);
-        case "lab16": return lab2xyz(v[0] * 100, v[1] * 255 - 128, v[2] * 255 - 128);
+        case "lab16": return lab2xyz(v[0] * 100, v[1] * 256 - 128, v[2] * 256 - 128);
         default: {
             const k = 65535 / 32768;
             return [v[0] * k, v[1] * k, v[2] * k];
@@ -624,7 +624,7 @@ function encodePcs(enc, X, Y, Z) {
         return [L / 100, (a + 128) / 255, (b + 128) / 255];
     if (enc === "lab16legacy")
         return [(L * 652.8) / 65535, ((a + 128) * 256) / 65535, ((b + 128) * 256) / 65535];
-    return [L / 100, (a + 128) / 255, (b + 128) / 255];
+    return [L / 100, (a + 128) / 256, (b + 128) / 256];
 }
 function matrixDeterminant(m) {
     const [a, b, c, d, e, f, g, h, i] = m;
