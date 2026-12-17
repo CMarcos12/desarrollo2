@@ -53,6 +53,14 @@ export class PdfWriter {
     if (typeof body !== "string" && !Buffer.isBuffer(body)) {
       throw new TypeError("El cuerpo de un objeto PDF debe ser texto o Buffer");
     }
+    // Object bodies are serialized as raw Latin-1 PDF syntax bytes. Node's
+    // latin1 encoder silently truncates code points above U+00FF, which can
+    // turn malformed caller input into different PDF operators or strings.
+    // Unicode text must be encoded explicitly with pdfText() or supplied as
+    // a Buffer containing the intended bytes.
+    if (typeof body === "string" && /[^\\u0000-\\u00ff]/u.test(body)) {
+      throw new TypeError("El cuerpo de un objeto PDF debe usar solo caracteres Latin-1; codifique el texto Unicode con pdfText() o proporcione un Buffer");
+    }
     this.objs[n - 1] = typeof body === "string" ? Buffer.from(body, "latin1") : Buffer.from(body);
   }
 
