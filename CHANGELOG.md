@@ -1,3 +1,11 @@
+## CI #1966 — TAC JPEG CMYK y regresiones de sobreimpresión — 17/12/2026
+
+- Commit funcional validado: `4c52bb19d75c626f6f23fd8714d9439972da3d12`.
+- Node.js 18, 20, 22 y 24: 242/242 pruebas PASS en cada entorno.
+- veraPDF: PASS para PDF/A-1b, PDF/A-2b y PDF/A-3b.
+- Preflight estructural PDF/X y Kura: PASS para PDF/X-1a:2003, PDF/X-3:2003 y PDF/X-4.
+- callas pdfToolbox: SKIPPED por ausencia de CLI/licencia/configuración; no se declara certificación independiente integral PDF/X.
+
 ## Regresiones de sobreimpresión CMYK — 17/12/2026
 
 - Se cubre la sobreimpresión automática de texto negro puro K, su desactivación explícita con `overprintBlackText: false`, y la activación independiente de `Separation` y `DeviceN` mediante `overprint: true`.

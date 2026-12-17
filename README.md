@@ -1,3 +1,7 @@
+## Sobreimpresión CMYK
+
+En documentos CMYK, el texto de negro puro (0/0/0/100) usa sobreimpresión por defecto para reducir halos de registro. Puede desactivarse con `overprintBlackText: false`. Las tintas planas `Separation` y `DeviceN` controlan la sobreimpresión individualmente mediante `overprint: true` en `spotColor()` o `deviceNColor()`; si no se activa, conservan el comportamiento knockout. La opción de texto no fuerza la sobreimpresión de los objetos vectoriales.
+
 ## Preflight TAC de JPEG CMYK conservado
 
 Los JPEG CMYK que pueden incrustarse directamente como `/DCTDecode` también se decodifican para medir el TAC por píxel. El PDF conserva los bytes JPEG originales y no recomprime la imagen. Si el decodificador no puede analizar un JPEG, el preflight deja `images[].tac` en `null` y emite una advertencia explícita en lugar de presentar un valor inventado.

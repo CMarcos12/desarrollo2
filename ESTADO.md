@@ -1,14 +1,22 @@
+## CI #1966 — TAC JPEG CMYK y regresiones de sobreimpresión — 17/12/2026
+
+- Commit funcional validado: `4c52bb19d75c626f6f23fd8714d9439972da3d12`.
+- Node.js 18, 20, 22 y 24: 242/242 pruebas PASS en cada entorno.
+- veraPDF: PASS para PDF/A-1b, PDF/A-2b y PDF/A-3b.
+- Preflight estructural PDF/X y Kura: PASS para PDF/X-1a:2003, PDF/X-3:2003 y PDF/X-4.
+- callas pdfToolbox: SKIPPED por ausencia de CLI/licencia/configuración; no se declara certificación independiente integral PDF/X.
+
 ## Regresiones de sobreimpresión CMYK — 17/12/2026
 
 - Se cubre la sobreimpresión automática de texto negro puro K, su desactivación explícita con `overprintBlackText: false`, y la activación independiente de `Separation` y `DeviceN` mediante `overprint: true`.
 - Se comprueba que las tintas planas sin sobreimpresión conservan el comportamiento de knockout y no generan un estado gráfico de overprint.
-- Pendiente de CI.
+- CI #1966: PASS en Node.js 18/20/22/24, con 242/242 pruebas en cada entorno. El test confirma que el texto negro puro K sobreimprime por defecto, que `overprintBlackText: false` lo desactiva y que Separation/DeviceN respetan su opción individual.
 
 ## Regresión de fallo de análisis TAC en JPEG CMYK — 17/12/2026
 
 - Se añadió un JPEG CMYK con cabecera y flujo DCT conservables, pero con datos Huffman dañados, para cubrir el camino en el que el preflight no puede decodificar los píxeles.
 - La regresión exige TAC `null`, advertencia explícita y conservación byte por byte del JPEG original. No se acepta un TAC estimado ni se altera el DCT.
-- Pendiente de CI.
+- CI #1966: PASS en Node.js 18/20/22/24, con 242/242 pruebas en cada entorno. La regresión confirma TAC `null`, advertencia y conservación byte por byte cuando falla la decodificación.
 
 ## Preflight TAC en JPEG CMYK conservado — 17/12/2026
 
