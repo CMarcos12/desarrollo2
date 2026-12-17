@@ -58,7 +58,7 @@ export class PdfWriter {
     // turn malformed caller input into different PDF operators or strings.
     // Unicode text must be encoded explicitly with pdfText() or supplied as
     // a Buffer containing the intended bytes.
-    if (typeof body === "string" && /[^\\u0000-\\u00ff]/u.test(body)) {
+    if (typeof body === "string" && body.split("").some((character) => character.charCodeAt(0) > 0xff)) {
       throw new TypeError("El cuerpo de un objeto PDF debe usar solo caracteres Latin-1; codifique el texto Unicode con pdfText() o proporcione un Buffer");
     }
     this.objs[n - 1] = typeof body === "string" ? Buffer.from(body, "latin1") : Buffer.from(body);
