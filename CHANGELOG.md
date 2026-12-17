@@ -2406,3 +2406,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - El generador de fixtures PDF/X ejecuta ahora una comprobación de BPC relativa con el perfil CMYK de impresión FOGRA39L instalado en CI, comparando la salida con BPC activada y desactivada para seis muestras de sombras a blanco.
 - Las salidas CMYK deben ser finitas y estar dentro de [0,1]; la prueba requiere un efecto medible de BPC en las muestras oscuras. CI #49949695795 registró una diferencia máxima de 0.090212.
 - La misma ejecución aprobó 222 pruebas en Node.js 18/20/22/24, veraPDF PDF/A-1b/2b/3b y preflight estructural/Kura para PDF/X-1a/3/4. callas independiente sigue sin ejecutarse.
+
+
+## 17/12/2026 — Regresiones de gráficos y codificación PDF
+
+- Corregida la prueba de orientación horizontal para generar cada documento PDF una sola vez.
+- Las pruebas de gráficos percentStacked comparan ahora el PDF generado con la opción de porcentaje activada y desactivada; no buscan texto ASCII directamente en streams cuyos glifos están codificados mediante fuentes incrustadas.
