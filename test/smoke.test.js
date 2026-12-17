@@ -4226,6 +4226,16 @@ test("PNG: sRGB explícito genera un perfil ICC utilizable en conversión CMYK",
   assert.ok(Math.abs(mid[1]-Math.pow(0.5,exponent))<0.0001,
    `cICP transfer ${code} must use the specified gamma ${exponent} TRC`);
  }
+ const limitedRgb=IccProfile.parse(pngInfo(make(pngChunk("cICP",Buffer.from([1,4,0,0])))).icc);
+ const limitedBlack=limitedRgb.toXyz([16/255,16/255,16/255],"relative");
+ const limitedWhite=limitedRgb.toXyz([235/255,235/255,235/255],"relative");
+ const limitedMid=limitedRgb.toXyz([(16+219*0.5)/255,(16+219*0.5)/255,(16+219*0.5)/255],"relative");
+ assert.ok(Math.abs(limitedBlack[1])<0.0001,"limited-range cICP must map nominal black (16/255) to zero");
+ assert.ok(Math.abs(limitedWhite[1]-1)<0.0001,"limited-range cICP must map nominal white (235/255) to one");
+ assert.ok(Math.abs(limitedMid[1]-Math.pow(0.5,2.2))<0.0002,"limited-range cICP must expand video levels before applying its transfer curve");
+ const limitedSrgb=IccProfile.parse(pngInfo(make(pngChunk("cICP",Buffer.from([1,13,0,0])))).icc);
+ const limitedSrgbMid=limitedSrgb.toXyz([(16+219*0.5)/255,(16+219*0.5)/255,(16+219*0.5)/255],"relative");
+ assert.ok(Math.abs(limitedSrgbMid[1]-0.21404114)<0.0002,"limited-range sRGB must not reuse the full-range canonical profile");
  for(const [fixture,pixel,label] of [
   [make(pngChunk("cICP",Buffer.from([1,1,0,1]))),[1,0,0],"BT.709"],
   [make(pngChunk("cICP",Buffer.from([9,8,0,1]))),[1,0,0],"linear"],
@@ -4244,7 +4254,12 @@ test("PNG: sRGB explícito genera un perfil ICC utilizable en conversión CMYK",
  assert.equal(IccProfile.parse(pngInfo(grayCicp).icc).space,"GRAY","grayscale cICP must produce a Gray profile");
  const grayMid=IccProfile.parse(pngInfo(grayCicp).icc).toXyz([0.5],"relative");
  assert.ok(grayMid[1] < 0.5,"grayscale cICP BT.709 transfer must use its own nonlinear TRC");
- for(const unsupported of [Buffer.from([9,16,0,1]),Buffer.from([1,1,0,0]),Buffer.from([1,13,1,1]),Buffer.from([1,16,0,1])]) {
+ const grayLimitedHeader=Buffer.from(header);grayLimitedHeader[9]=0;
+ const grayLimited=Buffer.concat([signature,pngChunk("IHDR",grayLimitedHeader),pngChunk("cICP",Buffer.from([1,1,0,0])),pngChunk("IDAT",require("node:zlib").deflateSync(Buffer.from([0,128]))),pngChunk("IEND")]);
+ const grayLimitedProfile=IccProfile.parse(pngInfo(grayLimited).icc);
+ assert.ok(Math.abs(grayLimitedProfile.toXyz([16/255],"relative")[1])<0.0001,"limited-range Gray cICP must map nominal black to zero");
+ assert.ok(Math.abs(grayLimitedProfile.toXyz([235/255],"relative")[1]-1)<0.0001,"limited-range Gray cICP must map nominal white to one");
+ for(const unsupported of [Buffer.from([9,16,0,1]),Buffer.from([1,1,0,2]),Buffer.from([1,13,1,1]),Buffer.from([1,16,0,1])]) {
   assert.throws(()=>decodePng(make(pngChunk("cICP",unsupported))),/cICP no compatible/);
  }
 });
