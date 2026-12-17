@@ -4606,10 +4606,11 @@ test("PDF/X: RGB PNG image serialization uses a CMYK output profile with an mft2
  });
  doc.image(png,{width:72,height:72});
  const report=doc.report(),pdf=doc.toBuffer(),latin=pdf.toString("latin1");
- assert.equal(report.images[0].colorSpace,"CMYK (ICCBased)");
+ assert.equal(report.images[0].colorSpace,"CMYK",
+  "PDF/X uses DeviceCMYK image samples interpreted under its CMYK OutputIntent");
  assert.equal(report.images[0].converted,true);
- const colorSpaceAt=latin.indexOf("/ColorSpace /CSICC");
- assert.notEqual(colorSpaceAt,-1,"PDF/X raster must use the destination ICCBased color space");
+ const colorSpaceAt=latin.indexOf("/ColorSpace /DeviceCMYK");
+ assert.notEqual(colorSpaceAt,-1,"PDF/X raster must serialize transformed CMYK samples as DeviceCMYK under the OutputIntent");
  const dictStart=latin.lastIndexOf("<<",colorSpaceAt),streamAt=latin.indexOf("stream\n",colorSpaceAt);
  assert.ok(dictStart>=0&&streamAt>colorSpaceAt,"PDF/X raster must contain an image stream dictionary");
  const length=Number(/\/Length (\d+)/.exec(latin.slice(dictStart,streamAt))?.[1]);
