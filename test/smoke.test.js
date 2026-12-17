@@ -4621,6 +4621,52 @@ test("PDF/X: RGB PNG image serialization uses a CMYK output profile with an mft2
  assert.ok(latin.includes("/S /GTS_PDFX"),"PDF/X raster must retain its CMYK OutputIntent");
 });
 
+
+test("PDF/X-4: mft2 B2A converts RGBA PNG pixels and preserves alpha as a soft mask",()=>{
+ const output=buildMinimalPdfxOutputProfile(2),grid=5,values=[];
+ for(let x=0;x<grid;x++) for(let y=0;y<grid;y++) for(let z=0;z<grid;z++){
+  const a=x/(grid-1),b=y/(grid-1),d=z/(grid-1);
+  values.push(a,b,d,(a+2*b+3*d)/6);
+ }
+ const b2a=buildMft2Tag(3,4,grid,values);
+ const count=output.readUInt32BE(128),entries=[];
+ for(let index=0;index<count;index++){
+  const record=132+index*12,name=output.toString("latin1",record,record+4);
+  const offset=output.readUInt32BE(record+4),size=output.readUInt32BE(record+8);
+  entries.push({name,data:name==="B2A0"?b2a:Buffer.from(output.subarray(offset,offset+size))});
+ }
+ let cursor=132+count*12;
+ for(const entry of entries){entry.offset=cursor;entry.size=entry.data.length;cursor+=(entry.size+3)&~3;}
+ const rebuilt=Buffer.alloc(cursor);output.copy(rebuilt,0,0,128);
+ rebuilt.writeUInt32BE(cursor,0);rebuilt.writeUInt32BE(count,128);
+ entries.forEach((entry,index)=>{
+  const record=132+index*12;rebuilt.write(entry.name,record,"latin1");
+  rebuilt.writeUInt32BE(entry.offset,record+4);rebuilt.writeUInt32BE(entry.size,record+8);
+  entry.data.copy(rebuilt,entry.offset);
+ });
+ const source=buildSrgbProfile();
+ const expected=new ColorTransform(
+  IccProfile.parse(source),IccProfile.parse(rebuilt),
+  {intent:"relative",blackPointCompensation:true},
+ ).convertColor([1,0,0]).map(value=>Math.round(value*255));
+ const png=tinyPng({width:1,height:1,colorType:6,raw:Buffer.from([0,255,0,0,128]),icc:source});
+ const doc=new PdfDocument({
+  profile:"pdfx-4",iccCmyk:rebuilt,outputConditionIdentifier:"mft2 B2A alpha integration test",
+  colorManagement:{rgbProfile:source},compress:false,
+ });
+ doc.image(png,{width:72,height:72});
+ const report=doc.report(),pdf=doc.toBuffer(),latin=pdf.toString("latin1");
+ assert.equal(report.images[0].colorSpace,"CMYK");
+ assert.equal(report.images[0].converted,true);
+ assert.equal(report.images[0].hasAlpha,true,"PDF/X-4 must preserve supported PNG alpha as a soft mask");
+ assert.ok(latin.includes("/SMask"),"the CMYK image XObject must reference its alpha soft mask");
+ assert.deepEqual([...findPdfImageStream(pdf,"/ColorSpace /DeviceCMYK")],expected,
+  "the color image must contain actual mft2 B2A-converted CMYK bytes");
+ assert.deepEqual([...findPdfImageStream(pdf,"/ColorSpace /DeviceGray")],[128],
+  "the soft mask must preserve the source alpha sample independently of CMYK conversion");
+ assert.ok(latin.includes("/S /GTS_PDFX"),"the PDF/X-4 OutputIntent must remain present");
+});
+
 test("PDF/X: RGB vector serialization uses a CMYK output profile with an mft2 B2A transform",()=>{
  const output=buildMinimalPdfxOutputProfile(2);
  const grid=5,values=[];
