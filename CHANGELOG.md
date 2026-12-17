@@ -3025,3 +3025,11 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Corregido `/Separation`: el tinte cero en un alternativo RGB representa papel blanco (`C0=[1 1 1]`), no negro. El endpoint `C1` mantiene el color CMYK→RGB ICC; CMYK conserva `C0=[0 0 0 0]`.
 - CI [#50122227992](https://github.com/CMarcos12/desarrollo2/actions/runs/50122227992): 290/290 pruebas en Node.js 18/20/22/24; preflight estructural PDF/X-1a/3/4 PASS; veraPDF PDF/A-1b/2b/3b PASS.
 - callas SKIPPED por falta de entorno licenciado; no se declara certificación ISO 15930.
+
+
+## 17/12/2026 — Evitar doble conversión ICC en imágenes CMYK
+
+- `src/document.ts`: si el perfil ICC CMYK incrustado en una imagen es byte a byte idéntico al perfil CMYK de salida, se conservan los canales CMYK decodificados en lugar de hacer un recorrido innecesario CMYK → PCS → CMYK.
+- Esto evita cuantización y cambios de separación/negro en datos que ya están expresados en la condición de salida; perfiles distintos siguen usando la transformación ICC completa.
+- `test/smoke.test.js`: regresión de integración con JPEG YCCK y el mismo perfil ICC como origen y OutputIntent PDF/X-4; compara los bytes CMYK serializados con los bytes decodificados.
+- Validación de esta tanda pendiente en GitHub Actions; no se declara aún aprobada.
