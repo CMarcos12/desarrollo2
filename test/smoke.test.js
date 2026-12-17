@@ -548,6 +548,19 @@ test("JPEG: exige EOI real y permite stuffing, restart markers y scans progresiv
  assert.throws(()=>validateJpegEnd(Buffer.concat([valid,Buffer.from([0xff,0xd9])])),/datos posteriores al marcador EOI/,
   "un segundo marcador EOI después del final tampoco debe aceptarse");
 });
+test("JPEG: rechaza bytes ajenos entre segmentos de cabecera",()=>{
+ const header=tinyJpegHeader();
+ const sosAt=header.indexOf(Buffer.from([0xff,0xda]));
+ assert.ok(sosAt>2,"fixture must contain marker segments before SOS");
+ const betweenSegments=Buffer.concat([header.subarray(0,sosAt),Buffer.from([0x41]),header.subarray(sosAt)]);
+ assert.throws(()=>jpegInfo(betweenSegments),/byte fuera de un segmento antes del scan/,
+  "jpegInfo must not silently skip arbitrary bytes between marker segments");
+ assert.throws(()=>validateJpegEnd(betweenSegments),/byte fuera de un segmento antes del scan/,
+  "the DCT embedding validator must enforce marker framing before SOS");
+ const afterSoi=Buffer.concat([header.subarray(0,2),Buffer.from([0x41]),header.subarray(2)]);
+ assert.throws(()=>jpegInfo(afterSoi),/byte fuera de un segmento antes del scan/);
+ assert.throws(()=>validateJpegEnd(afterSoi),/byte fuera de un segmento antes del scan/);
+});
 test("PDF: rechaza JPEG truncado antes de incrustarlo como DCTDecode",()=>{
  const doc=new PdfDocument({profile:"pdf",compress:false});
  assert.throws(()=>doc.image(tinyJpegHeader(),{width:72,height:72}),/sin marcador EOI/);

@@ -289,3 +289,8 @@ La ausencia de tinta en una función `/Separation` con alternativo RGB se serial
 ## Validación del final de JPEG
 
 Antes de incrustar una imagen JPEG como `DCTDecode`, el validador exige un marcador EOI real y que este cierre el flujo. Se rechazan bytes residuales o marcadores adicionales después del final, sin confundir secuencias `FF D9` que aparezcan dentro de segmentos APP. La regresión cubre además stuffing, restart markers y múltiples scans progresivos.
+
+
+## Encuadre estricto de segmentos JPEG
+
+Los lectores de cabecera JPEG rechazan bytes ajenos entre segmentos y después de SOI, en lugar de saltarlos silenciosamente hasta encontrar el siguiente marcador. Los bytes codificados por entropía dentro de los scans se siguen interpretando con las reglas de stuffing y marcadores JPEG.

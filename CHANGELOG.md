@@ -1,3 +1,12 @@
+## JPEG: rechazar bytes ajenos entre segmentos de cabecera — 17/12/2026
+
+- La auditoría detectó que los lectores JPEG avanzaban byte a byte cuando encontraban datos que no comenzaban con el prefijo de marcador `FF` antes del primer scan. Esto permitía aceptar basura entre segmentos o inmediatamente después de SOI.
+- `jpegInfo()` y `validateJpegEnd()` ahora rechazan esos bytes fuera de segmento; los bytes de entropía dentro de los scans siguen siendo válidos y se procesan con las reglas propias del scan.
+- Se agregan regresiones para bytes insertados entre segmentos de cabecera y después de SOI, verificando ambos lectores.
+- CI pendiente; no se declara validado hasta completar la matriz y los preflights.
+
+---
+
 ## JPEG: exigir que EOI cierre el flujo — 17/12/2026
 
 - La auditoría detectó que `validateJpegEnd()` devolvía éxito al encontrar el primer marcador EOI aunque el archivo contuviera bytes adicionales o un segundo EOI después del final lógico.

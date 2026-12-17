@@ -33,7 +33,7 @@ export function validateJpegEnd(buf: Buffer): void {
   // Localiza el primer SOS usando los límites de segmento; no busques FF D9
   // a ciegas en APP payloads, donde esos bytes pueden aparecer como datos.
   while (p + 1 < buf.length) {
-    if (buf[p] !== 0xff) { p++; continue; }
+    if (buf[p] !== 0xff) throw new Error("JPEG dañado: byte fuera de un segmento antes del scan");
     while (p < buf.length && buf[p] === 0xff) p++;
     if (p >= buf.length) break;
     const marker = buf[p++];
@@ -57,7 +57,7 @@ export function validateJpegEnd(buf: Buffer): void {
   if (scanStart < 0) throw new Error("JPEG dañado: no se encontró un segmento SOS completo");
   p = scanStart;
   while (p < buf.length) {
-    if (buf[p] !== 0xff) { p++; continue; }
+    if (buf[p] !== 0xff) throw new Error("JPEG dañado: byte fuera de un segmento antes del scan");
     while (p < buf.length && buf[p] === 0xff) p++;
     if (p >= buf.length) break;
     const marker = buf[p++];
