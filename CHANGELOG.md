@@ -1,3 +1,9 @@
+## ICC — controles negativos del punto blanco RGB matrix/TRC — 17/12/2026
+
+- Se amplía la regresión del tag wtpt de perfiles RGB matrix/TRC: además de exigir su presencia, se rechaza contenido con firma distinta de XYZ, bytes reservados no nulos y componentes XYZ cero o negativos.
+- Los casos positivos conservan el punto blanco D50 válido. La validación ocurre al analizar el perfil, antes de que una transformación de color pueda consumir una etiqueta malformada.
+- La ejecución CI de esta tanda debe confirmar la matriz Node.js y los preflights externos; no se anticipa el resultado.
+
 ## CI #1966 — TAC JPEG CMYK y regresiones de sobreimpresión — 17/12/2026
 
 - Commit funcional validado: `4c52bb19d75c626f6f23fd8714d9439972da3d12`.

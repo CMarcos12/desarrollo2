@@ -202,3 +202,25 @@ test("ICC RGB matrix/TRC profile requires its media white point", () => {
   );
   assert.doesNotThrow(() => IccProfile.parse(profileWithRgbMatrixTrc(true)));
 });
+
+
+test("ICC RGB matrix/TRC media white point rejects malformed XYZ payloads", () => {
+  const malformed = [
+    { name: "wrong type signature", mutate(profile, offset) { profile.write("curv", offset, "latin1"); }, expected: /wtpt debe contener un valor XYZ válido/ },
+    { name: "non-zero reserved bytes", mutate(profile, offset) { profile.writeUInt32BE(1, offset + 4); }, expected: /wtpt contiene bytes reservados distintos de cero/ },
+    { name: "zero XYZ component", mutate(profile, offset) { profile.writeInt32BE(0, offset + 8); }, expected: /wtpt debe contener valores XYZ positivos y finitos/ },
+    { name: "negative XYZ component", mutate(profile, offset) { profile.writeInt32BE(-65536, offset + 12); }, expected: /wtpt debe contener valores XYZ positivos y finitos/ },
+  ];
+  for (const scenario of malformed) {
+    const profile = profileWithRgbMatrixTrc(true);
+    const count = profile.readUInt32BE(128);
+    let offset = -1;
+    for (let index = 0; index < count; index++) {
+      const entry = 132 + index * 12;
+      if (profile.toString("latin1", entry, entry + 4) === "wtpt") { offset = profile.readUInt32BE(entry + 4); break; }
+    }
+    assert.ok(offset >= 0, "fixture must contain wtpt");
+    scenario.mutate(profile, offset);
+    assert.throws(() => IccProfile.parse(profile), scenario.expected, scenario.name);
+  }
+});

@@ -2039,3 +2039,10 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - CI pendiente; no se declara validación hasta completar la matriz Node y los validadores externos.
 
 - La cobertura también incluye RGB matrix/TRC: una matriz invertible con las seis etiquetas de color y sin `wtpt` se rechaza; al incluir el punto blanco D50 se acepta.
+
+
+## 17/12/2026 — Regresiones negativas para wtpt RGB matrix/TRC
+
+- Se añadieron controles específicos para el contenido del punto blanco de perfiles RGB matrix/TRC: firma de tipo incorrecta, bytes reservados distintos de cero y componentes XYZ cero o negativos.
+- La prueba utiliza perfiles ICC sintéticos con matriz RGB invertible y punto blanco válido como base, alterando únicamente el payload wtpt para aislar cada condición.
+- README y CHANGELOG documentan el alcance. Pendiente de ejecución de CI sobre el nuevo commit.
