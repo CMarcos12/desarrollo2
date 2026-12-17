@@ -32,7 +32,6 @@ export declare class IccProfile {
     private tags;
     private matrix;
     private trc;
-    private grayWhitePoint;
     private cache;
     private mediaWhitePointCache;
     private readonly data;

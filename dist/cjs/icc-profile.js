@@ -629,7 +629,6 @@ class IccProfile {
     tags = new Map();
     matrix = null; // columnas rXYZ,gXYZ,bXYZ
     trc = null;
-    grayWhitePoint = D50;
     cache = new Map();
     mediaWhitePointCache = null;
     data;
@@ -760,7 +759,6 @@ class IccProfile {
                 if (xyz.some((value) => !Number.isFinite(value) || value <= 0)) {
                     throw new Error("Punto blanco ICC wtpt debe contener valores XYZ positivos y finitos");
                 }
-                this.grayWhitePoint = xyz;
             }
         }
     }
@@ -994,8 +992,8 @@ class IccProfile {
             xyz = [m[0] * lin[0] + m[1] * lin[1] + m[2] * lin[2], m[3] * lin[0] + m[4] * lin[1] + m[5] * lin[2], m[6] * lin[0] + m[7] * lin[1] + m[8] * lin[2]];
         }
         else if (this.trc && this.space === "GRAY") {
-            const y = this.trc[0](v[0]), white = this.grayWhitePoint;
-            xyz = [white[0] * y, white[1] * y, white[2] * y];
+            const y = this.trc[0](v[0]);
+            xyz = [D50[0] * y, D50[1] * y, D50[2] * y];
         }
         else
             throw new Error("El perfil ICC no permite convertir desde el dispositivo");
@@ -1023,7 +1021,7 @@ class IccProfile {
             return lin.map((x, i) => invertCache(this.trc[i], i, this)(Math.min(1, Math.max(0, x))));
         }
         if (this.trc && this.space === "GRAY") {
-            const luminance = Math.min(1, Math.max(0, mediaRelative[1] / this.grayWhitePoint[1]));
+            const luminance = Math.min(1, Math.max(0, mediaRelative[1]));
             return [invertCache(this.trc[0], 0, this)(luminance)];
         }
         throw new Error("El perfil ICC no permite convertir hacia el dispositivo");
