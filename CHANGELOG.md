@@ -2419,3 +2419,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Ampliado el rango admitido por el lector ICC para rejillas CLUT codificadas: de 2–33 a 2–255 puntos por dimensión, tanto en mft1/mft2 como en mAB/mBA.
 - Se mantiene el límite agregado de 8 millones de muestras para controlar memoria y perfiles malformados.
 - Añadida una prueba de perfil ICC mft1 de escala de grises con CLUT unidimensional de 64 puntos.
+
+
+## 17/12/2026 — CLUT ICC mft2 de 16 bits
+
+- Añadida una fixture de perfil ICC Gray/Lab con CLUT A2B unidimensional de 64 puntos en formato mft2 (muestras de 16 bits).
+- La regresión verifica la salida PCS XYZ finita y la luminancia del punto medio, complementando la cobertura mft1 de 8 bits.
+- La nueva prueba queda pendiente de ejecución en CI.
