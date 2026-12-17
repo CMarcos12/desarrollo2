@@ -747,6 +747,33 @@ test("ICC mBA: rechaza el solapamiento entre matriz y CLUT", () => {
 });
 
 
+test("ICC mAB/mBA: rechaza CLUTs que exceden el límite de muestras antes de asignar memoria", () => {
+  for (const direction of ["A2B0", "B2A0"]) {
+    const malformed = profileWithMabMbaTags();
+    const tagOffset = malformed.readUInt32BE(direction === "A2B0" ? 136 : 148);
+    const tagSize = malformed.readUInt32BE(direction === "A2B0" ? 140 : 152);
+    malformed.write("mAB ", tagOffset, "latin1");
+    malformed.writeUInt32BE(0, tagOffset + 12);
+    malformed.writeUInt32BE(0, tagOffset + 16);
+    malformed.writeUInt32BE(0, tagOffset + 20);
+    malformed.writeUInt32BE(32, tagOffset + 24);
+    malformed.writeUInt32BE(0, tagOffset + 28);
+    malformed.fill(0, tagOffset + 32, tagOffset + tagSize);
+    malformed[tagOffset + 32] = 255;
+    malformed[tagOffset + 33] = 255;
+    malformed[tagOffset + 34] = 255;
+    malformed[tagOffset + 48] = 2; // 16-bit CLUT: 255^3 × 3 samples exceeds the parser cap.
+    const profile = IccProfile.parse(malformed);
+    assert.throws(
+      () => direction === "A2B0"
+        ? profile.toXyz([0.2, 0.4, 0.6], "relative")
+        : profile.fromXyz([0.2, 0.4, 0.6], "relative"),
+      /CLUT ICC truncada o excesiva/,
+      `${direction} must reject an oversized CLUT before allocating its sample buffer`,
+    );
+  }
+});
+
 test("ICC mAB/mBA: valida alineación y límites de los cinco offsets de bloque", () => {
   for (const fieldOffset of [12, 16, 20, 24, 28]) {
     const misaligned = profileWithMabMbaTags();
