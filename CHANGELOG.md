@@ -1,3 +1,12 @@
+## [Unreleased] — gráficos de áreas DOCX
+
+- Añadido `PdfDocument.areaChart`, que dibuja áreas rellenas respecto de cero y áreas apiladas mediante bandas acumuladas; admite series múltiples y valores negativos.
+- El parser DOCX ahora reconoce `c:areaChart`/`c:area3DChart`, propaga el agrupamiento y usa el nuevo renderizador en vez de descartar todos los gráficos de área.
+- Se añadieron pruebas OOXML para agrupamiento estándar y apilado, así como una comparación de geometrías para ambos modos.
+- `percentStacked` continúa rechazado de forma explícita; no se debe confundir con apilado absoluto.
+- Commits: renderizador `782d12083e726d4a9549791647d35b4c8bc45fd6`; parser `28d836373a9f90846388fd072ab04b473d611fb6`; pruebas `702ba39d65ce0658ef37735a4a8ae89e6f5998d7`.
+- Build y CI de esta tanda pendientes de confirmación.
+
 ## [Unreleased] — precisión semántica de gráficos DOCX
 
 - Se evita representar gráficos de área como gráficos de líneas: hasta disponer de un renderizador de áreas, se omiten con advertencia explícita.
