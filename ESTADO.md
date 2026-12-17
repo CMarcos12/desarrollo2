@@ -2701,3 +2701,11 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - Añadida cobertura negativa para CLUT 3D 255×255×255 de 16 bits en A2B0 y B2A0.
 - La prueba verifica el rechazo por superar 8.000.000 de muestras antes de crear el buffer de salida, protegiendo el parser frente a perfiles ICC hostiles que intenten forzar asignaciones excesivas.
 - No se modificó producción; la validación de esta regresión queda pendiente de CI.
+
+
+### Seguimiento de la regresión CLUT oversized — 17/12/2026
+
+- La prueba quedó ajustada para escribir la firma correcta en cada dirección: `mAB ` en A2B0 y `mBA ` en B2A0.
+- Commit final de la regresión: `c9db2ffe088241474cf72db77ca9272f83c66a0f`.
+- El workflow asociado a `ae3f583` completó Node.js 18/20/22/24, preflight PDF/X estructural y veraPDF PDF/A en PASS; callas quedó SKIPPED por ausencia de licencia/configuración.
+- No hay todavía una ejecución de CI asociada al nuevo commit de prueba; su validación queda pendiente y no se declara aprobada.
