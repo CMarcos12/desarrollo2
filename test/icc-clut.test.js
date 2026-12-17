@@ -377,10 +377,8 @@ test("ICC mAB/mBA: permite alias exactos de curvas individuales entre conjuntos"
     const tag = mABIdentityWithMatrix(isBtoA, true);
     const profileBytes = profileWithMabMbaTags();
     const profileTagOffset = profileBytes.readUInt32BE(isBtoA ? 148 : 136);
-    const original = mABIdentityWithMatrix(isBtoA);
     // Replace only the selected LUT tag with the variant whose A curves
     // reuse two individual B-curve records at exact boundaries.
-    const selectedField = isBtoA ? 148 : 136;
     const selectedSizeField = isBtoA ? 152 : 140;
     const selectedOldSize = profileBytes.readUInt32BE(selectedSizeField);
     const delta = tag.length - selectedOldSize;
