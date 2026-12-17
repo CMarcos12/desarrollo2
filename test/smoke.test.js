@@ -7,6 +7,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { PdfDocument, buildSrgbProfile, FontCatalog, IccProfile, ColorTransform, convertDocx, appendDocx, readDocx, renderDocx, spotColor, deviceNColor } from "../dist/index.js";
 import { Clut } from "../dist/icc-profile.js";
+import { toCmyk } from "../dist/color.js";
 function setIccD50Header(profile) {
  [0.9642,1,0.8249].forEach((value,index)=>profile.writeInt32BE(Math.round(value*65536),68+index*4));
 }
@@ -1439,6 +1440,33 @@ test("PDF/A: CMYK spot alternates pass through their ICC source profile before t
  assert.equal(actual.length,3);
  for(let i=0;i<3;i++) assert.ok(Math.abs(actual[i]-expected[i])<0.000001,
   "CMYK alternate channel "+i+" must equal the CMYK-source→custom-RGB ICC transform");
+});
+
+test("DeviceN: preview alternate matches the multiplicative PDF tint transform",()=>{
+ const color=deviceNColor(
+  ["Process blend ink A","Process blend ink B"],
+  [
+   {c:50,m:20,y:0,k:40},
+   {c:40,m:60,y:80,k:10},
+  ],
+  [0.5,0.4],
+ );
+ const actual=toCmyk(color);
+ const expected=[0.58,0.296,0.32,0.244];
+ for(let channel=0;channel<4;channel++){
+  assert.ok(Math.abs(actual[channel]-expected[channel])<1e-12,
+   "DeviceN alternate channel "+channel+" must use 1 - product(1 - tint × process coverage)");
+ }
+ assert.deepEqual(toCmyk(deviceNColor(
+  ["Zero tint A","Zero tint B"],
+  [{c:100,m:100,y:100,k:100},{c:100,m:100,y:100,k:100}],
+  [0,0],
+ )),[0,0,0,0],"zero tint must preserve the unprinted substrate");
+ assert.deepEqual(toCmyk(deviceNColor(
+  ["Full ink A","Full ink B"],
+  [{c:100,m:100,y:100,k:100},{c:100,m:100,y:100,k:100}],
+  [1,1],
+ )),[1,1,1,1],"full overlapping process inks must reach full coverage without exceeding the normalized range");
 });
 
 test("PDF/A: DeviceN CMYK alternates serialize the ICC-transformed colorant endpoints",()=>{

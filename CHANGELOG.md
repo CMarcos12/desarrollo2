@@ -3395,3 +3395,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - BMP V5: validar que `bV5Reserved` sea cero; agregar regresión para cabecera inválida.
 - GIF89a: rechazar los bits reservados del descriptor de imagen; agregar regresión para flags inválidos.
 - Las pruebas están añadidas, pendientes de ejecución confirmatoria en CI para esta revisión.
+
+## 17/12/2026 — Coherencia de color alternativo DeviceN
+
+- La conversión CMYK→RGB auxiliar de colores DeviceN combina ahora las tintas mediante reflectancia multiplicativa, igual que el tint transform FunctionType 4 generado en el PDF.
+- Se evita que la suma lineal anterior sobrestime las coberturas de proceso cuando se superponen varias tintas.
+- Añadidas regresiones para mezclas parciales y los extremos de cobertura cero y completa; pendiente de CI.

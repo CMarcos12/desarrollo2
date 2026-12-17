@@ -2922,3 +2922,9 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 
 
 - Commit de integración de esta tanda: BMP V5 `bV5Reserved` y GIF89a Image Descriptor reserved bits. Código y regresiones presentes conjuntamente en la rama; se solicita CI sobre el HEAD consolidado para validar ambos cambios en la matriz completa.
+
+## DeviceN: coherencia del color alternativo — 17/12/2026
+
+- Corregida la combinación CMYK usada para previsualizar tintas DeviceN: ahora aplica reflectancia multiplicativa `1 - product(1 - tint × cobertura)`, en concordancia con la función de tintes PDF FunctionType 4 que se serializa.
+- La suma lineal anterior podía sobrestimar canales solapados y producir un color RGB de previsualización distinto del alternativo PDF.
+- Añadidas regresiones numéricas para coberturas parciales, tintes cero y superposición completa. La confirmación queda pendiente de CI Node.js 18/20/22/24.
