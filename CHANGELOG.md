@@ -2757,3 +2757,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Añadidos fixtures PDF/A-1b/2b/3b negativos por ausencia efectiva de `/OutputIntents`, manteniendo la estructura PDF y la identificación XMP.
 - La CI ahora exige código de salida 0 para los positivos y código 1 para los negativos; conserva informes por perfil como artefactos.
 - Validación CI pendiente.
+
+
+## BMP — validación de tamaños DIB — 17/12/2026
+
+- El parser rechaza tamaños DIB no reconocidos en lugar de aplicar offsets de máscaras ambiguos.
+- Añadida cobertura negativa para diez tamaños desconocidos y regresiones positivas para cabeceras Windows de 40 y 56 bytes.
+- CI pendiente.
