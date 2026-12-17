@@ -2502,3 +2502,11 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - Preflight estructural PDF/X-1a, PDF/X-3 y PDF/X-4: PASS; Kura cruzado: PASS.
 - callas pdfToolbox: SKIPPED por falta de CLI licenciado, perfiles KFPX y runner configurado. No se declara certificación independiente ISO 15930 ni certificación normativa PDF/X.
 - La validación cubre el generador y los fixtures del workflow; el modelo DeviceN sigue siendo una mezcla determinista de alternativos y no una simulación espectral.
+
+
+## Tanda 17/12/2026 — identidad ICC CMYK en imágenes
+
+- Implementado: omisión segura de la transformación A2B/B2A cuando el ICC CMYK de origen coincide byte a byte con el ICC CMYK de salida. No se modifica la ruta de conversión entre perfiles distintos.
+- Regresión añadida: JPEG Adobe YCCK con ICC incrustado igual al OutputIntent PDF/X-4; inspección de los bytes reales del stream DeviceCMYK.
+- Commits de esta tanda: código `0703989bacac0c6eaba7b3671ddc0d96ca08e1b9`; prueba `e9420f21d23417910cbf2e4d3fee0133253b8759`.
+- Estado: implementado; CI pendiente. La validación independiente callas continúa bloqueada por licencia/CLI/perfiles KFPX/runner. No se declara conformidad ISO 15930.
