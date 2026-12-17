@@ -2244,6 +2244,25 @@ test("PDF/A-3: embeds associated files with MIME, AFRelationship and EmbeddedFil
  assert.ok(pdf.includes('{"id":1}'),"uncompressed embedded payload must be preserved byte-for-byte");
 });
 
+test("PDF/A-3: enforces an aggregate embedded attachment size limit before copying buffers",()=>{
+ const payload=Buffer.alloc(40*1024*1024);
+ const attachment={filename:"part.bin",data:payload,mimeType:"application/octet-stream",relationship:"Data"};
+ assert.throws(
+  ()=>new PdfDocument({profile:"pdfa-3b",attachments:[
+   attachment,
+   {...attachment,filename:"part-2.bin"},
+  ]}),
+  /tamaño total de los archivos asociados supera el límite de seguridad de 64 MiB/
+ );
+ const small=Buffer.from("original");
+ const doc=new PdfDocument({profile:"pdfa-3b",attachments:[
+  {filename:"small.bin",data:small,mimeType:"application/octet-stream",relationship:"Data"},
+ ],compress:false});
+ small.fill(0);
+ const pdf=doc.toBuffer().toString("latin1");
+ assert.ok(pdf.includes("original"));
+});
+
 test("PDF/A-3: rejects attachments in other profiles and invalid file specifications",()=>{
  const valid={filename:"data.json",data:Buffer.from("{}"),mimeType:"application/json",relationship:"Data"};
  for(const profile of ["pdf","pdfa-1b","pdfa-2b","pdfx-1a"]){
