@@ -2941,3 +2941,8 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 ## JPEG CMYK ICC en PDF/X-1a, X-3 y X-4 — 17/12/2026
 
 - La integración de JPEG CMYK con perfil ICC APP2 de origen y conversión mft2 B2A ahora se ejecuta en los tres perfiles PDF/X soportados, verificando los bytes CMYK serializados y el OutputIntent en cada uno. CI pendiente.
+
+
+## Corrección de firma ICC APP2 en fixture JPEG — 17/12/2026
+
+- Se corrigió el fixture de integración: el identificador ICC_PROFILE debe terminar con un byte NUL real, no con una barra invertida y el carácter 0. El rechazo del parser era correcto; no se alteró el código de producción. CI pendiente.
