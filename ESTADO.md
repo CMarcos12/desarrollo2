@@ -1,12 +1,11 @@
-## Último ajuste de rendimiento ICC — validado en CI #1930
+## Último ajuste de rendimiento ICC — pendiente de validación CI #1934
 
 `ColorTransform.convertBytes()` mantiene una caché directa acotada de 1024 claves de color para reutilizar resultados aunque los píxeles iguales estén separados. La caché compara la clave completa para que las colisiones de índice solo causen reemplazo, nunca falsos aciertos. La regresión compara buffers con colores repetidos, no contiguos y claves que colisionan frente a `convertColor()`.
 
-- CI [#50032814946](https://github.com/CMarcos12/desarrollo2/actions/runs/50032814946) terminó SUCCESS.
-- Node.js 18/20/22/24: los cuatro jobs de compilación y pruebas terminaron SUCCESS; los logs detallados de Node 18/20/22 muestran 236/236 pruebas, cero fallos y cero omitidas.
-- veraPDF: PDF/A-1b, PDF/A-2b y PDF/A-3b PASS.
-- PDF/X estructural X-1a, X-3 y X-4 PASS; qpdf y Kura 1.4.1 PASS. Kura aceptó los tres fixtures positivos (findings=0) y rechazó los tres negativos (findings=1).
-- Distribución ESM/CommonJS regenerada por CI en `14e458f1b5c3a0b5fb8ed8bd86837903dc051191`.
+- La regresión está añadida y compara buffers con colores repetidos, no contiguos y claves que colisionan frente a `convertColor()`.
+- La ejecución CI para el nuevo HEAD `67bdf8d2c7a234c1263c9d0edf94535959bcbcec` está en cola: [run #50034653915](https://github.com/CMarcos12/desarrollo2/actions/runs/50034653915). No se atribuyen todavía resultados a esta modificación.
+- La versión anterior de `convertBytes()` (búfer temporal reutilizado, sin caché no contigua) sí fue validada en CI #1930: Node 18/20/22/24 jobs SUCCESS, 236/236 pruebas visibles en Node 18/20/22; veraPDF PDF/A-1b/2b/3b PASS; PDF/X estructural X-1a/X-3/X-4 y qpdf PASS; Kura 1.4.1 positivos/negativos PASS.
+- Distribución ESM/CommonJS de esa versión anterior regenerada en `14e458f1b5c3a0b5fb8ed8bd86837903dc051191`.
 - callas independiente SKIPPED por falta de CLI/licencia, perfiles KFPX y runner self-hosted. La validación estructural/Kura no equivale a certificación normativa PDF/X; no se declara certificación ISO 15930.
 - No se publica un porcentaje de mejora: todavía no hay benchmark comparativo medido.
 
