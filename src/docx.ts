@@ -173,10 +173,10 @@ function resolveInternalPartPath(sourcePart: string, target: string): string | u
 
 /** Identifica campos de paginación por nombre exacto; PAGEREF y PAGECOUNT no son PAGE. */
 function pageFieldToken(instruction: string): string | null {
-  const match = /^\\s*([A-Z]+)(?=\\s|$)/i.exec(instruction);
+  const match = /^\s*([A-Z]+)(?=\s|$)/i.exec(instruction);
   if (!match) return null;
   const name = match[1].toUpperCase();
-  return name === "NUMPAGES" ? "\\uE001" : name === "PAGE" ? "\\uE000" : null;
+  return name === "NUMPAGES" ? "\uE001" : name === "PAGE" ? "\uE000" : null;
 }
 
 class Reader {
