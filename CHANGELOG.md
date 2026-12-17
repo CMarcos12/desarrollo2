@@ -3012,3 +3012,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - El extremo cero de una función `/Separation` PDF/A RGB pasa a `[1 1 1]` (papel blanco/ausencia de tinta), en lugar de `[0 0 0]` (negro).
 - El extremo completo `C1` sigue siendo el alternativo RGB transformado por ICC. CMYK conserva el cero de proceso `[0 0 0 0]`.
 - Añadida aserción de regresión sobre los extremos de la función de tinta plana.
+
+
+## 17/12/2026 — Tinta plana RGB PDF/A — CI #2173
+
+- Corregido `/Separation`: el tinte cero en un alternativo RGB representa papel blanco (`C0=[1 1 1]`), no negro. El endpoint `C1` mantiene el color CMYK→RGB ICC; CMYK conserva `C0=[0 0 0 0]`.
+- CI [#50122227992](https://github.com/CMarcos12/desarrollo2/actions/runs/50122227992): 290/290 pruebas en Node.js 18/20/22/24; preflight estructural PDF/X-1a/3/4 PASS; veraPDF PDF/A-1b/2b/3b PASS.
+- callas SKIPPED por falta de entorno licenciado; no se declara certificación ISO 15930.
