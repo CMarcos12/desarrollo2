@@ -755,7 +755,7 @@ class Reader {
     for (const c of elems(plot)) {
       let kind: ChartSpec["kind"] | null = null;
       if (/^c:(bar|bar3D)Chart$/.test(c.name)) kind = "bar";
-      else if (/^c:(line|line3D|area|area3D|scatter|radar)Chart$/.test(c.name)) kind = "line";
+      else if (/^c:(line|line3D|area|area3D)Chart$/.test(c.name)) kind = "line";
       else if (/^c:(pie|pie3D|doughnut|ofPie)Chart$/.test(c.name)) kind = "pie";
       if (!kind) continue;
       if (kind === "bar" && attr(kid(c, "c:barDir"), "val") === "bar") this.warn("Gráfico de barras horizontales: se dibuja con columnas verticales");
