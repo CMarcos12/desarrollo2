@@ -4622,7 +4622,7 @@ test("PDF/X: RGB PNG image serialization uses a CMYK output profile with an mft2
 });
 
 
-test("PDF/X: mft2 B2A converts RGBA PNG pixels and applies profile-specific transparency handling",()=>{
+test("PDF/X: mft2 B2A converts RGB/RGBA/Gray PNGs with profile-specific transparency handling",()=>{
  const output=buildMinimalPdfxOutputProfile(2),grid=5,values=[];
  for(let x=0;x<grid;x++) for(let y=0;y<grid;y++) for(let z=0;z<grid;z++){
   const a=x/(grid-1),b=y/(grid-1),d=z/(grid-1);
@@ -4687,6 +4687,26 @@ test("PDF/X: mft2 B2A converts RGBA PNG pixels and applies profile-specific tran
    profile+" must flatten RGBA over white before the output-profile B2A conversion");
   assert.ok(flatLatin.includes("/S /GTS_PDFX"),profile+" must retain its PDF/X OutputIntent");
  }
+
+ // A tagged grayscale PNG must use its Gray source profile, then the same
+ // CMYK output-profile B2A transform rather than bypassing color management.
+ const graySource=buildGrayProfile();
+ const grayExpected=new ColorTransform(
+  IccProfile.parse(graySource),IccProfile.parse(rebuilt),
+  {intent:"relative",blackPointCompensation:true},
+ ).convertColor([128/255]).map(value=>Math.round(value*255));
+ const grayPng=tinyPng({width:1,height:1,colorType:0,raw:Buffer.from([0,128]),icc:graySource});
+ const grayDoc=new PdfDocument({
+  profile:"pdfx-4",iccCmyk:rebuilt,outputConditionIdentifier:"mft2 B2A Gray raster integration test",
+  compress:false,
+ });
+ grayDoc.image(grayPng,{width:72,height:72});
+ const grayReport=grayDoc.report(),grayPdf=grayDoc.toBuffer(),grayLatin=grayPdf.toString("latin1");
+ assert.equal(grayReport.images[0].colorSpace,"CMYK");
+ assert.equal(grayReport.images[0].converted,true);
+ assert.deepEqual([...findPdfImageStream(grayPdf,"/ColorSpace /DeviceCMYK")],grayExpected,
+  "Gray samples must pass through the embedded Gray profile and destination mft2 B2A transform");
+ assert.ok(grayLatin.includes("/S /GTS_PDFX"),"the grayscale PDF/X-4 OutputIntent must remain present");
 });
 
 test("PDF/X: RGB vector serialization uses a CMYK output profile with an mft2 B2A transform",()=>{
