@@ -1,3 +1,8 @@
+## PDF/A-3: validación de cadenas Unicode en archivos asociados
+
+Los nombres y descripciones de los archivos adjuntos se validan como secuencias Unicode bien formadas antes de serializarlos como cadenas PDF UTF-16BE. Se rechazan sustitutos UTF-16 aislados (altos o bajos), pero se conservan caracteres suplementarios válidos, incluidos emoji. Esto evita generar cadenas PDF con pares sustitutos incompletos en /F, /UF o /Desc.
+
+
 ## Campos de paginación y referencias cruzadas DOCX
 
 La conversión identifica los campos Word `PAGE` y `NUMPAGES` por nombre exacto y cubre los formatos simple (`w:fldSimple`) y complejo (`w:fldChar` / `w:instrText`). En encabezados y pies, ambos campos se resuelven con el número de página y el total del documento. En el cuerpo principal se conserva el resultado almacenado en el DOCX, porque el motor todavía no recalcula esos campos durante la composición final; esta limitación se informa en `warnings` y evita emitir caracteres internos sin resolver. `PAGEREF` y los campos no soportados también conservan su resultado almacenado.
