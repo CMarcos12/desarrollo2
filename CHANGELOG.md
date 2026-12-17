@@ -2617,3 +2617,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Se validan la intención de renderizado, BPC y el perfil RGB de origen incluso cuando falta un perfil CMYK de destino. Se evitan configuraciones inválidas que antes podían pasar inadvertidas por una salida temprana al modo de compatibilidad.
 - Pruebas negativas para intención no válida, BPC no booleana, conflicto intención absoluta/BPC y perfil RGB con espacio incorrecto.
 - Run [#50051624506](https://github.com/CMarcos12/desarrollo2/actions/runs/50051624506): matriz Node.js 18/20/22/24 PASS; veraPDF PDF/A y preflight PDF/X estructural/Kura PASS. callas continúa SKIPPED por falta de licencia/configuración.
+
+
+## 17/12/2026 — Corrección de XObject JPEG en escala de grises
+
+- Los JPEG de un canal sin ICC ya no se declaran erróneamente como DeviceRGB conservando datos DCT de un canal; se mantienen como DeviceGray. Los JPEG con transformación ICC Gray→RGB siguen generando DeviceRGB.
+- Prueba de regresión inspecciona el diccionario del XObject y confirma que se conserva el flujo JPEG original.
+- Run [#50053171853](https://github.com/CMarcos12/desarrollo2/actions/runs/50053171853): 245/245 pruebas; Node.js 18/20/22/24 PASS; veraPDF PDF/A y preflight PDF/X estructural/Kura PASS. callas pdfToolbox continúa SKIPPED por falta de licencia/configuración.
