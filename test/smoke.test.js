@@ -81,6 +81,7 @@ function findPdfImageStream(pdf, colorSpaceToken, matchIndex=0) {
 test("PdfWriter: rechaza cuerpos string que se truncarían al codificar Latin-1", () => {
   const writer = new PdfWriter();
   assert.doesNotThrow(() => writer.add("<< /Type /Catalog >>"));
+  assert.doesNotThrow(() => writer.add("<< /Info (café) >>"), "Latin-1 accented text remains representable");
   assert.doesNotThrow(() => writer.add(Buffer.from([0x00, 0xff])));
   for (const value of ["\u0100", "texto \u20ac", "emoji \ud83d\ude00", "\ud800"]) {
     assert.throws(
