@@ -519,7 +519,7 @@ test("CLUT 3D: las seis regiones tetraédricas usan sus cuatro vértices y pesos
   const samples = new Float32Array(grid.reduce((count, size) => count * size, channels));
   const sample = (a, b, c) => [
     a * b * c,
-    a * b + 0.3 * b * c + 0.2 * a * c,
+    0.5 * (a * b + 0.3 * b * c + 0.2 * a * c),
   ];
   let offset = 0;
   for (let x = 0; x < grid[0]; x++) {
