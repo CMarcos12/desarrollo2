@@ -1874,13 +1874,13 @@ test("DOCX: resolves PAGE and NUMPAGES dynamically in body content after paginat
  assert.ok(!pdf.includes("\uE000")&&!pdf.includes("\uE001"),"private field markers must not leak into the PDF");
  // Decode compressed PDF streams and inspect the embedded ToUnicode map:
  // dynamic values 1/2 must be present, while cached "99" must be absent.
- const decodedStreams=[...pdf.matchAll(/stream\\n([\\s\\S]*?)\\nendstream/g)].map(match=>{
+ const decodedStreams=[...pdf.matchAll(/stream\n([\s\S]*?)\nendstream/g)].map(match=>{
   const bytes=Buffer.from(match[1],"latin1");
   try{return inflateSync(bytes).toString("latin1");}catch{return match[1];}
- }).join("\\n");
- assert.match(decodedStreams,/<[0-9A-F]{4}>\\s*<0031>/);
- assert.match(decodedStreams,/<[0-9A-F]{4}>\\s*<0032>/);
- assert.doesNotMatch(decodedStreams,/<[0-9A-F]{4}>\\s*<0039>/);
+ }).join("\n");
+ assert.match(decodedStreams,/<[0-9A-F]{4}>\s*<0031>/);
+ assert.match(decodedStreams,/<[0-9A-F]{4}>\s*<0032>/);
+ assert.doesNotMatch(decodedStreams,/<[0-9A-F]{4}>\s*<0039>/);
 });
 test("DOCX: preserves horizontal bar chart orientation in the PDF renderer",()=>{
  const documentXml='<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"><w:body><w:p><w:r><w:drawing><wp:inline><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart r:id="rId1"/></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p></w:body></w:document>';
