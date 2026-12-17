@@ -1,3 +1,7 @@
+## Gráficos DOCX: evitar conversiones visualmente engañosas
+
+Los gráficos de dispersión, radar, área y barras apiladas al 100% no se convierten a un tipo distinto. Si el motor no puede conservar su semántica visual, omite ese gráfico y registra una advertencia explícita; en particular, no transforma áreas en líneas ni porcentajes apilados en valores apilados absolutos.
+
 ## Gráficos de barras horizontales en DOCX
 
 Los gráficos de barras agrupadas o apiladas con `c:barDir val="bar"` conservan su orientación horizontal al convertirse a PDF. El motor dibuja las categorías en el eje vertical y los valores en el horizontal, incluidos valores negativos y series agrupadas/apiladas. Los gráficos de dispersión y radar continúan marcándose como no soportados en lugar de reinterpretarse como líneas.
