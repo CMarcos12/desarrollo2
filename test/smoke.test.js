@@ -1374,6 +1374,19 @@ test("DOCX: preserves horizontal bar chart orientation in the PDF renderer",()=>
  assert.notDeepEqual(horizontal.toBuffer(),stacked.toBuffer(),"horizontal grouped and stacked charts must use distinct layouts");
 });
 
+test("DOCX: skips percent-stacked and area charts instead of changing their meaning",()=>{
+ const documentXml='<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"><w:body><w:p><w:r><w:drawing><wp:inline><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart r:id="rId1"/></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p></w:body></w:document>';
+ const relationships='<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart" Target="charts/chart1.xml"/></Relationships>';
+ for(const [chartXml,warning] of [
+  ['<c:barChart><c:barDir val="col"/><c:grouping val="percentStacked"/></c:barChart>','apiladas al 100%'],
+  ['<c:areaChart><c:grouping val="standard"/></c:areaChart>','Tipo de gráfico no soportado']
+ ]){
+  const model=readDocx(zipPackage([["word/document.xml",documentXml],["word/_rels/document.xml.rels",relationships],["word/charts/chart1.xml",'<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart><c:plotArea>'+chartXml+'</c:plotArea></c:chart></c:chartSpace>']]));
+  assert.equal(model.blocks.some(block=>block.t==="chart"),false,"unsupported chart must not be rendered with different semantics");
+  assert.ok(model.warnings.some(value=>value.includes(warning)),"unsupported chart must produce a specific warning");
+ }
+});
+
 test("DOCX: does not misrepresent scatter or radar charts as line charts",()=>{
  const documentXml='<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"><w:body><w:p><w:r><w:drawing><wp:inline><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart r:id="rId1"/></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p></w:body></w:document>';
  const relationships='<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart" Target="charts/chart1.xml"/></Relationships>';
