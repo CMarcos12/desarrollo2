@@ -3381,3 +3381,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - PDF/X-1a/3/4: preflight estructural y sintaxis PASS; Kura 1.4.1 aceptó los tres fixtures positivos con cero hallazgos y rechazó los tres negativos con un hallazgo por perfil.
 - callas pdfToolbox omitido por falta de CLI licenciado, perfiles KFPX y runner self-hosted; no se afirma certificación ISO 15930 independiente.
 - Ejecución completa: https://github.com/CMarcos12/desarrollo2/actions/runs/50172817263 (success).
+
+
+## CI — verificación del HEAD 83f3160 — 17/12/2026
+
+- Confirmada la ejecución GitHub Actions [#50173261919](https://github.com/CMarcos12/desarrollo2/actions/runs/50173261919): Node.js 18/20/22/24 PASS, veraPDF para PDF/A-1b/2b/3b PASS y preflight estructural PDF/X-1a/3/4 con Kura 1.4.1 PASS.
+- callas pdfToolbox quedó omitido por falta de CLI licenciado, perfiles KFPX y runner self-hosted. No se declara certificación independiente ISO 15930.
+- Registro de estado en `ESTADO.md`; esta actualización documenta la ejecución existente y no presenta una nueva prueba de código.
