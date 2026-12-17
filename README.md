@@ -294,3 +294,8 @@ Antes de incrustar una imagen JPEG como `DCTDecode`, el validador exige un marca
 ## Encuadre estricto de segmentos JPEG
 
 Los lectores de cabecera JPEG rechazan bytes ajenos entre segmentos y después de SOI, en lugar de saltarlos silenciosamente hasta encontrar el siguiente marcador. Los bytes codificados por entropía dentro de los scans se siguen interpretando con las reglas de stuffing y marcadores JPEG.
+
+
+### JPEG: datos de entropía y límites de segmentos
+
+El validador distingue los bytes arbitrarios de los scans comprimidos de los marcadores JPEG: admite stuffing `FF00`, marcadores de reinicio y scans progresivos múltiples, pero rechaza bytes ajenos entre segmentos de cabecera y exige que EOI cierre exactamente el archivo.

@@ -2884,3 +2884,11 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - La primera matriz de CI para la validación común detectó una expectativa de texto desactualizada en un test previo: la validación se ejecutaba correctamente antes de `decodePng`, pero el test solo esperaba el mensaje antiguo de esa capa.
 - Se unificó el mensaje para mantener el diagnóstico específico de `tRNS` y que las pruebas de decodificación y metadata-only comprueben la misma condición.
 - No fue un fallo de parsing; se corrige la expectativa observable y se repite la matriz completa.
+
+
+## Corrección del análisis de scans JPEG — 17/12/2026
+
+- La CI #2312 detectó que el validador de cierre JPEG exigía erróneamente que cada byte del scan comenzara con `FF`; los datos de entropía son bytes arbitrarios y solo `FF` introduce marcadores.
+- Se reescribió el recorrido para alternar entre segmentos y datos de entropía, respetando `FF00`, RSTn, TEM, segmentos entre scans progresivos y SOS posteriores; EOI debe cerrar el buffer exactamente.
+- `jpegInfo()` ahora rechaza bytes ajenos entre segmentos previos al primer SOS en vez de saltarlos.
+- La CI anterior falló en 15 pruebas derivadas de esa confusión; la nueva matriz debe validar tanto JPEG legítimos como los controles negativos de corrupción.

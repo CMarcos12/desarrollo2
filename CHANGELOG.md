@@ -3365,3 +3365,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 - Ajustado el mensaje del error común de longitud `tRNS` para identificar el chunk inválido y conservar una expectativa estable en las pruebas existentes y metadata-only.
 - CI anterior encontró únicamente una discrepancia entre el mensaje antiguo esperado por un test y la nueva capa común de validación; se repite la matriz tras el ajuste.
+
+
+## JPEG: separar segmentos y datos de entropía — 17/12/2026
+
+- Corregido el validador de fin JPEG: los bytes de entropía ya no se confunden con bytes inválidos de cabecera. Se mantienen el stuffing, reinicios, marcadores autónomos y múltiples scans progresivos.
+- La cabecera ahora rechaza bytes ajenos entre segmentos antes del primer SOS en `jpegInfo()`, además del validador de cierre.
+- La CI #2312 había detectado 15 fallos por la interpretación incorrecta del scan; se publica la corrección con regresiones existentes intactas y se repite la matriz completa.
