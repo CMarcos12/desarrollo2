@@ -546,6 +546,10 @@ function readMabba(b, o, isBtoA, pcsIsXyz, tagSize) {
         if (end > start)
             blockRanges.push({ name, start, end });
     };
+    // A/B/M curve sets may legally point at the same encoded curve records.
+    // Decode each unique offset only once so shared storage does not multiply
+    // Float64 table allocations or repeat monotonicity scans.
+    const decodedCurves = new Map();
     const curves = (off, n, name) => {
         if (!off)
             return null;
@@ -555,9 +559,15 @@ function readMabba(b, o, isBtoA, pcsIsXyz, tagSize) {
         const out = [];
         for (let i = 0; i < n; i++) {
             const start = p;
-            const c = readCurve(b, p, limit);
-            out.push(c.fn);
-            p += (c.size + 3) & ~3;
+            let decoded = decodedCurves.get(start);
+            if (!decoded) {
+                const c = readCurve(b, p, limit);
+                const paddedSize = (c.size + 3) & ~3;
+                decoded = { fn: c.fn, paddedSize };
+                decodedCurves.set(start, decoded);
+            }
+            out.push(decoded.fn);
+            p += decoded.paddedSize;
             if (p > limit)
                 throw new Error("Curvas ICC fuera de los límites del tag");
             // Track each curve element separately: ICC allows individual curve
