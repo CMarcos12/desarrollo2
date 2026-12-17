@@ -993,7 +993,7 @@ class IccProfile {
         }
         else if (this.trc && this.space === "GRAY") {
             const y = this.trc[0](v[0]);
-            xyz = [D50[0] * y, D50[1] * y, D50[2] * y];
+            xyz = this.pcs === "Lab " ? lab2xyz(y * 100, 0, 0) : [D50[0] * y, D50[1] * y, D50[2] * y];
         }
         else
             throw new Error("El perfil ICC no permite convertir desde el dispositivo");
@@ -1021,7 +1021,8 @@ class IccProfile {
             return lin.map((x, i) => invertCache(this.trc[i], i, this)(Math.min(1, Math.max(0, x))));
         }
         if (this.trc && this.space === "GRAY") {
-            const luminance = Math.min(1, Math.max(0, mediaRelative[1]));
+            const connection = this.pcs === "Lab " ? xyz2lab(mediaRelative[0], mediaRelative[1], mediaRelative[2])[0] / 100 : mediaRelative[1];
+            const luminance = Math.min(1, Math.max(0, connection));
             return [invertCache(this.trc[0], 0, this)(luminance)];
         }
         throw new Error("El perfil ICC no permite convertir hacia el dispositivo");
