@@ -1740,3 +1740,11 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - [x] Control negativo de tabla de salida truncada: el parser rechaza el tag sin leer fuera de sus límites.
 - [x] GitHub Actions #49962214244: 232/232 pruebas PASS en Node.js 18/20/22/24; PDF/A-1b/2b/3b PASS con veraPDF; preflight estructural PDF/X-1a/3/4 PASS; Kura 1.4.1 aceptó fixtures válidos (findings=0) y rechazó los negativos (findings=1).
 - [ ] callas pdfToolbox sigue omitido por falta de CLI/licencia, perfiles KFPX y runner self-hosted. No se declara certificación normativa ISO 15930.
+
+
+## Regresión ICC: interpolación 4D en rejillas asimétricas — 17/12/2026
+
+- Añadida una prueba directa de CLUT 4D con dimensiones distintas [3, 4, 5, 6] y tres canales afines independientes.
+- Se verifican puntos interiores y límites de la rejilla; la prueba comprueba que la interpolación tetraédrica en las tres dimensiones internas y la interpolación lineal en la primera conservan exactamente funciones afines dentro de la tolerancia Float32.
+- Commit de prueba: 0d760f0d099fd764e870ebce4e102e9fda33070f.
+- [ ] CI de esta ampliación pendiente; no se marca como aprobada hasta completar la matriz Node.js 18/20/22/24 y los preflight dependientes.
