@@ -1,3 +1,11 @@
+## CI #2046 — validación de marcadores JPEG fuera de scans — 17/12/2026
+
+- Commit funcional y de regresión: `c52a497273ba27f64ea1851f9775303100b18a48`.
+- Se rechazan SOI duplicado, `FF00` fuera de scan y los ocho marcadores RST antes de SOS; se conserva la aceptación de cabeceras válidas.
+- Distribución ESM/CommonJS generada por CI: `e7098ae648ad291db6b327ee1f5f8251479fa988`.
+- GitHub Actions [#50077492744](https://github.com/CMarcos12/desarrollo2/actions/runs/50077492744): SUCCESS. Matriz Node.js 18/20/22/24: PASS, 267/267 pruebas; veraPDF PDF/A-1b/2b/3b PASS; preflight estructural PDF/X-1a/3/4 PASS; Kura PASS.
+- callas pdfToolbox: SKIPPED por falta de CLI/licencia/perfiles KFPX y runner propio. No se declara certificación ISO 15930 independiente.
+
 ## CI #1966 — TAC JPEG CMYK y regresiones de sobreimpresión — 17/12/2026
 
 - Commit funcional validado: `4c52bb19d75c626f6f23fd8714d9439972da3d12`.

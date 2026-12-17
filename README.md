@@ -1,3 +1,7 @@
+## Validación estricta de marcadores JPEG
+
+El lector de cabecera rechaza un segundo marcador SOI, bytes de escape `FF00` y marcadores de reinicio `RST0`–`RST7` si aparecen antes del inicio del scan (`SOS`). Estos marcadores solo son válidos en sus posiciones definidas por el flujo JPEG; no se omiten silenciosamente para permitir la incrustación directa del DCT. La validación se ejecuta también cuando el JPEG se conserva sin recomprimir.
+
 ## Sobreimpresión CMYK
 
 En documentos CMYK, el texto de negro puro (0/0/0/100) usa sobreimpresión por defecto para reducir halos de registro. Puede desactivarse con `overprintBlackText: false`. Las tintas planas `Separation` y `DeviceN` controlan la sobreimpresión individualmente mediante `overprint: true` en `spotColor()` o `deviceNColor()`; si no se activa, conservan el comportamiento knockout. La opción de texto no fuerza la sobreimpresión de los objetos vectoriales.

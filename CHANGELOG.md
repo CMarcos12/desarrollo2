@@ -1,3 +1,9 @@
+## JPEG — rechazar marcadores de scan fuera de SOS — 17/12/2026
+
+- `jpegInfo()` ya no ignora un SOI duplicado, un byte `FF00` fuera del flujo de entropía ni los marcadores de reinicio RST0–RST7 en la cabecera. Esto evita aceptar para incrustación directa JPEG con marcadores situados fuera de su contexto válido.
+- Se añadieron pruebas positivas y negativas para SOI, FF00 y los ocho marcadores RST.
+- CI [#50077492744](https://github.com/CMarcos12/desarrollo2/actions/runs/50077492744): SUCCESS; 267/267 pruebas en Node.js 18/20/22/24, veraPDF PDF/A-1b/2b/3b PASS, preflight PDF/X estructural y Kura PASS. callas SKIPPED por ausencia de entorno licenciado.
+
 ## Corrección de fixture mft2 — 17/12/2026
 
 - La primera ejecución de CI detectó que la mutación negativa alteraba muestras de canales distintos y no generaba una curva descendente.
