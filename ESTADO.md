@@ -2562,3 +2562,5 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - Clasificación: cobertura de regresión añadida; algoritmo existente sin cambios.
 - Commit de prueba: eb78a85129921a0727261824c393adb3b241f850.
 - Validación: pendiente de la CI del HEAD actualizado. No se declara aprobada hasta que termine.
+
+- Segunda regresión ICC 3D: datos no lineales en los vértices de una CLUT anisotrópica; referencia independiente calculada con los cuatro vértices y pesos baricéntricos de cada una de las seis regiones. Cubre errores de selección de vértices que no detectaría una función afín. Commit: 411df582f0a40b94334a8835425b4f275931645f. CI pendiente.
