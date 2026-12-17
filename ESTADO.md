@@ -2046,3 +2046,10 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Se añadieron controles específicos para el contenido del punto blanco de perfiles RGB matrix/TRC: firma de tipo incorrecta, bytes reservados distintos de cero y componentes XYZ cero o negativos.
 - La prueba utiliza perfiles ICC sintéticos con matriz RGB invertible y punto blanco válido como base, alterando únicamente el payload wtpt para aislar cada condición.
 - README y CHANGELOG documentan el alcance. Pendiente de ejecución de CI sobre el nuevo commit.
+
+
+## 17/12/2026 — Regresiones negativas para wtpt GRAY matrix/TRC
+
+- Se añadieron cuatro casos negativos para el contenido de wtpt en perfiles GRAY/kTRC: tipo incorrecto, bytes reservados no nulos, XYZ cero y XYZ negativo.
+- La prueba modifica exclusivamente el bloque wtpt de un perfil sintético GRAY válido, manteniendo aislada la condición que se verifica.
+- README y CHANGELOG actualizados. CI de esta nueva revisión pendiente.

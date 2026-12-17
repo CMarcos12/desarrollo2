@@ -1,3 +1,10 @@
+## ICC — controles negativos del punto blanco GRAY matrix/TRC — 17/12/2026
+
+- Se amplía la cobertura de perfiles GRAY con curva kTRC para comprobar el payload del tag wtpt, no solo su presencia.
+- La suite rechaza firmas distintas de XYZ, bytes reservados no nulos y componentes XYZ cero o negativos. Se conserva la prueba positiva con D50 válido.
+- Se alinea la cobertura de perfiles GRAY con la regresión RGB matrix/TRC añadida en la tanda anterior.
+- CI de esta nueva tanda pendiente.
+
 ## ICC — controles negativos del punto blanco RGB matrix/TRC — 17/12/2026
 
 - Se amplía la regresión del tag wtpt de perfiles RGB matrix/TRC: además de exigir su presencia, se rechaza contenido con firma distinta de XYZ, bytes reservados no nulos y componentes XYZ cero o negativos.
