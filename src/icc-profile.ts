@@ -433,15 +433,22 @@ interface Lut {
   pcsEnc: "lab8" | "lab16legacy" | "lab16" | "xyz16";
 }
 
-function readClutData(b: Buffer, o: number, grid: number[], outCh: number, prec: number, limit = b.length): Clut {
+function clutSampleSize(grid: number[], outCh: number, prec: number): { total: number; bytes: number } {
   if (grid.length < 1 || grid.length > 4 || grid.some((n) => !Number.isInteger(n) || n < 2 || n > 255) ||
       !Number.isInteger(outCh) || outCh < 1 || outCh > 4 || (prec !== 1 && prec !== 2)) {
     throw new Error("CLUT ICC con dimensiones o precisión no soportadas");
   }
   const total = grid.reduce((a, c) => a * c, 1) * outCh;
   const bytes = total * prec;
-  if (!Number.isSafeInteger(total) || total > 8_000_000 || !Number.isSafeInteger(bytes) ||
-      o < 0 || limit > b.length || o > limit - bytes) {
+  if (!Number.isSafeInteger(total) || total > 8_000_000 || !Number.isSafeInteger(bytes)) {
+    throw new Error("CLUT ICC truncada o excesiva");
+  }
+  return { total, bytes };
+}
+
+function readClutData(b: Buffer, o: number, grid: number[], outCh: number, prec: number, limit = b.length): Clut {
+  const { total, bytes } = clutSampleSize(grid, outCh, prec);
+  if (o < 0 || limit > b.length || o > limit - bytes) {
     throw new Error("CLUT ICC truncada o excesiva");
   }
   const data = new Float32Array(total);
@@ -550,6 +557,7 @@ function readMabba(b: Buffer, o: number, isBtoA: boolean, pcsIsXyz: boolean, tag
     addRange("Matrix", p, p + 48);
   }
   let clut: Clut | null = null;
+  let clutInfo: { offset: number; grid: number[]; precision: number } | null = null;
   if (offC) {
     const gp = o + offC, grid: number[] = [];
     if (offC < 32 || gp > limit - 20) throw new Error("CLUT ICC fuera de los límites del tag");
@@ -561,9 +569,11 @@ function readMabba(b: Buffer, o: number, isBtoA: boolean, pcsIsXyz: boolean, tag
     if (b[gp + 17] !== 0 || b[gp + 18] !== 0 || b[gp + 19] !== 0) {
       throw new Error("CLUT ICC mAB/mBA contiene bytes reservados distintos de cero");
     }
-    clut = readClutData(b, gp + 20, grid, outCh, b[gp + 16], limit);
-    const clutBytes = grid.reduce((total, points) => total * points, outCh) * b[gp + 16];
-    addRange("CLUT", gp, gp + 20 + clutBytes);
+    const precision = b[gp + 16];
+    const { bytes } = clutSampleSize(grid, outCh, precision);
+    if (gp + 20 > limit - bytes) throw new Error("CLUT ICC truncada o excesiva");
+    clutInfo = { offset: gp, grid, precision };
+    addRange("CLUT", gp, gp + 20 + bytes);
   }
   blockRanges.sort((a, b) => a.start - b.start || a.end - b.end);
   for (let i = 1; i < blockRanges.length; i++) {
@@ -582,8 +592,12 @@ function readMabba(b: Buffer, o: number, isBtoA: boolean, pcsIsXyz: boolean, tag
       }
     }
   }
-  if (!clut && inCh !== outCh) {
+  if (!clutInfo && inCh !== outCh) {
     throw new Error("LUT ICC mAB/mBA sin CLUT requiere el mismo número de canales de entrada y salida");
+  }
+  // Validate every block range before allocating the potentially large CLUT sample buffer.
+  if (clutInfo) {
+    clut = readClutData(b, clutInfo.offset + 20, clutInfo.grid, outCh, clutInfo.precision, limit);
   }
   const applyC = (cs: Fn[] | null, v: number[]): number[] => (cs ? v.map((x, i) => cs[i](x)) : v);
   const applyMat = (v: number[]): number[] =>
