@@ -1585,6 +1585,6 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 ## ICC BPC: punto negro CMYK de referencia — 17/12/2026
 
 - Se corrigió la muestra de negro del dispositivo CMYK usada al preparar BPC: ahora es K-only (`[0, 0, 0, 1]`), no el extremo de tinta total del 400% (`[1, 1, 1, 1]`).
-- Se añadió una regresión que intercepta la primera consulta PCS del perfil CMYK y verifica exactamente el extremo K-only.
+- Se añadió una regresión que intercepta la consulta PCS del perfil CMYK y verifica el extremo K-only tanto en el origen como en el destino.
 - La corrección no modifica los perfiles ni los datos ICC; solo evita estimar el negro del dispositivo desde una combinación de máxima carga de tintas.
 - Pendiente: CI completa en la matriz Node.js y preflight PDF/A/PDF/X/Kura. No se declara certificación normativa PDF/X.
