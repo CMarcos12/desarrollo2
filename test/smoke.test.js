@@ -1851,10 +1851,10 @@ test("DOCX: PAGE fields are exact and PAGEREF remains a reference result",()=>{
  const paragraphs=model.blocks.filter(block=>block.t==="p");
  const value=paragraph=>paragraph.spans.map(span=>span.text).join("");
  assert.equal(value(paragraphs[0]),"simple reference","simple PAGEREF must retain its cached result");
- assert.equal(value(paragraphs[1]),"\\uE000","simple PAGE in the document body must become a deferred page field");
+ assert.equal(value(paragraphs[1]),"\uE000","simple PAGE in the document body must become a deferred page field");
  assert.equal(value(paragraphs[2]),"complex reference","complex PAGEREF must retain its cached result");
- assert.equal(value(paragraphs[3]),"\\uE000","complex PAGE in the document body must become a deferred page field");
- assert.equal(value(paragraphs[4]),"\\uE001","complex NUMPAGES in the document body must become a deferred total-pages field");
+ assert.equal(value(paragraphs[3]),"\uE000","complex PAGE in the document body must become a deferred page field");
+ assert.equal(value(paragraphs[4]),"\uE001","complex NUMPAGES in the document body must become a deferred total-pages field");
  assert.ok(!model.warnings.some(warning=>/PAGE y NUMPAGES del cuerpo principal conservan su resultado almacenado/.test(warning)),"resolved body fields must not emit the cached-value warning");
 });
 test("DOCX: resolves PAGE and NUMPAGES dynamically in body content after pagination",()=>{
@@ -1864,11 +1864,14 @@ test("DOCX: resolves PAGE and NUMPAGES dynamically in body content after paginat
   '<w:p><w:r><w:br w:type="page"/></w:r></w:p>'+
   field("PAGE","99")+
   '</w:body></w:document>';
- const converted=convertDocx(zipPackage([["word/document.xml",documentXml]]),{compress:false});
+ const converted=convertDocx(zipPackage([["word/document.xml",documentXml]]),{
+  compress:false,
+  fonts:{regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")},
+ });
  assert.equal(converted.doc.pageCount,2,"explicit page break must produce two pages");
  assert.ok(!converted.warnings.some(warning=>/PAGE y NUMPAGES del cuerpo principal/.test(warning)));
  const pdf=converted.doc.toBuffer().toString("latin1");
- assert.ok(!pdf.includes("\\uE000")&&!pdf.includes("\\uE001"),"private field markers must not leak into the PDF");
+ assert.ok(!pdf.includes("\uE000")&&!pdf.includes("\uE001"),"private field markers must not leak into the PDF");
  // The ToUnicode CMap must contain the final values 1 and 2, not cached 99.
  assert.match(pdf,/<0031>/);
  assert.match(pdf,/<0032>/);
@@ -4517,8 +4520,8 @@ test("DOCX: pagination field names are exact and unsupported lookalikes retain c
  const paragraphs=model.blocks.filter(block=>block.t==="p");
  const value=paragraph=>paragraph.spans.map(span=>span.text).join("");
  assert.deepEqual(paragraphs.map(value),[
-  "1",
-  "3",
+  "\uE000",
+  "\uE001",
   "cached page count",
   "cached extended count",
   "cached reference",
