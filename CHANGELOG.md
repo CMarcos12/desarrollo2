@@ -1,3 +1,11 @@
+## [Unreleased] — ICC: interpolación multilineal completa de CLUT 4D
+
+- Las CLUT ICC de cuatro dimensiones ahora interpolan multilinealmente los 16 vértices de cada celda, preservando interacciones no lineales entre C, M, Y y K.
+- El espacio de trabajo de fracciones se reutiliza para evitar asignaciones por píxel.
+- Añadida regresión con productos cruzados de cuatro canales y múltiples salidas.
+- CI [#50087573353](https://github.com/CMarcos12/desarrollo2/actions/runs/50087573353): SUCCESS; 272 pruebas PASS en Node.js 18/20/22 y matriz 18/20/22/24 aprobada; veraPDF PDF/A y preflight estructural/Kura PDF/X PASS.
+- callas pdfToolbox permanece SKIPPED por ausencia de CLI/licencia/configuración independiente.
+
 ## [Unreleased] — DOCX: advertir cuando PAGE/NUMPAGES conservan el valor almacenado
 
 - Las conversiones DOCX ahora incluyen una advertencia deduplicada en `warnings` cuando los campos de página del cuerpo principal no se recalculan y se conserva su resultado almacenado.

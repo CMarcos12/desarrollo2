@@ -1,3 +1,12 @@
+## CI #2068 — interpolación multilineal completa para CLUT ICC 4D — 17/12/2026
+
+- `Clut.eval()` sustituye la interpolación tetraédrica 3D más lineal 1D por interpolación multilineal de cuatro dimensiones, acumulando los 16 vértices de la celda.
+- Se conserva soporte para rejillas anisotrópicas y se reutiliza un buffer de fracciones para evitar asignaciones por muestra durante conversiones raster.
+- Nueva regresión no lineal con interacciones C×M×Y×K y dos canales de salida; verifica que las interacciones cruzadas se preservan y no solo las respuestas afines.
+- Commits: implementación `5277d7c7db64f21123e76c684edd55dfcd0e76d1`; reutilización de workspace `93b6a56cb6efe6f736c09e7e382897a02b8f8937`; prueba `88a36401f1d974f4ce2b6bdd7b54f00473f3561c`; distribución ESM/CommonJS `40dc5bcdd36e995b60fb3779e75a0612e182239b`.
+- GitHub Actions [#50087573353](https://github.com/CMarcos12/desarrollo2/actions/runs/50087573353): SUCCESS. Node.js 18/20/22/24 PASS; 272/272 pruebas en Node.js 18, 20 y 22; Node.js 24 PASS; veraPDF PDF/A-1b/2b/3b PASS; preflight PDF/X estructural y Kura PASS.
+- callas pdfToolbox: SKIPPED por falta de CLI/licencia, perfiles KFPX y runner self-hosted. No se declara certificación ISO 15930 independiente.
+
 ## CI #2064 — aviso explícito para campos de paginación DOCX almacenados — 17/12/2026
 
 - `Reader.warn()` informa una sola vez cuando `PAGE` o `NUMPAGES` aparecen en el cuerpo principal y se conserva su valor almacenado; la limitación queda expuesta a través de `DocxModel.warnings` y `convertDocx().warnings`.

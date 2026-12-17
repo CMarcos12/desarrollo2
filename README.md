@@ -48,7 +48,7 @@ Los gráficos de barras agrupadas o apiladas con `c:barDir val="bar"` conservan 
 
 ## Gestión de color ICC: transformaciones identidad y CLUT 4D
 
-Cuando origen y destino de una transformación son la misma instancia de perfil ICC, la conversión conserva exactamente los valores de dispositivo y evita generar una CLUT intermedia. Las transformaciones LUT 4D admiten rejillas asimétricas por canal y se prueban con respuestas independientes de los cuatro ejes CMYK.
+Cuando origen y destino de una transformación son la misma instancia de perfil ICC, la conversión conserva exactamente los valores de dispositivo y evita generar una CLUT intermedia. Las transformaciones LUT 4D admiten rejillas asimétricas por canal y utilizan interpolación multilineal completa sobre los 16 vértices de cada celda. Las pruebas incluyen interacciones no lineales entre los cuatro ejes CMYK (por ejemplo, productos C×M×Y×K), no solo respuestas afines independientes.
 
 ## DOCX: tolerancia a cachés de gráficos incompletos
 
