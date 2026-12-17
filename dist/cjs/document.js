@@ -112,6 +112,7 @@ class PdfDocument {
     outCmyk = null; // perfil CMYK de salida
     rgbDefault = null; // perfil RGB de origen por defecto
     srgbProfile = null;
+    outputRgbProfile = null; // perfil RGB de salida (PDF/A)
     cmykBack = null; // perfil CMYK para convertir a RGB (PDF/A)
     cmOpts = { intent: "relative", blackPointCompensation: true };
     /** Distinguish an explicit BPC choice from the intent-dependent default. */
@@ -299,6 +300,7 @@ class PdfDocument {
     }
     setupColorManagement() {
         this.srgbProfile = icc_profile_js_1.IccProfile.parse((0, icc_js_1.buildSrgbProfile)());
+        this.outputRgbProfile = this.srgbProfile;
         const cm = this.options.colorManagement;
         if (cm !== undefined && typeof cm !== "boolean" &&
             (!cm || typeof cm !== "object" || Array.isArray(cm))) {
@@ -324,6 +326,15 @@ class PdfDocument {
             cmykProfile: cm.cmykProfile ? Buffer.from(cm.cmykProfile) : undefined,
             rgbProfile: cm.rgbProfile ? Buffer.from(cm.rgbProfile) : undefined,
         } : {};
+        // In RGB-output profiles (including PDF/A), rgbProfile describes the
+        // destination/output condition. It must also be used by the PDF/A
+        // OutputIntent, even when no CMYK source profile was supplied.
+        if (this.spec.colorSpace === "rgb") {
+            const output = obj.rgbProfile ? icc_profile_js_1.IccProfile.parse(obj.rgbProfile) : this.srgbProfile;
+            if (output.space !== "RGB ")
+                throw new Error("El perfil ICC RGB de salida debe ser RGB.");
+            this.outputRgbProfile = output;
+        }
         if (this.spec.pdfx && obj.cmykProfile && !obj.cmykProfile.equals(this.iccCmyk)) {
             throw new Error("PDF/X exige que el perfil CMYK de conversión coincida exactamente con el ICC del OutputIntent.");
         }
@@ -342,22 +353,24 @@ class PdfDocument {
                 throw new Error("La gestión ICC estricta CMYK requiere un PCS ICC Lab o XYZ.");
             }
         }
-        const rgb = obj.rgbProfile ? icc_profile_js_1.IccProfile.parse(obj.rgbProfile) : this.srgbProfile;
+        const rgb = this.spec.colorSpace === "rgb"
+            ? this.outputRgbProfile
+            : obj.rgbProfile ? icc_profile_js_1.IccProfile.parse(obj.rgbProfile) : this.srgbProfile;
         const cmyk = icc_profile_js_1.IccProfile.parse(cmykBuf);
         if (rgb.space !== "RGB ")
-            throw new Error("El perfil ICC de origen debe ser RGB.");
+            throw new Error("El perfil ICC RGB de gestión de color debe ser RGB.");
         if (cmyk.space !== "CMYK")
             throw new Error("El perfil ICC de gestión de color debe ser CMYK.");
         this.cmBpcExplicit = obj.blackPointCompensation !== undefined;
         this.cmOpts = { intent: obj.intent ?? "relative", blackPointCompensation: obj.blackPointCompensation ?? (obj.intent ?? "relative") === "relative" };
-        this.rgbDefault = rgb;
         if (this.spec.colorSpace === "cmyk") {
+            this.rgbDefault = rgb;
             this.outCmyk = cmyk;
             this.cmx = new icc_profile_js_1.ColorTransform(rgb, cmyk, this.cmOpts);
         }
         else {
             this.cmykBack = cmyk;
-            this.cmxBack = new icc_profile_js_1.ColorTransform(cmyk, rgb, this.cmOpts);
+            this.cmxBack = new icc_profile_js_1.ColorTransform(cmyk, this.outputRgbProfile, this.cmOpts);
         }
     }
     // ---------- conversión de imágenes con perfil
@@ -438,11 +451,14 @@ class PdfDocument {
                 }
                 return prof && this.outCmyk ? this.transform(prof, this.outCmyk, intent).convertBytes(data) : data;
             }
+            const outputRgb = this.outputRgbProfile ?? this.srgbProfile;
             if (from === "CMYK") {
                 const src = prof ?? this.cmykBack;
-                return src ? this.transform(src, this.rgbDefault ?? this.srgbProfile, intent).convertBytes(data) : (0, color_js_1.cmykBytesToRgb)(data);
+                if (src)
+                    return this.transform(src, outputRgb, intent).convertBytes(data);
+                return this.toOutputRgbBytes((0, color_js_1.cmykBytesToRgb)(data), intent);
             }
-            return prof ? this.transform(prof, this.srgbProfile, intent).convertBytes(data) : data;
+            return prof ? this.transform(prof, outputRgb, intent).convertBytes(data) : data;
         }
         catch (error) {
             if (this.spec.pdfx || this.options.requireIccColorManagement) {
@@ -454,14 +470,27 @@ class PdfDocument {
                 this.unmanagedGrayToCmykFallback = true;
                 return this.grayBytesToCmyk(data);
             }
-            return from === "RGB " ? (target === "cmyk" ? (0, color_js_1.rgbBytesToCmyk)(data) : data) : from === "GRAY" ? data : (0, color_js_1.cmykBytesToRgb)(data);
+            return from === "RGB " ? (target === "cmyk" ? (0, color_js_1.rgbBytesToCmyk)(data) : this.toOutputRgbBytes(data, intent))
+                : from === "GRAY" ? data : this.toOutputRgbBytes((0, color_js_1.cmykBytesToRgb)(data), intent);
         }
     }
-    isSrgbLike(p) {
-        // A profile description is untrusted metadata, not proof of its colorimetry.
-        // Only skip conversion when the complete profile bytes match our canonical
-        // sRGB profile; otherwise even a mislabeled non-sRGB profile must be transformed.
-        return this.srgbProfile !== null && p.buf.equals(this.srgbProfile.buf);
+    toOutputRgbBytes(data, intent) {
+        const output = this.outputRgbProfile ?? this.srgbProfile;
+        if (!this.srgbProfile || output.buf.equals(this.srgbProfile.buf))
+            return new Uint8Array(data);
+        return this.transform(this.srgbProfile, output, intent).convertBytes(data);
+    }
+    toOutputRgbComponents(rgb) {
+        const output = this.outputRgbProfile ?? this.srgbProfile;
+        if (!this.srgbProfile || output.buf.equals(this.srgbProfile.buf))
+            return rgb;
+        return this.transform(this.srgbProfile, output).convertColor(rgb.map((value) => value / 255))
+            .map((value) => Math.round(value * 255));
+    }
+    isOutputRgbLike(p) {
+        // Compare profile bytes, not untrusted description metadata.
+        const output = this.outputRgbProfile ?? this.srgbProfile;
+        return output !== null && p.buf.equals(output.buf);
     }
     static maxTac(cmyk) {
         let m = 0;
@@ -514,13 +543,17 @@ class PdfDocument {
     }
     rgbOf(c) {
         if ((0, color_js_1.isSpotColor)(c))
-            return (0, color_js_1.toRgb)(c.alternate);
+            return this.toOutputRgbComponents((0, color_js_1.toRgb)(c.alternate));
         if ((0, color_js_1.isDeviceNColor)(c))
-            return (0, color_js_1.toRgb)(c);
-        if (typeof c === "object" && !Array.isArray(c) && this.cmxBack) {
-            return this.cmxBack.convertColor([c.c / 100, c.m / 100, c.y / 100, c.k / 100]).map((v) => Math.round(v * 255));
+            return this.toOutputRgbComponents((0, color_js_1.toRgb)(c));
+        if (typeof c === "object" && !Array.isArray(c)) {
+            if (this.cmxBack) {
+                return this.cmxBack.convertColor([c.c / 100, c.m / 100, c.y / 100, c.k / 100])
+                    .map((v) => Math.round(v * 255));
+            }
+            return this.toOutputRgbComponents((0, color_js_1.toRgb)(c));
         }
-        return (0, color_js_1.toRgb)(c);
+        return this.toOutputRgbComponents((0, color_js_1.toRgb)(c));
     }
     // ------------------------------------------------------------------ páginas
     addPage(size, landscape) {
@@ -1440,7 +1473,7 @@ class PdfDocument {
             if (info.components === 1)
                 convert = target === "cmyk" || (target === "rgb" && !!prof);
             else if (info.components === 3)
-                convert = target === "cmyk" || (!!prof && !this.isSrgbLike(prof));
+                convert = target === "cmyk" || (!!prof && !this.isOutputRgbLike(prof));
             else if (info.components === 4)
                 convert = target === "rgb" || (this.options.requireIccColorManagement && !prof) || (!!prof && !!this.outCmyk && !prof.buf.equals(this.outCmyk.buf));
             if (!convert) {
@@ -1516,7 +1549,7 @@ class PdfDocument {
                 }
                 else {
                     cs = "DeviceRGB";
-                    if (prof && !this.isSrgbLike(prof)) {
+                    if (prof && !this.isOutputRgbLike(prof)) {
                         out = this.convertPixels(data, "RGB ", prof, img.renderingIntent);
                         converted = true;
                     }
@@ -2157,8 +2190,11 @@ class PdfDocument {
         w.set(this.pagesObj, `<< /Type /Pages /Kids [${pageObjs.map((n) => `${n} 0 R`).join(" ")}] /Count ${pageObjs.length} >>`);
         let outputIntent = "";
         if (sp.pdfa) {
-            const icc = w.addStream("/N 3 /Alternate /DeviceRGB", (0, icc_js_1.buildSrgbProfile)());
-            const oi = w.add(`<< /Type /OutputIntent /S /GTS_PDFA1 /OutputConditionIdentifier (sRGB) /RegistryName (http://www.color.org) /Info (sRGB) /DestOutputProfile ${icc} 0 R >>`);
+            const outputProfile = this.outputRgbProfile?.buf ?? (0, icc_js_1.buildSrgbProfile)();
+            const isSrgbOutput = this.srgbProfile !== null && outputProfile.equals(this.srgbProfile.buf);
+            const condition = isSrgbOutput ? "sRGB" : "Custom RGB profile";
+            const icc = w.addStream("/N 3 /Alternate /DeviceRGB", outputProfile);
+            const oi = w.add(`<< /Type /OutputIntent /S /GTS_PDFA1 /OutputConditionIdentifier ${(0, pdf_js_1.pdfText)(condition)} /RegistryName (http://www.color.org) /Info ${(0, pdf_js_1.pdfText)(condition)} /DestOutputProfile ${icc} 0 R >>`);
             outputIntent = `/OutputIntents [${oi} 0 R]`;
         }
         if (sp.pdfx) {

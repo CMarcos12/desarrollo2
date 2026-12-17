@@ -80,7 +80,7 @@ export interface DocumentOptions {
     colorManagement?: boolean | {
         /** Perfil CMYK de destino (por defecto, `iccCmyk`). En PDF/A sirve para convertir imágenes/colores CMYK a RGB. */
         cmykProfile?: Buffer;
-        /** Perfil RGB de origen (por defecto sRGB). */
+        /** Perfil RGB: origen al generar CMYK; destino/output intent al generar PDF/A (por defecto sRGB). */
         rgbProfile?: Buffer;
         intent?: Intent;
         blackPointCompensation?: boolean;
@@ -256,6 +256,7 @@ export declare class PdfDocument {
     private outCmyk;
     private rgbDefault;
     private srgbProfile;
+    private outputRgbProfile;
     private cmykBack;
     private cmOpts;
     /** Distinguish an explicit BPC choice from the intent-dependent default. */
@@ -283,7 +284,9 @@ export declare class PdfDocument {
     private parseIcc;
     private grayBytesToCmyk;
     private convertPixels;
-    private isSrgbLike;
+    private toOutputRgbBytes;
+    private toOutputRgbComponents;
+    private isOutputRgbLike;
     private static maxTac;
     private recordVectorTac;
     private cmykOf;
