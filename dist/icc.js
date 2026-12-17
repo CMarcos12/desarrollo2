@@ -282,28 +282,77 @@ export function buildPngRgbProfile(gammaValue, chromaticities) {
 export function buildPngRgbSrgbProfile(chromaticities) {
     return buildPngRgbProfileFromCurve(chromaticities, srgbCurve());
 }
+/** Construye una curva paramétrica ICC tipo 4 (g,a,b,c,d,e,f). */
+function parametricCurve(parameters) {
+    if (parameters.length !== 7 || parameters.some(value => !Number.isFinite(value))) {
+        throw new Error("PNG cICP: parámetros de curva ICC no válidos");
+    }
+    // ICC stores parametric-curve coefficients in signed 16.16 fixed point.
+    // Quantization can move the two branches by a few ULPs; correct a tiny
+    // downward discontinuity at d so the serialized curve remains monotonic.
+    const fixed = parameters.map(value => s15(value) / 65536);
+    const [g, a, b, c, d, e, f] = fixed;
+    const lower = c * d + f;
+    const upper = Math.pow(Math.max(a * d + b, 0), g) + e;
+    if (upper + 1e-9 < lower)
+        fixed[5] += lower - upper + 2 / 65536;
+    const curve = Buffer.alloc(12 + parameters.length * 4);
+    curve.write("para", 0, "latin1");
+    curve.writeUInt16BE(4, 8);
+    fixed.forEach((value, index) => curve.writeInt32BE(s15(value), 12 + index * 4));
+    return curve;
+}
 /** Curva EOTF de una transferencia SDR cICP que puede representarse con una TRC ICC. */
 function pngCicpTransferCurve(transferFunction, fullRange = true) {
+    if (![1, 4, 5, 8, 13].includes(transferFunction)) {
+        throw new Error("PNG cICP: transferencia no soportada para perfiles ICC SDR");
+    }
     if (transferFunction === 8 && fullRange) {
         const identity = Buffer.alloc(12);
         identity.write("curv", 0, "latin1");
         return identity;
     }
-    if (transferFunction === 13)
+    if (transferFunction === 13 && fullRange)
         return srgbCurve();
-    if (![1, 4, 5].includes(transferFunction)) {
-        throw new Error("PNG cICP: transferencia no soportada para perfiles ICC SDR");
+    if (!fullRange) {
+        // Model limited-range expansion exactly in a parametric TRC instead of
+        // sampling it: 16/255 maps to black and 235/255 maps to reference white.
+        // This avoids quantization around the clipping thresholds and remains
+        // correct for every ICC consumer (including the PDF raster pipeline).
+        const low = 16 / 255, span = 219 / 255;
+        if (transferFunction === 13) {
+            const threshold = 0.04045;
+            return parametricCurve([
+                2.4,
+                1 / (1.055 * span),
+                (0.055 * span - low) / (1.055 * span),
+                1 / (12.92 * span),
+                low + span * threshold,
+                0,
+                -low / (12.92 * span),
+            ]);
+        }
+        if (transferFunction === 1) {
+            const threshold = 0.081;
+            return parametricCurve([
+                1 / 0.45,
+                1 / (1.099 * span),
+                (0.099 * span - low) / (1.099 * span),
+                1 / (4.5 * span),
+                low + span * threshold,
+                0,
+                -low / (4.5 * span),
+            ]);
+        }
+        const exponent = transferFunction === 4 ? 2.2 : transferFunction === 5 ? 2.8 : 1;
+        return parametricCurve([exponent, 1 / span, -low / span, 0, low + 2 / 65536, 0, 0]);
     }
     const samples = 1024;
     const curve = Buffer.alloc(12 + samples * 2);
     curve.write("curv", 0, "latin1");
     curve.writeUInt32BE(samples, 8);
     for (let index = 0; index < samples; index++) {
-        const sample = index / (samples - 1);
-        // cICP full_range_flag=0 uses nominal video levels. Express the range
-        // expansion in the TRC so every downstream ICC consumer sees linearized
-        // samples without a separate, easily-forgotten pixel preprocessing step.
-        const encoded = fullRange ? sample : Math.min(1, Math.max(0, (sample - 16 / 255) / (219 / 255)));
+        const encoded = index / (samples - 1);
         const linear = transferFunction === 1
             ? encoded < 0.081
                 ? encoded / 4.5
