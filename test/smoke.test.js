@@ -406,7 +406,7 @@ test("JPEG: rechaza transformaciones Adobe APP14 incompatibles con los component
 test("JPEG/ICC/PDF: grayscale with embedded Gray ICC is converted to three-channel RGB",()=>{
  const profile=buildGrayLutProfile();
  const payload=Buffer.concat([
-  Buffer.from("ICC_PROFILE\\0","latin1"),Buffer.from([1,1]),profile,
+  Buffer.from("ICC_PROFILE\0","latin1"),Buffer.from([1,1]),profile,
  ]);
  const jpeg=insertJpegSegmentBeforeSos(tinyDecodableJpeg(),0xe2,payload);
  const info=jpegInfo(jpeg);
