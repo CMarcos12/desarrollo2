@@ -2349,3 +2349,10 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - La primera CI de la prueba PNG (`#2112`) expuso que la expectativa confundía el informe de imagen y el espacio ICCBased usado por el perfil genérico CMYK con la serialización correcta PDF/X.
 - En PDF/X, la imagen se emite como `DeviceCMYK` y sus valores convertidos se interpretan bajo el OutputIntent CMYK; el informe la presenta como `CMYK`. La prueba ahora verifica explícitamente ese contrato, mantiene `converted=true`, extrae el stream y compara sus cuatro canales con la transformación `mft2 B2A` esperada.
 - Corrección de prueba: `cd61f169296dbe98f72c5a7e3cd1398c359d527e`. Nueva CI pendiente; la prueba no se declara aprobada hasta que termine.
+
+
+## PDF/X-4 — PNG RGBA con conversión ICC y soft mask — 17/12/2026
+
+- test/smoke.test.js añade un segundo caso de integración con PNG RGBA: verifica la conversión RGB→CMYK mediante mft2 B2A, la conservación del alpha en un XObject /SMask independiente y los bytes exactos de ambos streams.
+- El caso comprueba converted=true, hasAlpha=true, el OutputIntent PDF/X-4 y que la máscara conserva el valor de alpha de origen sin contaminar los cuatro canales CMYK.
+- Commit: adce7fc7bc46ac4b47c4ac9a9ff8a96e32ae7b2e. CI pendiente.
