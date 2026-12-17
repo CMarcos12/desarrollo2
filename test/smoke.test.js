@@ -1505,7 +1505,7 @@ test("PDF/A: ICC-based Separation alternates retain continuous RGB precision",()
  });
  doc.rect(10,10,30,20,{fill:spotColor("Precision Spot",alternate,0.7)});
  const pdf=doc.toBuffer().toString("latin1");
- const functionMatch=pdf.match(/\/FunctionType 2 \/Domain \[0 1\] \/C0 \[0 0 0\] \/C1 \[([^\]]+)\] \/N 1/);
+ const functionMatch=pdf.match(/\/FunctionType 2 \/Domain \[0 1\] \/C0 \[1 1 1\] \/C1 \[([^\]]+)\] \/N 1/);
  assert.ok(functionMatch,"PDF/A Separation must contain its RGB tint transform");
  const emitted=functionMatch[1].trim().split(/\s+/).map(Number);
  assert.deepEqual(emitted,expected,
