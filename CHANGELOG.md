@@ -1,3 +1,9 @@
+## [Unreleased] — orden de procesamiento ICC mBA
+
+- Añadida una regresión numérica para el orden B-curves → matriz → M-curves → CLUT → A-curves en LUT `mBA`.
+- La expectativa fuerza un caso donde invertir matriz y curva produce un resultado distinto debido al recorte normalizado.
+- CI pendiente para el commit final de la tanda.
+
 ## [Unreleased] — regresión del orden de procesamiento ICC mft2 B2A
 
 - Se añade una prueba con matriz PCS XYZ no identidad y curva 1D de entrada no identidad para comprobar que `lut16Type` procesa matriz → curvas de entrada → CLUT → curvas de salida.
