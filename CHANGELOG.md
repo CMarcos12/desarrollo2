@@ -1,3 +1,10 @@
+## [Unreleased] — corrección de tipado del eje porcentual
+
+- CI #1877 detectó que el formato porcentual se había aplicado por error al método de barras simples (`barChart`) y no al eje vertical del método agrupado. Se reubicó la etiqueta `%` exclusivamente en los renderizadores grouped/stacked y se mantuvo el `barChart` simple sin cambios.
+- La prueba OOXML ahora incluye una categoría con total cero y verifica que permanezca en cero; también prueba unidades porcentuales en barras y áreas.
+- Corrección: `fe4d9a6b0f096736d1e6ac0dcc08ec1a11f61fe0`; prueba de categoría cero: `6e3feede968fe7b3ba07d78c5bb4f12aaf4ab132`.
+- La CI anterior falló por el error de TypeScript; la corrección está publicada y requiere una nueva ejecución completa.
+
 ## [Unreleased] — gráficos apilados al 100 %
 
 - DOCX `percentStacked`: normalización por categoría y signo; positivos totalizan +100 % y negativos −100 %; categorías con total cero permanecen en cero.
