@@ -1560,4 +1560,6 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - [x] `fromXyz` recupera el L* normalizado antes de invertir `grayTRC`; para PCS XYZ conserva el canal Y.
 - [x] El ajuste ICC-absoluto por `wtpt` se aplica después de convertir a XYZ y se invierte antes de obtener la conexión Gray.
 - [x] Añadida regresión de perfil Gray Lab con blanco de medio distinto de D50 y recorrido relativo/absoluto.
-- [ ] Build, matriz Node.js 18/20/22/24 y validadores externos pendientes para este commit.
+- [ ] CI #49942315490 detectó una aserción incorrecta del fixture Gray Lab: se esperaba neutralidad XYZ con X/Y=Z/Y=1, pero el eje acromático PCS usa la cromaticidad D50 (X/Y=0,9642; Z/Y=0,8249). Se corrige la expectativa; no se modifica la transformación.
+
+- La regresión Gray Lab se ajusta para comprobar la cromaticidad D50 del eje acromático, en lugar de una igualdad XYZ=Y que no corresponde al blanco PCS.

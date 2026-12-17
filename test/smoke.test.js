@@ -1857,7 +1857,8 @@ test("ICC Gray: Lab PCS uses normalized L* as the achromatic connection channel"
  const gray=IccProfile.parse(profile);
  const xyz=gray.toXyz([0.5],"relative");
  assert.ok(Math.abs(xyz[1]-0.1841865)<0.00002, "L*=50 maps to the expected D50 PCS XYZ luminance");
- assert.ok(Math.abs(xyz[0]/xyz[1]-1)<0.00002 && Math.abs(xyz[2]/xyz[1]-1)<0.00002);
+ assert.ok(Math.abs(xyz[0]/xyz[1]-0.9642)<0.00002 && Math.abs(xyz[2]/xyz[1]-0.8249)<0.00002,
+  "Lab neutral axis uses the PCS D50 white chromaticity");
  assert.ok(Math.abs(gray.fromXyz(xyz,"relative")[0]-0.5)<0.00002);
  const absolute=gray.toXyz([0.5],"absolute");
  assert.ok(absolute.every((value,index)=>Math.abs(value-white[index]*xyz[1])<0.00003));
