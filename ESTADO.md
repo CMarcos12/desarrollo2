@@ -1974,3 +1974,12 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Regresión con JPEG decodificable de un canal: verifica componentes de origen, diccionario PDF, ausencia de DeviceRGB, DeviceGray y conservación exacta del flujo DCT.
 - Run [#50053171853](https://github.com/CMarcos12/desarrollo2/actions/runs/50053171853): 245/245 pruebas PASS en Node.js 24; matriz Node.js 18/20/22/24 PASS; veraPDF PDF/A-1b/2b/3b PASS; preflight PDF/X-1a/3/4 y Kura PASS. callas pdfToolbox SKIPPED por ausencia de licencia, perfiles KFPX y runner self-hosted.
 - Archivos: `src/document.ts`, `test/smoke.test.js`. Commit de código/prueba `99c7dcd39cd7d309b1005bf18e5a4e399e006916`.
+
+
+## 17/12/2026 — PDF/A: conversión ICC de alternativos CMYK de tintas planas
+
+- Se añadió una regresión que genera PDF/A-2b con un perfil RGB de salida personalizado y un perfil CMYK de origen explícito.
+- El color alternativo CMYK de una tinta plana `Separation` se transforma primero desde el perfil CMYK declarado hacia el RGB de salida. La prueba calcula la transformación con `ColorTransform` y compara los tres componentes serializados en el extremo `/C1` de la función de tinta del PDF, teniendo en cuenta la cuantización de tres decimales del escritor PDF.
+- Esta cobertura verifica los valores de la función de color del PDF, no solo el nombre del espacio de color alternativo.
+- Run [#50055441030](https://github.com/CMarcos12/desarrollo2/actions/runs/50055441030): 247/247 pruebas PASS en Node.js 24; matriz Node.js 18/20/22/24 PASS; veraPDF PDF/A PASS; preflight estructural PDF/X-1a/3/4 PASS. callas pdfToolbox SKIPPED por ausencia de licencia, perfiles KFPX y runner self-hosted.
+- Archivos: `test/smoke.test.js`. Commit de prueba `f7082b20be4429b4904cadfd3ea0d681a1a47958`.
