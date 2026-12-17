@@ -1,3 +1,12 @@
+## Integración PDF/X de CMYK mediante ICC mft2 B2A — 17/12/2026
+
+- Añadida en `test/smoke.test.js` una regresión de extremo a extremo: perfil ICC CMYK PDF/X válido con B2A0 mft2 16-bit y CLUT 3D no separable; convierte un vector RGB y compara cada componente CMYK del stream PDF con `ColorTransform`.
+- También verifica la presencia del OutputIntent PDF/X. Commit: `0361712750eaaf55d9ca08e063b8bd62aa49f973`.
+- La nueva prueba todavía no está aprobada por CI. La ejecución anterior sobre `7db0332a` falló por sintaxis TypeScript en un archivo `.js`; el HEAD `228ee51c` contiene la corrección JavaScript, pero la ejecución correspondiente quedó cancelada/reemplazada. No se atribuye el fallo a ICC.
+- Cobertura externa de PDF/X mantiene Kura PASS según las tandas previas; callas sigue SKIPPED por falta de CLI/licencia/perfiles KFPX/runner self-hosted. No declarar conformidad ISO 15930.
+
+---
+
 ## Corrección tras CI: sintaxis de prueba ICC B2A — 17/12/2026
 
 - La primera CI del nuevo test detectó que un archivo JavaScript `.js` contenía una aserción de tipo exclusiva de TypeScript. No fue un fallo de la transformación ICC: el módulo no llegó a ejecutarse.
