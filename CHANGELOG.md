@@ -2828,3 +2828,12 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Se evita cuantizar a 8 bits los alternativos RGB de Separation y DeviceN cuando se convierten desde CMYK mediante perfiles ICC; las funciones PDF reciben los valores continuos del transform y los serializan con la precisión numérica del writer.
 - Añadida regresión de CLUT CMYK de cuatro dimensiones y actualizadas las expectativas previas que asumían el redondeo intermedio.
 - CI #2043 SUCCESS: 266 pruebas; Node 18/20/22/24, veraPDF PDF/A y preflight estructural/Kura PDF/X aprobados. callas omitido por falta de licencia/runner/perfiles; no se afirma certificación independiente.
+
+
+## PNG — expansión de rango limitado cICP — 17/12/2026
+
+- Se admite `cICP.full_range_flag=0` para las combinaciones de primarias, transferencia y matriz identidad que ya estaban soportadas.
+- La expansión de niveles nominales 16–235 se integra en la TRC ICC antes de la EOTF, para RGB y Gray; evita alterar píxeles en una etapa separada y mantiene el mismo camino de gestión ICC.
+- Se evita reutilizar perfiles sRGB canónicos de rango completo cuando el PNG declara rango limitado.
+- Añadidas regresiones de negro, blanco y nivel medio para RGB gamma 2.2, RGB sRGB y Gray.
+- Validación CI de esta revisión pendiente. PQ, HLG, YCbCr y otros modelos cICP no se incorporan en esta tanda.
