@@ -1983,3 +1983,14 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Esta cobertura verifica los valores de la función de color del PDF, no solo el nombre del espacio de color alternativo.
 - Run [#50055441030](https://github.com/CMarcos12/desarrollo2/actions/runs/50055441030): 247/247 pruebas PASS en Node.js 24; matriz Node.js 18/20/22/24 PASS; veraPDF PDF/A PASS; preflight estructural PDF/X-1a/3/4 PASS. callas pdfToolbox SKIPPED por ausencia de licencia, perfiles KFPX y runner self-hosted.
 - Archivos: `test/smoke.test.js`. Commit de prueba `f7082b20be4429b4904cadfd3ea0d681a1a47958`.
+
+
+## 17/12/2026 — DeviceN: alternativos CMYK y función ICC en PDF/A
+
+- Nueva regresión de integración para PDF/A-2b con perfil CMYK de origen explícito y perfil RGB de salida personalizado.
+- La prueba calcula la conversión ICC de dos colorantes CMYK independientes y compara los tres componentes de cada extremo /C1 de sus espacios /Separation serializados.
+- También inspecciona el stream real de la función /FunctionType 4 del espacio /DeviceN y exige que sus seis coeficientes (dos tintas × tres canales RGB) coincidan con los valores ICC convertidos. Se comprueban tanto /Colorants como la función que combina los tintes.
+- Commit de prueba final: a4bd303d290c3eb62adcbabb673823e97e256e2d.
+- CI [#50056697509](https://github.com/CMarcos12/desarrollo2/actions/runs/50056697509): 248/248 pruebas PASS en Node.js 18/20/22/24; veraPDF PDF/A-1b/2b/3b PASS; preflight estructural PDF/X-1a/3/4 y Kura 1.4.1 PASS.
+- callas pdfToolbox independiente: SKIPPED por falta de CLI licenciado, perfiles KFPX y runner self-hosted. No se declara certificación normativa PDF/X independiente.
+- PR #5 continúa abierto y en borrador; no se fusionó ni se modificó main.
