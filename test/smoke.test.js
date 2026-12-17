@@ -5094,21 +5094,26 @@ test("PDF/X: RGB vector serialization uses a CMYK output profile with an mft2 B2
 });
 
 
-test("CMYK ICC: evita la ida y vuelta PCS cuando el perfil de origen ya es el OutputIntent",()=>{
+test("CMYK ICC: conserva el JPEG DCT cuando el perfil de origen ya es el OutputIntent",()=>{
  const profile=buildMinimalPdfxOutputProfile(2);
  const jpeg=insertJpegSegmentBeforeSos(
   tinyAdobeYcckJpeg(),0xe2,
   Buffer.concat([Buffer.from("ICC_PROFILE\0","latin1"),Buffer.from([1,1]),profile]),
  );
- const decoded=decodeJpeg(jpeg);
+ const info=jpegInfo(jpeg);
+ assert.deepEqual(info.icc,profile,"the JPEG APP2 profile must match the PDF/X OutputIntent byte for byte");
  const doc=new PdfDocument({
   profile:"pdfx-4",iccCmyk:profile,
   outputConditionIdentifier:"Identical CMYK source and destination profile",
   compress:false,
  });
  doc.image(jpeg,{width:72,height:72});
- const pdf=doc.toBuffer();
- const actual=findPdfImageStream(pdf,"/ColorSpace /DeviceCMYK");
- assert.deepEqual([...actual],[...decoded.data],
-  "identical source and destination ICC profiles must preserve decoded CMYK samples exactly, without lossy A2B/B2A round-tripping");
+ const report=doc.report(),pdf=doc.toBuffer(),latin=pdf.toString("latin1");
+ assert.equal(report.images[0].colorSpace,"CMYK");
+ assert.equal(report.images[0].converted,false,
+  "identical source and destination profiles must bypass raster color conversion");
+ assert.ok(pdf.includes(jpeg),"the original CMYK JPEG DCT stream must be embedded unchanged");
+ assert.ok(latin.includes("/Filter /DCTDecode"),"the image must remain DCT-compressed");
+ assert.ok(latin.includes("/ColorSpace /DeviceCMYK"),"PDF/X must interpret the retained samples under its CMYK OutputIntent");
+ assert.ok(latin.includes("/S /GTS_PDFX"),"the matching CMYK OutputIntent must remain embedded");
 });
