@@ -2572,3 +2572,11 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - Corregido el dato de prueba multiplicando por 0.5 la segunda función no lineal; la referencia baricéntrica independiente y los seis tetraedros se mantienen.
 - Commit: `38971a450cc5693d2bf507913f0f7ab804f9d04c`.
 - Estado: fixture corregido; validación CI del HEAD resultante pendiente. No se declara aprobada la regresión hasta completar la matriz.
+
+
+## Conversión CMYK entre perfiles ICC independientes — 17/12/2026
+
+- Añadida prueba `test/icc-mft2-b2a.test.js`: perfil CMYK de origen con A2B0 mft2 de cuatro dimensiones y perfil CMYK de destino distinto con B2A0 mft2 de tres dimensiones.
+- La prueba contrasta los cuatro canales CMYK contra una referencia independiente calculada desde las funciones sintéticas de ambos perfiles; BPC se desactiva para aislar el trayecto A2B→PCS→B2A.
+- Estado: cobertura añadida; no se ha cambiado el algoritmo de producción. No se ejecutó localmente en esta sesión; CI pendiente.
+- Commits: `d8b6466987d9253da827558f81b2810663c0c618`, `af5daab7e4de9bfd742662b4eb0b3229e069fa3c`.
