@@ -363,7 +363,12 @@ test("ICC transform: convertBytes cachea colores no contiguos y resuelve colisio
     255, 255, 255, 255,
     220, 180, 130, 70,
   ]);
+  const originalPixels = new Uint8Array(pixels);
   const actual = transform.convertBytes(pixels);
+  const secondPass = transform.convertBytes(pixels);
+  assert.deepEqual(pixels, originalPixels, "conversion must not mutate the caller's input buffer");
+  assert.deepEqual(actual, secondPass, "cache state must not leak across conversion calls");
+  assert.notEqual(actual, secondPass, "each conversion returns an independent output buffer");
   const expected = [];
   for (let offset = 0; offset < pixels.length; offset += 4) {
     expected.push(...transform.convertColor(Array.from(pixels.subarray(offset, offset + 4), value => value / 255))
