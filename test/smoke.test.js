@@ -5102,18 +5102,20 @@ test("CMYK ICC: conserva el JPEG DCT cuando el perfil de origen ya es el OutputI
  );
  const info=jpegInfo(jpeg);
  assert.deepEqual(info.icc,profile,"the JPEG APP2 profile must match the PDF/X OutputIntent byte for byte");
- const doc=new PdfDocument({
-  profile:"pdfx-4",iccCmyk:profile,
-  outputConditionIdentifier:"Identical CMYK source and destination profile",
-  compress:false,
- });
- doc.image(jpeg,{width:72,height:72});
- const report=doc.report(),pdf=doc.toBuffer(),latin=pdf.toString("latin1");
- assert.equal(report.images[0].colorSpace,"CMYK");
- assert.equal(report.images[0].converted,false,
-  "identical source and destination profiles must bypass raster color conversion");
- assert.ok(pdf.includes(jpeg),"the original CMYK JPEG DCT stream must be embedded unchanged");
- assert.ok(latin.includes("/Filter /DCTDecode"),"the image must remain DCT-compressed");
- assert.ok(latin.includes("/ColorSpace /DeviceCMYK"),"PDF/X must interpret the retained samples under its CMYK OutputIntent");
- assert.ok(latin.includes("/S /GTS_PDFX"),"the matching CMYK OutputIntent must remain embedded");
+ for(const outputProfile of ["pdfx-1a","pdfx-3","pdfx-4"]){
+  const doc=new PdfDocument({
+   profile:outputProfile,iccCmyk:profile,
+   outputConditionIdentifier:"Identical CMYK source and destination profile "+outputProfile,
+   compress:false,
+  });
+  doc.image(jpeg,{width:72,height:72});
+  const report=doc.report(),pdf=doc.toBuffer(),latin=pdf.toString("latin1");
+  assert.equal(report.images[0].colorSpace,"CMYK",outputProfile);
+  assert.equal(report.images[0].converted,false,
+   outputProfile+" must bypass raster conversion for identical source and destination ICC profiles");
+  assert.ok(pdf.includes(jpeg),outputProfile+" must embed the original CMYK JPEG DCT stream unchanged");
+  assert.ok(latin.includes("/Filter /DCTDecode"),outputProfile+" must keep the image DCT-compressed");
+  assert.ok(latin.includes("/ColorSpace /DeviceCMYK"),outputProfile+" must interpret retained samples under its CMYK OutputIntent");
+  assert.ok(latin.includes("/S /GTS_PDFX"),outputProfile+" must embed the matching CMYK OutputIntent");
+ }
 });
