@@ -460,7 +460,8 @@ function readMft(b: Buffer, o: number, is16: boolean, tagSize: number, isBtoA: b
   if (!usesMatrix && !identityMatrix) throw new Error("Matriz LUT ICC debe ser identidad cuando la entrada no es PCS XYZ");
   if (usesMatrix && inCh !== 3) throw new Error("Matriz LUT ICC PCS XYZ requiere tres canales de entrada");
   const applyMatrix = (v: number[]): number[] => usesMatrix
-    ? [0, 1, 2].map((r) => matrix[r * 3] * v[0] + matrix[r * 3 + 1] * v[1] + matrix[r * 3 + 2] * v[2])
+    ? [0, 1, 2].map((r) => Math.max(0, Math.min(1,
+      matrix[r * 3] * v[0] + matrix[r * 3 + 1] * v[1] + matrix[r * 3 + 2] * v[2])))
     : v;
   let p = o + 48, nIn = 256, nOut = 256;
   if (is16) {
@@ -582,7 +583,8 @@ function readMabba(b: Buffer, o: number, isBtoA: boolean, pcsIsXyz: boolean, tag
   }
   const applyC = (cs: Fn[] | null, v: number[]): number[] => (cs ? v.map((x, i) => cs[i](x)) : v);
   const applyMat = (v: number[]): number[] =>
-    mat ? [0, 1, 2].map((r) => mat![r * 3] * v[0] + mat![r * 3 + 1] * v[1] + mat![r * 3 + 2] * v[2] + mat![9 + r]) : v;
+    mat ? [0, 1, 2].map((r) => Math.max(0, Math.min(1,
+      mat![r * 3] * v[0] + mat![r * 3 + 1] * v[1] + mat![r * 3 + 2] * v[2] + mat![9 + r]))) : v;
   const tmp = new Float64Array(outCh);
   const doClut = (v: number[]): number[] => { if (!clut) return v; clut.eval(v, tmp); return Array.from(tmp); };
   const run = isBtoA

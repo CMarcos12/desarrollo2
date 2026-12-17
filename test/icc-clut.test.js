@@ -290,6 +290,23 @@ test("ICC mAB/mBA: aplica curvas compartidas y matriz afín en ambas direcciones
   device.forEach((value, index) => assert.ok(Math.abs(value - expectedDevice[index]) < 0.0001));
 });
 
+test("ICC mAB: limita la salida de la matriz a [0,1] antes de las curvas B", () => {
+  const profileBytes = profileWithMabMbaTags();
+  const a2bOffset = profileBytes.readUInt32BE(136);
+  const matrix = [2, 0, 0, 0, 2, 0, 0, 0, 2, -0.5, -1, 0.5];
+  matrix.forEach((value, index) =>
+    profileBytes.writeInt32BE(Math.round(value * 65536), a2bOffset + 32 + index * 4),
+  );
+  const profile = IccProfile.parse(profileBytes);
+  const xyz = profile.toXyz([0.2, 0.4, 0.6], "relative");
+  const scale = 65535 / 32768;
+  const expected = [0, 0, scale];
+  xyz.forEach((value, index) =>
+    assert.ok(Math.abs(value - expected[index]) < 0.0001,
+      `matrix channel ${index} must be clipped before B curves: ${value} != ${expected[index]}`),
+  );
+});
+
 test("ICC mAB/mBA: rechaza offsets que comienzan dentro del payload de una curva", () => {
   const malformed = profileWithMabMbaTags();
   const a2bOffset = malformed.readUInt32BE(136);
