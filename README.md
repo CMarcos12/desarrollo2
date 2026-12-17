@@ -248,3 +248,6 @@ Los valores de cobertura total de tinta (TAC) de imágenes y objetos vectoriales
 ### Gestión de color ICC
 
 El motor ICC admite transformaciones mAB/mBA con PCS Lab de 16 bits. La conversión de a*/b* usa la escala completa de 256 unidades del formato, verificada mediante pruebas numéricas en ambos sentidos (A2B y B2A).
+
+
+La codificación PCS Lab distingue correctamente las escalas: 255 para Lab de 8 bits y 256 para los componentes a*/b* de Lab v4 de 16 bits, tanto al convertir desde PCS como hacia PCS. Las pruebas de integración mAB/mBA comprueban ambas direcciones.
