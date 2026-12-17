@@ -6,12 +6,12 @@ exports.pdfText = pdfText;
 const node_zlib_1 = require("node:zlib");
 /** Comprueba Latin-1 sin crear un array temporal proporcional al tamaño de la cadena. */
 function hasNonLatin1(value) {
-  for (let index = 0; index < value.length; index++) {
-    if (value.charCodeAt(index) > 0xff) return true;
-  }
-  return false;
+    for (let index = 0; index < value.length; index++) {
+        if (value.charCodeAt(index) > 0xff)
+            return true;
+    }
+    return false;
 }
-
 /** Redondea números para el flujo de contenido PDF (sin notación científica). */
 function num(v) {
     // PDF real numbers cannot contain NaN, Infinity or exponent notation.
