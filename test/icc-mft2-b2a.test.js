@@ -266,17 +266,31 @@ test("ICC CMYK-to-CMYK: convertBytes preserves the four-channel LUT path and pix
     17, 231, 92, 144,
     59, 120, 173, 79,
   ]);
+  const originalPixels = new Uint8Array(pixels);
   const converted = transform.convertBytes(pixels);
 
+  assert.deepEqual(pixels, originalPixels, "byte conversion must not mutate its input buffer");
   assert.equal(converted.length, pixels.length, "CMYK-to-CMYK byte conversion must preserve pixel and channel counts");
   for (let pixel = 0; pixel < pixels.length / 4; pixel++) {
     const input = Array.from(pixels.subarray(pixel * 4, pixel * 4 + 4), (value) => value / 255);
-    const expected = transform.convertColor(input);
+    // Independent reference: evaluate the synthetic A2B0 and B2A0
+    // equations directly instead of using convertColor() as the oracle.
+    const pcs = [
+      0.08 + 0.22 * input[0] + 0.12 * input[3],
+      0.06 + 0.24 * input[1] + 0.10 * input[3],
+      0.04 + 0.26 * input[2] + 0.08 * input[3],
+    ];
+    const expected = [
+      0.10 + 0.70 * pcs[0],
+      0.12 + 0.65 * pcs[1],
+      0.14 + 0.60 * pcs[2],
+      0.08 + (pcs[0] + 2 * pcs[1] + 3 * pcs[2]) / 12,
+    ];
     for (let channel = 0; channel < 4; channel++) {
       assert.equal(
         converted[pixel * 4 + channel],
         Math.round(expected[channel] * 255),
-        `pixel ${pixel}, CMYK channel ${channel} must match convertColor quantization`,
+        `pixel ${pixel}, CMYK channel ${channel} must match the independent ICC reference`,
       );
     }
   }
