@@ -1,3 +1,10 @@
+## Resultado CI — caché de curvas ICC mAB/mBA — 17/12/2026
+
+- Run [#50156215049](https://github.com/CMarcos12/desarrollo2/actions/runs/50156215049), sobre el commit de producción `433129f`: Node.js 18/20/22 ejecutaron 311/311 pruebas; Node.js 24 completó build y test job con éxito.
+- PDF/A-1b/2b/3b: veraPDF PASS. PDF/X-1a/3/4: preflight estructural PASS.
+- callas independiente: SKIPPED por falta de licencia/configuración. No se declara certificación PDF/X independiente.
+- Esta ejecución valida la caché y la primera regresión de alias exactos A/B. La ampliación posterior que incorpora también el conjunto M y registros individuales compartidos está en la siguiente ejecución CI; sigue pendiente.
+
 ## [Unreleased] — reutilización de curvas ICC compartidas mAB/mBA
 
 - `readMabba()` mantiene una caché local por offset para decodificar una sola vez cada curva compartida entre los conjuntos A, B y M.
