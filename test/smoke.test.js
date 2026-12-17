@@ -1967,6 +1967,13 @@ test("ICC v2: mediaBlackPointTag is validated, cached defensively and used as th
   "perceptual BPC derives its black point from the perceptual transform, not legacy bkpt");
  assert.deepEqual(transform.blackOf(IccProfile.parse(buildSrgbProfile()),"relative"),[0,0,0],
   "profiles without bkpt must derive their black point from the device black");
+ const v4Lut=IccProfile.parse(buildMinimalPdfxOutputProfile(4));
+ const v4PerceptualBlack=transform.blackOf(v4Lut,"perceptual");
+ assert.ok(v4PerceptualBlack[1]>0 && v4PerceptualBlack[1]<0.01,
+  "ICC v4 LUT profiles must use the perceptual reference medium black, not a device-black estimate");
+ const v4MatrixBytes=Buffer.from(buildSrgbProfile());v4MatrixBytes[8]=4;v4MatrixBytes[9]=0x30;
+ assert.deepEqual(transform.blackOf(IccProfile.parse(v4MatrixBytes),"saturation"),[0,0,0],
+  "ICC v4 matrix/TRC profiles share their relative colorimetric black for saturation");
  assert.equal(transform.convertColor([0.2,0.3,0.4]).length,4);
  assert.equal(IccProfile.parse(buildMinimalPdfxOutputProfile(2)).mediaBlackPointXYZ(),null,
   "a v2 profile without the optional legacy tag must report no stored media black point");

@@ -1011,8 +1011,17 @@ export class IccProfile {
     return "";
   }
 
+  /** True when the profile has a matrix/TRC model usable for its colorimetric transform. */
+  isMatrixTrcProfile(): boolean {
+    if (this.space === "RGB ") return !!this.matrix && !!this.trc;
+    if (this.space === "GRAY" && this.trc) return !this.hasLut("A2B");
+    return false;
+  }
+
   hasLut(dir: "A2B" | "B2A"): boolean { return !!this.lut(dir, "perceptual"); }
 }
+
+const V4_PERCEPTUAL_BLACK: [number, number, number] = [0.00336, 0.0034731, 0.00287];
 
 const invMemo = new WeakMap<IccProfile, Fn[]>();
 function invertCache(fn: Fn, i: number, p: IccProfile): Fn {
@@ -1066,9 +1075,16 @@ export class ColorTransform {
    * sus propias LUT, y v4 nunca consume el tag obsoleto.
    */
   private blackOf(p: IccProfile, intent: Intent): [number, number, number] {
+    const perceptualFamily = intent === "perceptual" || intent === "saturation";
+    if (p.version === 4 && perceptualFamily && !p.isMatrixTrcProfile()) {
+      // ICC v4 LUT profiles use the defined perceptual reference medium black.
+      return [...V4_PERCEPTUAL_BLACK];
+    }
     const tagged = intent === "relative" ? p.mediaBlackPointXYZ() : null;
     const dark = p.space === "CMYK" ? [1, 1, 1, 1] : new Array(p.channels).fill(0);
-    const xyz = tagged ?? p.toXyz(dark, intent);
+    // V4 matrix/TRC profiles share the relative transform for perceptual and saturation.
+    const blackIntent = p.version === 4 && perceptualFamily ? "relative" : intent;
+    const xyz = tagged ?? p.toXyz(dark, blackIntent);
     if (xyz.some((value) => !Number.isFinite(value))) {
       throw new Error("No se pudo determinar un punto negro ICC finito para la compensación BPC.");
     }

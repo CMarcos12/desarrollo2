@@ -4,6 +4,7 @@
 - [x] La misma regresión verifica que un perfil sin `bkpt` deriva el punto negro desde el negro del dispositivo.
 - [x] Para perceptual/saturation el punto negro se obtiene de la LUT de esa intención; ICC v4 no consume el tag heredado. Se conserva validación, cacheado y rechazo de tags malformados.
 - [x] Casos límite añadidos: tag opcional ausente, `bkpt` truncado y tag heredado presente en ICC v4 (se ignora).
+- [x] BPC para ICC v4 perceptual/saturation: perfiles LUT usan el negro de referencia PRMG; perfiles RGB matrix/TRC comparten el negro relativo.
 - [ ] Pendiente CI de esta ampliación; no implica todavía certificación BPC para todos los perfiles ICC.
 
 ## PNG: intención sRGB aplicada a la conversión ICC — 16/12/2026
