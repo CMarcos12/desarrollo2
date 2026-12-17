@@ -126,7 +126,7 @@ function parseBorders(n: XNode | undefined): Borders {
 const merge = <T extends object>(...xs: T[]): T => Object.assign({}, ...xs.map((x) => Object.fromEntries(Object.entries(x).filter(([, v]) => v !== undefined)))) as T;
 
 // ------------------------------------------------------------------ modelo
-export interface ChartSpec { kind: "bar" | "line" | "pie"; title?: string; labels: string[]; series: { name: string; values: number[]; color?: string }[]; stacked?: boolean }
+export interface ChartSpec { kind: "bar" | "line" | "pie"; title?: string; labels: string[]; series: { name: string; values: number[]; color?: string }[]; stacked?: boolean; orientation?: "horizontal" | "vertical" }
 type Block =
   | { t: "p"; spans: RichSpan[]; st: TextStyle; pageBreakBefore: boolean; styleKey?: string; ctx?: boolean }
   | { t: "img"; buf: Buffer; w: number; h: number; align: Align; crop?: { l: number; t: number; r: number; b: number }; rot?: number }
@@ -758,7 +758,7 @@ class Reader {
       else if (/^c:(line|line3D|area|area3D)Chart$/.test(c.name)) kind = "line";
       else if (/^c:(pie|pie3D|doughnut|ofPie)Chart$/.test(c.name)) kind = "pie";
       if (!kind) continue;
-      if (kind === "bar" && attr(kid(c, "c:barDir"), "val") === "bar") this.warn("Gráfico de barras horizontales: se dibuja con columnas verticales");
+      const orientation = kind === "bar" && attr(kid(c, "c:barDir"), "val") === "bar" ? "horizontal" : "vertical";
       const grouping = attr(kid(c, "c:grouping"), "val") ?? "clustered";
       const series = kids(c, "c:ser").map((s) => ({
         name: pts(kid(s, "c:tx"))[0] ?? "",
@@ -768,7 +768,7 @@ class Reader {
       const cat = pts(kid(kids(c, "c:ser")[0], "c:cat") ?? kid(kids(c, "c:ser")[0], "c:xVal"));
       const n = Math.max(cat.length, ...series.map((s) => s.values.length), 0);
       const labels = Array.from({ length: n }, (_, i) => cat[i] ?? String(i + 1));
-      return { t: "chart", w: ew || 360, h: eh || 220, align, spec: { kind, title, labels, series, stacked: grouping === "stacked" || grouping === "percentStacked" } };
+      return { t: "chart", w: ew || 360, h: eh || 220, align, spec: { kind, title, labels, series, stacked: grouping === "stacked" || grouping === "percentStacked", orientation } };
     }
     this.warn("Tipo de gráfico no soportado (se admiten barras, líneas, áreas y circulares)");
     return null;
@@ -1143,7 +1143,7 @@ function prepBox(doc: PdfDocument, b: Extract<Block, { t: "box" }>, maxW: number
 
 function drawChart(doc: PdfDocument, s: ChartSpec, x: number, y: number, w: number, h: number): void {
   const series = s.series.map((v) => ({ name: v.name, values: v.values, color: v.color }));
-  if (s.kind === "bar") doc.groupedBarChart({ x, y, width: w, height: h, labels: s.labels, series, title: s.title, stacked: s.stacked });
+  if (s.kind === "bar") doc.groupedBarChart({ x, y, width: w, height: h, labels: s.labels, series, title: s.title, stacked: s.stacked, orientation: s.orientation });
   else if (s.kind === "line") doc.lineChart({ x, y, width: w, height: h, labels: s.labels, series, title: s.title });
   else doc.pieChart({ x, y, width: w, height: h, title: s.title, data: s.labels.map((l, i) => ({ label: l, value: s.series[0]?.values[i] ?? 0 })) });
 }
