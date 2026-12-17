@@ -1,6 +1,14 @@
-## Último ajuste de rendimiento ICC
+## Último ajuste de rendimiento ICC — validado en CI #1930
 
-`ColorTransform.convertBytes()` ya no crea un arreglo temporal por cada transición de color: reutiliza un `Uint8Array` de tamaño fijo para el píxel convertido. La prueba de regresión compara buffers con colores repetidos y alternados frente a `convertColor()`. Pendiente de CI en Node 18/20/22/24 y validaciones PDF externas; no se atribuye aún una mejora porcentual sin benchmark medido.
+`ColorTransform.convertBytes()` reutiliza un `Uint8Array` de tamaño fijo para el píxel convertido, en vez de crear un arreglo temporal por cada transición de color. La regresión compara buffers con colores repetidos y alternados frente a `convertColor()`.
+
+- CI [#50032814946](https://github.com/CMarcos12/desarrollo2/actions/runs/50032814946) terminó SUCCESS.
+- Node.js 18/20/22/24: los cuatro jobs de compilación y pruebas terminaron SUCCESS; los logs detallados de Node 18/20/22 muestran 236/236 pruebas, cero fallos y cero omitidas.
+- veraPDF: PDF/A-1b, PDF/A-2b y PDF/A-3b PASS.
+- PDF/X estructural X-1a, X-3 y X-4 PASS; qpdf y Kura 1.4.1 PASS. Kura aceptó los tres fixtures positivos (findings=0) y rechazó los tres negativos (findings=1).
+- Distribución ESM/CommonJS regenerada por CI en `14e458f1b5c3a0b5fb8ed8bd86837903dc051191`.
+- callas independiente SKIPPED por falta de CLI/licencia, perfiles KFPX y runner self-hosted. La validación estructural/Kura no equivale a certificación normativa PDF/X; no se declara certificación ISO 15930.
+- No se publica un porcentaje de mejora: todavía no hay benchmark comparativo medido.
 
 ## Validación CI — ICC mAB asimétrico e identidad — 17/12/2026
 
