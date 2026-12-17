@@ -1,3 +1,11 @@
+## Rechazo de solapamientos matriz/curvas en LUT ICC — 17/12/2026
+
+- Se añaden controles negativos para perfiles `mAB` y `mBA` donde el bloque matricial invade el rango de datos de las curvas.
+- Las pruebas exigen el rechazo por solapamiento de bloques, evitando que una matriz válida en tamaño pero aliasada con datos de curva sea interpretada silenciosamente.
+- La nueva CI de esta tanda debe confirmar estos controles en Node.js 18/20/22/24. No se declara PASS antes de observarla.
+
+---
+
 ## Cobertura completa de etapas mBA — 17/12/2026
 
 - Se añade una prueba de extremo a extremo que activa curvas B, matriz, curvas M, CLUT y curvas A en una misma LUT `mBA`.
