@@ -305,10 +305,18 @@ function parametricCurve(parameters: readonly number[]): Buffer {
   if (parameters.length !== 7 || parameters.some(value => !Number.isFinite(value))) {
     throw new Error("PNG cICP: parámetros de curva ICC no válidos");
   }
+  // ICC stores parametric-curve coefficients in signed 16.16 fixed point.
+  // Quantization can move the two branches by a few ULPs; correct a tiny
+  // downward discontinuity at d so the serialized curve remains monotonic.
+  const fixed = parameters.map(value => s15(value) / 65536);
+  const [g, a, b, c, d, e, f] = fixed;
+  const lower = c * d + f;
+  const upper = Math.pow(Math.max(a * d + b, 0), g) + e;
+  if (upper + 1e-9 < lower) fixed[5] += lower - upper + 2 / 65536;
   const curve = Buffer.alloc(12 + parameters.length * 4);
   curve.write("para", 0, "latin1");
   curve.writeUInt16BE(4, 8);
-  parameters.forEach((value, index) => curve.writeInt32BE(s15(value), 12 + index * 4));
+  fixed.forEach((value, index) => curve.writeInt32BE(s15(value), 12 + index * 4));
   return curve;
 }
 
