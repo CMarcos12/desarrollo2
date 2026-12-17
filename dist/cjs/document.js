@@ -1672,6 +1672,84 @@ class PdfDocument {
         const W = o.width ?? this.contentWidth, H = o.height ?? 220;
         const { x, y, flow } = this.place(H, o.x, o.y);
         const legendH = o.series.length > 1 ? 16 : 0;
+        if (o.orientation === "horizontal") {
+            const top = y + (o.title ? 24 : 8) + legendH, bottom = y + H - 8;
+            const leftMargin = Math.min(104, Math.max(36, W * 0.28), W * 0.42);
+            const left = x + leftMargin, right = x + W - 10;
+            if (o.title)
+                this.label(o.title, x + W / 2, y + 10, { size: 12, font: "bold", align: "center", color: "#000000" });
+            const n = o.labels.length;
+            let lo = 0, hi = 0;
+            for (let i = 0; i < n; i++) {
+                if (o.stacked) {
+                    let pos = 0, neg = 0;
+                    for (const series of o.series) {
+                        const value = series.values[i] ?? 0;
+                        if (value >= 0)
+                            pos += value;
+                        else
+                            neg += value;
+                    }
+                    hi = Math.max(hi, pos);
+                    lo = Math.min(lo, neg);
+                }
+                else
+                    for (const series of o.series) {
+                        const value = series.values[i] ?? 0;
+                        hi = Math.max(hi, value);
+                        lo = Math.min(lo, value);
+                    }
+            }
+            const scale = niceScale(lo, hi, 5);
+            const xOf = (value) => left + ((value - scale.min) / (scale.max - scale.min)) * (right - left);
+            for (let value = scale.min; value <= scale.max + scale.step / 1000; value += scale.step) {
+                const xx = xOf(value);
+                this.line(xx, top, xx, bottom, { stroke: "#DDDDDD", lineWidth: 0.5 });
+                this.label(fmt(value), xx, bottom + 1, { align: "center" });
+            }
+            this.line(xOf(0), top, xOf(0), bottom, { stroke: "#666666", lineWidth: 0.8 });
+            const slot = (bottom - top) / n, groupHeight = slot * 0.72;
+            const barHeight = o.stacked ? groupHeight : groupHeight / o.series.length;
+            for (let i = 0; i < n; i++) {
+                const groupTop = top + slot * i + (slot - groupHeight) / 2;
+                this.label(this.fit(o.labels[i] ?? "", left - x - 8, 8), left - 8, groupTop + groupHeight / 2, { align: "right" });
+                let positiveBase = 0, negativeBase = 0;
+                o.series.forEach((series, seriesIndex) => {
+                    const value = series.values[i] ?? 0;
+                    let start, end;
+                    if (o.stacked) {
+                        if (value >= 0) {
+                            start = positiveBase;
+                            end = positiveBase + value;
+                            positiveBase = end;
+                        }
+                        else {
+                            start = negativeBase;
+                            end = negativeBase + value;
+                            negativeBase = end;
+                        }
+                    }
+                    else {
+                        start = 0;
+                        end = value;
+                    }
+                    const yy = o.stacked ? groupTop : groupTop + barHeight * seriesIndex;
+                    const color = series.color ?? exports.PALETTE[seriesIndex % exports.PALETTE.length];
+                    this.rect(Math.min(xOf(start), xOf(end)), yy, Math.abs(xOf(end) - xOf(start)), barHeight, { fill: color, stroke: "#FFFFFF", lineWidth: 0.4 });
+                });
+            }
+            if (legendH) {
+                let lx = left;
+                o.series.forEach((series, seriesIndex) => {
+                    this.rect(lx, y + (o.title ? 24 : 8) + 3, 8, 8, { fill: series.color ?? exports.PALETTE[seriesIndex % exports.PALETTE.length] });
+                    this.label(series.name, lx + 12, y + (o.title ? 24 : 8) + 7);
+                    lx += 20 + this.measure(series.name, 8) + 10;
+                });
+            }
+            if (flow)
+                this.cursor += H + 10;
+            return this;
+        }
         const top = y + (o.title ? 24 : 8) + legendH, bottom = y + H - 22, left = x + 44, right = x + W - 8;
         if (o.title)
             this.label(o.title, x + W / 2, y + 10, { size: 12, font: "bold", align: "center", color: "#000000" });

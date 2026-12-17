@@ -491,6 +491,7 @@ export declare class PdfDocument {
         }[];
         title?: string;
         stacked?: boolean;
+        orientation?: "horizontal" | "vertical";
     }): this;
     lineChart(o: {
         x?: number;

@@ -1015,8 +1015,7 @@ class Reader {
                 kind = "pie";
             if (!kind)
                 continue;
-            if (kind === "bar" && attr(kid(c, "c:barDir"), "val") === "bar")
-                this.warn("Gráfico de barras horizontales: se dibuja con columnas verticales");
+            const orientation = kind === "bar" && attr(kid(c, "c:barDir"), "val") === "bar" ? "horizontal" : "vertical";
             const grouping = attr(kid(c, "c:grouping"), "val") ?? "clustered";
             const series = kids(c, "c:ser").map((s) => ({
                 name: pts(kid(s, "c:tx"))[0] ?? "",
@@ -1026,7 +1025,7 @@ class Reader {
             const cat = pts(kid(kids(c, "c:ser")[0], "c:cat") ?? kid(kids(c, "c:ser")[0], "c:xVal"));
             const n = Math.max(cat.length, ...series.map((s) => s.values.length), 0);
             const labels = Array.from({ length: n }, (_, i) => cat[i] ?? String(i + 1));
-            return { t: "chart", w: ew || 360, h: eh || 220, align, spec: { kind, title, labels, series, stacked: grouping === "stacked" || grouping === "percentStacked" } };
+            return { t: "chart", w: ew || 360, h: eh || 220, align, spec: { kind, title, labels, series, stacked: grouping === "stacked" || grouping === "percentStacked", orientation } };
         }
         this.warn("Tipo de gráfico no soportado (se admiten barras, líneas, áreas y circulares)");
         return null;
@@ -1465,7 +1464,7 @@ function prepBox(doc, b, maxW) {
 function drawChart(doc, s, x, y, w, h) {
     const series = s.series.map((v) => ({ name: v.name, values: v.values, color: v.color }));
     if (s.kind === "bar")
-        doc.groupedBarChart({ x, y, width: w, height: h, labels: s.labels, series, title: s.title, stacked: s.stacked });
+        doc.groupedBarChart({ x, y, width: w, height: h, labels: s.labels, series, title: s.title, stacked: s.stacked, orientation: s.orientation });
     else if (s.kind === "line")
         doc.lineChart({ x, y, width: w, height: h, labels: s.labels, series, title: s.title });
     else

@@ -22,6 +22,7 @@ export interface ChartSpec {
         color?: string;
     }[];
     stacked?: boolean;
+    orientation?: "horizontal" | "vertical";
 }
 type Block = {
     t: "p";
