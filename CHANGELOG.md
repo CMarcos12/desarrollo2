@@ -1,3 +1,9 @@
+## [Unreleased] — rechazo de cuerpos PDF con conversión Latin-1 con pérdida
+
+- `PdfWriter.set()` ya no trunca silenciosamente caracteres fuera de Latin-1 al serializar cuerpos de objeto como texto.
+- Los cuerpos Unicode deben codificarse explícitamente con `pdfText()`; los cuerpos binarios pueden entregarse como `Buffer`.
+- Se añadieron pruebas para ASCII, Buffer binario, U+0100, euro, emoji y sustitutos UTF-16 aislados. CI de esta tanda pendiente.
+
 ## [Unreleased] — Unicode bien formado en adjuntos PDF/A-3
 
 - Se rechazan nombres y descripciones con sustitutos UTF-16 aislados antes de serializar las cadenas PDF /F, /UF y /Desc.
