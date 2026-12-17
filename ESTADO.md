@@ -2144,3 +2144,5 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - V4/V5 sRGB y Windows default se reconocen explícitamente. V4 rechaza `PROFILE_LINKED`/`PROFILE_EMBEDDED` porque carece de offsets de perfil; V5 conserva la extracción ICC existente.
 - `test/smoke.test.js` comprueba V4 calibrado, sRGB y rechazo de perfiles vinculados/incrustados.
 - CI #2034: Node.js 18/20/22/24 PASS; PDF/X estructural y Kura PASS; veraPDF PDF/A-1b/2b/3b PASS. callas SKIPPED por falta de CLI/licencia, perfiles KFPX y runner.
+
+- README.md, ESTADO.md y CHANGELOG.md consolidados en el commit `01e8479897817aa7d6976f2b1e2c05b1487a13b9` tras revisar el resultado completo de CI #2034.
