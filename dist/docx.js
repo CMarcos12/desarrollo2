@@ -219,6 +219,8 @@ class Reader {
     cellP = {};
     cellR = {};
     defaultTab = 0;
+    /** Los campos PAGE/NUMPAGES solo se resuelven dinámicamente en encabezados y pies. */
+    resolvePageFields = false;
     constructor(zip) {
         this.zip = zip;
     }
@@ -676,7 +678,7 @@ class Reader {
                             const f = fields[fields.length - 1];
                             if (f) {
                                 f.phase = "result";
-                                f.token = pageFieldToken(f.instr);
+                                f.token = this.resolvePageFields ? pageFieldToken(f.instr) : null;
                                 if (f.token)
                                     spans.push(makeSpan(f.token, rp));
                             }
@@ -706,7 +708,7 @@ class Reader {
                 if (c.name === "w:r")
                     addRun(c);
                 else if (c.name === "w:fldSimple") {
-                    const tok = pageFieldToken(attr(c, "w:instr") ?? "");
+                    const tok = this.resolvePageFields ? pageFieldToken(attr(c, "w:instr") ?? "") : null;
                     if (tok)
                         spans.push(makeSpan(tok, baseR));
                     else
@@ -1325,11 +1327,19 @@ export function readDocx(data) {
             return [];
         const out = [];
         const saved = rd.rels;
+        const savedPageFieldMode = rd.resolvePageFields;
         rd.rels = rd.loadRels(path); // las imágenes de encabezados y pies están en sus propias relaciones
-        for (const c of elems(parseDocxXml(x)))
-            if (c.name === "w:p")
-                out.push(...rd.paragraph(c).filter((b) => b.t === "p" || b.t === "float" || b.t === "img" || b.t === "box"));
-        rd.rels = saved;
+        rd.resolvePageFields = true;
+        try {
+            for (const c of elems(parseDocxXml(x))) {
+                if (c.name === "w:p")
+                    out.push(...rd.paragraph(c).filter((b) => b.t === "p" || b.t === "float" || b.t === "img" || b.t === "box"));
+            }
+        }
+        finally {
+            rd.rels = saved;
+            rd.resolvePageFields = savedPageFieldMode;
+        }
         return out;
     };
     // Cada sección conserva sus propios encabezados y pies. En OOXML, la ausencia
