@@ -2470,3 +2470,10 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - La regresión mAB/mBA valida la codificación PCS Lab v4 de 16 bits (a*/b* con escala 256), manteniendo Lab de 8 bits en escala 255 y la codificación heredada mft Lab16.
 - callas pdfToolbox quedó SKIPPED por falta de CLI licenciado, perfiles KFPX y runner self-hosted. La ejecución no constituye certificación normativa independiente PDF/X ni certificación ISO 15930.
 - El workflow generó la distribución ESM/CommonJS en el commit posterior `f1cc386b8571211f3f54a111caeb2846304d4f11`; el PR #5 continúa abierto, en borrador y sin fusionar.
+
+
+## 17/12/2026 — Alternativos RGB de tintas planas PDF/A
+
+- Corregida la función de tintado `/Separation`: en PDF/A el extremo `C0` del alternativo RGB ahora es blanco (`[1 1 1]`), que representa ausencia de tinta; el extremo `C1` conserva el resultado RGB calculado mediante ICC.
+- Los alternativos CMYK mantienen `C0=[0 0 0 0]`, que representa ausencia de tintas de proceso en ese espacio.
+- La regresión existente de Separation CMYK→RGB verifica el endpoint ICC y ahora exige el extremo RGB correcto. Esta corrección no cambia la gestión de perfiles ni declara validación PDF/A hasta completar CI.
