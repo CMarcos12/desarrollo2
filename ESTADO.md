@@ -2616,3 +2616,11 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - Se agregó cobertura por buffer de píxeles con perfiles CMYK diferentes y BPC relativa activada. El oráculo independiente usa la escala XYZ PCS ICC 1.15 y calcula cada uno de los cuatro canales esperados.
 - Se verifican muestras repetidas (caché), orden y longitud CMYK, y que el buffer original permanezca intacto. La tolerancia máxima es 2 niveles de 8 bits para cuantización/interpolación.
 - Estado: prueba implementada; CI pendiente. Commit `5d69a18d25b0c2f2e2ce3caef8f27d46b8f4ea09`.
+
+
+## Regresión de colisión de caché ICC por buffer — 17/12/2026
+
+- Añadida una prueba CMYK `convertBytes()` con dos píxeles distintos que producen deliberadamente el mismo slot del hash FNV-1a de la caché directa de 1024 entradas.
+- La prueba verifica que la comparación de la tupla completa evita reutilizar la salida de otro píxel y contrasta los cuatro canales contra una referencia A2B0→PCS→B2A0 independiente.
+- No se modificó producción: el test protege el comportamiento anticolisión ya implementado.
+- Commit: `a9751ef7063bb06bcd464ab19b64c0077dac3912`. Validación CI pendiente.
