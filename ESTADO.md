@@ -2074,3 +2074,10 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Se añadió cobertura positiva y negativa para la CLUT de una transformación ICC mAB RGB A2B.
 - Se validan las dimensiones no utilizadas, bytes reservados y precisión admitida.
 - CI pendiente.
+
+
+## 17/12/2026 — Corrección de prueba mft2
+
+- CI de `134116a` detectó un error en el desplazamiento de la mutación de prueba: afectaba a canales distintos y no creaba una curva descendente.
+- Se corrigió para alterar dos muestras consecutivas del mismo canal. No se modificó el parser ni se debilitó ninguna validación.
+- Nueva CI pendiente.

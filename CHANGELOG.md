@@ -1,3 +1,9 @@
+## Corrección de fixture mft2 — 17/12/2026
+
+- La primera ejecución de CI detectó que la mutación negativa alteraba muestras de canales distintos y no generaba una curva descendente.
+- Se corrigió la fixture para modificar las dos muestras consecutivas de la misma curva de entrada; el validador de producción no se relajó.
+- La ejecución CI anterior falló por esta aserción de prueba; la corrección queda pendiente de una nueva ejecución completa.
+
 ## ICC — validación de CLUT en mAB — 17/12/2026
 
 - Añadida fixture RGB A2B/mAB con CLUT 3D y transformación válida.

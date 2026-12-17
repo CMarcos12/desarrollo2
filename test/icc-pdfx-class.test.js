@@ -373,8 +373,8 @@ test("ICC mft2 RGB A2B executes valid 16-bit tables and rejects malformed table 
 
   const nonMonotone = profileWithMft2RgbA2B();
   const firstInputTable = 144 + 52;
-  nonMonotone.writeUInt16BE(50000, firstInputTable + 2);
-  nonMonotone.writeUInt16BE(40000, firstInputTable + 4);
+  nonMonotone.writeUInt16BE(50000, firstInputTable);
+  nonMonotone.writeUInt16BE(40000, firstInputTable + 2);
   const nonMonotoneProfile = IccProfile.parse(nonMonotone);
   assert.throws(
     () => nonMonotoneProfile.toXyz([0.25, 0.5, 0.75], "perceptual"),
