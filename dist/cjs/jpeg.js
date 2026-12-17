@@ -9,13 +9,16 @@ function isJpeg(b) {
 }
 /**
  * Comprueba que el flujo JPEG contiene un marcador EOI real después de sus
- * datos de imagen. Los JPEG conservados como DCTDecode no pasan por el
- * decodificador; sin este control un stream truncado podía llegar intacto al PDF.
+ * datos de imagen. jpegInfo valida la cabecera, pero los JPEG conservados como
+ * DCTDecode no pasan por el decodificador; sin este control un stream truncado
+ * podía llegar intacto al PDF.
  */
 function validateJpegEnd(buf) {
     if (!isJpeg(buf))
         throw new Error("No es un JPEG válido");
     let p = 2, scanStart = -1;
+    // Localiza el primer SOS usando los límites de segmento; no busques FF D9
+    // a ciegas en APP payloads, donde esos bytes pueden aparecer como datos.
     while (p + 1 < buf.length) {
         if (buf[p] !== 0xff) {
             p++;
@@ -26,8 +29,9 @@ function validateJpegEnd(buf) {
         if (p >= buf.length)
             break;
         const marker = buf[p++];
-        if (marker === 0x00 || (marker >= 0xd0 && marker <= 0xd7))
+        if (marker === 0x00 || (marker >= 0xd0 && marker <= 0xd7)) {
             throw new Error("JPEG dañado: marcador de scan fuera de los datos de imagen");
+        }
         if (marker === 0xd9)
             break;
         if (marker === 0xd8 || marker === 0x01) {
@@ -59,6 +63,7 @@ function validateJpegEnd(buf) {
         if (p >= buf.length)
             break;
         const marker = buf[p++];
+        // FF00 is byte stuffing; RSTn are legal restart markers inside a scan.
         if (marker === 0x00 || (marker >= 0xd0 && marker <= 0xd7))
             continue;
         if (marker === 0xd9)
@@ -72,6 +77,7 @@ function validateJpegEnd(buf) {
         const length = buf.readUInt16BE(p);
         if (length < 2 || length > buf.length - p)
             break;
+        // Progressive JPEGs may place tables and another SOS between scans.
         p += length;
     }
     throw new Error("JPEG dañado: flujo de imagen truncado o sin marcador EOI");
