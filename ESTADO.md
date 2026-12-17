@@ -1,3 +1,14 @@
+## ICC mAB/mBA — reutilización de registros de curva compartidos — 17/12/2026
+
+- `readMabba()` ahora conserva una caché local indexada por offset absoluto para las curvas A/B/M. Si varios elementos apuntan al mismo registro ICC, la curva se decodifica y valida una sola vez.
+- Esto elimina asignaciones `Float64Array` duplicadas y recorridos de monotonicidad redundantes en perfiles que reutilizan almacenamiento permitido por ICC.
+- Nueva cobertura en ambas direcciones: M comparte las curvas B, dos registros A reutilizan exactamente registros B individuales y el último registro A se almacena aparte. La prueba ejecuta las transformaciones completas `mAB` y `mBA`.
+- La validación de rangos sigue siendo estricta: el caché solo comparte curvas con el mismo offset; no autoriza solapamientos parciales ni cruces con matriz/CLUT.
+- Commits de esta tanda: `fa515e9` (regresión inicial), `c74a47e` (fixture corregido), `433129f` (caché de producción), `3a7c598` (ampliación A/B/M).
+- CI de este HEAD pendiente. No se declara validado hasta completar Node.js 18/20/22/24 y los preflight configurados.
+
+---
+
 ## Validación de solapamientos y offsets ICC — 17/12/2026
 
 - Se corrigió la fixture de solapamiento `mAB`: el offset matricial ahora está dentro del tag y su rango real invade el bloque de curvas. Antes el test disparaba primero el error de límites y no comprobaba el solapamiento.
