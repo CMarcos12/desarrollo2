@@ -134,6 +134,9 @@ export class PdfDocument {
         if (options.requireIccColorManagement !== undefined && typeof options.requireIccColorManagement !== "boolean") {
             throw new Error("requireIccColorManagement debe ser booleano.");
         }
+        if (options.overprintBlackText !== undefined && typeof options.overprintBlackText !== "boolean") {
+            throw new Error("overprintBlackText debe ser booleano.");
+        }
         const profile = options.profile ?? "pdf";
         this.spec = PROFILES[profile];
         if (!this.spec)
