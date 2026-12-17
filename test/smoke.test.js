@@ -5092,3 +5092,23 @@ test("PDF/X: RGB vector serialization uses a CMYK output profile with an mft2 B2
   "PDF/X CMYK channel "+index+" must match the output profile's mft2 B2A transform"));
  assert.ok(pdf.includes("/S /GTS_PDFX"),"the output ICC profile must be embedded as a PDF/X OutputIntent");
 });
+
+
+test("CMYK ICC: evita la ida y vuelta PCS cuando el perfil de origen ya es el OutputIntent",()=>{
+ const profile=buildMinimalPdfxOutputProfile(2);
+ const jpeg=insertJpegSegmentBeforeSos(
+  tinyAdobeYcckJpeg(),0xe2,
+  Buffer.concat([Buffer.from("ICC_PROFILE\\0","latin1"),Buffer.from([1,1]),profile]),
+ );
+ const decoded=decodeJpeg(jpeg);
+ const doc=new PdfDocument({
+  profile:"pdfx-4",iccCmyk:profile,
+  outputConditionIdentifier:"Identical CMYK source and destination profile",
+  compress:false,
+ });
+ doc.image(jpeg,{width:72,height:72});
+ const pdf=doc.toBuffer();
+ const actual=findPdfImageStream(pdf,"/ColorSpace /DeviceCMYK");
+ assert.deepEqual([...actual],[...decoded.data],
+  "identical source and destination ICC profiles must preserve decoded CMYK samples exactly, without lossy A2B/B2A round-tripping");
+});
