@@ -1509,7 +1509,9 @@ export class PdfDocument {
                 let out, cs;
                 if (dj.components === 1) {
                     out = this.convertPixels(dj.data, "GRAY", prof);
-                    cs = target === "cmyk" ? (useIccCmyk ? "CSICC" : "DeviceCMYK") : "DeviceRGB";
+                    // An untagged grayscale JPEG remains a one-channel DeviceGray image.
+                    // Only a real ICC Gray→RGB transform produces three-channel DeviceRGB bytes.
+                    cs = target === "cmyk" ? (useIccCmyk ? "CSICC" : "DeviceCMYK") : (prof ? "DeviceRGB" : "DeviceGray");
                 }
                 else if (dj.components === 3) {
                     out = this.convertPixels(dj.data, "RGB ", prof);
