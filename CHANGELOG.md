@@ -1,3 +1,9 @@
+## [Unreleased] — corrección de compatibilidad JavaScript en prueba ICC B2A
+
+- La primera ejecución Node 24 detectó una aserción de tipo TypeScript (`as [...]`) escrita accidentalmente en un archivo `.js`.
+- Se eliminó la sintaxis exclusiva de TypeScript; la prueba mantiene el mismo vector XYZ y las mismas expectativas CMYK.
+- Corrección publicada en `61b17f4004cdc4368e8409af15256a3c02f82a35`; nueva CI pendiente.
+
 ## [Unreleased] — ICC: regresión de LUT B2A CMYK de cuatro canales
 
 - Añadida una prueba de integración para un perfil ICC CMYK de salida con LUT `B2A0` `mft2` de 16 bits.
