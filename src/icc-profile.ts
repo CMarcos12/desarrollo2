@@ -694,9 +694,6 @@ export class IccProfile {
         throw new Error(`Perfil ICC RGB con matriz/TRC incompleto; faltan etiquetas: ${missing.join(", ")}`);
       }
       if (present.length === matrixTags.length) {
-        if (!this.tags.has("wtpt")) {
-          throw new Error("Perfil ICC RGB con matriz/TRC requiere la etiqueta obligatoria wtpt");
-        }
         for (const tag of ["rXYZ", "gXYZ", "bXYZ"]) {
           const entry = this.tags.get(tag)!;
           if (entry.size < 20 || buf.toString("latin1", entry.o, entry.o + 4) !== "XYZ ") {
@@ -713,9 +710,6 @@ export class IccProfile {
         this.trc = ["rTRC", "gTRC", "bTRC"].map((t) => { const tag = this.tags.get(t)!; return readCurve(buf, tag.o, tag.o + tag.size).fn; });
       }
     } else if (this.space === "GRAY" && this.tags.has("kTRC")) {
-      if (!this.tags.has("wtpt")) {
-        throw new Error("Perfil ICC GRAY con curva kTRC requiere la etiqueta obligatoria wtpt");
-      }
       const tag = this.tags.get("kTRC")!;
       this.trc = [readCurve(buf, tag.o, tag.o + tag.size).fn];
       const white = this.tags.get("wtpt");

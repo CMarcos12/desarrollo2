@@ -2676,3 +2676,5 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Endurecido el análisis de perfiles ICC GRAY con `kTRC` y RGB matrix/TRC: ambos requieren `wtpt`.
 - Añadida prueba positiva/negativa para perfiles GRAY; el camino RGB matrix/TRC también valida explícitamente la presencia del punto blanco.
 - CI y veraPDF/Kura pendientes para el nuevo commit.
+
+- Ampliada la prueba para cubrir tanto perfiles GRAY como RGB matrix/TRC, en casos positivos y negativos.

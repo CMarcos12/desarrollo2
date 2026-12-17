@@ -155,3 +155,5 @@ En salida CMYK, `images[].tac` excluye únicamente los píxeles con alfa exactam
 ### Validación de estructura ICC matrix/TRC
 
 Los perfiles RGB matrix/TRC y GRAY con curva `kTRC` deben incluir también el tag de punto blanco del medio (`wtpt`). El parser rechaza las variantes incompletas; los perfiles RGB basados exclusivamente en LUT no se ven afectados por esta comprobación.
+
+La regresión incluye perfiles GRAY y RGB matrix/TRC mínimos: verifica el rechazo de `wtpt` ausente y la aceptación cuando está presente y es válido.

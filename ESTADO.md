@@ -2037,3 +2037,5 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Se añadió una regresión positiva con `kTRC` y `wtpt` D50 y otra negativa sin el punto blanco.
 - La misma regla se aplica a perfiles RGB matrix/TRC: los seis tags de matriz/curvas ya no se consideran completos si falta `wtpt`. Los perfiles RGB LUT-only no se alteran.
 - CI pendiente; no se declara validación hasta completar la matriz Node y los validadores externos.
+
+- La cobertura también incluye RGB matrix/TRC: una matriz invertible con las seis etiquetas de color y sin `wtpt` se rechaza; al incluir el punto blanco D50 se acepta.

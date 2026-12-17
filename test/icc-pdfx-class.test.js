@@ -152,3 +152,53 @@ test("ICC GRAY matrix/TRC profile requires its media white point", () => {
   );
   assert.doesNotThrow(() => IccProfile.parse(profileWithGrayTrc(true)));
 });
+
+
+function profileWithRgbMatrixTrc(includeWhitePoint) {
+  const tags = ["rXYZ", "gXYZ", "bXYZ", "rTRC", "gTRC", "bTRC"];
+  if (includeWhitePoint) tags.push("wtpt");
+  const sizes = { rXYZ: 20, gXYZ: 20, bXYZ: 20, rTRC: 12, gTRC: 12, bTRC: 12, wtpt: 20 };
+  const profile = Buffer.alloc(132 + tags.length * 12 + tags.reduce((sum, tag) => sum + sizes[tag], 0));
+  profile.writeUInt32BE(profile.length, 0);
+  profile[8] = 4;
+  profile.write("mntr", 12, "latin1");
+  profile.write("RGB ", 16, "latin1");
+  profile.write("XYZ ", 20, "latin1");
+  profile.write("acsp", 36, "latin1");
+  [0.9642, 1, 0.8249].forEach((value, index) =>
+    profile.writeInt32BE(Math.round(value * 65536), 68 + index * 4),
+  );
+  const columns = {
+    rXYZ: [0.436, 0.222, 0.014],
+    gXYZ: [0.385, 0.717, 0.097],
+    bXYZ: [0.143, 0.061, 0.714],
+    wtpt: [0.9642, 1, 0.8249],
+  };
+  profile.writeUInt32BE(tags.length, 128);
+  let offset = 132 + tags.length * 12;
+  for (let index = 0; index < tags.length; index++) {
+    const tag = tags[index], entry = 132 + index * 12, size = sizes[tag];
+    profile.write(tag, entry, "latin1");
+    profile.writeUInt32BE(offset, entry + 4);
+    profile.writeUInt32BE(size, entry + 8);
+    if (tag.endsWith("XYZ") || tag === "wtpt") {
+      profile.write("XYZ ", offset, "latin1");
+      columns[tag].forEach((value, channel) =>
+        profile.writeInt32BE(Math.round(value * 65536), offset + 8 + channel * 4),
+      );
+    } else {
+      profile.write("curv", offset, "latin1");
+      profile.writeUInt32BE(0, offset + 8);
+    }
+    offset += size;
+  }
+  return profile;
+}
+
+test("ICC RGB matrix/TRC profile requires its media white point", () => {
+  assert.throws(
+    () => IccProfile.parse(profileWithRgbMatrixTrc(false)),
+    /RGB con matriz\/TRC requiere la etiqueta obligatoria wtpt/,
+  );
+  assert.doesNotThrow(() => IccProfile.parse(profileWithRgbMatrixTrc(true)));
+});
