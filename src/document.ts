@@ -7,7 +7,7 @@ import { Color, SpotColor, DeviceNColor, spotColor, deviceNColor, isSpotColor, i
 import { decodePng, isPng, DecodedImage } from "./png.js";
 import { decodeGif, isGif } from "./gif.js";
 import { decodeBmp, isBmp } from "./bmp.js";
-import { decodeJpeg, isJpeg, jpegInfo } from "./jpeg.js";
+import { decodeJpeg, isJpeg, jpegInfo, validateJpegEnd } from "./jpeg.js";
 import { buildSrgbProfile } from "./icc.js";
 import { IccProfile, ColorTransform, Intent } from "./icc-profile.js";
 import { FontCatalog } from "./fontcatalog.js";
@@ -1534,6 +1534,7 @@ export class PdfDocument {
     let res: ImgRes;
     if (isJpeg(buf)) {
       const info = jpegInfo(buf);
+      validateJpegEnd(buf);
       const csName = ({ 1: "DeviceGray", 3: "DeviceRGB", 4: "DeviceCMYK" } as Record<number, string>)[info.components];
       if (!csName) throw new Error("JPEG con un número de componentes no soportado");
       const prof = info.components === 3 ? this.parseIcc(info.icc, "RGB ") : info.components === 4 ? this.parseIcc(info.icc, "CMYK") : info.components === 1 ? this.parseIcc(info.icc, "GRAY") : null;
