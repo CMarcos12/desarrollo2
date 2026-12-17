@@ -1036,8 +1036,8 @@ class Reader {
                 const count = Math.max(0, ...series.map((item) => item.values.length));
                 // Escalar antes de sumar evita que valores finitos grandes desborden
                 // el denominador a Infinity y conviertan silenciosamente todo a cero.
-                const positiveScale = Array.from({ length: count }, (_, i) => Math.max(0, ...series.map((item) => Math.max(0, item.values[i] ?? 0))));
-                const negativeScale = Array.from({ length: count }, (_, i) => Math.max(0, ...series.map((item) => Math.abs(Math.min(0, item.values[i] ?? 0)))));
+                const positiveScale = Array.from({ length: count }, (_, i) => series.reduce((max, item) => Math.max(max, Math.max(0, item.values[i] ?? 0)), 0));
+                const negativeScale = Array.from({ length: count }, (_, i) => series.reduce((max, item) => Math.max(max, Math.abs(Math.min(0, item.values[i] ?? 0))), 0));
                 const positive = Array.from({ length: count }, (_, i) => positiveScale[i]
                     ? series.reduce((sum, item) => sum + Math.max(0, item.values[i] ?? 0) / positiveScale[i], 0)
                     : 0);
