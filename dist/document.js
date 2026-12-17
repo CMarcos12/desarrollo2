@@ -91,6 +91,7 @@ export class PdfDocument {
     spotSpaces = new Map();
     deviceNSpaces = new Map();
     pages = [];
+    deferredPageFields = new Map();
     page;
     cursor = 0;
     finished = false;
@@ -748,6 +749,20 @@ export class PdfDocument {
     }
     /** Función que dibuja encabezados y pies en cada página (se ejecuta al generar el PDF). */
     setHeaderFooter(fn) { this.headerFooter = fn; return this; }
+    /** Inserta los campos PAGE/NUMPAGES del cuerpo cuando ya se conoce el total de páginas. */
+    drawDeferredPageFields(pageIndex, totalPages) {
+        const page = this.pages[pageIndex];
+        if (!page)
+            return;
+        const fields = this.deferredPageFields.get(page);
+        if (!fields?.length)
+            return;
+        for (const field of fields) {
+            const value = field.kind === "page" ? String(pageIndex + 1) : String(totalPages);
+            this.text([{ ...field.style, text: value }], field.x, field.y, { width: field.width });
+        }
+        this.deferredPageFields.delete(page);
+    }
     /** Ejecuta `fn` con la página indicada como activa (para dibujar encabezados). */
     withPage(index, fn) {
         const keep = this.page, keepY = this.cursor;
@@ -1038,7 +1053,18 @@ export class PdfDocument {
         });
     }
     layout(content, st, width) {
-        return layoutParagraph(this.spansOf(content, st), this.provider, { width, rtl: st.rtl, lineHeight: st.lineHeight ?? 1.3, firstLine: st.firstLine ?? 0, lineExact: st.lineExact, lineAtLeast: st.lineAtLeast, natural: st.lineNatural, tabs: st.tabs, tabSize: st.tabDefault });
+        const lines = layoutParagraph(this.spansOf(content, st), this.provider, { width, rtl: st.rtl, lineHeight: st.lineHeight ?? 1.3, firstLine: st.firstLine ?? 0, lineExact: st.lineExact, lineAtLeast: st.lineAtLeast, natural: st.lineNatural, tabs: st.tabs, tabSize: st.tabDefault });
+        // Reserve a stable four-digit field width so final page values can be
+        // inserted after pagination without changing line breaks or alignment.
+        for (const line of lines)
+            for (const token of line.tokens) {
+                if (token.text === "\uE000" || token.text === "\uE001") {
+                    const reserved = this.measure("8888", token.style.size, token.style.font);
+                    line.width += reserved - token.width;
+                    token.width = reserved;
+                }
+            }
+        return lines;
     }
     /** Solo las escrituras índicas reordenan glifos respecto al texto: ahí hace falta ActualText. En RTL los lectores ya reordenan bien con ToUnicode. */
     /**
@@ -1164,6 +1190,13 @@ export class PdfDocument {
         let pen = x0;
         for (const tk of line.tokens) {
             const w = tk.width + (tk.kind === "space" && !tk.hang ? extra : 0);
+            if (tk.kind === "word" && (tk.text === "\uE000" || tk.text === "\uE001")) {
+                const fields = this.deferredPageFields.get(this.page) ?? [];
+                fields.push({ x: pen, y: yTop, kind: tk.text === "\uE000" ? "page" : "pages", style: tk.style, width: tk.width });
+                this.deferredPageFields.set(this.page, fields);
+                pen += w;
+                continue;
+            }
             if (tk.style.bg && !tk.hang && tk.kind !== "break") {
                 const sz = tk.style.size, tt = tk.rf.ttf;
                 this.rect(pen, baseline - (tt.lineAscent / tt.unitsPerEm) * sz, w, ((tt.lineAscent + tt.lineDescent) / tt.unitsPerEm) * sz, { fill: tk.style.bg });

@@ -237,6 +237,7 @@ export declare class PdfDocument {
     private readonly spotSpaces;
     private readonly deviceNSpaces;
     private readonly pages;
+    private readonly deferredPageFields;
     private page;
     private cursor;
     private finished;
@@ -329,6 +330,8 @@ export declare class PdfDocument {
     }): this;
     /** Función que dibuja encabezados y pies en cada página (se ejecuta al generar el PDF). */
     setHeaderFooter(fn: ((doc: PdfDocument, pageIndex: number, total: number) => void) | null): this;
+    /** Inserta los campos PAGE/NUMPAGES del cuerpo cuando ya se conoce el total de páginas. */
+    drawDeferredPageFields(pageIndex: number, totalPages: number): void;
     /** Ejecuta `fn` con la página indicada como activa (para dibujar encabezados). */
     withPage(index: number, fn: () => void): void;
     get margins(): {
