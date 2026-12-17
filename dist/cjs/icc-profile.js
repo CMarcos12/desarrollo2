@@ -231,7 +231,7 @@ class Clut {
         }
         // Array.from también inspecciona huecos de arrays dispersos (some/reduce los omiten).
         const safeGrid = Array.from(grid);
-        if (safeGrid.some((size) => !Number.isInteger(size) || size < 2 || size > 33)) {
+        if (safeGrid.some((size) => !Number.isInteger(size) || size < 2 || size > 255)) {
             throw new Error("CLUT ICC con dimensiones de rejilla no válidas");
         }
         if (!Number.isInteger(outCh) || outCh < 1 || outCh > 4) {
@@ -389,7 +389,7 @@ class Clut {
 }
 exports.Clut = Clut;
 function readClutData(b, o, grid, outCh, prec, limit = b.length) {
-    if (grid.length < 1 || grid.length > 4 || grid.some((n) => !Number.isInteger(n) || n < 2 || n > 33) ||
+    if (grid.length < 1 || grid.length > 4 || grid.some((n) => !Number.isInteger(n) || n < 2 || n > 255) ||
         !Number.isInteger(outCh) || outCh < 1 || outCh > 4 || (prec !== 1 && prec !== 2)) {
         throw new Error("CLUT ICC con dimensiones o precisión no soportadas");
     }
@@ -411,7 +411,7 @@ function readMft(b, o, is16, tagSize, isBtoA, pcsIsXyz) {
     if (tagSize < 48 || limit > b.length)
         throw new Error("LUT ICC truncada");
     const inCh = b[o + 8], outCh = b[o + 9], g = b[o + 10];
-    if (inCh < 1 || inCh > 4 || outCh < 1 || outCh > 4 || g < 2 || g > 33)
+    if (inCh < 1 || inCh > 4 || outCh < 1 || outCh > 4 || g < 2 || g > 255)
         throw new Error("LUT ICC con canales o rejilla no soportados");
     if (b.readUInt32BE(o + 4) !== 0 || b[o + 11] !== 0)
         throw new Error("LUT ICC mft contiene bytes reservados distintos de cero");
