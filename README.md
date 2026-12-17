@@ -108,3 +108,8 @@ Los perfiles Gray con PCS Lab usan el L* normalizado como canal acromático y co
 ## Gráficos DOCX percentStacked
 
 Los gráficos de barras y áreas con agrupación `percentStacked` normalizan los valores por categoría a porcentajes. Los positivos se normalizan respecto de la suma positiva y los negativos respecto de la suma de magnitudes negativas, conservando el signo. Las categorías cuya suma sea cero permanecen en cero. Los tipos de gráfico incompatibles no se convierten silenciosamente a otra semántica y generan una advertencia.
+
+
+### Perfiles ICC con CLUT de alta resolución
+
+El lector admite rejillas CLUT ICC de 2 a 255 puntos por dimensión, según el formato del perfil. Se conserva un límite agregado de 8 millones de muestras para controlar el uso de memoria y rechazar perfiles excesivos; el límite de 33 puntos sigue aplicándose a las CLUT generadas internamente para las transformaciones muestreadas.
