@@ -2661,3 +2661,11 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 - `images[].tac` ya ignora muestras CMYK de píxeles con alfa 0, que no generan tinta visible. Las muestras parcialmente transparentes siguen contabilizándose de forma conservadora.
 - Pruebas para imágenes con píxeles transparentes y completamente transparentes. CI pendiente.
+
+
+## 17/12/2026 — Regresión TAC para alfa parcial
+
+- Añadida una prueba de integración que compara un píxel negro con alfa 128 frente al mismo píxel opaco en salida CMYK.
+- El preflight mantiene la cobertura completa de forma conservadora cuando el píxel tiene alfa parcial y conserva la máscara suave; no simula la composición sobre un fondo desconocido.
+- README y ESTADO documentan la distinción entre alfa 0 (sin tinta visible), alfa parcial (medición conservadora) y aplanado en perfiles sin transparencia.
+- CI pendiente.

@@ -145,3 +145,8 @@ La cobertura de integración incluye perfiles mft1 y mft2 con CLUT unidimensiona
 ## PDF/A: perfil RGB de salida personalizado
 
 Al generar PDF/A, `colorManagement.rgbProfile` permite seleccionar el perfil RGB de salida. MIConversorPDF transforma a ese espacio los colores vectoriales, las imágenes RGB con perfil ICC y las imágenes RGB sin perfil (asumidas sRGB), además de las conversiones CMYK→RGB gestionadas; el mismo perfil ICC se incrusta en el `OutputIntent` del documento. Si no se especifica, se utiliza sRGB. Para perfiles CMYK de origen se puede indicar además `colorManagement.cmykProfile`. Es recomendable proporcionarlo al convertir colores CMYK vectoriales o alternativos de tintas planas a RGB; si se omite, se conserva una conversión de compatibilidad y `report()` advierte que no es colorimétricamente gestionada. En la salida CMYK, `rgbProfile` conserva su función de perfil RGB de origen. Los colores planos `Separation` y `DeviceN` también convierten sus alternativos CMYK desde ese perfil de origen al RGB de salida; las pruebas inspeccionan los valores de las funciones de tinta serializadas.
+
+
+## Preflight TAC de imágenes con transparencia
+
+En salida CMYK, `images[].tac` excluye únicamente los píxeles con alfa exactamente 0 cuando el PDF conserva la transparencia mediante una máscara suave. Los píxeles parcialmente transparentes se cuentan conservadoramente con su cobertura CMYK completa: el resultado compuesto depende del fondo y del espacio de mezcla, y el informe no pretende simular un aplanado geométrico. En perfiles que no admiten transparencia, la imagen se aplana primero sobre blanco y el TAC se calcula sobre los píxeles resultantes.

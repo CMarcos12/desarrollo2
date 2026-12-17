@@ -2021,3 +2021,11 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Los píxeles parcialmente transparentes se mantienen en el cálculo conservador: su contribución final depende del fondo y del espacio de mezcla, por lo que no se presenta como una simulación exacta de aplanado.
 - Añadidas regresiones con un píxel negro totalmente transparente junto a un píxel blanco visible y con una imagen completamente transparente.
 - Commits de código y prueba: `466170919287d82a7923380f596cabd3b0365e65` y `699bd2102187c4a823229c8a96df45bf864b74f2`. Validación CI pendiente al momento de esta anotación.
+
+
+## Regresión adicional de TAC con alfa parcial — 17/12/2026
+
+- Se amplía la cobertura del preflight CMYK para comprobar que un píxel negro con alfa parcial conserva su TAC conservador completo mientras el PDF mantiene la máscara suave.
+- La prueba compara el mismo píxel con alfa 128 y alfa 255; ambos deben informar el mismo TAC y el caso parcial debe conservar `hasAlpha=true`.
+- Esta comprobación complementa los casos de alfa 0, que se excluyen, y de imágenes totalmente transparentes, cuyo TAC es 0.
+- Validación CI pendiente para el nuevo caso.

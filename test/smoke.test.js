@@ -4232,3 +4232,18 @@ test("ICC: 4D CLUT interpolation preserves affine channels on asymmetric grids",
    `4D asymmetric CLUT channel ${index} at [${x},${y},${z},${w}]: ${output[index]} vs ${value}`));
  }
 });
+
+
+test("CMYK image TAC conservatively retains partially transparent ink coverage",()=>{
+ const partialAlpha=tinyPng({width:1,height:1,colorType:6,
+  raw:Buffer.from([0,0,0,0,128])});
+ const opaque=tinyPng({width:1,height:1,colorType:6,
+  raw:Buffer.from([0,0,0,0,255])});
+ const options={profile:"cmyk",iccCmyk:buildMinimalPdfxOutputProfile(2)};
+ const partialDoc=new PdfDocument(options);partialDoc.image(partialAlpha,{width:72,height:72});
+ const opaqueDoc=new PdfDocument(options);opaqueDoc.image(opaque,{width:72,height:72});
+ assert.equal(partialDoc.report().images[0].tac,opaqueDoc.report().images[0].tac,
+  "partially transparent CMYK pixels remain conservatively counted rather than being silently reduced by alpha");
+ assert.equal(partialDoc.report().images[0].hasAlpha,true,
+  "the PDF must retain partial alpha through its soft mask");
+});
