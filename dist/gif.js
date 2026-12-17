@@ -156,6 +156,17 @@ export function decodeGif(b) {
                     throw new Error("GIF dañado: terminador de control gráfico ausente");
                 transparent = packed & 1 ? index : -1;
             }
+            else if (label === 0x01) {
+                // A Plain Text Extension is itself a graphic-rendering block. Any
+                // pending Graphic Control Extension applies to it, not to a later
+                // image descriptor, even though this decoder does not rasterize text.
+                if (p >= b.length || b[p++] !== 12 || p > b.length - 12) {
+                    throw new Error("GIF dañado: cabecera de extensión de texto plano truncada");
+                }
+                p += 12;
+                p = skipSubBlocks(b, p);
+                transparent = -1;
+            }
             else {
                 p = skipSubBlocks(b, p);
             }
