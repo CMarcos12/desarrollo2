@@ -55,6 +55,10 @@ function tableCurve(t) {
     // Invert the original table directly in O(log n), retaining every sample
     // instead of approximating it with a smaller, fixed-resolution LUT.
     curve.inverse = (y) => {
+        // The upper-bound search below needs a sentinel above the final sample.
+        // A target matching a trailing plateau resolves to its rightmost coordinate.
+        if (y >= t[n - 1])
+            return 1;
         let lo = 0, hi = n - 1;
         while (hi - lo > 1) {
             const middle = (lo + hi) >> 1;
