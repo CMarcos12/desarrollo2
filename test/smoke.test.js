@@ -4610,9 +4610,9 @@ test("PDF/X: RGB PNG image serialization uses a CMYK output profile with an mft2
  assert.equal(report.images[0].converted,true);
  const colorSpaceAt=latin.indexOf("/ColorSpace /CSICC");
  assert.notEqual(colorSpaceAt,-1,"PDF/X raster must use the destination ICCBased color space");
- const dictStart=latin.lastIndexOf("<<",colorSpaceAt),streamAt=latin.indexOf("stream\\n",colorSpaceAt);
+ const dictStart=latin.lastIndexOf("<<",colorSpaceAt),streamAt=latin.indexOf("stream\n",colorSpaceAt);
  assert.ok(dictStart>=0&&streamAt>colorSpaceAt,"PDF/X raster must contain an image stream dictionary");
- const length=Number(/\\/Length (\\d+)/.exec(latin.slice(dictStart,streamAt))?.[1]);
+ const length=Number(/\/Length (\d+)/.exec(latin.slice(dictStart,streamAt))?.[1]);
  assert.ok(Number.isSafeInteger(length)&&length>0);
  const actual=inflateSync(pdf.subarray(streamAt+7,streamAt+7+length));
  assert.deepEqual([...actual],expected,
