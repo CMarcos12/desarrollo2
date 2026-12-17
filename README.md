@@ -1,3 +1,9 @@
+## Escritura segura de cuerpos de objeto PDF
+
+`PdfWriter.set()` y `PdfWriter.add()` reciben texto como sintaxis PDF codificada en Latin-1 o un `Buffer`. Ahora rechazan explícitamente cadenas con unidades UTF-16 fuera de U+00FF, que Node habría truncado silenciosamente al convertirlas a Latin-1. Para texto Unicode de cadenas PDF debe usarse `pdfText()`; para cuerpos binarios, un `Buffer`.
+
+
+
 ## PDF/A-3: validación de cadenas Unicode en archivos asociados
 
 Los nombres y descripciones de los archivos adjuntos se validan como secuencias Unicode bien formadas antes de serializarlos como cadenas PDF UTF-16BE. Se rechazan sustitutos UTF-16 aislados (altos o bajos), pero se conservan caracteres suplementarios válidos, incluidos emoji. Esto evita generar cadenas PDF con pares sustitutos incompletos en /F, /UF o /Desc.
