@@ -2531,3 +2531,11 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - La prueba de perfiles CMYK idénticos ahora cubre PDF/X-1a, PDF/X-3 y PDF/X-4. Comprueba en cada perfil que el JPEG DCT se incrusta sin modificación, `converted=false`, `/DeviceCMYK` y OutputIntent PDF/X.
 - Commit: `4f4b1cebce87628434ff5692a3c56007f779ecb6`.
 - Validación CI de esta ampliación pendiente. No se declara PASS hasta finalizar la ejecución asociada al HEAD.
+
+
+### Identidad de perfiles ICC byte a byte — 17/12/2026
+
+- Implementado en `src/icc-profile.ts`: `ColorTransform` ya no depende exclusivamente de que origen y destino compartan la misma instancia. Compara el contenido ICC, por lo que dos perfiles parseados independientemente pero idénticos se tratan como una transformación identidad exacta.
+- Prueba añadida en `test/smoke.test.js`: objetos ICC distintos con bytes iguales deben preservar sin desviación muestras RGB continuas y un conjunto de píxeles de 8 bits, incluso con BPC relativa activada.
+- Commits: motor `2881c581b869c324ac4af8fea28fd445c3d5d63a`; regresión `d2fc326393b516fbb1ebdd34718037e391beccdb`; changelog `fda9c5b5631a408a399f73a78e4ef40e2445562f`.
+- Estado: implementado; validación CI pendiente. No se afirma todavía que la nueva regresión haya pasado.
