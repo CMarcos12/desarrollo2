@@ -104,6 +104,24 @@ test("ICC mft2 B2A: all rendering intents fall back to the available B2A0 LUT", 
   }
 });
 
+test("ICC mft2 B2A: clips matrix output before the CLUT", () => {
+  const profileBytes = buildCmykB2aMft2Profile();
+  const tagOffset = profileBytes.readUInt32BE(136);
+  const matrix = [4, 0, 0, 0, -1.5, 0, 0, 0, 4];
+  matrix.forEach((value, index) =>
+    profileBytes.writeInt32BE(Math.round(value * 65536), tagOffset + 12 + index * 4),
+  );
+  const profile = IccProfile.parse(profileBytes);
+  const xyz = [0.21, 0.43, 0.67];
+  const x = xyz[0] * 32768 / 65535 * 4;
+  const expected = [x, 0, 1, (x + 3) / 6];
+  const device = profile.fromXyz(xyz, "relative");
+  device.forEach((value, channel) =>
+    assert.ok(Math.abs(value - expected[channel]) < 0.0002,
+      `mft2 matrix channel ${channel}: ${value} != ${expected[channel]}`),
+  );
+});
+
 test("ICC mft2 B2A: PCS XYZ CLUT produces four ordered CMYK channels", () => {
   const profile = IccProfile.parse(buildCmykB2aMft2Profile());
   const xyz = [0.21, 0.43, 0.67];
