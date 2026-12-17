@@ -2539,3 +2539,10 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - Prueba añadida en `test/smoke.test.js`: objetos ICC distintos con bytes iguales deben preservar sin desviación muestras RGB continuas y un conjunto de píxeles de 8 bits, incluso con BPC relativa activada.
 - Commits: motor `2881c581b869c324ac4af8fea28fd445c3d5d63a`; regresión `d2fc326393b516fbb1ebdd34718037e391beccdb`; changelog `fda9c5b5631a408a399f73a78e4ef40e2445562f`.
 - Estado: implementado; validación CI pendiente. No se afirma todavía que la nueva regresión haya pasado.
+
+
+### Corrección de regresión BPC en identidad ICC — 17/12/2026
+
+- La ejecución CI `50128898642` detectó que el atajo de identidad byte a byte omitía la inicialización BPC. Falló la prueba `ICC BPC: CMYK source and destination black use the K-only endpoint`; 291/292 pruebas pasaron en cada matriz Node 18/20/22/24.
+- Corregido en `src/icc-profile.ts`: los puntos negros se calculan antes del retorno temprano por identidad, conservando la sonda CMYK K-only y el passthrough exacto.
+- Commit correctivo: `2518c6529d7edbc4d07c4cb2863cf487a843d305`. La CI posterior debe confirmar el arreglo; no se declara todavía aprobado.
