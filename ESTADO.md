@@ -2363,3 +2363,10 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Se amplió la regresión RGBA con la misma imagen PNG y el mismo OutputIntent mft2 B2A en los tres perfiles: PDF/X-4 conserva alpha en /SMask; PDF/X-1a y PDF/X-3 aplanan contra blanco y no emiten máscara.
 - Para X-1a/X-3 se compara el stream CMYK real contra la transformación ICC del píxel ya compuesto sobre blanco, verificando el orden correcto: flatten primero, conversión CMYK después.
 - Prueba publicada en 097d9b51a19ce6556d57c66380b32c83dc8ef75a. CI pendiente.
+
+
+## PNG Gray → CMYK PDF/X mediante mft2 B2A — 17/12/2026
+
+- Se amplió la prueba de integración raster para incluir PNG de escala de grises con perfil ICC Gray incrustado.
+- La salida se compara byte a byte con ColorTransform(Gray ICC → CMYK OutputIntent mft2 B2A), verificando que el motor no omite el perfil Gray ni usa una conversión RGB aproximada.
+- Commit: 03a6b07bd8ecb21639de1989946abb03eb616fc6. CI pendiente.
