@@ -60,8 +60,12 @@ export function validateJpegEnd(buf) {
         // FF00 is byte stuffing; RSTn are legal restart markers inside a scan.
         if (marker === 0x00 || (marker >= 0xd0 && marker <= 0xd7))
             continue;
-        if (marker === 0xd9)
+        if (marker === 0xd9) {
+            if (p !== buf.length) {
+                throw new Error("JPEG dañado: datos posteriores al marcador EOI");
+            }
             return;
+        }
         if (marker === 0xd8)
             throw new Error("JPEG dañado: marcador SOI duplicado dentro del scan");
         if (marker === 0x01)
