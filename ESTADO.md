@@ -1,3 +1,13 @@
+## DOCX: renderizado de gráficos de área — 17/12/2026
+
+- [x] Implementado `PdfDocument.areaChart` con relleno de áreas, línea de contorno, eje cero y leyenda.
+- [x] Soporte de área estándar y apilada, con acumulación independiente de valores positivos y negativos.
+- [x] Parser OOXML reconoce `areaChart` y `area3DChart`; propaga `stacked` al renderizador.
+- [x] Añadidas pruebas de conversión OOXML para ambos modos y comprobación de geometría PDF diferenciada.
+- [ ] Suite completa, compilación TypeScript y validadores externos pendientes de ejecución verificable.
+- [ ] Los gráficos `percentStacked` siguen sin soporte deliberadamente, hasta implementar normalización 100 % por categoría.
+- Commits: `782d12083e726d4a9549791647d35b4c8bc45fd6`, `28d836373a9f90846388fd072ab04b473d611fb6`, `702ba39d65ce0658ef37735a4a8ae89e6f5998d7`.
+
 ## CI de la tanda DOCX — 17/12/2026
 
 - GitHub Actions ha creado la ejecución `MiConversorPDF verification` #1860 (run ID `49952260665`) para el PR #5, asociada al commit `92f462a443884a4a7dc6951ee121cdda85bea3b6`.
