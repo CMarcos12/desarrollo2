@@ -444,6 +444,19 @@ test("JPEG/PDF: grayscale sin ICC conserva DeviceGray y un solo canal",()=>{
   "an untagged grayscale JPEG must retain its original DCT stream rather than being relabeled as RGB");
 });
 
+test("JPEG: rechaza marcadores exclusivos de scans fuera de SOS",()=>{
+ const base=tinyJpegHeader();
+ const inject=marker=>Buffer.concat([base.subarray(0,2),Buffer.from([0xff,marker]),base.subarray(2)]);
+ assert.throws(()=>jpegInfo(inject(0xd8)),/SOI duplicado/,
+  "a second SOI marker must not be silently ignored in the header");
+ assert.throws(()=>jpegInfo(inject(0x00)),/FF00 fuera de un scan/,
+  "byte stuffing is only meaningful inside entropy-coded scan data");
+ for(const marker of [0xd0,0xd1,0xd2,0xd3,0xd4,0xd5,0xd6,0xd7]){
+  assert.throws(()=>jpegInfo(inject(marker)),/reinicio fuera de un scan/,
+   "restart markers cannot occur in the pre-SOS marker stream");
+ }
+ assert.doesNotThrow(()=>jpegInfo(base),"the valid minimal JPEG header remains accepted");
+});
 test("JPEG: valida segmentos, SOF, SOS y límites de dimensiones",()=>{
  const info=jpegInfo(tinyJpegHeader());
  assert.equal(info.width,1);assert.equal(info.height,1);assert.equal(info.components,1);

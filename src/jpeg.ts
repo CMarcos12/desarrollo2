@@ -30,7 +30,14 @@ export function jpegInfo(buf: Buffer): JpegInfo {
     if (buf[p] !== 0xff) { p++; continue; }
     const marker = buf[p + 1];
     if (marker === 0xff) { p++; continue; }
-    if (marker === 0xd8 || marker === 0x01 || marker === 0x00 || (marker >= 0xd0 && marker <= 0xd7)) { p += 2; continue; }
+    // SOI is legal only once, at the beginning of the file. Stuffed 0x00
+    // bytes and restart markers belong to entropy-coded scans, not the
+    // marker stream before SOS; skipping them here can make malformed JPEGs
+    // appear eligible for direct DCT embedding.
+    if (marker === 0xd8) throw new Error("JPEG dañado: marcador SOI duplicado fuera del inicio del archivo");
+    if (marker === 0x00) throw new Error("JPEG dañado: byte de escape FF00 fuera de un scan");
+    if (marker >= 0xd0 && marker <= 0xd7) throw new Error("JPEG dañado: marcador de reinicio fuera de un scan");
+    if (marker === 0x01) { p += 2; continue; }
     if (marker === 0xd9) break;
     if (p + 4 > buf.length) throw new Error("JPEG dañado: marcador truncado");
     const len = buf.readUInt16BE(p + 2);
