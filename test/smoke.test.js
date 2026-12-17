@@ -168,6 +168,29 @@ function buildRgbMabProfile(){
  tag.copy(profile,offset);
  return profile;
 }
+function buildLabMabProfile(isBtoA){
+ const outCh=isBtoA?4:3;
+ const tag=Buffer.alloc(52+8*outCh);
+ tag.write(isBtoA?"mBA ":"mAB ",0,"latin1");
+ tag[8]=3;tag[9]=outCh;tag.writeUInt32BE(32,24);
+ tag[32]=2;tag[33]=2;tag[34]=2;tag[48]=1;
+ let p=52;
+ for(let l=0;l<2;l++) for(let a=0;a<2;a++) for(let b=0;b<2;b++){
+  const values=isBtoA?[a,l,b,0]:[l,a,b];
+  for(let channel=0;channel<outCh;channel++) tag[p++]=Math.round(values[channel]*255);
+ }
+ const offset=144,total=offset+tag.length,profile=Buffer.alloc(total);
+ profile.writeUInt32BE(total,0);profile[8]=4;
+ profile.write("mntr",12,"latin1");
+ profile.write(isBtoA?"CMYK":"RGB ",16,"latin1");
+ profile.write("Lab ",20,"latin1");profile.write("acsp",36,"latin1");
+ setIccD50Header(profile);
+ profile.writeUInt32BE(1,128);
+ profile.write(isBtoA?"B2A0":"A2B0",132,"latin1");
+ profile.writeUInt32BE(offset,136);profile.writeUInt32BE(tag.length,140);
+ tag.copy(profile,offset);
+ return profile;
+}
 function buildGrayOutputMbaProfile(){
  const tag=Buffer.alloc(252);tag.write("mBA ",0,"latin1");tag[8]=3;tag[9]=4;
  tag.writeUInt32BE(32,12);tag.writeUInt32BE(68,16);tag.writeUInt32BE(116,20);tag.writeUInt32BE(152,24);tag.writeUInt32BE(204,28);
@@ -2545,6 +2568,22 @@ test("ICC: CLUT sample and grid accessors cannot mutate the transform",()=>{
  assert.deepEqual([...clut.data],[0,Math.fround(1/3),Math.fround(2/3),1]);
  assert.throws(()=>{ clut.grid[0]=3; },TypeError,"grid is immutable");
  assert.deepEqual([...clut.grid],[2,2]);
+});
+test("ICC: mAB/mBA 16-bit Lab PCS maps a* and b* with the full 256-unit scale",()=>{
+ const labToXyz=(L,a,b)=>{
+  const fy=(L+16)/116,fx=fy+a/500,fz=fy-b/200;
+  const inverse=value=>value**3>216/24389?value**3:(116*value-16)/(24389/27);
+  return [inverse(fx)*0.9642,inverse(fy),inverse(fz)*0.8249];
+ };
+ const expectedXyz=labToXyz(50,64,-64);
+ const a2b=IccProfile.parse(buildLabMabProfile(false));
+ const actualXyz=a2b.toXyz([0.5,0.75,0.25],"relative");
+ expectedXyz.forEach((value,index)=>assert.ok(Math.abs(actualXyz[index]-value)<0.0002,
+  "mAB Lab PCS channel "+index+" must decode the 16-bit a*/b* scale correctly"));
+ const b2a=IccProfile.parse(buildLabMabProfile(true));
+ const actualDevice=b2a.fromXyz(expectedXyz,"relative");
+ assert.ok(Math.abs(actualDevice[0]-0.75)<0.00001,
+  "mBA must encode a*=64 as 0.75 before the CLUT");
 });
 test("ICC: mAB A2B applies A curves, CLUT, M curves and B curves in order",()=>{
  const profile=IccProfile.parse(buildRgbMabProfile());
