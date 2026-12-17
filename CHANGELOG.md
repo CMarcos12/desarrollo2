@@ -3372,3 +3372,12 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Corregido el validador de fin JPEG: los bytes de entropía ya no se confunden con bytes inválidos de cabecera. Se mantienen el stuffing, reinicios, marcadores autónomos y múltiples scans progresivos.
 - La cabecera ahora rechaza bytes ajenos entre segmentos antes del primer SOS en `jpegInfo()`, además del validador de cierre.
 - La CI #2312 había detectado 15 fallos por la interpretación incorrecta del scan; se publica la corrección con regresiones existentes intactas y se repite la matriz completa.
+
+
+### Verificación de la corrección JPEG — CI #2313 (17/12/2026)
+
+- Node.js 18/20/22/24: PASS.
+- veraPDF: PDF/A-1b/2b/3b positivos PASS; controles negativos sin OutputIntent rechazados correctamente.
+- PDF/X-1a/3/4: preflight estructural y sintaxis PASS; Kura 1.4.1 aceptó los tres fixtures positivos con cero hallazgos y rechazó los tres negativos con un hallazgo por perfil.
+- callas pdfToolbox omitido por falta de CLI licenciado, perfiles KFPX y runner self-hosted; no se afirma certificación ISO 15930 independiente.
+- Ejecución completa: https://github.com/CMarcos12/desarrollo2/actions/runs/50172817263 (success).

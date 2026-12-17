@@ -2892,3 +2892,13 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - Se reescribió el recorrido para alternar entre segmentos y datos de entropía, respetando `FF00`, RSTn, TEM, segmentos entre scans progresivos y SOS posteriores; EOI debe cerrar el buffer exactamente.
 - `jpegInfo()` ahora rechaza bytes ajenos entre segmentos previos al primer SOS en vez de saltarlos.
 - La CI anterior falló en 15 pruebas derivadas de esa confusión; la nueva matriz debe validar tanto JPEG legítimos como los controles negativos de corrupción.
+
+
+### Resultado de verificación CI #2313 — 17/12/2026
+
+- Commit funcional: `bf64f24365d03b476980e51df56bd841a11852b3`; distribución ESM/CommonJS regenerada por el workflow en `8bc67070ba0b09d50e22dade2e76fb7f90b0673b`.
+- Node.js 18/20/22/24: todos los jobs de compilación y pruebas PASS. La matriz volvió a aceptar las rutas JPEG con ICC, CMYK/YCCK, PDF/X y los fixtures reales de DOCX que habían fallado por el parser anterior.
+- veraPDF: PDF/A-1b, PDF/A-2b y PDF/A-3b positivos PASS; los tres fixtures negativos sin OutputIntent fueron rechazados como se esperaba.
+- PDF/X: comprobación de sintaxis y preflight estructural PASS para X-1a, X-3 y X-4. Kura 1.4.1 aceptó los tres positivos con cero hallazgos y rechazó los tres negativos con un hallazgo por perfil.
+- callas pdfToolbox: SKIPPED por falta de CLI/licencia, perfiles KFPX y runner self-hosted. No se declara certificación normativa independiente ISO 15930.
+- Run: https://github.com/CMarcos12/desarrollo2/actions/runs/50172817263 — conclusión `success`.
