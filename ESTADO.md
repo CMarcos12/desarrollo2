@@ -2937,3 +2937,10 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - El parser ICC valida ahora los seis campos de `dateTimeNumber`: año, mes, día (incluidos años bisiestos gregorianos), hora, minuto y segundo.
 - Se rechazan fechas imposibles antes de consumir las etiquetas del perfil; se conserva una regresión positiva para el 29 de febrero de un año bisiesto y negativas para campos fuera de rango y fechas de calendario inexistentes.
 - El cambio está publicado en la rama de trabajo; queda sujeto a la matriz CI Node.js 18/20/22/24 y a los perfiles ICC reales usados por las pruebas.
+
+
+## Ajuste de fixtures ICC sintéticos — 17/12/2026
+
+- La primera CI de la validación de fecha ICC detectó perfiles sintéticos construidos en archivos de prueba independientes que todavía dejaban `dateTimeNumber` en cero.
+- Se corrigieron los generadores de `icc-clut.test.js`, `icc-inverse.test.js`, `icc-mft2-4d.test.js` y `icc-mft2-b2a.test.js` para emitir una fecha válida, sin relajar la validación de producción.
+- La ejecución posterior sobre el HEAD actualizado debe confirmar el conjunto completo; la CI anterior falló por fixtures, no por los cálculos LUT evaluados en esos casos.

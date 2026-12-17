@@ -65,6 +65,7 @@ function buildCmykB2aMft2Profile(grid = 5) {
   profile.write("CMYK", 16, "latin1");
   profile.write("XYZ ", 20, "latin1");
   profile.write("acsp", 36, "latin1");
+  [2024, 1, 1, 0, 0, 0].forEach((value, index) => profile.writeUInt16BE(value, 24 + index * 2));
   [0.9642, 1, 0.8249].forEach((value, index) =>
     profile.writeInt32BE(Math.round(value * 65536), 68 + index * 4),
   );
@@ -233,6 +234,7 @@ function buildMinimalCmykLutProfile(signature, tag) {
   profile.write("CMYK", 16, "latin1");
   profile.write("XYZ ", 20, "latin1");
   profile.write("acsp", 36, "latin1");
+  [2024, 1, 1, 0, 0, 0].forEach((value, index) => profile.writeUInt16BE(value, 24 + index * 2));
   [0.9642, 1, 0.8249].forEach((value, index) =>
     profile.writeInt32BE(Math.round(value * 65536), 68 + index * 4),
   );
@@ -370,6 +372,7 @@ function buildMinimalCmykProfileWithLuts(a2b, b2a) {
   profile.write("CMYK", 16, "latin1");
   profile.write("XYZ ", 20, "latin1");
   profile.write("acsp", 36, "latin1");
+  [2024, 1, 1, 0, 0, 0].forEach((value, index) => profile.writeUInt16BE(value, 24 + index * 2));
   [0.9642, 1, 0.8249].forEach((value, index) =>
     profile.writeInt32BE(Math.round(value * 65536), 68 + index * 4),
   );

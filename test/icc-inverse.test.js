@@ -50,6 +50,7 @@ function buildRgbProfileWithNarrowHighResolutionTrc() {
   profile.write("RGB ", 16, "latin1");
   profile.write("XYZ ", 20, "latin1");
   profile.write("acsp", 36, "latin1");
+  [2024, 1, 1, 0, 0, 0].forEach((value, index) => profile.writeUInt16BE(value, 24 + index * 2));
   [0.9642, 1, 0.8249].forEach((value, index) =>
     profile.writeInt32BE(Math.round(value * 65_536), 68 + index * 4),
   );

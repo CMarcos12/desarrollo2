@@ -3409,3 +3409,8 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 - Endurecida la lectura de cabeceras ICC v2/v4: se valida el calendario completo del campo `dateTimeNumber`, incluyendo el día real de cada mes y los años bisiestos.
 - Añadidas pruebas de fechas inválidas y del caso válido 29/02/2024.
+
+
+## 17/12/2026 — Compatibilidad de fixtures ICC
+
+- Actualizados los generadores ICC sintéticos distribuidos en los tests CLUT, inversión TRC y mft2 4D/B2A para incluir una fecha de creación válida, manteniendo estricta la validación del parser de producción.
