@@ -2580,3 +2580,11 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - La prueba contrasta los cuatro canales CMYK contra una referencia independiente calculada desde las funciones sintéticas de ambos perfiles; BPC se desactiva para aislar el trayecto A2B→PCS→B2A.
 - Estado: cobertura añadida; no se ha cambiado el algoritmo de producción. No se ejecutó localmente en esta sesión; CI pendiente.
 - Commits: `d8b6466987d9253da827558f81b2810663c0c618`, `af5daab7e4de9bfd742662b4eb0b3229e069fa3c`.
+
+
+### Conversión CMYK entre perfiles por buffer — 17/12/2026
+
+- Añadida regresión de `ColorTransform.convertBytes()` sobre dos perfiles CMYK ICC sintéticos distintos: A2B0 mft2 de cuatro dimensiones en origen y B2A0 mft2 de tres dimensiones en destino.
+- Se comprueba una secuencia de píxeles CMYK, una muestra repetida (caché), la longitud del buffer y los cuatro canales cuantizados contra `convertColor()`.
+- Estado: cobertura añadida; no se modifica producción. BPC se desactiva para aislar el trayecto A2B→PCS→B2A y la cuantización del buffer. CI pendiente.
+- Commits: prueba `64ab65b0c0e87180349325e73b46f546e3323378`; CHANGELOG `b8d38436b21197550aa35a0498deaff30397cf6d`.
