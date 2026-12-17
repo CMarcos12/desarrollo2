@@ -2067,3 +2067,10 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Se añadió una fixture ICC RGB A2B0/mft2 con muestras de 16 bits y CLUT 2×2×2.
 - Se cubren ejecución válida, monotonicidad de tablas, número mínimo de muestras y bytes reservados.
 - CI pendiente.
+
+
+## 17/12/2026 — CLUT mAB
+
+- Se añadió cobertura positiva y negativa para la CLUT de una transformación ICC mAB RGB A2B.
+- Se validan las dimensiones no utilizadas, bytes reservados y precisión admitida.
+- CI pendiente.

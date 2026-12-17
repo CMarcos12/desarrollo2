@@ -168,3 +168,8 @@ La regresión incluye perfiles GRAY y RGB matrix/TRC mínimos: verifica el recha
 ### Cobertura de LUT ICC mft2 de 16 bits
 
 La batería incluye una transformación RGB A2B `mft2` sintética con curvas de entrada/salida de 16 bits y CLUT. Comprueba ejecución válida, rechazo de muestras no monótonas, recuentos de muestras inferiores al mínimo y bytes reservados no nulos. La decodificación es diferida: estas condiciones se ejercitan al solicitar la conversión, no únicamente al analizar la cabecera.
+
+
+### Cobertura de CLUT ICC mAB
+
+Se añadió una fixture RGB A2B `mAB` con CLUT 3D. Las pruebas ejercitan una transformación válida y el rechazo de dimensiones de rejilla no utilizadas, bytes reservados y precisión de muestra fuera de los valores admitidos. La transformación se fuerza mediante `toXyz()` para cubrir la ruta diferida.

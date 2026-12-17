@@ -397,3 +397,73 @@ test("ICC mft2 RGB A2B executes valid 16-bit tables and rejects malformed table 
     /LUT ICC mft contiene bytes reservados distintos de cero/,
   );
 });
+
+
+function profileWithMabRgbA2B() {
+  const tagOffset = 144;
+  const tagSize = 32 + 20 + 2 * 2 * 2 * 3;
+  const profile = Buffer.alloc(tagOffset + tagSize);
+  profile.writeUInt32BE(profile.length, 0);
+  profile[8] = 4;
+  profile.write("mntr", 12, "latin1");
+  profile.write("RGB ", 16, "latin1");
+  profile.write("Lab ", 20, "latin1");
+  profile.write("acsp", 36, "latin1");
+  [0.9642, 1, 0.8249].forEach((value, index) =>
+    profile.writeInt32BE(Math.round(value * 65536), 68 + index * 4),
+  );
+  profile.writeUInt32BE(1, 128);
+  profile.write("A2B0", 132, "latin1");
+  profile.writeUInt32BE(tagOffset, 136);
+  profile.writeUInt32BE(tagSize, 140);
+  profile.write("mAB ", tagOffset, "latin1");
+  profile[tagOffset + 8] = 3;
+  profile[tagOffset + 9] = 3;
+  profile.writeUInt32BE(32, tagOffset + 24);
+  const clut = tagOffset + 32;
+  profile[clut] = 2;
+  profile[clut + 1] = 2;
+  profile[clut + 2] = 2;
+  profile[clut + 16] = 1;
+  let cursor = clut + 20;
+  for (let r = 0; r < 2; r++) {
+    for (let g = 0; g < 2; g++) {
+      for (let b = 0; b < 2; b++) {
+        profile[cursor++] = r * 255;
+        profile[cursor++] = g * 255;
+        profile[cursor++] = b * 255;
+      }
+    }
+  }
+  assert.equal(cursor, profile.length);
+  return profile;
+}
+
+test("ICC mAB RGB A2B validates CLUT reserved dimensions and precision", () => {
+  const valid = IccProfile.parse(profileWithMabRgbA2B());
+  assert.doesNotThrow(() => valid.toXyz([0.25, 0.5, 0.75], "perceptual"));
+
+  const nonzeroUnusedDimension = profileWithMabRgbA2B();
+  nonzeroUnusedDimension[144 + 32 + 3] = 1;
+  const dimensionProfile = IccProfile.parse(nonzeroUnusedDimension);
+  assert.throws(
+    () => dimensionProfile.toXyz([0.25, 0.5, 0.75], "perceptual"),
+    /CLUT ICC mAB\/mBA contiene dimensiones no utilizadas distintas de cero/,
+  );
+
+  const invalidReservedByte = profileWithMabRgbA2B();
+  invalidReservedByte[144 + 32 + 17] = 1;
+  const reservedProfile = IccProfile.parse(invalidReservedByte);
+  assert.throws(
+    () => reservedProfile.toXyz([0.25, 0.5, 0.75], "perceptual"),
+    /CLUT ICC mAB\/mBA contiene bytes reservados distintos de cero/,
+  );
+
+  const invalidPrecision = profileWithMabRgbA2B();
+  invalidPrecision[144 + 32 + 16] = 3;
+  const precisionProfile = IccProfile.parse(invalidPrecision);
+  assert.throws(
+    () => precisionProfile.toXyz([0.25, 0.5, 0.75], "perceptual"),
+    /CLUT ICC con dimensiones o precisión no soportadas/,
+  );
+});

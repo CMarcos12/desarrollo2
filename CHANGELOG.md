@@ -1,3 +1,10 @@
+## ICC — validación de CLUT en mAB — 17/12/2026
+
+- Añadida fixture RGB A2B/mAB con CLUT 3D y transformación válida.
+- Se verifican dimensiones no utilizadas, bytes reservados y precisión de CLUT inválida.
+- Las pruebas ejecutan la LUT mediante `toXyz()` y no solo inspeccionan su cabecera.
+- CI pendiente.
+
 ## ICC — pruebas de transformación LUT mft2 — 17/12/2026
 
 - Añadida fixture RGB A2B0/mft2 de 16 bits con curvas de entrada y salida y CLUT.
