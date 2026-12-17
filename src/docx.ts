@@ -126,7 +126,7 @@ function parseBorders(n: XNode | undefined): Borders {
 const merge = <T extends object>(...xs: T[]): T => Object.assign({}, ...xs.map((x) => Object.fromEntries(Object.entries(x).filter(([, v]) => v !== undefined)))) as T;
 
 // ------------------------------------------------------------------ modelo
-export interface ChartSpec { kind: "bar" | "line" | "pie"; title?: string; labels: string[]; series: { name: string; values: number[]; color?: string }[]; stacked?: boolean; orientation?: "horizontal" | "vertical" }
+export interface ChartSpec { kind: "bar" | "line" | "area" | "pie"; title?: string; labels: string[]; series: { name: string; values: number[]; color?: string }[]; stacked?: boolean; orientation?: "horizontal" | "vertical" }
 type Block =
   | { t: "p"; spans: RichSpan[]; st: TextStyle; pageBreakBefore: boolean; styleKey?: string; ctx?: boolean }
   | { t: "img"; buf: Buffer; w: number; h: number; align: Align; crop?: { l: number; t: number; r: number; b: number }; rot?: number }
@@ -756,6 +756,7 @@ class Reader {
       let kind: ChartSpec["kind"] | null = null;
       if (/^c:(bar|bar3D)Chart$/.test(c.name)) kind = "bar";
       else if (/^c:(line|line3D)Chart$/.test(c.name)) kind = "line";
+      else if (/^c:(area|area3D)Chart$/.test(c.name)) kind = "area";
       else if (/^c:(pie|pie3D|doughnut|ofPie)Chart$/.test(c.name)) kind = "pie";
       if (!kind) continue;
       const orientation = kind === "bar" && attr(kid(c, "c:barDir"), "val") === "bar" ? "horizontal" : "vertical";
@@ -1149,6 +1150,7 @@ function drawChart(doc: PdfDocument, s: ChartSpec, x: number, y: number, w: numb
   const series = s.series.map((v) => ({ name: v.name, values: v.values, color: v.color }));
   if (s.kind === "bar") doc.groupedBarChart({ x, y, width: w, height: h, labels: s.labels, series, title: s.title, stacked: s.stacked, orientation: s.orientation });
   else if (s.kind === "line") doc.lineChart({ x, y, width: w, height: h, labels: s.labels, series, title: s.title });
+  else if (s.kind === "area") doc.areaChart({ x, y, width: w, height: h, labels: s.labels, series, title: s.title, stacked: s.stacked });
   else doc.pieChart({ x, y, width: w, height: h, title: s.title, data: s.labels.map((l, i) => ({ label: l, value: s.series[0]?.values[i] ?? 0 })) });
 }
 
