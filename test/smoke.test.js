@@ -3807,3 +3807,30 @@ test("ICC BPC: CMYK source and destination black use the K-only endpoint",()=>{
  assert.deepEqual(destinationBlack,[0,0,0,1],
   "CMYK destination BPC must probe 100% K, not 400% total ink");
 });
+
+
+test("ICC: 4D CLUT interpolation preserves affine channels on asymmetric grids",()=>{
+ const grid=[3,4,5,6],outCh=3,data=[];
+ for(let a=0;a<grid[0];a++) for(let b=0;b<grid[1];b++)
+  for(let c=0;c<grid[2];c++) for(let d=0;d<grid[3];d++) {
+   const x=a/(grid[0]-1),y=b/(grid[1]-1),z=c/(grid[2]-1),w=d/(grid[3]-1);
+   data.push(
+    0.03*x+0.07*y+0.11*z+0.17*w,
+    0.8-0.2*x+0.1*y+0.05*z+0.03*w,
+    0.1+0.05*x+0.12*y+0.07*z+0.2*w,
+   );
+  }
+ const clut=new Clut(grid,outCh,new Float32Array(data));
+ const output=new Float64Array(outCh);
+ const cases=[[0.37,0.62,0.21,0.83],[1,0,0.5,1],[0,1,1,0]];
+ for(const [x,y,z,w] of cases) {
+  clut.eval([x,y,z,w],output);
+  const expected=[
+   0.03*x+0.07*y+0.11*z+0.17*w,
+   0.8-0.2*x+0.1*y+0.05*z+0.03*w,
+   0.1+0.05*x+0.12*y+0.07*z+0.2*w,
+  ];
+  expected.forEach((value,index)=>assert.ok(Math.abs(output[index]-value)<2e-7,
+   `4D asymmetric CLUT channel ${index} at [${x},${y},${z},${w}]: ${output[index]} vs ${value}`));
+ }
+});
