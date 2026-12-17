@@ -5291,17 +5291,21 @@ test("BMP: rechaza los campos reservados no nulos del BITMAPFILEHEADER",()=>{
 });
 
 
-test("BMP indexado: rechaza biClrImportant mayor que la paleta disponible",()=>{
- const bmp=Buffer.alloc(66);
- bmp.write("BM",0,"ascii");bmp.writeUInt32LE(66,2);bmp.writeUInt32LE(62,10);bmp.writeUInt32LE(40,14);
- bmp.writeInt32LE(1,18);bmp.writeInt32LE(1,22);bmp.writeUInt16LE(1,26);bmp.writeUInt16LE(8,28);
- bmp.writeUInt32LE(0,30);bmp.writeUInt32LE(4,34);bmp.writeUInt32LE(2,46);bmp.writeUInt32LE(3,50);
- bmp[62]=0;
- assert.throws(()=>decodeBmp(bmp),/biClrImportant supera el número de entradas de la paleta/);
- bmp.writeUInt32LE(2,50);
- assert.deepEqual([...decodeBmp(bmp).data],[0,0,0],
-  "biClrImportant equal to the palette size must remain accepted");
- bmp.writeUInt32LE(0,50);
- assert.doesNotThrow(()=>decodeBmp(bmp),
-  "zero biClrImportant means the default importance behavior and remains valid");
+test("BMP indexado: valida biClrImportant en 1, 4 y 8 bits",()=>{
+ for(const bpp of [1,4,8]){
+  const paletteEntries=1<<bpp,pixelOffset=54+paletteEntries*4,fileSize=pixelOffset+4;
+  const bmp=Buffer.alloc(fileSize);
+  bmp.write("BM",0,"ascii");bmp.writeUInt32LE(fileSize,2);bmp.writeUInt32LE(pixelOffset,10);bmp.writeUInt32LE(40,14);
+  bmp.writeInt32LE(1,18);bmp.writeInt32LE(1,22);bmp.writeUInt16LE(1,26);bmp.writeUInt16LE(bpp,28);
+  bmp.writeUInt32LE(0,30);bmp.writeUInt32LE(4,34);bmp.writeUInt32LE(paletteEntries,46);
+  bmp.writeUInt32LE(paletteEntries+1,50);
+  assert.throws(()=>decodeBmp(bmp),/biClrImportant supera el número de entradas de la paleta/,
+   "bpp "+bpp+" must reject an important-color count above the palette size");
+  bmp.writeUInt32LE(paletteEntries,50);
+  assert.deepEqual([...decodeBmp(bmp).data],[0,0,0],
+   "bpp "+bpp+" must accept biClrImportant equal to the palette size");
+  bmp.writeUInt32LE(0,50);
+  assert.doesNotThrow(()=>decodeBmp(bmp),
+   "bpp "+bpp+" must accept zero biClrImportant");
+ }
 });
