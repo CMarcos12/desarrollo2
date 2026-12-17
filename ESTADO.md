@@ -2004,3 +2004,12 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Regresión añadida para colores de proceso, tintas planas `Separation` y `DeviceN`, comparando el caso sin perfil y el caso perfilado.
 - Commit funcional: `9ea9fa07e07efc718e718eb584510ca195f90ea8`; commit de regresión: `62343c9b65a65316f3a276ef9a4570ed41544bb7`; distribución ESM/CommonJS regenerada por CI en `f7dd05284f99eb5b2ba3c0ce1045d304ab61dda2`.
 - CI [#50057937998](https://github.com/CMarcos12/desarrollo2/actions/runs/50057937998): 249/249 pruebas PASS en Node.js 18/20/22/24; veraPDF PDF/A-1b/2b/3b PASS; preflight estructural PDF/X-1a/3/4 y Kura PASS. callas pdfToolbox SKIPPED por falta de licencia, perfiles KFPX y runner self-hosted.
+
+
+## 17/12/2026 — TAC de tintas planas: separar cobertura real de alternativos de previsualización
+
+- Corregido el cálculo de `maxVectorTac` en salida CMYK: al registrar un `Separation` o `DeviceN`, los alternativos CMYK describen la previsualización del colorante y no son los canales de tinta que se imprimen como separaciones.
+- `cmykOf()` ahora permite convertir esos alternativos sin incorporarlos al máximo TAC. El preflight sigue midiendo el valor de tinta emitido (`tint` para `Separation` y suma de `tints` para `DeviceN`), evitando falsos avisos por alternativos de previsualización con cobertura CMYK elevada.
+- Regresiones añadidas con alternativos 400 % y tintes reales 25 % y 60 % + 55 %; el informe debe devolver 25 % y 115 %, respectivamente.
+- Commits de código y prueba: `ce368884b7d2e6f078c63ca8c5c90f87e1629a4c` y `a542ca06593d16decb36c4c6d4350ce77e99f6fe`; distribución ESM/CommonJS actualizada automáticamente en `d7b41de886a433b43836e268809dfa5d9c52bc87`.
+- CI [#50058829126](https://github.com/CMarcos12/desarrollo2/actions/runs/50058829126): 250/250 pruebas PASS en Node.js 18/20/22/24; veraPDF y preflight estructural PDF/X todavía en ejecución al registrar esta nota. callas SKIPPED por falta de licencia y runner configurado.
