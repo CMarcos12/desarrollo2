@@ -188,3 +188,8 @@ El decodificador acepta los tamaños de cabecera DIB Windows que implementa de f
 ### Colorimetría BMP V4/V5
 
 Tanto BITMAPV4HEADER (108 bytes) como BITMAPV5HEADER (124 bytes) declaran `LCS_CALIBRATED_RGB` mediante endpoints CIEXYZ 2.30 con signo y gammas 16.16 por canal; ambos se convierten a un perfil ICC RGB para que la gestión de color use la caracterización real de origen. V5 añade el mapeo de intención de renderizado y los offsets de perfil ICC incrustado. En V4 se rechazan los indicadores de perfil enlazado/incrustado porque no existen los campos de offsets de V5.
+
+
+### Caché de conversiones ICC multicanal
+
+La caché de `ColorTransform.convertBytes()` utiliza un hash únicamente para seleccionar la ranura y compara después la tupla completa de canales antes de reutilizar el resultado. No empaqueta los componentes en un número IEEE-754: esa técnica pierde precisión para colores de más de seis canales y puede confundir dos valores distintos. La prueba de regresión fuerza precisamente una colisión de ese tipo con entradas de siete canales.
