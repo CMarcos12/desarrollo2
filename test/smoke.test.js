@@ -461,6 +461,23 @@ test("JPEG/PDF: grayscale sin ICC conserva DeviceGray y un solo canal",()=>{
   "an untagged grayscale JPEG must retain its original DCT stream rather than being relabeled as RGB");
 });
 
+test("JPEG: rechaza firmas Adobe APP14 truncadas antes del campo de transformación",()=>{
+ const signature=Buffer.from("Adobe","latin1");
+ for(let length=1;length<signature.length;length++){
+  const partial=signature.subarray(0,length);
+  assert.throws(
+   ()=>jpegInfo(jpegWithSegmentBeforeSos(0xee,partial)),
+   /Adobe APP14/,
+   "un prefijo parcial de Adobe APP14 no debe pasar como un segmento APP14 ajeno"
+  );
+ }
+ const missingTransform=Buffer.concat([signature,Buffer.from([0,100,0,0,0,0])]);
+ assert.throws(
+  ()=>jpegInfo(jpegWithSegmentBeforeSos(0xee,missingTransform)),
+  /Adobe APP14/,
+  "un APP14 que anuncia Adobe pero omite el byte de transformación debe rechazarse"
+ );
+});
 test("JPEG: rechaza marcadores exclusivos de scans fuera de SOS",()=>{
  const base=tinyJpegHeader();
  const inject=marker=>Buffer.concat([base.subarray(0,2),Buffer.from([0xff,marker]),base.subarray(2)]);
