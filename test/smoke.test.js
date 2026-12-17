@@ -1205,9 +1205,9 @@ test("PDF/A: DeviceN CMYK alternates serialize the ICC-transformed colorant endp
   assert.notEqual(at,-1,"each DeviceN colorant must expose an RGB Separation alternate");
   const fnAt=latin.indexOf("/FunctionType 2 /Domain [0 1]",at);
   assert.notEqual(fnAt,-1,"each colorant must have its own tint transform");
-  const c1=/\\/C1 \\[([^\\]]+)\\]/.exec(latin.slice(fnAt,fnAt+500));
+  const c1=/\/C1 \[([^\]]+)\]/.exec(latin.slice(fnAt,fnAt+500));
   assert.ok(c1,"each colorant Separation must serialize its transformed endpoint");
-  const actual=c1[1].trim().split(/\\s+/).map(Number);
+  const actual=c1[1].trim().split(/\s+/).map(Number);
   assert.equal(actual.length,3);
   for(let channel=0;channel<3;channel++){
    assert.equal(actual[channel],expected[ink][channel],
@@ -1216,8 +1216,8 @@ test("PDF/A: DeviceN CMYK alternates serialize the ICC-transformed colorant endp
  }
  const functionAt=latin.indexOf("/FunctionType 4 /Domain [0 1 0 1] /Range [0 1 0 1 0 1]");
  assert.notEqual(functionAt,-1,"DeviceN tint transform must have two inputs and three RGB outputs");
- const streamAt=latin.indexOf("stream\\n",functionAt);
- const streamEnd=latin.indexOf("\\nendstream",streamAt);
+ const streamAt=latin.indexOf("stream\n",functionAt);
+ const streamEnd=latin.indexOf("\nendstream",streamAt);
  assert.ok(streamAt>functionAt&&streamEnd>streamAt,"DeviceN tint transform stream must be serialized");
  const program=latin.slice(streamAt+7,streamEnd);
  for(let channel=0;channel<3;channel++){
