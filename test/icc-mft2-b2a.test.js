@@ -72,7 +72,7 @@ function buildCmykB2aMft2Profile(grid = 5) {
 
 test("ICC mft2 B2A: PCS XYZ CLUT produces four ordered CMYK channels", () => {
   const profile = IccProfile.parse(buildCmykB2aMft2Profile());
-  const xyz = [0.21, 0.43, 0.67] as [number, number, number];
+  const xyz = [0.21, 0.43, 0.67];
   const device = profile.fromXyz(xyz, "relative");
   const expected = [
     xyz[0] * 32768 / 65535,
