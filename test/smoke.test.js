@@ -463,12 +463,12 @@ test("JPEG: valida componentes y parámetros espectrales de SOS antes de incrust
   const sosPayload=Buffer.from([scanIds.length,...scanIds.flatMap((id,i)=>[id,selectors[i]??0]),...spectral]);
   return Buffer.concat([Buffer.from([0xff,0xd8]),jpegSegment(progressive?0xc2:0xc0,sofPayload),jpegSegment(0xda,sosPayload)]);
  };
- assert.doesNotThrow(()=>jpegInfo(make([1,2],[1,2])),"a sequential scan may contain each declared component");
- assert.throws(()=>jpegInfo(make([1,2],[1,1])),/componente SOS desconocido o duplicado/,"duplicate SOS component IDs are invalid");
- assert.throws(()=>jpegInfo(make([1,2],[1,3])),/componente SOS desconocido o duplicado/,"SOS cannot reference a component absent from SOF");
- assert.throws(()=>jpegInfo(make([1],[1,1])),/número de componentes SOS inconsistente/,"SOS cannot contain more scans than the frame has components");
+ assert.doesNotThrow(()=>jpegInfo(make([1,2,3],[1,2,3])),"a sequential scan may contain each declared component");
+ assert.throws(()=>jpegInfo(make([1,2,3],[1,1,3])),/componente SOS desconocido o duplicado/,"duplicate SOS component IDs are invalid");
+ assert.throws(()=>jpegInfo(make([1,2,3],[1,2,4])),/componente SOS desconocido o duplicado/,"SOS cannot reference a component absent from SOF");
+ assert.throws(()=>jpegInfo(make([1,2,3],[1,2,3,4])),/número de componentes SOS inconsistente/,"SOS cannot contain more scans than the frame has components");
  assert.throws(()=>jpegInfo(make([1],[1],false,[1,63,0])),/parámetros espectrales SOS/,"sequential scans must use the full spectral range");
- assert.throws(()=>jpegInfo(make([1],[1],false,[0,63,0],[0x40])),/selector de tabla SOS/,"Huffman table selectors are limited to 0..3");
+ assert.throws(()=>jpegInfo(make([1,2,3],[1,2,3],false,[0,63,0],[0x40,0,0])),/selector de tabla SOS/,"Huffman table selectors are limited to 0..3");
  assert.doesNotThrow(()=>jpegInfo(make([1],[1],true,[0,0,0])),"a progressive DC first scan is valid");
  assert.throws(()=>jpegInfo(make([1],[1],true,[0,63,0])),/parámetros espectrales SOS/,"progressive DC scans cannot include AC coefficients");
  assert.doesNotThrow(()=>jpegInfo(make([1],[1],true,[1,5,0])),"a progressive AC first scan is valid");
