@@ -3112,3 +3112,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - La regresión usa varios píxeles CMYK, repite una muestra para ejercitar la caché y compara cada canal cuantizado del buffer con la conversión individual `convertColor()`; comprueba conservación del orden y del número de canales.
 - La prueba aísla BPC para medir la ruta LUT sin mezclar el comportamiento de compensación de punto negro. No cambia el motor ICC.
 - Commit de prueba: `64ab65b0c0e87180349325e73b46f546e3323378`. Validación pendiente de CI; no se declara aprobada hasta completar la matriz.
+
+
+## ICC — referencia independiente para conversión CMYK por bytes — 17/12/2026
+
+- Fortalecida la prueba de `convertBytes()`: cada píxel se contrasta ahora con el resultado matemático independiente de las funciones sintéticas A2B0 y B2A0, no con `convertColor()` del mismo motor.
+- Se añade además la comprobación de que el buffer de entrada permanece intacto. Esto evita que dos rutas compartan un mismo error y verifica la semántica de solo lectura de la API.
+- Commit de prueba: `e4390fb66d375f04544c18c8ddccfc4814e8523d`. CI pendiente.
