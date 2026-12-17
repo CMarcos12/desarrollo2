@@ -782,7 +782,10 @@ class Reader {
           ? (positive[i] ? value / positive[i] * 100 : 0)
           : (negative[i] ? value / negative[i] * 100 : 0));
       }
-      const cat = pts(kid(kids(c, "c:ser")[0], "c:cat") ?? kid(kids(c, "c:ser")[0], "c:xVal"));
+      const categoryCaches = kids(c, "c:ser").map((item) => pts(kid(item, "c:cat") ?? kid(item, "c:xVal")));
+      // Los cachés OOXML suelen repetir las categorías en cada serie; si uno
+      // está truncado, conserva el caché más completo disponible.
+      const cat = categoryCaches.reduce((best, current) => current.length > best.length ? current : best, [] as string[]);
       const n = Math.max(cat.length, ...series.map((s) => s.values.length), 0);
       const labels = Array.from({ length: n }, (_, i) => cat[i] ?? String(i + 1));
       // OOXML puede tener cachés de valores de distinta longitud entre series.
