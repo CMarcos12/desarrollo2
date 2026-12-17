@@ -40,7 +40,7 @@ function buildRgbProfileWithNarrowHighResolutionTrc() {
     }
     const record = { signature, offset, data };
     offset = (offset + data.length + 3) & ~3;
-    if (signature === "rTRC") recordsSharedCurveOffset = record.offset;
+    if (signature === "rTRC") sharedCurveOffset = record.offset;
     return record;
   });
   const profile = Buffer.alloc(offset);
@@ -65,10 +65,8 @@ function buildRgbProfileWithNarrowHighResolutionTrc() {
   return profile;
 }
 
-let recordsSharedCurveOffset = null;
 
 test("ICC inverse TRC resolves narrow transitions in high-resolution sampled curves", () => {
-  recordsSharedCurveOffset = null;
   const profile = IccProfile.parse(buildRgbProfileWithNarrowHighResolutionTrc());
   const device = profile.fromXyz([0.5, 0.5, 0.5], "relative");
   const expected = 32_768.5 / 65_535;
