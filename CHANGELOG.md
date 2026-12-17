@@ -3005,3 +3005,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - CI [#50120083420](https://github.com/CMarcos12/desarrollo2/actions/runs/50120083420): Node.js 18/20/22/24 PASS; preflight estructural PDF/X-1a/3/4 PASS; veraPDF PDF/A-1b/2b/3b PASS.
 - Confirmada por la suite la corrección de codificación Lab: escala 255 para PCS Lab de 8 bits y 256 para a*/b* Lab v4 de 16 bits en mAB/mBA.
 - callas SKIPPED por falta de CLI/licencia/perfiles KFPX/runner; no se declara certificación ISO 15930.
+
+
+## 17/12/2026 — Corrección de tinta plana RGB en PDF/A
+
+- El extremo cero de una función `/Separation` PDF/A RGB pasa a `[1 1 1]` (papel blanco/ausencia de tinta), en lugar de `[0 0 0]` (negro).
+- El extremo completo `C1` sigue siendo el alternativo RGB transformado por ICC. CMYK conserva el cero de proceso `[0 0 0 0]`.
+- Añadida aserción de regresión sobre los extremos de la función de tinta plana.
