@@ -757,6 +757,26 @@ test("BMP V5: mapea bV5Intent a ICC y aplica la intención a los píxeles",()=>{
   "an explicit document BPC setting must override the per-intent default");
 });
 
+test("BMP V4: respeta LCS_CALIBRATED_RGB y no asume sRGB",()=>{
+ const b=Buffer.alloc(126);b.write("BM",0,"ascii");b.writeUInt32LE(b.length,2);b.writeUInt32LE(122,10);b.writeUInt32LE(108,14);
+ b.writeInt32LE(1,18);b.writeInt32LE(1,22);b.writeUInt16LE(1,26);b.writeUInt16LE(24,28);b.writeUInt32LE(0,30);b.writeUInt32LE(4,34);
+ b.writeUInt32LE(0,70);
+ const endpoints=[0.4360747,0.2225045,0.0139322,0.3850649,0.7168786,0.0971045,0.1430804,0.0606169,0.7141733];
+ endpoints.forEach((value,index)=>b.writeInt32LE(Math.round(value*1073741824),74+index*4));
+ [2.2,2.0,1.8].forEach((value,index)=>b.writeUInt32LE(Math.round(value*65536),110+index*4));
+ b[122]=64;b[123]=128;b[124]=192;
+ const decoded=decodeBmp(b);
+ assert.ok(decoded.icc,"V4 calibrated RGB must synthesize a source ICC profile");
+ const profile=IccProfile.parse(decoded.icc);
+ assert.equal(profile.space,"RGB ");
+ assert.ok(profile.toXyz([192/255,128/255,64/255],"relative").every(Number.isFinite));
+ const srgb=Buffer.from(b);srgb.writeUInt32LE(0x73524742,70);
+ assert.equal(decodeBmp(srgb).icc,undefined,"V4 LCS_sRGB must not synthesize a calibrated profile");
+ const embedded=Buffer.from(b);embedded.writeUInt32LE(0x4d424544,70);
+ assert.throws(()=>decodeBmp(embedded),/V4 no contiene offsets de perfil ICC/);
+ const linked=Buffer.from(b);linked.writeUInt32LE(0x4c494e4b,70);
+ assert.throws(()=>decodeBmp(linked),/V4 no contiene offsets de perfil ICC/);
+});
 test("BMP V5: convierte LCS_CALIBRATED_RGB desde endpoints XYZ y gamma por canal",()=>{
  const destination=buildMinimalPdfxOutputProfile(2);
  const bmp=tinyBmpV5(Buffer.alloc(0),{colorSpace:0});
