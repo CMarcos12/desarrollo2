@@ -1,3 +1,10 @@
+## CI más reciente y tratamiento de area3D — 17/12/2026
+
+- Run #1868 (`49952814126`) terminó `cancelled` antes de publicar jobs, tras nuevos commits en la rama.
+- Se añadió aviso específico para `c:area3DChart` y una prueba que exige dicho aviso; no se aplana a 2D.
+- Nueva ejecución #1871 (`49952935852`) para el commit de prueba `8d7a0494d20ffb312199cfcba2944a2c02f2f83d`, estado `pending` al registrar este punto.
+- Run #1862 (`49952504442`) sigue siendo un fallo real histórico: 223/226 pruebas, con los tres fallos diagnosticados y corregidos en fixtures; la corrección espera confirmación de nueva CI.
+
 ## CI y límites de gráficos de área — actualización 17/12/2026
 
 - CI #1862 (`49952504442`) terminó FAIL en Node 18/20/22/24: 223/226 pruebas; los tres fallos se analizaron en logs. Dos pruebas no proporcionaban fuente a PdfDocument; una todavía esperaba que el área se omitiera. Se corrigieron los fixtures con DejaVu Sans y se actualizó la expectativa.
