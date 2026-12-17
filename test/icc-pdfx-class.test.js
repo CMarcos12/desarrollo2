@@ -246,3 +246,70 @@ test("ICC GRAY matrix/TRC media white point rejects malformed XYZ payloads", () 
     assert.throws(() => IccProfile.parse(profile), scenario.expected, scenario.name);
   }
 });
+
+
+function profileWithMft1RgbA2B() {
+  const tagOffset = 144;
+  const inputEntries = 3 * 256;
+  const clutEntries = 2 * 2 * 2 * 3;
+  const outputEntries = 3 * 256;
+  const tagSize = 48 + inputEntries + clutEntries + outputEntries;
+  const profile = Buffer.alloc(tagOffset + tagSize);
+  profile.writeUInt32BE(profile.length, 0);
+  profile[8] = 4;
+  profile.write("mntr", 12, "latin1");
+  profile.write("RGB ", 16, "latin1");
+  profile.write("Lab ", 20, "latin1");
+  profile.write("acsp", 36, "latin1");
+  [0.9642, 1, 0.8249].forEach((value, index) =>
+    profile.writeInt32BE(Math.round(value * 65536), 68 + index * 4),
+  );
+  profile.writeUInt32BE(1, 128);
+  profile.write("A2B0", 132, "latin1");
+  profile.writeUInt32BE(tagOffset, 136);
+  profile.writeUInt32BE(tagSize, 140);
+
+  profile.write("mft1", tagOffset, "latin1");
+  profile[tagOffset + 8] = 3;
+  profile[tagOffset + 9] = 3;
+  profile[tagOffset + 10] = 2;
+  for (let index = 0; index < 9; index++) {
+    profile.writeInt32BE(index % 4 === 0 ? 65536 : 0, tagOffset + 12 + index * 4);
+  }
+  let cursor = tagOffset + 48;
+  for (let channel = 0; channel < 3; channel++) {
+    for (let sample = 0; sample < 256; sample++) profile[cursor++] = sample;
+  }
+  // Eight CLUT nodes in ICC order, with RGB output coordinates.
+  for (let r = 0; r < 2; r++) {
+    for (let g = 0; g < 2; g++) {
+      for (let b = 0; b < 2; b++) {
+        profile[cursor++] = r * 255;
+        profile[cursor++] = g * 255;
+        profile[cursor++] = b * 255;
+      }
+    }
+  }
+  for (let channel = 0; channel < 3; channel++) {
+    for (let sample = 0; sample < 256; sample++) profile[cursor++] = sample;
+  }
+  assert.equal(cursor, profile.length);
+  return profile;
+}
+
+test("ICC mft1 RGB A2B accepts monotone tables and rejects a decreasing input TRC sample", () => {
+  const valid = IccProfile.parse(profileWithMft1RgbA2B());
+  assert.doesNotThrow(() => valid.toXyz([0.25, 0.5, 0.75], "perceptual"));
+
+  const malformed = profileWithMft1RgbA2B();
+  const firstInputTable = 144 + 48;
+  // The input TRC must be monotone across every encoded sample, not only
+  // at a sparse set of evaluation points.
+  malformed[firstInputTable + 20] = 200;
+  malformed[firstInputTable + 21] = 100;
+  const profile = IccProfile.parse(malformed);
+  assert.throws(
+    () => profile.toXyz([0.25, 0.5, 0.75], "perceptual"),
+    /Tabla de curva LUT ICC no monótona/,
+  );
+});

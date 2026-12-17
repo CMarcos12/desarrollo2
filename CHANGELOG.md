@@ -1,3 +1,10 @@
+## ICC — regresión de monotonicidad LUT mft1 RGB A2B — 17/12/2026
+
+- Se añadió un perfil ICC RGB sintético con transformación `mft1` A2B completa (tablas de entrada, CLUT y tablas de salida).
+- Se comprueba la ejecución de una LUT válida y el rechazo de una tabla TRC con inversión local entre dos muestras codificadas consecutivas.
+- La prueba invoca la transformación real (`toXyz`), de modo que cubre la decodificación diferida de LUT, no solo el parser del encabezado.
+- CI pendiente para el commit que incorpora esta regresión.
+
 ## ICC — controles negativos del punto blanco GRAY matrix/TRC — 17/12/2026
 
 - Se amplía la cobertura de perfiles GRAY con curva kTRC para comprobar el payload del tag wtpt, no solo su presencia.

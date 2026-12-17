@@ -2053,3 +2053,10 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Se añadieron cuatro casos negativos para el contenido de wtpt en perfiles GRAY/kTRC: tipo incorrecto, bytes reservados no nulos, XYZ cero y XYZ negativo.
 - La prueba modifica exclusivamente el bloque wtpt de un perfil sintético GRAY válido, manteniendo aislada la condición que se verifica.
 - README y CHANGELOG actualizados. CI de esta nueva revisión pendiente.
+
+
+## 17/12/2026 — Regresión de monotonicidad en LUT mft1
+
+- Se incorporó una fixture ICC RGB con A2B0/mft1, curvas de entrada/salida de 256 muestras y CLUT 2×2×2.
+- La prueba ejecuta la conversión válida y verifica que una caída entre muestras de la curva de entrada sea rechazada al materializar la LUT.
+- README y CHANGELOG actualizados; CI pendiente.

@@ -152,6 +152,12 @@ Al generar PDF/A, `colorManagement.rgbProfile` permite seleccionar el perfil RGB
 En salida CMYK, `images[].tac` excluye únicamente los píxeles con alfa exactamente 0 cuando el PDF conserva la transparencia mediante una máscara suave. Los píxeles parcialmente transparentes se cuentan conservadoramente con su cobertura CMYK completa: el resultado compuesto depende del fondo y del espacio de mezcla, y el informe no pretende simular un aplanado geométrico. En perfiles que no admiten transparencia, la imagen se aplana primero sobre blanco y el TAC se calcula sobre los píxeles resultantes.
 
 
+
+
+### Validación de tablas LUT ICC mft1
+
+Las tablas de entrada y salida de una LUT `mft1` se comprueban muestra por muestra al decodificar la transformación. La regresión construye una LUT RGB A2B mínima: verifica que una tabla identidad se pueda ejecutar y que una inversión local entre muestras consecutivas se rechace antes de convertir.
+
 ### Validación de estructura ICC matrix/TRC
 
 Los perfiles RGB matrix/TRC y GRAY con curva `kTRC` deben incluir también el tag de punto blanco del medio (`wtpt`). El parser rechaza las variantes incompletas; los perfiles RGB basados exclusivamente en LUT no se ven afectados por esta comprobación.
