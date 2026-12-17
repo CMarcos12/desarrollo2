@@ -352,6 +352,23 @@ function tinyDecodableJpeg(entropy=Buffer.from([0x3f,0xff,0xd9])) {
  jpeg=insertJpegSegmentBeforeSos(jpeg,0xc4,huffman);
  return Buffer.concat([jpeg,entropy]);
 }
+function tinyRgbDecodableJpeg() {
+ const sofPayload=Buffer.from([8,0,1,0,1,3,1,0x11,0,2,0x11,0,3,0x11,0]);
+ const sosPayload=Buffer.from([3,1,0,2,0,3,0,0,63,0]);
+ const quant=Buffer.from([0,...Array(64).fill(1)]);
+ const counts=[1,...Array(15).fill(0)];
+ const huffman=Buffer.from([0,...counts,0,0x10,...counts,0]);
+ const adobe=Buffer.from([0x41,0x64,0x6f,0x62,0x65,0,100,0,0,0,0,0]);
+ return Buffer.concat([
+  Buffer.from([0xff,0xd8]),
+  jpegSegment(0xee,adobe),
+  jpegSegment(0xc0,sofPayload),
+  jpegSegment(0xdb,quant),
+  jpegSegment(0xc4,huffman),
+  jpegSegment(0xda,sosPayload),
+  Buffer.from([0x03,0xff,0xd9]),
+ ]);
+}
 function tinyAdobeYcckJpeg() {
  const sofPayload=Buffer.from([8,0,1,0,1,4,1,0x11,0,2,0x11,0,3,0x11,0,4,0x11,0]);
  const sosPayload=Buffer.from([4,1,0,2,0,3,0,4,0,0,63,0]);
@@ -4710,6 +4727,57 @@ test("PDF/X: mft2 B2A converts RGB/RGBA/Gray PNGs with profile-specific transpar
 });
 
 
+
+test("PDF/X-1a/3/4: RGB JPEG with embedded ICC converts to CMYK mft2 B2A OutputIntent",()=>{
+ const sourceProfile=buildSrgbProfile();
+ const output=buildMinimalPdfxOutputProfile(2),grid=5,values=[];
+ for(let x=0;x<grid;x++) for(let y=0;y<grid;y++) for(let z=0;z<grid;z++){
+  const a=x/(grid-1),b=y/(grid-1),d=z/(grid-1);
+  values.push(a,b,d,(a+2*b+3*d)/6);
+ }
+ const b2a=buildMft2Tag(3,4,grid,values);
+ const count=output.readUInt32BE(128),entries=[];
+ for(let index=0;index<count;index++){
+  const record=132+index*12,name=output.toString("latin1",record,record+4);
+  const offset=output.readUInt32BE(record+4),size=output.readUInt32BE(record+8);
+  entries.push({name,data:name==="B2A0"?b2a:Buffer.from(output.subarray(offset,offset+size))});
+ }
+ let cursor=132+count*12;
+ for(const entry of entries){entry.offset=cursor;entry.size=entry.data.length;cursor+=(entry.size+3)&~3;}
+ const destinationProfile=Buffer.alloc(cursor);output.copy(destinationProfile,0,0,128);
+ destinationProfile.writeUInt32BE(cursor,0);destinationProfile.writeUInt32BE(count,128);
+ entries.forEach((entry,index)=>{
+  const record=132+index*12;destinationProfile.write(entry.name,record,"latin1");
+  destinationProfile.writeUInt32BE(entry.offset,record+4);destinationProfile.writeUInt32BE(entry.size,record+8);
+  entry.data.copy(destinationProfile,entry.offset);
+ });
+ const jpeg=insertJpegSegmentBeforeSos(tinyRgbDecodableJpeg(),0xe2,Buffer.concat([
+  Buffer.from("ICC_PROFILE\\0","latin1"),Buffer.from([1,1]),sourceProfile,
+ ]));
+ const info=jpegInfo(jpeg);
+ assert.equal(info.components,3);
+ assert.deepEqual(info.icc,sourceProfile);
+ const decoded=decodeJpeg(jpeg);
+ assert.equal(decoded.components,3);
+ const expected=new ColorTransform(
+  IccProfile.parse(sourceProfile),IccProfile.parse(destinationProfile),
+  {intent:"relative",blackPointCompensation:true},
+ ).convertBytes(decoded.data);
+ for(const profile of ["pdfx-1a","pdfx-3","pdfx-4"]){
+  const doc=new PdfDocument({
+   profile,iccCmyk:destinationProfile,
+   outputConditionIdentifier:"RGB JPEG mft2 B2A "+profile+" integration test",
+   colorManagement:{rgbProfile:sourceProfile},compress:false,
+  });
+  doc.image(jpeg,{width:72,height:72});
+  const report=doc.report(),pdf=doc.toBuffer(),latin=pdf.toString("latin1");
+  assert.equal(report.images[0].colorSpace,"CMYK",profile);
+  assert.equal(report.images[0].converted,true,profile);
+  assert.deepEqual([...findPdfImageStream(pdf,"/ColorSpace /DeviceCMYK")],[...expected],
+   profile+" must transform decoded RGB JPEG samples through the embedded source ICC and destination mft2 B2A LUT");
+  assert.ok(latin.includes("/S /GTS_PDFX"),profile+" must retain its OutputIntent");
+ }
+});
 
 test("PDF/X-1a/3/4: Gray JPEG with embedded ICC converts to CMYK mft2 B2A OutputIntent",()=>{
  const sourceProfile=buildGrayLutProfile();
