@@ -2546,3 +2546,10 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - La ejecución CI `50128898642` detectó que el atajo de identidad byte a byte omitía la inicialización BPC. Falló la prueba `ICC BPC: CMYK source and destination black use the K-only endpoint`; 291/292 pruebas pasaron en cada matriz Node 18/20/22/24.
 - Corregido en `src/icc-profile.ts`: los puntos negros se calculan antes del retorno temprano por identidad, conservando la sonda CMYK K-only y el passthrough exacto.
 - Commit correctivo: `2518c6529d7edbc4d07c4cb2863cf487a843d305`. La CI posterior debe confirmar el arreglo; no se declara todavía aprobado.
+
+
+## ICC — comparación de identidad sin copias
+
+- Implementado: comparación byte a byte entre snapshots privados ICC mediante `IccProfile.isByteIdenticalTo()`; `ColorTransform` deja de clonar ambos perfiles a través del getter defensivo `buf`.
+- Pruebas añadidas/actualizadas: perfiles parseados independientemente con bytes iguales y distintos.
+- Estado de validación: CI pendiente para el HEAD resultante; no se marca como probado ni validado externamente.
