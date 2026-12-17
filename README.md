@@ -1,3 +1,5 @@
+La normalización de `percentStacked` mantiene las categorías cuyo total sea cero en 0 %, sin producir divisiones por cero. Los ejes porcentuales se aplican únicamente a barras/áreas apiladas al 100 %; los gráficos de barras simples conservan su escala numérica normal.
+
 ## Gráficos apilados al 100 % en DOCX
 
 Los gráficos de barras y áreas con `c:grouping val="percentStacked"` se normalizan por categoría: los valores positivos suman +100 % y los negativos −100 % por separado. Los ejes del PDF muestran la unidad `%`. No se aplica esta semántica a tipos de gráfico incompatibles.
