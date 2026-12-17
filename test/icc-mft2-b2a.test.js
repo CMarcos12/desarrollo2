@@ -70,6 +70,30 @@ function buildCmykB2aMft2Profile(grid = 5) {
   return profile;
 }
 
+
+test("ICC mft2 B2A: all rendering intents fall back to the available B2A0 LUT", () => {
+  const profile = IccProfile.parse(buildCmykB2aMft2Profile());
+  const xyz = [0.21, 0.43, 0.67];
+  const expected = [
+    xyz[0] * 32768 / 65535,
+    xyz[1] * 32768 / 65535,
+    xyz[2] * 32768 / 65535,
+    (xyz[0] + 2 * xyz[1] + 3 * xyz[2]) / 6 * 32768 / 65535,
+  ];
+
+  for (const intent of ["perceptual", "relative", "saturation", "absolute"]) {
+    const device = profile.fromXyz(xyz, intent);
+    assert.equal(device.length, 4, intent + " must return four CMYK channels");
+    device.forEach((value, channel) => {
+      assert.ok(Number.isFinite(value) && value >= 0 && value <= 1);
+      assert.ok(
+        Math.abs(value - expected[channel]) < 0.0002,
+        intent + " channel " + channel + " must use the B2A0 fallback",
+      );
+    });
+  }
+});
+
 test("ICC mft2 B2A: PCS XYZ CLUT produces four ordered CMYK channels", () => {
   const profile = IccProfile.parse(buildCmykB2aMft2Profile());
   const xyz = [0.21, 0.43, 0.67];
