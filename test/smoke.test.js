@@ -5098,7 +5098,7 @@ test("CMYK ICC: evita la ida y vuelta PCS cuando el perfil de origen ya es el Ou
  const profile=buildMinimalPdfxOutputProfile(2);
  const jpeg=insertJpegSegmentBeforeSos(
   tinyAdobeYcckJpeg(),0xe2,
-  Buffer.concat([Buffer.from("ICC_PROFILE\\0","latin1"),Buffer.from([1,1]),profile]),
+  Buffer.concat([Buffer.from("ICC_PROFILE\0","latin1"),Buffer.from([1,1]),profile]),
  );
  const decoded=decodeJpeg(jpeg);
  const doc=new PdfDocument({
