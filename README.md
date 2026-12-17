@@ -1,3 +1,7 @@
+## Gráficos apilados al 100 % en DOCX
+
+Los gráficos de barras y áreas con `c:grouping val="percentStacked"` se normalizan por categoría: los valores positivos suman +100 % y los negativos −100 % por separado. Los ejes del PDF muestran la unidad `%`. No se aplica esta semántica a tipos de gráfico incompatibles.
+
 Los gráficos de área 3D se omiten con una advertencia específica que indica que la profundidad/proyección no está implementada; no se convierten silenciosamente a 2D.
 
 Los gráficos de área 3D (`c:area3DChart`) no se aplanan a gráficos 2D: se mantienen como no soportados con advertencia, ya que la proyección y profundidad no están implementadas.
