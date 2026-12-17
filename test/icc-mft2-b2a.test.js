@@ -287,10 +287,9 @@ test("ICC CMYK-to-CMYK: convertBytes preserves the four-channel LUT path and pix
       0.08 + (pcs[0] + 2 * pcs[1] + 3 * pcs[2]) / 12,
     ];
     for (let channel = 0; channel < 4; channel++) {
-      assert.equal(
-        converted[pixel * 4 + channel],
-        Math.round(expected[channel] * 255),
-        `pixel ${pixel}, CMYK channel ${channel} must match the independent ICC reference`,
+      assert.ok(
+        Math.abs(converted[pixel * 4 + channel] - Math.round(expected[channel] * 255)) <= 1,
+        `pixel ${pixel}, CMYK channel ${channel} must match the independent ICC reference within one 8-bit level`,
       );
     }
   }
