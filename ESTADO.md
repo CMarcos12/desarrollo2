@@ -2517,3 +2517,10 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - La ejecución #2196 falló únicamente en la nueva prueba añadida: el fixture usaba `ICC_PROFILE\\0` literal en lugar de `ICC_PROFILE\0` (NUL real). Las otras 290 pruebas pasaron en Node.js 18/20/22/24.
 - Corregido el fixture en `f480370266268b6a13113e27a0e3dfe3e92b3638`; el parser JPEG actuó correctamente y no se modificó.
 - La validación de la corrección queda pendiente de la siguiente CI. callas sigue condicionado a licencia, CLI, perfiles KFPX y runner self-hosted.
+
+
+### Regresión de identidad ICC CMYK — ajuste del comportamiento esperado
+
+- La CI #2196 confirmó 290 pruebas PASS y una falla en el fixture APP2 (NUL mal codificado). La corrección `f480370266268b6a13113e27a0e3dfe3e92b3638` arregla el identificador.
+- La prueba se refinó en `c97663abc39ac48e221f73470ef929825580e001`: perfiles idénticos deben conservar el JPEG DCT original, reportar `converted=false` y mantener `/DeviceCMYK` bajo el OutputIntent PDF/X; no se debe exigir que el stream PDF contenga píxeles decodificados sin compresión.
+- Estado: prueba corregida y publicada; nueva CI pendiente.
