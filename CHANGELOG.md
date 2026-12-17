@@ -2624,3 +2624,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Los JPEG de un canal sin ICC ya no se declaran erróneamente como DeviceRGB conservando datos DCT de un canal; se mantienen como DeviceGray. Los JPEG con transformación ICC Gray→RGB siguen generando DeviceRGB.
 - Prueba de regresión inspecciona el diccionario del XObject y confirma que se conserva el flujo JPEG original.
 - Run [#50053171853](https://github.com/CMarcos12/desarrollo2/actions/runs/50053171853): 245/245 pruebas; Node.js 18/20/22/24 PASS; veraPDF PDF/A y preflight PDF/X estructural/Kura PASS. callas pdfToolbox continúa SKIPPED por falta de licencia/configuración.
+
+
+## 17/12/2026 — Prueba ICC para alternativos CMYK de tintas planas en PDF/A
+
+- Añadida una regresión que comprueba que el alternativo CMYK de una tinta plana `Separation` se transforma mediante el perfil ICC CMYK de origen al perfil RGB personalizado de salida PDF/A.
+- Se inspeccionan los tres valores reales del extremo `/C1` de la función de tinta y se comparan con la transformación ICC esperada, considerando la precisión decimal del escritor PDF.
+- Run [#50055441030](https://github.com/CMarcos12/desarrollo2/actions/runs/50055441030): 247/247 pruebas PASS en Node.js 24; Node.js 18/20/22/24 PASS; veraPDF y preflight estructural PDF/X PASS. callas sigue SKIPPED por falta de licencia/configuración.
