@@ -1,3 +1,14 @@
+## Tanda ICC B2A CMYK — regresión de CLUT 3D a cuatro canales — 17/12/2026
+
+- Commit de prueba: `ed02832c73de248932985802641874126e21ba8a`.
+- `test/icc-mft2-b2a.test.js`: fixture ICC sintético de clase output, espacio CMYK y PCS XYZ con LUT `B2A0` tipo `mft2` de 16 bits.
+- La regresión llama a `IccProfile.fromXyz()` y verifica los cuatro canales de dispositivo, orden C/M/Y/K, rango finito [0,1] y respuesta de CLUT no separable.
+- Documentación del cambio: commit `d044f5f1cc10bb76caa46e7e16ccf2f36d05ca88` (CHANGELOG).
+- Distribución ESM/CommonJS y ejecución de CI aún pendientes. No se afirma que la prueba haya pasado.
+- Alcance: prueba nueva de la ruta B2A legacy mft2; no demuestra cobertura de todas las codificaciones mAB/mBA, intenciones ICC o perfiles CMYK comerciales.
+
+---
+
 ## Tanda CMYK TAC conservador — 17/12/2026
 
 - Commit funcional: `4f77a9197be29ae8ef799ac2939b1bd6c15b6ab7`.
