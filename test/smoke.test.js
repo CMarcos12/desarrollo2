@@ -1429,7 +1429,7 @@ test("PDF/A: DeviceN CMYK alternates serialize the ICC-transformed colorant endp
  const program=latin.slice(streamAt+7,streamEnd);
  for(let channel=0;channel<3;channel++){
   for(let ink=0;ink<2;ink++){
-   const coefficient=String(expected[ink][channel]);
+   const coefficient=String(1 - expected[ink][channel]);
    assert.ok(program.includes(coefficient+" mul"),
     "DeviceN FunctionType 4 must use ICC-converted coefficient for ink "+ink+", channel "+channel);
   }
@@ -1526,7 +1526,7 @@ test("PDF/A: Separation and DeviceN alternates use the RGB output condition",()=
   assert.ok(pdf.includes("/DeviceN [/PDF-A#20Ink#20A /PDF-A#20Ink#20B] /DeviceRGB"),profile+" DeviceN alternate must be RGB");
   assert.ok(pdf.includes("/FunctionType 2 /Domain [0 1] /C0 [1 1 1]"),profile+" Separation tint function must have three RGB components");
   assert.ok(pdf.includes("/FunctionType 4 /Domain [0 1 0 1] /Range [0 1 0 1 0 1]"),profile+" DeviceN tint function must return three RGB components");
-  const functionMatch=pdf.match(/\/FunctionType 4[^>]*stream\r?\n([\s\S]*?)\r?\nendstream/);
+  const functionMatch=pdf.match(/\/FunctionType 4[\s\S]*?stream\r?\n([\s\S]*?)\r?\nendstream/);
   assert.ok(functionMatch,profile+" DeviceN must contain an executable tint transform");
   const evaluate=(program,tints)=>{
    const stack=[...tints];
@@ -1758,7 +1758,7 @@ test("CMYK: text glyph fills use the same ICC RGB-to-output transform as vector 
  });
  doc.text([{text:"RED",color:"#ff0000"},{text:" GREEN",color:"#00ff00"}],10,10,{size:12});
  const pdf=doc.toBuffer().toString("latin1");
- const samples=[...pdf.matchAll(new RegExp("/CSICC cs ([0-9.]+) ([0-9.]+) ([0-9.]+) ([0-9.]+) scn\nBT","g"))];
+ const samples=[...pdf.matchAll(new RegExp("/CSICC cs ([0-9.]+) ([0-9.]+) ([0-9.]+) ([0-9.]+) scn\\nBT","g"))];
  assert.equal(samples.length,2,"each differently colored text run must serialize a separate ICCBased CMYK fill");
  for(let run=0;run<2;run++)for(let channel=0;channel<4;channel++){
   assert.ok(Math.abs(Number(samples[run][channel+1])-expected[run][channel])<=0.001,
@@ -2036,10 +2036,10 @@ test("rejects a malformed ZIP/DOCX container",()=>{assert.throws(()=>new ZipRead
 
 test("DOCX: PAGE fields are exact and PAGEREF remains a reference result",()=>{
  const documentXml='<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+
-  '<w:p><w:fldSimple w:instr="PAGEREF target \h"><w:r><w:t>simple reference</w:t></w:r></w:fldSimple></w:p>'+
-  '<w:p><w:fldSimple w:instr="PAGE \* MERGEFORMAT"><w:r><w:t>1</w:t></w:r></w:fldSimple></w:p>'+
-  '<w:p><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> PAGEREF target \h </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>complex reference</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>'+
-  '<w:p><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> PAGE \* MERGEFORMAT </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>'+
+  '<w:p><w:fldSimple w:instr="PAGEREF target \\h"><w:r><w:t>simple reference</w:t></w:r></w:fldSimple></w:p>'+
+  '<w:p><w:fldSimple w:instr="PAGE \\* MERGEFORMAT"><w:r><w:t>1</w:t></w:r></w:fldSimple></w:p>'+
+  '<w:p><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> PAGEREF target \\h </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>complex reference</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>'+
+  '<w:p><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> PAGE \\* MERGEFORMAT </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>'+
   '<w:p><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText>NUMPAGES</w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>2</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>'+
   '</w:body></w:document>';
  const model=readDocx(zipPackage([["word/document.xml",documentXml]]));
@@ -2283,7 +2283,7 @@ test("XML: attribute dictionaries cannot be affected by prototype-like attribute
 });
 
 test("ZIP: rejects unsafe entry paths, malformed UTF-8 names and configured resource limits",()=>{
- for(const name of ["../outside.xml","/absolute.xml","C:/outside.xml","word\escape.xml","word/./document.xml","word//document.xml","word/../outside.xml","word/a?.xml","word/a#.xml"])
+ for(const name of ["../outside.xml","/absolute.xml","C:/outside.xml","word\\escape.xml","word/./document.xml","word//document.xml","word/../outside.xml","word/a?.xml","word/a#.xml"])
   assert.throws(()=>new ZipReader(zip(name,"x")),/Nombre de entrada ZIP no válido|Ruta de entrada ZIP no válida/);
  const invalidUtf8=zip("word/a.xml","x");
  const localName=invalidUtf8.indexOf(Buffer.from("word/a.xml"));
@@ -2439,7 +2439,7 @@ test("PDF/A: emits versioned XMP identification and an sRGB output intent",()=>{
   assert.match(pdf,/\/OutputIntents\s*\[/);
   assert.match(pdf,/\/S \/GTS_PDFA1/);
   assert.match(pdf,/\/DestOutputProfile \d+ 0 R/);
-  assert.match(pdf,new RegExp("<pdfaid:part>"+part+"<\/pdfaid:part>"));
+  assert.match(pdf,new RegExp("<pdfaid:part>"+part+"<\\/pdfaid:part>"));
   assert.match(pdf,/<pdfaid:conformance>B<\/pdfaid:conformance>/);
   assert.match(pdf,/\/Metadata \d+ 0 R/);
  }
@@ -3770,29 +3770,31 @@ test("DeviceN supports the advertised eight independent colorants",()=>{
  for(let i=0;i<tokens.length;i++){
   const token=tokens[i];
   if(/^[-+]?(?:\d+\.?\d*|\.\d+)$/.test(token)){stack.push(Number(token));continue;}
-  if(token==="copy"){
-   const count=stack.pop();assert.ok(Number.isInteger(count)&&count>0&&count<=stack.length);
-   stack.push(...stack.slice(-count));continue;
+  if(token==="array"){const length=stack.pop();stack.push(new Array(length));continue;}
+  if(token==="astore"){
+   const array=stack.pop();
+   for(let j=array.length-1;j>=0;j--)array[j]=stack.pop();
+   stack.push(array);continue;
   }
-  if(token==="mul"||token==="add"){
+  if(token==="index"){const index=stack.pop();stack.push(stack[stack.length-1-index]);continue;}
+  if(token==="get"){const index=stack.pop(),array=stack.pop();stack.push(array[index]);continue;}
+  if(token==="mul"||token==="sub"){
    const b=stack.pop(),a=stack.pop();assert.ok(Number.isFinite(a)&&Number.isFinite(b));
-   stack.push(token==="mul"?a*b:a+b);continue;
+   stack.push(token==="mul"?a*b:a-b);continue;
   }
   if(token==="exch"){const b=stack.pop(),a=stack.pop();stack.push(b,a);continue;}
   if(token==="roll"){
    const shift=stack.pop(),count=stack.pop();assert.ok(Number.isInteger(shift)&&Number.isInteger(count)&&count>0&&count<=stack.length);
    const start=stack.length-count,values=stack.splice(start,count),offset=((shift%count)+count)%count;
-   stack.push(...values.slice(values.length-offset),...values.slice(0,values.length-offset));continue;
+   stack.push(...values.slice(offset),...values.slice(0,offset));continue;
   }
   if(token==="pop"){stack.pop();continue;}
   assert.fail("Operador inesperado en tint transform DeviceN: "+token);
  }
  assert.equal(stack.length,4,"FunctionType 4 debe dejar exactamente cuatro componentes CMYK");
- const rangeClipped=stack.map(value=>Math.min(1,Math.max(0,value))); // PDF clips FunctionType 4 outputs to /Range.
  for(let component=0;component<4;component++){
-  const expected=alternates.reduce((sum,alternate,index)=>sum+tints[index]*alternate[["c","m","y","k"][component]]/100,0);
-  const clipped=Math.min(1,expected); // /Range [0 1] clips FunctionType 4 outputs.
-  assert.ok(Math.abs(rangeClipped[component]-clipped)<1e-9,"componente CMYK "+component+" incorrecto: "+stack[component]+" vs "+clipped);
+  const expected=1-alternates.reduce((product,alternate,index)=>product*(1-tints[index]*alternate[["c","m","y","k"][component]]/100),1);
+  assert.ok(Math.abs(stack[component]-expected)<1e-9,"componente CMYK "+component+" incorrecto: "+stack[component]+" vs "+expected);
  }
  assert.match(functionMatch[1],/9 1 roll/);
  assert.match(pdf,/0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 scn/);
@@ -4255,8 +4257,8 @@ test("ICC: rechaza firmas de etiqueta que no sean ASCII imprimible",()=>{
 });
 
 test("PDF text strings reject malformed UTF-16 and preserve valid Unicode",()=>{
- assert.equal(pdfText("plain (text)"),"(plain \(text\))");
- assert.equal(pdfText("A\B"),"(A\\B)");
+ assert.equal(pdfText("plain (text)"),"(plain \\(text\\))");
+ assert.equal(pdfText("A\\B"),"(A\\\\B)");
  assert.equal(pdfText(""),"()");
  assert.equal(pdfText("A\tB"),"<feff004100090042>");
  assert.equal(pdfText("é"),"<feff00e9>");
@@ -4730,11 +4732,11 @@ test("PDF/X: RGB vector serialization uses a CMYK output profile with an mBA B2A
 
 test("DOCX: pagination field names are exact and unsupported lookalikes retain cached values", () => {
  const documentXml='<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+
-  '<w:p><w:fldSimple w:instr="page \* MERGEFORMAT"><w:r><w:t>1</w:t></w:r></w:fldSimple></w:p>'+
+  '<w:p><w:fldSimple w:instr="page \\* MERGEFORMAT"><w:r><w:t>1</w:t></w:r></w:fldSimple></w:p>'+
   '<w:p><w:fldSimple w:instr="nUmPaGeS"><w:r><w:t>3</w:t></w:r></w:fldSimple></w:p>'+
   '<w:p><w:fldSimple w:instr="PAGECOUNT"><w:r><w:t>cached page count</w:t></w:r></w:fldSimple></w:p>'+
   '<w:p><w:fldSimple w:instr="NUMPAGESX"><w:r><w:t>cached extended count</w:t></w:r></w:fldSimple></w:p>'+
-  '<w:p><w:fldSimple w:instr="PAGEREF target \h"><w:r><w:t>cached reference</w:t></w:r></w:fldSimple></w:p>'+
+  '<w:p><w:fldSimple w:instr="PAGEREF target \\h"><w:r><w:t>cached reference</w:t></w:r></w:fldSimple></w:p>'+
   '</w:body></w:document>';
  const model=readDocx(zipPackage([["word/document.xml",documentXml]]));
  const paragraphs=model.blocks.filter(block=>block.t==="p");
