@@ -108,6 +108,26 @@ test("CLUT: 4D anisotropic grids preserve channel strides and clamp endpoints", 
   }
 });
 
+
+
+test("CLUT: 4D multilinear interpolation preserves nonlinear cross-channel interactions", () => {
+  const clut = Clut.fromFunction(2, 4, 2, (input, output) => {
+    const [c, m, y, k] = input;
+    output[0] = c * m * y * k;
+    output[1] = (c * m + y * k) / 2;
+  });
+  const result = new Float64Array(2);
+  for (const input of [
+    [0.2, 0.3, 0.4, 0.5],
+    [0.75, 0.125, 0.875, 0.625],
+    [0.91, 0.08, 0.72, 0.36],
+  ]) {
+    clut.eval(input, result);
+    assert.ok(Math.abs(result[0] - input.reduce((product, value) => product * value, 1)) < 1e-7);
+    assert.ok(Math.abs(result[1] - (input[0] * input[1] + input[2] * input[3]) / 2) < 1e-7);
+  }
+});
+
 test("CLUT: copia los buffers de entrada para evitar mutaciones externas", () => {
   const grid = [2, 2];
   const samples = new Float32Array([0, 0.25, 0.5, 1]);
