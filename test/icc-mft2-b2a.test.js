@@ -509,3 +509,68 @@ test("ICC CMYK BPC: convertBytes matches an independent PCS oracle and preserves
     }
   }
 });
+
+
+test("ICC CMYK convertBytes: hash-slot collisions never alias distinct pixels", () => {
+  const sourceA2B = buildMft2Tag(4, 3, 2, (cyan, magenta, yellow, black) => [
+    0.08 + 0.22 * cyan + 0.12 * black,
+    0.06 + 0.24 * magenta + 0.10 * black,
+    0.04 + 0.26 * yellow + 0.08 * black,
+  ]);
+  const destinationB2A = buildMft2Tag(3, 4, 5, (x, y, z) => [
+    0.10 + 0.70 * x,
+    0.12 + 0.65 * y,
+    0.14 + 0.60 * z,
+    0.08 + (x + 2 * y + 3 * z) / 12,
+  ]);
+  const source = IccProfile.parse(buildMinimalCmykLutProfile("A2B0", sourceA2B));
+  const destination = IccProfile.parse(buildMinimalCmykLutProfile("B2A0", destinationB2A));
+  const transform = new ColorTransform(source, destination, {
+    intent: "relative",
+    blackPointCompensation: false,
+  });
+
+  // These distinct CMYK tuples intentionally map to the same slot in the
+  // 1024-entry FNV-1a direct-mapped cache. Equality must compare every byte.
+  const pixels = new Uint8Array([
+    0, 0, 1, 249,
+    0, 0, 2, 0,
+  ]);
+  const slot = (offset) => {
+    let hash = 2166136261;
+    for (let channel = 0; channel < 4; channel++) {
+      hash = Math.imul(hash ^ pixels[offset + channel], 16777619) >>> 0;
+    }
+    return hash % 1024;
+  };
+  assert.equal(slot(0), slot(4), "fixtures must exercise a real cache-slot collision");
+
+  const converted = transform.convertBytes(pixels);
+  assert.notDeepEqual(
+    Array.from(converted.slice(0, 4)),
+    Array.from(converted.slice(4, 8)),
+    "distinct colliding inputs must not reuse one another's cached output",
+  );
+
+  for (let pixel = 0; pixel < 2; pixel++) {
+    const input = Array.from(pixels.slice(pixel * 4, pixel * 4 + 4), (value) => value / 255);
+    const pcs = [
+      0.08 + 0.22 * input[0] + 0.12 * input[3],
+      0.06 + 0.24 * input[1] + 0.10 * input[3],
+      0.04 + 0.26 * input[2] + 0.08 * input[3],
+    ];
+    const expected = [
+      0.10 + 0.70 * pcs[0],
+      0.12 + 0.65 * pcs[1],
+      0.14 + 0.60 * pcs[2],
+      0.08 + (pcs[0] + 2 * pcs[1] + 3 * pcs[2]) / 12,
+    ];
+    for (let channel = 0; channel < 4; channel++) {
+      const expectedByte = Math.round(Math.min(1, Math.max(0, expected[channel])) * 255);
+      assert.ok(
+        Math.abs(converted[pixel * 4 + channel] - expectedByte) <= 1,
+        `pixel ${pixel}, channel ${channel}: expected ${expectedByte}, got ${converted[pixel * 4 + channel}`,
+      );
+    }
+  }
+});
