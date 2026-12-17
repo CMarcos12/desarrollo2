@@ -98,6 +98,8 @@ test("PdfWriter: addStream valida el diccionario Latin-1 y el tipo de datos ante
   const payload = Buffer.from("contenido de prueba", "utf8");
   assert.doesNotThrow(() => writer.addStream("/Type /Metadata", payload, false));
   assert.doesNotThrow(() => writer.addStream("/Type /Metadata", payload));
+  // Long valid fragments must be scanned without allocating a per-character array.
+  assert.doesNotThrow(() => writer.addStream("/" + "A".repeat(512 * 1024), Buffer.alloc(0), false));
   for (const entries of ["/Type /Metadata €", "/Type /Metadata 😀", "\u0100"]) {
     assert.throws(
       () => writer.addStream(entries, payload),

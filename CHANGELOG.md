@@ -3271,3 +3271,11 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - La prueba verifica que la comparación de la tupla completa evita reutilizar la salida de otro píxel y contrasta los cuatro canales contra una referencia A2B0→PCS→B2A0 independiente.
 - No se modificó producción: el test protege el comportamiento anticolisión ya implementado.
 - Commit: `a9751ef7063bb06bcd464ab19b64c0077dac3912`. Validación CI pendiente.
+
+
+## Serialización PDF: validación Latin-1 sin asignaciones intermedias
+
+- `PdfWriter.set()` y `PdfWriter.addStream()` recorren los caracteres por índice al validar Latin-1, sin construir un array temporal mediante `split("")`.
+- Esto evita amplificar el consumo de memoria al serializar fragmentos de diccionario u objetos PDF grandes; se mantiene el rechazo de caracteres fuera de Latin-1.
+- Añadida una regresión con un fragmento Latin-1 válido de 512 KiB.
+- Validación de CI pendiente.

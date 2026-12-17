@@ -2785,3 +2785,11 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - PDF/X-1a, PDF/X-3 y PDF/X-4: preflight estructural y cross-check Kura PASS.
 - callas quedó SKIPPED por falta de licencia/configuración; no se afirma certificación independiente callas.
 - Run: https://github.com/CMarcos12/desarrollo2/actions/runs/50154047878 (evento asociado a `fc7df5f`; los jobs de build/test hicieron checkout de la rama actualizada `24f125c`).
+
+
+## Serialización PDF: validación Latin-1 sin asignaciones intermedias
+
+- `PdfWriter.set()` y `PdfWriter.addStream()` recorren los caracteres por índice al validar Latin-1, sin construir un array temporal mediante `split("")`.
+- Esto evita amplificar el consumo de memoria al serializar fragmentos de diccionario u objetos PDF grandes; se mantiene el rechazo de caracteres fuera de Latin-1.
+- Añadida una regresión con un fragmento Latin-1 válido de 512 KiB.
+- Validación de CI pendiente.
