@@ -1,3 +1,9 @@
+## CI de gráficos de área — ejecución en curso
+
+- GitHub Actions ejecuta `MiConversorPDF verification` #1862 (run ID `49952504442`), disparada por la prueba `702ba39d65ce0658ef37735a4a8ae89e6f5998d7`.
+- Última consulta: los jobs Node.js 18, 20, 22 y 24 estaban ejecutando `Compile TypeScript and run JavaScript tests`; aún no hay conclusión.
+- El preflight independiente callas aparece `skipped`, coherente con la falta de CLI/licencia y perfiles KFPX configurados. No se declara conformidad PDF/X/callas a partir de esta ejecución.
+
 ## DOCX: renderizado de gráficos de área — 17/12/2026
 
 - [x] Implementado `PdfDocument.areaChart` con relleno de áreas, línea de contorno, eje cero y leyenda.
