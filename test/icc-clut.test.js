@@ -730,3 +730,18 @@ test("ICC mAB/mBA: rechaza matrices que se solapan con bloques de curvas", () =>
     /Bloques ICC mAB\/mBA solapados/,
   );
 });
+
+
+test("ICC mBA: rechaza el solapamiento entre matriz y CLUT", () => {
+  const malformed = buildMbaBMatrixOrderProfile();
+  const tagOffset = malformed.readUInt32BE(136);
+  malformed.writeUInt32BE(176, tagOffset + 16); // Matrix and CLUT share the same start.
+  const profile = IccProfile.parse(malformed);
+  assert.throws(
+    () => profile.fromXyz(
+      [0.8 * 65535 / 32768, 0.25 * 65535 / 32768, 0.75 * 65535 / 32768],
+      "relative",
+    ),
+    /Bloques ICC mAB\/mBA solapados/,
+  );
+});
