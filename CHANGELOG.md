@@ -1,3 +1,9 @@
+## [Unreleased] — regresión del orden de procesamiento ICC mft2 B2A
+
+- Se añade una prueba con matriz PCS XYZ no identidad y curva 1D de entrada no identidad para comprobar que `lut16Type` procesa matriz → curvas de entrada → CLUT → curvas de salida.
+- El vector fuerza el recorte del resultado matricial antes de la curva; la expectativa numérica diferencia el orden normativo de una aplicación invertida.
+- CI pendiente; no se declara validación hasta obtener el resultado.
+
 ## [Unreleased] — inversión de TRC con meseta final ICC
 
 - `src/icc-profile.ts` corrige el caso límite de la inversa de curvas muestreadas cuyo tramo final es una meseta: un PCS igual al último valor ahora devuelve el extremo derecho real (1.0), en vez de la penúltima muestra.
