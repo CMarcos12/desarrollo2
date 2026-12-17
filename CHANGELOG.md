@@ -3033,3 +3033,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Esto evita cuantización y cambios de separación/negro en datos que ya están expresados en la condición de salida; perfiles distintos siguen usando la transformación ICC completa.
 - `test/smoke.test.js`: regresión de integración con JPEG YCCK y el mismo perfil ICC como origen y OutputIntent PDF/X-4; compara los bytes CMYK serializados con los bytes decodificados.
 - Validación de esta tanda pendiente en GitHub Actions; no se declara aún aprobada.
+
+
+## 17/12/2026 — Corrección de fixture ICC APP2 CMYK
+
+- La CI detectó que la nueva regresión de identidad ICC construía el identificador JPEG `ICC_PROFILE` con los dos caracteres literales `\\0` en vez del byte NUL requerido.
+- Corregido el fixture para usar `ICC_PROFILE\0`; el parser JPEG se mantiene sin cambios porque el rechazo era correcto.
+- Commit de corrección: `f480370266268b6a13113e27a0e3dfe3e92b3638`. La nueva ejecución CI debe confirmar el test y la matriz completa.
