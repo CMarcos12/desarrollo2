@@ -1,3 +1,13 @@
+## Validación CI — ICC mAB asimétrico e identidad — 17/12/2026
+
+- Run [#50031832294](https://github.com/CMarcos12/desarrollo2/actions/runs/50031832294) (#1926) terminó SUCCESS.
+- Node.js 18/20/22/24: 235/235 pruebas PASS por versión; cero fallos y cero omitidas en los logs de Node 18/20/22, y jobs de las cuatro versiones completados con éxito.
+- La nueva prueba de CLUT ICC v4 mAB CMYK 4D asimétrica y la identidad exacta origen=destino quedaron incluidas en la ejecución.
+- Distribución ESM/CommonJS regenerada en el commit `b6ad8553aedc757a4abfdc5c470d753d80fa56be`; se verificó el fast path de identidad en `src/icc-profile.ts`, `dist/icc-profile.js` y `dist/cjs/icc-profile.js`.
+- veraPDF: PDF/A-1b, PDF/A-2b y PDF/A-3b PASS.
+- PDF/X estructural X-1a/X-3/X-4 PASS; qpdf --check PASS para los seis fixtures; Kura 1.4.1 aceptó los tres positivos con findings=0 y rechazó los tres negativos con findings=1.
+- callas pdfToolbox independiente SKIPPED por falta de CLI/licencia, perfiles KFPX y runner self-hosted. No se declara certificación normativa PDF/X ni ISO 15930.
+
 ## ICC: transformación identidad y CLUT mAB 4D asimétrica — 17/12/2026
 
 - Se añadió una regresión de CLUT ICC v4 `mAB` CMYK 4D con rejilla asimétrica `[3,4,5,6]`, tres salidas afines independientes y tolerancia de cuantización PCS XYZ de 16 bits. Commit de prueba: `a5536d204a7d08c278203235837f27179b5f51f0`.
