@@ -10,15 +10,21 @@ Los gráficos de área 3D (`c:area3DChart`) no se aplanan a gráficos 2D: se man
 
 ## Gráficos de áreas en DOCX
 
-Los gráficos `c:areaChart` y `c:area3DChart` se convierten a áreas rellenas en PDF. Se admiten las modalidades estándar y apilada, con escala común, categorías, leyendas y valores positivos/negativos. Los gráficos apilados al 100 % (`percentStacked`) siguen excluidos hasta implementar la normalización porcentual exacta.
+Los gráficos `c:areaChart` se convierten a áreas rellenas en PDF, en modalidad estándar, apilada o apilada al 100 %. Se conservan escala común, categorías, leyendas y valores positivos/negativos. `c:area3DChart` se reconoce pero se omite con una advertencia explícita porque la proyección 3D no está implementada.
 
 ## Gráficos DOCX: evitar conversiones visualmente engañosas
 
-Los gráficos de dispersión, radar, área y barras apiladas al 100% no se convierten a un tipo distinto. Si el motor no puede conservar su semántica visual, omite ese gráfico y registra una advertencia explícita; en particular, no transforma áreas en líneas ni porcentajes apilados en valores apilados absolutos.
+Los gráficos de dispersión y radar no se convierten a un tipo distinto: se omiten con una advertencia explícita. Los gráficos de área 2D y barras/áreas apiladas al 100 % sí conservan su semántica; los gráficos de área 3D se omiten en lugar de aplanarse a 2D.
 
 ## Gráficos de barras horizontales en DOCX
 
 Los gráficos de barras agrupadas o apiladas con `c:barDir val="bar"` conservan su orientación horizontal al convertirse a PDF. El motor dibuja las categorías en el eje vertical y los valores en el horizontal, incluidos valores negativos y series agrupadas/apiladas. Los gráficos de dispersión y radar continúan marcándose como no soportados en lugar de reinterpretarse como líneas.
+
+
+
+## DOCX: tolerancia a cachés de gráficos incompletos
+
+Las series OOXML con distinta cantidad de valores se alinean con las categorías disponibles, completando las muestras ausentes con cero. Si los cachés de categorías difieren entre series, se utiliza el más completo. La normalización de gráficos apilados al 100 % escala los valores antes de sumar para evitar desbordamientos con magnitudes finitas grandes.
 
 ## BMP V5: espacios de color explícitos
 
