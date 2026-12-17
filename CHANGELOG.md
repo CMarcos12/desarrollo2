@@ -2639,3 +2639,11 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Se verifican los valores numéricos RGB de cada tinta plana /Separation y los coeficientes reales del stream /FunctionType 4 del espacio /DeviceN; la expectativa se calcula mediante ColorTransform con intención relativa y compensación de punto negro.
 - CI [#50056697509](https://github.com/CMarcos12/desarrollo2/actions/runs/50056697509): 248/248 pruebas PASS en Node.js 18/20/22/24; veraPDF PDF/A y preflight estructural/Kura PDF/X PASS. callas independiente SKIPPED por falta de licencia/configuración.
 - Commit final de prueba: a4bd303d290c3eb62adcbabb673823e97e256e2d.
+
+
+## 17/12/2026 — Preflight: advertencia de CMYK sin ICC al convertir a RGB
+
+- `report()` ahora advierte cuando colores vectoriales CMYK o alternativos de tintas planas se convierten a RGB sin perfil ICC CMYK de origen (incluidos PDF/A y PDF RGB).
+- Se mantiene el fallback de compatibilidad, pero el informe ya no presenta ese resultado como una conversión colorimétrica gestionada. Configurar `colorManagement.cmykProfile` activa la transformación ICC y elimina esa advertencia.
+- Pruebas de regresión para CMYK de proceso, `Separation` y `DeviceN`, con y sin perfil de origen.
+- CI [#50057937998](https://github.com/CMarcos12/desarrollo2/actions/runs/50057937998): 249/249 pruebas en Node.js 18/20/22/24; veraPDF y preflight estructural/Kura PASS; callas SKIPPED por falta de licencia/configuración.
