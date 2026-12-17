@@ -1708,6 +1708,66 @@ export class PdfDocument {
     return this;
   }
 
+  areaChart(o: { x?: number; y?: number; width?: number; height?: number; labels: string[]; series: { name: string; values: number[]; color?: Color }[]; title?: string; stacked?: boolean }): this {
+    if (!Array.isArray(o?.labels) || o.labels.length === 0 || o.labels.some((label) => typeof label !== "string")) {
+      throw new Error("El gráfico de áreas requiere al menos una etiqueta de categoría de texto.");
+    }
+    validateChartData("line", o?.series);
+    if (o.series.some((series) => series.values.length !== o.labels.length)) {
+      throw new Error("Cada serie del gráfico de áreas debe tener un valor por etiqueta.");
+    }
+    const W = o.width ?? this.contentWidth, H = o.height ?? 220;
+    const { x, y, flow } = this.place(H, o.x, o.y);
+    const legendH = o.series.length > 1 ? 16 : 0;
+    const top = y + (o.title ? 24 : 8) + legendH, bottom = y + H - 22, left = x + 44, right = x + W - 12;
+    if (o.title) this.label(o.title, x + W / 2, y + 10, { size: 12, font: "bold", align: "center", color: "#000000" });
+    const n = o.labels.length;
+    const bases = o.labels.map((_, i) => {
+      let positive = 0, negative = 0;
+      for (const series of o.series) {
+        const value = series.values[i];
+        if (o.stacked) { if (value >= 0) positive += value; else negative += value; }
+      }
+      return { positive, negative };
+    });
+    const min = o.stacked ? Math.min(0, ...bases.map(v => v.negative)) : Math.min(0, ...o.series.flatMap(s => s.values));
+    const max = o.stacked ? Math.max(0, ...bases.map(v => v.positive)) : Math.max(0, ...o.series.flatMap(s => s.values));
+    const sc = niceScale(min, max, 5);
+    const yOf = (v: number): number => bottom - ((v - sc.min) / (sc.max - sc.min)) * (bottom - top);
+    for (let v = sc.min; v <= sc.max + sc.step / 1000; v += sc.step) {
+      this.line(left, yOf(v), right, yOf(v), { stroke: "#DDDDDD", lineWidth: 0.5 });
+      this.label(fmt(v), left - 4, yOf(v), { align: "right" });
+    }
+    this.line(left, yOf(0), right, yOf(0), { stroke: "#666666", lineWidth: 0.8 });
+    const xOf = (i: number): number => left + 12 + (n > 1 ? ((right - left - 24) * i) / (n - 1) : (right - left - 24) / 2);
+    const slot = (right - left) / n;
+    o.labels.forEach((label, i) => this.label(this.fit(label, slot - 2, 8), xOf(i), bottom + 11, { align: "center" }));
+    const positive = new Array(n).fill(0), negative = new Array(n).fill(0);
+    o.series.forEach((series, si) => {
+      const color = series.color ?? PALETTE[si % PALETTE.length];
+      const upper: [number, number][] = [], lower: [number, number][] = [];
+      series.values.forEach((value, i) => {
+        const start = o.stacked ? (value >= 0 ? positive[i] : negative[i]) : 0;
+        const end = start + value;
+        if (o.stacked) { if (value >= 0) positive[i] = end; else negative[i] = end; }
+        upper.push([xOf(i), yOf(end)]);
+        lower.push([xOf(i), yOf(start)]);
+      });
+      this.polygon([...upper, ...lower.reverse()], { fill: color, stroke: color, lineWidth: 0.7 }, true);
+      this.polygon(upper, { stroke: color, lineWidth: 1.2 }, false);
+    });
+    if (legendH) {
+      let lx = left;
+      o.series.forEach((series, si) => {
+        this.rect(lx, y + (o.title ? 24 : 8) + 3, 8, 8, { fill: series.color ?? PALETTE[si % PALETTE.length] });
+        this.label(series.name, lx + 12, y + (o.title ? 24 : 8) + 7);
+        lx += 20 + this.measure(series.name, 8) + 10;
+      });
+    }
+    if (flow) this.cursor += H + 10;
+    return this;
+  }
+
   lineChart(o: { x?: number; y?: number; width?: number; height?: number; labels: string[]; series: { name: string; values: number[]; color?: Color }[]; title?: string }): this {
     if (!Array.isArray(o?.labels) || o.labels.length === 0 || o.labels.some((label) => typeof label !== "string")) {
       throw new Error("El gráfico de líneas requiere al menos una etiqueta de categoría de texto.");
