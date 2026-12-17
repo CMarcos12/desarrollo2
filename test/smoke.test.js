@@ -5202,3 +5202,10 @@ test("CMYK ICC: conserva el JPEG DCT cuando el perfil de origen ya es el OutputI
   assert.ok(latin.includes("/S /GTS_PDFX"),outputProfile+" must embed the matching CMYK OutputIntent");
  }
 });
+
+
+test("BMP V5: rechaza el campo reservado bV5Reserved distinto de cero",()=>{
+ const bmp=tinyBmpV5(buildSrgbProfile());
+ bmp.writeUInt32LE(1,14+120);
+ assert.throws(()=>decodeBmp(bmp),/bV5Reserved debe ser cero/);
+});
