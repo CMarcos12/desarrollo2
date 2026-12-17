@@ -747,6 +747,10 @@ test("GIF: conserva transparencia del control gráfico y del lienzo parcial",()=
  const gce=Buffer.from([0x21,0xf9,4,1,0,0,0,0]);
  const transparent=Buffer.concat([base.subarray(0,19),gce,base.subarray(19)]);
  assert.deepEqual([...decodeGif(transparent).alpha],[0]);
+ const plainText=Buffer.from([0x21,0x01,0x0c,...Array(12).fill(0),0]);
+ const consumed=Buffer.concat([base.subarray(0,19),gce,plainText,base.subarray(19)]);
+ assert.equal(decodeGif(consumed).alpha,null,
+  "a pending graphic control extension is consumed by a plain-text graphic block, not leaked to the next image");
  const partial=Buffer.from(base);partial.writeUInt16LE(2,6);partial.writeUInt16LE(1,20);
  const decoded=decodeGif(partial);
  assert.deepEqual([...decoded.alpha],[0,255]);
