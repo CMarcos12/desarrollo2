@@ -40,27 +40,52 @@ export function jpegInfo(buf) {
         if (len < 2 || len > buf.length - p - 2)
             throw new Error("JPEG dañado: segmento fuera de los límites");
         const segmentEnd = p + 2 + len;
-        if (marker === 0xee && len >= 7 && buf.toString("latin1", p + 4, p + 9) === "Adobe") {
-            // Adobe APP14 has a fixed 12-byte payload (segment length 14).
-            // Ignore neither truncated nor extended Adobe markers: without the
-            // complete transform byte, color interpretation would be ambiguous.
-            if (len !== 14)
-                throw new Error("JPEG dañado: longitud del segmento Adobe APP14 no válida");
-            // Multiple Adobe APP14 markers can disagree about RGB/YCbCr or
-            // CMYK/YCCK interpretation. Reject ambiguity instead of silently
-            // letting the last marker override earlier metadata.
-            if (adobeSeen)
-                throw new Error("JPEG dañado: marcador Adobe APP14 duplicado");
-            adobeSeen = true;
-            info.adobe = true;
-            info.adobeTransform = buf[p + 15];
-            if (info.adobeTransform > 2)
-                throw new Error("JPEG dañado: transformación Adobe APP14 no válida");
+        if (marker === 0xee) {
+            // Adobe APP14 uses a fixed 12-byte payload beginning with "Adobe".
+            // A truncated prefix is malformed metadata too: silently ignoring it
+            // could change how the following component samples are interpreted.
+            const payload = buf.subarray(p + 4, segmentEnd);
+            const signature = Buffer.from("Adobe", "latin1");
+            const signatureLength = Math.min(payload.length, signature.length);
+            const matchesAdobePrefix = signatureLength > 0 &&
+                payload.subarray(0, signatureLength).equals(signature.subarray(0, signatureLength));
+            if (matchesAdobePrefix) {
+                if (payload.length !== 12)
+                    throw new Error("JPEG dañado: longitud del segmento Adobe APP14 no válida");
+                // Multiple Adobe APP14 markers can disagree about RGB/YCbCr or
+                // CMYK/YCCK interpretation. Reject ambiguity instead of silently
+                // letting the last marker override earlier metadata.
+                if (adobeSeen)
+                    throw new Error("JPEG dañado: marcador Adobe APP14 duplicado");
+                adobeSeen = true;
+                info.adobe = true;
+                info.adobeTransform = payload[11];
+                if (info.adobeTransform > 2)
+                    throw new Error("JPEG dañado: transformación Adobe APP14 no válida");
+            }
         }
-        if (marker === 0xe0 && len >= 16 && buf.toString("latin1", p + 4, p + 8) === "JFIF") {
-            const unit = buf[p + 11], density = buf.readUInt16BE(p + 12);
-            if (density > 0)
-                info.dpi = unit === 1 ? density : unit === 2 ? Math.round(density * 2.54) : null;
+        if (marker === 0xe0) {
+            const payload = buf.subarray(p + 4, segmentEnd);
+            const jfif = Buffer.from("JFIF", "latin1");
+            const prefixLength = Math.min(payload.length, jfif.length);
+            const matchesJfifPrefix = prefixLength > 0 &&
+                payload.subarray(0, prefixLength).equals(jfif.subarray(0, prefixLength));
+            if (matchesJfifPrefix) {
+                // JFIF APP0 has a 14-byte fixed payload followed by exactly
+                // 3 * Xthumbnail * Ythumbnail RGB bytes, when a thumbnail exists.
+                if (payload.length < 14 || payload[4] !== 0) {
+                    throw new Error("JPEG dañado: identificador JFIF truncado o sin terminador NUL");
+                }
+                const thumbnailBytes = 3 * payload[12] * payload[13];
+                if (payload.length !== 14 + thumbnailBytes) {
+                    throw new Error("JPEG dañado: longitud del segmento JFIF inconsistente");
+                }
+                const unit = payload[7], density = payload.readUInt16BE(8);
+                if (unit > 2)
+                    throw new Error("JPEG dañado: unidad de densidad JFIF no válida");
+                if (density > 0)
+                    info.dpi = unit === 1 ? density : unit === 2 ? Math.round(density * 2.54) : null;
+            }
         }
         if (marker === 0xe2) {
             // APP2 ICC_PROFILE identifiers may be truncated before the complete
