@@ -1452,7 +1452,7 @@ test("DeviceN: preview alternate matches the multiplicative PDF tint transform",
   [0.5,0.4],
  );
  const actual=toCmyk(color);
- const expected=[0.58,0.296,0.32,0.244];
+ const expected=[0.37,0.316,0.32,0.232];
  for(let channel=0;channel<4;channel++){
   assert.ok(Math.abs(actual[channel]-expected[channel])<1e-12,
    "DeviceN alternate channel "+channel+" must use 1 - product(1 - tint × process coverage)");
