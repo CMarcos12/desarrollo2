@@ -2596,3 +2596,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - La ejecución [#50044106995](https://github.com/CMarcos12/desarrollo2/actions/runs/50044106995) aprobó Node.js 18/20/22/24; Node.js 24 ejecutó 242 pruebas sin fallos.
 - veraPDF aprobó PDF/A-1b/2b/3b; el preflight estructural PDF/X y el contraste Kura 1.4.1 aprobaron los positivos y rechazaron los negativos de PDF/X-1a/3/4.
 - callas pdfToolbox sigue sin ejecutarse por falta de licencia, perfiles KFPX y runner self-hosted; no se declara certificación ISO 15930.
+
+
+## 17/12/2026 — PDF/A: perfil RGB de salida ICC personalizado
+
+- PDF/A ahora mantiene coherencia entre el perfil RGB personalizado usado para convertir imágenes y colores vectoriales y el ICC incrustado en el OutputIntent. Se corrige el caso en que el contenido se convertía a un RGB personalizado pero el OutputIntent seguía declarando sRGB.
+- Prueba de regresión para PDF/A-1b, PDF/A-2b y PDF/A-3b: perfil con TRC rojo lineal, bytes exactos del OutputIntent y conversión de vectores.
+- Run [#50049485061](https://github.com/CMarcos12/desarrollo2/actions/runs/50049485061): Node.js 18/20/22/24 PASS; veraPDF PDF/A-1b/2b/3b PASS; preflight estructural PDF/X-1a/3/4 PASS. callas pdfToolbox continúa SKIPPED por falta de licencia y runner configurado.
