@@ -1,3 +1,12 @@
+## Secuencia inversa mBA — 17/12/2026
+
+- Se añade una regresión numérica de extremo a extremo para el orden B-curves → matriz → M-curves → CLUT → A-curves en una LUT `mBA`.
+- El primer canal usa una curva que reduce 0.8 a 0.4 y una matriz posterior que duplica el valor. La prueba distingue el orden correcto (0.8) de la secuencia invertida con recorte (0.5).
+- Esta prueba complementa la cobertura `mAB` de curvas, matriz y recorte ya existente.
+- Validación CI del commit de esta tanda pendiente; no se declara PASS antes de observar los jobs.
+
+---
+
 ## Orden de procesamiento mft2 B2A — 17/12/2026
 
 - Añadida una regresión específica para la secuencia normativa de `lut16Type`: matriz PCS XYZ, curvas 1D de entrada, CLUT y curvas 1D de salida.
