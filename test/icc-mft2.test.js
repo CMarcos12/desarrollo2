@@ -82,6 +82,6 @@ test("ICC mft2: rejects a 16-bit CLUT whose final output table is truncated", ()
   const profile = IccProfile.parse(buildRgbMft2Profile(17, 1));
   assert.throws(
     () => profile.toXyz([0.2, 0.4, 0.6], "relative"),
-    /LUT ICC mft2 truncada o excesiva/,
+    /LUT ICC mft truncada o excesiva/,
   );
 });
