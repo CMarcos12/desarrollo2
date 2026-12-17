@@ -2892,3 +2892,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 - Se añadió `wtpt` XYZ D50 al perfil ICC sintético B2A0. La CI había detectado correctamente que el fixture no podía ejecutar la intención absoluta sin ese tag obligatorio.
 - Commit de corrección: `fe3fbcaf7f35746567529090ec07731db5950a0b`. Nueva CI pendiente.
+
+
+## PDF/X — prueba ICC mft2 B2A0 para imágenes raster — 17/12/2026
+
+- Se añadió una integración PDF/X-4 que convierte un PNG RGB con perfil sRGB al CMYK del OutputIntent mediante una LUT `mft2 B2A0`.
+- La regresión inspecciona los bytes reales del stream CMYK y los compara con `ColorTransform`; no basta con comprobar la etiqueta del espacio de color.
+- La matriz Node.js 18/20/22/24 de la corrección del fixture ICC B2A0 pasó en CI #2108. La nueva prueba raster requiere una ejecución CI propia.
