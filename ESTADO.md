@@ -1956,3 +1956,12 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Añadida regresión de imagen PNG RGB sin perfil con un perfil de salida cuyo TRC rojo es lineal. Se inspeccionan los bytes raster reales del XObject PDF y se comprueba que los canales G/B permanecen estables.
 - Run [#50050704610](https://github.com/CMarcos12/desarrollo2/actions/runs/50050704610): Node.js 18/20/22/24 PASS; veraPDF PDF/A-1b/2b/3b PASS; preflight PDF/X estructural y Kura PASS. callas pdfToolbox SKIPPED por falta de licencia, perfiles KFPX y runner self-hosted.
 - Distribución ESM/CommonJS regenerada por CI en `f2bb1473fd259397bd7de2bee502c112800f8894`.
+
+
+## 17/12/2026 — Validación temprana de opciones ICC CMYK
+
+- `colorManagement.intent` y `blackPointCompensation` se validan aunque todavía no se haya configurado un perfil ICC CMYK de destino; se rechazan intenciones desconocidas, tipos incorrectos y BPC activada junto con intención absoluta.
+- Un perfil RGB configurado se analiza y valida como RGB incluso si falta el perfil CMYK de destino y la conversión posterior usaría el modo de compatibilidad. Antes, ciertos parámetros inválidos podían quedar ignorados por el retorno temprano de la configuración.
+- Regresión añadida para opciones inválidas y para un perfil ICC de espacio incorrecto sin perfil CMYK de destino.
+- Run [#50051624506](https://github.com/CMarcos12/desarrollo2/actions/runs/50051624506): Node.js 18/20/22/24 PASS; 244 pruebas en Node.js 22, sin fallos ni omitidas; veraPDF PDF/A-1b/2b/3b PASS; preflight estructural PDF/X-1a/3/4 y Kura PASS. callas pdfToolbox SKIPPED por ausencia de licencia, perfiles KFPX y runner self-hosted.
+- Distribución ESM/CommonJS regenerada por CI en `575bb5fb220bc044c9a9910a95e1af48195dcde7`.
