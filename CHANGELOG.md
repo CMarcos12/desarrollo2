@@ -2905,3 +2905,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 - Se corrigió la prueba de imagen `mft2 B2A`: PDF/X serializa los píxeles convertidos como `DeviceCMYK` bajo su OutputIntent, no como un espacio de imagen `ICCBased` independiente. El informe refleja `CMYK` y `converted=true`.
 - La regresión sigue comparando los bytes CMYK reales del stream con la transformación ICC; nueva CI pendiente.
+
+
+## PDF/X-4 — conversión ICC de PNG RGBA y transparencia — 17/12/2026
+
+- Nueva regresión que comprueba los bytes CMYK de un PNG RGBA convertidos mediante mft2 B2A y la preservación independiente del canal alpha mediante /SMask.
+- Se valida que el alpha no se mezcle con los canales de tinta y que el OutputIntent PDF/X-4 permanezca en el documento. CI pendiente.
