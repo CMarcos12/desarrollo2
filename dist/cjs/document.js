@@ -498,7 +498,9 @@ class PdfDocument {
                 if (this.options.requireIccColorManagement && !prof) {
                     throw new Error("La imagen CMYK no contiene un perfil ICC de origen; la gestión ICC estricta no puede asumir su condición de impresión.");
                 }
-                return prof && this.outCmyk ? this.transform(prof, this.outCmyk, intent).convertBytes(data) : data;
+                return prof && this.outCmyk
+                    ? (prof.buf.equals(this.outCmyk.buf) ? new Uint8Array(data) : this.transform(prof, this.outCmyk, intent).convertBytes(data))
+                    : data;
             }
             const outputRgb = this.outputRgbProfile ?? this.srgbProfile;
             if (from === "CMYK") {
