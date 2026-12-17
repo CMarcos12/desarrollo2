@@ -1,3 +1,5 @@
+Los gráficos de área 3D se omiten con una advertencia específica que indica que la profundidad/proyección no está implementada; no se convierten silenciosamente a 2D.
+
 Los gráficos de área 3D (`c:area3DChart`) no se aplanan a gráficos 2D: se mantienen como no soportados con advertencia, ya que la proyección y profundidad no están implementadas.
 
 ## Gráficos de áreas en DOCX
