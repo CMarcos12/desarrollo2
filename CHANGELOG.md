@@ -2589,3 +2589,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Se rechazan arreglos dispersos en `attachments` con un error de validación explícito, en lugar de permitir que un hueco llegue al constructor del árbol de archivos asociados y produzca un fallo tardío.
 - Añadidas regresiones para huecos al inicio y después de un adjunto válido.
 - Validación CI pendiente.
+
+
+## 17/12/2026 — Verificación integrada CI #1967
+
+- La ejecución [#50044106995](https://github.com/CMarcos12/desarrollo2/actions/runs/50044106995) aprobó Node.js 18/20/22/24; Node.js 24 ejecutó 242 pruebas sin fallos.
+- veraPDF aprobó PDF/A-1b/2b/3b; el preflight estructural PDF/X y el contraste Kura 1.4.1 aprobaron los positivos y rechazaron los negativos de PDF/X-1a/3/4.
+- callas pdfToolbox sigue sin ejecutarse por falta de licencia, perfiles KFPX y runner self-hosted; no se declara certificación ISO 15930.
