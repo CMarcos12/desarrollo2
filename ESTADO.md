@@ -2911,3 +2911,11 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - GitHub Actions run [#50173261919](https://github.com/CMarcos12/desarrollo2/actions/runs/50173261919): matriz Node.js 18/20/22/24 PASS; veraPDF PDF/A-1b/2b/3b PASS; qpdf/sintaxis y preflight estructural PDF/X-1a/3/4 PASS; Kura 1.4.1 PASS.
 - callas pdfToolbox quedó SKIPPED por ausencia de CLI licenciado, perfiles KFPX y runner self-hosted. La conformidad normativa independiente PDF/X continúa pendiente; no se declara certificación ISO 15930.
 - Esta comprobación confirma la CI del HEAD, pero no sustituye la validación externa callas ni una nueva prueba local de código.
+
+
+## Correcciones de validación de imágenes — 17/12/2026
+
+- **BMP V5:** `src/bmp.ts` ahora rechaza `bV5Reserved` distinto de cero, conforme a BITMAPV5HEADER. Regresión añadida en `test/smoke.test.js`.
+- **GIF:** `src/gif.ts` ahora rechaza los bits reservados 4–3 del Image Descriptor cuando no son cero, conforme al formato GIF89a. Regresión añadida en `test/smoke.test.js`.
+- Código y pruebas confirmados en HEAD `b0f3f08c7c8bed04487ca5f3047daa85b974b030`.
+- **Verificación pendiente:** no se ejecutó la suite local en este entorno. GitHub Actions para los commits de esta tanda debe completar antes de marcar estas regresiones como PASS.
