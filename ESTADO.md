@@ -2406,3 +2406,11 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Se añadió una prueba de integración que incrusta un JPEG grayscale con perfil ICC Gray APP2, decodifica su canal y verifica la conversión ICC Gray→CMYK mediante el OutputIntent CMYK con LUT mft2 B2A.
 - La prueba compara los bytes reales DeviceCMYK del XObject con ColorTransform y comprueba el OutputIntent en PDF/X-1a, PDF/X-3 y PDF/X-4. El fixture APP2 utiliza el identificador ICC_PROFILE terminado en NUL.
 - Commit de prueba: `a2f5a472c472724208e18b923f6af9b3d368ac05`. CI pendiente.
+
+
+## JPEG — rechazo de identificadores ICC APP2 truncados — 17/12/2026
+
+- El parser JPEG ahora reconoce prefijos parciales de `ICC_PROFILE` en APP2 y los rechaza como metadatos ICC malformados, incluso cuando el segmento termina antes del byte NUL. Evita que una firma ICC truncada se ignore silenciosamente y que el JPEG continúe como si no tuviera perfil.
+- Añadida regresión negativa para cada prefijo truncado de la firma, además de conservar las pruebas de identificador completo, NUL ausente, fragmentos fuera de orden, duplicados, secuencias incompletas y conversión ICC.
+- Commits: `b28ce0405eb5f866259a30e80d6a182d6214a4bf` (parser) y `d79fa4edec91fa4d6e538f8112839a71dc44bce8` (pruebas).
+- CI [#50107051194](https://github.com/CMarcos12/desarrollo2/actions/runs/50107051194): Node.js 18/20/22/24 PASS; Node.js 22: 284/284 pruebas; preflight estructural PDF/X-1a/X-3/X-4 PASS; Kura PASS; veraPDF PDF/A-1b/2b/3b PASS. callas SKIPPED por falta de CLI/licencia/configuración. No se declara certificación ISO 15930.
