@@ -312,7 +312,7 @@
 - [x] DQT vacío rechazado antes de iniciar la decodificación.
 - [x] DHT vacío rechazado antes de iniciar la decodificación.
 - [x] Regresiones negativas añadidas.
-- [ ] CI del nuevo HEAD pendiente.
+- [x] CI GitHub Actions #49940353199: Node.js 18/20/22/24 PASS; veraPDF PDF/A-1b/2b/3b PASS; PDF/X estructural 1a/3/4 PASS; Kura 1.4.1 aceptó fixtures válidos (findings=0) y rechazó negativos (findings=1). callas omitido por falta de CLI/licencia/perfiles KFPX/runner.
 
 ## CMYK estricto: orden de validación de ICC en JPEG — 16/12/2026
 
@@ -1417,14 +1417,14 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - [x] Se limita a 128 MiB el pico estimado de memoria simultánea de PNG, calculado antes de concatenar IDAT e inflar datos.
 - [x] El cálculo incluye IDAT concatenado, raster descomprimido, imagen reconstruida, pasada temporal Adam7 y buffers finales RGB/gris y alfa.
 - [x] Añadida regresión RGBA 4000 × 3000: está dentro del límite de píxeles, pero excede el presupuesto combinado y se rechaza antes de reservar el raster. Se conserva la decodificación positiva de PNG pequeño.
-- [ ] CI del nuevo HEAD pendiente; no se considera validado hasta completar Node.js 18/20/22/24 y los preflight aplicables.
+- [x] CI GitHub Actions #49940353199: Node.js 18/20/22/24 PASS; veraPDF PDF/A-1b/2b/3b PASS; PDF/X estructural 1a/3/4 PASS y Kura 1.4.1 PASS (válidos findings=0, negativos findings=1).
 
 
 ## GIF: validación del lienzo lógico — 16/12/2026
 
 - [x] Se rechazan descriptores cuyo rectángulo de imagen se sale del lienzo lógico GIF; ya no se aceptan mediante recorte silencioso.
 - [x] Añadida regresión con desplazamiento horizontal fuera del lienzo, manteniendo los casos válidos de cuadro completo y lienzo parcial.
-- [ ] CI de este HEAD pendiente; la primera ejecución detectó un desplazamiento de un byte en el fixture de subbloques (modificaba el código mínimo LZW en vez de la longitud del subbloque), corregido en el commit siguiente.
+- [x] CI GitHub Actions #49940353199: Node.js 18/20/22/24 PASS; veraPDF PDF/A-1b/2b/3b PASS; PDF/X estructural 1a/3/4 PASS y Kura 1.4.1 PASS. La corrección del fixture LZW queda cubierta en esta ejecución.
 
 
 ## GIF: presupuesto de memoria y recorrido Adam7 equivalente — 16/12/2026
@@ -1498,7 +1498,7 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - [x] Se rechazan los tres bits reservados de Graphic Control Extension cuando no son cero.
 - [x] Se aceptan únicamente los métodos de disposición definidos (0–3); los valores 4–7 se rechazan explícitamente.
 - [x] Añadidas regresiones para los cuatro métodos válidos, los bits reservados y todos los métodos reservados.
-- [ ] Build, suite Node.js 18/20/22/24 y preflight PDF/A/PDF/X pendientes para este commit; no se reutiliza CI de un HEAD anterior.
+- [x] CI GitHub Actions #49940353199: Node.js 18/20/22/24 PASS; veraPDF PDF/A-1b/2b/3b PASS; PDF/X estructural 1a/3/4 PASS; Kura 1.4.1 PASS. callas omitido por falta de CLI/licencia/perfiles KFPX/runner.
 
 
 ## PNG: límite defensivo de chunks — 16/12/2026
@@ -1506,4 +1506,14 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - [x] Límite de 100.000 chunks por archivo, aplicado en el parser compartido antes de almacenar cada chunk.
 - [x] Protege lectura de metadatos y decodificación completa sin modificar la semántica de los formatos admitidos.
 - [x] Regresiones para `pngInfo` y `decodePng` con 100.000 chunks auxiliares además de IHDR.
-- [ ] Build, matriz Node.js 18/20/22/24 y validadores PDF/A/PDF/X pendientes para el nuevo commit.
+- [x] CI GitHub Actions #49940353199: Node.js 18/20/22/24 PASS; veraPDF PDF/A-1b/2b/3b PASS; PDF/X estructural 1a/3/4 PASS; Kura 1.4.1 aceptó válidos (findings=0) y rechazó negativos (findings=1). callas omitido por falta de CLI/licencia/perfiles KFPX/runner.
+
+
+## Resultado integral de CI — tanda PNG/GIF/BMP — 17/12/2026
+
+- [x] Ejecución [#49940353199](https://github.com/CMarcos12/desarrollo2/actions/runs/49940353199), código fuente `5ad4d4745d1f2af8dc44f99a79552fc332a63431`: compilación y suite completa PASS en Node.js 18, 20, 22 y 24.
+- [x] veraPDF: PDF/A-1b, PDF/A-2b y PDF/A-3b PASS, con fixtures que incluyen texto Unicode y fuentes incrustadas.
+- [x] Preflight estructural PDF/X-1a:2003, PDF/X-3:2003 y PDF/X-4 PASS; sintaxis PDF comprobada con qpdf.
+- [x] Kura 1.4.1: los tres fixtures válidos aceptados con findings=0; los tres fixtures negativos rechazados con findings=1.
+- [ ] callas pdfToolbox: no ejecutado; faltan CLI/licencia, perfiles KFPX y runner self-hosted. Los resultados estructurales y Kura no equivalen a certificación normativa ISO 15930.
+- [x] El HEAD actual `a3243d573a7b3ed7b964b2e27fcb1deb3a8dd5b4` añade únicamente la distribución generada `dist/png.js` y `dist/cjs/png.js` al SHA de código probado.
