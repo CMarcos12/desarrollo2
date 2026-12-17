@@ -1604,7 +1604,7 @@ test("CMYK: untagged CMYK JPEGs disclose the output-profile assumption",()=>{
  const sof=Buffer.from([0xff,0xc0,0,20,8,0,1,0,1,4,
   1,0x11,0,2,0x11,0,3,0x11,0,4,0x11,0]);
  const sos=Buffer.from([0xff,0xda,0,14,4,1,0,2,0,3,0,4,0,0,63,0]);
- const jpeg=Buffer.concat([Buffer.from([0xff,0xd8]),sof,sos]);
+ const jpeg=Buffer.concat([Buffer.from([0xff,0xd8]),sof,sos,Buffer.from([0x10,0xff,0xd9])]);
  const doc=new PdfDocument({profile:"cmyk",iccCmyk:profileBytes,compress:false});
  doc.image(jpeg,{width:72,height:72});
  const report=doc.report(), image=report.images[0];
