@@ -1926,3 +1926,14 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Regresiones para arreglo vacío disperso y hueco posterior a un adjunto válido.
 - Commits: fuente `d996a2ca17c50c5df98719fe0b99b8ea3e8b623c`; prueba `81318a03e551289bb567fb0a2a22b388e19e4d7c`.
 - CI pendiente; no se marca como aprobado hasta ejecutar matriz y veraPDF.
+
+
+## Verificación integrada de la tanda ICC y PDF/A/PDF/X — 17/12/2026
+
+- GitHub Actions run [#50044106995](https://github.com/CMarcos12/desarrollo2/actions/runs/50044106995), ejecución #1967 sobre HEAD `488847364a9a88bdd38d366713f565d4a17dab09`: matriz Node.js 18/20/22/24 PASS.
+- Node.js 24 informa 242/242 pruebas PASS (0 fallos, 0 omitidas); la matriz completa aprobó compilación TypeScript, pruebas y sincronización de `dist`.
+- PDF/A-1b, PDF/A-2b y PDF/A-3b: validación veraPDF PASS.
+- PDF/X-1a, PDF/X-3 y PDF/X-4: preflight estructural PASS; qpdf y Kura 1.4.1 PASS (positivos aceptados con cero hallazgos y negativos rechazados).
+- Las regresiones CLUT ICC mft1/mft2 de alta resolución, mft2 RGB 3D/CMYK 4D, interpolación 4D asimétrica y validación de adjuntos PDF/A-3 están incluidas en las 242 pruebas aprobadas.
+- callas pdfToolbox permanece SKIPPED: faltan CLI/licencia, perfiles KFPX y runner self-hosted. No se afirma certificación independiente ISO 15930.
+- La prueba de DOCX y las pruebas unitarias no sustituyen validaciones externas de conversión/renderizado en todos los lectores; continuar ampliando fixtures y validación independiente.
