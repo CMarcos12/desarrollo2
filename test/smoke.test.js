@@ -403,6 +403,24 @@ test("JPEG: rechaza transformaciones Adobe APP14 incompatibles con los component
   "an Adobe APP14 marker without its complete transform byte must be rejected",
  );
 });
+test("JPEG/PDF: grayscale sin ICC conserva DeviceGray y un solo canal",()=>{
+ const jpeg=tinyDecodableJpeg();
+ const decoded=decodeJpeg(jpeg);
+ assert.equal(decoded.components,1);
+ assert.equal(decoded.data.length,1);
+ const doc=new PdfDocument({profile:"pdf",compress:false});
+ doc.image(jpeg,{x:0,y:0,width:72,height:72});
+ const pdf=doc.toBuffer(),latin=pdf.toString("latin1");
+ const imageAt=latin.indexOf("/Subtype /Image");
+ assert.notEqual(imageAt,-1);
+ const dictStart=latin.lastIndexOf("<<",imageAt);
+ const streamAt=latin.indexOf("stream\n",imageAt);
+ const dictionary=latin.slice(dictStart,streamAt);
+ assert.match(dictionary,/\/ColorSpace \/DeviceGray/);
+ assert.doesNotMatch(dictionary,/\/ColorSpace \/DeviceRGB/);
+ assert.deepEqual(findPdfImageStream(pdf,"/ColorSpace /DeviceGray"),Buffer.from(decoded.data));
+});
+
 test("JPEG: valida segmentos, SOF, SOS y límites de dimensiones",()=>{
  const info=jpegInfo(tinyJpegHeader());
  assert.equal(info.width,1);assert.equal(info.height,1);assert.equal(info.components,1);
