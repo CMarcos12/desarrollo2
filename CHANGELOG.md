@@ -1,3 +1,10 @@
+## [Unreleased] — inversión precisa de curvas TRC ICC de alta resolución
+
+- `invert()` deja de aproximar la curva inversa con una tabla fija de 4096 muestras; ahora usa búsqueda binaria directamente sobre la curva original y una interpolación final del intervalo.
+- Se preserva la convención anterior del extremo derecho en mesetas para evitar cambios innecesarios en TRC no estrictamente crecientes.
+- `test/icc-inverse.test.js` añade una curva `curv` de 16 bits y 65.536 muestras con una transición estrecha; comprueba precisión sub-5e-6 y el límite de una meseta.
+- CI de esta modificación pendiente; no se declara validación hasta completar las matrices Node y los preflights.
+
 ## [Unreleased] — mezcla de colorantes DeviceN sin suma lineal
 
 - `src/document.ts`: las funciones `/DeviceN` combinan tintas RGB como reflectancias multiplicativas y CMYK como coberturas combinadas. El extremo de todos los tintes a cero conserva blanco RGB o cero CMYK; cada colorante individual al 100 % conserva su alternativo.
