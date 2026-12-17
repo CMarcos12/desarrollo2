@@ -1162,25 +1162,40 @@ export class ColorTransform {
     // pixels are separated by other colors (common in icons, diagrams and
     // palette-like artwork). Full packed keys make collisions harmless.
     const cacheSize = 1024;
-    const cacheKeys = new Float64Array(cacheSize);
-    cacheKeys.fill(-1);
+    // Hash only selects a cache slot; equality is always checked against
+    // the complete channel tuple. Packing arbitrary ICC channel counts into a
+    // Float64 loses low bits above six channels and can alias distinct colors.
+    const cacheValid = new Uint8Array(cacheSize);
+    const cacheInputs = new Uint8Array(cacheSize * this.inCh);
     const cacheValues = new Uint8Array(cacheSize * this.outCh);
     for (let p = 0; p < n; p++) {
-      let key = 0;
+      let hash = 2166136261;
+      const inputOffset = p * this.inCh;
       for (let c = 0; c < this.inCh; c++) {
-        const value = input[p * this.inCh + c];
+        const value = input[inputOffset + c];
         inp[c] = value / 255;
-        key = key * 256 + value;
+        hash = Math.imul(hash ^ value, 16777619) >>> 0;
       }
-      const slot = key % cacheSize;
-      if (cacheKeys[slot] !== key) {
+      const slot = hash % cacheSize;
+      const cacheInputOffset = slot * this.inCh;
+      let matches = cacheValid[slot] !== 0;
+      if (matches) {
+        for (let c = 0; c < this.inCh; c++) {
+          if (cacheInputs[cacheInputOffset + c] !== input[inputOffset + c]) {
+            matches = false;
+            break;
+          }
+        }
+      }
+      if (!matches) {
         if (this.link) this.link.eval(inp, tmp);
         else this.exact(inp, tmp);
+        for (let c = 0; c < this.inCh; c++) cacheInputs[cacheInputOffset + c] = input[inputOffset + c];
         const cacheOffset = slot * this.outCh;
         for (let c = 0; c < this.outCh; c++) {
           cacheValues[cacheOffset + c] = Math.round(Math.min(1, Math.max(0, tmp[c])) * 255);
         }
-        cacheKeys[slot] = key;
+        cacheValid[slot] = 1;
       }
       const cacheOffset = slot * this.outCh;
       const outputOffset = p * this.outCh;
