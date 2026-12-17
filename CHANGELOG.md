@@ -1,3 +1,9 @@
+## [Unreleased] — rechazo de bloques ICC mAB/mBA solapados
+
+- Se añaden regresiones negativas para matrices cuyos rangos se superponen con bloques de curvas en LUT `mAB` y `mBA`.
+- Se verifica que el parser rechace explícitamente el solapamiento en vez de aceptar datos ambiguos.
+- CI pendiente para el commit final de esta tanda.
+
 ## [Unreleased] — cobertura de las cinco etapas ICC mBA
 
 - Se añade una prueba de extremo a extremo con curvas B, matriz, curvas M, CLUT y curvas A no identidad en una sola LUT `mBA`.
