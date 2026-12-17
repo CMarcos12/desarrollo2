@@ -755,11 +755,15 @@ class Reader {
     for (const c of elems(plot)) {
       let kind: ChartSpec["kind"] | null = null;
       if (/^c:(bar|bar3D)Chart$/.test(c.name)) kind = "bar";
-      else if (/^c:(line|line3D|area|area3D)Chart$/.test(c.name)) kind = "line";
+      else if (/^c:(line|line3D)Chart$/.test(c.name)) kind = "line";
       else if (/^c:(pie|pie3D|doughnut|ofPie)Chart$/.test(c.name)) kind = "pie";
       if (!kind) continue;
       const orientation = kind === "bar" && attr(kid(c, "c:barDir"), "val") === "bar" ? "horizontal" : "vertical";
       const grouping = attr(kid(c, "c:grouping"), "val") ?? "clustered";
+      if (grouping === "percentStacked") {
+        this.warn("Gráfico de barras apiladas al 100% no soportado: se omite para evitar alterar sus proporciones");
+        return null;
+      }
       const series = kids(c, "c:ser").map((s) => ({
         name: pts(kid(s, "c:tx"))[0] ?? "",
         values: pts(kid(s, "c:val") ?? kid(s, "c:yVal")).map((v) => Number(v) || 0),
