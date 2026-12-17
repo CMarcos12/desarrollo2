@@ -1,3 +1,9 @@
+## [Unreleased] — precisión 2D/3D de gráficos DOCX
+
+- El parser acepta únicamente `c:areaChart` para el renderizador 2D. `c:area3DChart` se omite con advertencia para no perder profundidad/proyección.
+- La ejecución CI #1862 detectó tres fallos en fixtures de regresión (fuentes no configuradas y una expectativa de área ya obsoleta). Se corrigieron en `8ffa155ed6ff1acd4ee8de8bcb36eeae150cbe63` y se añadió la protección 3D en `b921550a1573efed0b6c5a098c6967fbee16a638` / `4e02c8fd358ac2e9f73637d51d6407d09e8849f2`.
+- CI #1868 (run `49952814126`) está pendiente; no se declara build ni suite aprobados.
+
 ## [Unreleased] — gráficos de áreas DOCX
 
 - Añadido `PdfDocument.areaChart`, que dibuja áreas rellenas respecto de cero y áreas apiladas mediante bandas acumuladas; admite series múltiples y valores negativos.
