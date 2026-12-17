@@ -1696,3 +1696,13 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - [x] La BPC produjo una diferencia máxima de 0.090212 en las muestras oscuras frente a la misma transformación sin BPC; el perfil real ejercita la LUT A2B/B2A del flujo de impresión.
 - [x] GitHub Actions [#49949695795](https://github.com/CMarcos12/desarrollo2/actions/runs/49949695795): 222/222 pruebas PASS en Node.js 18/20/22/24; FOGRA39L BPC PASS; veraPDF PDF/A-1b/2b/3b PASS; preflight estructural PDF/X-1a/3/4 PASS; Kura 1.4.1 aceptó los tres fixtures válidos (findings=0) y rechazó los tres negativos (findings=1).
 - [ ] callas pdfToolbox omitido por falta de CLI/licencia/perfiles KFPX/runner. Estos controles no certifican conformidad normativa ISO 15930.
+
+
+## Corrección de regresiones de pruebas de gráficos — 17/12/2026
+
+- La CI #49953641210 (run #1883), sobre el HEAD anterior, falló en Node.js 18/20/22/24 con dos errores de pruebas; la compilación TypeScript llegó a la suite de pruebas.
+- El primer error provenía de la prueba de orientación horizontal: invocaba `toBuffer()` dos veces sobre el mismo `PdfDocument`, aunque el documento se consume al generarse. La prueba ahora conserva el buffer generado una sola vez.
+- El segundo error buscaba la cadena ASCII `100%` directamente en el PDF, aunque el texto de las etiquetas se escribe mediante glifos codificados y mapas ToUnicode. La regresión compara ahora la salida del renderizador con `percent=true` frente a `percent=false` para barras y áreas, verificando que la opción modifica el PDF sin depender de la codificación interna.
+- Commit de corrección de pruebas: `989e4530432aff1faee57622e9a24e49871ab345`.
+- [ ] CI posterior a la corrección pendiente. No se atribuye aún PASS a la nueva revisión.
+- El fallo previo impidió que se ejecutaran los jobs dependientes de preflight PDF/X y PDF/A; callas sigue condicionado a CLI/licencia, perfiles KFPX y runner self-hosted.
