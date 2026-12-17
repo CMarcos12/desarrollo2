@@ -319,7 +319,7 @@ export class Clut {
     }
   }
 
-  /** Interpolación tetraédrica (3 entradas) o tetraédrica + lineal en la 1.ª entrada (4 entradas). */
+  /** Interpolación tetraédrica para 3 entradas y multilineal para 4 entradas. */
   eval(inp: ArrayLike<number>, out: Float64Array): void {
     const n = this.grid.length, o = this.outCh;
     if (!inp || typeof inp.length !== "number" || inp.length !== n) {
@@ -359,11 +359,36 @@ export class Clut {
     }
     if (n === 3) { this.tetra(0, this.cellStrides, this.grid, clampClutInput(inp[0]), clampClutInput(inp[1]), clampClutInput(inp[2]), out); return; }
     if (n === 4) {
-      const g0 = this.grid[0];
-      const f0 = clampClutInput(inp[0]) * (g0 - 1), i0 = Math.min(Math.floor(f0), g0 - 2), r0 = f0 - i0;
-      this.tetra(i0 * this.cellStrides[0], this.subStrides4, this.subGrid4, clampClutInput(inp[1]), clampClutInput(inp[2]), clampClutInput(inp[3]), this.scratchA);
-      this.tetra((i0 + 1) * this.cellStrides[0], this.subStrides4, this.subGrid4, clampClutInput(inp[1]), clampClutInput(inp[2]), clampClutInput(inp[3]), this.scratchB);
-      for (let c = 0; c < o; c++) out[c] = this.scratchA[c] + (this.scratchB[c] - this.scratchA[c]) * r0;
+      // ICC 4D CLUTs require interpolation across all four device dimensions.
+      // Extending a 3D tetrahedron with a linear fourth axis is not equivalent:
+      // it loses multilinear cross terms (for example C×M×Y×K interactions).
+      // Accumulate the 16 cell corners directly, without per-pixel allocations.
+      let base = 0;
+      const fractions = new Float64Array(4);
+      for (let dimension = 0; dimension < 4; dimension++) {
+        const size = this.grid[dimension];
+        const position = clampClutInput(inp[dimension]) * (size - 1);
+        const cell = Math.min(Math.floor(position), size - 2);
+        fractions[dimension] = position - cell;
+        base += cell * this.cellStrides[dimension];
+      }
+      out.fill(0, 0, o);
+      for (let corner = 0; corner < 16; corner++) {
+        let offset = base, weight = 1;
+        for (let dimension = 0; dimension < 4; dimension++) {
+          const upper = (corner & (1 << dimension)) !== 0;
+          if (upper) {
+            offset += this.cellStrides[dimension];
+            weight *= fractions[dimension];
+          } else {
+            weight *= 1 - fractions[dimension];
+          }
+        }
+        if (weight === 0) continue;
+        for (let channel = 0; channel < o; channel++) {
+          out[channel] += this.samples[offset + channel] * weight;
+        }
+      }
       return;
     }
     throw new Error("CLUT con un número de canales no soportado");
