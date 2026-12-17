@@ -1200,14 +1200,13 @@ test("PDF/A: DeviceN CMYK alternates serialize the ICC-transformed colorant endp
   "DeviceN must use the PDF/A RGB output condition");
  for(let ink=0;ink<2;ink++){
   const encoded=ink===0?"DeviceN#20Ink#20Cyan":"DeviceN#20Ink#20Magenta";
-  const marker="/Separation /"+encoded+" /DeviceRGB";
-  const at=latin.indexOf(marker);
-  assert.notEqual(at,-1,"each DeviceN colorant must expose an RGB Separation alternate");
-  const fnAt=latin.indexOf("/FunctionType 2 /Domain [0 1]",at);
-  assert.notEqual(fnAt,-1,"each colorant must have its own tint transform");
-  const c1=/\/C1 \[([^\]]+)\]/.exec(latin.slice(fnAt,fnAt+500));
-  assert.ok(c1,"each colorant Separation must serialize its transformed endpoint");
-  const actual=c1[1].trim().split(/\s+/).map(Number);
+  assert.ok(latin.includes("/Separation /"+encoded+" /DeviceRGB"),
+   "each DeviceN colorant must expose an RGB Separation alternate");
+ }
+ const tintFunctions=[...latin.matchAll(/\\/FunctionType 2 \\/Domain \\[0 1\\] \\/C0 \\[[^\\]]+\\] \\/C1 \\[([^\\]]+)\\]/g)];
+ assert.equal(tintFunctions.length,2,"each DeviceN colorant must have its own tint transform");
+ for(let ink=0;ink<2;ink++){
+  const actual=tintFunctions[ink][1].trim().split(/\\s+/).map(Number);
   assert.equal(actual.length,3);
   for(let channel=0;channel<3;channel++){
    assert.equal(actual[channel],expected[ink][channel],
