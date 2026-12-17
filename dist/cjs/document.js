@@ -857,7 +857,9 @@ class PdfDocument {
             throw new Error(`La tinta plana "${c.name}" se declaró con dos colores alternativos CMYK diferentes.`);
         }
         if (!entry) {
-            const zero = Array(alternate.length).fill("0").join(" ");
+            // A zero Separation tint means no ink. In RGB this is paper white;
+            // in CMYK it is the absence of all process inks (all zeros).
+            const zero = Array(alternate.length).fill(pdfaRgb ? "1" : "0").join(" ");
             const fn = this.w.add(`<< /FunctionType 2 /Domain [0 1] /C0 [${zero}] /C1 [${alternate.map(pdf_js_1.num).join(" ")}] /N 1 >>`);
             const encodedName = "/" + [...Buffer.from(c.name, "utf8")].map((b) => {
                 const ch = String.fromCharCode(b);
