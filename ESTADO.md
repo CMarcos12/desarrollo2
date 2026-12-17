@@ -1,3 +1,12 @@
+## CI — caché de curvas ICC compartidas — 17/12/2026
+
+- Run [#50156215049](https://github.com/CMarcos12/desarrollo2/actions/runs/50156215049), HEAD de producción `433129f`: Node.js 18/20/22, 311/311 pruebas PASS; Node.js 24 job de build y pruebas PASS.
+- veraPDF PDF/A-1b/2b/3b PASS; preflight estructural PDF/X-1a/3/4 PASS.
+- callas quedó SKIPPED por falta de CLI/licencia/perfiles/runner. No equivale a certificación normativa independiente.
+- Alcance de esta CI: caché de curvas y alias exactos A/B. La prueba extendida para alias entre A/B/M se incorporó después y requiere la ejecución posterior antes de marcarse validada.
+
+---
+
 ## ICC mAB/mBA — reutilización de registros de curva compartidos — 17/12/2026
 
 - `readMabba()` ahora conserva una caché local indexada por offset absoluto para las curvas A/B/M. Si varios elementos apuntan al mismo registro ICC, la curva se decodifica y valida una sola vez.
