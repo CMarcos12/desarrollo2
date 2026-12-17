@@ -313,6 +313,15 @@ class PdfDocument {
             if (cm.rgbProfile !== undefined && !Buffer.isBuffer(cm.rgbProfile)) {
                 throw new Error("colorManagement.rgbProfile debe ser un Buffer ICC.");
             }
+            if (cm.intent !== undefined && !["perceptual", "relative", "saturation", "absolute"].includes(cm.intent)) {
+                throw new Error("colorManagement.intent debe ser perceptual, relative, saturation o absolute.");
+            }
+            if (cm.blackPointCompensation !== undefined && typeof cm.blackPointCompensation !== "boolean") {
+                throw new Error("colorManagement.blackPointCompensation debe ser booleano.");
+            }
+            if (cm.intent === "absolute" && cm.blackPointCompensation === true) {
+                throw new Error("La intención ICC absoluta no admite compensación de punto negro (BPC).");
+            }
         }
         if ((this.spec.pdfx || this.options.requireIccColorManagement) && cm === false) {
             throw new Error("PDF/X no permite desactivar la gestión ICC; requireIccColorManagement también exige mantenerla activa.");
@@ -329,12 +338,14 @@ class PdfDocument {
         // In RGB-output profiles (including PDF/A), rgbProfile describes the
         // destination/output condition. It must also be used by the PDF/A
         // OutputIntent, even when no CMYK source profile was supplied.
-        if (this.spec.colorSpace === "rgb") {
-            const output = obj.rgbProfile ? icc_profile_js_1.IccProfile.parse(obj.rgbProfile) : this.srgbProfile;
-            if (output.space !== "RGB ")
-                throw new Error("El perfil ICC RGB de salida debe ser RGB.");
-            this.outputRgbProfile = output;
+        const configuredRgb = obj.rgbProfile ? icc_profile_js_1.IccProfile.parse(obj.rgbProfile) : this.srgbProfile;
+        if (configuredRgb.space !== "RGB ") {
+            throw new Error(this.spec.colorSpace === "rgb"
+                ? "El perfil ICC RGB de salida debe ser RGB."
+                : "El perfil ICC RGB de origen debe ser RGB.");
         }
+        if (this.spec.colorSpace === "rgb")
+            this.outputRgbProfile = configuredRgb;
         if (this.spec.pdfx && obj.cmykProfile && !obj.cmykProfile.equals(this.iccCmyk)) {
             throw new Error("PDF/X exige que el perfil CMYK de conversión coincida exactamente con el ICC del OutputIntent.");
         }
@@ -353,9 +364,7 @@ class PdfDocument {
                 throw new Error("La gestión ICC estricta CMYK requiere un PCS ICC Lab o XYZ.");
             }
         }
-        const rgb = this.spec.colorSpace === "rgb"
-            ? this.outputRgbProfile
-            : obj.rgbProfile ? icc_profile_js_1.IccProfile.parse(obj.rgbProfile) : this.srgbProfile;
+        const rgb = this.spec.colorSpace === "rgb" ? this.outputRgbProfile : configuredRgb;
         const cmyk = icc_profile_js_1.IccProfile.parse(cmykBuf);
         if (rgb.space !== "RGB ")
             throw new Error("El perfil ICC RGB de gestión de color debe ser RGB.");
