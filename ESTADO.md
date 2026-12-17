@@ -1588,3 +1588,13 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Se añadió una regresión que intercepta la consulta PCS del perfil CMYK y verifica el extremo K-only tanto en el origen como en el destino.
 - La corrección no modifica los perfiles ni los datos ICC; solo evita estimar el negro del dispositivo desde una combinación de máxima carga de tintas.
 - Pendiente: CI completa en la matriz Node.js y preflight PDF/A/PDF/X/Kura. No se declara certificación normativa PDF/X.
+
+
+## ICC BPC CMYK K-only — validación CI 17/12/2026
+
+- [x] La regresión confirma que el perfil CMYK de origen y el de destino consultan el negro K-only (`[0, 0, 0, 1]`), con C/M/Y a cero.
+- [x] GitHub Actions [#49949014206](https://github.com/CMarcos12/desarrollo2/actions/runs/49949014206): 222/222 pruebas PASS en Node.js 18, 20, 22 y 24.
+- [x] veraPDF: PDF/A-1b, PDF/A-2b y PDF/A-3b PASS.
+- [x] Preflight estructural PDF/X-1a:2003, PDF/X-3:2003 y PDF/X-4 PASS; Kura 1.4.1 aceptó los fixtures válidos (findings=0) y rechazó los negativos (findings=1).
+- [ ] callas pdfToolbox omitido por falta de CLI/licencia/perfiles KFPX/runner. Kura y el preflight estructural son controles cruzados, no certificación normativa ISO 15930.
+- [x] README actualizado con el alcance de BPC CMYK y la limitación de validación con perfiles de producción.
