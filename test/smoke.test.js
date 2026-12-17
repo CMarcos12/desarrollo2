@@ -2412,6 +2412,10 @@ test("PDF/A-3: rejects attachments in other profiles and invalid file specificat
  }
  assert.throws(()=>new PdfDocument({profile:"pdfa-3b",attachments:[{...valid,filename:"../data.json"}]}),/Nombre de archivo asociado/);
  assert.throws(()=>new PdfDocument({profile:"pdfa-3b",attachments:[{...valid,filename:"C:secret.json"}]}),/Nombre de archivo asociado/);
+ assert.throws(()=>new PdfDocument({profile:"pdfa-3b",attachments:[{...valid,filename:"\\uD800broken.txt"}]}),/Nombre de archivo asociado/);
+ assert.throws(()=>new PdfDocument({profile:"pdfa-3b",attachments:[{...valid,filename:"broken\\uDC00.txt"}]}),/Nombre de archivo asociado/);
+ assert.throws(()=>new PdfDocument({profile:"pdfa-3b",attachments:[{...valid,description:"invalid \\uD800 text"}]}),/Descripción no válida/);
+ assert.doesNotThrow(()=>new PdfDocument({profile:"pdfa-3b",attachments:[{...valid,filename:"informe-😀.txt",description:"Archivo adjunto 😀"}]}));
  assert.throws(()=>new PdfDocument({profile:"pdfa-3b",attachments:[{...valid,mimeType:"application/json; charset=utf-8"}]}),/MIME type no válido/);
  assert.throws(()=>new PdfDocument({profile:"pdfa-3b",attachments:[{...valid,relationship:"None"}]}),/AFRelationship no válido/);
  assert.throws(()=>new PdfDocument({profile:"pdfa-3b",attachments:[valid,{...valid,filename:"DATA.JSON"}]}),/Nombre de archivo asociado duplicado/);
