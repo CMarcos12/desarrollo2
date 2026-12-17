@@ -615,7 +615,7 @@ export class PdfDocument {
         if (src) return this.transform(src, outputRgb, intent).convertBytes(data);
         return this.toOutputRgbBytes(cmykBytesToRgb(data), intent);
       }
-      return prof ? this.transform(prof, outputRgb, intent).convertBytes(data) : data;
+      return prof ? this.transform(prof, outputRgb, intent).convertBytes(data) : this.toOutputRgbBytes(data, intent);
     } catch (error) {
       if (this.spec.pdfx || this.options.requireIccColorManagement) {
         throw new Error(`Falló la conversión ICC ${from.trim()} → ${target.toUpperCase()}: ${error instanceof Error ? error.message : String(error)}`);
@@ -644,6 +644,10 @@ export class PdfDocument {
     // Compare profile bytes, not untrusted description metadata.
     const output = this.outputRgbProfile ?? this.srgbProfile;
     return output !== null && p.buf.equals(output.buf);
+  }
+  private hasCustomRgbOutput(): boolean {
+    return !!this.outputRgbProfile && !!this.srgbProfile &&
+      !this.outputRgbProfile.buf.equals(this.srgbProfile.buf);
   }
   private static maxTac(cmyk: Uint8Array): number {
     let m = 0;
@@ -1474,7 +1478,8 @@ export class PdfDocument {
       if (info.components === 4 && target === "cmyk" && useIccCmyk && !prof) this.unmanagedCmykImageSource = true;
       let convert = false;
       if (info.components === 1) convert = target === "cmyk" || (target === "rgb" && !!prof);
-      else if (info.components === 3) convert = target === "cmyk" || (!!prof && !this.isOutputRgbLike(prof));
+      else if (info.components === 3) convert = target === "cmyk" ||
+        (target === "rgb" && (prof ? !this.isOutputRgbLike(prof) : this.hasCustomRgbOutput()));
       else if (info.components === 4) convert = target === "rgb" || (this.options.requireIccColorManagement && !prof) || (!!prof && !!this.outCmyk && !prof.buf.equals(this.outCmyk.buf));
       if (!convert) {
         const decode = info.components === 4 && info.adobe ? "/Decode [1 0 1 0 1 0 1 0] " : "";
@@ -1522,7 +1527,13 @@ export class PdfDocument {
       else if (img.channels === 1 && target === "rgb" && prof) { out = this.convertPixels(data, "GRAY", prof, img.renderingIntent); cs = "DeviceRGB"; converted = true; }
       else if (img.channels === 3) {
         if (target === "cmyk") { out = this.convertPixels(data, "RGB ", prof, img.renderingIntent); cs = useIccCmyk ? "CSICC" : "DeviceCMYK"; converted = true; }
-        else { cs = "DeviceRGB"; if (prof && !this.isOutputRgbLike(prof)) { out = this.convertPixels(data, "RGB ", prof, img.renderingIntent); converted = true; } }
+        else {
+          cs = "DeviceRGB";
+          if (prof ? !this.isOutputRgbLike(prof) : this.hasCustomRgbOutput()) {
+            out = this.convertPixels(data, "RGB ", prof, img.renderingIntent);
+            converted = true;
+          }
+        }
       }
       const sm = useSmask ? this.xobj(img.width, img.height, "DeviceGray", alpha!) : 0;
       res = mk(this.xobj(img.width, img.height, cs, out, sm ? `/SMask ${sm} 0 R ` : ""), img.width, img.height, cs, {
