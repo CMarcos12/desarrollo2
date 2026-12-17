@@ -1138,17 +1138,7 @@ export class PdfDocument {
   }
 
   private layout(content: string | RichSpan[], st: TextStyle, width: number): Line[] {
-    const lines = layoutParagraph(this.spansOf(content, st), this.provider, { width, rtl: st.rtl, lineHeight: st.lineHeight ?? 1.3, firstLine: st.firstLine ?? 0, lineExact: st.lineExact, lineAtLeast: st.lineAtLeast, natural: st.lineNatural, tabs: st.tabs, tabSize: st.tabDefault });
-    // Reserve a stable four-digit field width so final page values can be
-    // inserted after pagination without changing line breaks or alignment.
-    for (const line of lines) for (const token of line.tokens) {
-      if (token.text === "\uE000" || token.text === "\uE001") {
-        const reserved = this.measure("8888", token.style.size, token.style.font);
-        line.width += reserved - token.width;
-        token.width = reserved;
-      }
-    }
-    return lines;
+    return layoutParagraph(this.spansOf(content, st), this.provider, { width, rtl: st.rtl, lineHeight: st.lineHeight ?? 1.3, firstLine: st.firstLine ?? 0, lineExact: st.lineExact, lineAtLeast: st.lineAtLeast, natural: st.lineNatural, tabs: st.tabs, tabSize: st.tabDefault });
   }
 
   /** Solo las escrituras índicas reordenan glifos respecto al texto: ahí hace falta ActualText. En RTL los lectores ya reordenan bien con ToUnicode. */
