@@ -2146,3 +2146,10 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - CI #2034: Node.js 18/20/22/24 PASS; PDF/X estructural y Kura PASS; veraPDF PDF/A-1b/2b/3b PASS. callas SKIPPED por falta de CLI/licencia, perfiles KFPX y runner.
 
 - README.md, ESTADO.md y CHANGELOG.md consolidados en el commit `01e8479897817aa7d6976f2b1e2c05b1487a13b9` tras revisar el resultado completo de CI #2034.
+
+
+## ICC — integridad de caché multicanal — 17/12/2026
+
+- `src/icc-profile.ts`: sustituida la clave de caché Float64 empaquetada por hash FNV-1a de 32 bits como selector de ranura y comparación byte a byte de la tupla completa de entrada. Las colisiones del hash no pueden devolver un color incorrecto.
+- `test/icc-clut.test.js`: prueba de regresión de siete canales que demuestra la pérdida de precisión de la clave Float64 anterior y exige resultados distintos para las tuplas que solo difieren en el último canal.
+- Estado: cambios publicados; CI pendiente. No se declara aprobado hasta que terminen build, pruebas y matriz Node.
