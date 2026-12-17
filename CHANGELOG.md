@@ -1,3 +1,11 @@
+## [Unreleased] — reutilización de curvas ICC compartidas mAB/mBA
+
+- `readMabba()` mantiene una caché local por offset para decodificar una sola vez cada curva compartida entre los conjuntos A, B y M.
+- Se evita repetir la reserva de tablas `Float64Array` y la validación de monotonicidad cuando varios canales o conjuntos reutilizan exactamente los mismos bytes.
+- Se amplían las regresiones para alias exactos de registros individuales entre A/B/M, tanto en `mAB` como en `mBA`, incluyendo curvas compartidas parcialmente por canal y una curva almacenada de forma independiente.
+- La caché no relaja la validación estructural: los rangos continúan comprobándose individualmente y los solapamientos parciales o con matriz/CLUT siguen rechazados.
+- Validación CI del nuevo HEAD pendiente; no se declara PASS hasta finalizar la matriz.
+
 ## [Unreleased] — validación de preflight ICC CLUT mAB/mBA
 
 - CI ejecutada en el checkout actualizado de la rama (`24f125c`, que incluye el parser, las nuevas regresiones y la distribución ESM/CommonJS sincronizada).
