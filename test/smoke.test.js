@@ -1366,9 +1366,9 @@ test("DOCX: preserves horizontal bar chart orientation in the PDF renderer",()=>
  const series=[{name:"Serie A",values:[3,-2]},{name:"Serie B",values:[1,4]}];
  const horizontal=new PdfDocument({compress:false,fonts:{regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")}});
  horizontal.groupedBarChart({x:20,y:20,width:360,height:180,labels:["Uno","Dos"],series,orientation:"horizontal"});
- const vertical=new PdfDocument({compress:false});
+ const vertical=new PdfDocument({compress:false,fonts:{regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")}});
  vertical.groupedBarChart({x:20,y:20,width:360,height:180,labels:["Uno","Dos"],series,orientation:"vertical"});
- const stacked=new PdfDocument({compress:false});
+ const stacked=new PdfDocument({compress:false,fonts:{regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")}});
  stacked.groupedBarChart({x:20,y:20,width:360,height:180,labels:["Uno","Dos"],series,stacked:true,orientation:"horizontal"});
  assert.notDeepEqual(horizontal.toBuffer(),vertical.toBuffer(),"horizontal charts must use a distinct horizontal layout");
  assert.notDeepEqual(horizontal.toBuffer(),stacked.toBuffer(),"horizontal grouped and stacked charts must use distinct layouts");
@@ -1384,13 +1384,13 @@ test("DOCX: renders standard and stacked area charts as filled areas",()=>{
   assert.ok(chart,"area chart must be parsed");
   assert.equal(chart.spec.kind,"area");
   assert.equal(chart.spec.stacked,stacked);
-  const pdf=new PdfDocument({compress:false});
+  const pdf=new PdfDocument({compress:false,fonts:{regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")}});
   pdf.areaChart({x:20,y:20,width:360,height:180,labels:chart.spec.labels,series:chart.spec.series,stacked:chart.spec.stacked});
   assert.ok(pdf.toBuffer().includes(Buffer.from(" m ")), "area chart PDF must contain drawing operators");
  }
- const standard=new PdfDocument({compress:false});
+ const standard=new PdfDocument({compress:false,fonts:{regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")}});
  standard.areaChart({x:20,y:20,width:360,height:180,labels:["A","B"],series:[{name:"A",values:[3,2]},{name:"B",values:[1,4]}]});
- const stacked=new PdfDocument({compress:false});
+ const stacked=new PdfDocument({compress:false,fonts:{regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")}});
  stacked.areaChart({x:20,y:20,width:360,height:180,labels:["A","B"],series:[{name:"A",values:[3,2]},{name:"B",values:[1,4]}],stacked:true});
  assert.notDeepEqual(standard.toBuffer(),stacked.toBuffer(),"standard and stacked areas must use distinct geometry");
 });
