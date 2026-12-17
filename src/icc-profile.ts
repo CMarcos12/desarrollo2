@@ -380,7 +380,7 @@ interface Lut {
 }
 
 function readClutData(b: Buffer, o: number, grid: number[], outCh: number, prec: number, limit = b.length): Clut {
-  if (grid.length < 1 || grid.length > 4 || grid.some((n) => !Number.isInteger(n) || n < 2 || n > 33) ||
+  if (grid.length < 1 || grid.length > 4 || grid.some((n) => !Number.isInteger(n) || n < 2 || n > 255) ||
       !Number.isInteger(outCh) || outCh < 1 || outCh > 4 || (prec !== 1 && prec !== 2)) {
     throw new Error("CLUT ICC con dimensiones o precisión no soportadas");
   }
