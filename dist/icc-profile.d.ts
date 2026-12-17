@@ -63,6 +63,8 @@ export declare class IccProfile {
     /** True when the profile has a matrix/TRC model usable for its colorimetric transform. */
     isMatrixTrcProfile(): boolean;
     hasLut(dir: "A2B" | "B2A"): boolean;
+    /** Compare the private ICC snapshots without allocating defensive buffer copies. */
+    isByteIdenticalTo(other: IccProfile): boolean;
 }
 export interface TransformOptions {
     intent?: Intent;
