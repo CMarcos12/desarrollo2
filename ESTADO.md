@@ -1,3 +1,12 @@
+## DOCX: renderizado fiel de barras horizontales — 16/12/2026
+
+- [x] `ChartSpec` conserva `orientation: horizontal|vertical` para gráficos de barras.
+- [x] `PdfDocument.groupedBarChart` incorpora renderizado horizontal real, incluidos valores positivos/negativos y series agrupadas o apiladas.
+- [x] `drawChart` propaga la orientación leída de OOXML (`c:barDir val="bar"`).
+- [x] Prueba añadida: parsea un gráfico OOXML horizontal y compara la salida PDF horizontal con la vertical.
+- [ ] Build TypeScript, suite completa y validadores externos pendientes: el conector GitHub no ha devuelto ejecuciones de Actions para los commits de esta tanda. No marcar como verificado hasta obtener CI real.
+- Commits: renderer `57c45662a58e650ccca29b1fee3f6c2b3ad946a4`; parser `91a1b845b3329e9792683e48040612199ce44d3c`; test `6e1336f77e428e9b02398a1d7f6bb0b34fff1bd8`; ajuste de márgenes `aed2f009b8903aa105a5466b47c7982e5c6ab420`.
+
 ## DOCX: evitar conversiones engañosas de gráficos — 16/12/2026
 
 - [x] Se retiró `scatter` y `radar` de la ruta que los interpretaba como gráficos de líneas; se mantiene soporte declarado para barras, líneas, áreas y circulares.
