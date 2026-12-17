@@ -1,3 +1,10 @@
+## Resultado CI — alias de curvas ICC compartidas A/B/M — 17/12/2026
+
+- Run [#50156427824](https://github.com/CMarcos12/desarrollo2/actions/runs/50156427824), checkout `09e78f8`: Node.js 18/20/22 ejecutaron 311/311 pruebas; Node.js 24 completó build y test job correctamente. La regresión de alias exactos entre A/B/M pasó en las cuatro versiones.
+- PDF/A-1b/2b/3b: veraPDF PASS. PDF/X-1a/3/4: preflight estructural y contraste Kura 1.4.1 PASS (fixtures positivos aceptados con cero hallazgos y negativos rechazados).
+- callas independiente SKIPPED por falta de CLI/licencia/perfiles KFPX/runner. No se declara certificación normativa PDF/X independiente.
+- El commit posterior de documentación `15b2a4f` está en una ejecución separada; no modifica código.
+
 ## Resultado CI — caché de curvas ICC mAB/mBA — 17/12/2026
 
 - Run [#50156215049](https://github.com/CMarcos12/desarrollo2/actions/runs/50156215049), sobre el commit de producción `433129f`: Node.js 18/20/22 ejecutaron 311/311 pruebas; Node.js 24 completó build y test job con éxito.
@@ -11,7 +18,7 @@
 - Se evita repetir la reserva de tablas `Float64Array` y la validación de monotonicidad cuando varios canales o conjuntos reutilizan exactamente los mismos bytes.
 - Se amplían las regresiones para alias exactos de registros individuales entre A/B/M, tanto en `mAB` como en `mBA`, incluyendo curvas compartidas parcialmente por canal y una curva almacenada de forma independiente.
 - La caché no relaja la validación estructural: los rangos continúan comprobándose individualmente y los solapamientos parciales o con matriz/CLUT siguen rechazados.
-- Validación CI del nuevo HEAD pendiente; no se declara PASS hasta finalizar la matriz.
+- Validación de código y regresión completada en CI #50156427824; resultados detallados al inicio de este changelog.
 
 ## [Unreleased] — validación de preflight ICC CLUT mAB/mBA
 
