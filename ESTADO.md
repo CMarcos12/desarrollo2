@@ -2370,3 +2370,12 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Se amplió la prueba de integración raster para incluir PNG de escala de grises con perfil ICC Gray incrustado.
 - La salida se compara byte a byte con ColorTransform(Gray ICC → CMYK OutputIntent mft2 B2A), verificando que el motor no omite el perfil Gray ni usa una conversión RGB aproximada.
 - Commit: 03a6b07bd8ecb21639de1989946abb03eb616fc6. CI pendiente.
+
+
+## Resultado CI #2118 — integración raster y transparencia PDF/X — 17/12/2026
+
+- Node.js 18/20/22/24: PASS; Node.js 22 reportó 280/280 pruebas aprobadas para el HEAD de esa ejecución.
+- Preflight estructural PDF/X-1a/X-3/X-4: PASS.
+- veraPDF PDF/A-1b/2b/3b: PASS.
+- callas independiente: SKIPPED por falta de CLI licenciado, perfiles KFPX y runner configurado.
+- La ejecución #2118 valida RGB/RGBA mft2 B2A y el tratamiento de transparencia: soft mask en PDF/X-4 y aplanado sobre blanco en PDF/X-1a/X-3. La prueba adicional de PNG Gray se incorporó después y requiere su propia CI.
