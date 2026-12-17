@@ -1142,6 +1142,34 @@ test("PDF/A: custom RGB output profile is embedded and used for RGB content",()=
  }
 });
 
+test("PDF/A: CMYK spot alternates pass through their ICC source profile before the RGB output profile",()=>{
+ const sourceCmyk=buildMinimalPdfxOutputProfile(2);
+ const outputRgb=buildLinearRedOutputProfile();
+ const alternate={c:0,m:100,y:100,k:0};
+ const expected=new ColorTransform(
+  IccProfile.parse(sourceCmyk),IccProfile.parse(outputRgb),
+  {intent:"relative",blackPointCompensation:true},
+ ).convertColor([0,1,1,0]).map(value=>Math.round(value*255)/255);
+ const doc=new PdfDocument({
+  profile:"pdfa-2b",
+  colorManagement:{cmykProfile:sourceCmyk,rgbProfile:outputRgb},
+  compress:false,
+ });
+ doc.rect(10,10,40,30,{fill:spotColor("Profiled CMYK Spot",alternate,1)});
+ const latin=doc.toBuffer().toString("latin1");
+ const marker="/Separation /Profiled#20CMYK#20Spot /DeviceRGB";
+ const at=latin.indexOf(marker);
+ assert.notEqual(at,-1,"PDF/A Separation must declare its alternate in RGB");
+ const fnAt=latin.indexOf("/FunctionType 2 /Domain [0 1]",at);
+ assert.notEqual(fnAt,-1,"Separation tint transform must be present");
+ const c1=/\/C1 \[([^\]]+)\]/.exec(latin.slice(fnAt,fnAt+500));
+ assert.ok(c1,"Separation tint transform must expose its RGB endpoint");
+ const actual=c1[1].trim().split(/\s+/).map(Number);
+ assert.equal(actual.length,3);
+ for(let i=0;i<3;i++) assert.ok(Math.abs(actual[i]-expected[i])<0.000002,
+  "CMYK alternate channel "+i+" must equal the CMYK-source→custom-RGB ICC transform");
+});
+
 test("PDF/A: Separation and DeviceN alternates use the RGB output condition",()=>{
  for(const profile of ["pdfa-1b","pdfa-2b","pdfa-3b"]){
   const doc=new PdfDocument({profile,compress:false});
