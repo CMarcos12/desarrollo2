@@ -3104,3 +3104,11 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - La referencia esperada se calcula directamente a partir de las funciones de muestreo de ambos perfiles; se verifican los cuatro canales de salida y su orden, sin BPC para aislar la composición A2B→PCS→B2A.
 - No se modificó el motor ICC. La prueba local no se ejecutó en este entorno; validación pendiente de CI en Node.js 18/20/22/24.
 - Commits de prueba: `d8b6466987d9253da827558f81b2810663c0c618` y `af5daab7e4de9bfd742662b4eb0b3229e069fa3c`.
+
+
+## ICC — conversión CMYK entre perfiles por buffer de píxeles — 17/12/2026
+
+- Se amplió la integración A2B0 mft2 4D → PCS → B2A0 mft2 3D para cubrir también `ColorTransform.convertBytes()`.
+- La regresión usa varios píxeles CMYK, repite una muestra para ejercitar la caché y compara cada canal cuantizado del buffer con la conversión individual `convertColor()`; comprueba conservación del orden y del número de canales.
+- La prueba aísla BPC para medir la ruta LUT sin mezclar el comportamiento de compensación de punto negro. No cambia el motor ICC.
+- Commit de prueba: `64ab65b0c0e87180349325e73b46f546e3323378`. Validación pendiente de CI; no se declara aprobada hasta completar la matriz.
