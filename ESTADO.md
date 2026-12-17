@@ -2095,3 +2095,10 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Añadida una regresión numérica positiva sobre una transformación B2A CMYK: altera únicamente la curva A del cuarto canal a gamma 2.0 y comprueba que ese canal se eleva al cuadrado después de la CLUT, mientras los otros tres canales permanecen invariantes.
 - La prueba verifica el orden de procesamiento de la curva A de salida sin modificar el parser ni aceptar perfiles malformados.
 - CI pendiente para la nueva revisión.
+
+
+## ICC mBA/B2A — interpolación CMYK de CLUT 3D — 17/12/2026
+
+- Añadida una regresión de conversión inversa PCS XYZ → CMYK con una CLUT 2×2×2 no constante y cuatro canales de salida deliberadamente distintos.
+- La prueba comprueba numéricamente la interpolación independiente de C, M, Y y K, la conservación de cuatro canales y la normalización/finitez de la salida.
+- La ejecución CI del nuevo HEAD queda pendiente; no se anticipa su resultado.

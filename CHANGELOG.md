@@ -2728,3 +2728,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 ## [Unreleased] — ICC mBA/B2A: curva A en la salida
 
 - Añadida una prueba de integración numérica que verifica la aplicación de una curva A gamma 2.0 al cuarto canal de dispositivo CMYK después de la CLUT B2A.
+
+
+## ICC — regresión de interpolación CMYK en mBA/B2A — 17/12/2026
+
+- Añadida una prueba numérica de la transformación inversa PCS XYZ → CMYK con una CLUT 3D no constante.
+- Los cuatro canales de salida siguen funciones distintas de las tres coordenadas PCS; la regresión detecta errores de orden, stride o pérdida del canal K.
+- CI pendiente para el commit que incorpora la prueba.

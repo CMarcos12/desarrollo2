@@ -4270,3 +4270,25 @@ test("CMYK image TAC conservatively retains partially transparent ink coverage",
  assert.equal(partialDoc.report().images[0].hasAlpha,true,
   "the PDF must retain partial alpha through its soft mask");
 });
+
+
+test("ICC: mBA B2A interpolates each CMYK channel from the PCS CLUT",()=>{
+ const profileBytes=buildGrayOutputMbaProfile();
+ // The 2x2x2 CLUT is affine on each PCS axis. Its four output channels
+ // deliberately differ so a channel-order or stride regression is visible.
+ for(let node=0;node<8;node++){
+  const x=(node&4)?1:0,y=(node&2)?1:0,z=(node&1)?1:0;
+  const outputs=[x,y,z,(x+y+z)/3];
+  outputs.forEach((value,channel)=>{
+   profileBytes[144+172+node*4+channel]=Math.round(value*255);
+  });
+ }
+ const profile=IccProfile.parse(profileBytes);
+ const pcs=[0.2,0.4,0.6];
+ const device=profile.fromXyz(pcs,"relative");
+ const expected=[pcs[0],pcs[1],pcs[2],(pcs[0]+pcs[1]+pcs[2])/3];
+ assert.equal(device.length,4,"B2A output must retain all four CMYK device channels");
+ expected.forEach((value,channel)=>assert.ok(Math.abs(device[channel]-value)<0.006,
+  `CMYK channel ${channel} must interpolate its own CLUT output samples`));
+ assert.ok(device.every(value=>Number.isFinite(value)&&value>=0&&value<=1));
+});
