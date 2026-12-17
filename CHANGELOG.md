@@ -3308,3 +3308,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - El parser común ahora valida longitudes de transparencia PNG al leer chunks: gris 2 bytes, RGB 6 bytes, indexado 1..entradas de paleta.
 - Esto evita que la inspección de metadatos acepte imágenes malformadas que no pasan por `decodePng` en esa ruta.
 - Añadida cobertura de regresión específica para `pngInfo`; CI pendiente.
+
+
+## PNG: exigir PLTE durante la inspección de metadatos — 17/12/2026
+
+- Las imágenes PNG indexadas ahora requieren una paleta `PLTE` desde el lector compartido, evitando que `pngInfo` acepte archivos estructuralmente incompletos.
+- Añadida una prueba negativa sin paleta. CI pendiente.

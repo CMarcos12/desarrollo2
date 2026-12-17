@@ -1221,6 +1221,9 @@ test("PNG: pngInfo también rechaza longitudes tRNS inválidas",()=>{
  assert.throws(()=>pngInfo(make(2,Buffer.alloc(5))),/longitud de tRNS incorrecta/);
  assert.throws(()=>pngInfo(make(3,Buffer.alloc(0),Buffer.from([255,0,0]))),/longitud de tRNS incorrecta/);
  assert.throws(()=>pngInfo(make(3,Buffer.alloc(2),Buffer.from([255,0,0]))),/longitud de tRNS incorrecta/);
+ const indexedHeader=Buffer.alloc(13);indexedHeader.writeUInt32BE(1,0);indexedHeader.writeUInt32BE(1,4);indexedHeader[8]=8;indexedHeader[9]=3;
+ const missingPalette=Buffer.concat([signature,pngChunk("IHDR",indexedHeader),pngChunk("IDAT",require("node:zlib").deflateSync(Buffer.from([0,0]))),pngChunk("IEND")]);
+ assert.throws(()=>pngInfo(missingPalette),/imágenes indexadas requieren un chunk PLTE/);
 });
 test("PNG: rechaza chunks de metadatos duplicados y orden inválido",()=>{
  const signature=Buffer.from([137,80,78,71,13,10,26,10]);

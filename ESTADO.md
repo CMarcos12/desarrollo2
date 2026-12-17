@@ -2824,3 +2824,11 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - Antes, `pngInfo` podía aceptar PNG malformados con transparencia truncada o vacía porque la comprobación solo se ejecutaba durante la decodificación de píxeles.
 - Se añadieron regresiones metadata-only para escala de grises, RGB e indexado (vacío y mayor que la paleta).
 - La corrección está publicada; CI pendiente.
+
+
+## PNG metadata-only validation: PLTE requerido — 17/12/2026
+
+- El lector común de chunks ahora exige que los PNG de tipo indexado incluyan `PLTE`, también durante `pngInfo` sin decodificación de píxeles.
+- Antes, la inspección metadata-only podía informar dimensiones de una imagen indexada sin tabla de paleta, aunque `decodePng` ya la rechazaba.
+- Añadida una regresión que comprueba el rechazo desde `pngInfo`.
+- CI pendiente para este commit.
