@@ -1,3 +1,12 @@
+## Validación CI — cachés DOCX y normalización percentStacked — 17/12/2026
+
+- Run [#50030437412](https://github.com/CMarcos12/desarrollo2/actions/runs/50030437412) (#1917): Node.js 18/20/22/24 PASS; 233/233 pruebas por versión.
+- PDF/X estructural para X-1a, X-3 y X-4 PASS; qpdf PASS; Kura 1.4.1 aceptó los tres fixtures válidos con cero hallazgos y rechazó los tres negativos con un hallazgo por perfil.
+- veraPDF PASS para PDF/A-1b, PDF/A-2b y PDF/A-3b.
+- callas pdfToolbox independiente SKIPPED por falta de CLI/licencia, perfiles KFPX y runner self-hosted. No se declara certificación normativa PDF/X ni ISO 15930.
+- La matriz Node 24 regeneró la distribución ESM/CommonJS en el commit `28dec625206707a06a90e09eec6cc192b6597da4`; se verificó que `dist/docx.js` contiene la alineación de series, selección del caché más completo y escalado percentStacked sin desbordamiento.
+- La ejecución probó los cambios DOCX de esta tanda; el README se corrigió después para reflejar el soporte real de áreas 2D/percentStacked y la exclusión de área 3D.
+
 ## DOCX: normalización percentStacked sin desbordamiento — 17/12/2026
 
 - La normalización por categoría escala primero los valores positivos y negativos antes de sumar; evita que datos finitos grandes desborden el denominador a `Infinity` y se conviertan erróneamente en cero.
