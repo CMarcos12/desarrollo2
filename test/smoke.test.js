@@ -993,6 +993,10 @@ test("ICC runtime profiles are snapshotted when the document is created",()=>{
 });
 
 test("ICC runtime options reject null, arrays and non-Buffer profiles",()=>{
+ assert.throws(()=>new PdfDocument({overprintBlackText:"false"}),/overprintBlackText debe ser booleano/);
+ assert.throws(()=>new PdfDocument({overprintBlackText:null}),/overprintBlackText debe ser booleano/);
+ assert.doesNotThrow(()=>new PdfDocument({overprintBlackText:false}));
+ assert.doesNotThrow(()=>new PdfDocument({overprintBlackText:true}));
  assert.throws(()=>new PdfDocument({colorManagement:null}),/colorManagement debe ser booleano u objeto/);
  assert.throws(()=>new PdfDocument({colorManagement:[]}),/colorManagement debe ser booleano u objeto/);
  assert.throws(()=>new PdfDocument({colorManagement:"enabled"}),/colorManagement debe ser booleano u objeto/);

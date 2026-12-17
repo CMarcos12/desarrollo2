@@ -1,3 +1,9 @@
+## Validación runtime de sobreimpresión — 17/12/2026
+
+- `PdfDocument` ahora valida explícitamente que `overprintBlackText` sea booleano. Antes, valores JavaScript como la cadena `"false"` eran truthy y podían activar sobreimpresión negra sin intención; `null` también pasaba silenciosamente como desactivado.
+- Añadidas regresiones para rechazar cadena y null, y aceptar true/false. La política por defecto de CMYK/PDF/X no cambia.
+- Pendiente de CI para esta modificación.
+
 ## CI #1950 — PDF/A con Separation y DeviceN validado externamente — 17/12/2026
 
 - GitHub Actions [#50037980284](https://github.com/CMarcos12/desarrollo2/actions/runs/50037980284): SUCCESS.
