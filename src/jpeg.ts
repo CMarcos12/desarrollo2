@@ -65,9 +65,26 @@ export function jpegInfo(buf: Buffer): JpegInfo {
         if (info.adobeTransform > 2) throw new Error("JPEG dañado: transformación Adobe APP14 no válida");
       }
     }
-    if (marker === 0xe0 && len >= 16 && buf.toString("latin1", p + 4, p + 8) === "JFIF") {
-      const unit = buf[p + 11], density = buf.readUInt16BE(p + 12);
-      if (density > 0) info.dpi = unit === 1 ? density : unit === 2 ? Math.round(density * 2.54) : null;
+    if (marker === 0xe0) {
+      const payload = buf.subarray(p + 4, segmentEnd);
+      const jfif = Buffer.from("JFIF", "latin1");
+      const prefixLength = Math.min(payload.length, jfif.length);
+      const matchesJfifPrefix = prefixLength > 0 &&
+        payload.subarray(0, prefixLength).equals(jfif.subarray(0, prefixLength));
+      if (matchesJfifPrefix) {
+        // JFIF APP0 has a 14-byte fixed payload followed by exactly
+        // 3 * Xthumbnail * Ythumbnail RGB bytes, when a thumbnail exists.
+        if (payload.length < 14 || payload[4] !== 0) {
+          throw new Error("JPEG dañado: identificador JFIF truncado o sin terminador NUL");
+        }
+        const thumbnailBytes = 3 * payload[12] * payload[13];
+        if (payload.length !== 14 + thumbnailBytes) {
+          throw new Error("JPEG dañado: longitud del segmento JFIF inconsistente");
+        }
+        const unit = payload[7], density = payload.readUInt16BE(8);
+        if (unit > 2) throw new Error("JPEG dañado: unidad de densidad JFIF no válida");
+        if (density > 0) info.dpi = unit === 1 ? density : unit === 2 ? Math.round(density * 2.54) : null;
+      }
     }
     if (marker === 0xe2) {
       // APP2 ICC_PROFILE identifiers may be truncated before the complete
