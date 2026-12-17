@@ -2793,3 +2793,11 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - Esto evita amplificar el consumo de memoria al serializar fragmentos de diccionario u objetos PDF grandes; se mantiene el rechazo de caracteres fuera de Latin-1.
 - Añadida una regresión con un fragmento Latin-1 válido de 512 KiB.
 - Validación de CI pendiente.
+
+
+## Serialización Unicode PDF: reducción de copias temporales — 17/12/2026
+
+- `src/pdf.ts`: `pdfText()` conserva la validación de sustitutos UTF-16 y ahora construye directamente el resultado UTF-16BE en un único buffer, evitando buffers temporales de UTF-16LE, intercambio de bytes y concatenación.
+- `test/smoke.test.js`: regresión de texto largo con caracteres Latin-1, BMP y suplementarios; comprueba BOM, longitud y primer code unit.
+- README y CHANGELOG actualizados. No se modifica la distribución generada: el workflow de Node 24 la recompila y publica desde el HEAD actualizado.
+- Estado: implementación y regresión publicadas; CI Node.js 18/20/22/24 pendiente. Sin validación externa adicional aplicable a esta optimización.

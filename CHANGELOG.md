@@ -1,3 +1,12 @@
+## Serialización Unicode PDF: reducir copias temporales — 17/12/2026
+
+- `pdfText()` escribe el BOM y cada code unit directamente en un único `Buffer` UTF-16BE después de validar los pares sustitutos.
+- Se elimina la cadena de buffers temporales UTF-16LE + swap + concat para textos largos, reduciendo la memoria pico durante la serialización de metadatos y cadenas PDF Unicode.
+- Se amplía la regresión con una cadena larga que mezcla caracteres Latin-1, BMP y suplementarios.
+- Validación CI Node.js 18/20/22/24 pendiente; no se marca como aprobada hasta completar la ejecución.
+
+---
+
 ## Escritor PDF: validación del diccionario de streams — 17/12/2026
 
 - `PdfWriter.addStream()` ahora rechaza fragmentos de diccionario con caracteres fuera de Latin-1 antes de codificarlos; evita truncamiento silencioso en la serialización PDF.

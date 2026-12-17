@@ -40,7 +40,15 @@ export function pdfText(s: string): string {
       throw new Error("Texto PDF contiene un sustituto UTF-16 bajo sin pareja");
     }
   }
-  const b = Buffer.concat([Buffer.from([0xfe, 0xff]), Buffer.from(s, "utf16le").swap16()]);
+  // Allocate the final UTF-16BE payload once. Building an intermediate UTF-16LE
+  // Buffer, swapping it and concatenating the BOM used to retain multiple
+  // full-size copies of long metadata strings at the serialization boundary.
+  const b = Buffer.allocUnsafe(2 + s.length * 2);
+  b[0] = 0xfe;
+  b[1] = 0xff;
+  for (let i = 0; i < s.length; i++) {
+    b.writeUInt16BE(s.charCodeAt(i), 2 + i * 2);
+  }
   return "<" + b.toString("hex") + ">";
 }
 
