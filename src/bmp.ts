@@ -9,6 +9,9 @@ export const isBmp = (b: Buffer): boolean => b.length >= 54 && b[0] === 0x42 && 
 export function decodeBmp(b: Buffer): DecodedImage {
   if (!isBmp(b)) throw new Error("No es un BMP válido");
   const declaredSize = b.readUInt32LE(2), off = b.readUInt32LE(10), hdr = b.readUInt32LE(14);
+  if (b.readUInt16LE(6) !== 0 || b.readUInt16LE(8) !== 0) {
+    throw new Error("BMP no válido: campos reservados del encabezado de archivo deben ser cero");
+  }
   if (hdr < 40 || hdr > b.length - 14) throw new Error("BMP dañado: cabecera DIB no compatible o truncada");
   // Read the Windows DIB layouts whose field offsets are defined here. In
   // particular, do not treat arbitrary sizes between V1/V2/V3/V4/V5 as if
