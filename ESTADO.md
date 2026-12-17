@@ -1,3 +1,9 @@
+## PDF/A-3 — límite de memoria para archivos asociados — 17/12/2026
+
+- src/document.ts: se limita el contenido agregado de adjuntos a 64 MiB, además del máximo existente de 1.000 archivos. El tamaño se acumula y valida antes de clonar cualquier Buffer, evitando copias parciales antes del rechazo.
+- test/smoke.test.js: regresión con dos referencias a un payload de 40 MiB (80 MiB agregados) que debe rechazarse, más control de que los adjuntos válidos conservan la instantánea defensiva frente a mutaciones posteriores del llamador.
+- CI del cambio pendiente; no se declara validación hasta completar la matriz y los validadores externos.
+
 ## CI #2078 — PNG cICP de rango limitado con TRC paramétrica — 17/12/2026
 
 - `src/icc.ts`: la expansión de rango limitado se representa mediante curvas ICC paramétricas tipo 4 (incluidas las transferencias BT.709, sRGB, gamma 2.2/2.8 y lineal). Se corrige la continuidad en el umbral después de cuantizar coeficientes 16.16; la validación de curvas monótonas se mantiene estricta.
