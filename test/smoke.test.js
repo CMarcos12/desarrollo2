@@ -2806,6 +2806,24 @@ test("ICC: grayscale transforms honor the profile media white point",()=>{
  reserved.writeUInt32BE(1,176);
  assert.throws(()=>IccProfile.parse(reserved),/wtpt contiene bytes reservados/);
 });
+test("ICC: independently parsed byte-identical profiles preserve exact device samples",()=>{
+ const bytes=buildSrgbProfile();
+ const source=IccProfile.parse(bytes);
+ const destination=IccProfile.parse(Buffer.from(bytes));
+ assert.notEqual(source,destination,"the fixture must use two independently parsed profile objects");
+ assert.ok(source.buf.equals(destination.buf),"both profile objects must contain identical ICC bytes");
+ const samples=new Uint8Array([
+  0,0,0, 1,2,3, 16,32,64, 32,64,128,
+  64,128,192, 127,128,129, 200,100,50, 254,253,252, 255,255,255,
+ ]);
+ const transform=new ColorTransform(source,destination,{
+  intent:"relative",blackPointCompensation:true,
+ });
+ assert.deepEqual(transform.convertColor([0.13,0.42,0.87]),[0.13,0.42,0.87],
+  "a byte-identical source and destination profile must be an exact identity for continuous samples");
+ assert.deepEqual(transform.convertBytes(samples),samples,
+  "a byte-identical source and destination profile must preserve every 8-bit device sample without CLUT interpolation");
+});
 test("ICC: color transforms reject malformed component vectors and pixel buffers",()=>{
  const profile=IccProfile.parse(buildSrgbProfile());
  const transform=new ColorTransform(profile,profile,{blackPointCompensation:false});
