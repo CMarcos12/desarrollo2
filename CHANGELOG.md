@@ -3087,3 +3087,5 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - La prueba ejercita las seis ordenaciones de fracciones que seleccionan los seis tetraedros de una celda, además de los límites y un punto interior de control.
 - Alcance: amplía la cobertura matemática de la interpolación existente; no cambia el algoritmo ni implica una mejora de precisión ya medida.
 - Commit de prueba: eb78a85129921a0727261824c393adb3b241f850. La nueva CI debe confirmar la regresión antes de marcarla como aprobada.
+
+- Ampliación posterior: una segunda regresión usa datos no lineales y calcula la referencia a partir de los cuatro vértices y pesos baricéntricos de cada uno de los seis tetraedros; así detecta errores de selección de vértices que una función afín por sí sola no revelaría. Commit: 411df582f0a40b94334a8835425b4f275931645f. CI pendiente.
