@@ -1,3 +1,12 @@
+## CI #1950 — PDF/A con Separation y DeviceN validado externamente — 17/12/2026
+
+- GitHub Actions [#50037980284](https://github.com/CMarcos12/desarrollo2/actions/runs/50037980284): SUCCESS.
+- Node.js 18/20/22/24: 237/237 pruebas PASS en cada entorno.
+- veraPDF: PASS para PDF/A-1b, PDF/A-2b y PDF/A-3b con fixtures que incluyen ahora tinta plana `Separation` y colorantes `DeviceN`, además de texto Unicode, fuentes incrustadas, gráficos y, en PDF/A-3b, archivo asociado.
+- PDF/X: preflight estructural, qpdf y Kura PASS para X-1a:2003, X-3:2003 y X-4.
+- callas pdfToolbox: SKIPPED; no hay CLI/licencia/configuración independiente disponible. Los resultados Kura/estructurales no equivalen a certificación ISO 15930.
+- Distribución ESM/CommonJS sincronizada; no fue necesario un commit adicional de artefactos para este SHA.
+
 ## CI #1946 — alternativos PDF/A RGB — 17/12/2026
 
 - Commit de código `e566742881896c2887bab5ea63ad613cd5801d38` más corrección de pruebas `feac7cf9fe73f2d6836c1a6f7d23091c96fddd80`: 237/237 pruebas PASS en Node.js 18/20/22/24.
