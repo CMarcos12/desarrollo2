@@ -491,7 +491,23 @@ export declare class PdfDocument {
         }[];
         title?: string;
         stacked?: boolean;
+        percent?: boolean;
         orientation?: "horizontal" | "vertical";
+    }): this;
+    areaChart(o: {
+        x?: number;
+        y?: number;
+        width?: number;
+        height?: number;
+        labels: string[];
+        series: {
+            name: string;
+            values: number[];
+            color?: Color;
+        }[];
+        title?: string;
+        stacked?: boolean;
+        percent?: boolean;
     }): this;
     lineChart(o: {
         x?: number;

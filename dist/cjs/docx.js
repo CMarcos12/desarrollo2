@@ -1012,26 +1012,45 @@ class Reader {
             return Array.from(out, (v) => v ?? "");
         };
         for (const c of (0, xml_js_1.elems)(plot)) {
+            if (c.name === "c:area3DChart") {
+                this.warn("Gráfico de área 3D no soportado: se omite para no perder profundidad o proyección");
+                return null;
+            }
             let kind = null;
             if (/^c:(bar|bar3D)Chart$/.test(c.name))
                 kind = "bar";
-            else if (/^c:(line|line3D|area|area3D)Chart$/.test(c.name))
+            else if (/^c:(line|line3D)Chart$/.test(c.name))
                 kind = "line";
+            else if (c.name === "c:areaChart")
+                kind = "area";
             else if (/^c:(pie|pie3D|doughnut|ofPie)Chart$/.test(c.name))
                 kind = "pie";
             if (!kind)
                 continue;
             const orientation = kind === "bar" && (0, xml_js_1.attr)((0, xml_js_1.kid)(c, "c:barDir"), "val") === "bar" ? "horizontal" : "vertical";
             const grouping = (0, xml_js_1.attr)((0, xml_js_1.kid)(c, "c:grouping"), "val") ?? "clustered";
+            if (grouping === "percentStacked" && kind !== "bar" && kind !== "area") {
+                this.warn("Agrupamiento percentStacked no válido para este tipo de gráfico; se omite");
+                return null;
+            }
             const series = (0, xml_js_1.kids)(c, "c:ser").map((s) => ({
                 name: pts((0, xml_js_1.kid)(s, "c:tx"))[0] ?? "",
                 values: pts((0, xml_js_1.kid)(s, "c:val") ?? (0, xml_js_1.kid)(s, "c:yVal")).map((v) => Number(v) || 0),
                 color: this.clr((0, xml_js_1.kid)((0, xml_js_1.kid)(s, "c:spPr"), "a:solidFill")),
             }));
+            if (grouping === "percentStacked") {
+                const count = Math.max(0, ...series.map((item) => item.values.length));
+                const positive = Array.from({ length: count }, (_, i) => series.reduce((sum, item) => sum + Math.max(0, item.values[i] ?? 0), 0));
+                const negative = Array.from({ length: count }, (_, i) => series.reduce((sum, item) => sum + Math.abs(Math.min(0, item.values[i] ?? 0)), 0));
+                for (const item of series)
+                    item.values = item.values.map((value, i) => value >= 0
+                        ? (positive[i] ? value / positive[i] * 100 : 0)
+                        : (negative[i] ? value / negative[i] * 100 : 0));
+            }
             const cat = pts((0, xml_js_1.kid)((0, xml_js_1.kids)(c, "c:ser")[0], "c:cat") ?? (0, xml_js_1.kid)((0, xml_js_1.kids)(c, "c:ser")[0], "c:xVal"));
             const n = Math.max(cat.length, ...series.map((s) => s.values.length), 0);
             const labels = Array.from({ length: n }, (_, i) => cat[i] ?? String(i + 1));
-            return { t: "chart", w: ew || 360, h: eh || 220, align, spec: { kind, title, labels, series, stacked: grouping === "stacked" || grouping === "percentStacked", orientation } };
+            return { t: "chart", w: ew || 360, h: eh || 220, align, spec: { kind, title, labels, series, stacked: grouping === "stacked" || grouping === "percentStacked", percent: grouping === "percentStacked", orientation } };
         }
         this.warn("Tipo de gráfico no soportado (se admiten barras, líneas, áreas y circulares)");
         return null;
@@ -1470,9 +1489,11 @@ function prepBox(doc, b, maxW) {
 function drawChart(doc, s, x, y, w, h) {
     const series = s.series.map((v) => ({ name: v.name, values: v.values, color: v.color }));
     if (s.kind === "bar")
-        doc.groupedBarChart({ x, y, width: w, height: h, labels: s.labels, series, title: s.title, stacked: s.stacked, orientation: s.orientation });
+        doc.groupedBarChart({ x, y, width: w, height: h, labels: s.labels, series, title: s.title, stacked: s.stacked, percent: s.percent, orientation: s.orientation });
     else if (s.kind === "line")
         doc.lineChart({ x, y, width: w, height: h, labels: s.labels, series, title: s.title });
+    else if (s.kind === "area")
+        doc.areaChart({ x, y, width: w, height: h, labels: s.labels, series, title: s.title, stacked: s.stacked, percent: s.percent });
     else
         doc.pieChart({ x, y, width: w, height: h, title: s.title, data: s.labels.map((l, i) => ({ label: l, value: s.series[0]?.values[i] ?? 0 })) });
 }

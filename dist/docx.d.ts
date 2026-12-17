@@ -13,7 +13,7 @@ interface Borders {
     insideV?: Edge;
 }
 export interface ChartSpec {
-    kind: "bar" | "line" | "pie";
+    kind: "bar" | "line" | "area" | "pie";
     title?: string;
     labels: string[];
     series: {
@@ -22,6 +22,7 @@ export interface ChartSpec {
         color?: string;
     }[];
     stacked?: boolean;
+    percent?: boolean;
     orientation?: "horizontal" | "vertical";
 }
 type Block = {
