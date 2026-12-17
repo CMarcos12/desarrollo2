@@ -2564,3 +2564,11 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - Validación: pendiente de la CI del HEAD actualizado. No se declara aprobada hasta que termine.
 
 - Segunda regresión ICC 3D: datos no lineales en los vértices de una CLUT anisotrópica; referencia independiente calculada con los cuatro vértices y pesos baricéntricos de cada una de las seis regiones. Cubre errores de selección de vértices que no detectaría una función afín. Commit: 411df582f0a40b94334a8835425b4f275931645f. CI pendiente.
+
+
+## Corrección del fixture CLUT no lineal — 17/12/2026
+
+- Diagnóstico confirmado en CI #2218: la prueba nueva generaba un canal con valores superiores a 1, fuera del dominio normalizado ICC. La validación existente rechazó correctamente el fixture.
+- Corregido el dato de prueba multiplicando por 0.5 la segunda función no lineal; la referencia baricéntrica independiente y los seis tetraedros se mantienen.
+- Commit: `38971a450cc5693d2bf507913f0f7ab804f9d04c`.
+- Estado: fixture corregido; validación CI del HEAD resultante pendiente. No se declara aprobada la regresión hasta completar la matriz.
