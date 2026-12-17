@@ -3132,3 +3132,12 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - La CI de la primera versión de la regresión mostró una diferencia de aproximadamente 0,0021 en el primer canal. El fallo no se corrigió ampliando la tolerancia: se revisó la codificación de los valores PCS del tag `mft2`.
 - El oráculo independiente ahora decodifica las muestras XYZ con la escala ICC 1.15 (`65535/32768`), calcula BPC en XYZ PCS real y vuelve a codificar el PCS antes de evaluar la LUT B2A. Se mantiene la tolerancia original de 0,002.
 - No se modificó código de producción. Commit: `fbdea09ae302f1a37d0b406845001df34679fc6f`. CI pendiente.
+
+
+## Conversión CMYK por buffer con BPC y oráculo PCS independiente — 17/12/2026
+
+- Añadida una prueba `convertBytes()` con perfiles CMYK distintos, LUT A2B0 4D de origen y LUT B2A0 3D de destino, con compensación de punto negro relativa activada.
+- La referencia por píxel calcula independientemente los extremos K-only de ambos perfiles, aplica BPC en XYZ PCS con la escala ICC 1.15 y evalúa las cuatro salidas CMYK esperadas.
+- Incluye muestras de negro, sombra y color, repetición de píxel para cubrir la caché, preservación del buffer de entrada y orden de cuatro canales.
+- Tolerancia de cuantización/interpolación: máximo 2 niveles de 8 bits; pendiente de CI.
+- Commit: `5d69a18d25b0c2f2e2ce3caef8f27d46b8f4ea09`.
