@@ -1230,7 +1230,7 @@ test("PDF/A: DeviceN CMYK alternates serialize the ICC-transformed colorant endp
  
 test("CMYK image TAC ignores fully transparent pixels while retaining visible pixel coverage",()=>{
  const hiddenBlack=tinyPng({width:2,height:1,colorType:6,
-  raw:Buffer.from([0,0,0,0,0,255,255,255,255,255])});
+  raw:Buffer.from([0,0,0,0,0,255,255,255,255])});
  const visibleOnly=tinyPng({width:1,height:1,colorType:6,
   raw:Buffer.from([0,255,255,255,255])});
  const options={profile:"cmyk",iccCmyk:buildMinimalPdfxOutputProfile(2)};
