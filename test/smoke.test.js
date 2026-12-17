@@ -1053,6 +1053,20 @@ test("ICC runtime options reject null, arrays and non-Buffer profiles",()=>{
  assert.throws(()=>new PdfDocument({colorManagement:{cmykProfile:"not-a-buffer"}}),/cmykProfile debe ser un Buffer ICC/);
 });
 
+test("ICC document options validate intents and RGB profiles without a CMYK destination",()=>{
+ assert.throws(()=>new PdfDocument({profile:"cmyk",colorManagement:{intent:"invalid"}}),
+  /colorManagement.intent debe ser perceptual, relative, saturation o absolute/);
+ assert.throws(()=>new PdfDocument({profile:"cmyk",colorManagement:{blackPointCompensation:"yes"}}),
+  /blackPointCompensation debe ser booleano/);
+ assert.throws(()=>new PdfDocument({profile:"cmyk",colorManagement:{intent:"absolute",blackPointCompensation:true}}),
+  /intención ICC absoluta no admite/);
+ const wrongSpace=Buffer.from(buildSrgbProfile());
+ wrongSpace.write("GRAY",16,"latin1");
+ assert.throws(()=>new PdfDocument({profile:"cmyk",colorManagement:{rgbProfile:wrongSpace}}),
+  /perfil ICC RGB de origen debe ser RGB/);
+ assert.doesNotThrow(()=>new PdfDocument({profile:"cmyk",colorManagement:{rgbProfile:buildSrgbProfile(),intent:"absolute",blackPointCompensation:false}}));
+});
+
 test("PDF/A: custom RGB output profile is embedded and used for RGB content",()=>{
  const custom=buildLinearRedOutputProfile();
  for(const profile of ["pdfa-1b","pdfa-2b","pdfa-3b"]){
