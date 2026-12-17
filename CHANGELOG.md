@@ -3079,3 +3079,11 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - `IccProfile.isByteIdenticalTo()` compara los snapshots privados de dos perfiles directamente, sin crear las dos copias defensivas expuestas por `buf`.
 - `ColorTransform` usa esta comparación para reconocer perfiles byte a byte idénticos y mantener el camino de identidad exacta sin duplicar buffers ICC durante la construcción.
 - La regresión comprueba perfiles iguales y distintos parseados por separado. La CI de este cambio está pendiente; no se declara validado hasta completar la matriz.
+
+
+## ICC — cobertura de interpolación tetraédrica 3D — 17/12/2026
+
+- Se añadió una regresión para CLUT 3D con rejilla anisotrópica de dimensiones 3×4×5, dos canales de salida y funciones afines independientes.
+- La prueba ejercita las seis ordenaciones de fracciones que seleccionan los seis tetraedros de una celda, además de los límites y un punto interior de control.
+- Alcance: amplía la cobertura matemática de la interpolación existente; no cambia el algoritmo ni implica una mejora de precisión ya medida.
+- Commit de prueba: eb78a85129921a0727261824c393adb3b241f850. La nueva CI debe confirmar la regresión antes de marcarla como aprobada.
