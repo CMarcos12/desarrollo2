@@ -1309,6 +1309,35 @@ test("PDF/A preflight warns when CMYK vector and spot alternates lack a source I
   "a valid CMYK source profile must suppress the unmanaged conversion warning");
 });
  
+test("PDF/A: ICC-based Separation alternates retain continuous RGB precision",()=>{
+ const sourceCmyk=buildMinimalPdfxOutputProfile(2);
+ const clutOffset=iccTagOffset(sourceCmyk,"A2B0")+48+4*256;
+ // Non-uniform 4D CLUT nodes force interpolation to produce fractional RGB
+ // values that cannot be represented exactly by an 8-bit intermediate.
+ for(let node=0;node<16;node++){
+  sourceCmyk[clutOffset+node*3]=node*17;
+  sourceCmyk[clutOffset+node*3+1]=255-node*11;
+  sourceCmyk[clutOffset+node*3+2]=(node*37+19)&255;
+ }
+ const alternate={c:33,m:67,y:12,k:24};
+ const expected=new ColorTransform(
+  IccProfile.parse(sourceCmyk),IccProfile.parse(buildSrgbProfile()),
+ ).convertColor([alternate.c/100,alternate.m/100,alternate.y/100,alternate.k/100])
+  .map(value=>Number(Math.min(1,Math.max(0,value)).toFixed(3)));
+ assert.ok(expected.some(value=>Math.abs(value*255-Math.round(value*255))>0.05),
+  "fixture must produce at least one RGB component that would change after 8-bit quantization");
+ const doc=new PdfDocument({
+  profile:"pdfa-2b",colorManagement:{cmykProfile:sourceCmyk},compress:false,
+ });
+ doc.rect(10,10,30,20,{fill:spotColor("Precision Spot",alternate,0.7)});
+ const pdf=doc.toBuffer().toString("latin1");
+ const functionMatch=pdf.match(/\/FunctionType 2 \/Domain \[0 1\] \/C0 \[0 0 0\] \/C1 \[([^\]]+)\] \/N 1/);
+ assert.ok(functionMatch,"PDF/A Separation must contain its RGB tint transform");
+ const emitted=functionMatch[1].trim().split(/\s+/).map(Number);
+ assert.deepEqual(emitted,expected,
+  "the PDF tint function must serialize ICC RGB values directly, without an intermediate 8-bit round trip");
+});
+
 test("PDF/A: Separation and DeviceN alternates use the RGB output condition",()=>{
  for(const profile of ["pdfa-1b","pdfa-2b","pdfa-3b"]){
   const doc=new PdfDocument({profile,compress:false});
