@@ -60,5 +60,5 @@ for (const profile of ["pdfa-1b", "pdfa-2b", "pdfa-3b"]) {
   }
   Buffer.from("/OutputIntentx", "ascii").copy(invalid, offset);
   writeFileSync(directory + "/" + profile + "-missing-output-intent.pdf", invalid);
-  process.stdout.write("Generated " + profile + " positive/negative fixtures: " + pdf.length + " bytes\\n");
+  process.stdout.write("Generated " + profile + " positive/negative fixtures: " + pdf.length + " bytes\n");
 }
