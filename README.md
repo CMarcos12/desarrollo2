@@ -1,3 +1,7 @@
+## Gráficos de áreas en DOCX
+
+Los gráficos `c:areaChart` y `c:area3DChart` se convierten a áreas rellenas en PDF. Se admiten las modalidades estándar y apilada, con escala común, categorías, leyendas y valores positivos/negativos. Los gráficos apilados al 100 % (`percentStacked`) siguen excluidos hasta implementar la normalización porcentual exacta.
+
 ## Gráficos DOCX: evitar conversiones visualmente engañosas
 
 Los gráficos de dispersión, radar, área y barras apiladas al 100% no se convierten a un tipo distinto. Si el motor no puede conservar su semántica visual, omite ese gráfico y registra una advertencia explícita; en particular, no transforma áreas en líneas ni porcentajes apilados en valores apilados absolutos.
