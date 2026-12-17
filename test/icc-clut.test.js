@@ -345,6 +345,31 @@ test("ICC transform: same profile is an exact identity without sampled CLUT", ()
   assert.notEqual(output, bytes, "identity byte conversion must return an independent buffer");
 });
 
+test("ICC transform: convertBytes reutiliza el buffer de salida entre colores distintos", () => {
+  const profileBytes = profileWithAsymmetricCmykMabClut([3, 4, 5, 6]);
+  const source = IccProfile.parse(profileBytes);
+  const destination = IccProfile.parse(profileBytes);
+  const transform = new ColorTransform(source, destination, {
+    intent: "relative",
+    blackPointCompensation: false,
+  });
+  const pixels = new Uint8Array([
+    10, 40, 90, 160,
+    220, 180, 130, 70,
+    10, 40, 90, 160,
+    0, 0, 0, 0,
+    255, 255, 255, 255,
+    220, 180, 130, 70,
+  ]);
+  const actual = transform.convertBytes(pixels);
+  const expected = [];
+  for (let offset = 0; offset < pixels.length; offset += 4) {
+    expected.push(...transform.convertColor(Array.from(pixels.subarray(offset, offset + 4), value => value / 255))
+      .map(value => Math.round(value * 255)));
+  }
+  assert.deepEqual([...actual], expected);
+});
+
 test("ICC mAB: asymmetric 4D CLUT interpolates independent CMYK axes", () => {
   const profile = IccProfile.parse(profileWithAsymmetricCmykMabClut([3, 4, 5, 6]));
   const input = [0.17, 0.39, 0.63, 0.88];
