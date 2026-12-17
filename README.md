@@ -219,3 +219,7 @@ Las imágenes PNG que declaran `cICP` con `full_range_flag=0` se interpretan aho
 ### PDF/A-3: límite agregado de archivos asociados
 
 Los archivos incrustados de PDF/A-3 están limitados a 1.000 entradas y a un máximo agregado de 64 MiB de contenido. El tamaño total se comprueba antes de copiar los buffers proporcionados por el llamador, para evitar que varios adjuntos grandes agoten la memoria durante la construcción del documento. Los documentos que superan el límite se rechazan explícitamente; no se truncan ni se omiten archivos.
+
+### DOCX: campos PAGE y NUMPAGES en el cuerpo
+
+Los campos de paginación `PAGE` y `NUMPAGES` del cuerpo principal ya no conservan el valor almacenado en el archivo Word: se resuelven al generar el PDF, usando el índice real de la página y el total final del documento. Se admiten campos simples (`w:fldSimple`) y complejos (`w:fldChar`/`w:instrText`). El ancho del campo se reserva antes del ajuste de líneas y el valor final se dibuja cuando la paginación está completa, para no alterar los saltos de línea al conocer el total.
