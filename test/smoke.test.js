@@ -1208,6 +1208,20 @@ test("PNG: rechaza chunks críticos desconocidos e índices de paleta fuera de r
  const badIndex=Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),pngChunk("IHDR",indexedHeader),pngChunk("PLTE",Buffer.from([255,0,0])),pngChunk("IDAT",require("node:zlib").deflateSync(Buffer.from([0,1]))),pngChunk("IEND")]);
  assert.throws(()=>decodePng(badIndex),/índice de paleta fuera de rango/);
 });
+test("PNG: pngInfo también rechaza longitudes tRNS inválidas",()=>{
+ const signature=Buffer.from([137,80,78,71,13,10,26,10]);
+ const make=(colorType,transparency,palette=null)=>{
+  const header=Buffer.alloc(13);header.writeUInt32BE(1,0);header.writeUInt32BE(1,4);header[8]=8;header[9]=colorType;
+  const chunks=[signature,pngChunk("IHDR",header)];
+  if(palette) chunks.push(pngChunk("PLTE",palette));
+  chunks.push(pngChunk("tRNS",transparency),pngChunk("IDAT",require("node:zlib").deflateSync(Buffer.from([0,0,0,0]))),pngChunk("IEND"));
+  return Buffer.concat(chunks);
+ };
+ assert.throws(()=>pngInfo(make(0,Buffer.from([0]))),/longitud de tRNS incorrecta/);
+ assert.throws(()=>pngInfo(make(2,Buffer.alloc(5))),/longitud de tRNS incorrecta/);
+ assert.throws(()=>pngInfo(make(3,Buffer.alloc(0),Buffer.from([255,0,0]))),/longitud de tRNS incorrecta/);
+ assert.throws(()=>pngInfo(make(3,Buffer.alloc(2),Buffer.from([255,0,0]))),/longitud de tRNS incorrecta/);
+});
 test("PNG: rechaza chunks de metadatos duplicados y orden inválido",()=>{
  const signature=Buffer.from([137,80,78,71,13,10,26,10]);
  const header=Buffer.alloc(13);header.writeUInt32BE(1,0);header.writeUInt32BE(1,4);header[8]=8;header[9]=3;

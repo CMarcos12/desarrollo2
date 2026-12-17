@@ -2816,3 +2816,11 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - Antes, un `tRNS` vacío con paleta válida pasaba el preflight y se interpretaba como si la imagen no tuviera transparencia, aunque el chunk presente era inválido según PNG.
 - Añadida una regresión con `tRNS` de longitud cero; se conserva el caso válido con una entrada y el control de longitud máxima.
 - Estado: implementación y test publicados; CI pendiente. No se declara validado hasta completar Node.js 18/20/22/24.
+
+
+## PNG metadata-only validation: tRNS — 17/12/2026
+
+- Se trasladó la validación estructural de longitudes del chunk `tRNS` al lector común de chunks, que comparten `pngInfo` y `decodePng`.
+- Antes, `pngInfo` podía aceptar PNG malformados con transparencia truncada o vacía porque la comprobación solo se ejecutaba durante la decodificación de píxeles.
+- Se añadieron regresiones metadata-only para escala de grises, RGB e indexado (vacío y mayor que la paleta).
+- La corrección está publicada; CI pendiente.

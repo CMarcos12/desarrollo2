@@ -3301,3 +3301,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - El parser ahora rechaza un chunk `tRNS` presente con longitud cero para imágenes indexadas. El estándar requiere al menos una muestra de alfa y como máximo una por entrada de la paleta.
 - Se añadió un fixture negativo de longitud cero junto a la cobertura de orden y límites de paleta. No cambia el tratamiento de transparencia válido.
 - CI de esta corrección pendiente.
+
+
+## PNG: validar tRNS también en pngInfo — 17/12/2026
+
+- El parser común ahora valida longitudes de transparencia PNG al leer chunks: gris 2 bytes, RGB 6 bytes, indexado 1..entradas de paleta.
+- Esto evita que la inspección de metadatos acepte imágenes malformadas que no pasan por `decodePng` en esa ruta.
+- Añadida cobertura de regresión específica para `pngInfo`; CI pendiente.

@@ -79,6 +79,12 @@ function readPngChunks(buf: Buffer): PngChunk[] {
       if (sawIdat) throw new Error("PNG dañado: tRNS debe preceder a IDAT");
       if (colorType === 4 || colorType === 6) throw new Error("PNG no válido: tRNS no está permitido con canal alfa");
       if (colorType === 3 && !seen.has("PLTE")) throw new Error("PNG no válido: tRNS indexado requiere PLTE previo");
+      // Validate transparency metadata in the shared chunk reader, not only
+      // in decodePng: pngInfo is also used on paths that never inflate pixels.
+      if (colorType === 0 && len !== 2 || colorType === 2 && len !== 6 ||
+          colorType === 3 && (!header || len < 1 || len > chunks.find(chunk => chunk.type === "PLTE")!.body.length / 3)) {
+        throw new Error("PNG no válido: longitud de tRNS incorrecta para el tipo de color");
+      }
     }
     if (type === "iCCP") {
       if (sawIdat || seen.has("PLTE")) throw new Error("PNG dañado: iCCP debe preceder a PLTE e IDAT");
