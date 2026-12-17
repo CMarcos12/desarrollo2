@@ -2356,3 +2356,10 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - test/smoke.test.js añade un segundo caso de integración con PNG RGBA: verifica la conversión RGB→CMYK mediante mft2 B2A, la conservación del alpha en un XObject /SMask independiente y los bytes exactos de ambos streams.
 - El caso comprueba converted=true, hasAlpha=true, el OutputIntent PDF/X-4 y que la máscara conserva el valor de alpha de origen sin contaminar los cuatro canales CMYK.
 - Commit: adce7fc7bc46ac4b47c4ac9a9ff8a96e32ae7b2e. CI pendiente.
+
+
+## Transparencia raster según perfil PDF/X — 17/12/2026
+
+- Se amplió la regresión RGBA con la misma imagen PNG y el mismo OutputIntent mft2 B2A en los tres perfiles: PDF/X-4 conserva alpha en /SMask; PDF/X-1a y PDF/X-3 aplanan contra blanco y no emiten máscara.
+- Para X-1a/X-3 se compara el stream CMYK real contra la transformación ICC del píxel ya compuesto sobre blanco, verificando el orden correcto: flatten primero, conversión CMYK después.
+- Prueba publicada en 097d9b51a19ce6556d57c66380b32c83dc8ef75a. CI pendiente.
