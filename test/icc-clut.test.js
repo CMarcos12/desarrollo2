@@ -679,3 +679,32 @@ test("CLUT 3D: las seis regiones tetraédricas usan sus cuatro vértices y pesos
     );
   }
 });
+
+
+test("ICC mBA: ejecuta curvas M, CLUT y curvas A después de B y matriz", () => {
+  const profileBytes = buildMbaBMatrixOrderProfile();
+  const tagOffset = profileBytes.readUInt32BE(136);
+  const mOffset = tagOffset + 32 + 48 + 48;
+  const clutOffset = mOffset + 48;
+  const aOffset = clutOffset + 148;
+
+  // B curve halves 0.8 and the matrix doubles it back to 0.8.
+  // M curve halves it to 0.4; the CLUT halves channel 0 to 0.2;
+  // the final A curve halves it once more to 0.1.
+  profileBytes.writeUInt16BE(32768, mOffset + 14);
+  profileBytes.writeUInt16BE(32768, aOffset + 14);
+  for (let cell = 0; cell < 8; cell++) {
+    const x = (cell >> 2) & 1;
+    profileBytes.writeUInt16BE(x ? 32768 : 0, clutOffset + 20 + cell * 6);
+  }
+
+  const profile = IccProfile.parse(profileBytes);
+  const scale = 65535 / 32768;
+  const xyz = [0.8 * scale, 0.25 * scale, 0.75 * scale];
+  const device = profile.fromXyz(xyz, "relative");
+  const expected = [0.1, 0.25, 0.75];
+  device.forEach((value, channel) =>
+    assert.ok(Math.abs(value - expected[channel]) < 0.0003,
+      `mBA M/CLUT/A stage channel ${channel}: ${value} != ${expected[channel]}`),
+  );
+});
