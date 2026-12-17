@@ -2772,3 +2772,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Se añadió cobertura V4 para endpoints CIEXYZ con signo, gamma por canal, sRGB y rechazo de indicadores de perfil ICC que requieren offsets V5.
 - Se restringieron los tamaños DIB a layouts Windows reconocidos para evitar interpretar bytes ajenos como máscaras RGB/alpha.
 - CI [#2034](https://github.com/CMarcos12/desarrollo2/actions/runs/50072086258): Node.js 18/20/22/24 PASS; PDF/X estructural y Kura PASS; veraPDF PDF/A-1b/2b/3b PASS. callas SKIPPED por falta de configuración licenciada.
+
+
+## ICC — caché exacta para espacios multicanal — 17/12/2026
+
+- Corregida una posible colisión de colores en `convertBytes()` para espacios ICC de más de seis canales: el hash ahora solo indexa la caché y la coincidencia se verifica con todos los canales originales.
+- Añadida regresión con dos colores de siete canales que colisionaban al empaquetarse en Float64.
+- CI pendiente.
