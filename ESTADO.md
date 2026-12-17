@@ -1,3 +1,12 @@
+## PNG: alinear la regresión metadata-only con el diagnóstico PLTE — 17/12/2026
+
+- La CI #2306 ejecutó 314 pruebas y encontró una única expectativa obsoleta en `pngInfo`: la prueba de PNG indexado sin paleta seguía esperando el texto anterior del error.
+- El parser rechaza correctamente el archivo; se actualiza la aserción para exigir el diagnóstico vigente, que nombra la paleta y `PLTE`.
+- La misma discrepancia apareció en Node.js 18, 20, 22 y 24. No se relaja la validación ni se altera el comportamiento de producción.
+- La nueva ejecución CI queda pendiente; no se atribuye PASS a esta corrección.
+
+---
+
 ## PNG: diagnóstico de paleta indexada ausente — 17/12/2026
 
 - La CI #2305 detectó que la nueva validación común de PNG rechazaba correctamente imágenes indexadas sin PLTE, pero el diagnóstico no contenía la palabra «paleta» que esperaba una regresión existente.
