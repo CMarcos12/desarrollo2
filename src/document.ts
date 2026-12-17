@@ -50,6 +50,8 @@ const SIZES: Record<string, [number, number]> = {
 
 export const PALETTE: Color[] = ["#4E79A7", "#F28E2B", "#E15759", "#76B7B2", "#59A14F", "#EDC948", "#B07AA1", "#FF9DA7"];
 
+const MAX_PDF_A3_ATTACHMENT_BYTES = 64 * 1024 * 1024;
+
 export type PdfA3AttachmentRelationship = "Source" | "Data" | "Alternative" | "Supplement" | "Unspecified";
 
 /** Archivo asociado e incrustado en un documento PDF/A-3. */
@@ -398,6 +400,23 @@ export class PdfDocument {
     if (!Array.isArray(input)) throw new Error("attachments debe ser un arreglo de archivos asociados.");
     if (input.length > 1000) throw new Error("PDF/A-3 admite como máximo 1000 archivos asociados por documento.");
     if (input.length && this.spec.pdfa !== 3) throw new Error("Los archivos asociados solo están permitidos en PDF/A-3b.");
+    // Check the aggregate payload before cloning any caller-owned Buffer. A
+    // per-file count alone permits a small number of enormous attachments to
+    // exhaust memory during document construction and serialization.
+    let totalBytes = 0;
+    for (let index = 0; index < input.length; index++) {
+      if (!Object.prototype.hasOwnProperty.call(input, index)) {
+        throw new Error(`Archivo asociado ${index + 1} ausente: attachments no puede ser un arreglo disperso.`);
+      }
+      const attachment = input[index];
+      if (!attachment || typeof attachment !== "object" || !Buffer.isBuffer(attachment.data)) {
+        throw new Error(`El contenido del archivo asociado ${index + 1} debe ser un Buffer.`);
+      }
+      totalBytes += attachment.data.length;
+      if (totalBytes > MAX_PDF_A3_ATTACHMENT_BYTES) {
+        throw new Error(`El tamaño total de los archivos asociados supera el límite de seguridad de ${MAX_PDF_A3_ATTACHMENT_BYTES / (1024 * 1024)} MiB.`);
+      }
+    }
     const seen = new Set<string>();
     return Array.from({ length: input.length }, (_, index) => {
       // Array.prototype.map skips holes. A sparse public input would otherwise
