@@ -1,7 +1,7 @@
 ## 17/12/2026 — conversión ICC de buffers y validación CI #1930
 
-- `ColorTransform.convertBytes()` reutiliza un búfer temporal de salida, evitando asignaciones de arreglos por cada cambio de color.
-- La regresión compara la conversión por lotes con `convertColor()`, con colores repetidos y alternados.
+- `ColorTransform.convertBytes()` incorpora una caché directa acotada de 1024 claves para reutilizar conversiones de colores repetidos no contiguos; las colisiones se verifican con la clave completa.
+- La regresión compara la conversión por lotes con `convertColor()`, incluyendo colores repetidos, no contiguos y claves que colisionan.
 - CI #1930 SUCCESS: cuatro jobs Node (18/20/22/24) aprobados; 236/236 pruebas visibles en Node 18/20/22.
 - veraPDF PDF/A-1b/2b/3b PASS; PDF/X estructural X-1a/X-3/X-4 y qpdf PASS; Kura 1.4.1 positivos/negativos PASS.
 - callas independiente SKIPPED; no equivale a certificación PDF/X.
