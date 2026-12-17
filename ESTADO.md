@@ -2524,3 +2524,10 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - La CI #2196 confirmó 290 pruebas PASS y una falla en el fixture APP2 (NUL mal codificado). La corrección `f480370266268b6a13113e27a0e3dfe3e92b3638` arregla el identificador.
 - La prueba se refinó en `c97663abc39ac48e221f73470ef929825580e001`: perfiles idénticos deben conservar el JPEG DCT original, reportar `converted=false` y mantener `/DeviceCMYK` bajo el OutputIntent PDF/X; no se debe exigir que el stream PDF contenga píxeles decodificados sin compresión.
 - Estado: prueba corregida y publicada; nueva CI pendiente.
+
+
+### Regresión de passthrough CMYK ICC — matriz PDF/X
+
+- La prueba de perfiles CMYK idénticos ahora cubre PDF/X-1a, PDF/X-3 y PDF/X-4. Comprueba en cada perfil que el JPEG DCT se incrusta sin modificación, `converted=false`, `/DeviceCMYK` y OutputIntent PDF/X.
+- Commit: `4f4b1cebce87628434ff5692a3c56007f779ecb6`.
+- Validación CI de esta ampliación pendiente. No se declara PASS hasta finalizar la ejecución asociada al HEAD.
