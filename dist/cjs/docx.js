@@ -197,6 +197,14 @@ function resolveInternalPartPath(sourcePart, target) {
     }
     return parts.length ? parts.join("/") : undefined;
 }
+/** Identifica campos de paginación por nombre exacto; PAGEREF y PAGECOUNT no son PAGE. */
+function pageFieldToken(instruction) {
+    const match = /^\s*([A-Z]+)(?=\s|$)/i.exec(instruction);
+    if (!match)
+        return null;
+    const name = match[1].toUpperCase();
+    return name === "NUMPAGES" ? "\uE001" : name === "PAGE" ? "\uE000" : null;
+}
 class Reader {
     zip;
     styles = new Map();
@@ -674,8 +682,7 @@ class Reader {
                             const f = fields[fields.length - 1];
                             if (f) {
                                 f.phase = "result";
-                                const t = f.instr.trim().toUpperCase();
-                                f.token = t.startsWith("NUMPAGES") ? "\uE001" : t.startsWith("PAGE") ? "\uE000" : null;
+                                f.token = pageFieldToken(f.instr);
                                 if (f.token)
                                     spans.push(makeSpan(f.token, rp));
                             }
@@ -705,8 +712,7 @@ class Reader {
                 if (c.name === "w:r")
                     addRun(c);
                 else if (c.name === "w:fldSimple") {
-                    const t = ((0, xml_js_1.attr)(c, "w:instr") ?? "").trim().toUpperCase();
-                    const tok = t.startsWith("NUMPAGES") ? "\uE001" : t.startsWith("PAGE") ? "\uE000" : null;
+                    const tok = pageFieldToken((0, xml_js_1.attr)(c, "w:instr") ?? "");
                     if (tok)
                         spans.push(makeSpan(tok, baseR));
                     else
