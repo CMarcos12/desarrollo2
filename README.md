@@ -243,3 +243,8 @@ Los campos de paginación `PAGE` y `NUMPAGES` del cuerpo principal ya no conserv
 ## Preflight CMYK: TAC conservador
 
 Los valores de cobertura total de tinta (TAC) de imágenes y objetos vectoriales/texto se redondean hacia arriba al porcentaje entero informado. Es una cota conservadora para evitar que el redondeo oculte una superación fraccionaria del límite. El informe mide el máximo por píxel para imágenes y por objeto para vectores/texto; no calcula la acumulación geométrica de objetos superpuestos.
+
+
+### Gestión de color ICC
+
+El motor ICC admite transformaciones mAB/mBA con PCS Lab de 16 bits. La conversión de a*/b* usa la escala completa de 256 unidades del formato, verificada mediante pruebas numéricas en ambos sentidos (A2B y B2A).
