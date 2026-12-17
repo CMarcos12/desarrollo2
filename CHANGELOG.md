@@ -1,3 +1,10 @@
+## [Unreleased] — ICC: regresión de LUT B2A CMYK de cuatro canales
+
+- Añadida una prueba de integración para un perfil ICC CMYK de salida con LUT `B2A0` `mft2` de 16 bits.
+- La prueba verifica que la conversión PCS XYZ → dispositivo devuelve cuatro canales CMYK en el orden correcto, con valores finitos y normalizados, e inspecciona una CLUT no separable con interacciones entre canales.
+- La prueba usa el parser y el transformador ICC reales; no sustituye ni simula una validación externa de perfiles.
+- CI de este commit pendiente; no se declara PASS hasta ejecutar la matriz Node.js y los validadores correspondientes.
+
 ## [Unreleased] — CMYK: preflight TAC conservador
 
 - La cobertura total de tinta de vectores/texto e imágenes ahora se redondea hacia arriba en el informe de preflight. El redondeo al entero más cercano podía ocultar excesos fraccionarios próximos al límite configurado.
