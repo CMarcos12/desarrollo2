@@ -2393,3 +2393,9 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - La nueva integración JPEG se amplió para ejecutar la misma imagen Adobe YCCK/CMYK con perfil ICC APP2 de origen y OutputIntent mft2 B2A en PDF/X-1a, PDF/X-3 y PDF/X-4.
 - En cada perfil se comparan los bytes DeviceCMYK del XObject contra ColorTransform y se comprueba converted=true y la presencia del OutputIntent GTS_PDFX. La prueba no implica que se haya certificado normativamente el documento.
 - Commit de cobertura cruzada: 2f91eba4ba2d61a347a605e87f1ce961464d13dd. CI pendiente.
+
+
+## Corrección de fixture JPEG ICC APP2 — 17/12/2026
+
+- La primera CI de la prueba JPEG detectó que el fixture escribía literalmente los dos caracteres `\\0` en vez del terminador NUL obligatorio del identificador `ICC_PROFILE` en APP2. El parser rechazó correctamente ese marcador malformado antes de convertir los píxeles.
+- Se corrigió el literal del fixture; no se modificó el parser JPEG ni el pipeline ICC. Commit: 424ed94f9ae535019b015ac4db6a5c238a43bdfe. La nueva CI debe confirmar la corrección.
