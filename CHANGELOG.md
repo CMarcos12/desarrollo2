@@ -2432,3 +2432,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 - Añadida regresión de CLUT 4D con dimensiones [3, 4, 5, 6], tres canales afines independientes y muestras interiores/de borde. La prueba detecta errores de stride, orden de dimensiones o interpolación entre slices que podrían quedar ocultos con rejillas uniformes.
 - Validación CI pendiente.
+
+
+## [Unreleased] — Validación de adjuntos PDF/A-3
+
+- Se rechazan arreglos dispersos en `attachments` con un error de validación explícito, en lugar de permitir que un hueco llegue al constructor del árbol de archivos asociados y produzca un fallo tardío.
+- Añadidas regresiones para huecos al inicio y después de un adjunto válido.
+- Validación CI pendiente.
