@@ -1,3 +1,9 @@
+## [Unreleased] — corrección de aserción OutputIntent en prueba PDF/X mft2
+
+- La primera CI de la nueva prueba detectó que la expresión regular usada para comprobar `/S /GTS_PDFX` estaba mal escapada y provocaba un error de sintaxis JavaScript antes de ejecutar la suite completa.
+- Sustituida por una comprobación literal `String.includes`, sin cambiar el comportamiento del generador ni las expectativas de color.
+- Corrección publicada en `d1b5b7bac95ec77e66fe04f21d06ba9e836ec61e`; CI de este HEAD pendiente.
+
 ## [Unreleased] — integración PDF/X con LUT ICC B2A mft2
 
 - Se añadió una prueba de extremo a extremo que sustituye B2A0 en un perfil ICC CMYK PDF/X válido por una LUT `mft2` de 16 bits con CLUT 3D no separable.
