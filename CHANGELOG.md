@@ -1,3 +1,8 @@
+## [Unreleased] — representación fiel de gráficos DOCX
+
+- Se dejó de clasificar los gráficos de dispersión (scatter) y radar como gráficos de líneas: sus ejes y geometrías no son equivalentes, por lo que convertirlos silenciosamente producía una representación engañosa. Ahora se informa que el tipo no está soportado en lugar de generar un gráfico incorrecto.
+- Se añadió una regresión de integración para ambos tipos de gráfico, comprobando que no se emite un bloque de gráfico con semántica de líneas y que se conserva el aviso de tipo no soportado.
+
 ## [Unreleased] — alcance del control gráfico GIF
 
 - El control gráfico pendiente se consume al encontrar una extensión de texto plano, que también es un bloque de representación gráfica según GIF; su transparencia ya no se filtra incorrectamente al siguiente cuadro de imagen.
