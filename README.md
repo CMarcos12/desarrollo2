@@ -210,3 +210,8 @@ La caché de `ColorTransform.convertBytes()` utiliza un hash únicamente para se
 ### Precisión ICC en alternativos Separation y DeviceN (PDF/A)
 
 En PDF/A, los colores alternativos CMYK de tintas planas (`/Separation`) y colorantes múltiples (`/DeviceN`) se convierten directamente desde el perfil ICC CMYK de origen al perfil RGB de salida. Las funciones de tintas conservan los componentes RGB continuos del transform (limitados al rango [0, 1]) y evitan una cuantización intermedia a 8 bits. Cuando no se configura un perfil CMYK de origen, se mantiene el fallback de compatibilidad y se informa en el preflight como conversión no gestionada.
+
+
+### PNG cICP con rango limitado
+
+Las imágenes PNG que declaran `cICP` con `full_range_flag=0` se interpretan ahora con expansión de niveles de vídeo (16–235 en la escala normalizada de 8 bits) integrada en la curva TRC del perfil ICC generado. La expansión se aplica antes de la EOTF declarada, tanto para RGB como para escala de grises. El rango completo conserva el comportamiento anterior. Las transferencias HDR PQ/HLG y las matrices YCbCr no se anuncian como soportadas.
