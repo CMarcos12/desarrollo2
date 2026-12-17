@@ -1074,6 +1074,16 @@ test("PDF/A: custom RGB output profile is embedded and used for RGB content",()=
   assert.ok(channels[0]<channels[1]-0.15,profile+" RGB vector values must be transformed from sRGB into the custom linear-red output profile");
   assert.ok(Math.abs(channels[1]-128/255)<0.01&&Math.abs(channels[2]-128/255)<0.01,
    profile+" unaffected green/blue channels must retain the sRGB-neutral values");
+  const imageDoc=new PdfDocument({profile,colorManagement:{rgbProfile:custom},compress:false});
+  imageDoc.image(tinyPng({raw:Buffer.from([0,128,128,128])}),{x:10,y:10,width:20,height:20});
+  assert.equal(imageDoc.report().images[0].converted,true,
+   profile+" untagged RGB PNGs must be converted from assumed sRGB into a custom RGB output condition");
+  const imageBytes=findPdfImageStream(imageDoc.toBuffer(),"/ColorSpace /DeviceRGB");
+  assert.equal(imageBytes.length,3);
+  assert.ok(imageBytes[0]<imageBytes[1]-35,
+   profile+" untagged RGB image red channel must be transformed into the custom linear-red output profile");
+  assert.ok(Math.abs(imageBytes[1]-128)<2&&Math.abs(imageBytes[2]-128)<2,
+   profile+" unaffected PNG green/blue channels must remain unchanged");
  }
 });
 
