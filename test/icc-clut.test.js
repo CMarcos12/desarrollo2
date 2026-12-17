@@ -175,8 +175,10 @@ test("CLUT: muestreo funcional limita la rejilla y rechaza salidas no finitas o 
 });
 
 
-function mABIdentityWithMatrix(isBtoA) {
-  const tag = Buffer.alloc(116);
+function mABIdentityWithMatrix(isBtoA, shareIndividualCurves = false) {
+  // In the shared case A[0] and A[1] alias B[1] and B[2] exactly,
+  // while A[2] is stored independently after the B curve set.
+  const tag = Buffer.alloc(shareIndividualCurves ? 128 : 116);
   tag.write(isBtoA ? "mBA " : "mAB ", 0, "latin1");
   tag[8] = 3;
   tag[9] = 3;
@@ -184,11 +186,10 @@ function mABIdentityWithMatrix(isBtoA) {
   tag.writeUInt32BE(32, 16); // 3x3 matrix plus three offsets
   tag.writeUInt32BE(0, 20);  // M curves
   tag.writeUInt32BE(0, 24);  // CLUT
-  tag.writeUInt32BE(80, 28); // A curves share the exact B-curve storage
+  tag.writeUInt32BE(shareIndividualCurves ? 92 : 80, 28); // A curves
   const matrix = [1,0,0, 0,1,0, 0,0,1, 0.1,0.05,0.025];
   matrix.forEach((value, index) => tag.writeInt32BE(Math.round(value * 65536), 32 + index * 4));
-  for (let channel = 0; channel < 3; channel++) {
-    const offset = 80 + channel * 12;
+  for (const offset of [80, 92, 104, ...(shareIndividualCurves ? [116] : [])]) {
     tag.write("curv", offset, "latin1");
     tag.writeUInt32BE(0, offset + 8); // identity curve
   }
@@ -369,6 +370,41 @@ test("ICC mAB/mBA: aplica curvas compartidas y matriz afín en ambas direcciones
   const device = profile.fromXyz(xyz, "relative");
   const expectedDevice = [0.4, 0.5, 0.65];
   device.forEach((value, index) => assert.ok(Math.abs(value - expectedDevice[index]) < 0.0001));
+});
+
+test("ICC mAB/mBA: permite alias exactos de curvas individuales entre conjuntos", () => {
+  for (const isBtoA of [false, true]) {
+    const tag = mABIdentityWithMatrix(isBtoA, true);
+    const profileBytes = profileWithMabMbaTags();
+    const profileTagOffset = profileBytes.readUInt32BE(isBtoA ? 148 : 136);
+    const original = mABIdentityWithMatrix(isBtoA);
+    // Replace only the selected LUT tag with the variant whose A curves
+    // reuse two individual B-curve records at exact boundaries.
+    const otherTagOffset = profileBytes.readUInt32BE(isBtoA ? 136 : 148);
+    const otherTagSize = profileBytes.readUInt32BE(isBtoA ? 140 : 152);
+    const selectedField = isBtoA ? 148 : 136;
+    const selectedSizeField = isBtoA ? 152 : 140;
+    const selectedOldSize = profileBytes.readUInt32BE(selectedSizeField);
+    const delta = tag.length - selectedOldSize;
+    const rebuilt = Buffer.alloc(profileBytes.length + delta);
+    profileBytes.copy(rebuilt, 0, 0, profileTagOffset);
+    tag.copy(rebuilt, profileTagOffset);
+    profileBytes.copy(rebuilt, profileTagOffset + tag.length, profileTagOffset + selectedOldSize);
+    rebuilt.writeUInt32BE(rebuilt.length, 0);
+    rebuilt.writeUInt32BE(tag.length, selectedSizeField);
+    if (isBtoA) {
+      rebuilt.writeUInt32BE(profileTagOffset + tag.length, 136);
+    } else {
+      rebuilt.writeUInt32BE(profileTagOffset + tag.length, 148);
+    }
+    const profile = IccProfile.parse(rebuilt);
+    const xyz = profile.toXyz([0.2, 0.4, 0.6], "relative");
+    const scale = 65535 / 32768;
+    const expectedXyz = [0.3 * scale, 0.45 * scale, 0.625 * scale];
+    xyz.forEach((value, index) => assert.ok(Math.abs(value - expectedXyz[index]) < 0.0001));
+    const device = profile.fromXyz(xyz, "relative");
+    device.forEach((value, index) => assert.ok(Math.abs(value - [0.4, 0.5, 0.65][index]) < 0.0001));
+  }
 });
 
 test("ICC mAB: limita la salida de la matriz a [0,1] antes de las curvas B", () => {
