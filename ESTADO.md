@@ -1,3 +1,11 @@
+## DOCX: alinear series con cachés OOXML de distinta longitud — 17/12/2026
+
+- El parser de gráficos ahora completa con cero las muestras ausentes hasta alcanzar el número de categorías, evitando que una serie más corta provoque un fallo posterior en el renderizador.
+- La alineación se aplica después de la normalización percentStacked, conservando los porcentajes de las categorías presentes y el cero para las muestras ausentes.
+- Añadida regresión con tres categorías y una segunda serie que solo contiene dos valores; se verifica la salida alineada y que el gráfico agrupado pueda renderizarse.
+- Commits: código `d1799fc9d28bfd756e96dcbf083fe32a5327e0ea`; prueba `ab19ef6f27efb1c0d16decadab7d02dfc9ab4fdf`.
+- CI de Node.js 18/20/22/24 pendiente para estos commits; no se declara todavía PASS.
+
 ## Cobertura adicional percentStacked — 17/12/2026
 
 - La prueba OOXML ahora verifica normalización también al parsear `areaChart`, además de barras.
