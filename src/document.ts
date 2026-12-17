@@ -205,7 +205,7 @@ export interface TableOptions {
 interface FontEntry { ttf: TtfFont; used: Set<number>; texts: Map<number, string>; res: string; alloc: Map<string, number>; dups: Map<number, number>; nextDup: number }
 interface Excl { x: number; y: number; w: number; h: number; mode: "square" | "topbottom"; dt: number; db: number; dl: number; dr: number }
 interface PageData { floats: Excl[]; ops: string[]; fonts: Set<FontEntry>; images: Map<string, number>; colorSpaces: Map<string, number>; w: number; h: number }
-interface ImgRes { name: string; obj: number; w: number; h: number; cs: string; dpi: number | null; hasAlpha: boolean; converted: boolean; profile: string; colorWarning?: string; tac: number | null; placements: { w: number; h: number; pixelW: number; pixelH: number }[] }
+interface ImgRes { name: string; obj: number; w: number; h: number; cs: string; dpi: number | null; hasAlpha: boolean; converted: boolean; profile: string; colorWarning?: string; tacWarning?: string; tac: number | null; placements: { w: number; h: number; pixelW: number; pixelH: number }[] }
 
 function niceNum(x: number, round: boolean): number {
   const exp = Math.floor(Math.log10(x));
@@ -1446,7 +1446,17 @@ export class PdfDocument {
         const decode = info.components === 4 && info.adobe ? "/Decode [1 0 1 0 1 0 1 0] " : "";
         const imageCs = info.components === 4 && useIccCmyk ? "CSICC" : csName;
         const obj = this.w.addStream(`/Type /XObject /Subtype /Image /Width ${info.width} /Height ${info.height} /ColorSpace /${imageCs} /BitsPerComponent 8 /Filter /DCTDecode ${decode}`, buf, false);
-        res = mk(obj, info.width, info.height, imageCs, { dpi: info.dpi, profile: imageCs === "CSICC" && this.outCmyk ? (this.unmanagedCmykImageSource ? `sin perfil ICC de origen; asumida condición de salida: ${this.outCmyk.description() || "perfil ICC de destino"}` : (this.outCmyk.description() || "perfil ICC de destino")) : pname });
+        // A retained CMYK DCT stream still needs a TAC measurement for preflight.
+        // Decode only for analysis; keep the original JPEG bytes and /DCTDecode in the PDF.
+        let tac: number | null = null, tacWarning: string | undefined;
+        if (info.components === 4 && target === "cmyk") {
+          try {
+            tac = PdfDocument.maxTac(decodeJpeg(buf).data);
+          } catch (error) {
+            tacWarning = `No se pudo medir el TAC del JPEG CMYK conservado: ${error instanceof Error ? error.message : String(error)}`;
+          }
+        }
+        res = mk(obj, info.width, info.height, imageCs, { dpi: info.dpi, tac, tacWarning, profile: imageCs === "CSICC" && this.outCmyk ? (this.unmanagedCmykImageSource ? `sin perfil ICC de origen; asumida condición de salida: ${this.outCmyk.description() || "perfil ICC de destino"}` : (this.outCmyk.description() || "perfil ICC de destino")) : pname });
       } else {
         const dj = decodeJpeg(buf);
         let out: Uint8Array, cs: string;

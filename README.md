@@ -1,3 +1,7 @@
+## Preflight TAC de JPEG CMYK conservado
+
+Los JPEG CMYK que pueden incrustarse directamente como `/DCTDecode` también se decodifican para medir el TAC por píxel. El PDF conserva los bytes JPEG originales y no recomprime la imagen. Si el decodificador no puede analizar un JPEG, el preflight deja `images[].tac` en `null` y emite una advertencia explícita en lugar de presentar un valor inventado.
+
 ## Rendimiento de conversión ICC
 
 La conversión de buffers de píxeles usa una caché directa acotada de 1024 colores para reutilizar conversiones incluso cuando los píxeles iguales no son contiguos. Las colisiones se verifican con la clave completa, por lo que no alteran el resultado; la salida mantiene la misma cuantización de 8 bits que la conversión escalar.

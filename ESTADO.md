@@ -1,3 +1,10 @@
+## Preflight TAC en JPEG CMYK conservado — 17/12/2026
+
+- El preflight medía TAC en JPEG CMYK cuando había conversión raster, pero no cuando el flujo DCT podía conservarse directamente.
+- Ahora se analiza el raster CMYK para calcular el máximo TAC por píxel, manteniendo intactos los bytes JPEG originales y el filtro PDF `/DCTDecode`; no hay recomprensión ni cambio de calidad.
+- Si el análisis no es posible, `images[].tac` permanece `null` y se agrega una advertencia específica. Se añadió regresión con JPEG Adobe YCCK.
+- Modificación publicada; pendiente de CI.
+
 ## CI #1957 — TAC vectorial/texto y reporte de preflight — 17/12/2026
 
 - GitHub Actions [#50040458444](https://github.com/CMarcos12/desarrollo2/actions/runs/50040458444): SUCCESS sobre el commit funcional/de pruebas `25d2728b0207cc2d4e53a4f245aa71249c64b1ab`.

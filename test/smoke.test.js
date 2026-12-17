@@ -491,6 +491,20 @@ test("JPEG/ICC/PDF: Adobe YCCK reconstruye ICC APP2 fragmentado antes de emitir 
  assert.deepEqual([...actual],[...expected],
   "PDF RGB samples must be produced by the embedded CMYK source profile, not by an unprofiled fallback");
 });
+test("JPEG/PDF: mide TAC de CMYK conservado sin recomprimir el DCT",()=>{
+ const jpeg=tinyAdobeYcckJpeg(), decoded=decodeJpeg(jpeg).data;
+ let maximum=0;
+ for(let i=0;i+3<decoded.length;i+=4) maximum=Math.max(maximum,decoded[i]+decoded[i+1]+decoded[i+2]+decoded[i+3]);
+ const expected=Math.round(maximum/255*100);
+ const doc=new PdfDocument({profile:"cmyk",compress:false});
+ doc.image(jpeg,{width:72,height:72});
+ const report=doc.report(), pdf=doc.toBuffer();
+ assert.equal(report.images[0].converted,false,"same-space CMYK JPEG should remain DCT-compressed");
+ assert.equal(report.images[0].tac,expected,"preflight must report the decoded CMYK pixel TAC");
+ assert.ok(pdf.includes(jpeg),"the original JPEG bytes must be embedded unchanged");
+ assert.match(pdf.toString("latin1"),/\\/Filter \\/DCTDecode/);
+ assert.equal(report.warnings.some(w=>w.includes("No se pudo medir el TAC")),false);
+});
 test("JPEG/PDF: Adobe YCCK conserva el color CMYK al convertir la imagen a RGB",()=>{
  const jpeg=tinyAdobeYcckJpeg();
  const doc=new PdfDocument({profile:"pdf",compress:false});
