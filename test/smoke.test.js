@@ -1363,11 +1363,15 @@ test("DOCX: preserves horizontal bar chart orientation in the PDF renderer",()=>
  assert.equal(chart.spec.kind,"bar");
  assert.equal(chart.spec.orientation,"horizontal");
  assert.equal(model.warnings.some(w=>w.includes("se dibuja con columnas verticales")),false);
+ const series=[{name:"Serie A",values:[3,-2]},{name:"Serie B",values:[1,4]}];
  const horizontal=new PdfDocument({compress:false});
- horizontal.groupedBarChart({x:20,y:20,width:360,height:180,labels:["Uno","Dos"],series:[{name:"Serie A",values:[3,-2]}],orientation:"horizontal"});
+ horizontal.groupedBarChart({x:20,y:20,width:360,height:180,labels:["Uno","Dos"],series,orientation:"horizontal"});
  const vertical=new PdfDocument({compress:false});
- vertical.groupedBarChart({x:20,y:20,width:360,height:180,labels:["Uno","Dos"],series:[{name:"Serie A",values:[3,-2]}],orientation:"vertical"});
+ vertical.groupedBarChart({x:20,y:20,width:360,height:180,labels:["Uno","Dos"],series,orientation:"vertical"});
+ const stacked=new PdfDocument({compress:false});
+ stacked.groupedBarChart({x:20,y:20,width:360,height:180,labels:["Uno","Dos"],series,stacked:true,orientation:"horizontal"});
  assert.notDeepEqual(horizontal.toBuffer(),vertical.toBuffer(),"horizontal charts must use a distinct horizontal layout");
+ assert.notDeepEqual(horizontal.toBuffer(),stacked.toBuffer(),"horizontal grouped and stacked charts must use distinct layouts");
 });
 
 test("DOCX: does not misrepresent scatter or radar charts as line charts",()=>{
