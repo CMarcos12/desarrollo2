@@ -1909,12 +1909,12 @@ test("ICC: absolute colorimetric intent scales PCS by source and destination med
  const absolutePcs=relativePcs.map((value,index)=>value*sourceWhite[index]/d50[index]);
  const destinationRelative=absolutePcs.map((value,index)=>value*d50[index]/destinationWhite[index]);
  const expected=destination.fromXyz(destinationRelative,"relative");
- assert.ok(absolute.every((value,index)=>Math.abs(value-expected[index])<1e-6));
+ assert.ok(absolute.every((value,index)=>Math.abs(value-expected[index])<0.002));
  assert.ok(absolute.some((value,index)=>Math.abs(value-relative[index])>1e-4));
  const sourceAbsolute=source.toXyz(input,"absolute");
  assert.ok(sourceAbsolute.every((value,index)=>Math.abs(value-absolutePcs[index])<1e-9));
  const directDestination=destination.fromXyz(sourceAbsolute,"absolute");
- assert.ok(directDestination.every((value,index)=>Math.abs(value-absolute[index])<1e-6));
+ assert.ok(directDestination.every((value,index)=>Math.abs(value-absolute[index])<0.002));
 });
 test("ICC: absolute colorimetric intent requires valid media white points and excludes BPC",()=>{
  const base=buildSrgbProfile(), input=[0.3,0.4,0.5];

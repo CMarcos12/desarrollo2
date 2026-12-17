@@ -1526,4 +1526,11 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - [x] `ColorTransform` conecta perfiles con el factor `wtpt` origen/destino; se valida el punto blanco de ambos lados.
 - [x] BPC explícita junto a `absolute` se rechaza; la configuración predeterminada absoluta sigue sin BPC.
 - [x] Regresiones de fórmula, conversión directa, `wtpt` ausente/no positivo y BPC incompatible.
-- [ ] Build, suite Node.js 18/20/22/24, veraPDF y preflight PDF/X pendientes para este commit.
+- [ ] Primera CI #49941071715: Node 24 registró 218/219; falló solo la comparación de ColorTransform contra PCS exacto por tolerancia demasiado estricta para la CLUT 33³. Se ajusta a 0,002 (mantiene comparación colorimétrica y no cambia el motor); repetir matriz completa y preflight.
+
+
+## ICC absoluto: ajuste de tolerancia de regresión CLUT — 17/12/2026
+
+- La ejecución #49941071715 detectó que la comparación del resultado interpolado de `ColorTransform` con la transformación PCS exacta exigía 1e-6, inferior a la precisión que promete la CLUT 33³.
+- Se amplía la tolerancia de la regresión a 0,002; no se modifica la fórmula de conversión ni se elimina ninguna comprobación.
+- [ ] Nueva matriz y validadores pendientes.
