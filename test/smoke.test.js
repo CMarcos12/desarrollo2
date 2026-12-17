@@ -1797,6 +1797,21 @@ test("ICC: validates every entry in large sampled TRC tables",()=>{
   }
   assert.throws(()=>IccProfile.parse(profile),/Curva ICC no monótona/);
 });
+test("ICC: parsed one-dimensional mft1 CLUT accepts 64 grid points",()=>{
+ const grid=64,values=[];
+ for(let i=0;i<grid;i++) for(let channel=0;channel<3;channel++) values.push(Math.round(i*255/(grid-1)));
+ const tag=buildMft1Tag(1,3,grid,values);
+ const offset=156,total=offset+tag.length,profile=Buffer.alloc(total);
+ profile.writeUInt32BE(total,0);profile[8]=4;profile.write("mntr",12,"latin1");
+ profile.write("GRAY",16,"latin1");profile.write("Lab ",20,"latin1");profile.write("acsp",36,"latin1");
+ setIccD50Header(profile);profile.writeUInt32BE(1,128);
+ profile.write("A2B0",132,"latin1");profile.writeUInt32BE(offset,136);profile.writeUInt32BE(tag.length,140);
+ tag.copy(profile,offset);
+ const parsed=IccProfile.parse(profile);
+ const xyz=parsed.toXyz([0.5],"relative");
+ assert.ok(xyz.every(Number.isFinite),"64-point ICC CLUT must produce finite PCS values");
+ assert.ok(Math.abs(xyz[1]-0.184)<0.01,"the neutral 50% ramp must retain its expected Lab luminance");
+});
 test("ICC: two-dimensional CLUT interpolation is bilinear in normalized sample space",()=>{
  const clut=new Clut([2,2],1,new Float32Array([0,1/3,2/3,1]));
  const out=new Float64Array(1);
