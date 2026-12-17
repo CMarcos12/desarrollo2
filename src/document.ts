@@ -1601,7 +1601,7 @@ export class PdfDocument {
   }
 
   /** Barras con varias series (agrupadas o apiladas) y leyenda. */
-  groupedBarChart(o: { x?: number; y?: number; width?: number; height?: number; labels: string[]; series: { name: string; values: number[]; color?: Color }[]; title?: string; stacked?: boolean; orientation?: "horizontal" | "vertical" }): this {
+  groupedBarChart(o: { x?: number; y?: number; width?: number; height?: number; labels: string[]; series: { name: string; values: number[]; color?: Color }[]; title?: string; stacked?: boolean; percent?: boolean; orientation?: "horizontal" | "vertical" }): this {
     if (!Array.isArray(o?.labels) || o.labels.length === 0 || o.labels.some((label) => typeof label !== "string")) {
       throw new Error("El gráfico agrupado requiere al menos una etiqueta de categoría de texto.");
     }
@@ -1631,7 +1631,7 @@ export class PdfDocument {
       for (let value = scale.min; value <= scale.max + scale.step / 1000; value += scale.step) {
         const xx = xOf(value);
         this.line(xx, top, xx, bottom, { stroke: "#DDDDDD", lineWidth: 0.5 });
-        this.label(fmt(value), xx, bottom + 1, { align: "center" });
+        this.label(fmt(value) + (o.percent ? "%" : ""), xx, bottom + 1, { align: "center" });
       }
       this.line(xOf(0), top, xOf(0), bottom, { stroke: "#666666", lineWidth: 0.8 });
       const slot = (bottom - top) / n, groupHeight = slot * 0.72;
@@ -1708,7 +1708,7 @@ export class PdfDocument {
     return this;
   }
 
-  areaChart(o: { x?: number; y?: number; width?: number; height?: number; labels: string[]; series: { name: string; values: number[]; color?: Color }[]; title?: string; stacked?: boolean }): this {
+  areaChart(o: { x?: number; y?: number; width?: number; height?: number; labels: string[]; series: { name: string; values: number[]; color?: Color }[]; title?: string; stacked?: boolean; percent?: boolean }): this {
     if (!Array.isArray(o?.labels) || o.labels.length === 0 || o.labels.some((label) => typeof label !== "string")) {
       throw new Error("El gráfico de áreas requiere al menos una etiqueta de categoría de texto.");
     }
@@ -1736,7 +1736,7 @@ export class PdfDocument {
     const yOf = (v: number): number => bottom - ((v - sc.min) / (sc.max - sc.min)) * (bottom - top);
     for (let v = sc.min; v <= sc.max + sc.step / 1000; v += sc.step) {
       this.line(left, yOf(v), right, yOf(v), { stroke: "#DDDDDD", lineWidth: 0.5 });
-      this.label(fmt(v), left - 4, yOf(v), { align: "right" });
+      this.label(fmt(v) + (o.percent ? "%" : ""), left - 4, yOf(v), { align: "right" });
     }
     this.line(left, yOf(0), right, yOf(0), { stroke: "#666666", lineWidth: 0.8 });
     const xOf = (i: number): number => left + 12 + (n > 1 ? ((right - left - 24) * i) / (n - 1) : (right - left - 24) / 2);
