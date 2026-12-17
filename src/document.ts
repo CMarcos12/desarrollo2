@@ -710,25 +710,27 @@ export class PdfDocument {
     if (recordTac) this.recordVectorTac(components);
     return components;
   }
+  /** Convierte una tinta CMYK a componentes RGB continuos para funciones PDF. */
+  private rgbUnitOfCmyk(c: { c: number; m: number; y: number; k: number }): number[] {
+    if (this.cmxBack) {
+      return this.cmxBack.convertColor([c.c / 100, c.m / 100, c.y / 100, c.k / 100])
+        .map((value) => Math.min(1, Math.max(0, value)));
+    }
+    // Without a source CMYK profile this remains a compatibility preview;
+    // preserve the warning so preflight never reports it as color-managed.
+    this.unmanagedCmykToRgbFallback = true;
+    return this.toOutputRgbComponents(toRgb(c)).map((value) => value / 255);
+  }
   private rgbOf(c: Color): number[] {
     if (isSpotColor(c)) {
-      if (!this.cmxBack) this.unmanagedCmykToRgbFallback = true;
-      return this.toOutputRgbComponents(toRgb(c.alternate));
+      return this.rgbUnitOfCmyk(c.alternate).map((value) => Math.round(value * 255));
     }
     if (isDeviceNColor(c)) {
       if (!this.cmxBack) this.unmanagedCmykToRgbFallback = true;
       return this.toOutputRgbComponents(toRgb(c));
     }
     if (typeof c === "object" && !Array.isArray(c)) {
-      if (this.cmxBack) {
-        return this.cmxBack.convertColor([c.c / 100, c.m / 100, c.y / 100, c.k / 100])
-          .map((v) => Math.round(v * 255));
-      }
-      // A CMYK tuple has no colorimetric meaning in an RGB output condition
-      // without its source ICC profile. Keep the compatibility preview, but
-      // make preflight disclose that it was not a managed conversion.
-      this.unmanagedCmykToRgbFallback = true;
-      return this.toOutputRgbComponents(toRgb(c));
+      return this.rgbUnitOfCmyk(c).map((value) => Math.round(value * 255));
     }
     return this.toOutputRgbComponents(toRgb(c));
   }
@@ -901,7 +903,7 @@ export class PdfDocument {
     // an uncharacterized DeviceCMYK space under an RGB output condition.
     const pdfaRgb = this.spec.pdfa;
     const alternate = pdfaRgb
-      ? this.rgbOf(c.alternate).map((value) => value / 255)
+      ? this.rgbUnitOfCmyk(c.alternate)
       : this.cmykOf(c.alternate, false);
     const alternateKey = alternate.map(num).join(",");
     let entry = this.spotSpaces.get(c.name);
@@ -945,7 +947,7 @@ export class PdfDocument {
       const pdfaRgb = this.spec.pdfa;
       const components = pdfaRgb ? ["r", "g", "b"] as const : ["c", "m", "y", "k"] as const;
       const alternateValues = pdfaRgb
-        ? c.alternates.map((alternate) => this.rgbOf(alternate).map((value) => value / 255))
+        ? c.alternates.map((alternate) => this.rgbUnitOfCmyk(alternate))
         : c.alternates.map((alternate) => this.cmykOf(alternate, false));
       const expressions = components.map((_component, componentIndex) => {
         const terms = [`${n} copy`];
