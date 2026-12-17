@@ -1965,3 +1965,12 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Regresión añadida para opciones inválidas y para un perfil ICC de espacio incorrecto sin perfil CMYK de destino.
 - Run [#50051624506](https://github.com/CMarcos12/desarrollo2/actions/runs/50051624506): Node.js 18/20/22/24 PASS; 244 pruebas en Node.js 22, sin fallos ni omitidas; veraPDF PDF/A-1b/2b/3b PASS; preflight estructural PDF/X-1a/3/4 y Kura PASS. callas pdfToolbox SKIPPED por ausencia de licencia, perfiles KFPX y runner self-hosted.
 - Distribución ESM/CommonJS regenerada por CI en `575bb5fb220bc044c9a9910a95e1af48195dcde7`.
+
+
+## 17/12/2026 — JPEG grayscale: coherencia entre canales y ColorSpace PDF
+
+- Corregido el XObject JPEG de un canal sin perfil ICC: antes se declaraba `/ColorSpace /DeviceRGB` aunque se conservaba el flujo DCT original de escala de grises (un canal). Ahora se conserva como `/DeviceGray` cuando no se ejecuta una transformación ICC Gray→RGB real.
+- Cuando existe un perfil ICC Gray que se transforma a RGB, el recurso continúa declarando DeviceRGB; la ruta CMYK conserva su tratamiento de conversión correspondiente.
+- Regresión con JPEG decodificable de un canal: verifica componentes de origen, diccionario PDF, ausencia de DeviceRGB, DeviceGray y conservación exacta del flujo DCT.
+- Run [#50053171853](https://github.com/CMarcos12/desarrollo2/actions/runs/50053171853): 245/245 pruebas PASS en Node.js 24; matriz Node.js 18/20/22/24 PASS; veraPDF PDF/A-1b/2b/3b PASS; preflight PDF/X-1a/3/4 y Kura PASS. callas pdfToolbox SKIPPED por ausencia de licencia, perfiles KFPX y runner self-hosted.
+- Archivos: `src/document.ts`, `test/smoke.test.js`. Commit de código/prueba `99c7dcd39cd7d309b1005bf18e5a4e399e006916`.
