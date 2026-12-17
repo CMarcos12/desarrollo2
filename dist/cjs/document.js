@@ -1447,7 +1447,18 @@ class PdfDocument {
                 const decode = info.components === 4 && info.adobe ? "/Decode [1 0 1 0 1 0 1 0] " : "";
                 const imageCs = info.components === 4 && useIccCmyk ? "CSICC" : csName;
                 const obj = this.w.addStream(`/Type /XObject /Subtype /Image /Width ${info.width} /Height ${info.height} /ColorSpace /${imageCs} /BitsPerComponent 8 /Filter /DCTDecode ${decode}`, buf, false);
-                res = mk(obj, info.width, info.height, imageCs, { dpi: info.dpi, profile: imageCs === "CSICC" && this.outCmyk ? (this.unmanagedCmykImageSource ? `sin perfil ICC de origen; asumida condición de salida: ${this.outCmyk.description() || "perfil ICC de destino"}` : (this.outCmyk.description() || "perfil ICC de destino")) : pname });
+                // A retained CMYK DCT stream still needs a TAC measurement for preflight.
+                // Decode only for analysis; keep the original JPEG bytes and /DCTDecode in the PDF.
+                let tac = null, tacWarning;
+                if (info.components === 4 && target === "cmyk") {
+                    try {
+                        tac = PdfDocument.maxTac((0, jpeg_js_1.decodeJpeg)(buf).data);
+                    }
+                    catch (error) {
+                        tacWarning = `No se pudo medir el TAC del JPEG CMYK conservado: ${error instanceof Error ? error.message : String(error)}`;
+                    }
+                }
+                res = mk(obj, info.width, info.height, imageCs, { dpi: info.dpi, tac, tacWarning, profile: imageCs === "CSICC" && this.outCmyk ? (this.unmanagedCmykImageSource ? `sin perfil ICC de origen; asumida condición de salida: ${this.outCmyk.description() || "perfil ICC de destino"}` : (this.outCmyk.description() || "perfil ICC de destino")) : pname });
             }
             else {
                 const dj = (0, jpeg_js_1.decodeJpeg)(buf);
@@ -2198,6 +2209,8 @@ class PdfDocument {
                 warnings.push(`Imagen ${im.name}: contiene RGB en un perfil CMYK.`);
             if (im.colorWarning)
                 warnings.push(`Imagen ${im.name}: ${im.colorWarning}`);
+            if (im.tacWarning)
+                warnings.push(`Imagen ${im.name}: ${im.tacWarning}`);
             if (!sp.transparency && im.hasAlpha)
                 warnings.push(`Imagen ${im.name}: conserva una máscara alfa en un perfil que no admite transparencia.`);
             if (im.tac !== null && im.tac > 330)
