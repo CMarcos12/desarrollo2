@@ -1706,3 +1706,12 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Commit de corrección de pruebas: `989e4530432aff1faee57622e9a24e49871ab345`.
 - [ ] CI posterior a la corrección pendiente. No se atribuye aún PASS a la nueva revisión.
 - El fallo previo impidió que se ejecutaran los jobs dependientes de preflight PDF/X y PDF/A; callas sigue condicionado a CLI/licencia, perfiles KFPX y runner self-hosted.
+
+
+## CLUT ICC de alta resolución — 17/12/2026
+
+- Ampliado el parser de CLUT ICC codificadas a 2–255 puntos por dimensión; el límite de 8 millones de muestras sigue protegiendo el consumo de memoria.
+- El límite de 33 puntos de `Clut.fromFunction` se conserva para las CLUT generadas por muestreo interno; no se cambió ese límite de generación.
+- Añadida cobertura de integración para un perfil ICC mft1 de escala de grises con 64 puntos en su CLUT A2B.
+- Commits: `6461eae026ce921e945d48b7e0afcb1055d0425d`, `205461702c673d7ce355bcb07c96d103a8d89596`, `ad232e2e9112123cc970a5a15073fb2556305526`.
+- [ ] CI de esta revisión pendiente; no se afirma todavía que la nueva prueba pase.
