@@ -1508,7 +1508,12 @@ export class PdfDocument {
       } else {
         const dj = decodeJpeg(buf);
         let out: Uint8Array, cs: string;
-        if (dj.components === 1) { out = this.convertPixels(dj.data, "GRAY", prof); cs = target === "cmyk" ? (useIccCmyk ? "CSICC" : "DeviceCMYK") : "DeviceRGB"; }
+        if (dj.components === 1) {
+          out = this.convertPixels(dj.data, "GRAY", prof);
+          // An untagged grayscale JPEG remains a one-channel DeviceGray image.
+          // Only a real ICC Gray→RGB transform produces three-channel DeviceRGB bytes.
+          cs = target === "cmyk" ? (useIccCmyk ? "CSICC" : "DeviceCMYK") : (prof ? "DeviceRGB" : "DeviceGray");
+        }
         else if (dj.components === 3) { out = this.convertPixels(dj.data, "RGB ", prof); cs = target === "cmyk" ? (useIccCmyk ? "CSICC" : "DeviceCMYK") : "DeviceRGB"; }
         else { out = this.convertPixels(dj.data, "CMYK", prof); cs = target === "cmyk" ? (useIccCmyk ? "CSICC" : "DeviceCMYK") : "DeviceRGB"; }
         res = mk(this.xobj(dj.width, dj.height, cs, out), dj.width, dj.height, cs, { dpi: info.dpi, converted: true, profile: cs === "CSICC" && this.outCmyk ? (this.outCmyk.description() || "perfil ICC de destino") : pname, tac: cs === "DeviceCMYK" || cs === "CSICC" ? PdfDocument.maxTac(out) : null });
