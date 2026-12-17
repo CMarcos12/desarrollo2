@@ -2723,3 +2723,8 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 ## [Unreleased] — ICC mBA/B2A: offsets truncados
 
 - Añadidas regresiones negativas para offsets alineados de CLUT y curvas B que quedan fuera del tamaño declarado del tag mBA. La conversión inversa PCS → dispositivo debe rechazar ambas estructuras truncadas.
+
+
+## [Unreleased] — ICC mBA/B2A: curva A en la salida
+
+- Añadida una prueba de integración numérica que verifica la aplicación de una curva A gamma 2.0 al cuarto canal de dispositivo CMYK después de la CLUT B2A.

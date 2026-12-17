@@ -2274,6 +2274,24 @@ test("ICC: mAB/mBA permits individual shared A/B/M curve elements but rejects ma
  malformed.writeUInt32BE(32,144+16);
  assert.throws(()=>IccProfile.parse(malformed).fromXyz([0.2,0.4,0.6],"relative"),/Bloques ICC mAB.*solapados/);
 });
+test("ICC: mBA B2A applies the final A curve to each device output channel",()=>{
+ const profileBytes=buildGrayOutputMbaProfile();
+ // Extend the last A curve by one encoded gamma sample and its 4-byte padding.
+ const extended=Buffer.concat([profileBytes,Buffer.alloc(4)]);
+ const tagOffset=144,tagLength=256,lastCurve=tagOffset+240;
+ extended.writeUInt32BE(extended.length,0);
+ extended.writeUInt32BE(tagLength,140);
+ extended.writeUInt32BE(1,lastCurve+8);
+ extended.writeUInt16BE(512,lastCurve+12); // gamma 2.0
+ const profile=IccProfile.parse(extended);
+ const device=profile.fromXyz([0.2,0.4,0.6],"relative");
+ assert.equal(device.length,4);
+ assert.ok(Math.abs(device[0]-26/255)<1e-6);
+ assert.ok(Math.abs(device[1]-51/255)<1e-6);
+ assert.ok(Math.abs(device[2]-77/255)<1e-6);
+ assert.ok(Math.abs(device[3]-Math.pow(102/255,2))<1e-6,
+  "the B2A A curve must be applied after the CLUT to the fourth device channel");
+});
 test("ICC: mAB/mBA reserved header and CLUT bytes are rejected",()=>{
  const base=buildGrayOutputMbaProfile();
  const malformedHeader=Buffer.from(base);

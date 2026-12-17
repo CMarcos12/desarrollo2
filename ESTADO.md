@@ -2088,3 +2088,10 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - Ampliada la regresión del recorrido inverso PCS → dispositivo con perfiles mBA: se prueban offsets alineados que apuntan a una cabecera CLUT incompleta y a una curva B sin espacio suficiente dentro del tag.
 - Ambos perfiles malformados deben rechazarse al ejecutar `fromXyz()`; no se cambia ni se relaja el parser.
 - La verificación CI de este commit queda pendiente hasta completar la matriz Node.js 18/20/22/24 y los preflight externos.
+
+
+## ICC mBA/B2A — aplicación de curvas A de salida — 17/12/2026
+
+- Añadida una regresión numérica positiva sobre una transformación B2A CMYK: altera únicamente la curva A del cuarto canal a gamma 2.0 y comprueba que ese canal se eleva al cuadrado después de la CLUT, mientras los otros tres canales permanecen invariantes.
+- La prueba verifica el orden de procesamiento de la curva A de salida sin modificar el parser ni aceptar perfiles malformados.
+- CI pendiente para la nueva revisión.
