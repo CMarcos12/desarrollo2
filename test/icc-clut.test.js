@@ -511,3 +511,73 @@ test("CLUT 3D: tetrahedral interpolation conserva funciones afines en las seis r
     );
   }
 });
+
+
+test("CLUT 3D: las seis regiones tetraédricas usan sus cuatro vértices y pesos correctos", () => {
+  const grid = [3, 4, 5];
+  const channels = 2;
+  const samples = new Float32Array(grid.reduce((count, size) => count * size, channels));
+  const sample = (a, b, c) => [
+    a * b * c,
+    a * b + 0.3 * b * c + 0.2 * a * c,
+  ];
+  let offset = 0;
+  for (let x = 0; x < grid[0]; x++) {
+    for (let y = 0; y < grid[1]; y++) {
+      for (let z = 0; z < grid[2]; z++) {
+        const values = sample(x / (grid[0] - 1), y / (grid[1] - 1), z / (grid[2] - 1));
+        samples[offset++] = values[0];
+        samples[offset++] = values[1];
+      }
+    }
+  }
+
+  const clut = new Clut(grid, channels, samples);
+  const output = new Float64Array(channels);
+  const permutations = [
+    [0.82, 0.51, 0.17],
+    [0.82, 0.17, 0.51],
+    [0.51, 0.82, 0.17],
+    [0.17, 0.82, 0.51],
+    [0.51, 0.17, 0.82],
+    [0.17, 0.51, 0.82],
+  ];
+  for (const fractions of permutations) {
+    const input = [
+      (1 + fractions[0]) / (grid[0] - 1),
+      (1 + fractions[1]) / (grid[1] - 1),
+      (2 + fractions[2]) / (grid[2] - 1),
+    ];
+    const orderedAxes = [0, 1, 2].sort((left, right) => fractions[right] - fractions[left]);
+    const orderedFractions = orderedAxes.map(axis => fractions[axis]);
+    const vertices = [[0, 0, 0]];
+    const current = [0, 0, 0];
+    for (const axis of orderedAxes) {
+      current[axis]++;
+      vertices.push([...current]);
+    }
+    const weights = [
+      1 - orderedFractions[0],
+      orderedFractions[0] - orderedFractions[1],
+      orderedFractions[1] - orderedFractions[2],
+      orderedFractions[2],
+    ];
+    const expected = [0, 0];
+    vertices.forEach((vertex, index) => {
+      const coordinates = [
+        (1 + vertex[0]) / (grid[0] - 1),
+        (1 + vertex[1]) / (grid[1] - 1),
+        (2 + vertex[2]) / (grid[2] - 1),
+      ];
+      const values = sample(...coordinates);
+      expected[0] += weights[index] * values[0];
+      expected[1] += weights[index] * values[1];
+    });
+
+    clut.eval(input, output);
+    output.forEach((value, channel) =>
+      assert.ok(Math.abs(value - expected[channel]) < 2e-7,
+        `tetrahedral region ${orderedAxes.join("")}, channel ${channel}: ${value} != ${expected[channel]}`),
+    );
+  }
+});
