@@ -1,5 +1,5 @@
 import { parseCsv } from "../dist/csv.js";
-import { num, pdfText } from "../dist/pdf.js";
+import { num, pdfText, PdfWriter } from "../dist/pdf.js";
 import { deflateRawSync, inflateSync } from "node:zlib";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -77,6 +77,20 @@ function findPdfImageStream(pdf, colorSpaceToken, matchIndex=0) {
  }
  throw new Error(`No PDF image XObject found for color space ${colorSpaceToken}`);
 }
+
+test("PdfWriter: rechaza cuerpos string que se truncarían al codificar Latin-1", () => {
+  const writer = new PdfWriter();
+  assert.doesNotThrow(() => writer.add("<< /Type /Catalog >>"));
+  assert.doesNotThrow(() => writer.add(Buffer.from([0x00, 0xff])));
+  for (const value of ["\u0100", "texto \u20ac", "emoji \ud83d\ude00", "\ud800"]) {
+    assert.throws(
+      () => writer.add(value),
+      /solo caracteres Latin-1/,
+      "object body strings must not silently lose Unicode code points",
+    );
+  }
+  assert.match(pdfText("texto € 😀"), /^</, "Unicode PDF strings remain supported through pdfText()");
+});
 
 test("Bidi: paired brackets apply N0 context resolution in RTL paragraphs",()=>{
  const oppositeContext=resolveBidi(Array.from("אבA([bc])גד"));
