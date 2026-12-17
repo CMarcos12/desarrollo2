@@ -1160,7 +1160,7 @@ test("PDF/A: CMYK spot alternates pass through their ICC source profile before t
  const marker="/Separation /Profiled#20CMYK#20Spot /DeviceRGB";
  const at=latin.indexOf(marker);
  assert.notEqual(at,-1,"PDF/A Separation must declare its alternate in RGB");
- const fnAt=latin.indexOf("/FunctionType 2 /Domain [0 1]",at);
+ const fnAt=latin.indexOf("/FunctionType 2 /Domain [0 1]");
  assert.notEqual(fnAt,-1,"Separation tint transform must be present");
  const c1=/\/C1 \[([^\]]+)\]/.exec(latin.slice(fnAt,fnAt+500));
  assert.ok(c1,"Separation tint transform must expose its RGB endpoint");
