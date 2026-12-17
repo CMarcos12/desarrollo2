@@ -1,3 +1,9 @@
+## Regresión ICC: colisión real de ranuras en la caché — 17/12/2026
+
+- Se corrigió el fixture de `ColorTransform.convertBytes()`: los colores `[0,0,0,0]` y `[0,1,0,0]` tienen claves empaquetadas diferentes, pero ambas ocupan la misma ranura al aplicar `key % 1024`.
+- La prueba ahora demuestra explícitamente esa colisión y compara el resultado por lotes con `convertColor()`, incluyendo repeticiones antes y después del reemplazo de ranura.
+- Cambio de prueba pendiente de CI en Node.js 18/20/22/24; no se declara PASS hasta completar la nueva ejecución.
+
 ## Último ajuste de rendimiento ICC — validado en CI #1939
 
 `ColorTransform.convertBytes()` mantiene una caché directa acotada de 1024 claves de color para reutilizar resultados aunque los píxeles iguales estén separados. La caché compara la clave completa para que las colisiones de índice solo causen reemplazo, nunca falsos aciertos. La regresión compara buffers con colores repetidos, no contiguos y claves que colisionan frente a `convertColor()`; también verifica que la entrada no se modifique, que las llamadas no compartan estado y que cada salida sea independiente.

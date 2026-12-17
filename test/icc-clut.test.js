@@ -358,11 +358,15 @@ test("ICC transform: convertBytes cachea colores no contiguos y resuelve colisio
     220, 180, 130, 70,
     10, 40, 90, 160,
     0, 0, 0, 0,
-    0, 0, 4, 0,
+    0, 1, 0, 0, // misma ranura (key % 1024) que [0,0,0,0], distinta clave completa
     0, 0, 0, 0,
     255, 255, 255, 255,
     220, 180, 130, 70,
   ]);
+  const packedKey = (values) => values.reduce((key, value) => key * 256 + value, 0);
+  assert.notEqual(packedKey([0, 0, 0, 0]), packedKey([0, 1, 0, 0]));
+  assert.equal(packedKey([0, 0, 0, 0]) % 1024, packedKey([0, 1, 0, 0]) % 1024,
+    "the fixture must exercise a real direct-mapped cache collision");
   const originalPixels = new Uint8Array(pixels);
   const actual = transform.convertBytes(pixels);
   const secondPass = transform.convertBytes(pixels);

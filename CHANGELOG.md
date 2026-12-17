@@ -1,3 +1,9 @@
+## 17/12/2026 — regresión ICC de colisión real en caché (CI pendiente)
+
+- Se corrigió el fixture de colisiones de `convertBytes()`: dos colores distintos ahora comparten realmente el índice `key % 1024` (claves empaquetadas 0 y 65536).
+- La prueba verifica la colisión de forma explícita y comprueba que la sustitución de la entrada no cambia la salida respecto a la conversión escalar.
+- Validación pendiente en GitHub Actions; no se atribuye un PASS anticipado.
+
 ## 17/12/2026 — caché ICC de colores no contiguos (CI #1939 PASS)
 
 - `ColorTransform.convertBytes()` incorpora una caché directa acotada de 1024 claves para reutilizar conversiones de colores repetidos no contiguos; las colisiones se verifican con la clave completa.
