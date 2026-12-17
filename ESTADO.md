@@ -1,3 +1,7 @@
+## Último ajuste de rendimiento ICC
+
+`ColorTransform.convertBytes()` ya no crea un arreglo temporal por cada transición de color: reutiliza un `Uint8Array` de tamaño fijo para el píxel convertido. La prueba de regresión compara buffers con colores repetidos y alternados frente a `convertColor()`. Pendiente de CI en Node 18/20/22/24 y validaciones PDF externas; no se atribuye aún una mejora porcentual sin benchmark medido.
+
 ## Validación CI — ICC mAB asimétrico e identidad — 17/12/2026
 
 - Run [#50031832294](https://github.com/CMarcos12/desarrollo2/actions/runs/50031832294) (#1926) terminó SUCCESS.
