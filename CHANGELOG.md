@@ -2631,3 +2631,11 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Añadida una regresión que comprueba que el alternativo CMYK de una tinta plana `Separation` se transforma mediante el perfil ICC CMYK de origen al perfil RGB personalizado de salida PDF/A.
 - Se inspeccionan los tres valores reales del extremo `/C1` de la función de tinta y se comparan con la transformación ICC esperada, considerando la precisión decimal del escritor PDF.
 - Run [#50055441030](https://github.com/CMarcos12/desarrollo2/actions/runs/50055441030): 247/247 pruebas PASS en Node.js 24; Node.js 18/20/22/24 PASS; veraPDF y preflight estructural PDF/X PASS. callas sigue SKIPPED por falta de licencia/configuración.
+
+
+## 17/12/2026 — PDF/A: validación ICC de alternativos DeviceN
+
+- Ampliada la cobertura de color DeviceN en PDF/A-2b con dos colorantes CMYK, perfil ICC CMYK de origen y perfil RGB personalizado de salida.
+- Se verifican los valores numéricos RGB de cada tinta plana /Separation y los coeficientes reales del stream /FunctionType 4 del espacio /DeviceN; la expectativa se calcula mediante ColorTransform con intención relativa y compensación de punto negro.
+- CI [#50056697509](https://github.com/CMarcos12/desarrollo2/actions/runs/50056697509): 248/248 pruebas PASS en Node.js 18/20/22/24; veraPDF PDF/A y preflight estructural/Kura PDF/X PASS. callas independiente SKIPPED por falta de licencia/configuración.
+- Commit final de prueba: a4bd303d290c3eb62adcbabb673823e97e256e2d.
