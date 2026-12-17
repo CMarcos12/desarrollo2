@@ -26,6 +26,7 @@ export function jpegInfo(buf: Buffer): JpegInfo {
   const info: JpegInfo = { width: 0, height: 0, components: 0, bits: 8, progressive: false, adobe: false, adobeTransform: -1, icc: null, dpi: null };
   const iccParts = new Map<number, Buffer>();
   let iccCount = 0, iccInvalid = false, p = 2, sawSos = false, adobeSeen = false;
+  const componentIds = new Set<number>();
   while (p + 2 <= buf.length) {
     if (buf[p] !== 0xff) { p++; continue; }
     const marker = buf[p + 1];
@@ -94,7 +95,7 @@ export function jpegInfo(buf: Buffer): JpegInfo {
       const height = buf.readUInt16BE(p + 5), width = buf.readUInt16BE(p + 7);
       if (!width || !height || width * height > 12_000_000) throw new Error("JPEG no válido: dimensiones nulas o límite de píxeles excedido");
       if (info.width || info.height) throw new Error("JPEG dañado: múltiples segmentos SOF");
-      const componentIds = new Set<number>();
+      componentIds.clear();
       let mcuDataUnits = 0;
       for (let i = 0; i < components; i++) {
         const offset = p + 10 + i * 3, componentId = buf[offset], sampling = buf[offset + 1], h = sampling >> 4, v = sampling & 15, tq = buf[offset + 2];
@@ -122,7 +123,30 @@ export function jpegInfo(buf: Buffer): JpegInfo {
     if (marker === 0xda) {
       if (!info.width || len < 8) throw new Error("JPEG dañado: SOS sin SOF o truncado");
       const scans = buf[p + 4];
-      if (!scans || len !== 6 + 2 * scans) throw new Error("JPEG dañado: longitud SOS inconsistente");
+      if (!scans || scans > info.components || len !== 6 + 2 * scans) {
+        throw new Error("JPEG dañado: longitud o número de componentes SOS inconsistente");
+      }
+      const scanIds = new Set<number>();
+      for (let i = 0; i < scans; i++) {
+        const componentId = buf[p + 5 + i * 2], tableSelector = buf[p + 6 + i * 2];
+        if (!componentIds.has(componentId) || scanIds.has(componentId)) {
+          throw new Error("JPEG dañado: componente SOS desconocido o duplicado");
+        }
+        if ((tableSelector >> 4) > 3 || (tableSelector & 15) > 3) {
+          throw new Error("JPEG dañado: selector de tabla SOS no válido");
+        }
+        scanIds.add(componentId);
+      }
+      const spectralStart = buf[p + 5 + scans * 2];
+      const spectralEnd = buf[p + 6 + scans * 2];
+      const successive = buf[p + 7 + scans * 2];
+      const high = successive >> 4, low = successive & 15;
+      if (spectralStart > spectralEnd || spectralEnd > 63 || high > 13 || low > 13 ||
+          (!info.progressive && (spectralStart !== 0 || spectralEnd !== 63 || high !== 0 || low !== 0)) ||
+          (info.progressive && ((spectralStart === 0 && spectralEnd !== 0) ||
+            (spectralStart > 0 && scans !== 1) || (high !== 0 && high !== low + 1)))) {
+        throw new Error("JPEG dañado: parámetros espectrales SOS no válidos");
+      }
       sawSos = true;
       break;
     }
