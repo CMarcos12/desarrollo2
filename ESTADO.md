@@ -1,3 +1,11 @@
+## ICC: CLUT mAB CMYK 4D con rejilla asimétrica — 17/12/2026
+
+- Se añadió una regresión para perfiles ICC v4 CMYK con transformación `mAB` y CLUT 4D de rejilla `[3,4,5,6]`.
+- La prueba usa tres salidas afines independientes que dependen de los cuatro ejes CMYK y verifica la conversión a PCS XYZ, con tolerancia acorde a la cuantización de 16 bits.
+- Esta cobertura complementa la prueba 4D `mft2` y la prueba mAB/mBA CMYK anterior, que usaba rejillas uniformes de dos puntos.
+- Commit de prueba: `a5536d204a7d08c278203235837f27179b5f51f0`.
+- CI pendiente; no se declara aún aprobada esta regresión.
+
 ## Validación CI — cachés DOCX y normalización percentStacked — 17/12/2026
 
 - Run [#50030437412](https://github.com/CMarcos12/desarrollo2/actions/runs/50030437412) (#1917): Node.js 18/20/22/24 PASS; 233/233 pruebas por versión.
