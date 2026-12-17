@@ -381,20 +381,29 @@ test("ICC CMYK BPC: distinct A2B/B2A profiles map K-only black endpoints indepen
   const destination = IccProfile.parse(buildMinimalCmykProfileWithLuts(destinationA2B, destinationB2A));
   const input = [0.20, 0.35, 0.45, 0.40];
 
+  // mft2 XYZ PCS samples are encoded on the ICC 1.15 scale, not as
+  // unscaled XYZ. Decode the fixture samples before the independent BPC math,
+  // then re-encode the adjusted PCS values for the destination B2A LUT.
+  const xyzScale = 65535 / 32768;
   const sourceBlack = referenceBlackPoint([
-    0.12 + 0.10,
-    0.10 + 0.08,
-    0.08 + 0.06,
+    (0.12 + 0.10) * xyzScale,
+    (0.10 + 0.08) * xyzScale,
+    (0.08 + 0.06) * xyzScale,
   ]);
-  const destinationBlack = referenceBlackPoint([0.04 + 0.30, 0.03 + 0.25, 0.02 + 0.20]);
+  const destinationBlack = referenceBlackPoint([
+    (0.04 + 0.30) * xyzScale,
+    (0.03 + 0.25) * xyzScale,
+    (0.02 + 0.20) * xyzScale,
+  ]);
   const sourcePcs = [
-    0.12 + 0.20 * input[0] + 0.10 * input[3],
-    0.10 + 0.20 * input[1] + 0.08 * input[3],
-    0.08 + 0.20 * input[2] + 0.06 * input[3],
+    (0.12 + 0.20 * input[0] + 0.10 * input[3]) * xyzScale,
+    (0.10 + 0.20 * input[1] + 0.08 * input[3]) * xyzScale,
+    (0.08 + 0.20 * input[2] + 0.06 * input[3]) * xyzScale,
   ];
   const adjustedPcs = sourcePcs.map((value, index) => {
-    const denominator = [0.9642, 1, 0.8249][index] - sourceBlack[index];
-    return ((value - sourceBlack[index]) * ([0.9642, 1, 0.8249][index] - destinationBlack[index])) / denominator + destinationBlack[index];
+    const white = [0.9642, 1, 0.8249][index];
+    const denominator = white - sourceBlack[index];
+    return (((value - sourceBlack[index]) * (white - destinationBlack[index])) / denominator + destinationBlack[index]) / xyzScale;
   });
   const expected = [
     0.08 + 0.55 * adjustedPcs[0],
