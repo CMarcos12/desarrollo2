@@ -1062,8 +1062,8 @@ test("PDF/A: custom RGB output profile is embedded and used for RGB content",()=
   const intentAt=latin.indexOf("/N 3 /Alternate /DeviceRGB");
   assert.notEqual(intentAt,-1,profile+" must contain an RGB OutputIntent profile");
   const dictStart=latin.lastIndexOf("<<",intentAt);
-  const streamStart=latin.indexOf("stream\\n",intentAt)+"stream\\n".length;
-  const streamLength=Number(/\\/Length (\\d+)/.exec(latin.slice(dictStart,streamStart))?.[1]);
+  const streamStart=latin.indexOf("stream\n",intentAt)+"stream\n".length;
+  const streamLength=Number(/\/Length (\d+)/.exec(latin.slice(dictStart,streamStart))?.[1]);
   assert.ok(Number.isSafeInteger(streamLength)&&streamLength>0,profile+" OutputIntent stream must have a valid length");
   const encoded=pdf.subarray(streamStart,streamStart+streamLength);
   const embedded=latin.slice(dictStart,streamStart).includes("/FlateDecode")?inflateSync(encoded):encoded;
