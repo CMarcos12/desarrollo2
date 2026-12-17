@@ -8,6 +8,13 @@ export function decodeBmp(b) {
     const declaredSize = b.readUInt32LE(2), off = b.readUInt32LE(10), hdr = b.readUInt32LE(14);
     if (hdr < 40 || hdr > b.length - 14)
         throw new Error("BMP dañado: cabecera DIB no compatible o truncada");
+    // Read the Windows DIB layouts whose field offsets are defined here. In
+    // particular, do not treat arbitrary sizes between V1/V2/V3/V4/V5 as if
+    // their bit masks lived at the standard offsets: that can read unrelated
+    // header bytes (or pixel data) as RGB/alpha masks and silently corrupt color.
+    if (![40, 52, 56, 108, 124].includes(hdr)) {
+        throw new Error("BMP no soportado: tamaño de cabecera DIB no reconocido (se admiten 40, 52, 56, 108 y 124 bytes)");
+    }
     if (declaredSize !== 0 && (declaredSize > b.length || declaredSize < off))
         throw new Error("BMP dañado: tamaño de archivo inconsistente");
     const w = b.readInt32LE(18), signedHeight = b.readInt32LE(22);
