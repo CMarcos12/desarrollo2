@@ -2983,3 +2983,11 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - El parser ya no ignora silenciosamente segmentos APP2 cuyo payload coincide con un prefijo incompleto de `ICC_PROFILE`; los rechaza como ICC malformados antes de permitir una incrustación JPEG sin perfil.
 - Añadida una prueba negativa para todos los prefijos truncados anteriores al byte NUL. Se mantienen las regresiones de NUL ausente, fragmentos fuera de orden, duplicados e incompletos.
 - CI [#50107051194](https://github.com/CMarcos12/desarrollo2/actions/runs/50107051194): matriz Node.js 18/20/22/24 PASS; 284/284 pruebas en Node 22; preflight PDF/X estructural/Kura PASS; veraPDF PDF/A-1b/2b/3b PASS. callas omitido por falta de licencia/configuración; no implica certificación ISO 15930.
+
+
+## 17/12/2026 — Corrección de PCS Lab ICC de 16 bits en mAB/mBA
+
+- Corregida la escala de codificación de los componentes a* y b* del PCS Lab de 16 bits: el rango normalizado usa 256 unidades, no 255.
+- La corrección se aplica en ambos sentidos: decodificación A2B mAB (Lab → XYZ) y codificación B2A mBA (XYZ → Lab).
+- Añadida una regresión numérica de extremo a extremo con CLUT mAB/mBA que comprueba Lab L*=50, a*=64, b*=-64 y el valor de dispositivo resultante.
+- La nueva validación CI queda pendiente; no se atribuye conformidad adicional hasta que finalice.
