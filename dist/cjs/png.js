@@ -77,6 +77,22 @@ function readPngChunks(buf) {
                 throw new Error("PNG no válido: tRNS no está permitido con canal alfa");
             if (colorType === 3 && !seen.has("PLTE"))
                 throw new Error("PNG no válido: tRNS indexado requiere PLTE previo");
+            // Validate transparency metadata in the shared chunk reader, not only
+            // in decodePng: pngInfo is also used on paths that never inflate pixels.
+            if (colorType === 0 && len !== 2 || colorType === 2 && len !== 6 ||
+                colorType === 3 && (!header || len < 1 || len > chunks.find(chunk => chunk.type === "PLTE").body.length / 3)) {
+                throw new Error("Chunk tRNS no válido: longitud de tRNS incorrecta para el tipo de color");
+            }
+            // Grayscale/RGB transparency keys are 16-bit fields, but must fit
+            // the sample precision declared by IHDR (also in metadata-only reads).
+            if ((colorType === 0 || colorType === 2) && header) {
+                const maxSample = (1 << depth) - 1;
+                for (let offset = 0; offset < len; offset += 2) {
+                    if (body.readUInt16BE(offset) > maxSample) {
+                        throw new Error("Chunk tRNS contiene una muestra transparente fuera de la profundidad PNG");
+                    }
+                }
+            }
         }
         if (type === "iCCP") {
             if (sawIdat || seen.has("PLTE"))
@@ -143,6 +159,9 @@ function readPngChunks(buf) {
     }
     if (!sawHeader || !sawEnd)
         throw new Error("PNG dañado: falta IHDR o IEND");
+    if (chunks[0]?.body[9] === 3 && !seen.has("PLTE")) {
+        throw new Error("PNG no válido: las imágenes indexadas requieren una paleta (chunk PLTE)");
+    }
     return chunks;
 }
 function validatePngHeader(body) {
@@ -325,18 +344,6 @@ function decodePng(buf) {
         throw new Error("Paleta PNG no válida");
     if (trns && (ctype === 0 && trns.length !== 2 || ctype === 2 && trns.length !== 6 || ctype === 3 && (!palette || trns.length < 1 || trns.length > palette.length / 3) || ctype === 4 || ctype === 6)) {
         throw new Error("Chunk tRNS no válido para el tipo de color PNG");
-    }
-    // PNG stores grayscale/RGB transparent samples in 16-bit big-endian fields,
-    // but samples with bit depths below 16 must still fit the IHDR sample range.
-    // Accepting e.g. 0x0100 for an 8-bit channel silently creates an impossible
-    // transparency key that can never match a decoded pixel.
-    if (trns && (ctype === 0 || ctype === 2)) {
-        const maxSample = (1 << depth) - 1;
-        for (let offset = 0; offset < trns.length; offset += 2) {
-            if (trns.readUInt16BE(offset) > maxSample) {
-                throw new Error("Chunk tRNS contiene una muestra transparente fuera de la profundidad PNG");
-            }
-        }
     }
     const bitsPerPx = chPerPx * depth;
     const stride = Math.ceil((width * bitsPerPx) / 8);
