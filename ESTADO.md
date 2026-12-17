@@ -2315,3 +2315,11 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - `test/smoke.test.js`: regresiones RGB gamma 2.2, RGB sRGB y Gray para negro nominal, blanco nominal y nivel medio; se mantienen controles negativos para valores de bandera y matriz inválidos.
 - Alcance deliberado: PQ, HLG y matrices YCbCr siguen sin soporte; no se simulan mediante una TRC SDR.
 - Estado: código, pruebas y documentación publicados en la rama. CI del nuevo HEAD pendiente; no se atribuye PASS hasta completar Node.js 18/20/22/24, veraPDF y preflight PDF/X/Kura.
+
+
+## ICC — cobertura de fallback B2A por intención — 17/12/2026
+
+- `test/icc-mft2-b2a.test.js`: se amplió la regresión del perfil CMYK mft2 B2A0 para comprobar perceptual, relativa, saturación y absoluta cuando solo está disponible B2A0.
+- Se verifica que cada intención devuelve cuatro canales CMYK finitos, normalizados y coherentes con la CLUT no separable; el caso absoluto usa el white point D50 del fixture.
+- Código de prueba publicado en `72ec11b9bf8858db393bee86bb500d8c229349fa`.
+- CI del nuevo commit pendiente; no se declara PASS hasta completar la matriz y los preflights aplicables.
