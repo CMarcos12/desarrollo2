@@ -1021,7 +1021,7 @@ export class PdfDocument {
         if (!pdfaRgb) terms.push("1 exch sub");
         return terms.join(" ");
       });
-      const program = `{ ${n} array astore ${expressions.join(" ")} ${components.length + 1} -1 roll pop }`;
+      const program = `{ ${n} array astore ${expressions.join(" ")} ${components.length + 1} 1 roll pop }`;
       const domain = Array(n).fill("0 1").join(" ");
       const range = Array(components.length).fill("0 1").join(" ");
       const fn = this.w.addStream(`/FunctionType 4 /Domain [${domain}] /Range [${range}]`, Buffer.from(program, "ascii"), false);
