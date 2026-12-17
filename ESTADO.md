@@ -3,7 +3,7 @@
 - La normalización por categoría escala primero los valores positivos y negativos antes de sumar; evita que datos finitos grandes desborden el denominador a `Infinity` y se conviertan erróneamente en cero.
 - Se mantiene la normalización independiente de signos y el resultado cero para categorías sin magnitud positiva/negativa.
 - Añadida regresión con magnitudes `1e308`, que deben producir `[50, -50]` por serie sin valores no finitos.
-- Commits: código `0036d09999907de39cc93b470084fba8cabbb280`; prueba `89202aed78f862ffda9a4302f69d42eca44af826`.
+- Commits: código `0036d09999907de39cc93b470084fba8cabbb280`; prueba `89202aed78f862ffda9a4302f69d42eca44af826`; ajuste para evitar límites de argumentos al escalar muchas series `a1fc2d03e3348d5bd3af5f2eaaa8063c2d73a1f8`.
 - CI pendiente para el HEAD que contiene esta corrección.
 
 ## DOCX: selección del caché de categorías más completo — 17/12/2026
