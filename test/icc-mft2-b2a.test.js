@@ -122,6 +122,37 @@ test("ICC mft2 B2A: clips matrix output before the CLUT", () => {
   );
 });
 
+test("ICC mft2 B2A: aplica matriz antes de las curvas de entrada y recorta entre ambas", () => {
+  const tag = buildMft2Tag(3, 4, 5, (x, y, z) => [
+    x, y, z, (x + 2 * y + 3 * z) / 6,
+  ]);
+  const matrix = [4, 0, 0, 0, 1, 0, 0, 0, 1];
+  matrix.forEach((value, index) =>
+    tag.writeInt32BE(Math.round(value * 65536), 12 + index * 4),
+  );
+
+  // The first input curve maps [0, 1] to [0, 0.5]. The other
+  // channels remain identity curves. Matrix(0.4 * 4) clips to 1,
+  // then the input curve maps that clipped value to 0.5.
+  // Reversing the order would produce 0.8 instead.
+  tag.writeUInt16BE(0, 52);
+  tag.writeUInt16BE(32768, 54);
+  const profile = IccProfile.parse(buildMinimalCmykLutProfile("B2A0", tag));
+  const xyz = [0.8, 0.43, 0.67];
+  const encoded = xyz.map((value) => value * 32768 / 65535);
+  const device = profile.fromXyz(xyz, "relative");
+  const expected = [
+    0.5,
+    encoded[1],
+    encoded[2],
+    (0.5 + 2 * encoded[1] + 3 * encoded[2]) / 6,
+  ];
+  device.forEach((value, channel) =>
+    assert.ok(Math.abs(value - expected[channel]) < 0.0002,
+      `matrix/input-curve order, channel ${channel}: ${value} != ${expected[channel]}`),
+  );
+});
+
 test("ICC mft2 B2A: PCS XYZ CLUT produces four ordered CMYK channels", () => {
   const profile = IccProfile.parse(buildCmykB2aMft2Profile());
   const xyz = [0.21, 0.43, 0.67];
