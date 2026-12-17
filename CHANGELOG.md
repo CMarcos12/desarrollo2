@@ -1,5 +1,12 @@
 ## [Unreleased] — PDF/A-3: límite de adjuntos; ICC: interpolación multilineal completa de CLUT 4D
 
+## [Unreleased] — DOCX: PAGE/NUMPAGES dinámicos en el cuerpo
+
+- Los campos simples y complejos `PAGE`/`NUMPAGES` del cuerpo principal se resuelven al final de la paginación, no con el valor almacenado en el DOCX.
+- El ancho del campo se reserva antes del corte de línea; la sustitución final conserva la posición y el flujo de texto.
+- CI #2088: 274 pruebas PASS en Node.js 18/20/22/24; veraPDF PDF/A-1b/2b/3b y preflight estructural/Kura PDF/X-1a/3/4 PASS. callas independiente SKIPPED por falta de entorno licenciado.
+
+
 - PDF/A-3: se limita a 64 MiB el tamaño agregado de archivos asociados y se valida antes de copiar sus buffers, reduciendo el riesgo de agotamiento de memoria con adjuntos excesivos. CI #2081: 273 pruebas PASS en Node.js 18/20/22/24; veraPDF PDF/A-1b/2b/3b y preflight estructural/Kura PDF/X-1a/3/4 PASS. callas independiente SKIPPED por falta de entorno licenciado.
 
 - Las CLUT ICC de cuatro dimensiones ahora interpolan multilinealmente los 16 vértices de cada celda, preservando interacciones no lineales entre C, M, Y y K.
