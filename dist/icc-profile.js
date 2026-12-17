@@ -472,7 +472,7 @@ function readMft(b, o, is16, tagSize, isBtoA, pcsIsXyz) {
     if (usesMatrix && inCh !== 3)
         throw new Error("Matriz LUT ICC PCS XYZ requiere tres canales de entrada");
     const applyMatrix = (v) => usesMatrix
-        ? [0, 1, 2].map((r) => matrix[r * 3] * v[0] + matrix[r * 3 + 1] * v[1] + matrix[r * 3 + 2] * v[2])
+        ? [0, 1, 2].map((r) => Math.max(0, Math.min(1, matrix[r * 3] * v[0] + matrix[r * 3 + 1] * v[1] + matrix[r * 3 + 2] * v[2])))
         : v;
     let p = o + 48, nIn = 256, nOut = 256;
     if (is16) {
@@ -606,7 +606,7 @@ function readMabba(b, o, isBtoA, pcsIsXyz, tagSize) {
         throw new Error("LUT ICC mAB/mBA sin CLUT requiere el mismo número de canales de entrada y salida");
     }
     const applyC = (cs, v) => (cs ? v.map((x, i) => cs[i](x)) : v);
-    const applyMat = (v) => mat ? [0, 1, 2].map((r) => mat[r * 3] * v[0] + mat[r * 3 + 1] * v[1] + mat[r * 3 + 2] * v[2] + mat[9 + r]) : v;
+    const applyMat = (v) => mat ? [0, 1, 2].map((r) => Math.max(0, Math.min(1, mat[r * 3] * v[0] + mat[r * 3 + 1] * v[1] + mat[r * 3 + 2] * v[2] + mat[9 + r]))) : v;
     const tmp = new Float64Array(outCh);
     const doClut = (v) => { if (!clut)
         return v; clut.eval(v, tmp); return Array.from(tmp); };
