@@ -34,6 +34,7 @@ export declare class IccProfile {
     private trc;
     private cache;
     private mediaWhitePointCache;
+    private mediaBlackPointCache;
     private readonly data;
     /** Returns a defensive copy; consumers cannot mutate a parsed profile's bytes. */
     get buf(): Buffer;
@@ -48,6 +49,12 @@ export declare class IccProfile {
     private lut;
     /** Media white point ICC expresado en PCS XYZ; se devuelve una copia defensiva. */
     mediaWhitePointXYZ(): [number, number, number];
+    /**
+     * Media black point ICC (bkpt), disponible como dato de compensación en perfiles v2.
+     * El tag es opcional; los perfiles v4 usan la estimación derivada de su transformación.
+     * Se devuelve una copia defensiva para evitar mutaciones del estado cacheado.
+     */
+    mediaBlackPointXYZ(): [number, number, number] | null;
     /** Valores de dispositivo (0-1) → XYZ PCS; la intención absoluta devuelve nCIEXYZ. */
     toXyz(v: number[], intent: Intent): [number, number, number];
     /** XYZ PCS → valores de dispositivo (0-1); la intención absoluta recibe nCIEXYZ. */
@@ -69,7 +76,7 @@ export declare class ColorTransform {
     private readonly opts;
     private bpc;
     constructor(src: IccProfile, dst: IccProfile, opts?: TransformOptions);
-    /** Punto negro del perfil: colorante más oscuro, neutralizado y con L* máximo de 50 (criterio habitual). */
+    /** Punto negro: usa bkpt en ICC v2 y estima el negro desde la transformación en ICC v4. */
     private blackOf;
     private exact;
     /** Convierte un color (componentes 0-1). */
