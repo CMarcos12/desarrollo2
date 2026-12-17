@@ -745,3 +745,29 @@ test("ICC mBA: rechaza el solapamiento entre matriz y CLUT", () => {
     /Bloques ICC mAB\/mBA solapados/,
   );
 });
+
+
+test("ICC mAB/mBA: valida alineación y límites de los cinco offsets de bloque", () => {
+  for (const fieldOffset of [12, 16, 20, 24, 28]) {
+    const misaligned = profileWithMabMbaTags();
+    const tagOffset = misaligned.readUInt32BE(136);
+    misaligned.writeUInt32BE(33, tagOffset + fieldOffset);
+    const profile = IccProfile.parse(misaligned);
+    assert.throws(
+      () => profile.toXyz([0.2, 0.4, 0.6], "relative"),
+      /Offset .* de LUT ICC mAB\/mBA no alineado o fuera de los límites del tag/,
+      `offset field at +${fieldOffset} must reject non-four-byte alignment`,
+    );
+
+    const outside = profileWithMabMbaTags();
+    const outsideTagOffset = outside.readUInt32BE(136);
+    const tagSize = 116;
+    outside.writeUInt32BE(tagSize, outsideTagOffset + fieldOffset);
+    const outsideProfile = IccProfile.parse(outside);
+    assert.throws(
+      () => outsideProfile.toXyz([0.2, 0.4, 0.6], "relative"),
+      /Offset .* de LUT ICC mAB\/mBA no alineado o fuera de los límites del tag/,
+      `offset field at +${fieldOffset} must reject the tag end boundary`,
+    );
+  }
+});
