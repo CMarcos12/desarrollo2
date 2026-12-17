@@ -2412,3 +2412,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 - Corregida la prueba de orientación horizontal para generar cada documento PDF una sola vez.
 - Las pruebas de gráficos percentStacked comparan ahora el PDF generado con la opción de porcentaje activada y desactivada; no buscan texto ASCII directamente en streams cuyos glifos están codificados mediante fuentes incrustadas.
+
+
+## 17/12/2026 — CLUT ICC de mayor resolución
+
+- Ampliado el rango admitido por el lector ICC para rejillas CLUT codificadas: de 2–33 a 2–255 puntos por dimensión, tanto en mft1/mft2 como en mAB/mBA.
+- Se mantiene el límite agregado de 8 millones de muestras para controlar memoria y perfiles malformados.
+- Añadida una prueba de perfil ICC mft1 de escala de grises con CLUT unidimensional de 64 puntos.
