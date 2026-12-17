@@ -2923,3 +2923,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 - Nueva cobertura de imagen PNG de escala de grises con perfil ICC Gray: verifica los bytes CMYK emitidos frente a la transformación B2A del OutputIntent.
 - Complementa las pruebas RGB/RGBA y el tratamiento de transparencia PDF/X-1a/X-3/X-4. CI pendiente.
+
+
+## CI #2118 — integración de imágenes PDF/X — 17/12/2026
+
+- Matriz Node.js 18/20/22/24 PASS; Node.js 22 registró 280/280 pruebas aprobadas.
+- Preflight estructural PDF/X-1a/X-3/X-4 PASS y veraPDF PDF/A-1b/2b/3b PASS.
+- callas SKIPPED por falta de licencia/configuración. El resultado cubre RGB/RGBA, mft2 B2A y el tratamiento de alpha por perfil. La prueba Gray añadida posteriormente sigue pendiente de CI.
