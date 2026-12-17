@@ -3040,3 +3040,11 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - La CI detectó que la nueva regresión de identidad ICC construía el identificador JPEG `ICC_PROFILE` con los dos caracteres literales `\\0` en vez del byte NUL requerido.
 - Corregido el fixture para usar `ICC_PROFILE\0`; el parser JPEG se mantiene sin cambios porque el rechazo era correcto.
 - Commit de corrección: `f480370266268b6a13113e27a0e3dfe3e92b3638`. La nueva ejecución CI debe confirmar el test y la matriz completa.
+
+
+## 17/12/2026 — Regresión CMYK JPEG con OutputIntent idéntico
+
+- La prueba verifica ahora el comportamiento real del pipeline: si el ICC APP2 CMYK coincide byte a byte con el OutputIntent PDF/X, el JPEG se conserva como flujo `/DCTDecode` original, sin decodificación/recompresión ni conversión PCS.
+- Comprueba el ICC APP2 reconstruido, `converted=false`, los bytes JPEG originales dentro del PDF, `/DeviceCMYK` y el OutputIntent `/GTS_PDFX`.
+- Se corrigió además el byte NUL del identificador `ICC_PROFILE` del fixture. Commits: `f480370266268b6a13113e27a0e3dfe3e92b3638` y `c97663abc39ac48e221f73470ef929825580e001`.
+- CI de la regresión revisada pendiente; no se atribuye PASS hasta que finalice.
