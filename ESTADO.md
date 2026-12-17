@@ -2491,7 +2491,7 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - `src/document.ts`: sustituida la suma lineal anterior por una combinación multiplicativa de alternativos. En RGB, cada colorante atenúa la reflectancia restante; en CMYK, las coberturas se combinan como `1 − producto(1 − tinta × alternativo)`.
 - La función `/FunctionType 4` conserva los tintes de entrada en la pila y usa exclusivamente operadores del subconjunto de calculadora PDF: `copy`, `exch`, `mul`, `sub`, `roll` y `pop`. No usa arrays PostScript ni operadores no admitidos como `get`/`astore`.
 - Extremos esperados: todos los tintes a cero producen blanco RGB o cero CMYK; un único colorante al 100 % devuelve su alternativo; las mezclas permanecen en el rango declarado.
-- `test/smoke.test.js`: evaluador de regresión para dos colorantes RGB, mezclas parciales y ocho colorantes CMYK. La prueba adicional del extremo CMYK sin tinta se incorporó después de la última ejecución CI y queda pendiente de la nueva matriz.
+- `test/smoke.test.js`: evaluador de regresión para dos colorantes RGB, mezclas parciales y ocho colorantes CMYK; el extremo CMYK sin tinta quedó cubierto en la CI #2188.
 - Alcance: modelo determinista de mezcla de alternativos, no simulación espectral ni garantía de reproducción física de tintas. La precisión depende de los alternativos declarados y los perfiles ICC.
 - CI anterior #2186 validó el código de mezcla sobre el commit `b3a6643b50237e9501d32999f7f5bcbce4a8064a`: Node.js 18/20/22/24 PASS; veraPDF PDF/A-1b/2b/3b PASS; preflight estructural PDF/X-1a/3/4 y Kura PASS. callas SKIPPED por falta de CLI/licencia/perfiles KFPX/runner. La prueba CMYK de cero tinta añadida posteriormente requiere su propia CI.
 
