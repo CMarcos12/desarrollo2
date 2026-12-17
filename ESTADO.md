@@ -1,3 +1,10 @@
+## Diagnóstico CI percentStacked — actualización 17/12/2026
+
+- CI #1877 (`49953394217`) falló en Node 18/20/22/24 durante compilación: `src/document.ts(1589,30)`, propiedad `percent` no existente en las opciones de `barChart`.
+- Causa: un reemplazo amplio añadió accidentalmente `%` al eje del gráfico simple. Se corrigió: el `barChart` simple vuelve a usar números sin porcentaje; el eje vertical de `groupedBarChart` y los ejes de área usan `%` cuando corresponde.
+- Prueba extendida con categoría de suma cero, además de positivas/negativas. Commits `6e3feede...` y `fe4d9a6b...`.
+- Nueva ejecución para la corrección pendiente de aparecer; no se declara build/test PASS.
+
 ## DOCX percentStacked — 17/12/2026
 
 - [x] Normalización por categoría, separando sumas positivas y negativas.
