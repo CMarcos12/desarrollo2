@@ -78,4 +78,16 @@ test("ICC inverse TRC resolves narrow transitions in high-resolution sampled cur
       `channel ${channel}: expected inverse near ${expected}, got ${value}`,
     );
   });
+
+  // Preserve the established right-edge convention when the target exactly
+  // matches a flat section of a monotone sampled TRC.
+  const plateauValue = 16_384 / 65_535;
+  const plateauDevice = profile.fromXyz([plateauValue, plateauValue, plateauValue], "relative");
+  const plateauRightEdge = 32_768 / 65_535;
+  plateauDevice.forEach((value, channel) => {
+    assert.ok(
+      Math.abs(value - plateauRightEdge) < 0.000005,
+      `plateau channel ${channel}: expected right edge ${plateauRightEdge}, got ${value}`,
+    );
+  });
 });
