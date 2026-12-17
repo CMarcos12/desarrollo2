@@ -1,3 +1,11 @@
+## CI #2078 — PNG cICP de rango limitado con TRC paramétrica — 17/12/2026
+
+- `src/icc.ts`: la expansión de rango limitado se representa mediante curvas ICC paramétricas tipo 4 (incluidas las transferencias BT.709, sRGB, gamma 2.2/2.8 y lineal). Se corrige la continuidad en el umbral después de cuantizar coeficientes 16.16; la validación de curvas monótonas se mantiene estricta.
+- `src/png.ts`: se admite `full_range_flag=0` para los modelos SDR/matriz identidad ya soportados; RGB y Gray utilizan curvas de rango limitado. Los perfiles sRGB canónicos solo se reutilizan en rango completo.
+- `test/smoke.test.js`: 272 pruebas totales; nuevas comprobaciones de negro, blanco y tonos medios para RGB gamma 2.2, RGB sRGB y Gray.
+- GitHub Actions [#50091447642](https://github.com/CMarcos12/desarrollo2/actions/runs/50091447642): SUCCESS. Node.js 18/20/22/24 PASS; 272/272 pruebas por versión; veraPDF PDF/A-1b/2b/3b PASS; qpdf, preflight PDF/X estructural y Kura PASS.
+- callas pdfToolbox: SKIPPED por falta de CLI licenciado, perfiles KFPX y runner self-hosted. No se declara certificación ISO 15930 independiente. PQ, HLG y matrices YCbCr siguen pendientes.
+
 ## CI #2068 — interpolación multilineal completa para CLUT ICC 4D — 17/12/2026
 
 - `Clut.eval()` sustituye la interpolación tetraédrica 3D más lineal 1D por interpolación multilineal de cuatro dimensiones, acumulando los 16 vértices de la celda.
