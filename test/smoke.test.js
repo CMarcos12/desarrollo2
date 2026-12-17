@@ -819,6 +819,20 @@ test("BMP V5: rechaza perfiles enlazados y offsets/tamaños ICC malformados",()=
  assert.throws(()=>decodeBmp(tinyBmpV5(profile,{profileData:124})),/perfil ICC incrustado fuera de límites/);
  assert.throws(()=>decodeBmp(tinyBmpV5(profile,{profileSize:profile.length+1,declaredSize:142+profile.length})),/perfil ICC incrustado fuera de límites/);
 });
+test("BMP: rechaza tamaños DIB desconocidos en lugar de interpretar offsets de máscaras ambiguos",()=>{
+ for(const headerSize of [41,51,53,55,57,64,107,109,123,125]){
+  const pixelOffset=14+headerSize,b=Buffer.alloc(pixelOffset+4);
+  b.write("BM",0,"ascii");b.writeUInt32LE(b.length,2);b.writeUInt32LE(pixelOffset,10);b.writeUInt32LE(headerSize,14);
+  b.writeInt32LE(1,18);b.writeInt32LE(1,22);b.writeUInt16LE(1,26);b.writeUInt16LE(24,28);
+  b.writeUInt32LE(0,30);b.writeUInt32LE(4,34);b[pixelOffset+2]=255;
+  assert.throws(()=>decodeBmp(b),/tamaño de cabecera DIB no reconocido/,
+   "unsupported DIB header size "+headerSize+" must not be parsed using Windows V2/V3/V5 offsets");
+ }
+ assert.deepEqual([...decodeBmp(tinyBmp()).data],[255,0,0],
+  "the standard 40-byte BITMAPINFOHEADER remains supported");
+ assert.deepEqual([...decodeBmp(tinyBmp32Bitfields()).data],[255,0,0],
+  "the standard 56-byte BITMAPV3INFOHEADER remains supported");
+});
 test("BMP: decodifica una imagen RGB y rechaza datos truncados",()=>{
  const bmp=tinyBmp();assert.equal(isBmp(bmp),true);
  assert.deepEqual([...decodeBmp(bmp).data],[255,0,0]);
