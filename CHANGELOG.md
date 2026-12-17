@@ -2426,3 +2426,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Añadida una fixture de perfil ICC Gray/Lab con CLUT A2B unidimensional de 64 puntos en formato mft2 (muestras de 16 bits).
 - La regresión verifica la salida PCS XYZ finita y la luminancia del punto medio, complementando la cobertura mft1 de 8 bits.
 - La nueva prueba queda pendiente de ejecución en CI.
+
+
+## [Unreleased] — ICC: interpolación 4D en rejillas asimétricas
+
+- Añadida regresión de CLUT 4D con dimensiones [3, 4, 5, 6], tres canales afines independientes y muestras interiores/de borde. La prueba detecta errores de stride, orden de dimensiones o interpolación entre slices que podrían quedar ocultos con rejillas uniformes.
+- Validación CI pendiente.
