@@ -1,3 +1,12 @@
+## Regresión CLUT CMYK 4D anisotrópica — 17/12/2026
+
+- Se amplía `test/icc-clut.test.js` con una CLUT de rejilla 2×3×4×5 y tres salidas.
+- La prueba verifica términos cruzados C×M×Y×K, C×M, Y×K y C×Y×K en puntos interiores, límites y entradas que requieren clipping.
+- Esta cobertura complementa las pruebas previas de rejillas 4D uniformes y anisotrópicas afines; detecta errores de strides, orden de dimensiones o interpolación multilineal que una función afín no revelaría.
+- Pendiente de CI sobre el nuevo commit. No se atribuye PASS hasta que finalice la matriz Node.js y los preflights.
+
+---
+
 ## Validación final de curvas ICC compartidas A/B/M — 17/12/2026
 
 - Run [#50156427824](https://github.com/CMarcos12/desarrollo2/actions/runs/50156427824), checkout `09e78f8`: Node.js 18/20/22, 311/311 PASS; Node.js 24, build y test job PASS.

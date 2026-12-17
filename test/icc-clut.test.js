@@ -870,3 +870,57 @@ test("ICC mAB/mBA: valida alineación y límites de los cinco offsets de bloque"
     );
   }
 });
+
+
+test("CLUT: 4D anisotrópica conserva interacciones cruzadas multilineales en todos los canales", () => {
+  // A 2×3×4×5 grid exercises distinct strides in every device dimension.
+  // Multilinear interpolation must reproduce any polynomial that is at most
+  // first-degree in each variable, including C×M×Y×K and mixed cross terms.
+  const grid = [2, 3, 4, 5];
+  const outCh = 3;
+  const samples = new Float32Array(grid.reduce((count, size) => count * size, outCh));
+  let offset = 0;
+  for (let c = 0; c < grid[0]; c++) {
+    for (let m = 0; m < grid[1]; m++) {
+      for (let y = 0; y < grid[2]; y++) {
+        for (let k = 0; k < grid[3]; k++) {
+          const C = c / (grid[0] - 1);
+          const M = m / (grid[1] - 1);
+          const Y = y / (grid[2] - 1);
+          const K = k / (grid[3] - 1);
+          samples[offset++] = C * M * Y * K;
+          samples[offset++] = (C * M + Y * K) / 2;
+          samples[offset++] = (C * Y * K + M * K) / 2;
+        }
+      }
+    }
+  }
+
+  const clut = new Clut(grid, outCh, samples);
+  const output = new Float64Array(outCh);
+  const inputs = [
+    [0.17, 0.29, 0.43, 0.61],
+    [0.91, 0.08, 0.72, 0.36],
+    [0.5, 0.5, 0.5, 0.5],
+    [0, 1, 0, 1],
+    [1, 0, 1, 0],
+    [-1, 0.4, 1.2, 0.7],
+  ];
+
+  for (const input of inputs) {
+    clut.eval(input, output);
+    const [rawC, rawM, rawY, rawK] = input;
+    const [C, M, Y, K] = input.map((value) => Math.min(1, Math.max(0, value)));
+    const expected = [
+      C * M * Y * K,
+      (C * M + Y * K) / 2,
+      (C * Y * K + M * K) / 2,
+    ];
+    output.forEach((value, channel) => {
+      assert.ok(
+        Math.abs(value - expected[channel]) < 2e-6,
+        `channel ${channel} at [${rawC}, ${rawM}, ${rawY}, ${rawK}]: ${value} != ${expected[channel]}`,
+      );
+    });
+  }
+});

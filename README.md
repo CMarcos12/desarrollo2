@@ -1,3 +1,7 @@
+## CLUT ICC de cuatro dimensiones para CMYK
+
+Las CLUT ICC de cuatro entradas se interpolan de forma multilineal sobre sus 16 vértices, preservando interacciones entre canales (por ejemplo C×M×Y×K). La suite incluye una regresión con rejilla anisotrópica 2×3×4×5 y términos cruzados en tres canales de salida; esta prueba verifica la interpolación del motor, pero no sustituye la validación colorimétrica con perfiles de producción.
+
 ## Escritura segura de cuerpos de objeto PDF
 
 `PdfWriter.set()` y `PdfWriter.add()` reciben texto como sintaxis PDF codificada en Latin-1 o un `Buffer`. Ahora rechazan explícitamente cadenas con unidades UTF-16 fuera de U+00FF, que Node habría truncado silenciosamente al convertirlas a Latin-1. Para texto Unicode de cadenas PDF debe usarse `pdfText()`; para cuerpos binarios, un `Buffer`.
