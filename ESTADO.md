@@ -1,3 +1,11 @@
+## Corrección de CI — aserción OutputIntent de prueba mft2 — 17/12/2026
+
+- La ejecución #2102 detectó un error sintáctico en una expresión regular de `test/smoke.test.js` (53 de 54 pruebas del archivo habían sido contabilizadas antes de que Node rechazara el módulo al analizar la expresión). No fue un fallo de conversión ICC.
+- Reemplazada la expresión regular por `pdf.includes("/S /GTS_PDFX")`, conservando el mismo control de OutputIntent. Commit: `d1b5b7bac95ec77e66fe04f21d06ba9e836ec61e`.
+- La ejecución #2102 sobre `0361712750eaaf55d9ca08e063b8bd62aa49f973` falló en Node 18/24 por este error de sintaxis; las matrices Node 20/22 aún estaban en ejecución al corregirlo. La nueva CI debe confirmar la corrección y la regresión mft2 completa.
+
+---
+
 ## Integración PDF/X de CMYK mediante ICC mft2 B2A — 17/12/2026
 
 - Añadida en `test/smoke.test.js` una regresión de extremo a extremo: perfil ICC CMYK PDF/X válido con B2A0 mft2 16-bit y CLUT 3D no separable; convierte un vector RGB y compara cada componente CMYK del stream PDF con `ColorTransform`.
