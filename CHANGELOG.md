@@ -1,3 +1,12 @@
+## CI #1952 — validación de overprintBlackText — 17/12/2026
+
+- Commit funcional `4ad15d89d58161617e6e80b4870b53981bcf7449`: GitHub Actions [#50039316571](https://github.com/CMarcos12/desarrollo2/actions/runs/50039316571) SUCCESS.
+- Node.js 18/20/22/24: 237/237 pruebas PASS en cada entorno; build y sincronización ESM/CommonJS correctos.
+- veraPDF: PASS para PDF/A-1b, PDF/A-2b y PDF/A-3b.
+- PDF/X: preflight estructural, qpdf y Kura PASS para X-1a:2003, X-3:2003 y X-4.
+- callas pdfToolbox: SKIPPED por falta de CLI/licencia/configuración independiente; no se declara certificación ISO 15930.
+- El workflow generó el commit de distribución `7e2cc4adf0c20945df309cdcdd17ee43d624a6a6` para `dist/document.js` y `dist/cjs/document.js`.
+
 ## Validación runtime de sobreimpresión — 17/12/2026
 
 - `PdfDocument` ahora valida explícitamente que `overprintBlackText` sea booleano. Antes, valores JavaScript como la cadena `"false"` eran truthy y podían activar sobreimpresión negra sin intención; `null` también pasaba silenciosamente como desactivado.
