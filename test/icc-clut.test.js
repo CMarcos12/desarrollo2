@@ -452,3 +452,62 @@ test("ICC CMYK mAB/mBA: transforma CLUT 4 a 3 y 3 a 4 con interpolación 4D", ()
   roundTrip.forEach((value, index) => assert.ok(Math.abs(value - expectedCmyk[index]) < 0.0001));
 });
 
+
+
+test("CLUT 3D: tetrahedral interpolation conserva funciones afines en las seis regiones y celdas anisotrópicas", () => {
+  const grid = [3, 4, 5];
+  const channels = 2;
+  const samples = new Float32Array(grid.reduce((count, size) => count * size, channels));
+  let offset = 0;
+  for (let x = 0; x < grid[0]; x++) {
+    for (let y = 0; y < grid[1]; y++) {
+      for (let z = 0; z < grid[2]; z++) {
+        const a = x / (grid[0] - 1);
+        const b = y / (grid[1] - 1);
+        const c = z / (grid[2] - 1);
+        samples[offset++] = 0.05 + 0.20 * a + 0.15 * b + 0.10 * c;
+        samples[offset++] = 0.10 + 0.10 * a + 0.20 * b + 0.15 * c;
+      }
+    }
+  }
+
+  const clut = new Clut(grid, channels, samples);
+  const output = new Float64Array(channels);
+  const permutations = [
+    [0.82, 0.51, 0.17],
+    [0.82, 0.17, 0.51],
+    [0.51, 0.82, 0.17],
+    [0.17, 0.82, 0.51],
+    [0.51, 0.17, 0.82],
+    [0.17, 0.51, 0.82],
+  ];
+  for (const fractions of permutations) {
+    // Use an interior point in an anisotropic cell so each ordering exercises
+    // a distinct tetrahedron without relying on a grid boundary tie.
+    const input = [
+      (1 + fractions[0]) / (grid[0] - 1),
+      (1 + fractions[1]) / (grid[1] - 1),
+      (2 + fractions[2]) / (grid[2] - 1),
+    ];
+    clut.eval(input, output);
+    const expected = [
+      0.05 + 0.20 * input[0] + 0.15 * input[1] + 0.10 * input[2],
+      0.10 + 0.10 * input[0] + 0.20 * input[1] + 0.15 * input[2],
+    ];
+    output.forEach((value, channel) =>
+      assert.ok(Math.abs(value - expected[channel]) < 2e-7,
+        `tetrahedron ${fractions.join(",")} channel ${channel}: ${value} != ${expected[channel]}`),
+    );
+  }
+
+  for (const input of [[0, 0, 0], [1, 1, 1], [0.25, 0.5, 0.75]]) {
+    clut.eval(input, output);
+    const expected = [
+      0.05 + 0.20 * input[0] + 0.15 * input[1] + 0.10 * input[2],
+      0.10 + 0.10 * input[0] + 0.20 * input[1] + 0.15 * input[2],
+    ];
+    output.forEach((value, channel) =>
+      assert.ok(Math.abs(value - expected[channel]) < 2e-7),
+    );
+  }
+});
