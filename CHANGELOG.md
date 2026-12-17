@@ -3438,3 +3438,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Se añadieron regresiones independientes para ambos campos utilizando un BMP V5 válido como fixture base.
 - La validación ocurre antes de procesar dimensiones o datos de píxeles; no altera archivos BMP conformes.
 - CI Node.js 18/20/22/24 pendiente para esta tanda.
+
+
+## 17/12/2026 — Validación de paletas BMP indexadas
+
+- `decodeBmp()` rechaza `biClrImportant` cuando supera el número efectivo de entradas de la paleta en imágenes indexadas de 1, 4 y 8 bits.
+- Añadidas regresiones para valor superior, valor igual al tamaño de la paleta y valor cero.
+- La validación se realiza antes de acceder a los píxeles y no altera el comportamiento de paletas conformes.
