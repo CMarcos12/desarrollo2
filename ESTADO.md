@@ -2342,3 +2342,10 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 
 - Node.js 18/20/22/24: PASS tras añadir `wtpt` XYZ D50 al perfil sintético de prueba.
 - veraPDF y preflight estructural PDF/X seguían ejecutándose al momento de esta actualización; callas fue omitido por falta de licencia/configuración.
+
+
+## Corrección de la integración raster PDF/X — 17/12/2026
+
+- La primera CI de la prueba PNG (`#2112`) expuso que la expectativa confundía el informe de imagen y el espacio ICCBased usado por el perfil genérico CMYK con la serialización correcta PDF/X.
+- En PDF/X, la imagen se emite como `DeviceCMYK` y sus valores convertidos se interpretan bajo el OutputIntent CMYK; el informe la presenta como `CMYK`. La prueba ahora verifica explícitamente ese contrato, mantiene `converted=true`, extrae el stream y compara sus cuatro canales con la transformación `mft2 B2A` esperada.
+- Corrección de prueba: `cd61f169296dbe98f72c5a7e3cd1398c359d527e`. Nueva CI pendiente; la prueba no se declara aprobada hasta que termine.
