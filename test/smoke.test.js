@@ -1353,6 +1353,23 @@ test("ZIP: rechaza EOCD truncado y offsets fuera de rango",()=>{const b=zip("a.t
 test("ZIP: rechaza contenedores multidisco",()=>{const b=zip("a.txt","x");const c=Buffer.from(b);c.writeUInt16LE(1,c.length-22+4);assert.throws(()=>new ZipReader(c),/multidisco/);});
 test("rejects a malformed ZIP/DOCX container",()=>{assert.throws(()=>new ZipReader(Buffer.from("not a zip")),/No es un archivo ZIP\/DOCX válido/);});
 
+test("DOCX: preserves horizontal bar chart orientation in the PDF renderer",()=>{
+ const documentXml='<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"><w:body><w:p><w:r><w:drawing><wp:inline><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart r:id="rId1"/></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p></w:body></w:document>';
+ const relationships='<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart" Target="charts/chart1.xml"/></Relationships>';
+ const chartXml='<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart><c:plotArea><c:barChart><c:barDir val="bar"/><c:grouping val="clustered"/><c:ser><c:tx><c:v>Serie A</c:v></c:tx><c:val><c:numRef><c:numCache><c:pt idx="0"><c:v>3</c:v></c:pt><c:pt idx="1"><c:v>-2</c:v></c:pt></c:numCache></c:numRef></c:val><c:cat><c:strRef><c:strCache><c:pt idx="0"><c:v>Uno</c:v></c:pt><c:pt idx="1"><c:v>Dos</c:v></c:pt></c:strCache></c:strRef></c:cat></c:ser></c:barChart></c:plotArea></c:chart></c:chartSpace>';
+ const model=readDocx(zipPackage([["word/document.xml",documentXml],["word/_rels/document.xml.rels",relationships],["word/charts/chart1.xml",chartXml]]));
+ const chart=model.blocks.find(block=>block.t==="chart");
+ assert.ok(chart,"the chart must be parsed");
+ assert.equal(chart.spec.kind,"bar");
+ assert.equal(chart.spec.orientation,"horizontal");
+ assert.equal(model.warnings.some(w=>w.includes("se dibuja con columnas verticales")),false);
+ const horizontal=new PdfDocument({compress:false});
+ horizontal.groupedBarChart({x:20,y:20,width:360,height:180,labels:["Uno","Dos"],series:[{name:"Serie A",values:[3,-2]}],orientation:"horizontal"});
+ const vertical=new PdfDocument({compress:false});
+ vertical.groupedBarChart({x:20,y:20,width:360,height:180,labels:["Uno","Dos"],series:[{name:"Serie A",values:[3,-2]}],orientation:"vertical"});
+ assert.notDeepEqual(horizontal.toBuffer(),vertical.toBuffer(),"horizontal charts must use a distinct horizontal layout");
+});
+
 test("DOCX: does not misrepresent scatter or radar charts as line charts",()=>{
  const documentXml='<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"><w:body><w:p><w:r><w:drawing><wp:inline><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart r:id="rId1"/></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p></w:body></w:document>';
  const relationships='<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart" Target="charts/chart1.xml"/></Relationships>';
