@@ -2214,3 +2214,12 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - `test/smoke.test.js`: prueba con CLUT mft1 CMYK de cuatro dimensiones no uniforme; verifica que el extremo C1 de Separation contiene el resultado ICC interpolado serializado a precisión PDF, además de actualizar las expectativas DeviceN/Separation para no exigir la cuantización antigua.
 - CI #2043 (run 50074418878): SUCCESS. 266 pruebas JavaScript aprobadas; Node 18/20/22/24 PASS; veraPDF PDF/A-1b/2b/3b PASS; preflight estructural PDF/X-1a/3/4 y Kura PASS. callas SKIPPED por ausencia de entorno licenciado. Esto no equivale a certificación ISO independiente por callas.
 - HEAD de código y distribución: `e3bde6ffcc85edb5c8a856623644ad693cd63052`.
+
+
+## PNG — cICP de rango limitado — 17/12/2026
+
+- `src/icc.ts`: las curvas TRC generadas para cICP aceptan un indicador de rango; en rango limitado, expanden la señal normalizada de 16–235 a 0–1 antes de aplicar la EOTF declarada. Se conserva el camino de curva identidad compacta para transferencia lineal en rango completo.
+- `src/png.ts`: `full_range_flag` admite 0 y 1. Los perfiles canónicos sRGB solo se reutilizan para rango completo; el rango limitado obtiene una TRC específica para evitar interpretar niveles de vídeo como rango completo.
+- `test/smoke.test.js`: regresiones RGB gamma 2.2, RGB sRGB y Gray para negro nominal, blanco nominal y nivel medio; se mantienen controles negativos para valores de bandera y matriz inválidos.
+- Alcance deliberado: PQ, HLG y matrices YCbCr siguen sin soporte; no se simulan mediante una TRC SDR.
+- Estado: código, pruebas y documentación publicados en la rama. CI del nuevo HEAD pendiente; no se atribuye PASS hasta completar Node.js 18/20/22/24, veraPDF y preflight PDF/X/Kura.
