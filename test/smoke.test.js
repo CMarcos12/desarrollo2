@@ -461,6 +461,32 @@ test("JPEG/PDF: grayscale sin ICC conserva DeviceGray y un solo canal",()=>{
   "an untagged grayscale JPEG must retain its original DCT stream rather than being relabeled as RGB");
 });
 
+test("JPEG: valida identificador y longitud del segmento JFIF APP0",()=>{
+ const jfif=Buffer.from([0x4a,0x46,0x49,0x46,0,1,2,1,0,72,0,72,0,0]);
+ assert.doesNotThrow(()=>jpegInfo(jpegWithSegmentBeforeSos(0xe0,jfif)));
+ assert.throws(
+  ()=>jpegInfo(jpegWithSegmentBeforeSos(0xe0,jfif.subarray(0,4))),
+  /JFIF/,
+  "un identificador JFIF sin NUL ni campos fijos debe rechazarse"
+ );
+ const missingNul=Buffer.from(jfif);missingNul[4]=0x58;
+ assert.throws(
+  ()=>jpegInfo(jpegWithSegmentBeforeSos(0xe0,missingNul)),
+  /JFIF/,
+  "JFIF requiere el terminador NUL del identificador"
+ );
+ assert.throws(
+  ()=>jpegInfo(jpegWithSegmentBeforeSos(0xe0,Buffer.concat([jfif,Buffer.from([0])]))),
+  /longitud del segmento JFIF/,
+  "el APP0 JFIF no debe contener bytes sobrantes fuera de su miniatura declarada"
+ );
+ const invalidUnit=Buffer.from(jfif);invalidUnit[7]=3;
+ assert.throws(
+  ()=>jpegInfo(jpegWithSegmentBeforeSos(0xe0,invalidUnit)),
+  /unidad de densidad JFIF/,
+  "JFIF solo define unidades 0, 1 y 2"
+ );
+});
 test("JPEG: rechaza firmas Adobe APP14 truncadas antes del campo de transformación",()=>{
  const signature=Buffer.from("Adobe","latin1");
  for(let length=1;length<signature.length;length++){
