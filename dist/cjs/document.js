@@ -458,7 +458,7 @@ class PdfDocument {
                     return this.transform(src, outputRgb, intent).convertBytes(data);
                 return this.toOutputRgbBytes((0, color_js_1.cmykBytesToRgb)(data), intent);
             }
-            return prof ? this.transform(prof, outputRgb, intent).convertBytes(data) : data;
+            return prof ? this.transform(prof, outputRgb, intent).convertBytes(data) : this.toOutputRgbBytes(data, intent);
         }
         catch (error) {
             if (this.spec.pdfx || this.options.requireIccColorManagement) {
@@ -491,6 +491,10 @@ class PdfDocument {
         // Compare profile bytes, not untrusted description metadata.
         const output = this.outputRgbProfile ?? this.srgbProfile;
         return output !== null && p.buf.equals(output.buf);
+    }
+    hasCustomRgbOutput() {
+        return !!this.outputRgbProfile && !!this.srgbProfile &&
+            !this.outputRgbProfile.buf.equals(this.srgbProfile.buf);
     }
     static maxTac(cmyk) {
         let m = 0;
@@ -1473,7 +1477,8 @@ class PdfDocument {
             if (info.components === 1)
                 convert = target === "cmyk" || (target === "rgb" && !!prof);
             else if (info.components === 3)
-                convert = target === "cmyk" || (!!prof && !this.isOutputRgbLike(prof));
+                convert = target === "cmyk" ||
+                    (target === "rgb" && (prof ? !this.isOutputRgbLike(prof) : this.hasCustomRgbOutput()));
             else if (info.components === 4)
                 convert = target === "rgb" || (this.options.requireIccColorManagement && !prof) || (!!prof && !!this.outCmyk && !prof.buf.equals(this.outCmyk.buf));
             if (!convert) {
@@ -1549,7 +1554,7 @@ class PdfDocument {
                 }
                 else {
                     cs = "DeviceRGB";
-                    if (prof && !this.isOutputRgbLike(prof)) {
+                    if (prof ? !this.isOutputRgbLike(prof) : this.hasCustomRgbOutput()) {
                         out = this.convertPixels(data, "RGB ", prof, img.renderingIntent);
                         converted = true;
                     }

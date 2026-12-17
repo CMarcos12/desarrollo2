@@ -287,6 +287,7 @@ export declare class PdfDocument {
     private toOutputRgbBytes;
     private toOutputRgbComponents;
     private isOutputRgbLike;
+    private hasCustomRgbOutput;
     private static maxTac;
     private recordVectorTac;
     private cmykOf;
