@@ -2973,3 +2973,11 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - **Pruebas agregadas:** `test/smoke.test.js` verifica por separado ambos offsets con un fixture BMP V5 válido.
 - **Estado de validación:** pendiente de GitHub Actions en Node.js 18/20/22/24. No se marca como aprobado hasta completar la CI.
 - **Alcance:** endurecimiento del lector BMP; no cambia el comportamiento de imágenes conformes ni constituye una validación externa de PDF/A o PDF/X.
+
+
+## 17/12/2026 — Integridad de paletas BMP
+
+- **Implementado:** validación de `biClrImportant` frente al número efectivo de entradas en BMP indexados de 1/4/8 bits.
+- **Pruebas agregadas:** rechazo de valor superior, aceptación de valor igual y cero.
+- **Estado:** pendiente de CI Node.js 18/20/22/24 en el HEAD nuevo. No se marca como aprobado antes del resultado.
+- **Alcance:** validación de cabecera BMP; no equivale a conformidad PDF/A o PDF/X.
