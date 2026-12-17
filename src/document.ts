@@ -1614,7 +1614,8 @@ export class PdfDocument {
     const legendH = o.series.length > 1 ? 16 : 0;
     if (o.orientation === "horizontal") {
       const top = y + (o.title ? 24 : 8) + legendH, bottom = y + H - 8;
-      const left = x + Math.min(104, Math.max(58, W * 0.28)), right = x + W - 10;
+      const leftMargin = Math.min(104, Math.max(36, W * 0.28), W * 0.42);
+      const left = x + leftMargin, right = x + W - 10;
       if (o.title) this.label(o.title, x + W / 2, y + 10, { size: 12, font: "bold", align: "center", color: "#000000" });
       const n = o.labels.length;
       let lo = 0, hi = 0;
