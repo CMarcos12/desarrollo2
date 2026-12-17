@@ -582,7 +582,7 @@ test("JPEG/PDF: mide TAC de CMYK conservado sin recomprimir el DCT",()=>{
  const jpeg=tinyAdobeYcckJpeg(), decoded=decodeJpeg(jpeg).data;
  let maximum=0;
  for(let i=0;i+3<decoded.length;i+=4) maximum=Math.max(maximum,decoded[i]+decoded[i+1]+decoded[i+2]+decoded[i+3]);
- const expected=Math.round(maximum/255*100);
+ const expected=Math.ceil(maximum/255*100);
  const doc=new PdfDocument({profile:"cmyk",compress:false});
  doc.image(jpeg,{width:72,height:72});
  const report=doc.report(), pdf=doc.toBuffer();
@@ -1700,6 +1700,16 @@ test("CMYK TAC ignores spot alternate preview coverage and measures actual ink t
   "DeviceN TAC must sum the emitted colorant tints, not the separate CMYK preview alternates");
 });
  
+test("CMYK preflight rounds fractional vector TAC upward at the safety threshold",()=>{
+ const doc=new PdfDocument({profile:"cmyk"});
+ doc.rect(10,10,20,20,{fill:{c:100,m:100,y:100,k:30.2}});
+ const report=doc.report();
+ assert.equal(report.maxVectorTac,331,
+  "330.2% ink coverage must be reported conservatively as 331%, never rounded down to 330%");
+ assert.ok(report.warnings.some(w=>w.includes("331 %")),
+  "a fractional TAC above the 330% default limit must trigger a warning");
+});
+
 test("CMYK preflight reports maximum vector and spot-ink TAC without claiming overlap analysis",()=>{
  const process=new PdfDocument({profile:"cmyk"});
  process.rect(10,10,40,30,{fill:{c:100,m:100,y:100,k:40}});

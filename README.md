@@ -223,3 +223,8 @@ Los archivos incrustados de PDF/A-3 están limitados a 1.000 entradas y a un má
 ### DOCX: campos PAGE y NUMPAGES en el cuerpo
 
 Los campos de paginación `PAGE` y `NUMPAGES` del cuerpo principal ya no conservan el valor almacenado en el archivo Word: se resuelven al generar el PDF, usando el índice real de la página y el total final del documento. Se admiten campos simples (`w:fldSimple`) y complejos (`w:fldChar`/`w:instrText`). El ancho del campo se reserva antes del ajuste de líneas y el valor final se dibuja cuando la paginación está completa, para no alterar los saltos de línea al conocer el total.
+
+
+## Preflight CMYK: TAC conservador
+
+Los valores de cobertura total de tinta (TAC) de imágenes y objetos vectoriales/texto se redondean hacia arriba al porcentaje entero informado. Es una cota conservadora para evitar que el redondeo oculte una superación fraccionaria del límite. El informe mide el máximo por píxel para imágenes y por objeto para vectores/texto; no calcula la acumulación geométrica de objetos superpuestos.

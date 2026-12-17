@@ -1,3 +1,10 @@
+## [Unreleased] — CMYK: preflight TAC conservador
+
+- La cobertura total de tinta de vectores/texto e imágenes ahora se redondea hacia arriba en el informe de preflight. El redondeo al entero más cercano podía ocultar excesos fraccionarios próximos al límite configurado.
+- Añadida regresión para 330,2 % de TAC vectorial y ajustada la expectativa de imágenes JPEG conservadas al mismo criterio conservador.
+- El TAC sigue siendo el máximo por píxel o por objeto vectorial/texto; no estima la suma geométrica de objetos solapados.
+- CI de esta tanda pendiente; no se anticipa aprobación de validadores externos.
+
 ## [Unreleased] — DOCX: PAGE/NUMPAGES dinámicos; PDF/A-3: límite de adjuntos; ICC: interpolación multilineal completa de CLUT 4D
 
 - Los campos simples y complejos `PAGE`/`NUMPAGES` del cuerpo principal se resuelven al final de la paginación, no con el valor almacenado en el DOCX.
