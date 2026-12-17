@@ -2609,6 +2609,16 @@ test("PDF/X: requires an embedded CMYK ICC profile for all supported revisions",
  }
 });
 
+test("ICC: rejects undefined profile class signatures",()=>{
+ const valid=Buffer.from(buildSrgbProfile());
+ assert.equal(valid.toString("latin1",12,16),"mntr");
+ assert.doesNotThrow(()=>IccProfile.parse(valid),"defined monitor profile class is accepted");
+ for(const signature of ["????","test","    "]){
+  const profile=Buffer.from(valid);
+  profile.write(signature,12,"latin1");
+  assert.throws(()=>IccProfile.parse(profile),/Clase de perfil ICC no válida o no definida/,"undefined ICC profile class "+JSON.stringify(signature)+" must be rejected");
+ }
+});
 test("ICC: validates the complete header creation dateTimeNumber",()=>{
  const invalid=[
   [0,1,1,0,0,0],

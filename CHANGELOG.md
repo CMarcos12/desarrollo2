@@ -3424,3 +3424,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 ## 17/12/2026 — Corrección de vectores de fecha ICC
 
 - Reescrita la regresión de `dateTimeNumber` con vectores completos (año, mes, día, hora, minuto y segundo), incluyendo la regla de siglos 1900/2000.
+
+
+## 17/12/2026 — Validación de clase ICC
+
+- Endurecida la lectura de cabecera ICC para rechazar firmas de clase no definidas y aceptar las siete clases reconocidas por ICC.
+- Añadidas pruebas de regresión para clases desconocidas.

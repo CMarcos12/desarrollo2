@@ -702,6 +702,12 @@ export class IccProfile {
     if (this.version !== 2 && this.version !== 4) {
       throw new Error(`Versión ICC no soportada: ${this.version}. Se admiten ICC v2 y v4.`);
     }
+    const profileClass = buf.toString("latin1", 12, 16);
+    // ICC.1 defines seven profile-class signatures. Reject unknown values
+    // before downstream PDF color-management code treats the profile as valid.
+    if (!["scnr", "mntr", "prtr", "link", "spac", "abst", "nmcl"].includes(profileClass)) {
+      throw new Error(`Clase de perfil ICC no válida o no definida: ${profileClass}`);
+    }
     this.space = buf.toString("latin1", 16, 20);
     this.pcs = buf.toString("latin1", 20, 24);
     this.channels = ({ "GRAY": 1, "RGB ": 3, "CMYK": 4, "Lab ": 3 } as Record<string, number>)[this.space] ?? 0;

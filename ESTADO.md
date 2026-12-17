@@ -2958,3 +2958,10 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 
 - La CI de Node 18 detectó que dos vectores negativos asignaban 13 al campo día y no al mes; se reemplazó la prueba por vectores explícitos de seis campos y casos gregorianos de 1900/2000.
 - El parser no necesitó cambios: el fallo estaba en la construcción de la prueba. La nueva CI debe confirmar las fechas inválidas y los años bisiestos válidos.
+
+
+## Validación de clase de perfil ICC — 17/12/2026
+
+- El parser ICC ahora acepta únicamente las siete firmas de clase definidas por ICC. Rechaza valores desconocidos en el campo de clase de la cabecera antes de exponer el perfil a la gestión de color.
+- Se añadió una regresión con una clase válida de monitor y valores arbitrarios que deben rechazarse.
+- Esta comprobación valida la firma de clase; no certifica por sí sola que cualquier combinación de clase, espacio de color, PCS y etiquetas sea un perfil apto para PDF/A o PDF/X.
