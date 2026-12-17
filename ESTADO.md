@@ -2462,3 +2462,11 @@ Se corrigió el factor de escala de a*/b* en `mAB`/`mBA` v4. El test de integrac
 ### Ajuste ICC PCS Lab
 
 La revisión de CI detectó que la primera corrección había dejado el factor 256 en la rama Lab de 8 bits y 255 en la rama Lab de 16 bits de la codificación B2A. Se corrigió el reparto: Lab 8-bit = 255; Lab v4 16-bit = 256. La prueba mAB/mBA cubre ahora el camino completo y usa tolerancia apropiada para la conversión numérica XYZ/Lab.
+
+
+## Resultado de CI #2168 — PCS Lab ICC mAB/mBA — 17/12/2026
+
+- Run [#50120083420](https://github.com/CMarcos12/desarrollo2/actions/runs/50120083420), sobre el HEAD de código `f6ee80003effad26ad4ebfdc1d5af4703c824b05`: matriz de compilación y pruebas Node.js 18/20/22/24 PASS; preflight estructural PDF/X-1a, PDF/X-3 y PDF/X-4 PASS; veraPDF PDF/A-1b/2b/3b PASS.
+- La regresión mAB/mBA valida la codificación PCS Lab v4 de 16 bits (a*/b* con escala 256), manteniendo Lab de 8 bits en escala 255 y la codificación heredada mft Lab16.
+- callas pdfToolbox quedó SKIPPED por falta de CLI licenciado, perfiles KFPX y runner self-hosted. La ejecución no constituye certificación normativa independiente PDF/X ni certificación ISO 15930.
+- El workflow generó la distribución ESM/CommonJS en el commit posterior `f1cc386b8571211f3f54a111caeb2846304d4f11`; el PR #5 continúa abierto, en borrador y sin fusionar.
