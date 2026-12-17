@@ -1170,6 +1170,65 @@ test("PDF/A: CMYK spot alternates pass through their ICC source profile before t
   "CMYK alternate channel "+i+" must equal the CMYK-source→custom-RGB ICC transform");
 });
 
+test("PDF/A: DeviceN CMYK alternates serialize the ICC-transformed colorant endpoints",()=>{
+ const sourceCmyk=buildMinimalPdfxOutputProfile(2);
+ const outputRgb=buildLinearRedOutputProfile();
+ const alternates=[
+  {c:0,m:100,y:100,k:0},
+  {c:100,m:0,y:0,k:0},
+ ];
+ const transform=new ColorTransform(
+  IccProfile.parse(sourceCmyk),IccProfile.parse(outputRgb),
+  {intent:"relative",blackPointCompensation:true},
+ );
+ const expected=alternates.map(color=>
+  transform.convertColor([color.c/100,color.m/100,color.y/100,color.k/100])
+   .map(value=>Math.round(Math.round(value*255)/255*1000)/1000)
+ );
+ const doc=new PdfDocument({
+  profile:"pdfa-2b",
+  colorManagement:{cmykProfile:sourceCmyk,rgbProfile:outputRgb},
+  compress:false,
+ });
+ doc.rect(10,10,40,30,{fill:deviceNColor(
+  ["DeviceN Ink Cyan","DeviceN Ink Magenta"],
+  alternates,
+  [0.35,0.6],
+ )});
+ const latin=doc.toBuffer().toString("latin1");
+ assert.ok(latin.includes("/DeviceN [/DeviceN#20Ink#20Cyan /DeviceN#20Ink#20Magenta] /DeviceRGB"),
+  "DeviceN must use the PDF/A RGB output condition");
+ for(let ink=0;ink<2;ink++){
+  const encoded=ink===0?"DeviceN#20Ink#20Cyan":"DeviceN#20Ink#20Magenta";
+  const marker="/Separation /"+encoded+" /DeviceRGB";
+  const at=latin.indexOf(marker);
+  assert.notEqual(at,-1,"each DeviceN colorant must expose an RGB Separation alternate");
+  const fnAt=latin.indexOf("/FunctionType 2 /Domain [0 1]",at);
+  assert.notEqual(fnAt,-1,"each colorant must have its own tint transform");
+  const c1=/\\/C1 \\[([^\\]]+)\\]/.exec(latin.slice(fnAt,fnAt+500));
+  assert.ok(c1,"each colorant Separation must serialize its transformed endpoint");
+  const actual=c1[1].trim().split(/\\s+/).map(Number);
+  assert.equal(actual.length,3);
+  for(let channel=0;channel<3;channel++){
+   assert.equal(actual[channel],expected[ink][channel],
+    "DeviceN colorant "+ink+" channel "+channel+" must match CMYK-source→custom-RGB ICC conversion");
+  }
+ }
+ const functionAt=latin.indexOf("/FunctionType 4 /Domain [0 1 0 1] /Range [0 1 0 1 0 1]");
+ assert.notEqual(functionAt,-1,"DeviceN tint transform must have two inputs and three RGB outputs");
+ const streamAt=latin.indexOf("stream\\n",functionAt);
+ const streamEnd=latin.indexOf("\\nendstream",streamAt);
+ assert.ok(streamAt>functionAt&&streamEnd>streamAt,"DeviceN tint transform stream must be serialized");
+ const program=latin.slice(streamAt+7,streamEnd);
+ for(let channel=0;channel<3;channel++){
+  for(let ink=0;ink<2;ink++){
+   const coefficient=String(expected[ink][channel]);
+   assert.ok(program.includes(coefficient+" mul"),
+    "DeviceN FunctionType 4 must use ICC-converted coefficient for ink "+ink+", channel "+channel);
+  }
+ }
+});
+ 
 test("PDF/A: Separation and DeviceN alternates use the RGB output condition",()=>{
  for(const profile of ["pdfa-1b","pdfa-2b","pdfa-3b"]){
   const doc=new PdfDocument({profile,compress:false});
