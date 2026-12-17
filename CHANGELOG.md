@@ -1,3 +1,11 @@
+## [Unreleased] — fidelidad de gráficos DOCX
+
+- El conversor DOCX conserva la orientación horizontal de `c:barDir val="bar"` y el motor PDF ahora renderiza barras horizontales agrupadas/apiladas, con categorías en el eje vertical y escala de valores horizontal.
+- La prueba de regresión comprueba la orientación extraída desde OOXML y que el PDF horizontal tenga una geometría distinta del gráfico vertical, incluyendo valores negativos.
+- Se ajustó el margen del eje de categorías para mantener límites de trazado positivos en páginas estrechas.
+- Commits de implementación/pruebas: `57c45662`, `91a1b845`, `6e1336f7`, `aed2f009`.
+- La ejecución de CI para esta tanda aún no está disponible; no se declara la prueba ejecutada ni aprobada.
+
 ## [Unreleased] — representación fiel de gráficos DOCX
 
 - Se dejó de clasificar los gráficos de dispersión (scatter) y radar como gráficos de líneas: sus ejes y geometrías no son equivalentes, por lo que convertirlos silenciosamente producía una representación engañosa. Ahora se informa que el tipo no está soportado en lugar de generar un gráfico incorrecto.
