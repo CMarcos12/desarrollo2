@@ -3089,3 +3089,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Commit de prueba: eb78a85129921a0727261824c393adb3b241f850. La nueva CI debe confirmar la regresión antes de marcarla como aprobada.
 
 - Ampliación posterior: una segunda regresión usa datos no lineales y calcula la referencia a partir de los cuatro vértices y pesos baricéntricos de cada uno de los seis tetraedros; así detecta errores de selección de vértices que una función afín por sí sola no revelaría. Commit: 411df582f0a40b94334a8835425b4f275931645f. CI pendiente.
+
+
+## ICC — normalización del fixture tetraédrico no lineal — 17/12/2026
+
+- La CI #2218 detectó que el segundo canal del fixture sintético no lineal excedía el rango normalizado ICC `[0,1]`; el parser/constructor de CLUT rechazó correctamente esos datos.
+- Ajustada la función de muestra del fixture para mantener sus dos canales dentro del rango permitido, sin cambiar el algoritmo ni debilitar la validación.
+- Commit de corrección: `38971a450cc5693d2bf507913f0f7ab804f9d04c`. La nueva CI queda pendiente.
