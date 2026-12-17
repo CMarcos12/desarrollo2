@@ -2322,3 +2322,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Implementada la conversión PCS media-relativa ↔ ICC-absoluta mediante `mediaWhitePointTag` (`wtpt`) para `toXyz`, `fromXyz` y `ColorTransform`.
 - La intención absoluta valida el punto blanco de ambos perfiles y rechaza BPC explícita; las intenciones restantes conservan su ruta previa.
 - Añadidas regresiones para el factor fuente/destino, conversión PCS directa, tag ausente, valores no positivos y conflicto con BPC.
+
+
+## [Unreleased] — ICC Gray: blanco PCS D50 y colorimetría absoluta
+
+- Corregido el modelo Gray: `kTRC` genera el componente acromático del PCS D50; `wtpt` se reserva para el ajuste de intención ICC absoluta.
+- `fromXyz` invierte la curva usando el canal acromático PCS sin dividir por el Y del medio.
+- Ampliadas las regresiones para comprobar transformaciones relativas D50 y absolutas mediante `wtpt`.

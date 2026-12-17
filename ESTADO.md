@@ -1544,3 +1544,11 @@ CI PR #1161 (run 49759674895), sobre HEAD `0484cba0f3cd1d6c61252f2bfa93bdcbd5462
 - [x] veraPDF PDF/A-1b/2b/3b PASS y preflight estructural PDF/X-1a/3/4 PASS; Kura 1.4.1 aceptó los tres fixtures válidos y rechazó los tres negativos.
 - [x] El HEAD `fe6efc74ad0db94ecde8f80fb39f3034e278ce8a` añade únicamente distribución ESM/CommonJS y declaraciones TypeScript generadas por CI.
 - [ ] callas pdfToolbox no ejecutado por falta de licencia, CLI, perfiles KFPX y runner; no se declara certificación ISO 15930.
+
+
+## ICC Gray: corrección de PCS relativo D50 — 17/12/2026
+
+- [x] `kTRC` se interpreta como componente acromático del PCS y se convierte a XYZ usando el blanco D50.
+- [x] `wtpt` se aplica al pasar entre colorimetría relativa al medio e ICC-absoluta, no como sustituto del blanco PCS en la intención relativa.
+- [x] Añadidas regresiones Gray relativas y absolutas, incluida la conversión inversa.
+- [ ] Build, matriz Node.js 18/20/22/24, veraPDF y preflight PDF/X pendientes para este commit.

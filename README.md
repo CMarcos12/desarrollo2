@@ -73,3 +73,8 @@ El lector valida CRC y orden de cada chunk y limita a 100.000 los chunks por arc
 ## Intención ICC colorimétrica absoluta
 
 La intención `absolute` usa las LUT relativas A2B1/B2A1 y aplica la conversión entre colorimetría relativa al medio y colorimetría ICC absoluta mediante `mediaWhitePointTag` (`wtpt`). Se escala el PCS XYZ por el punto blanco del perfil de origen y se normaliza por el punto blanco del perfil de destino; `toXyz()` devuelve nCIEXYZ y `fromXyz()` recibe nCIEXYZ cuando se solicita esta intención. La compensación de punto negro se rechaza junto con `absolute`.
+
+
+## Perfiles ICC Gray: PCS relativo y blanco del medio
+
+La curva `kTRC` convierte el canal Gray al componente acromático del PCS; para PCS XYZ se multiplica por el blanco D50. El tag `wtpt` no sustituye el blanco PCS en la transformación relativa: se utiliza para convertir entre PCS media-relativo e ICC-absoluto. Las rutas `toXyz`/`fromXyz` aplican el mismo ajuste que los perfiles RGB y CMYK.

@@ -1856,9 +1856,15 @@ test("ICC: grayscale transforms honor the profile media white point",()=>{
  const gray=IccProfile.parse(buildGrayProfile(white));
  assert.equal(gray.space,"GRAY");
  assert.equal(gray.channels,1);
+ const d50=[0.9642,1,0.8249];
  const xyz=gray.toXyz([0.5],"relative");
- assert.ok(xyz.every((value,index)=>Math.abs(value-white[index]*0.5)<0.00002));
+ assert.ok(xyz.every((value,index)=>Math.abs(value-d50[index]*0.5)<0.00002),
+  "grayTRC maps to the achromatic PCS channel and uses the PCS D50 white");
  assert.ok(Math.abs(gray.fromXyz(xyz,"relative")[0]-0.5)<0.00002);
+ const absolute=gray.toXyz([0.5],"absolute");
+ assert.ok(absolute.every((value,index)=>Math.abs(value-white[index]*0.5)<0.00002),
+  "the media white point is applied only for ICC-absolute colorimetry");
+ assert.ok(Math.abs(gray.fromXyz(absolute,"absolute")[0]-0.5)<0.00002);
  const transform=new ColorTransform(gray,gray,{blackPointCompensation:false});
  assert.ok(Math.abs(transform.convertColor([0.37])[0]-0.37)<0.002);
  const bytes=transform.convertBytes(new Uint8Array([0,64,128,255]));
