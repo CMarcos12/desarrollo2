@@ -13,15 +13,14 @@ export declare class Clut {
     private readonly cellStrides;
     private readonly subGrid4;
     private readonly subStrides4;
-    private readonly scratchA;
-    private readonly scratchB;
+    private readonly scratchFractions;
     /** Defensive snapshot; mutations to the returned array never affect eval(). */
     get data(): Float32Array;
     constructor(grid: number[], outCh: number, data: Float32Array, ownership?: typeof CLUT_OWNED_SAMPLES);
     private static fromOwnedSamples;
     static fromFunction(n: number, inCh: number, outCh: number, fn: (i: number[], o: number[]) => void): Clut;
     private tetra;
-    /** Interpolación tetraédrica (3 entradas) o tetraédrica + lineal en la 1.ª entrada (4 entradas). */
+    /** Interpolación tetraédrica para 3 entradas y multilineal para 4 entradas. */
     eval(inp: ArrayLike<number>, out: Float64Array): void;
 }
 export declare class IccProfile {
