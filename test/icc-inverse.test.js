@@ -33,9 +33,10 @@ function buildRgbProfileWithNarrowHighResolutionTrc() {
 
   const tableEnd = 132 + entries.length * 12;
   let offset = tableEnd;
+  let sharedCurveOffset = null;
   const records = entries.map(([signature, data]) => {
-    if (signature.endsWith("TRC") && recordsSharedCurveOffset !== null) {
-      return { signature, offset: recordsSharedCurveOffset, data };
+    if (signature.endsWith("TRC") && sharedCurveOffset !== null) {
+      return { signature, offset: sharedCurveOffset, data };
     }
     const record = { signature, offset, data };
     offset = (offset + data.length + 3) & ~3;
