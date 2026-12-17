@@ -34,6 +34,7 @@ export declare class IccProfile {
     private trc;
     private grayWhitePoint;
     private cache;
+    private mediaWhitePointCache;
     private readonly data;
     /** Returns a defensive copy; consumers cannot mutate a parsed profile's bytes. */
     get buf(): Buffer;
@@ -46,9 +47,11 @@ export declare class IccProfile {
     validatePdfxOutputProfile(requireOutputDeviceClass?: boolean): void;
     static parse(b: Buffer): IccProfile;
     private lut;
-    /** Valores de dispositivo (0-1) → XYZ D50. */
+    /** Media white point ICC expresado en PCS XYZ; se devuelve una copia defensiva. */
+    mediaWhitePointXYZ(): [number, number, number];
+    /** Valores de dispositivo (0-1) → XYZ PCS; la intención absoluta devuelve nCIEXYZ. */
     toXyz(v: number[], intent: Intent): [number, number, number];
-    /** XYZ D50 → valores de dispositivo (0-1). */
+    /** XYZ PCS → valores de dispositivo (0-1); la intención absoluta recibe nCIEXYZ. */
     fromXyz(xyz: [number, number, number], intent: Intent): number[];
     /** Descripción legible del perfil (etiqueta 'desc'). */
     description(): string;

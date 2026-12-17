@@ -627,6 +627,7 @@ export class IccProfile {
     trc = null;
     grayWhitePoint = D50;
     cache = new Map();
+    mediaWhitePointCache = null;
     data;
     /** Returns a defensive copy; consumers cannot mutate a parsed profile's bytes. */
     get buf() { return Buffer.from(this.data); }
@@ -954,45 +955,71 @@ export class IccProfile {
         }
         return null;
     }
-    /** Valores de dispositivo (0-1) → XYZ D50. */
+    /** Media white point ICC expresado en PCS XYZ; se devuelve una copia defensiva. */
+    mediaWhitePointXYZ() {
+        if (this.mediaWhitePointCache)
+            return [...this.mediaWhitePointCache];
+        const tag = this.tags.get("wtpt");
+        if (!tag || tag.size < 20 || this.data.toString("latin1", tag.o, tag.o + 4) !== "XYZ ") {
+            throw new Error("La intención absoluta ICC requiere un tag mediaWhitePointTag (wtpt) XYZ válido.");
+        }
+        if (this.data.readUInt32BE(tag.o + 4) !== 0)
+            throw new Error("Tag ICC wtpt contiene bytes reservados distintos de cero.");
+        const xyz = [s15(this.data, tag.o + 8), s15(this.data, tag.o + 12), s15(this.data, tag.o + 16)];
+        if (xyz.some((value) => !Number.isFinite(value) || value <= 0))
+            throw new Error("Tag ICC wtpt debe contener valores XYZ positivos y finitos.");
+        this.mediaWhitePointCache = xyz;
+        return [...xyz];
+    }
+    /** Valores de dispositivo (0-1) → XYZ PCS; la intención absoluta devuelve nCIEXYZ. */
     toXyz(v, intent) {
         assertIntent(intent);
-        if (!Array.isArray(v) || v.length !== this.channels) {
-            throw new Error(`Entrada ICC ${this.space.trim()}: se esperaban ${this.channels} componentes finitos en [0,1].`);
-        }
+        if (!Array.isArray(v) || v.length !== this.channels)
+            throw new Error("Entrada ICC " + this.space.trim() + ": se esperaban " + this.channels + " componentes finitos en [0,1].");
         for (let index = 0; index < this.channels; index++) {
             const component = v[index];
-            if (typeof component !== "number" || !Number.isFinite(component) || component < 0 || component > 1) {
-                throw new Error(`Entrada ICC ${this.space.trim()}: se esperaban ${this.channels} componentes finitos en [0,1].`);
-            }
+            if (typeof component !== "number" || !Number.isFinite(component) || component < 0 || component > 1)
+                throw new Error("Entrada ICC " + this.space.trim() + ": se esperaban " + this.channels + " componentes finitos en [0,1].");
         }
         const l = this.lut("A2B", intent);
+        let xyz;
         if (l)
-            return decodePcs(l.pcsEnc, l.run(v));
-        if (this.matrix && this.trc) {
+            xyz = decodePcs(l.pcsEnc, l.run(v));
+        else if (this.matrix && this.trc) {
             const lin = v.map((x, i) => this.trc[i](x)), m = this.matrix;
-            return [m[0] * lin[0] + m[1] * lin[1] + m[2] * lin[2], m[3] * lin[0] + m[4] * lin[1] + m[5] * lin[2], m[6] * lin[0] + m[7] * lin[1] + m[8] * lin[2]];
+            xyz = [m[0] * lin[0] + m[1] * lin[1] + m[2] * lin[2], m[3] * lin[0] + m[4] * lin[1] + m[5] * lin[2], m[6] * lin[0] + m[7] * lin[1] + m[8] * lin[2]];
         }
-        if (this.trc && this.space === "GRAY") {
+        else if (this.trc && this.space === "GRAY") {
             const y = this.trc[0](v[0]), white = this.grayWhitePoint;
-            return [white[0] * y, white[1] * y, white[2] * y];
+            xyz = [white[0] * y, white[1] * y, white[2] * y];
         }
-        throw new Error("El perfil ICC no permite convertir desde el dispositivo");
+        else
+            throw new Error("El perfil ICC no permite convertir desde el dispositivo");
+        if (intent === "absolute") {
+            const white = this.mediaWhitePointXYZ();
+            xyz = xyz.map((value, index) => value * white[index] / D50[index]);
+        }
+        return xyz;
     }
-    /** XYZ D50 → valores de dispositivo (0-1). */
+    /** XYZ PCS → valores de dispositivo (0-1); la intención absoluta recibe nCIEXYZ. */
     fromXyz(xyz, intent) {
         assertIntent(intent);
         assertXyz(xyz);
+        let mediaRelative = xyz;
+        if (intent === "absolute") {
+            const white = this.mediaWhitePointXYZ();
+            mediaRelative = xyz.map((value, index) => value * D50[index] / white[index]);
+        }
         const l = this.lut("B2A", intent);
         if (l)
-            return l.run(encodePcs(l.pcsEnc, xyz[0], xyz[1], xyz[2]));
+            return l.run(encodePcs(l.pcsEnc, mediaRelative[0], mediaRelative[1], mediaRelative[2]));
         if (this.matrix && this.trc) {
             const m = inv3(this.matrix);
-            const lin = [m[0] * xyz[0] + m[1] * xyz[1] + m[2] * xyz[2], m[3] * xyz[0] + m[4] * xyz[1] + m[5] * xyz[2], m[6] * xyz[0] + m[7] * xyz[1] + m[8] * xyz[2]];
+            const lin = [m[0] * mediaRelative[0] + m[1] * mediaRelative[1] + m[2] * mediaRelative[2], m[3] * mediaRelative[0] + m[4] * mediaRelative[1] + m[5] * mediaRelative[2], m[6] * mediaRelative[0] + m[7] * mediaRelative[1] + m[8] * mediaRelative[2]];
             return lin.map((x, i) => invertCache(this.trc[i], i, this)(Math.min(1, Math.max(0, x))));
         }
         if (this.trc && this.space === "GRAY") {
-            const luminance = Math.min(1, Math.max(0, xyz[1] / this.grayWhitePoint[1]));
+            const luminance = Math.min(1, Math.max(0, mediaRelative[1] / this.grayWhitePoint[1]));
             return [invertCache(this.trc[0], 0, this)(luminance)];
         }
         throw new Error("El perfil ICC no permite convertir hacia el dispositivo");
@@ -1045,6 +1072,9 @@ export class ColorTransform {
         assertIntent(intent);
         if (opts.blackPointCompensation !== undefined && typeof opts.blackPointCompensation !== "boolean") {
             throw new Error("blackPointCompensation debe ser booleano.");
+        }
+        if (intent === "absolute" && opts.blackPointCompensation === true) {
+            throw new Error("La intención ICC absoluta no admite compensación de punto negro (BPC).");
         }
         // Snapshot transform settings: a caller must not be able to change the
         // rendering intent after the LUT/BPC state has been prepared.
