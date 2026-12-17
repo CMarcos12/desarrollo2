@@ -268,6 +268,7 @@ export declare class PdfDocument {
     private cmx;
     private cmxBack;
     private unmanagedCmykFallback;
+    private unmanagedCmykToRgbFallback;
     private unmanagedCmykImageSource;
     private unmanagedGrayToCmykFallback;
     /** Máximo TAC especificado por un único color vectorial/texto; no modela solapamientos geométricos. */
