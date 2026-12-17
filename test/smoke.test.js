@@ -1276,6 +1276,27 @@ test("CMYK/PDF-X: RGB fill and stroke vectors emit destination-profile channel v
   assert.ok(!pdf.includes(" rg")&&!pdf.includes(" RG"),profile+" must not leave RGB fill or stroke operators");
  }
 });
+test("CMYK preflight reports maximum vector and spot-ink TAC without claiming overlap analysis",()=>{
+ const process=new PdfDocument({profile:"cmyk"});
+ process.rect(10,10,40,30,{fill:{c:100,m:100,y:100,k:40}});
+ const processReport=process.report();
+ assert.equal(processReport.maxVectorTac,340,"process CMYK vector TAC must sum all four emitted channels");
+ assert.ok(processReport.warnings.some(w=>w.includes("Color vectorial/texto")&&w.includes("340 %")),
+  "vector colors above 330% must trigger an actionable TAC warning");
+ assert.ok(processReport.warnings.some(w=>w.includes("no suma solapamientos")),
+  "the report must disclose that it does not composite overlapping vector objects");
+ const safe=new PdfDocument({profile:"cmyk"});
+ safe.rect(10,10,40,30,{fill:{c:70,m:60,y:50,k:30}});
+ assert.equal(safe.report().maxVectorTac,210);
+ assert.ok(!safe.report().warnings.some(w=>w.includes("Color vectorial/texto")));
+ const spots=new PdfDocument({profile:"cmyk"});
+ spots.rect(10,10,20,20,{fill:spotColor("TAC Spot", {c:0,m:0,y:0,k:0},0.85)});
+ spots.rect(35,10,20,20,{fill:deviceNColor(["Ink A","Ink B"],[
+  {c:0,m:0,y:0,k:0},{c:0,m:0,y:0,k:0}
+ ],[0.6,0.55])});
+ assert.equal(spots.report().maxVectorTac,115,
+  "spot and DeviceN TAC must sum their actual tint channels, not their CMYK preview alternates");
+});
 test("CMYK preflight flags approximate RGB conversion when no valid ICC transform is available",()=>{
  const shapes=new PdfDocument({profile:"cmyk"});
  shapes.rect(10,10,40,30,{fill:"#ff0000"});

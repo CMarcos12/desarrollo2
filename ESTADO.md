@@ -1,3 +1,10 @@
+## Preflight TAC para vectores y tintas planas — 17/12/2026
+
+- El informe `PreflightReport` incorpora `maxVectorTac`: máxima cobertura de tinta declarada por un único color vectorial/texto, incluyendo conversión CMYK gestionada por ICC y colorantes Separation/DeviceN.
+- Se emite advertencia por encima de 330 %. Para Separation/DeviceN se suman los tints reales de los colorantes, no el color CMYK alternativo de previsualización.
+- El informe aclara expresamente que este indicador no compone geometría ni suma objetos superpuestos; no equivale a un análisis TAC rasterizado de página completa. El TAC por píxel de imágenes permanece separado.
+- Pruebas nuevas cubren CMYK 340 %, CMYK 210 %, una tinta plana al 85 % y DeviceN al 60 % + 55 %. Pendiente de CI.
+
 ## CI #1952 — validación de overprintBlackText — 17/12/2026
 
 - Commit funcional `4ad15d89d58161617e6e80b4870b53981bcf7449`: GitHub Actions [#50039316571](https://github.com/CMarcos12/desarrollo2/actions/runs/50039316571) SUCCESS.
