@@ -752,7 +752,7 @@ test("ICC mAB/mBA: rechaza CLUTs que exceden el límite de muestras antes de asi
     const malformed = profileWithMabMbaTags();
     const tagOffset = malformed.readUInt32BE(direction === "A2B0" ? 136 : 148);
     const tagSize = malformed.readUInt32BE(direction === "A2B0" ? 140 : 152);
-    malformed.write("mAB ", tagOffset, "latin1");
+    malformed.write(direction === "A2B0" ? "mAB " : "mBA ", tagOffset, "latin1");
     malformed.writeUInt32BE(0, tagOffset + 12);
     malformed.writeUInt32BE(0, tagOffset + 16);
     malformed.writeUInt32BE(0, tagOffset + 20);
