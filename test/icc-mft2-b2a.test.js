@@ -425,3 +425,87 @@ test("ICC CMYK BPC: distinct A2B/B2A profiles map K-only black endpoints indepen
     );
   });
 });
+
+
+test("ICC CMYK BPC: convertBytes matches an independent PCS oracle and preserves input", () => {
+  const sourceA2B = buildMft2Tag(4, 3, 2, (cyan, magenta, yellow, black) => [
+    0.12 + 0.20 * cyan + 0.10 * black,
+    0.10 + 0.20 * magenta + 0.08 * black,
+    0.08 + 0.20 * yellow + 0.06 * black,
+  ]);
+  const destinationA2B = buildMft2Tag(4, 3, 2, (_cyan, _magenta, _yellow, black) => [
+    0.04 + 0.30 * black,
+    0.03 + 0.25 * black,
+    0.02 + 0.20 * black,
+  ]);
+  const destinationB2A = buildMft2Tag(3, 4, 5, (x, y, z) => [
+    0.08 + 0.55 * x,
+    0.09 + 0.50 * y,
+    0.10 + 0.45 * z,
+    0.06 + (x + 2 * y + 3 * z) / 15,
+  ]);
+  const source = IccProfile.parse(buildMinimalCmykProfileWithLuts(
+    sourceA2B,
+    buildMft2Tag(3, 4, 5, (x, y, z) => [x, y, z, (x + y + z) / 3]),
+  ));
+  const destination = IccProfile.parse(buildMinimalCmykProfileWithLuts(destinationA2B, destinationB2A));
+  const transform = new ColorTransform(source, destination, {
+    intent: "relative",
+    blackPointCompensation: true,
+  });
+
+  const pixels = new Uint8Array([
+    51, 89, 115, 102,
+    0, 0, 0, 255,
+    230, 180, 90, 25,
+    51, 89, 115, 102,
+  ]);
+  const original = new Uint8Array(pixels);
+  const converted = transform.convertBytes(pixels);
+  assert.deepEqual(pixels, original, "convertBytes must not mutate the source buffer");
+  assert.equal(converted.length, pixels.length, "CMYK-to-CMYK must preserve four bytes per pixel");
+  assert.deepEqual(
+    Array.from(converted.slice(0, 4)),
+    Array.from(converted.slice(12, 16)),
+    "repeated pixels must produce identical cached output",
+  );
+
+  const xyzScale = 65535 / 32768;
+  const sourceBlack = referenceBlackPoint([
+    (0.12 + 0.10) * xyzScale,
+    (0.10 + 0.08) * xyzScale,
+    (0.08 + 0.06) * xyzScale,
+  ]);
+  const destinationBlack = referenceBlackPoint([
+    (0.04 + 0.30) * xyzScale,
+    (0.03 + 0.25) * xyzScale,
+    (0.02 + 0.20) * xyzScale,
+  ]);
+  const white = [0.9642, 1, 0.8249];
+  for (let pixel = 0; pixel < pixels.length / 4; pixel++) {
+    const input = Array.from(pixels.slice(pixel * 4, pixel * 4 + 4), (value) => value / 255);
+    const sourcePcs = [
+      (0.12 + 0.20 * input[0] + 0.10 * input[3]) * xyzScale,
+      (0.10 + 0.20 * input[1] + 0.08 * input[3]) * xyzScale,
+      (0.08 + 0.20 * input[2] + 0.06 * input[3]) * xyzScale,
+    ];
+    const adjusted = sourcePcs.map((value, channel) =>
+      (((value - sourceBlack[channel]) * (white[channel] - destinationBlack[channel])) /
+        (white[channel] - sourceBlack[channel]) + destinationBlack[channel]) / xyzScale,
+    );
+    const expected = [
+      0.08 + 0.55 * adjusted[0],
+      0.09 + 0.50 * adjusted[1],
+      0.10 + 0.45 * adjusted[2],
+      0.06 + (adjusted[0] + 2 * adjusted[1] + 3 * adjusted[2]) / 15,
+    ];
+    for (let channel = 0; channel < 4; channel++) {
+      const actual = converted[pixel * 4 + channel];
+      const expectedByte = Math.round(Math.min(1, Math.max(0, expected[channel])) * 255);
+      assert.ok(
+        Math.abs(actual - expectedByte) <= 2,
+        `pixel ${pixel}, CMYK channel ${channel}: expected ${expectedByte}, got ${actual}`,
+      );
+    }
+  }
+});
