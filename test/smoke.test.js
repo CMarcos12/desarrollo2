@@ -1435,6 +1435,9 @@ test("DOCX: normalizes percent-stacked chart series per category",()=>{
  const incompleteCategoryXml=chartXml.replace('<c:pt idx="2"><c:v>C</c:v></c:pt></c:strCache></c:strRef></c:cat>','</c:strCache></c:strRef></c:cat>');
  const categoryModel=readDocx(zipPackage([["word/document.xml",documentXml],["word/_rels/document.xml.rels",relationships],["word/charts/chart1.xml",incompleteCategoryXml]]));
  assert.deepEqual(categoryModel.blocks.find(block=>block.t==="chart").spec.labels,["A","B","C"],"the parser must use the most complete category cache across series");
+ const hugeChartXml=chartXml.replace(series("Uno",[30,-2,0]),series("Uno",[1e308,-1e308,0])).replace(series("Dos",[70,-6,0]),series("Dos",[1e308,-1e308,0]));
+ const hugeModel=readDocx(zipPackage([["word/document.xml",documentXml],["word/_rels/document.xml.rels",relationships],["word/charts/chart1.xml",hugeChartXml]]));
+ assert.deepEqual(hugeModel.blocks.find(block=>block.t==="chart").spec.series.map(s=>s.values),[[50,-50,0],[50,-50,0]],"finite source values must normalize safely even when their direct sum would overflow");
  const shortChartXml=chartXml.replace(series("Dos",[70,-6,0]),series("Dos",[70,-6]));
  const shortModel=readDocx(zipPackage([["word/document.xml",documentXml],["word/_rels/document.xml.rels",relationships],["word/charts/chart1.xml",shortChartXml]]));
  const shortChart=shortModel.blocks.find(block=>block.t==="chart");
