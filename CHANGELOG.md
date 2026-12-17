@@ -2917,3 +2917,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 - La prueba RGBA ahora cubre los tres perfiles con la misma LUT mft2 B2A: PDF/X-4 mantiene un soft mask; PDF/X-1a/X-3 aplanan el alpha sobre blanco antes de la conversión ICC y no emiten /SMask.
 - Se validan los bytes CMYK reales del stream para los casos con transparencia conservada y aplanada. CI pendiente.
+
+
+## Conversión de PNG Gray a CMYK en PDF/X — 17/12/2026
+
+- Nueva cobertura de imagen PNG de escala de grises con perfil ICC Gray: verifica los bytes CMYK emitidos frente a la transformación B2A del OutputIntent.
+- Complementa las pruebas RGB/RGBA y el tratamiento de transparencia PDF/X-1a/X-3/X-4. CI pendiente.
