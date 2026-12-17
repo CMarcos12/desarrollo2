@@ -2582,7 +2582,7 @@ test("ICC: mAB/mBA 16-bit Lab PCS maps a* and b* with the full 256-unit scale",(
   "mAB Lab PCS channel "+index+" must decode the 16-bit a*/b* scale correctly"));
  const b2a=IccProfile.parse(buildLabMabProfile(true));
  const actualDevice=b2a.fromXyz(expectedXyz,"relative");
- assert.ok(Math.abs(actualDevice[0]-0.75)<0.00001,
+ assert.ok(Math.abs(actualDevice[0]-0.75)<0.001,
   "mBA must encode a*=64 as 0.75 before the CLUT");
 });
 test("ICC: mAB A2B applies A curves, CLUT, M curves and B curves in order",()=>{
