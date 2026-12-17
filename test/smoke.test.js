@@ -1432,6 +1432,9 @@ test("DOCX: normalizes percent-stacked chart series per category",()=>{
  assert.equal(chart.spec.stacked,true);
  assert.equal(chart.spec.percent,true);
  assert.deepEqual(chart.spec.series.map(s=>s.values),[[30,-25,0],[70,-75,0]]);
+ const incompleteCategoryXml=chartXml.replace('<c:pt idx="2"><c:v>C</c:v></c:pt></c:strCache></c:strRef></c:cat>','</c:strCache></c:strRef></c:cat>');
+ const categoryModel=readDocx(zipPackage([["word/document.xml",documentXml],["word/_rels/document.xml.rels",relationships],["word/charts/chart1.xml",incompleteCategoryXml]]));
+ assert.deepEqual(categoryModel.blocks.find(block=>block.t==="chart").spec.labels,["A","B","C"],"the parser must use the most complete category cache across series");
  const shortChartXml=chartXml.replace(series("Dos",[70,-6,0]),series("Dos",[70,-6]));
  const shortModel=readDocx(zipPackage([["word/document.xml",documentXml],["word/_rels/document.xml.rels",relationships],["word/charts/chart1.xml",shortChartXml]]));
  const shortChart=shortModel.blocks.find(block=>block.t==="chart");
