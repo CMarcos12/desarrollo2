@@ -1,3 +1,7 @@
+## Gráficos de barras horizontales en DOCX
+
+Los gráficos de barras agrupadas o apiladas con `c:barDir val="bar"` conservan su orientación horizontal al convertirse a PDF. El motor dibuja las categorías en el eje vertical y los valores en el horizontal, incluidos valores negativos y series agrupadas/apiladas. Los gráficos de dispersión y radar continúan marcándose como no soportados en lugar de reinterpretarse como líneas.
+
 ## BMP V5: espacios de color explícitos
 
 El decodificador acepta `LCS_sRGB`, `LCS_WINDOWS_COLOR_SPACE` (definido por Windows como sRGB) y perfiles ICC `PROFILE_EMBEDDED`. Solo consulta los offsets de perfil cuando el tipo declara un perfil incrustado o enlazado; para los espacios sRGB los ignora según la especificación. Rechaza perfiles enlazados y espacios desconocidos. `LCS_CALIBRATED_RGB` se convierte mediante un perfil ICC matricial/TRC construido desde los endpoints CIEXYZ 2.30 y las gammas 16.16; así evita interpretar silenciosamente esos píxeles como sRGB.
