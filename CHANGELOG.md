@@ -1,3 +1,9 @@
+## [Unreleased] — validación de marcadores de reinicio JPEG
+
+- Los scans JPEG ahora exigen que cada marcador RST aparezca exactamente en el límite del intervalo DRI; dejan de buscar y saltar bytes de entropía hasta encontrar uno.
+- Se valida la secuencia RST0–RST7 (con reinicio por scan) y que los bits de relleno previos al marcador sean unos.
+- Se agregan regresiones para un scan válido, un marcador ausente, una secuencia incorrecta y bits de relleno corruptos.
+
 ## [Unreleased] — validación de tablas cmap TrueType
 
 - Se validan la cabecera, los registros de codificación y los límites de las subtablas Unicode cmap 4/12 antes de leer sus arrays.
