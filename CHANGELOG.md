@@ -3048,3 +3048,11 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Comprueba el ICC APP2 reconstruido, `converted=false`, los bytes JPEG originales dentro del PDF, `/DeviceCMYK` y el OutputIntent `/GTS_PDFX`.
 - Se corrigió además el byte NUL del identificador `ICC_PROFILE` del fixture. Commits: `f480370266268b6a13113e27a0e3dfe3e92b3638` y `c97663abc39ac48e221f73470ef929825580e001`.
 - CI de la regresión revisada pendiente; no se atribuye PASS hasta que finalice.
+
+
+## 17/12/2026 — Cobertura de passthrough JPEG CMYK con ICC idéntico en PDF/X
+
+- Se amplió la regresión de identidad ICC para ejecutar PDF/X-1a, PDF/X-3 y PDF/X-4, no solo PDF/X-4.
+- Cada perfil comprueba `converted=false`, conservación byte a byte del JPEG DCT original, `/DCTDecode`, `/DeviceCMYK` y presencia del OutputIntent `/GTS_PDFX`.
+- La lógica productiva no cambia en esta tanda: el objetivo es proteger el comportamiento común de los tres perfiles contra regresiones.
+- Commit de pruebas: `4f4b1cebce87628434ff5692a3c56007f779ecb6`. CI de esta ampliación pendiente; no se declara aprobada hasta completar los jobs.
