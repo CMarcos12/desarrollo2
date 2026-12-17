@@ -173,3 +173,8 @@ La batería incluye una transformación RGB A2B `mft2` sintética con curvas de 
 ### Cobertura de CLUT ICC mAB
 
 Se añadió una fixture RGB A2B `mAB` con CLUT 3D. Las pruebas ejercitan una transformación válida y el rechazo de dimensiones de rejilla no utilizadas, bytes reservados y precisión de muestra fuera de los valores admitidos. La transformación se fuerza mediante `toXyz()` para cubrir la ruta diferida.
+
+
+### Controles negativos PDF/A con veraPDF
+
+La CI genera, para PDF/A-1b, PDF/A-2b y PDF/A-3b, un fixture positivo y otro negativo sintácticamente intacto. El negativo elimina la entrada `/OutputIntents` del Catalog sin modificar el contenido de página ni la identificación XMP; veraPDF debe rechazarlo con el código de salida de no conformidad (1). Así se comprueba que el job detecta al menos un incumplimiento deliberado y no se limita a aceptar los fixtures positivos.
