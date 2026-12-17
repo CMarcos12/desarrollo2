@@ -125,6 +125,8 @@ class PdfDocument {
     unmanagedCmykFallback = false; // se usó conversión RGB→CMYK aproximada sin perfil ICC
     unmanagedCmykImageSource = false; // imagen CMYK sin perfil de origen, asumida como perfil de salida
     unmanagedGrayToCmykFallback = false; // escala de grises interpretada como tinta K sin perfil ICC de origen
+    /** Máximo TAC especificado por un único color vectorial/texto; no modela solapamientos geométricos. */
+    maxVectorTac = null;
     attachments;
     /** Defensive snapshot used both for ICC transforms and the embedded OutputIntent. */
     iccCmyk;
@@ -470,9 +472,21 @@ class PdfDocument {
         }
         return Math.round((m / 255) * 100);
     }
+    recordVectorTac(components) {
+        if (this.spec.colorSpace !== "cmyk")
+            return;
+        const tac = components.reduce((sum, value) => sum + value, 0) * 100;
+        if (!Number.isFinite(tac))
+            return;
+        const rounded = Math.round(tac);
+        this.maxVectorTac = this.maxVectorTac === null ? rounded : Math.max(this.maxVectorTac, rounded);
+    }
     cmykOf(c) {
-        if (typeof c === "object" && !Array.isArray(c))
-            return (0, color_js_1.toCmyk)(c);
+        if (typeof c === "object" && !Array.isArray(c)) {
+            const components = (0, color_js_1.toCmyk)(c);
+            this.recordVectorTac(components);
+            return components;
+        }
         const [r, g, b] = (0, color_js_1.toRgb)(c);
         // En modo ICC, también los neutros RGB deben atravesar el perfil de origen
         // y el de salida. La asignación directa a K solo es un fallback sin gestión.
@@ -481,15 +495,22 @@ class PdfDocument {
             // unmanaged conversion so preflight cannot silently present it as
             // print-managed CMYK (including when colorManagement=false).
             this.unmanagedCmykFallback = true;
-            return [0, 0, 0, 1 - r / 255];
+            const components = [0, 0, 0, 1 - r / 255];
+            this.recordVectorTac(components);
+            return components;
         }
-        if (this.cmx)
-            return this.cmx.convertColor([r / 255, g / 255, b / 255]);
+        if (this.cmx) {
+            const components = this.cmx.convertColor([r / 255, g / 255, b / 255]);
+            this.recordVectorTac(components);
+            return components;
+        }
         if (this.options.requireIccColorManagement) {
             throw new Error("CMYK con gestión ICC estricta no admite conversión RGB aproximada: configure un perfil ICC de destino.");
         }
         this.unmanagedCmykFallback = true;
-        return (0, color_js_1.toCmyk)(c);
+        const components = (0, color_js_1.toCmyk)(c);
+        this.recordVectorTac(components);
+        return components;
     }
     rgbOf(c) {
         if ((0, color_js_1.isSpotColor)(c))
@@ -799,12 +820,14 @@ class PdfDocument {
     }
     fillOp(c) {
         if ((0, color_js_1.isSpotColor)(c)) {
+            this.recordVectorTac([c.tint]);
             const resource = this.registerSpotColor(c);
             if (c.overprint)
                 this.pageOverprint.add(this.page);
             return `${c.overprint ? "/GSov gs " : ""}/${resource} cs ${(0, pdf_js_1.num)(c.tint)} scn`;
         }
         if ((0, color_js_1.isDeviceNColor)(c)) {
+            this.recordVectorTac(c.tints);
             const resource = this.registerDeviceNColor(c);
             if (c.overprint)
                 this.pageOverprint.add(this.page);
@@ -820,12 +843,14 @@ class PdfDocument {
     }
     strokeOp(c) {
         if ((0, color_js_1.isSpotColor)(c)) {
+            this.recordVectorTac([c.tint]);
             const resource = this.registerSpotColor(c);
             if (c.overprint)
                 this.pageOverprint.add(this.page);
             return `${c.overprint ? "/GSov gs " : ""}/${resource} CS ${(0, pdf_js_1.num)(c.tint)} SCN`;
         }
         if ((0, color_js_1.isDeviceNColor)(c)) {
+            this.recordVectorTac(c.tints);
             const resource = this.registerDeviceNColor(c);
             if (c.overprint)
                 this.pageOverprint.add(this.page);
@@ -2190,10 +2215,12 @@ class PdfDocument {
         }
         if (sp.colorSpace === "cmyk" && rgb > 0)
             warnings.push(`Se encontraron ${rgb} operadores de color RGB en un perfil CMYK.`);
+        if (this.maxVectorTac !== null && this.maxVectorTac > 330)
+            warnings.push(`Color vectorial/texto con tinta total de ${this.maxVectorTac} % (suele recomendarse ≤ 300–330 %). El valor es por color individual y no suma solapamientos entre objetos.`);
         if ((sp.pdfa || sp.pdfx) && ![...this.entries.values()].every((e) => e.used.size >= 0))
             warnings.push("Fuentes sin incrustar.");
         const fonts = [...this.entries.values()].map((e) => ({ name: e.ttf.postScriptName, embedded: true, glyphs: e.used.size }));
-        return { profile: this.options.profile ?? "pdf", colorSpace: sp.colorSpace, pages: this.pages.length, fonts, images, colorOperators: { rgb, cmyk, gray, spot }, warnings, ok: warnings.length === 0 };
+        return { profile: this.options.profile ?? "pdf", colorSpace: sp.colorSpace, pages: this.pages.length, fonts, images, colorOperators: { rgb, cmyk, gray, spot }, maxVectorTac: this.maxVectorTac, warnings, ok: warnings.length === 0 };
     }
     save(path) {
         (0, node_fs_1.writeFileSync)(path, this.toBuffer());

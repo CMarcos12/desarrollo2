@@ -192,6 +192,8 @@ export interface PreflightReport {
         gray: number;
         spot: number;
     };
+    /** Máxima cobertura de tinta de un único color vectorial/texto; no suma objetos superpuestos. */
+    maxVectorTac: number | null;
     warnings: string[];
     /** true si no se detectaron problemas para el perfil elegido. */
     ok: boolean;
@@ -267,6 +269,8 @@ export declare class PdfDocument {
     private unmanagedCmykFallback;
     private unmanagedCmykImageSource;
     private unmanagedGrayToCmykFallback;
+    /** Máximo TAC especificado por un único color vectorial/texto; no modela solapamientos geométricos. */
+    private maxVectorTac;
     private readonly attachments;
     /** Defensive snapshot used both for ICC transforms and the embedded OutputIntent. */
     private readonly iccCmyk;
@@ -281,6 +285,7 @@ export declare class PdfDocument {
     private convertPixels;
     private isSrgbLike;
     private static maxTac;
+    private recordVectorTac;
     private cmykOf;
     private rgbOf;
     addPage(size?: PageSize, landscape?: boolean): this;
