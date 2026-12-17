@@ -586,9 +586,9 @@ function decodePcs(enc: Lut["pcsEnc"], v: number[]): [number, number, number] {
 function encodePcs(enc: Lut["pcsEnc"], X: number, Y: number, Z: number): number[] {
   if (enc === "xyz16") { const k = 32768 / 65535; return [X * k, Y * k, Z * k]; }
   const [L, a, b] = xyz2lab(X, Y, Z);
-  if (enc === "lab8") return [L / 100, (a + 128) / 256, (b + 128) / 256];
+  if (enc === "lab8") return [L / 100, (a + 128) / 255, (b + 128) / 255];
   if (enc === "lab16legacy") return [(L * 652.8) / 65535, ((a + 128) * 256) / 65535, ((b + 128) * 256) / 65535];
-  return [L / 100, (a + 128) / 255, (b + 128) / 255];
+  return [L / 100, (a + 128) / 256, (b + 128) / 256];
 }
 
 function matrixDeterminant(m: number[]): number {
