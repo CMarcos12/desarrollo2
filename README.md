@@ -113,3 +113,6 @@ Los gráficos de barras y áreas con agrupación `percentStacked` normalizan los
 ### Perfiles ICC con CLUT de alta resolución
 
 El lector admite rejillas CLUT ICC de 2 a 255 puntos por dimensión, según el formato del perfil. Se conserva un límite agregado de 8 millones de muestras para controlar el uso de memoria y rechazar perfiles excesivos; el límite de 33 puntos sigue aplicándose a las CLUT generadas internamente para las transformaciones muestreadas.
+
+
+La cobertura de integración incluye perfiles mft1 y mft2 con CLUT unidimensional de 64 puntos, para verificar la lectura de muestras ICC de 8 y 16 bits.
