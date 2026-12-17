@@ -569,7 +569,7 @@ test("ICC CMYK convertBytes: hash-slot collisions never alias distinct pixels", 
       const expectedByte = Math.round(Math.min(1, Math.max(0, expected[channel])) * 255);
       assert.ok(
         Math.abs(converted[pixel * 4 + channel] - expectedByte) <= 1,
-        `pixel ${pixel}, channel ${channel}: expected ${expectedByte}, got ${converted[pixel * 4 + channel}`,
+        `pixel ${pixel}, channel ${channel}: expected ${expectedByte}, got ${converted[pixel * 4 + channel]}`,
       );
     }
   }
