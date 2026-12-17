@@ -1,3 +1,11 @@
+## [Unreleased] — validación de preflight ICC CLUT mAB/mBA
+
+- CI ejecutada en el checkout actualizado de la rama (`24f125c`, que incluye el parser, las nuevas regresiones y la distribución ESM/CommonJS sincronizada).
+- Node.js 18/20/22: 310 pruebas, 310 PASS, 0 FAIL. Node.js 24: build y suite PASS.
+- PDF/A-1b/2b/3b: veraPDF PASS. PDF/X-1a/3/4: preflight estructural y contraste Kura PASS.
+- callas independiente omitido por falta de licencia/configuración; Kura y el preflight estructural no se presentan como certificación normativa independiente.
+- Ejecución: https://github.com/CMarcos12/desarrollo2/actions/runs/50154047878
+
 ## [Unreleased] — prevalidación de rangos CLUT ICC mAB/mBA
 
 - Se separa el cálculo seguro del tamaño de muestras CLUT de la lectura de sus datos.
