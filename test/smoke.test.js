@@ -4451,3 +4451,24 @@ test("PDF/X: RGB vector serialization uses a CMYK output profile with an mBA B2A
   "PDF/X CMYK channel "+index+" must match the output profile's mBA B2A transform"));
  assert.match(pdf,/\/S \/GTS_PDFX/,"the output ICC profile must be embedded as a PDF/X OutputIntent");
 });
+
+
+test("DOCX: pagination field names are exact and unsupported lookalikes retain cached values", () => {
+ const documentXml='<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+
+  '<w:p><w:fldSimple w:instr="page \\* MERGEFORMAT"><w:r><w:t>1</w:t></w:r></w:fldSimple></w:p>'+
+  '<w:p><w:fldSimple w:instr="nUmPaGeS"><w:r><w:t>3</w:t></w:r></w:fldSimple></w:p>'+
+  '<w:p><w:fldSimple w:instr="PAGECOUNT"><w:r><w:t>cached page count</w:t></w:r></w:fldSimple></w:p>'+
+  '<w:p><w:fldSimple w:instr="NUMPAGESX"><w:r><w:t>cached extended count</w:t></w:r></w:fldSimple></w:p>'+
+  '<w:p><w:fldSimple w:instr="PAGEREF target \\h"><w:r><w:t>cached reference</w:t></w:r></w:fldSimple></w:p>'+
+  '</w:body></w:document>';
+ const model=readDocx(zipPackage([["word/document.xml",documentXml]]));
+ const paragraphs=model.blocks.filter(block=>block.t==="p");
+ const value=paragraph=>paragraph.spans.map(span=>span.text).join("");
+ assert.deepEqual(paragraphs.map(value),[
+  "\\uE000",
+  "\\uE001",
+  "cached page count",
+  "cached extended count",
+  "cached reference",
+ ]);
+});
