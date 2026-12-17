@@ -272,7 +272,7 @@ export class Clut {
   }
 
   static fromFunction(n: number, inCh: number, outCh: number, fn: (i: number[], o: number[]) => void): Clut {
-    if (!Number.isInteger(n) || n < 2 || n > 255 ||
+    if (!Number.isInteger(n) || n < 2 || n > 33 ||
         !Number.isInteger(inCh) || inCh < 1 || inCh > 4 ||
         !Number.isInteger(outCh) || outCh < 1 || outCh > 4 ||
         typeof fn !== "function") {
