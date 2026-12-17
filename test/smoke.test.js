@@ -1758,7 +1758,7 @@ test("CMYK: text glyph fills use the same ICC RGB-to-output transform as vector 
  });
  doc.text([{text:"RED",color:"#ff0000"},{text:" GREEN",color:"#00ff00"}],10,10,{size:12});
  const pdf=doc.toBuffer().toString("latin1");
- const samples=[...pdf.matchAll(new RegExp("/CSICC cs ([0-9.]+) ([0-9.]+) ([0-9.]+) ([0-9.]+) scn\\nBT","g"))];
+ const samples=[...pdf.matchAll(new RegExp("/CSICC cs ([0-9.]+) ([0-9.]+) ([0-9.]+) ([0-9.]+) scn\nBT","g"))];
  assert.equal(samples.length,2,"each differently colored text run must serialize a separate ICCBased CMYK fill");
  for(let run=0;run<2;run++)for(let channel=0;channel<4;channel++){
   assert.ok(Math.abs(Number(samples[run][channel+1])-expected[run][channel])<=0.001,
@@ -2036,10 +2036,10 @@ test("rejects a malformed ZIP/DOCX container",()=>{assert.throws(()=>new ZipRead
 
 test("DOCX: PAGE fields are exact and PAGEREF remains a reference result",()=>{
  const documentXml='<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+
-  '<w:p><w:fldSimple w:instr="PAGEREF target \\h"><w:r><w:t>simple reference</w:t></w:r></w:fldSimple></w:p>'+
-  '<w:p><w:fldSimple w:instr="PAGE \\* MERGEFORMAT"><w:r><w:t>1</w:t></w:r></w:fldSimple></w:p>'+
-  '<w:p><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> PAGEREF target \\h </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>complex reference</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>'+
-  '<w:p><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> PAGE \\* MERGEFORMAT </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>'+
+  '<w:p><w:fldSimple w:instr="PAGEREF target \h"><w:r><w:t>simple reference</w:t></w:r></w:fldSimple></w:p>'+
+  '<w:p><w:fldSimple w:instr="PAGE \* MERGEFORMAT"><w:r><w:t>1</w:t></w:r></w:fldSimple></w:p>'+
+  '<w:p><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> PAGEREF target \h </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>complex reference</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>'+
+  '<w:p><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> PAGE \* MERGEFORMAT </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>'+
   '<w:p><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText>NUMPAGES</w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>2</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>'+
   '</w:body></w:document>';
  const model=readDocx(zipPackage([["word/document.xml",documentXml]]));
@@ -2283,7 +2283,7 @@ test("XML: attribute dictionaries cannot be affected by prototype-like attribute
 });
 
 test("ZIP: rejects unsafe entry paths, malformed UTF-8 names and configured resource limits",()=>{
- for(const name of ["../outside.xml","/absolute.xml","C:/outside.xml","word\\escape.xml","word/./document.xml","word//document.xml","word/../outside.xml","word/a?.xml","word/a#.xml"])
+ for(const name of ["../outside.xml","/absolute.xml","C:/outside.xml","word\escape.xml","word/./document.xml","word//document.xml","word/../outside.xml","word/a?.xml","word/a#.xml"])
   assert.throws(()=>new ZipReader(zip(name,"x")),/Nombre de entrada ZIP no válido|Ruta de entrada ZIP no válida/);
  const invalidUtf8=zip("word/a.xml","x");
  const localName=invalidUtf8.indexOf(Buffer.from("word/a.xml"));
@@ -2439,7 +2439,7 @@ test("PDF/A: emits versioned XMP identification and an sRGB output intent",()=>{
   assert.match(pdf,/\/OutputIntents\s*\[/);
   assert.match(pdf,/\/S \/GTS_PDFA1/);
   assert.match(pdf,/\/DestOutputProfile \d+ 0 R/);
-  assert.match(pdf,new RegExp("<pdfaid:part>"+part+"<\\/pdfaid:part>"));
+  assert.match(pdf,new RegExp("<pdfaid:part>"+part+"<\/pdfaid:part>"));
   assert.match(pdf,/<pdfaid:conformance>B<\/pdfaid:conformance>/);
   assert.match(pdf,/\/Metadata \d+ 0 R/);
  }
@@ -4255,8 +4255,8 @@ test("ICC: rechaza firmas de etiqueta que no sean ASCII imprimible",()=>{
 });
 
 test("PDF text strings reject malformed UTF-16 and preserve valid Unicode",()=>{
- assert.equal(pdfText("plain (text)"),"(plain \\(text\\))");
- assert.equal(pdfText("A\\B"),"(A\\\\B)");
+ assert.equal(pdfText("plain (text)"),"(plain \(text\))");
+ assert.equal(pdfText("A\B"),"(A\\B)");
  assert.equal(pdfText(""),"()");
  assert.equal(pdfText("A\tB"),"<feff004100090042>");
  assert.equal(pdfText("é"),"<feff00e9>");
@@ -4730,11 +4730,11 @@ test("PDF/X: RGB vector serialization uses a CMYK output profile with an mBA B2A
 
 test("DOCX: pagination field names are exact and unsupported lookalikes retain cached values", () => {
  const documentXml='<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+
-  '<w:p><w:fldSimple w:instr="page \\* MERGEFORMAT"><w:r><w:t>1</w:t></w:r></w:fldSimple></w:p>'+
+  '<w:p><w:fldSimple w:instr="page \* MERGEFORMAT"><w:r><w:t>1</w:t></w:r></w:fldSimple></w:p>'+
   '<w:p><w:fldSimple w:instr="nUmPaGeS"><w:r><w:t>3</w:t></w:r></w:fldSimple></w:p>'+
   '<w:p><w:fldSimple w:instr="PAGECOUNT"><w:r><w:t>cached page count</w:t></w:r></w:fldSimple></w:p>'+
   '<w:p><w:fldSimple w:instr="NUMPAGESX"><w:r><w:t>cached extended count</w:t></w:r></w:fldSimple></w:p>'+
-  '<w:p><w:fldSimple w:instr="PAGEREF target \\h"><w:r><w:t>cached reference</w:t></w:r></w:fldSimple></w:p>'+
+  '<w:p><w:fldSimple w:instr="PAGEREF target \h"><w:r><w:t>cached reference</w:t></w:r></w:fldSimple></w:p>'+
   '</w:body></w:document>';
  const model=readDocx(zipPackage([["word/document.xml",documentXml]]));
  const paragraphs=model.blocks.filter(block=>block.t==="p");
