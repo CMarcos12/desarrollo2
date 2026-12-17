@@ -171,6 +171,14 @@ function resolveInternalPartPath(sourcePart: string, target: string): string | u
   return parts.length ? parts.join("/") : undefined;
 }
 
+/** Identifica campos de paginación por nombre exacto; PAGEREF y PAGECOUNT no son PAGE. */
+function pageFieldToken(instruction: string): string | null {
+  const match = /^\\s*([A-Z]+)(?=\\s|$)/i.exec(instruction);
+  if (!match) return null;
+  const name = match[1].toUpperCase();
+  return name === "NUMPAGES" ? "\\uE001" : name === "PAGE" ? "\\uE000" : null;
+}
+
 class Reader {
   styles = new Map<string, StyleDef>();
   defaultP: PP = {}; defaultR: RP = {};
@@ -543,7 +551,7 @@ class Reader {
             flush();
             const ty = attr(c, "w:fldCharType");
             if (ty === "begin") fields.push({ instr: "", phase: "instr", token: null });
-            else if (ty === "separate") { const f = fields[fields.length - 1]; if (f) { f.phase = "result"; const t = f.instr.trim().toUpperCase(); f.token = t.startsWith("NUMPAGES") ? "\uE001" : t.startsWith("PAGE") ? "\uE000" : null; if (f.token) spans.push(makeSpan(f.token, rp)); } }
+            else if (ty === "separate") { const f = fields[fields.length - 1]; if (f) { f.phase = "result"; f.token = pageFieldToken(f.instr); if (f.token) spans.push(makeSpan(f.token, rp)); } }
             else if (ty === "end") fields.pop();
             break;
           }
@@ -558,8 +566,7 @@ class Reader {
       for (const c of elems(n)) {
         if (c.name === "w:r") addRun(c);
         else if (c.name === "w:fldSimple") {
-          const t = (attr(c, "w:instr") ?? "").trim().toUpperCase();
-          const tok = t.startsWith("NUMPAGES") ? "\uE001" : t.startsWith("PAGE") ? "\uE000" : null;
+          const tok = pageFieldToken(attr(c, "w:instr") ?? "");
           if (tok) spans.push(makeSpan(tok, baseR)); else walk(c);
         } else if (["w:hyperlink", "w:ins", "w:smartTag", "w:sdt", "w:sdtContent", "w:customXml"].includes(c.name)) walk(c);
       }
