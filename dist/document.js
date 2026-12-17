@@ -521,10 +521,11 @@ export class PdfDocument {
         const rounded = Math.round(tac);
         this.maxVectorTac = this.maxVectorTac === null ? rounded : Math.max(this.maxVectorTac, rounded);
     }
-    cmykOf(c) {
+    cmykOf(c, recordTac = true) {
         if (typeof c === "object" && !Array.isArray(c)) {
             const components = toCmyk(c);
-            this.recordVectorTac(components);
+            if (recordTac)
+                this.recordVectorTac(components);
             return components;
         }
         const [r, g, b] = toRgb(c);
@@ -536,12 +537,14 @@ export class PdfDocument {
             // print-managed CMYK (including when colorManagement=false).
             this.unmanagedCmykFallback = true;
             const components = [0, 0, 0, 1 - r / 255];
-            this.recordVectorTac(components);
+            if (recordTac)
+                this.recordVectorTac(components);
             return components;
         }
         if (this.cmx) {
             const components = this.cmx.convertColor([r / 255, g / 255, b / 255]);
-            this.recordVectorTac(components);
+            if (recordTac)
+                this.recordVectorTac(components);
             return components;
         }
         if (this.options.requireIccColorManagement) {
@@ -549,7 +552,8 @@ export class PdfDocument {
         }
         this.unmanagedCmykFallback = true;
         const components = toCmyk(c);
-        this.recordVectorTac(components);
+        if (recordTac)
+            this.recordVectorTac(components);
         return components;
     }
     rgbOf(c) {
@@ -783,7 +787,7 @@ export class PdfDocument {
         const pdfaRgb = this.spec.pdfa;
         const alternate = pdfaRgb
             ? this.rgbOf(c.alternate).map((value) => value / 255)
-            : this.cmykOf(c.alternate);
+            : this.cmykOf(c.alternate, false);
         const alternateKey = alternate.map(num).join(",");
         let entry = this.spotSpaces.get(c.name);
         if (entry && entry.alternate !== alternateKey) {
@@ -822,7 +826,7 @@ export class PdfDocument {
             const components = pdfaRgb ? ["r", "g", "b"] : ["c", "m", "y", "k"];
             const alternateValues = pdfaRgb
                 ? c.alternates.map((alternate) => this.rgbOf(alternate).map((value) => value / 255))
-                : c.alternates.map((alternate) => this.cmykOf(alternate));
+                : c.alternates.map((alternate) => this.cmykOf(alternate, false));
             const expressions = components.map((_component, componentIndex) => {
                 const terms = [`${n} copy`];
                 for (let i = n - 1; i >= 0; i--) {
