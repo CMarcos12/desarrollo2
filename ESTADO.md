@@ -1,3 +1,10 @@
+## DOCX: selección del caché de categorías más completo — 17/12/2026
+
+- Cuando las series de un gráfico contienen cachés de categorías de distinta longitud, el parser conserva el más completo en vez de depender exclusivamente del primero.
+- Añadida regresión donde el caché de la primera serie está truncado y el de la segunda contiene la tercera categoría.
+- Commits: código `30ab08a50a9750832a50e97554293f12b4113224`; prueba `275381f971cfed3ff0ec9619d6d1c7d3e1b397c3`.
+- CI de Node.js 18/20/22/24 pendiente para el HEAD posterior a esta ampliación.
+
 ## DOCX: alinear series con cachés OOXML de distinta longitud — 17/12/2026
 
 - El parser de gráficos ahora completa con cero las muestras ausentes hasta alcanzar el número de categorías, evitando que una serie más corta provoque un fallo posterior en el renderizador.
