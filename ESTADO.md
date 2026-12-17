@@ -1,3 +1,11 @@
+## Validación de solapamientos y offsets ICC — 17/12/2026
+
+- Se corrigió la fixture de solapamiento `mAB`: el offset matricial ahora está dentro del tag y su rango real invade el bloque de curvas. Antes el test disparaba primero el error de límites y no comprobaba el solapamiento.
+- CI del commit `8cca2c1` completada con PASS: Node.js 18/20/22/24, PDF/A-1b/2b/3b con veraPDF y PDF/X-1a/3/4 mediante preflight estructural + contraste Kura. callas omitido por licencia; Kura no equivale a certificación normativa independiente.
+- Se añaden ahora regresiones para los cinco offsets de bloque `mAB/mBA`: alineación a cuatro bytes y rechazo del límite final del tag. La CI de este añadido queda pendiente.
+
+---
+
 ## Solapamiento entre matriz y CLUT ICC — 17/12/2026
 
 - Se prepara una regresión negativa adicional para `mBA`: el bloque matricial y el bloque CLUT apuntan deliberadamente al mismo rango.
