@@ -1418,8 +1418,18 @@ test("DOCX: normalizes percent-stacked chart series per category",()=>{
  const pdf=new PdfDocument({compress:false,fonts:{regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")}});
  pdf.groupedBarChart({x:20,y:20,width:360,height:180,labels:chart.spec.labels,series:chart.spec.series,stacked:chart.spec.stacked,percent:chart.spec.percent});
  assert.ok(pdf.toBuffer().includes(Buffer.from("100%")),"percent-stacked axis must include percent units");
+ const areaChartXml=chartXml.replace("<c:barChart>","<c:areaChart>").replace("</c:barChart>","</c:areaChart>");
+ const areaModel=readDocx(zipPackage([["word/document.xml",documentXml],["word/_rels/document.xml.rels",relationships],["word/charts/chart1.xml",areaChartXml]]));
+ const areaSpec=areaModel.blocks.find(block=>block.t==="chart").spec;
+ assert.equal(areaSpec.kind,"area");
+ assert.equal(areaSpec.percent,true);
+ assert.deepEqual(areaSpec.series.map(s=>s.values),[[30,-25,0],[70,-75,0]]);
+ const lineXml=chartXml.replace("<c:barChart>","<c:lineChart>").replace("</c:barChart>","</c:lineChart>");
+ const lineModel=readDocx(zipPackage([["word/document.xml",documentXml],["word/_rels/document.xml.rels",relationships],["word/charts/chart1.xml",lineXml]]));
+ assert.equal(lineModel.blocks.some(block=>block.t==="chart"),false,"percentStacked line charts must not be rendered with line semantics");
+ assert.ok(lineModel.warnings.some(w=>w.includes("no válido para este tipo")),"unsupported percentStacked chart types must warn");
  const areaPdf=new PdfDocument({compress:false,fonts:{regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")}});
- areaPdf.areaChart({x:20,y:20,width:360,height:180,labels:chart.spec.labels,series:chart.spec.series,stacked:true,percent:true});
+ areaPdf.areaChart({x:20,y:20,width:360,height:180,labels:areaSpec.labels,series:areaSpec.series,stacked:true,percent:areaSpec.percent});
  assert.ok(areaPdf.toBuffer().includes(Buffer.from("100%")),"percent-stacked area axis must include percent units");
 });
 
