@@ -2694,3 +2694,10 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - La prueba verifica que la comparación de la tupla completa evita reutilizar la salida de otro píxel y contrasta los cuatro canales contra una referencia A2B0→PCS→B2A0 independiente.
 - No se modificó producción: el test protege el comportamiento anticolisión ya implementado.
 - Commit: `a9751ef7063bb06bcd464ab19b64c0077dac3912`. Validación CI pendiente.
+
+
+## ICC — límites de asignación CLUT mAB/mBA — 17/12/2026
+
+- Añadida cobertura negativa para CLUT 3D 255×255×255 de 16 bits en A2B0 y B2A0.
+- La prueba verifica el rechazo por superar 8.000.000 de muestras antes de crear el buffer de salida, protegiendo el parser frente a perfiles ICC hostiles que intenten forzar asignaciones excesivas.
+- No se modificó producción; la validación de esta regresión queda pendiente de CI.
