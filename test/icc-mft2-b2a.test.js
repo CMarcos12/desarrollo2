@@ -301,7 +301,7 @@ function buildMinimalCmykProfileWithLuts(a2b, b2a) {
     ["A2B0", a2b],
     ["B2A0", b2a],
   ];
-  const tableEnd = 132 + entries.length * 12;
+  const tableEnd = 132 + (entries.length + 1) * 12;
   let offset = (tableEnd + 3) & ~3;
   const records = [];
   for (const [signature, data] of entries) {
