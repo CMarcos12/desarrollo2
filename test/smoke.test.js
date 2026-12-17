@@ -1958,6 +1958,10 @@ test("ICC v2: mediaBlackPointTag is validated, cached defensively and used as th
  first[0]=0.9;
  assert.deepEqual(profile.mediaBlackPointXYZ(),expected,"callers cannot mutate the cached ICC media black point");
  const transform=new ColorTransform(IccProfile.parse(buildSrgbProfile()),profile,{intent:"relative",blackPointCompensation:true});
+ assert.deepEqual(transform.blackOf(profile,"relative"),expected,
+  "BPC must use the v2 media black point instead of estimating a substitute");
+ assert.deepEqual(transform.blackOf(IccProfile.parse(buildSrgbProfile()),"relative"),[0,0,0],
+  "profiles without bkpt must derive their black point from the device black");
  assert.equal(transform.convertColor([0.2,0.3,0.4]).length,4);
  assert.equal(IccProfile.parse(buildMinimalPdfxOutputProfile(4)).mediaBlackPointXYZ(),null);
  const badType=Buffer.from(bytes);badType.write("BAD ",iccTagOffset(bytes,"bkpt"),"latin1");
