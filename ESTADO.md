@@ -1,3 +1,12 @@
+## DOCX percentStacked — 17/12/2026
+
+- [x] Normalización por categoría, separando sumas positivas y negativas.
+- [x] Series positivas suman +100 %; series negativas suman −100 %; categoría con total cero queda en cero.
+- [x] Propiedad `percent` propagada a barras horizontales, verticales y áreas para etiquetar ejes con `%`.
+- [x] Se rechaza con advertencia `percentStacked` para tipos distintos de barras/áreas.
+- [x] Prueba OOXML verifica cálculo `[30,-2]` + `[70,-6]` → `[30,-25]` + `[70,-75]`, más unidades porcentuales en ambos renderizadores.
+- [ ] CI Node 18/20/22/24 y validación de artefactos pendientes.
+
 ## CI más reciente y tratamiento de area3D — 17/12/2026
 
 - Run #1868 (`49952814126`) terminó `cancelled` antes de publicar jobs, tras nuevos commits en la rama.
