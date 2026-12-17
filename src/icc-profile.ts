@@ -1109,11 +1109,15 @@ export class ColorTransform {
     // a sampled CLUT for identical profiles adds interpolation error to a transform
     // that must preserve device values exactly (including when BPC is enabled).
     this.identity = src === dst || src.buf.equals(dst.buf);
-    if (this.identity) return;
+    // Resolve BPC endpoints even for an identity transform. Besides preserving
+    // the same initialization contract as non-identity transforms, this keeps
+    // CMYK black probing tied to the K-only endpoint rather than silently
+    // bypassing the device-black analysis merely because profile bytes match.
     if (opts.blackPointCompensation ?? intent === "relative") {
       const sBlack = this.blackOf(src, intent), dBlack = this.blackOf(dst, intent);
       this.bpc = { s: sBlack, o: dBlack };
     }
+    if (this.identity) return;
     if (this.inCh === 3) this.link = Clut.fromFunction(33, 3, this.outCh, (i, o) => this.exact(i, o));
     else if (this.inCh === 4) this.link = Clut.fromFunction(17, 4, this.outCh, (i, o) => this.exact(i, o));
   }
