@@ -9,7 +9,7 @@ export declare function buildPngRgbProfile(gammaValue: number, chromaticities: r
 /** Perfil ICC RGB con curva sRGB y primarios cHRM (Display P3, BT.2020, etc.). */
 export declare function buildPngRgbSrgbProfile(chromaticities: readonly number[]): Buffer;
 /** Perfil ICC RGB para una transferencia cICP SDR y cromaticidades cHRM. */
-export declare function buildPngRgbTransferProfile(chromaticities: readonly number[], transferFunction: number): Buffer;
+export declare function buildPngRgbTransferProfile(chromaticities: readonly number[], transferFunction: number, fullRange?: boolean): Buffer;
 /** Perfil ICC Gray para una transferencia cICP SDR. */
-export declare function buildPngGrayTransferProfile(transferFunction: number): Buffer;
+export declare function buildPngGrayTransferProfile(transferFunction: number, fullRange?: boolean): Buffer;
 export declare function buildSrgbProfile(): Buffer;
