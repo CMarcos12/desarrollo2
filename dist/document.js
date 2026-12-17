@@ -219,7 +219,13 @@ export class PdfDocument {
         if (input.length && this.spec.pdfa !== 3)
             throw new Error("Los archivos asociados solo están permitidos en PDF/A-3b.");
         const seen = new Set();
-        return input.map((attachment, index) => {
+        return Array.from({ length: input.length }, (_, index) => {
+            // Array.prototype.map skips holes. A sparse public input would otherwise
+            // survive validation and fail later while building the PDF/A-3 name tree.
+            if (!Object.prototype.hasOwnProperty.call(input, index)) {
+                throw new Error(`Archivo asociado ${index + 1} ausente: attachments no puede ser un arreglo disperso.`);
+            }
+            const attachment = input[index];
             if (!attachment || typeof attachment !== "object")
                 throw new Error(`Archivo asociado ${index + 1} no válido.`);
             const filename = attachment.filename;
