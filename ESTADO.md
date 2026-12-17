@@ -1,3 +1,11 @@
+## DOCX: prevenir representación engañosa de gráficos — 16/12/2026
+
+- [x] Los gráficos de área ya no se reinterpretan como líneas.
+- [x] Los gráficos de barras apiladas al 100% se omiten hasta implementar la normalización porcentual; advertencia específica al usuario.
+- [x] Pruebas de regresión añadidas para ambos casos OOXML.
+- [ ] Build TypeScript y suite completa pendientes: no hay ejecución de GitHub Actions ni estado de checks devuelto para esta tanda.
+- Commits: parser `add861662aacb921f2a309d64f69a6237e51098f`; pruebas `6c38720af1553332ddf2330c12aae77f74b24fdd`.
+
 ## DOCX: renderizado fiel de barras horizontales — 16/12/2026
 
 - [x] `ChartSpec` conserva `orientation: horizontal|vertical` para gráficos de barras.
