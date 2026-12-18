@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseJpegFrameInfo, parseJpegScanInfo, buildJpegHuffmanLookup, decodeJpegHuffmanSymbol, JpegEntropyBitReader, extendJpegMagnitude, decodeJpegBaselineBlock, dequantizeJpegBlock, inverseJpegDctBlock, reconstructJpegBaselineBlock, JPEG_ZIGZAG_TO_NATURAL, prepareJpegBaselineComponent, decodeAndReconstructJpegBaselineBlock, convertJpegYCbCrToRgb, decodeJpegBaselineScan, calculateJpegMcuLayout, createJpegComponentPlane, writeJpegBlockToPlane, upsampleJpegComponentPlane, renderJpegRgbImage } from "../dist/pdf-jpeg.js";
+import { parseJpegFrameInfo, parseJpegScanInfo, parseJpegScansInfo, buildJpegHuffmanLookup, decodeJpegHuffmanSymbol, JpegEntropyBitReader, extendJpegMagnitude, decodeJpegBaselineBlock, dequantizeJpegBlock, inverseJpegDctBlock, reconstructJpegBaselineBlock, JPEG_ZIGZAG_TO_NATURAL, prepareJpegBaselineComponent, decodeAndReconstructJpegBaselineBlock, convertJpegYCbCrToRgb, decodeJpegBaselineScan, calculateJpegMcuLayout, createJpegComponentPlane, writeJpegBlockToPlane, upsampleJpegComponentPlane, renderJpegRgbImage } from "../dist/pdf-jpeg.js";
 
 function jpegFrame(marker = 0xc0, width = 32, height = 16, components = 3) {
   const segmentLength = 8 + 3 * components;
@@ -485,4 +485,38 @@ test("JPEG geometry and component plane allocation reject invalid and oversized 
   assert.throws(() => createJpegComponentPlane({
     ...layout.components[0], paddedWidth: 1
   }), /presupuesto/);
+});
+
+
+function jpegBaselineThreeComponentScans() {
+  const dqt = [0xff, 0xdb, 0x00, 0x43, 0, ...Array(64).fill(1)];
+  const dht = descriptor => [0xff, 0xc4, 0x00, 0x14, descriptor, 1, ...Array(15).fill(0), 0];
+  const sof = [0xff, 0xc0, 0x00, 0x11, 8, 0, 3, 0, 2, 3,
+    1, 0x11, 0, 2, 0x11, 0, 3, 0x11, 0];
+  const scans = [1, 2, 3].flatMap(component => [
+    0xff, 0xda, 0x00, 0x08, 1, component, 0, 0, 63, 0, 0x3f
+  ]);
+  return Buffer.from([0xff, 0xd8, ...dqt, ...dht(0), ...dht(0x10), ...sof, ...scans, 0xff, 0xd9]);
+}
+
+test("JPEG parser indexes separate baseline SOS scans and carries table state forward", () => {
+  const data = jpegBaselineThreeComponentScans();
+  const scans = parseJpegScansInfo(data);
+  assert.equal(scans.length, 3);
+  assert.deepEqual(scans.map(scan => scan.components[0].componentId), [1, 2, 3]);
+  assert.ok(scans.every(scan => scan.quantizationTables.length === 1 && scan.huffmanTables.length === 2));
+  assert.equal(parseJpegScanInfo(data, 2).components[0].componentId, 3);
+  assert.throws(() => parseJpegScanInfo(data, 3), /terminó antes/);
+});
+
+test("JPEG scan sequence marker search skips stuffed bytes and restart markers", () => {
+  const data = jpegBaselineThreeComponentScans();
+  const firstEntropy = data.indexOf(0x3f, data.indexOf(0xff, data.indexOf(0xff, 2) + 2));
+  assert.ok(firstEntropy > 0);
+  const scans = parseJpegScansInfo(data);
+  assert.equal(scans.length, 3);
+  const malformed = Buffer.from(data);
+  malformed[scans[0].entropyDataOffset] = 0xff;
+  malformed[scans[0].entropyDataOffset + 1] = 0xd9;
+  assert.throws(() => parseJpegScansInfo(malformed), /no se encontró|terminó antes|marcador/);
 });
