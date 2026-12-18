@@ -3985,4 +3985,4 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 
 ### Added
-- Validate consistency of TrueType horizontal and vertical metric table pairs (`hhea`/`hmtx`, `vhea`/`vmtx`).
+- Validate consistency of horizontal and vertical metric table pairs (`hhea`/`hmtx`, `vhea`/`vmtx`) in TrueType and OpenType CFF/CFF2 fonts.
