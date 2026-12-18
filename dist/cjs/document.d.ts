@@ -223,6 +223,7 @@ export interface TableOptions {
     rtl?: boolean;
     lang?: string;
 }
+export declare function buildIccTransformCacheKey(src: Buffer, dst: Buffer, intent: Intent, blackPointCompensation: boolean): string;
 export declare class PdfDocument {
     readonly options: DocumentOptions;
     readonly spec: ProfileSpec;
