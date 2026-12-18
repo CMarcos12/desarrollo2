@@ -3371,3 +3371,5 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - Se añadieron regresiones con entradas individualmente finitas (`Number.MAX_VALUE`) que antes podían desbordar al calcular la caja rotada o al reconstruir el tamaño completo de una imagen recortada. Los casos deben rechazarse sin mover el cursor del documento.
 - Código: `c2aee527ada81b146d151fb2a0ca9f0db746e2e0`; pruebas: `2f1cee5d6b1278b5c6e3177d1b0aa94754cfc24c`.
 - La matriz CI para el nuevo HEAD queda pendiente; no se declara PASS hasta que termine.
+
+- Segunda revisión de la misma ruta: también se validan las dimensiones tras el ajuste automático a la página y los extremos/centros de la matriz de colocación. Se cubren el subdesbordamiento a cero al escalar y el desbordamiento de `x + width/2` con posición explícita. Código adicional: `ee2b62b5b689d1cbb0d30268b65df2009a33cdf9`; pruebas adicionales: `fb40ad9f1cc926779566e934e91539052ee0f4ca` y `24dc4fea44b61e8d5193c0108cb26c8e1ea94c7f`.
