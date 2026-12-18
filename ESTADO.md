@@ -92,3 +92,5 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - La cadena incremental `/Prev` debe avanzar estrictamente hacia offsets anteriores del archivo; se rechazan punteros a secciones futuras, además de ciclos y offsets externos.
 - En archivos híbridos, `/XRefStm` debe identificar el stream suplementario situado antes de la tabla xref clásica de esa misma revisión; no se aceptan offsets iguales o posteriores.
 - Se añadieron pruebas de regresión para ambos punteros fuera de orden. Esta comprobación refuerza la coherencia cronológica, sin afirmar que el lector cubra todas las variantes PDF.
+
+- La cabecera de `/ObjStm` también rechaza identificadores de objeto repetidos; una prueba específica cubre este caso además de offsets no crecientes y sintaxis residual.
