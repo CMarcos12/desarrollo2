@@ -3957,3 +3957,7 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - La cabecera SFNT también valida `searchRange`, `entrySelector` y `rangeShift` contra `numTables`, y rechaza cantidades de tablas que no caben en los campos normativos.
 
 - Se amplió la inspección SFNT TrueType: orden lexicográfico de etiquetas de tabla, versión y magicNumber de `head`, límites de `unitsPerEm` e `indexToLocFormat`, y versión/longitud/cantidad de glifos de `maxp`. Se añadieron regresiones para tablas fuera de orden, magicNumber, métricas inválidas, versiones desconocidas, `maxp` 1.0 truncada y fuentes sin glifos.
+
+
+### Fixed
+- Hardened TrueType cmap format 4 validation: reject overlapping or unordered segments, surrogate-code-point ranges, and malformed terminal sentinel segments. Added regression coverage.
