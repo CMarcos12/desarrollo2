@@ -1032,7 +1032,7 @@ export class PdfClassicReader {
     let unicode = standard
       ? Array.from(bytes, byte => standardEncodingCharacter(byte) ?? "").join("")
       : new TextDecoder(label as string).decode(bytes);
-    if (differences === undefined) return standard && unicode.includes("") ? undefined : unicode;
+    if (differences === undefined) return standard && Array.from(bytes, standardEncodingCharacter).some(character => character === undefined) ? undefined : unicode;
     const overrides = new Map<number, string>();
     let code = -1;
     for (const entry of differences) {
