@@ -63,7 +63,8 @@ function decodeTiffPredictor(data: Buffer, colors: number, bits: number, columns
   const samplesPerRow = colors * columns;
   const rowBits = samplesPerRow * bits;
   const rowBytes = Math.ceil(rowBits / 8);
-  if (!Number.isSafeInteger(rowBytes) || rowBytes < 1 || data.length % rowBytes !== 0) {
+  if (!Number.isSafeInteger(samplesPerRow) || !Number.isSafeInteger(rowBits) ||
+    !Number.isSafeInteger(rowBytes) || rowBytes < 1 || data.length % rowBytes !== 0) {
     throw new Error("Tamaño de fila TIFF predictor inválido");
   }
   if (data.length > limit) throw new Error("El stream decodificado supera el límite configurado");
