@@ -37,6 +37,25 @@ function need(b, p, n) {
         throw new Error("ZIP dañado: estructura truncada o fuera de límites");
     }
 }
+/** Comprueba el encuadre TLV de cada campo extra ZIP antes de ignorar su contenido. */
+function validateExtraFields(buf, start, length, entryName, kind) {
+    const end = start + length;
+    if (!Number.isSafeInteger(end) || start < 0 || end > buf.length) {
+        throw new Error(`Campos extra ZIP fuera de límites (${kind}): ${entryName}`);
+    }
+    let offset = start;
+    while (offset < end) {
+        if (end - offset < 4) {
+            throw new Error(`Campo extra ZIP truncado (${kind}): ${entryName}`);
+        }
+        const fieldLength = buf.readUInt16LE(offset + 2);
+        offset += 4;
+        if (fieldLength > end - offset) {
+            throw new Error(`Longitud de campo extra ZIP fuera de límites (${kind}): ${entryName}`);
+        }
+        offset += fieldLength;
+    }
+}
 /**
  * XML declarations describe the bytes, not just the decoded JavaScript string.
  * This reader deliberately supports UTF-8 and UTF-16 only; accepting a
@@ -144,6 +163,7 @@ export class ZipReader {
                 throw new Error("El ZIP supera el tamaño descomprimido acumulado máximo (" + maxTotalUncompressedSize + " bytes)");
             }
             const name = decodeEntryName(buf.subarray(p + 46, p + 46 + nl), flags);
+            validateExtraFields(buf, p + 46 + nl, el, name, "central");
             if (this.entries.has(name))
                 throw new Error("ZIP dañado: nombre duplicado");
             this.entries.set(name, { method, crc, csize, usize, offset, flags, name });
@@ -175,6 +195,7 @@ export class ZipReader {
                 decodeEntryName(buf.subarray(nameStart, nameStart + nameLength), localFlags) !== entry.name) {
                 throw new Error("Nombre o campos de cabecera local ZIP inconsistentes: " + entry.name);
             }
+            validateExtraFields(buf, nameStart + nameLength, extraLength, entry.name, "local");
             const descriptor = (entry.flags & 0x0008) !== 0;
             if (!descriptor && (localCrc !== entry.crc || localCsize !== entry.csize || localUsize !== entry.usize)) {
                 throw new Error("CRC o tamaños de cabecera local ZIP incompatibles: " + entry.name);
