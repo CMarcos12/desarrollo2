@@ -790,3 +790,18 @@ test("ICC v2 descType descriptions reject non-ASCII bytes", () => {
   assert.equal(IccProfile.parse(malformed).description(), "",
     "descType ASCIIString must not expose bytes outside the 7-bit ASCII range");
 });
+
+
+test("ICC mluc descriptions reject malformed UTF-16 outside PDF/X validation", () => {
+  const malformed = IccProfile.parse(minimalPdfxOutputProfile(1, mlucTagWithLocales([
+    { language: "en", country: "US", value: "\uD800" },
+  ])));
+  assert.equal(malformed.description(), "",
+    "generic ICC metadata access must not silently replace an unpaired UTF-16 surrogate");
+
+  const valid = IccProfile.parse(minimalPdfxOutputProfile(1, mlucTagWithLocales([
+    { language: "en", country: "US", value: "Print \u{1F5A8}" },
+  ])));
+  assert.equal(valid.description(), "Print \u{1F5A8}",
+    "valid UTF-16 surrogate pairs must remain intact");
+});
