@@ -139,8 +139,8 @@ export function parsePdfCidCMap(input: Buffer | string, options: Omit<PdfCMapOpt
     fail("el CMap CID string debe representar bytes Latin-1");
   }
   if (Buffer.byteLength(source, "latin1") > maxInputBytes) fail("el CMap CID supera el límite de entrada");
-  const syntax = source.replace(/%[^\\r\\n]*/g, "");
-  if (/\\busecmap\\b/.test(syntax)) {
+  const syntax = source.replace(/%[^\r\n]*/g, "");
+  if (/\busecmap\b/.test(syntax)) {
     fail("usecmap requiere resolver explícitamente el CMap base antes del análisis CID");
   }
   const codeSpaceRanges: PdfCMapCodeSpaceRange[] = [];
@@ -176,7 +176,7 @@ export function parsePdfCidCMap(input: Buffer | string, options: Omit<PdfCMapOpt
       fail("contador o cantidad incorrecta en begincidchar");
     }
     for (let i = 0; i < values.length; i += 2) {
-      if (!/^\\d+$/.test(values[i + 1])) fail("CID debe ser un entero decimal");
+      if (!/^\d+$/.test(values[i + 1])) fail("CID debe ser un entero decimal");
       add(parseHexToken(values[i], "código cidchar"), Number(values[i + 1]));
     }
   }
@@ -192,7 +192,7 @@ export function parsePdfCidCMap(input: Buffer | string, options: Omit<PdfCMapOpt
       const first = sourceNumber(start), last = sourceNumber(end);
       if (start.length !== end.length || last < first) fail("intervalo cidrange incoherente");
       if (last - first + 1 > maxEntries - mappings.size) fail("rango cidrange supera el límite de asignaciones");
-      if (!/^\\d+$/.test(values[i + 2])) fail("CID inicial de cidrange debe ser un entero decimal");
+      if (!/^\d+$/.test(values[i + 2])) fail("CID inicial de cidrange debe ser un entero decimal");
       const firstCid = Number(values[i + 2]);
       if (!Number.isSafeInteger(firstCid) || firstCid < 0 || firstCid + last - first > 0xffff) {
         fail("rango CID excede el intervalo 0..65535");
