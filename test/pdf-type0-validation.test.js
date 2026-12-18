@@ -43,6 +43,61 @@ function makeSfntProgram(signature = Buffer.from([0, 1, 0, 0])) {
   return data;
 }
 
+function makeMinimalCmapFormat4() {
+  const cmap = Buffer.alloc(36);
+  cmap.writeUInt16BE(0, 0);
+  cmap.writeUInt16BE(1, 2);
+  cmap.writeUInt16BE(3, 4);
+  cmap.writeUInt16BE(1, 6);
+  cmap.writeUInt32BE(12, 8);
+  cmap.writeUInt16BE(4, 12);
+  cmap.writeUInt16BE(24, 14);
+  cmap.writeUInt16BE(1, 18);
+  cmap.writeUInt16BE(2, 20);
+  cmap.writeUInt16BE(0, 22);
+  cmap.writeUInt16BE(0, 24);
+  cmap.writeUInt16BE(0xffff, 26);
+  cmap.writeUInt16BE(0, 28);
+  cmap.writeUInt16BE(0xffff, 30);
+  cmap.writeInt16BE(1, 32);
+  cmap.writeUInt16BE(0, 34);
+  return cmap;
+}
+
+function makeSfntProgramWithCmap(cmap) {
+  const head = Buffer.alloc(54);
+  head.writeUInt32BE(0x00010000, 0);
+  head.writeUInt32BE(0x5f0f3cf5, 12);
+  head.writeUInt16BE(1000, 18);
+  head.writeInt16BE(0, 50);
+  const maxp = Buffer.alloc(6);
+  maxp.writeUInt32BE(0x00005000, 0);
+  maxp.writeUInt16BE(1, 4);
+  const directoryEnd = 60;
+  const cmapOffset = directoryEnd;
+  const headOffset = Math.ceil((cmapOffset + cmap.length) / 4) * 4;
+  const maxpOffset = headOffset + head.length;
+  const data = Buffer.alloc(maxpOffset + maxp.length);
+  data.writeUInt32BE(0x00010000, 0);
+  data.writeUInt16BE(3, 4);
+  data.writeUInt16BE(32, 6);
+  data.writeUInt16BE(1, 8);
+  data.writeUInt16BE(16, 10);
+  data.write("cmap", 12, "ascii");
+  data.writeUInt32BE(cmapOffset, 20);
+  data.writeUInt32BE(cmap.length, 24);
+  data.write("head", 28, "ascii");
+  data.writeUInt32BE(headOffset, 36);
+  data.writeUInt32BE(head.length, 40);
+  data.write("maxp", 44, "ascii");
+  data.writeUInt32BE(maxpOffset, 52);
+  data.writeUInt32BE(maxp.length, 56);
+  cmap.copy(data, cmapOffset);
+  head.copy(data, headOffset);
+  maxp.copy(data, maxpOffset);
+  return data;
+}
+
 function makeMinimalCff() {
   return Buffer.from([
     1, 0, 4, 4,
@@ -203,6 +258,33 @@ test("CID font rejects unaligned and overlapping SFNT table data", () => {
       6: "<< " + cid + " /FontDescriptor 11 0 R >>",
       11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile2 12 0 R >>",
       12: makeFontStream(item.bytes)
+    });
+    assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), item.expected);
+  }
+});
+
+test("TrueType cmap format 4 validates directory, lengths and segment bounds", () => {
+  const type0 = "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>";
+  const cid = "/Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>";
+  const valid = makeSfntProgramWithCmap(makeMinimalCmapFormat4());
+  const reader = makeType0Reader(type0, {
+    6: "<< " + cid + " /FontDescriptor 11 0 R >>",
+    11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile2 12 0 R >>",
+    12: makeFontStream(valid)
+  });
+  assert.equal(reader.getPageTextRuns(reader.getPages()[0]).length, 1);
+  const cases = [
+    { cmap: (() => { const b = makeMinimalCmapFormat4(); b.writeUInt32BE(0xfffffff0, 8); return b; })(), expected: /offset \/cmap fuera de los límites/ },
+    { cmap: (() => { const b = makeMinimalCmapFormat4(); b.writeUInt16BE(23, 14); return b; })(), expected: /subtabla \/cmap fuera de los límites/ },
+    { cmap: (() => { const b = makeMinimalCmapFormat4(); b.writeUInt16BE(0, 26); return b; })(), expected: /segmentos \/cmap formato 4 desordenados/ },
+    { cmap: (() => { const b = makeMinimalCmapFormat4(); b.writeUInt16BE(0xfffe, 34); return b; })(), expected: /idRangeOffset \/cmap fuera de los límites/ },
+    { cmap: (() => { const b = makeMinimalCmapFormat4(); b.writeUInt16BE(3, 18); return b; })(), expected: /segCountX2 \/cmap inválido/ }
+  ];
+  for (const item of cases) {
+    const reader = makeType0Reader(type0, {
+      6: "<< " + cid + " /FontDescriptor 11 0 R >>",
+      11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile2 12 0 R >>",
+      12: makeFontStream(makeSfntProgramWithCmap(item.cmap))
     });
     assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), item.expected);
   }
