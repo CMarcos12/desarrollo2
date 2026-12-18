@@ -106,6 +106,7 @@ function validateStreamDictionaryEntries(entries: string, compress: boolean): vo
   }
   if (compress && topLevelNames.includes("Filter")) {
     throw new Error("Un stream comprimido por PdfWriter no puede declarar otro /Filter");
+  }
 }
 
 export class PdfWriter {
