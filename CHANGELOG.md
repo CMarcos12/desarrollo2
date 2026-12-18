@@ -3786,3 +3786,8 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - La caché de XObjects de imagen deja de identificar contenido externo mediante SHA-1 y usa SHA-256. Esto evita que una colisión práctica de SHA-1 pueda hacer que dos archivos de imagen distintos compartan por error el mismo recurso PDF.
 - Se añadió una regresión que verifica la reutilización de bytes idénticos, la separación de imágenes con contenido distinto, el contador de usos y el número de XObjects serializados.
 - Se sincronizaron las salidas ESM y CommonJS con el código TypeScript.
+
+
+### ToUnicode: herencia de CMaps
+- Soporte para `/UseCMap` basado en referencias indirectas a streams: herencia de codespaces y asignaciones con override local, caché y detección de ciclos/profundidad.
+- Los CMaps predefinidos por nombre siguen sin estar soportados y se rechazan explícitamente.
