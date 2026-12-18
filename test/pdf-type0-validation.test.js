@@ -21,8 +21,7 @@ function makePdfWithObjects(objects) {
   return parts.join("");
 }
 
-function makeType0Reader(fontDictionary, extraObjects = {}) {
-  const content = "BT /F1 10 Tf (A) Tj ET";
+function makeType0Reader(fontDictionary, extraObjects = {}, content = "BT /F1 10 Tf <0041> Tj ET") {
   return new PdfClassicReader(makePdfWithObjects({
     1: "<< /Type /Catalog /Pages 2 0 R >>",
     2: "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 100 100] >>",
@@ -68,7 +67,8 @@ test("Type0 font accepts one supported descendant CID font", () => {
   );
   const runs = reader.getPageTextRuns(reader.getPages()[0]);
   assert.equal(runs.length, 1);
-  assert.equal(runs[0].bytes.toString("latin1"), "A");
+  assert.deepEqual([...runs[0].bytes], [0, 0x41]);
+  assert.deepEqual(runs[0].cidCodes, [0x41]);
   assert.equal(runs[0].unicode, undefined);
 });
 
@@ -130,4 +130,51 @@ test("Type0 font accepts indirect CIDSystemInfo values", () => {
     }
   );
   assert.equal(reader.getPageTextRuns(reader.getPages()[0]).length, 1);
+});
+
+
+test("Type0 Identity-H and Identity-V decode two-byte CIDs without guessing Unicode", () => {
+  for (const encoding of ["Identity-H", "Identity-V"]) {
+    const reader = makeType0Reader(
+      "<< /Type /Font /Subtype /Type0 /Encoding /" + encoding +
+        " /DescendantFonts [6 0 R] >>",
+      { 6: "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> >>" }
+    );
+    const [run] = reader.getPageTextRuns(reader.getPages()[0]);
+    assert.deepEqual(run.cidCodes, [0x41]);
+    assert.equal(run.unicode, undefined);
+  }
+});
+
+test("Type0 custom CID encoding CMap integrates with ToUnicode extraction", () => {
+  const encodingCMap = "begincmap\n1 begincodespacerange <0000> <FFFF> endcodespacerange\n1 begincidchar <0041> 9 endcidchar\nendcmap";
+  const unicodeCMap = "begincmap\n1 begincodespacerange <0000> <FFFF> endcodespacerange\n1 beginbfchar <0041> <03A9> endbfchar\nendcmap";
+  const reader = makeType0Reader(
+    "<< /Type /Font /Subtype /Type0 /Encoding 8 0 R /ToUnicode 9 0 R /DescendantFonts [6 0 R] >>",
+    {
+      6: "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> >>",
+      8: "<< /Length " + Buffer.byteLength(encodingCMap, "latin1") + " >>\nstream\n" + encodingCMap + "\nendstream",
+      9: "<< /Length " + Buffer.byteLength(unicodeCMap, "latin1") + " >>\nstream\n" + unicodeCMap + "\nendstream"
+    }
+  );
+  const [run] = reader.getPageTextRuns(reader.getPages()[0]);
+  assert.deepEqual(run.cidCodes, [9]);
+  assert.equal(run.unicode, "Ω");
+});
+
+test("Type0 Identity-H rejects odd-length character byte sequences", () => {
+  const reader = makeType0Reader(
+    "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>",
+    { 6: "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> >>" },
+    "BT /F1 10 Tf (A) Tj ET"
+  );
+  assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), /cantidad par de bytes/);
+});
+
+test("Type0 extraction rejects unsupported predefined encoding names instead of guessing CIDs", () => {
+  const reader = makeType0Reader(
+    "<< /Type /Font /Subtype /Type0 /Encoding /UniJIS-UTF16-H /DescendantFonts [6 0 R] >>",
+    { 6: "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Japan1) /Supplement 7 >> >>" }
+  );
+  assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), /CMap predefinido/);
 });
