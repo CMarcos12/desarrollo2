@@ -3080,3 +3080,11 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - Rechaza encabezados de campo incompletos y longitudes que exceden el área declarada; mantiene la compatibilidad con campos extra opacos bien formados.
 - Se añadieron regresiones para campo extra válido, encabezado truncado, payload fuera de límites y corrupción exclusiva de la cabecera local.
 - La validación de esta revisión queda pendiente de GitHub Actions; no se atribuyen resultados de commits anteriores a este cambio.
+
+
+## 18/12/2026 — Compatibilidad con nombres ZIP CP437
+
+- El lector interpreta los nombres de entradas sin el bit UTF-8 mediante CP437, la codificación heredada definida por ZIP, en lugar de rechazarlos cuando contienen bytes no ASCII.
+- Los nombres con el bit UTF-8 continúan sujetos a validación estricta y nunca recurren a CP437 como fallback.
+- Se añadieron pruebas para un nombre CP437 con byte no ASCII y para bytes inválidos cuando el indicador UTF-8 está activado.
+- La validación de este cambio queda pendiente de CI sobre el commit exacto.

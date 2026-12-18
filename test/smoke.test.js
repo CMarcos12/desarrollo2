@@ -2125,6 +2125,25 @@ test("ICC: rejects unaligned tag offsets and partial tag-data overlaps",()=>{
  assert.doesNotThrow(()=>IccProfile.parse(shared),"ICC may share an identical tag-data block");
 });
 
+test("ZIP: decodifica nombres heredados CP437 cuando el bit UTF-8 está desactivado",()=>{
+ const archive=zip("a.txt","legacy filename");
+ const centralOffset=archive.readUInt32LE(archive.length-22+16);
+ // 0x82 es 'é' en CP437; se aplica el mismo byte al nombre local y al central.
+ archive[30]=0x82;
+ archive[centralOffset+46]=0x82;
+ const reader=new ZipReader(archive);
+ assert.deepEqual(reader.names(),["étxt"]);
+ assert.equal(reader.text("étxt"),"legacy filename");
+});
+test("ZIP: el bit UTF-8 obliga a validar UTF-8 y no aplica CP437 como fallback",()=>{
+ const archive=zip("a.txt","utf8");
+ const centralOffset=archive.readUInt32LE(archive.length-22+16);
+ archive[30]=0x82;
+ archive[centralOffset+46]=0x82;
+ archive.writeUInt16LE(0x0800,6);
+ archive.writeUInt16LE(0x0800,centralOffset+8);
+ assert.throws(()=>new ZipReader(archive),/UTF-8 inválido/);
+});
 test("ZIP: lee una entrada válida y valida tamaños y CRC-32",()=>{const z=new ZipReader(zip("word/document.xml","<w:document/>"));assert.equal(z.text("word/document.xml"),"<w:document/>");assert.equal(z.read("missing"),null);});
 test("ZIP: reader keeps a private snapshot of the archive buffer",()=>{
  const archive=zip("word/document.xml","<w:document>stable</w:document>");
