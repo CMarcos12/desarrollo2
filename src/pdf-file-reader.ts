@@ -856,6 +856,52 @@ function validateSfntGaspTable(
   }
 }
 
+function validateSfntHdmxTable(
+  data: Buffer,
+  table: { offset: number; length: number },
+  numGlyphs: number,
+  label: string
+): void {
+  const start = table.offset;
+  const length = table.length;
+  if (length < 8) throw new Error(label + " contiene una cabecera /hdmx truncada");
+  const version = data.readUInt16BE(start);
+  const numRecords = data.readUInt16BE(start + 2);
+  const recordSize = data.readUInt32BE(start + 4);
+  if (version !== 0) throw new Error(label + " contiene una versión /hdmx no admitida");
+  if (numRecords === 0) throw new Error(label + " contiene una tabla /hdmx sin registros");
+  const minimumRecordSize = 2 + numGlyphs;
+  const expectedRecordSize = Math.ceil(minimumRecordSize / 4) * 4;
+  if (recordSize !== expectedRecordSize) {
+    throw new Error(label + " contiene un sizeDeviceRecord /hdmx incoherente con /maxp");
+  }
+  const expectedLength = 8 + numRecords * recordSize;
+  if (expectedLength > length) throw new Error(label + " contiene registros /hdmx truncados");
+  if (expectedLength < length) throw new Error(label + " contiene bytes sobrantes en /hdmx");
+  let previousPpem = 0;
+  for (let index = 0; index < numRecords; index++) {
+    const at = start + 8 + index * recordSize;
+    const ppem = data[at];
+    const declaredMaximum = data[at + 1];
+    if (ppem === 0 || ppem <= previousPpem) {
+      throw new Error(label + " contiene registros /hdmx desordenados o con PPEM inválido");
+    }
+    let actualMaximum = 0;
+    for (let glyph = 0; glyph < numGlyphs; glyph++) {
+      actualMaximum = Math.max(actualMaximum, data[at + 2 + glyph]);
+    }
+    if (declaredMaximum !== actualMaximum) {
+      throw new Error(label + " contiene un maxWidth /hdmx incoherente con sus anchos");
+    }
+    for (let padding = minimumRecordSize; padding < recordSize; padding++) {
+      if (data[at + padding] !== 0) {
+        throw new Error(label + " contiene padding /hdmx distinto de cero");
+      }
+    }
+    previousPpem = ppem;
+  }
+}
+
 function validateSfntKernTable(
   data: Buffer,
   table: { offset: number; length: number },
@@ -1046,6 +1092,8 @@ function validateSfntFontProgram(data: Buffer, label: string, allowOpenTypeCff: 
     if (gasp) validateSfntGaspTable(data, gasp, label);
     const kern = tables.get("kern");
     if (kern) validateSfntKernTable(data, kern, numGlyphs, label);
+    const hdmx = tables.get("hdmx");
+    if (hdmx) validateSfntHdmxTable(data, hdmx, numGlyphs, label);
     const loca = tables.get("loca");
     const glyf = tables.get("glyf");
     if (!!loca !== !!glyf) {
