@@ -442,3 +442,21 @@ test("page text runs reject recursive Form XObject cycles and enforce nesting li
   assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), /Referencia circular entre Form XObjects/);
   assert.throws(() => reader.getPageTextRuns(reader.getPages()[0], { maxFormDepth: 0 }), /anidación de Form XObjects/);
 });
+
+
+test("page text extraction enforces balanced BT/ET text objects", () => {
+  const makeReader = (content) => new PdfClassicReader(makePdfWithObjects({
+    1: "<< /Type /Catalog /Pages 2 0 R >>",
+    2: "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 100 100] >>",
+    3: "<< /Type /Page /Parent 2 0 R /Contents 4 0 R >>",
+    4: "<< /Length " + Buffer.byteLength(content, "latin1") + " >>\nstream\n" + content + "\nendstream"
+  }));
+  assert.throws(() => makeReader("(outside) Tj").getPageTextRuns(makeReader("(outside) Tj").getPages()[0]),
+    /dentro de un objeto de texto BT\/ET/);
+  const nested = makeReader("BT BT (x) Tj ET ET");
+  assert.throws(() => nested.getPageTextRuns(nested.getPages()[0]), /No se permite anidar operadores BT/);
+  const unmatched = makeReader("ET");
+  assert.throws(() => unmatched.getPageTextRuns(unmatched.getPages()[0]), /no tiene un BT correspondiente/);
+  const unclosed = makeReader("BT (x) Tj");
+  assert.throws(() => unclosed.getPageTextRuns(unclosed.getPages()[0]), /termina sin cerrar el objeto de texto/);
+});
