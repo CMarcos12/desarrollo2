@@ -66,3 +66,9 @@ test("classic reader rejects circular indirect stream length references", () => 
   const fixture = pdfWithStream({ circularLength: true });
   assert.throws(() => new PdfClassicReader(fixture.source).getObject(2), /Referencia circular/);
 });
+
+test("classic reader rejects FlateDecode predictors until implemented", () => {
+  const fixture = pdfWithStream();
+  const withPredictor = fixture.source.replace("/Filter /FlateDecode", "/Filter /FlateDecode /DecodeParms << /Predictor 12 /Columns 4 >>");
+  assert.throws(() => new PdfClassicReader(withPredictor).getStream(2), /predictores aún no están implementados/);
+});
