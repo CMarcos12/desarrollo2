@@ -9,8 +9,12 @@ export declare class PdfClassicReader {
     private readonly source;
     readonly xref: PdfXrefSection;
     private readonly cache;
+    private readonly loading;
     constructor(source: string);
     getObject(reference: number | PdfReference): ParsedPdfObject;
+    private resolveStreamLength;
+    /** Devuelve los bytes de un stream; FlateDecode se expande con límite de memoria. */
+    getStream(reference: number | PdfReference, maxDecodedBytes?: number): Buffer;
     resolve(value: PdfValue): PdfValue;
     getRootObject(): ParsedPdfObject;
 }

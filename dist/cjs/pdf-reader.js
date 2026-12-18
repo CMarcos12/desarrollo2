@@ -265,7 +265,7 @@ class PdfValueParser {
         }
     }
     /** Analiza un objeto indirecto y deja el offset justo después de endobj. */
-    parseIndirectObject() {
+    parseIndirectObject(resolveLength) {
         this.skipSpace();
         const header = /^(\d+)\s+(\d+)\s+obj\b/.exec(this.source.slice(this.position));
         if (!header)
@@ -276,7 +276,37 @@ class PdfValueParser {
             this.fail("identificador de objeto indirecto fuera de rango");
         }
         this.position += header[0].length;
-        const value = this.parseValue();
+        let value = this.parseValue();
+        if (value !== null && typeof value === "object" && !Array.isArray(value) &&
+            "type" in value && value.type === "dictionary") {
+            let probe = this.position;
+            while (probe < this.source.length && WHITE.has(this.source.charCodeAt(probe)))
+                probe++;
+            if (this.source.slice(probe, probe + 6) === "stream" &&
+                (this.source[probe + 6] === "\r" || this.source[probe + 6] === "\n")) {
+                probe += 6;
+                if (this.source[probe] === "\r" && this.source[probe + 1] === "\n")
+                    probe += 2;
+                else
+                    probe++;
+                const lengthValue = value.entries.get("Length");
+                const length = typeof lengthValue === "number" ? lengthValue :
+                    (resolveLength ? resolveLength(lengthValue) : NaN);
+                if (!Number.isSafeInteger(length) || length < 0 || probe + length > this.source.length) {
+                    this.fail("el stream requiere /Length entero válido y dentro del archivo");
+                }
+                const bytes = Buffer.from(this.source.slice(probe, probe + length), "latin1");
+                this.position = probe + length;
+                if (this.source[this.position] === "\r")
+                    this.position++;
+                if (this.source[this.position] === "\n")
+                    this.position++;
+                if (!/^endstream\b/.test(this.source.slice(this.position)))
+                    this.fail("falta endstream en la posición indicada por /Length");
+                this.position += 9;
+                value = { type: "stream", dictionary: value, data: bytes };
+            }
+        }
         this.skipSpace();
         if (!/^endobj\b/.test(this.source.slice(this.position)))
             this.fail("falta endobj después del objeto indirecto");
@@ -288,6 +318,6 @@ exports.PdfValueParser = PdfValueParser;
 function parsePdfValue(source, maxDepth = 100) {
     return new PdfValueParser(source, maxDepth).parseCompleteValue();
 }
-function parsePdfIndirectObject(source, maxDepth = 100) {
-    return new PdfValueParser(source, maxDepth).parseIndirectObject();
+function parsePdfIndirectObject(source, maxDepth = 100, resolveLength) {
+    return new PdfValueParser(source, maxDepth).parseIndirectObject(resolveLength);
 }

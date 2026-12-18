@@ -22,7 +22,12 @@ export type PdfDictionary = {
     readonly type: "dictionary";
     readonly entries: ReadonlyMap<string, PdfValue>;
 };
-export type PdfValue = null | boolean | number | PdfName | PdfString | PdfReference | PdfValue[] | PdfDictionary;
+export type PdfStream = {
+    readonly type: "stream";
+    readonly dictionary: PdfDictionary;
+    readonly data: Buffer;
+};
+export type PdfValue = null | boolean | number | PdfName | PdfString | PdfReference | PdfValue[] | PdfDictionary | PdfStream;
 export interface ParsedPdfObject {
     readonly object: number;
     readonly generation: number;
@@ -52,7 +57,7 @@ export declare class PdfValueParser {
     private parseArray;
     private parseDictionary;
     /** Analiza un objeto indirecto y deja el offset justo después de endobj. */
-    parseIndirectObject(): ParsedPdfObject;
+    parseIndirectObject(resolveLength?: (value: PdfValue) => number): ParsedPdfObject;
 }
 export declare function parsePdfValue(source: string, maxDepth?: number): PdfValue;
-export declare function parsePdfIndirectObject(source: string, maxDepth?: number): ParsedPdfObject;
+export declare function parsePdfIndirectObject(source: string, maxDepth?: number, resolveLength?: (value: PdfValue) => number): ParsedPdfObject;
