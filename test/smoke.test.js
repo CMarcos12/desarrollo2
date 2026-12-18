@@ -1313,6 +1313,29 @@ test("PDF: compression option is snapshotted when the document is created",()=>{
   "uncompressed page content must be written as a plain stream");
 });
 
+test("PDF metadata is snapshotted when the document is created",()=>{
+ const options={
+  profile:"pdf",title:"Original title",author:"Original author",
+  subject:"Original subject",keywords:"original,keywords",
+  creator:"Original creator",lang:"es-ES",compress:false,
+ };
+ const doc=new PdfDocument(options);
+ options.title="Mutated title";
+ options.author="Mutated author";
+ options.subject="Mutated subject";
+ options.keywords="mutated,keywords";
+ options.creator="Mutated creator";
+ options.lang="xx-INVALID";
+ const pdf=doc.toBuffer().toString("latin1");
+ assert.match(pdf,/\/Title\s+\(Original title\)/);
+ assert.match(pdf,/\/Author\s+\(Original author\)/);
+ assert.match(pdf,/\/Subject\s+\(Original subject\)/);
+ assert.match(pdf,/\/Keywords\s+\(original,keywords\)/);
+ assert.match(pdf,/\/Creator\s+\(Original creator\)/);
+ assert.match(pdf,/\/Lang\s+\(es-ES\)/);
+ assert.doesNotMatch(pdf,/Mutated (?:title|author|subject|creator)|xx-INVALID|mutated,keywords/);
+});
+
 test("generates a structurally complete minimal PDF without requiring a font",()=>{const doc=new PdfDocument({title:"MiConversorPDF smoke test",date:new Date("2026-01-02T03:04:05Z")});const report=doc.report();assert.equal(report.pages,1);assert.equal(report.profile,"pdf");const bytes=doc.toBuffer();const pdf=bytes.toString("latin1");assert.ok(pdf.startsWith("%PDF-1.7"));assert.match(pdf,/xref\n/);assert.match(pdf,/trailer\n/);assert.ok(pdf.trimEnd().endsWith("%%EOF"));assert.ok(bytes.length>200);assert.throws(()=>doc.toBuffer(),/ya fue generado/);});
 test("rejects unknown output profiles instead of silently falling back",()=>{assert.throws(()=>new PdfDocument({profile:"not-a-profile"}),/Perfil desconocido/);});
 test("PDF/X: refuses an output-condition label without an embedded destination ICC profile",()=>{
