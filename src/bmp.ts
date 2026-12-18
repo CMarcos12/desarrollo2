@@ -36,6 +36,14 @@ export function decodeBmp(b: Buffer): DecodedImage {
   if (!Number.isSafeInteger(stride) || !Number.isSafeInteger(pixelBytes) || pixelBytes > b.length - off) {
     throw new Error("BMP dañado: datos de píxeles truncados o fuera de límites");
   }
+  // biSizeImage may be zero for BI_RGB, but a non-zero value must never
+  // describe fewer bytes than the complete padded scanlines we are about to
+  // read. Otherwise a truncated image can pass the file-boundary checks when
+  // the file contains trailing metadata or unrelated bytes after the pixels.
+  const declaredImageSize = b.readUInt32LE(34);
+  if (declaredImageSize !== 0 && declaredImageSize < pixelBytes) {
+    throw new Error("BMP dañado: biSizeImage es menor que el tamaño real de las filas de píxeles");
+  }
   if (declaredSize !== 0 && off + pixelBytes > declaredSize) throw new Error("BMP dañado: píxeles fuera del tamaño declarado");
 
   let redMask = 0, greenMask = 0, blueMask = 0, alphaMask = 0;
