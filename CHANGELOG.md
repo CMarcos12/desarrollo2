@@ -3,6 +3,10 @@
 ### Fixed
 - Validate the declared entry counts of `begincodespacerange`, `beginbfchar`, and `beginbfrange` blocks in PDF ToUnicode CMaps; reject missing or inconsistent counts.
 
+### Performance and hardening
+- Bound the number of PDF ToUnicode codespace ranges and index ranges by source-code length with binary search for validation and decoding.
+- Preserve longest-code matching while avoiding a full scan of all ranges for every decoded byte.
+
 ### Tests
 - Cover mismatched CMap counters for all three block types and valid multiple-block CMaps.
 
