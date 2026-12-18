@@ -1,4 +1,5 @@
 import { inflateSync } from "node:zlib";
+import { parseJpegFrameInfo, type PdfJpegFrameInfo } from "./pdf-jpeg.js";
 import { PdfValueParser, parsePdfIndirectObject, type ParsedPdfObject, type PdfDictionary, type PdfReference, type PdfStream, type PdfValue } from "./pdf-reader.js";
 import { readPdfXref, type PdfXrefSection } from "./pdf-xref.js";
 
@@ -441,6 +442,26 @@ export class PdfClassicReader {
       imageMask: resolvedMask,
       ...(colorSpace === undefined ? {} : { colorSpace })
     };
+  }
+
+  /**
+   * Lee dimensiones y componentes de un XObject JPEG /DCTDecode.
+   * La imagen permanece codificada: este método no reconstruye píxeles.
+   */
+  getJpegFrameInfo(reference: number | PdfReference): PdfJpegFrameInfo {
+    const image = this.getImageStream(reference);
+    const filterValue = image.stream.dictionary.entries.get("Filter");
+    const filter = filterValue === undefined ? undefined : this.resolve(filterValue);
+    if (filter === null || filter === undefined || typeof filter !== "object" ||
+      Array.isArray(filter) || !("type" in filter) || filter.type !== "name" ||
+      (filter.value !== "DCTDecode" && filter.value !== "DCT")) {
+      throw new Error("El XObject de imagen no utiliza el filtro /DCTDecode");
+    }
+    const info = parseJpegFrameInfo(image.stream.data);
+    if (info.width !== image.width || info.height !== image.height) {
+      throw new Error("Las dimensiones JPEG no coinciden con /Width y /Height del XObject");
+    }
+    return info;
   }
 
   /**
