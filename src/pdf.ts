@@ -53,6 +53,21 @@ export function pdfText(s: string): string {
 }
 
 /** Escritor de bajo nivel: numera objetos, comprime flujos y genera la tabla xref. */
+/** Decodifica escapes #XX de un nombre PDF para comparar claves por su valor real. */
+function decodePdfNameToken(token: string): string {
+  let decoded = "";
+  for (let i = 0; i < token.length; i++) {
+    if (token[i] !== "#") { decoded += token[i]; continue; }
+    const escape = token.slice(i + 1, i + 3);
+    if (!/^[0-9a-fA-F]{2}$/.test(escape)) {
+      throw new Error("Nombre PDF contiene un escape hexadecimal #XX no válido");
+    }
+    decoded += String.fromCharCode(Number.parseInt(escape, 16));
+    i += 2;
+  }
+  return decoded;
+}
+
 /** Valida la sintaxis delimitadora y las claves administradas del diccionario de un stream. */
 function validateStreamDictionaryEntries(entries: string, compress: boolean): void {
   const stack: string[] = [];
@@ -116,7 +131,7 @@ function validateStreamDictionaryEntries(entries: string, compress: boolean): vo
       while (tokenEnd < entries.length && !/\s/.test(entries[tokenEnd]) &&
         !"()<>[]{}/%".includes(entries[tokenEnd])) tokenEnd++;
       if (tokenEnd === i + 1) throw new Error("Nombre PDF vacío en las entradas del stream");
-      topLevelNames.push(entries.slice(i + 1, tokenEnd));
+      topLevelNames.push(decodePdfNameToken(entries.slice(i + 1, tokenEnd)));
       i = tokenEnd - 1;
     }
   }
