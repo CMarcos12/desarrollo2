@@ -3733,3 +3733,11 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Se añadieron regresiones para una descripción ASCII v2 válida y otra con un byte no ASCII; la descripción malformada devuelve cadena vacía en vez de exponer texto Latin-1 no conforme.
 - No se altera la lectura `mluc` de perfiles v4 ni la validación de OutputIntent PDF/X.
 - CI pendiente sobre el HEAD que contiene la corrección y su prueba.
+
+
+## 18/12/2026 — UTF-16 estricto al exponer descripciones ICC mluc
+
+- `IccProfile.description()` comprueba ahora los pares surrogate UTF-16 del registro `mluc` seleccionado antes de decodificarlo.
+- Las secuencias altas/bajas aisladas o mal emparejadas devuelven descripción vacía; los pares válidos se conservan sin alteración.
+- Se añadieron regresiones para descripción malformada en un perfil ICC genérico (fuera de la validación específica PDF/X) y para un carácter suplementario válido.
+- La corrección evita que el decodificador UTF-16 sustituya silenciosamente datos ICC inválidos por U+FFFD. CI pendiente sobre el HEAD actualizado.
