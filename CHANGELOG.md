@@ -1,11 +1,10 @@
 ## [Unreleased]
 
-### Added
-- Integrate page font `/ToUnicode` streams into `PdfClassicReader.getPageTextRuns()`: resolve the active `Tf` resource, decode Flate-filtered CMaps, preserve original bytes, and expose optional Unicode text and font resource metadata.
-- Add regression coverage for multibyte source codes, non-ASCII Unicode destinations, `TJ` arrays, compressed CMap streams, and unmapped codespace values.
-
 ### Fixed
-- Return the actual U+FFFD replacement character for valid codespace values without an explicit CMap mapping.
+- Validate the declared entry counts of `begincodespacerange`, `beginbfchar`, and `beginbfrange` blocks in PDF ToUnicode CMaps; reject missing or inconsistent counts.
+
+### Tests
+- Cover mismatched CMap counters for all three block types and valid multiple-block CMaps.
 
 ## [Unreleased]
 
