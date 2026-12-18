@@ -24,18 +24,18 @@ function makePdfWithObjects(objects) {
 }
 
 function makePdfWithObjectStream(objectData = Buffer.from('4 0 << /Type /Example /Value 42 >>', 'latin1'), first = 4) {
-  const parts = ['%PDF-1.7\\n'];
+  const parts = ['%PDF-1.7\n'];
   const offsets = [];
-  function add(id, body) { offsets[id] = Buffer.byteLength(parts.join(''), 'latin1'); parts.push(id + ' 0 obj\\n' + body + '\\nendobj\\n'); }
+  function add(id, body) { offsets[id] = Buffer.byteLength(parts.join(''), 'latin1'); parts.push(id + ' 0 obj\n' + body + '\nendobj\n'); }
   add(1, '<< /Type /Catalog /Pages 2 0 R >>');
   add(2, '<< /Type /Pages /Count 0 /Kids [] >>');
-  add(3, '<< /Type /ObjStm /N 1 /First ' + first + ' /Length ' + objectData.length + ' >>\\nstream\\n' + objectData.toString('latin1') + '\\nendstream');
+  add(3, '<< /Type /ObjStm /N 1 /First ' + first + ' /Length ' + objectData.length + ' >>\nstream\n' + objectData.toString('latin1') + '\nendstream');
   const xrefOffset = Buffer.byteLength(parts.join(''), 'latin1');
   offsets[5] = xrefOffset;
   const row = (type, field2, field3) => [type, (field2 >>> 24) & 255, (field2 >>> 16) & 255, (field2 >>> 8) & 255, field2 & 255, (field3 >>> 8) & 255, field3 & 255];
   const data = Buffer.from([...row(0, 0, 65535), ...row(1, offsets[1], 0), ...row(1, offsets[2], 0), ...row(1, offsets[3], 0), ...row(2, 3, 0), ...row(1, offsets[5], 0)]);
-  add(5, '<< /Type /XRef /Size 6 /Root 1 0 R /W [1 4 2] /Index [0 6] /Length ' + data.length + ' >>\\nstream\\n' + data.toString('latin1') + '\\nendstream');
-  parts.push('startxref\\n', String(xrefOffset), '\\n%%EOF\\n');
+  add(5, '<< /Type /XRef /Size 6 /Root 1 0 R /W [1 4 2] /Index [0 6] /Length ' + data.length + ' >>\nstream\n' + data.toString('latin1') + '\nendstream');
+  parts.push('startxref\n', String(xrefOffset), '\n%%EOF\n');
   return parts.join('');
 }
 
