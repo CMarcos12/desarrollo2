@@ -807,6 +807,41 @@ function validateSfntPostTable(
   // Preserve all 16-bit codes except 0xFFFF, which is the specified no-code marker.
 }
 
+function validateSfntGaspTable(
+  data: Buffer,
+  table: { offset: number; length: number },
+  label: string
+): void {
+  const start = table.offset;
+  const length = table.length;
+  if (length < 8) throw new Error(label + " contiene una tabla /gasp truncada");
+  const version = data.readUInt16BE(start);
+  const numRanges = data.readUInt16BE(start + 2);
+  if (version !== 0 && version !== 1) {
+    throw new Error(label + " contiene una versión /gasp no admitida");
+  }
+  if (numRanges === 0 || 4 + numRanges * 4 !== length) {
+    throw new Error(label + " contiene un número de rangos /gasp inválido o una tabla truncada");
+  }
+  const allowedFlags = version === 0 ? 0x0003 : 0x000f;
+  let previousPpem = -1;
+  for (let index = 0; index < numRanges; index++) {
+    const at = start + 4 + index * 4;
+    const maxPpem = data.readUInt16BE(at);
+    const behavior = data.readUInt16BE(at + 2);
+    if (maxPpem <= previousPpem) {
+      throw new Error(label + " contiene rangos /gasp desordenados o duplicados");
+    }
+    if ((behavior & ~allowedFlags) !== 0) {
+      throw new Error(label + " contiene flags /gasp reservados o no admitidos por su versión");
+    }
+    previousPpem = maxPpem;
+  }
+  if (previousPpem !== 0xffff) {
+    throw new Error(label + " carece del sentinel final 0xFFFF en /gasp");
+  }
+}
+
 function validateSfntFontProgram(data: Buffer, label: string, allowOpenTypeCff: boolean): void {
   if (data.length < 12) throw new Error(label + " está truncado: falta la cabecera SFNT");
   const signature = data.readUInt32BE(0);
@@ -922,6 +957,8 @@ function validateSfntFontProgram(data: Buffer, label: string, allowOpenTypeCff: 
     validateSfntMetricTables(data, tables, "vhea", "vmtx", numGlyphs, label);
     const cmap = tables.get("cmap");
     if (cmap) validateTrueTypeCmap(data, cmap, numGlyphs, label);
+    const gasp = tables.get("gasp");
+    if (gasp) validateSfntGaspTable(data, gasp, label);
     const loca = tables.get("loca");
     const glyf = tables.get("glyf");
     if (!!loca !== !!glyf) {
