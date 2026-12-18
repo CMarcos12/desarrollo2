@@ -60,7 +60,7 @@ function validateStreamDictionaryEntries(entries: string, compress: boolean): vo
   for (let i = 0; i < entries.length; i++) {
     const ch = entries[i];
     if (literalDepth > 0) {
-      if (ch === "\\n" || ch === "\\r") throw new Error("Las entradas del diccionario PDF no pueden contener saltos de línea");
+      if (ch === "\n" || ch === "\r") throw new Error("Las entradas del diccionario PDF no pueden contener saltos de línea");
       if (escaped) { escaped = false; continue; }
       if (ch === "\\") { escaped = true; continue; }
       if (ch === "(") literalDepth++;
