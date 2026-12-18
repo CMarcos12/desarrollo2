@@ -1,3 +1,13 @@
+## Claves ICC de caché: framing, pruebas y artefactos publicados — 18/12/2026
+
+- La función `buildIccTransformCacheKey` usa SHA-256 con longitudes binarias de 32 bits para delimitar el perfil de origen y el de destino, seguido de sus bytes, rendering intent y BPC.
+- Se añadieron cuatro pruebas de regresión en `test/icc-cache-key.test.js`: determinismo, pares con concatenación idéntica pero límites distintos, orden/intent/BPC y rechazo de entradas no Buffer.
+- Se sincronizaron los artefactos ESM y CommonJS (`dist/document.js`, `dist/cjs/document.js`) y sus declaraciones TypeScript.
+- Validación local no ejecutada: esta sesión no dispone de checkout/runner local. La ejecución de GitHub Actions para el PR requiere autorización (última ejecución observada `action_required` y sin jobs publicados); no se declara PASS.
+- Commits de esta tanda: `245da529`, `1b0d4d25`, `4f32af21`, `23288701`, `4a3feb66`, `ad34c669`, `4eeed6b8`, `af1e8931`, `d3722356`.
+
+---
+
 ## Claves ICC de caché con separación inequívoca de perfiles — 18/12/2026
 
 - Se centralizó la generación de claves de transformaciones ICC en `buildIccTransformCacheKey`.
