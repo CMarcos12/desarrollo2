@@ -1310,9 +1310,17 @@ export class PdfClassicReader {
           }
         } else if (cidToGidMap !== null && typeof cidToGidMap === "object" &&
           !Array.isArray(cidToGidMap) && "type" in cidToGidMap && cidToGidMap.type === "reference") {
-          const mapBytes = this.getStream(cidToGidMap as PdfReference, 16 * 1024 * 1024);
-          if (mapBytes.length === 0 || mapBytes.length % 2 !== 0) {
-            throw new Error("El stream /CIDToGIDMap debe contener pares de bytes GID y no estar vacío");
+          const resolvedMap = this.resolve(cidToGidMap);
+          if (resolvedMap !== null && typeof resolvedMap === "object" && !Array.isArray(resolvedMap) &&
+            "type" in resolvedMap && resolvedMap.type === "name") {
+            if (resolvedMap.value !== "Identity") {
+              throw new Error("/CIDToGIDMap indirecto solo admite /Identity");
+            }
+          } else {
+            const mapBytes = this.getStream(cidToGidMap as PdfReference, 16 * 1024 * 1024);
+            if (mapBytes.length === 0 || mapBytes.length % 2 !== 0) {
+              throw new Error("El stream /CIDToGIDMap debe contener pares de bytes GID y no estar vacío");
+            }
           }
         } else {
           throw new Error("/CIDToGIDMap debe ser /Identity o una referencia a stream");
