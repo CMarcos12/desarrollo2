@@ -100,10 +100,10 @@ test("PDF /ToUnicode: hereda codespaces y asignaciones del CMap base y permite o
  const base=parsePdfToUnicodeCMap([
   "1 begincodespacerange <00> <FF> endcodespacerange",
   "2 beginbfchar <01> <0041> <02> <0042> endbfchar"
- ].join("\\n"));
- const child=parsePdfToUnicodeCMap("/Base usecmap\\n1 beginbfchar <02> <03A9> endbfchar",{baseCMap:base});
+ ].join("\n"));
+ const child=parsePdfToUnicodeCMap("/Base usecmap\n1 beginbfchar <02> <03A9> endbfchar",{baseCMap:base});
  assert.equal(child.decode(Buffer.from([1,2])),"AΩ");
- assert.throws(()=>parsePdfToUnicodeCMap("/Base usecmap\\n1 beginbfchar <03> <0043> endbfchar"),/CMap base resuelto/);
+ assert.throws(()=>parsePdfToUnicodeCMap("/Base usecmap\n1 beginbfchar <03> <0043> endbfchar"),/CMap base resuelto/);
 });
 test("PDF /ToUnicode: CMap sustituye códigos válidos sin asignación con U+FFFD real",()=>{
  const cmap=parsePdfToUnicodeCMap("1 begincodespacerange <0000> <FFFF> endcodespacerange\n1 beginbfchar <0001> <0041> endbfchar");
@@ -131,17 +131,17 @@ test("PDF reader: getPageTextRuns resuelve /ToUnicode desde el recurso de fuente
 });
 
 test("PDF reader: resuelve /UseCMap indirecto, hereda códigos y aplica overrides locales",()=>{
- const baseCmap="1 begincodespacerange <00> <FF> endcodespacerange\\n2 beginbfchar <01> <0041> <02> <0042> endbfchar";
- const childCmap="/Base usecmap\\n1 beginbfchar <02> <03A9> endbfchar";
+ const baseCmap="1 begincodespacerange <00> <FF> endcodespacerange\n2 beginbfchar <01> <0041> <02> <0042> endbfchar";
+ const childCmap="/Base usecmap\n1 beginbfchar <02> <03A9> endbfchar";
  const content="BT /F1 12 Tf <0102> Tj ET";
- const stream=(body)=>"<< /Length "+Buffer.byteLength(body,"latin1")+" >>\\nstream\\n"+body+"\\nendstream";
+ const stream=(body)=>"<< /Length "+Buffer.byteLength(body,"latin1")+" >>\nstream\n"+body+"\nendstream";
  const pdf=buildSimplePdf([
   "<< /Type /Catalog /Pages 2 0 R >>",
   "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
   "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 7 0 R >>",
   "<< /Type /Font /Subtype /Type0 /BaseFont /TestFont /Encoding /Identity-H /ToUnicode 6 0 R >>",
   stream(baseCmap),
-  "<< /Length "+Buffer.byteLength(childCmap,"latin1")+" /UseCMap 5 0 R >>\\nstream\\n"+childCmap+"\\nendstream",
+  "<< /Length "+Buffer.byteLength(childCmap,"latin1")+" /UseCMap 5 0 R >>\nstream\n"+childCmap+"\nendstream",
   stream(content)
  ]);
  const reader=new PdfClassicReader(pdf.toString("latin1"));
