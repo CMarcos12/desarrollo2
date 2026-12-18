@@ -5775,3 +5775,16 @@ test("DOCX: conserva el texto de hipervínculos externos e informa que no son cl
  assert.ok(model.blocks.some(block=>block.t==="p"&&block.spans.some(span=>span.text==="OpenAI")));
  assert.ok(model.warnings.some(w=>w.includes("hipervínculo externo DOCX")&&w.includes("externalLink")));
 });
+
+test("DOCX: conserva párrafos y tablas dentro de wrappers de inserción, movimiento y customXml", () => {
+ const xml='<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+
+  '<w:ins w:id="1" w:author="Editor"><w:p><w:r><w:t>Inserted paragraph</w:t></w:r></w:p></w:ins>'+
+  '<w:moveTo w:id="2" w:author="Editor"><w:p><w:r><w:t>Moved paragraph</w:t></w:r></w:p></w:moveTo>'+
+  '<w:customXml><w:p><w:r><w:t>Custom XML paragraph</w:t></w:r></w:p></w:customXml>'+
+  '</w:body></w:document>';
+ const model=readDocx(zipPackage([["word/document.xml",xml]]));
+ const texts=model.blocks.filter(block=>block.t==="p").flatMap(block=>block.spans.map(span=>span.text));
+ assert.ok(texts.includes("Inserted paragraph"));
+ assert.ok(texts.includes("Moved paragraph"));
+ assert.ok(texts.includes("Custom XML paragraph"));
+});
