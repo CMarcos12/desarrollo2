@@ -3961,3 +3961,7 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 ### Fixed
 - Hardened TrueType cmap format 4 validation: reject overlapping or unordered segments, surrogate-code-point ranges, and malformed terminal sentinel segments. Added regression coverage.
+
+
+### Fixed
+- Validate Unicode scalar ranges and glyph-ID bounds against `maxp.numGlyphs` in TrueType cmap formats 12 and 13, with regression tests for surrogate intersections and missing glyphs.
