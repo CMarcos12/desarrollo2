@@ -1,6 +1,6 @@
 ## Validación temprana de metadatos PDF — 18/12/2026
 
-- Se añadió validación de tipos en el constructor para título, autor, asunto, palabras clave, creador, idioma y los dos campos de condición de salida.
+- Se añadió validación de tipos en el constructor para título, autor, asunto, palabras clave, creador e idioma. Los campos OutputCondition conservan su validación PDF/X específica.
 - Los valores no textuales fallan ahora en el límite de la API, antes de construir el documento o alcanzar la serialización; los metadatos descriptivos vacíos siguen permitidos.
 - Se incorporó una regresión parametrizada para los ocho campos y un caso de compatibilidad para cadenas vacías.
 - Pendiente: CI completo en Node 18/20/22/24 y validadores PDF/A/PDF/X de la rama actual.
