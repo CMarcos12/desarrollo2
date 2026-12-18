@@ -199,7 +199,7 @@
 - La lectura de partes de texto ZIP aceptaba solo UTF-8; OOXML también permite XML UTF-16LE y UTF-16BE.
 - `ZipReader.text()` detecta BOM y firmas XML UTF-16, decodifica ambos órdenes de bytes y rechaza longitudes impares o secuencias no reversibles. UTF-8 mantiene su validación estricta.
 - Se añadieron pruebas de integración `readDocx()` con XML UTF-16LE/BE con y sin BOM, además de un caso truncado negativo.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ---
 
@@ -208,7 +208,7 @@
 - La auditoría confirmó que `inflateRawSync` aceptaba datos adicionales después del final del flujo DEFLATE y devolvía el contenido válido, aunque el campo ZIP `compressed size` incluía esos bytes.
 - El lector ahora solicita el consumo de entrada del motor zlib y exige que coincida exactamente con el tamaño comprimido declarado. Se mantienen las comprobaciones de longitud descomprimida y CRC-32.
 - Se añadieron regresiones con y sin descriptor de datos para demostrar que los bytes residuales se rechazan.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ---
 
@@ -217,7 +217,7 @@
 - La auditoría detectó que `outputCondition` se serializaba directamente en `toBuffer()` sin validación temprana. Un valor runtime no textual o vacío podía crear un documento parcialmente configurado y fallar solo al serializar el PDF.
 - El constructor ahora rechaza `outputCondition` no textual o compuesto solo por espacios cuando se proporciona en PDF/X-1a, PDF/X-3 o PDF/X-4. El campo sigue siendo opcional.
 - Se agregaron regresiones positivas y negativas para los tres perfiles y se sincronizaron las distribuciones ESM/CommonJS.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ---
 
@@ -280,7 +280,7 @@
 - Run [#50159849505](https://github.com/CMarcos12/desarrollo2/actions/runs/50159849505), commit `4030d57640213b436e413c2eb8481aa65dee3fe5`: matriz Node.js 18/20/22/24 completada con 312/312 pruebas PASS en cada versión.
 - El preflight PDF/X estructural terminó PASS para PDF/X-1a, PDF/X-3 y PDF/X-4; qpdf y Kura 1.4.1 también PASS.
 - veraPDF terminó PASS para PDF/A-1b, PDF/A-2b y PDF/A-3b.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - La nueva regresión cubre una CLUT 2×3×4×5 con tres canales de salida, interacciones cruzadas CMYK, puntos interiores, límites y clipping.
 
 ---
@@ -299,7 +299,7 @@
 - Run [#50156427824](https://github.com/CMarcos12/desarrollo2/actions/runs/50156427824), checkout `09e78f8`: Node.js 18/20/22, 311/311 PASS; Node.js 24, build y test job PASS.
 - La regresión extendida pasa en ambas direcciones: el conjunto M reutiliza el almacenamiento B, A reutiliza dos registros B individuales exactos y conserva un registro A independiente.
 - veraPDF PDF/A-1b/2b/3b PASS. Preflight estructural PDF/X-1a/3/4 y contraste Kura 1.4.1 PASS.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - La caché de producción queda validada junto con la prueba de alias A/B/M en el checkout de la ejecución.
 
 ---
@@ -308,7 +308,7 @@
 
 - Run [#50156215049](https://github.com/CMarcos12/desarrollo2/actions/runs/50156215049), HEAD de producción `433129f`: Node.js 18/20/22, 311/311 pruebas PASS; Node.js 24 job de build y pruebas PASS.
 - veraPDF PDF/A-1b/2b/3b PASS; preflight estructural PDF/X-1a/3/4 PASS.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Alcance de esta CI: caché de curvas y alias exactos A/B. La prueba extendida para alias entre A/B/M se incorporó después y requiere la ejecución posterior antes de marcarse validada.
 
 ---
@@ -327,7 +327,7 @@
 ## Validación de solapamientos y offsets ICC — 17/12/2026
 
 - Se corrigió la fixture de solapamiento `mAB`: el offset matricial ahora está dentro del tag y su rango real invade el bloque de curvas. Antes el test disparaba primero el error de límites y no comprobaba el solapamiento.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Se añaden ahora regresiones para los cinco offsets de bloque `mAB/mBA`: alineación a cuatro bytes y rechazo del límite final del tag. La CI de este añadido queda pendiente.
 
 ---
@@ -380,7 +380,7 @@
 - `tableCurve()` devuelve 1.0 cuando el PCS objetivo alcanza o supera la última muestra. Esto resuelve la búsqueda de cota superior cuando el tramo final contiene valores repetidos, manteniendo el extremo derecho de las mesetas.
 - `test/icc-inverse.test.js` verifica la transición estrecha, una meseta interior y la meseta final de una TRC `curv` de 65.536 muestras.
 - Commits: `10f7bedd` (implementación y regresión), `a2d7d9c2` (sincronización de distribuciones), `999249b2` (regeneración CI ESM/CommonJS).
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ---
 
@@ -390,7 +390,7 @@
 - Se mantiene el criterio histórico de seleccionar el extremo derecho de una meseta cuando el valor PCS coincide exactamente con ella.
 - `test/icc-inverse.test.js` crea un perfil RGB matricial ICC sintético con TRC `curv` de 65.536 muestras y valida tanto la inversión de la transición como el límite de la meseta.
 - Commits de implementación y pruebas: `2f3ca00115053215c1cc4f97a7789bc194f75f11`, `46abcb371a51e968ab33e198b4398467d800a5c9`, `571b96b985b8a4902d1ce4de9fe9ed4859958400`, `f3b5817c8974400780bcb952ac397274a7949e41`, `1a399ebbbf6790432c402f58f1ed321abbc0508f`, `2b0786ca74f815e0395c8611ebfe01e9a3197177`, `4a9c753a1d354a1bb586810153235244db90a130`.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ---
 
@@ -408,7 +408,7 @@
 - `src/document.ts` valida que `filename` y `description` no contengan sustitutos UTF-16 aislados antes de serializar /F, /UF y /Desc como cadenas PDF.
 - Se mantienen admitidos los pares sustitutos válidos y los caracteres suplementarios (por ejemplo, emoji); se añaden regresiones para sustituto alto aislado, bajo aislado y descripción malformada.
 - Commits de implementación y pruebas: e9fd6a4a5dc6c64334d2a5bded5c0019b234d250 y 41e6c7baab97477258be2a7191d069fba94ce926 (la guarda de validación se corrigió posteriormente en 06b34a2899ffda3cea2da23e43808d344551db9a).
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ---
 
@@ -425,7 +425,7 @@
 - Añadida en `test/smoke.test.js` una regresión de extremo a extremo: perfil ICC CMYK PDF/X válido con B2A0 mft2 16-bit y CLUT 3D no separable; convierte un vector RGB y compara cada componente CMYK del stream PDF con `ColorTransform`.
 - También verifica la presencia del OutputIntent PDF/X. Commit: `0361712750eaaf55d9ca08e063b8bd62aa49f973`.
 - La nueva prueba todavía no está aprobada por CI. La ejecución anterior sobre `7db0332a` falló por sintaxis TypeScript en un archivo `.js`; el HEAD `228ee51c` contiene la corrección JavaScript, pero la ejecución correspondiente quedó cancelada/reemplazada. No se atribuye el fallo a ICC.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ---
 
@@ -456,7 +456,7 @@
 - `README.md` y `CHANGELOG.md`: documentan el significado y alcance de la métrica.
 - Validación local no ejecutada en esta sesión: no hay checkout/runner Node disponible en la sesión de herramientas. GitHub Actions aún no muestra una ejecución asociada a este SHA; no se declara PASS.
 - Los preflights anteriores corresponden a commits anteriores y no validan este cambio. Pendiente ejecutar suite completa Node 18/20/22/24, veraPDF y preflight Kura/estructural.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ---
 
@@ -468,7 +468,7 @@
 - Matriz Node.js 18/20/22/24: PASS; build y suite completa PASS en las cuatro versiones.
 - PDF/A-1b, PDF/A-2b y PDF/A-3b: veraPDF PASS.
 - PDF/X-1a, PDF/X-3 y PDF/X-4: preflight estructural PASS; Kura 1.4.1 PASS en fixtures positivos y negativos.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Esta tanda no introduce cambios funcionales; registra el resultado verificado del HEAD actual para evitar confundir CI anterior con la revisión publicada.
 
 ---
@@ -480,7 +480,7 @@
 - `src/document.ts` y `src/textlayout.ts`: registran la posición de cada campo por página y dibujan el valor después de conocer el total; el ancho de cuatro dígitos se reserva antes del corte de línea, también en el flujo de diseño perezoso.
 - `test/smoke.test.js`: 274/274 pruebas PASS en Node.js 18, 20, 22 y 24; regresión de documento de dos páginas, `PAGE`/`NUMPAGES`, ausencia de marcadores privados y verificación del mapa ToUnicode frente a valores almacenados obsoletos.
 - GitHub Actions [#50095846642](https://github.com/CMarcos12/desarrollo2/actions/runs/50095846642): SUCCESS. veraPDF PDF/A-1b/2b/3b PASS; preflight estructural PDF/X-1a/3/4 y Kura PASS.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## CI #2081 — límite agregado de archivos asociados PDF/A-3 — 17/12/2026
 
@@ -488,7 +488,7 @@
 - `src/document.ts`: límite agregado de 64 MiB validado antes de copiar buffers; se conserva el máximo de 1.000 adjuntos.
 - `test/smoke.test.js`: 273/273 pruebas PASS en Node.js 18, 20, 22 y 24; TypeScript/build PASS.
 - GitHub Actions [#50092728515](https://github.com/CMarcos12/desarrollo2/actions/runs/50092728515): SUCCESS. veraPDF PDF/A-1b/2b/3b PASS; preflight estructural PDF/X-1a/3/4 y Kura PASS.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## PDF/A-3 — límite de memoria para archivos asociados — 17/12/2026
 
@@ -502,7 +502,7 @@
 - `src/png.ts`: se admite `full_range_flag=0` para los modelos SDR/matriz identidad ya soportados; RGB y Gray utilizan curvas de rango limitado. Los perfiles sRGB canónicos solo se reutilizan en rango completo.
 - `test/smoke.test.js`: 272 pruebas totales; nuevas comprobaciones de negro, blanco y tonos medios para RGB gamma 2.2, RGB sRGB y Gray.
 - GitHub Actions [#50091447642](https://github.com/CMarcos12/desarrollo2/actions/runs/50091447642): SUCCESS. Node.js 18/20/22/24 PASS; 272/272 pruebas por versión; veraPDF PDF/A-1b/2b/3b PASS; qpdf, preflight PDF/X estructural y Kura PASS.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## CI #2068 — interpolación multilineal completa para CLUT ICC 4D — 17/12/2026
 
@@ -511,7 +511,7 @@
 - Nueva regresión no lineal con interacciones C×M×Y×K y dos canales de salida; verifica que las interacciones cruzadas se preservan y no solo las respuestas afines.
 - Commits: implementación `5277d7c7db64f21123e76c684edd55dfcd0e76d1`; reutilización de workspace `93b6a56cb6efe6f736c09e7e382897a02b8f8937`; prueba `88a36401f1d974f4ce2b6bdd7b54f00473f3561c`; distribución ESM/CommonJS `40dc5bcdd36e995b60fb3779e75a0612e182239b`.
 - GitHub Actions [#50087573353](https://github.com/CMarcos12/desarrollo2/actions/runs/50087573353): SUCCESS. Node.js 18/20/22/24 PASS; 272/272 pruebas en Node.js 18, 20 y 22; Node.js 24 PASS; veraPDF PDF/A-1b/2b/3b PASS; preflight PDF/X estructural y Kura PASS.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## CI #2064 — aviso explícito para campos de paginación DOCX almacenados — 17/12/2026
 
@@ -520,7 +520,7 @@
 - Prueba de regresión para el aviso del cuerpo y su ausencia en encabezados.
 - Commit funcional: `4b1876244ad80ad1769d137345098630a8bd8c11`; prueba: `edc5987e5ecb1af333b8c0fd102394ce72b545d9`; distribución ESM/CommonJS: `a4c9e2dc03758f28fbe59b7349532231695d26a7`.
 - GitHub Actions [#50084820527](https://github.com/CMarcos12/desarrollo2/actions/runs/50084820527): SUCCESS. Node.js 18/20/22/24 PASS; 271/271 pruebas en Node.js 18, 20 y 22; veraPDF PDF/A-1b/2b/3b PASS; preflight PDF/X estructural y Kura PASS.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## CI #2060 — campos PAGE/NUMPAGES DOCX seguros en cuerpo y encabezados — 17/12/2026
 
@@ -529,7 +529,7 @@
 - Regresiones para campos simples y complejos, nombres similares (`PAGECOUNT`, `NUMPAGESX`), referencias `PAGEREF` y campos de encabezado.
 - Commit funcional: `acb112dfc573ef5c970a24e5067dadae3d88787a`; pruebas: `48c70937e5790ba384c20d5c9ba87c60ff9719a2`; distribución ESM/CommonJS: `844999fae30bb27e45269f95067bd65af793dbfe`.
 - GitHub Actions [#50083687634](https://github.com/CMarcos12/desarrollo2/actions/runs/50083687634): SUCCESS. Matriz Node.js 18/20/22/24 PASS; 271/271 pruebas en Node.js 18, 20 y 22; veraPDF PDF/A-1b/2b/3b PASS; preflight PDF/X estructural y Kura PASS.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Pendiente conocido: recalcular dinámicamente `PAGE` y `NUMPAGES` dentro del cuerpo principal; por ahora se conserva el valor almacenado en el DOCX.
 
 ## CI #2054 — campos PAGE/NUMPAGES y PAGEREF en DOCX — 17/12/2026
@@ -539,7 +539,7 @@
 - Pruebas para campos simples y complejos, incluyendo `PAGE \\* MERGEFORMAT`, `NUMPAGES` y `PAGEREF`.
 - Distribución ESM/CommonJS regenerada por CI: `91390286d5611b1cf486a3abb135851fea7d558d`.
 - GitHub Actions [#50081876059](https://github.com/CMarcos12/desarrollo2/actions/runs/50081876059): SUCCESS. Node.js 18/20/22/24: PASS; 269/269 pruebas en Node.js 18, 20 y 22 (Node 24 también completó correctamente); veraPDF PDF/A-1b/2b/3b PASS; preflight estructural PDF/X-1a/3/4 PASS; Kura PASS.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## CI #2050 — validación estructural de JPEG SOS — 17/12/2026
 
@@ -547,7 +547,7 @@
 - Commit de corrección de fixtures: `f2d5f1079ad39c550c034f435c7bb667529cb216`. La primera ejecución reveló que el fixture negativo usaba dos componentes, no admitidos por el decodificador; se cambió a un fixture RGB de tres componentes sin debilitar el código de producción.
 - Distribución ESM/CommonJS regenerada por CI: `e138a7b77fa04f617dcd32b7be2bde4fd2be2cdc`.
 - GitHub Actions [#50080596954](https://github.com/CMarcos12/desarrollo2/actions/runs/50080596954): SUCCESS. Node.js 18/20/22/24: PASS (268 pruebas; logs explícitos 268/268 en Node 18, 20 y 22; Node 24 job completado correctamente); veraPDF PDF/A-1b/2b/3b PASS; preflight estructural PDF/X-1a/3/4 PASS; Kura PASS.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## CI #2046 — validación de marcadores JPEG fuera de scans — 17/12/2026
 
@@ -555,7 +555,7 @@
 - Se rechazan SOI duplicado, `FF00` fuera de scan y los ocho marcadores RST antes de SOS; se conserva la aceptación de cabeceras válidas.
 - Distribución ESM/CommonJS generada por CI: `e7098ae648ad291db6b327ee1f5f8251479fa988`.
 - GitHub Actions [#50077492744](https://github.com/CMarcos12/desarrollo2/actions/runs/50077492744): SUCCESS. Matriz Node.js 18/20/22/24: PASS, 267/267 pruebas; veraPDF PDF/A-1b/2b/3b PASS; preflight estructural PDF/X-1a/3/4 PASS; Kura PASS.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## CI #1966 — TAC JPEG CMYK y regresiones de sobreimpresión — 17/12/2026
 
@@ -563,7 +563,7 @@
 - Node.js 18, 20, 22 y 24: 242/242 pruebas PASS en cada entorno.
 - veraPDF: PASS para PDF/A-1b, PDF/A-2b y PDF/A-3b.
 - Preflight estructural PDF/X y Kura: PASS para PDF/X-1a:2003, PDF/X-3:2003 y PDF/X-4.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## Regresiones de sobreimpresión CMYK — 17/12/2026
 
@@ -591,7 +591,7 @@
 - veraPDF: PASS para PDF/A-1b, PDF/A-2b y PDF/A-3b.
 - PDF/X: preflight estructural, qpdf y Kura PASS para X-1a:2003, X-3:2003 y X-4.
 - Distribución ESM/CommonJS ya sincronizada en el commit generado por Node 24 `22b510a013adab3517b4d3c2b885e8c44abe871a`; no hubo cambios adicionales de distribución en #1957.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## Preflight TAC vectorial y de texto — ampliación de regresión — 17/12/2026
 
@@ -612,7 +612,7 @@
 - Node.js 18/20/22/24: 237/237 pruebas PASS en cada entorno; build y sincronización ESM/CommonJS correctos.
 - veraPDF: PASS para PDF/A-1b, PDF/A-2b y PDF/A-3b.
 - PDF/X: preflight estructural, qpdf y Kura PASS para X-1a:2003, X-3:2003 y X-4.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - El workflow generó el commit de distribución `7e2cc4adf0c20945df309cdcdd17ee43d624a6a6` para `dist/document.js` y `dist/cjs/document.js`.
 
 ## Validación runtime de sobreimpresión — 17/12/2026
@@ -627,7 +627,7 @@
 - Node.js 18/20/22/24: 237/237 pruebas PASS en cada entorno.
 - veraPDF: PASS para PDF/A-1b, PDF/A-2b y PDF/A-3b con fixtures que incluyen ahora tinta plana `Separation` y colorantes `DeviceN`, además de texto Unicode, fuentes incrustadas, gráficos y, en PDF/A-3b, archivo asociado.
 - PDF/X: preflight estructural, qpdf y Kura PASS para X-1a:2003, X-3:2003 y X-4.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Distribución ESM/CommonJS sincronizada; no fue necesario un commit adicional de artefactos para este SHA.
 
 ## CI #1946 — alternativos PDF/A RGB — 17/12/2026
@@ -636,7 +636,7 @@
 - La regresión PDF/A de `Separation` y `DeviceN` pasa en los tres perfiles; veraPDF aprobó los fixtures estándar PDF/A-1b, PDF/A-2b y PDF/A-3b.
 - Preflight PDF/X estructural y Kura aprobaron X-1a:2003, X-3:2003 y X-4.
 - La ejecución veraPDF #1946 todavía no incluía tintas planas en sus fixtures externos. Esta tanda amplía los fixtures para que la próxima ejecución valide también `Separation` y `DeviceN`; no se atribuye todavía aprobación externa a esos casos.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## PDF/A — espacios alternativos RGB para tintas planas — 17/12/2026 (CI pendiente)
 
@@ -651,7 +651,7 @@
 - Node.js 18/20/22/24: compilación y suite de pruebas PASS en las cuatro versiones.
 - veraPDF: PDF/A-1b, PDF/A-2b y PDF/A-3b PASS.
 - PDF/X estructural X-1a:2003, X-3:2003 y X-4 PASS; qpdf y Kura 1.4.1 PASS en los controles automatizados.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## Regresión ICC: colisión real de ranuras en la caché — 17/12/2026
 
@@ -667,7 +667,7 @@
 - Node.js 18/20/22/24: los cuatro jobs de compilación y pruebas terminaron SUCCESS; los logs detallados de Node 18/20/22 muestran 236/236 pruebas, cero fallos.
 - veraPDF: PDF/A-1b, PDF/A-2b y PDF/A-3b PASS.
 - PDF/X estructural X-1a, X-3 y X-4 PASS. Kura 1.4.1 aceptó los tres fixtures positivos (findings=0) y rechazó los tres negativos (findings=1).
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - La documentación se actualizó después de ese run; el código y la regresión validados no cambiaron. No se publica un porcentaje de mejora: todavía no hay benchmark comparativo medido.
 ## Validación CI — ICC mAB asimétrico e identidad — 17/12/2026
 
@@ -677,7 +677,7 @@
 - Distribución ESM/CommonJS regenerada en el commit `b6ad8553aedc757a4abfdc5c470d753d80fa56be`; se verificó el fast path de identidad en `src/icc-profile.ts`, `dist/icc-profile.js` y `dist/cjs/icc-profile.js`.
 - veraPDF: PDF/A-1b, PDF/A-2b y PDF/A-3b PASS.
 - PDF/X estructural X-1a/X-3/X-4 PASS; qpdf --check PASS para los seis fixtures; Kura 1.4.1 aceptó los tres positivos con findings=0 y rechazó los tres negativos con findings=1.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## ICC: transformación identidad y CLUT mAB 4D asimétrica — 17/12/2026
 
@@ -699,7 +699,7 @@
 - Run [#50030437412](https://github.com/CMarcos12/desarrollo2/actions/runs/50030437412) (#1917): Node.js 18/20/22/24 PASS; 233/233 pruebas por versión.
 - PDF/X estructural para X-1a, X-3 y X-4 PASS; qpdf PASS; Kura 1.4.1 aceptó los tres fixtures válidos con cero hallazgos y rechazó los tres negativos con un hallazgo por perfil.
 - veraPDF PASS para PDF/A-1b, PDF/A-2b y PDF/A-3b.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - La matriz Node 24 regeneró la distribución ESM/CommonJS en el commit `28dec625206707a06a90e09eec6cc192b6597da4`; se verificó que `dist/docx.js` contiene la alineación de series, selección del caché más completo y escalado percentStacked sin desbordamiento.
 - La ejecución probó los cambios DOCX de esta tanda; el README se corrigió después para reflejar el soporte real de áreas 2D/percentStacked y la exclusión de área 3D.
 
@@ -774,7 +774,7 @@
 
 - GitHub Actions ejecuta `MiConversorPDF verification` #1862 (run ID `49952504442`), disparada por la prueba `702ba39d65ce0658ef37735a4a8ae89e6f5998d7`.
 - Última consulta: los jobs Node.js 18, 20, 22 y 24 estaban ejecutando `Compile TypeScript and run JavaScript tests`; aún no hay conclusión.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## DOCX: renderizado de gráficos de área — 17/12/2026
 
@@ -822,7 +822,7 @@
 - [x] Para perceptual/saturation el punto negro se obtiene de la LUT de esa intención; ICC v4 no consume el tag heredado. Se conserva validación, cacheado y rechazo de tags malformados.
 - [x] Casos límite añadidos: tag opcional ausente, `bkpt` truncado y tag heredado presente en ICC v4 (se ignora).
 - [x] BPC para ICC v4 perceptual/saturation: perfiles LUT usan el negro de referencia PRMG; perfiles RGB matrix/TRC comparten el negro relativo.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## PNG: intención sRGB aplicada a la conversión ICC — 16/12/2026
 
@@ -841,7 +841,7 @@
 - [x] Añadidas pruebas de muestras CMYK reales con LUT B2A distintas, mapeo de los cuatro valores, rechazo de valores inválidos y precedencia de BPC explícita.
 - [x] CI [#49929832667](https://github.com/CMarcos12/desarrollo2/actions/runs/49929832667): build/type tests y 211/211 pruebas PASS en Node.js 18/20/22/24; veraPDF PDF/A-1b/2b/3b PASS; preflight estructural PDF/X-1a/3/4, qpdf y Kura PASS.
 - [x] La primera CI detectó que el fixture de prueba pasaba el nombre de intent en vez del código numérico; corregido antes de la ejecución satisfactoria #49929832667.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## ICC CMYK: CLUT mAB/mBA de cuatro canales — 16/12/2026
 
@@ -849,7 +849,7 @@
 - [x] Añadida fixture ICC v4 CMYK con B2A0/mBA y CLUT 3 a 4.
 - [x] Verificada la interpolación 4D y la conversión en ambos sentidos con valores de referencia conocidos y tolerancia de cuantización PCS.
 - [x] CI #1773: Node.js 18/20/22/24 PASS, 210/210 pruebas; veraPDF PDF/A-1b/2b/3b PASS; qpdf, preflight estructural PDF/X-1a/3/4 y Kura PASS.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## ICC v4: cobertura directa de transformaciones mAB/mBA — 16/12/2026
 
@@ -880,14 +880,14 @@
 - veraPDF: PASS para PDF/A-1b, PDF/A-2b y PDF/A-3b.
 - qpdf y preflight estructural PDF/X-1a:2003, PDF/X-3:2003 y PDF/X-4: PASS.
 - Kura 1.4.1: aceptó los tres fixtures válidos con cero hallazgos y rechazó los tres negativos con un hallazgo por perfil.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## JPEG: integridad de perfiles ICC APP2 — 16/12/2026
 
 - [x] Rechazo de identificador ICC APP2 sin terminador NUL.
 - [x] Rechazo de fragmentos truncados, duplicados, con conteos incoherentes o secuencias incompletas.
 - [x] Conservada la reconstrucción de perfiles válidos fragmentados y recibidos fuera de orden.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## BMP V5: gestión ICC del raster — 16/12/2026
 
@@ -904,7 +904,7 @@
 - [x] Rechazo explícito de métodos de compresión iCCP no soportados.
 - [x] Rechazo de flujos zlib inválidos o truncados en `pngInfo()` y `decodePng()`; no se degrada silenciosamente a una imagen sin perfil.
 - [x] Regresiones positivas existentes conservan la lectura de perfiles ICC bien comprimidos y el diagnóstico posterior de perfiles ICC semánticamente inválidos.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## Validación integral de la tanda GIF / ICC — CI #1705 (16/12/2026)
 
@@ -912,7 +912,7 @@
 - [x] Node.js 18, 20, 22 y 24: PASS; 200/200 pruebas en cada versión.
 - [x] veraPDF: PASS para los perfiles PDF/A configurados (1b, 2b y 3b).
 - [x] Preflight PDF/X estructural para X-1a, X-3 y X-4: PASS.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - [x] El test de extensión GIF truncada, corregido en `b530836`, pasó en esta ejecución. Los fallos de runs #1703 y #1704 pertenecen a commits anteriores con el fixture defectuoso; no representan el HEAD validado.
 - [x] La automatización regeneró ESM/CommonJS en el commit `2c9bba7d06bfe6d9d436162168e7b0cbb67e65ee`.
 - Nota: el run #1706 del workflow auxiliar de extracción quedó en `action_required`; no sustituye ni invalida la CI de validación #1705.
@@ -920,13 +920,13 @@
 ## Validación integral CI — run #1686 (16/12/2026)
 
 - Commit fuente probado: `b6ffa77d918b4dd593a6bf8b9fba7ecbd928beea`; run [#49883051391](https://github.com/CMarcos12/desarrollo2/actions/runs/49883051391): SUCCESS.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Preflight PDF/X estructural para X-1a, X-3 y X-4: PASS; qpdf y Kura 1.4.1 aceptaron los positivos y rechazaron los negativos.
 - veraPDF PDF/A-1b, PDF/A-2b y PDF/A-3b: PASS.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Distribución ESM/CommonJS regenerada y comprobada en el HEAD `9a2a951e5e8e45245ff7d7020e0de171c7febb34`.
 
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 - La ejecución #1682 detectó una carrera en Node.js 22: el límite de 50 ms podía terminar el proceso de prueba antes de que el ejecutable simulado registrara su invocación. El runner productivo no falla por ello; la aserción del test era demasiado sensible al arranque del proceso hijo.
 - Se amplía el timeout exclusivo del test a 1000 ms, igual que la prueba equivalente de Kura. Se mantiene la comprobación de terminación forzada y diagnóstico ETIMEDOUT; el timeout predeterminado del producto no cambia.
@@ -945,7 +945,7 @@
 - [x] Regresión para un BMP BI_BITFIELDS de 32 bits con cabecera de 40 bytes y un DWORD no cero entre las máscaras RGB y los píxeles; el byte reservado ya no se convierte en transparencia. Se conserva la prueba positiva de alpha explícito en cabecera V3.
 - [x] GitHub Actions run [#49921041138](https://github.com/CMarcos12/desarrollo2/actions/runs/49921041138), commit de código `79ec7e8a3fa9392083f6e1c5139829db9a459415`: Node.js 18/20/22 207/207; Node.js 24 PASS; PDF/X estructural 1a/3/4 PASS; Kura 1.4.1 PASS; veraPDF PDF/A-1b/2b/3b PASS. Distribución ESM/CommonJS sincronizada en `27a5a8728a52dc9b7c55351f8a76d9f4e4b746da`.
 - [ ] `bV5Intent` todavía no se traduce a un intent de transformación por imagen; por ahora rige el intent de gestión de color configurado en el documento.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## JPEG: precisión de muestra coherente con el PDF — 16/12/2026
 
@@ -958,14 +958,14 @@
 - [x] La caché por documento está limitada a ocho transformaciones ICC; un hit refresca la posición LRU y la inserción al alcanzar el límite expulsa la entrada menos reciente.
 - [x] Prueba de regresión con diez perfiles de origen y verificación de tamaño, reutilización y expulsión determinista.
 - [x] CI #49880779781 (run 1678): Node.js 18/20/22/24 PASS; 198/198 pruebas por matriz; PDF/X estructural y Kura 1.4.1 PASS (positivos con cero hallazgos, negativos rechazados); veraPDF PDF/A-1b/2b/3b PASS.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## JPEG/YCCK: inspección de XObjects PDF comprimidos — 16/12/2026
 
 - [x] Añadido un inspector de pruebas que localiza el diccionario /Subtype /Image y evita confundir recursos de página u otros objetos con el stream de imagen.
 - [x] El inspector contempla longitudes de stream directas o indirectas y descomprime /FlateDecode antes de comparar los bytes raster con la conversión ICC esperada.
 - [x] GitHub Actions #49878968103 (run 1673), código `411d1730c459078490430cab76d75dcb800aa110`: Node.js 18/20/22/24 PASS; 197/197 pruebas en Node.js 18. PDF/X estructural + Kura 1.4.1 PASS para X-1a/X-3/X-4 (positivos sin hallazgos y negativos rechazados); veraPDF PDF/A-1b/2b/3b PASS.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## JPEG: reconstrucción de perfiles ICC APP2 fragmentados — 16/12/2026
 
@@ -998,7 +998,7 @@
 - [x] Añadido un fixture JPEG YCCK decodificable con APP14 transform=2 y una prueba que verifica los cuatro canales CMYK resultantes.
 - [x] CI #49874867802 (run 1653) completado correctamente para el código y las pruebas YCCK: Node.js 18/20/22/24 PASS; PDF/A veraPDF 1b/2b/3b PASS; PDF/X estructural + Kura PASS.
 - [x] La automatización compiló y publicó ESM/CommonJS en el commit `f897dd685d06c844cf22f3b1a99f2513cc42bbd9`.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## Validación defensiva de tintas planas y DeviceN — 16/12/2026
 
@@ -1014,7 +1014,7 @@
 - [x] Ahora se inspecciona cada canal obligatorio y se rechazan huecos dispersos antes de evaluar LUT/CLUT o convertir colores.
 - [x] Regresiones añadidas para RGB de entrada disperso, XYZ disperso y conversión RGB→CMYK mediante `ColorTransform`.
 - [x] CI #49873174900 (run 1643): matriz Node.js 18/20/22/24 PASS; PDF/A veraPDF PASS para 1b/2b/3b; PDF/X estructural + Kura PASS.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## RGB: rechazo de componentes ausentes en arrays dispersos — 16/12/2026
 
@@ -1022,7 +1022,7 @@
 - [x] Añadidas regresiones para tripletes RGB dispersos y con componentes no definidos.
 - [x] Sincronizados `src/color.ts`, `dist/color.js` y `dist/cjs/color.js`.
 - [x] CI #49872091153 (run 1642) sobre HEAD `e5125f2b285ec83ad2f0107031d844d79dcca3ca`: Node.js 18/20/22/24 PASS; PDF/A veraPDF PASS para 1b/2b/3b; PDF/X estructural + Kura PASS.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## ICC mBA: matriz no identidad con PCS Lab — 16/12/2026
 
@@ -1036,7 +1036,7 @@
 - [x] Regresión de instantánea privada: mutar el Buffer de entrada tras el parseo no cambia el perfil validado; mutar el Buffer devuelto por `IccProfile.buf` tampoco altera lecturas posteriores.
 - [x] Regresión del directorio ICC: se permite que dos tags compartan exactamente el mismo bloque de datos, pero se rechaza el solapamiento parcial de rangos.
 - [x] CI #49844867234 sobre HEAD `2f8f001756bd03dd25f1787bf99c61eff8562433`: matriz Node.js 18/20/22/24 PASS; preflight PDF/X estructural PASS; veraPDF PDF/A PASS.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Tests: `test/icc-pdfx-class.test.js`.
 - CI #49848510267 sobre el HEAD intermedio `3978ad89`: FAIL en la carga de `test/smoke.test.js` por una expresión regular inválida de una prueba experimental de matriz Lab; esa prueba y su validación de código se retiraron. El HEAD actual contiene una regresión distinta que acepta matriz mBA no identidad con PCS Lab; CI nueva pendiente.
 - Se ampliaron las pruebas mAB/mBA para rechazar precisión CLUT no soportada y dimensiones de rejilla inferiores al mínimo; CI del nuevo test pendiente.
@@ -1056,7 +1056,7 @@
 - [x] Se amplió la regresión de aislamiento para comprobar que `Clut.grid` es una instantánea congelada en tiempo de ejecución y rechaza mutaciones directas, además de no reflejar cambios del array original.
 - [x] La ejecución GitHub Actions #49840597834 sobre el HEAD anterior terminó en `success`: matriz Node.js 18/20/22/24; preflight PDF/X estructural, qpdf y Kura 1.4.1; veraPDF PDF/A-1b/2b/3b.
 - [ ] La nueva aserción de inmutabilidad requiere su propia ejecución CI; no se marca todavía como aprobada.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Test: `test/icc-clut.test.js`.
 
 ## ICC CLUT: aislamiento del getter de muestras — 16/12/2026
@@ -1079,7 +1079,7 @@
 - [x] Se mantiene la copia defensiva para entradas públicas y se permite transferir únicamente buffers recién creados por el parser ICC.
 - [x] Prueba negativa añadida para un buffer de entrada sobredimensionado respecto de una CLUT pequeña.
 - [x] La tanda anterior (#1574) aprobó Node.js 18/20/22/24, veraPDF PDF/A-1b/2b/3b y preflight estructural PDF/X-1a/3/4 con Kura 1.4.1. La presente corrección y su nueva prueba están pendientes de CI.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Fuente: `src/icc-profile.ts`; prueba: `test/icc-clut.test.js`.
 
 ## ICC CLUT: optimización de evaluación y CI verificado — 16/12/2026
@@ -1092,7 +1092,7 @@
 - CI #49834148326 (run 1567), SHA de workflow `c0233a24fd03d3119894a946796748a7e85a0a32`: 176/176 pruebas PASS en Node.js 18, 20, 22 y 24.
 - veraPDF: PDF/A-1b, PDF/A-2b y PDF/A-3b PASS.
 - PDF/X-1a:2003, PDF/X-3:2003 y PDF/X-4: preflight estructural, qpdf y Kura 1.4.1 PASS; fixtures positivos con cero hallazgos y fixtures negativos rechazados.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Commit de fuente: `c0233a24fd03d3119894a946796748a7e85a0a32`; commit de distribución ESM/CommonJS generado por CI: `466fa9d45b9a3a91dbb2bf798357a5460e0748da`.
 - No se publica una cifra de aceleración: aún no se ha ejecutado un benchmark controlado de rendimiento.
 
@@ -1106,7 +1106,7 @@
 - [x] CI #49832228925 (run 1561), SHA probado `f5c3bbba2fbcf508f1fc4822dbd930d8de59fad9`: 175/175 pruebas PASS en Node.js 18, 20, 22 y 24.
 - [x] PDF/X-1a:2003, PDF/X-3:2003 y PDF/X-4: qpdf, preflight estructural y Kura 1.4.1 PASS; Kura aceptó fixtures positivos con cero hallazgos y rechazó los negativos.
 - [x] veraPDF: PDF/A-1b, PDF/A-2b y PDF/A-3b PASS.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - El workflow actualizó la distribución ESM/CommonJS; HEAD posterior de la rama: `6ffb7659e3042984ca00d226e795ca14347b98c4`.
 
 ## JPEG: semántica de símbolos Huffman 8-bit — 16/12/2026
@@ -1122,7 +1122,7 @@
 - CI [#49830653299](https://github.com/CMarcos12/desarrollo2/actions/runs/49830653299), run 1556, SHA de ejecución `072ba85712dd7be576771d0a8b52c69dacfdae46`: 173/173 pruebas PASS en Node.js 18, 20, 22 y 24.
 - veraPDF: PDF/A-1b, PDF/A-2b y PDF/A-3b PASS.
 - PDF/X-1a:2003, PDF/X-3:2003 y PDF/X-4: qpdf, preflight estructural y Kura 1.4.1 PASS; fixtures válidos aceptados y controles negativos rechazados.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Esta ejecución incluye la validación DQT/DHT vacía, scans truncados, código Huffman inválido y la precedencia del error de ICC estricto sobre el decode JPEG.
 - La corrección BMP BI_RGB/BI_BITFIELDS de la tanda siguiente aún requiere CI; no se marca probada por el run 1556.
 
@@ -1138,7 +1138,7 @@
 - [x] DQT vacío rechazado antes de iniciar la decodificación.
 - [x] DHT vacío rechazado antes de iniciar la decodificación.
 - [x] Regresiones negativas añadidas.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## CMYK estricto: orden de validación de ICC en JPEG — 16/12/2026
 
@@ -1152,7 +1152,7 @@
 - [x] Causa del TS1128 identificada en el bloque DQT y corregida en `src/jpeg.ts`.
 - [x] Distribuciones ESM/CommonJS no tenían el error sintáctico; se mantienen sincronizadas con el parser reforzado.
 - [ ] Nueva ejecución CI de la revisión corregida: pendiente. El run #49829561873 corresponde al commit anterior y falló en compilación para Node 18/20/22/24; no se reutiliza como validación.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## JPEG: integridad de entropía y dependencias de cuantización — 16/12/2026
 
@@ -1209,7 +1209,7 @@
 - `jpegInfo()` ahora rechaza segmentos Adobe APP14 con longitud distinta de 14 bytes y marcadores Adobe APP14 duplicados. Evita interpretar el espacio de color con metadatos incompletos o contradictorios.
 - Se añadieron regresiones para APP14 truncado y duplicado, manteniendo la cobertura de compatibilidad por número de componentes y orden de marcadores.
 - Código: `src/jpeg.ts`; pruebas: `test/smoke.test.js`.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Esta corrección no sustituye pruebas con corpus JPEG de producción ni certifica por sí sola todos los perfiles PDF.
 
 ---
@@ -1219,7 +1219,7 @@
 - El parser ICC v2/v4 valida el campo de indicadores de cabecera (offset 44): solo admite los bits definidos de perfil incrustado e independiente; rechaza los bits reservados 2–31 antes de procesar la tabla de etiquetas.
 - Pruebas positivas para las cuatro combinaciones válidas (0–3) y negativas para bits reservados bajos, altos y todos activados.
 - Sincronizados `src/icc-profile.ts`, `dist/icc-profile.js` y `dist/cjs/icc-profile.js`; pruebas en `test/icc-pdfx-class.test.js`.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - La comprobación valida el campo de flags de cabecera; no certifica por sí sola la conformidad completa de un perfil ICC ni la calidad colorimétrica.
 
 ---
@@ -1228,7 +1228,7 @@
 
 - Nueva prueba inspecciona el stream de imagen del PDF, descomprime sus muestras y compara los cuatro canales CMYK emitidos con el resultado de `ColorTransform` RGB→ICC CMYK. Comprueba valores de objeto, no solo la etiqueta ICCBased.
 - La prueba de raster CMYK y las regresiones de identificadores SOF duplicados y Adobe APP14 (incluido APP14 posterior a SOF) se ejecutaron en Node.js 18/20/22/24: 164 pruebas aprobadas y cero fallos por versión.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - La prueba demuestra la conversión efectiva para el fixture de imagen utilizado; no constituye por sí sola una validación colorimétrica universal ni certificación de todos los perfiles ICC.
 
 ---
@@ -1238,8 +1238,8 @@
 - La compatibilidad de la transformación Adobe APP14 se comprueba después de recorrer todos los marcadores previos al primer SOS, por lo que también se valida si APP14 aparece después del SOF.
 - Regresión añadida que reordena APP14 detrás de SOF y comprueba el rechazo del perfil YCCK/RGB incompatible.
 - Fuente y distribuciones ESM/CommonJS sincronizadas en `src/jpeg.ts`, `dist/jpeg.js` y `dist/cjs/jpeg.js`; regresión en `test/smoke.test.js`.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ---
 
@@ -1250,7 +1250,7 @@
 - Regresiones negativas para IDs duplicados, APP14 con transformaciones incompatibles y códigos de transformación fuera de rango; se conservan casos positivos RGB/YCbCr y CMYK/YCCK.
 - Fuente y distribuciones ESM/CommonJS sincronizadas en `src/jpeg.ts`, `dist/jpeg.js` y `dist/cjs/jpeg.js`; pruebas en `test/smoke.test.js`.
 - La tanda anterior (HEAD `c185c91b80961a039c0653e19cb1c02f2503d474`) pasó Node.js 18/20/22/24 (162 pruebas por versión), veraPDF PDF/A-1b/2b/3b, preflight PDF/X y Kura: run [#49806539300](https://github.com/CMarcos12/desarrollo2/actions/runs/49806539300).
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ---
 
@@ -1259,7 +1259,7 @@
 - `jpegInfo()` ahora rechaza recuentos de componentes distintos de 1, 3 o 4 antes de que `decodeJpeg()` reserve los planos de coeficientes.
 - Se valida además el límite JPEG de 10 bloques de datos por MCU; las cabeceras con factores de muestreo abusivos se rechazan antes de las asignaciones grandes.
 - Regresiones para 2, 5, 16 y 255 componentes, y para una MCU con 64 bloques solicitados.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Distribución ESM/CommonJS actualizada en `fc2a6a80c288f2feeadc0054cc6a32eda2eb1d19`.
 
 ---
@@ -1269,7 +1269,7 @@
 - Corregido un caso en `PdfDocument.cmykOf()`: los colores RGB neutros que usaban la optimización directa a tinta K no activaban el indicador de conversión aproximada cuando la gestión ICC estaba desactivada o no disponible.
 - El preflight ahora informa también ese camino sin gestión ICC; los valores K generados se mantienen sin cambios.
 - Regresión añadida para un vector neutro `#808080` con perfil de destino presente y `colorManagement: false`, además del caso cromático existente.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ---
 
@@ -1279,7 +1279,7 @@
 - [x] Curva ICC de 1.000.001 muestras completamente codificadas rechazada por el límite de seguridad.
 - [x] veraPDF PDF/A-1b/2b/3b: PASS.
 - [x] PDF/X-1a/X-3/X-4: qpdf, preflight estructural y Kura 1.4.1 PASS; positivos aceptados con cero hallazgos y negativos rechazados.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Run [#49799689765](https://github.com/CMarcos12/desarrollo2/actions/runs/49799689765); artefactos [PDF/X](https://github.com/CMarcos12/desarrollo2/actions/runs/49799689765/artifacts/16999941867) y [PDF/A](https://github.com/CMarcos12/desarrollo2/actions/runs/49799689765/artifacts/17000551374).
 
 ---
@@ -1299,7 +1299,7 @@
 - [x] Node.js 18/20/22/24: build, type tests y suite JavaScript PASS.
 - [x] PDF/X-1a/X-3/X-4: qpdf, preflight estructural y Kura 1.4.1 PASS; positivos con cero hallazgos y negativos rechazados.
 - [x] PDF/A-1b/2b/3b: veraPDF PASS.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Run [#49798351660](https://github.com/CMarcos12/desarrollo2/actions/runs/49798351660); matriz 4/4 y preflights públicos 3/3 aprobados.
 - Artefactos: [PDF/X + Kura](https://github.com/CMarcos12/desarrollo2/actions/runs/49798351660/artifacts/16997439999); [PDF/A veraPDF](https://github.com/CMarcos12/desarrollo2/actions/runs/49798351660/artifacts/16999811617).
 
@@ -1373,7 +1373,7 @@
 - Se mantienen las protecciones anteriores: buffers ICC aislados, estructuras spot/DeviceN inmutables, arrays RGB no aliasados, nombres DeviceN dispersos rechazados y diccionarios XML sin prototipo.
 - GitHub Actions [#49795073698](https://github.com/CMarcos12/desarrollo2/actions/runs/49795073698), fuente bee9f66938000b91581af28d206dd354a82c7de9: 158/158 pruebas en Node.js 18/20/22/24; preflight estructural PDF/X, qpdf y Kura 1.4.1 PASS; veraPDF PASS para PDF/A-1b/2b/3b.
 - Distribución ESM/CommonJS actualizada en e8f72347b22413a7a106d4c556c400e2f2b91375.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## Integridad de color, XML y conformidad PDF — 2026-12-16
 
@@ -1384,7 +1384,7 @@
 - Pruebas nuevas cubren mutación de buffers y estructuras de color, alias RGB, nombres DeviceN dispersos y atributos XML con nombres de propiedades heredadas.
 - GitHub Actions [#49794427810](https://github.com/CMarcos12/desarrollo2/actions/runs/49794427810), fuente 0a1c28c4dee22ca6ae80fbcfc2a80156d57fc2f1: 157/157 pruebas en Node.js 18/20/22/24; preflight estructural PDF/X, qpdf y Kura 1.4.1 PASS; veraPDF PASS para PDF/A-1b/2b/3b.
 - Distribución ESM/CommonJS actualizada en 73e75d909c6a9f649f338ef18d0d487d0b3392fa.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## Aislamiento de API de fuentes y perfiles ICC — 2026-12-16
 
@@ -1393,7 +1393,7 @@
 - Pruebas de regresión ampliadas para mutaciones del buffer fuente, los buffers expuestos por data/table(), el Map y los registros de tablas, además de los perfiles ICC de runtime.
 - GitHub Actions [#49792695078](https://github.com/CMarcos12/desarrollo2/actions/runs/49792695078), HEAD de código fuente 32dd9c68606cfb443e6b8dce795f63da3e675b04: 155 pruebas aprobadas en Node.js 18/20/22/24; preflight PDF/X estructural, qpdf y Kura 1.4.1 PASS; veraPDF PASS para PDF/A-1b/2b/3b.
 - Distribución ESM/CommonJS generada en 6417b0533213f9d3e1e4c085fbd0b24e0717a865.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## Integridad de buffers de entrada y verificación integral — 2026-12-16
 
@@ -1404,7 +1404,7 @@
 - Implementaciones: PdfWriter 165b2eea1ce24b6e2623c714e0b9107182d2f128; ZipReader fc8587c3a65c0691ca2c6e2c65590cf5cfc8052b; perfil ICC de salida f463ff902113b717bbe741ae2f40d1125aef3b82; TtfFont e05276461627e5bafd42e1523b1cdc0379f7c6bf.
 - Pruebas de regresión añadidas para las cuatro protecciones; la suite total es de 154 pruebas.
 - GitHub Actions [#49791360339](https://github.com/CMarcos12/desarrollo2/actions/runs/49791360339): Node.js 18/20/22/24, 154/154 PASS por entorno; preflight estructural PDF/X, qpdf, Kura 1.4.1 y veraPDF PASS.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## Corrección del escritor PDF y verificación integral — 2026-12-16
 
@@ -1412,7 +1412,7 @@
 - Causa del fallo anterior: las comprobaciones se habían añadido solo a la distribución generada; npm test recompilaba desde TypeScript y reemplazaba esa versión con el código fuente antiguo. La validación se incorporó a src/pdf.ts y se sincronizó ESM/CommonJS.
 - Código fuente: 7e2e8b1e4781008a4abcad5c03015dab1d39b336; distribución sincronizada por CI: 361f6322874d27e061950950fc2a4b079a19821b.
 - GitHub Actions [#49789644327](https://github.com/CMarcos12/desarrollo2/actions/runs/49789644327), con checkout del HEAD 361f6322874d27e061950950fc2a4b079a19821b: Node.js 18/20/22/24 aprobaron 151/151 pruebas por entorno; preflight estructural PDF/X, qpdf y Kura 1.4.1 aprobaron; veraPDF aprobó PDF/A-1b/2b/3b.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - PR #5 continúa abierto y sin fusionar.
 
 ## Verificación integral CI — 2026-12-16
@@ -1421,7 +1421,7 @@
 - Node.js 18, 20, 22 y 24: 148/148 pruebas aprobadas en cada entorno (592 ejecuciones aprobadas, cero fallos).
 - PDF/A-1b, PDF/A-2b y PDF/A-3b: job de veraPDF completado correctamente.
 - PDF/X-1a:2003, PDF/X-3:2003 y PDF/X-4: qpdf, preflight estructural y contraste Kura completados correctamente.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Artefactos de CI: `pdfa-verapdf-fixtures` y `pdfx-structural-fixtures`.
 - La corrección PNG tRNS y la normalización XMP UTC están incluidas en esta punta y pasaron la matriz automatizada.
 
@@ -1430,7 +1430,7 @@
 - Se rechazan claves de transparencia grayscale/RGB cuyos valores de 16 bits exceden la profundidad declarada en IHDR. Para profundidades inferiores a 16 bits, esos valores son imposibles y no deben aceptarse como claves que nunca coincidirán con un píxel.
 - Se añadieron regresiones para muestras fuera de rango en 1 y 8 bits, RGB de 8 bits y un caso válido de 8 bits.
 - Código: `8b5cecde429d06d2bae4a2ca306a15e9f4a6397c`; pruebas: `b51f1d371e0f78375e6b26ce6f6611206c43c853` (incluye profundidades de 1, 2, 4 y 8 bits).
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## Corrección de fecha XMP UTC — 2026-12-16
 
@@ -1559,7 +1559,7 @@ Desarrollo activo. La biblioteca compila y la suite automatizada pasa en Node.js
 ## Limitaciones conocidas que siguen abiertas
 1. Faltan fixtures DOCX reales exportados por distintas versiones de Microsoft Word y LibreOffice.
 2. Las filas de tabla no se parten entre páginas; las columnas no se equilibran en secciones continuas.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 4. Hay casos PDF/A con glifos ausentes que deben resolverse antes de afirmar conformidad.
 5. No se incluye un perfil ICC CMYK; para CMYK/PDF/X el usuario debe proporcionar uno.
 6. La distribución CommonJS, sus declaraciones, la resolución por nombre de paquete y los contratos TypeScript ESM/CommonJS pasan la matriz Node.js 18/20/22/24.
@@ -1630,7 +1630,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - Se incorporaron saltos de sección, columnas desiguales, `nextColumn`, `oddPage`/`evenPage`, encabezados y pies por sección y variantes first/even. El equilibrado automático de columnas de secciones continuas y algunos objetos gráficos complejos siguen limitados.
 - El lector ZIP/OOXML valida EOCD, directorio central, cabeceras locales, descriptores, solapamientos, nombres, límites de expansión y CRC. ZIP64, multidisco y cifrado siguen sin soporte.
 - La matriz CI documentada para el endurecimiento ZIP/OOXML (`49338623944`) pasó en Node.js 18, 20, 22 y 24. La ejecución más reciente observada antes de esta tanda (`49363084509`, SHA `02f40fb`) terminó con `action_required` y cero jobs; por tanto no se considera una ejecución de pruebas aprobada para esa punta.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - ESM, CommonJS y contratos de tipos TypeScript están configurados en `package.json` y en las configuraciones de compilación. La publicación npm estable, revisión final del paquete y pruebas de estrés/memoria siguen pendientes.
 - Esta tanda optimiza CRC-32 del lector ZIP mediante una tabla de 256 entradas y añade el vector estándar `123456789 → 0xCBF43926`. La validación CI de este cambio queda pendiente hasta que GitHub ejecute el workflow para el nuevo commit.
 
@@ -1733,14 +1733,14 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - El preflight del OutputIntent valida la estructura binaria del ICC incrustado: cabecera v2/v4, clase `prtr`, espacio CMYK, PCS Lab/XYZ, tamaño declarado y tabla de etiquetas.
 - Cada firma de etiqueta debe ser única e imprimible; offsets alineados a cuatro bytes, bloques con tamaño mínimo y dentro del perfil. Se rechazan solapamientos parciales y se permiten referencias compartidas al mismo bloque.
 - Controles negativos añadidos para tabla truncada, firma duplicada, offset desalineado, versión no admitida y bloque fuera de rango.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## PDF/X: validación de streams de fuentes — 15/12/2026
 
 - El preflight exige que FontFile/FontFile2/FontFile3 resuelvan a streams incrustados y declaren una longitud positiva.
 - Los CharProcs Type3 deben resolver a streams con longitud entera no negativa; se conserva la posibilidad de glifos vacíos.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## PDF/X: rangos de máscaras color-key de imágenes — 15/12/2026
@@ -1774,7 +1774,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - FunctionType 0: stream obligatorio; /Domain y /Range finitos y ordenados; /Size con una dimensión positiva por entrada; /BitsPerSample permitido; /Encode y /Decode comprobados cuando se declaran.
 - FunctionType 3: /Domain unitario, /Functions, /Bounds y /Encode coherentes; análisis recursivo de subfunciones con límite de profundidad.
 - FunctionType 4: /Range y stream calculador obligatorios. Aún falta interpretar el programa calculador para comprobar su semántica y límites de ejecución.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## PDF/X: aridad de subfunciones stitching — 15/12/2026
@@ -1845,7 +1845,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 
 ## CI PDF/A, PDF/X y numeración DOCX — 2026-12-16
 - CI #1143 terminó en `success`: Node.js 18/20/22/24, veraPDF PDF/A-1b/2b/3b y preflight estructural PDF/X-1a/3/4.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - La implementación de `w:lvlRestart` y sus nuevas regresiones se incorporaron después de #1144; están pendientes de una ejecución completa nueva. No se atribuye a #1144 la validación de esas últimas pruebas.
 
 - Se corrigió además la herencia de `w:lvlRestart`: una redefinición parcial `w:lvl` conserva la regla de reinicio del nivel abstracto cuando no declara una propia. Se añadió regresión para este caso.
@@ -1862,7 +1862,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - ICC: las curvas paramétricas de tipo 3 y 4 rechazan explícitamente pendientes negativas en su tramo lineal inferior; esta condición se valida directamente en los parámetros, sin depender del muestreo de 1024 puntos.
 - Se añadieron regresiones para las tres representaciones DOCX y para curvas ICC tipo 3/4 crecientes y decrecientes.
 
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 - Ajuste DOCX: `numFmt=none` ahora suprime el marcador completo (incluidos los literales de `lvlText`) en lugar de dejar puntuación residual.
 
@@ -1893,16 +1893,16 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 ## Estado de verificación de la punta — 16/12/2026
 
 - HEAD inspeccionado antes de esta actualización: `bac7292abbbeada1cd3474a4cd907fb07de07c14` (`build: refresh ESM and CommonJS distribution`). La rama sigue siendo `work/continue-pdf-library`; PR #5 continúa abierto, en borrador y sin fusionar.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Después de esa ejecución se publicaron cambios de integridad de firmas del directorio ICC (rechazo de firmas que no sean cuatro caracteres ASCII imprimibles, con cobertura de controles y espacio ASCII). El HEAD actual incluye esos cambios y la distribución ESM/CommonJS regenerada.
 - La ejecución #49764661548 (run #1187), disparada por el commit de sincronización generado por `github-actions[bot]`, terminó `action_required` y no creó jobs; no es un resultado PASS ni un fallo de pruebas. Requiere autorización de GitHub para ejecutar el workflow. Por ello, los cambios ICC posteriores a #1166 todavía necesitan una ejecución completa de CI.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - No se declara certificación normativa independiente PDF/X ni se modifica el estado de conformidad PDF/A más allá de los fixtures concretos aprobados por veraPDF.
 
 
 ### Corrección de la verificación ICC — 16/12/2026
 
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Por tanto, los cambios de parser ICC de esa punta sí tienen CI completa aprobada. La ejecución #49764661548 (#1187) corresponde al commit automático posterior de regeneración de distribución ESM/CommonJS y quedó `action_required` sin jobs; no invalida el resultado #1186 ni demuestra un fallo de código.
 - La actualización documental de este archivo no modifica código fuente ni artefactos de distribución. El PR sigue abierto y en borrador; no se fusiona.
 
@@ -1912,7 +1912,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - Se añadió la opción pública `requireIccColorManagement: true` para salidas `profile: "cmyk"`. Requiere un ICC CMYK de destino (`iccCmyk` o `colorManagement.cmykProfile`) y no permite desactivar la gestión ICC.
 - En modo estricto, los errores de transformación no se degradan a la fórmula aproximada RGB→CMYK y las imágenes CMYK sin ICC de origen se rechazan. Los valores CMYK introducidos explícitamente como componentes CMYK siguen siendo valores de dispositivo.
 - Se añadieron regresiones para perfil ausente, desactivación de gestión, opción mal tipada y emisión de operadores DeviceCMYK. README y CHANGELOG actualizados.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Los commits de esta tanda posteriores a ese HEAD requieren una nueva ejecución completa. No se afirma que el modo estricto esté validado hasta que pasen compilación, regresiones y CI.
 
 
@@ -1933,7 +1933,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 
 ### Resultados CI de CMYK ICCBased y ampliación de ICC de origen — 16/12/2026
 
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - El modo CMYK ICCBased superó build y regresiones en esa punta; el preflight PDF/X y veraPDF también permanecieron aprobados. Ese run no incluía aún el nuevo fixture FOGRA39 independiente ni el rechazo de ICC de origen corruptos/mal emparejados.
 - La punta posterior incorpora el fixture FOGRA39 ICCBased para qpdf y pruebas que rechazan perfiles de imagen corruptos o incompatibles con sus canales. CI #1217 (run `49766938268`) quedó en cola al registrar esta actualización; sus resultados no se dan por aprobados hasta su finalización.
 
@@ -1943,7 +1943,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - CI #1224 (run `49767405875`), sobre commit `b73a60d4b1aa04cf2b63e8b4fb5e9df4691a25a3`, terminó en `success`: Node.js 18/20/22/24, preflight estructural PDF/X-1a/3/4 con qpdf/Kura y veraPDF PDF/A-1b/2b/3b aprobados.
 - El fixture independiente `cmyk-icc-managed.pdf` generado con FOGRA39 real superó la autocomprobación de operadores ICCBased y el `qpdf --check` del conjunto de fixtures. No se presentó como PDF/X ni se envió a Kura.
 - La primera ejecución del fixture falló únicamente porque los streams comprimidos impedían la inspección textual interna de los operadores; se corrigió usando streams sin comprimir en el fixture de diagnóstico. La nueva ejecución #1224 aprobó.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - La siguiente ampliación incorpora conversión ICC de imágenes GRAY a CMYK: usa perfil ICC de origen cuando existe, rechaza imágenes grises sin perfil en modo estricto y advierte cuando el modo de compatibilidad las asigna a tinta K. Sus pruebas y la matriz CI están pendientes.
 
 
@@ -1951,7 +1951,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 
 - CI #1225 (run `49767612225`), sobre commit `3a6dd6da616601370ca91313f8eead830fd91cf9`, terminó en `success`: Node.js 18/20/22/24, PDF/X estructural (qpdf/Kura) y veraPDF PDF/A-1b/2b/3b aprobados.
 - La punta verificada incluye conversión ICC de imágenes GRAY a CMYK, rechazo estricto de imágenes grises sin ICC de origen, fallback K-only con advertencia en modo compatible, el fixture FOGRA39 ICCBased y las pruebas de perfiles incrustados inválidos/mal emparejados.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ### PDF/A-3b: archivos asociados — 16/12/2026
@@ -1967,14 +1967,14 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - CI #1239 (run `49768321239`), sobre commit `9b8d91956c27f12af9a45d15091fd9a6463c3145`, terminó en `success`.
 - Node.js 18/20/22/24: PASS. PDF/X-1a/3/4 con qpdf/Kura: PASS. veraPDF PDF/A-1b/2b/3b: PASS; el fixture PDF/A-3b incluyó `source-data.json` como archivo asociado e incrustado.
 - Se confirma la estructura AF del catálogo, EmbeddedFiles name tree, MIME Subtype, FileSpec F/UF, AFRelationship y Params en el fixture de PDF/A-3b, validada externamente por veraPDF.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ### Revalidación de PDF/A-3 y preflight PDF/X — 16/12/2026
 
 - CI #1244 (run `49768474449`), sobre commit `0ba1413ac1f8d9cc29437018c58bc090b475ba75`, terminó en `success`: Node.js 18/20/22/24, veraPDF PDF/A-1b/2b/3b (incluido adjunto JSON en PDF/A-3b) y preflight PDF/X-1a/3/4 con qpdf/Kura aprobados.
 - El tipo público `PdfA3Attachment` y `PdfA3AttachmentRelationship` se exportó también desde `src/index.ts` para que los consumidores TypeScript puedan importar los tipos directamente. La validación de esa exportación está en CI #1247.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ### CMYK: inspección numérica de valores emitidos — 16/12/2026
@@ -1990,7 +1990,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - CI #1254 (run `49769200746`, punta del evento `621a23ef8070c728939aa0aeaa7d550d36c98416`) terminó en `success`.
 - Node.js 18/20/22/24: PASS. PDF/X-1a/3/4: generación y preflight estructural PASS; qpdf y Kura PASS. PDF/A-1b/2b/3b: veraPDF PASS.
 - El fixture FOGRA39 verificó los cuatro valores CMYK realmente emitidos en el contenido ICCBased contra la transformación sRGB→FOGRA39 esperada, con tolerancia de 0.00051 por redondeo a tres decimales. También confirmó ausencia de operadores RGB, imagen RGBA convertida a ICCBased CMYK, tintas Separation y DeviceN.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ### Límite explícito de adjuntos PDF/A-2 — 16/12/2026
@@ -2005,7 +2005,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - Node.js 18/20/22/24: PASS. PDF/X-1a/3/4: generación y preflight estructural PASS; qpdf y Kura PASS. PDF/A-1b/2b/3b: veraPDF PASS, incluyendo el adjunto JSON PDF/A-3b.
 - El fixture FOGRA39 inspecciona operadores ICCBased del PDF, compara numéricamente los cuatro componentes CMYK emitidos contra ColorTransform(sRGB, FOGRA39), comprueba que no queden operadores RGB y que la imagen RGBA se haya convertido a CMYK ICCBased. Todas esas comprobaciones pasaron.
 - Los intentos #1255 y #1257 quedaron fallidos por una línea residual del antiguo matcher regex en el script del fixture (no por un PDF generado); se eliminó esa línea y #1262 validó el script corregido.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ### Distribución publicada — 16/12/2026
@@ -2017,7 +2017,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 ## Seguimiento CI de anotaciones PDF/X — 16/12/2026
 - La ejecución #1108 (run 49751024087) completó PASS en Node.js 18/20/22/24 y veraPDF PDF/A-1b/2b/3b. El job PDF/X estructural falló en una aserción del propio test: el control negativo de /Rect indirecto esperaba una subcadena distinta a la emitida por el preflight; qpdf había validado los seis fixtures PDF/X y la generación de fixtures terminó correctamente.
 - La rama actual contiene la corrección de la expectativa de prueba (sin Rect de cuatro números PDF finitos). No se considera validada hasta que una nueva ejecución completa confirme el preflight estructural y Kura.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Commit más reciente de esta tanda: `2f6af4bc41e1fa1ae59e591aa2b4c1f55f039127`, ajuste de robustez en la aserción negativa de /Rect indirecto. No altera reglas PDF/X ni código generador.
 - GitHub Actions no devolvió una ejecución asociada a ese SHA al comprobar los eventos push/pull_request; la validación automatizada de esta punta sigue pendiente.
 
@@ -2025,7 +2025,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - `assertAnnotationRules` ahora valida que `TrimBox` (o `ArtBox` cuando no hay `TrimBox`) tenga cuatro coordenadas numéricas finitas y dimensiones estrictamente positivas antes de calcular intersecciones de anotaciones. Esto evita que NaN, cadenas, cajas invertidas o de área cero hagan que la comprobación de área imprimible se omita.
 - Se añadieron negativos para cajas invertidas, degeneradas, no finitas y con coordenadas no numéricas; además, se ampliaron los casos de Rect de anotación invertido y de área cero en los tres perfiles.
 - Commits: `12b672e739defb821f2170d10d45c01a895f5e1a` (regresiones Rect) y `20a24371277e6d9b7e2c14488b3bfbde638c456b` (validación de TrimBox/ArtBox).
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## CMYK/PDF/X: corrección de conversión ICC para grises RGB — 16/12/2026
@@ -2045,7 +2045,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 
 
 ## CI: conversión ICC de neutros RGB — 16/12/2026
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Queda validada la corrección que envía grises RGB de texto/vectores a través de ICC en CMYK estricto y PDF/X-1a/3/4.
 - La validación runtime añadida después para `colorManagement` y los Buffer de perfiles tiene pruebas nuevas, pero las ejecuciones #1280/#1281 quedaron canceladas por sincronización. No se marca esa ampliación como aprobada.
 - La ejecución #1277 sobre el commit de distribución generado automáticamente terminó `action_required` sin jobs; no representa un fallo de código.
@@ -2070,7 +2070,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - PDF: al salir de un flujo multicolumna y abrir una sección, se restauran los márgenes completos de página; no se reutilizan márgenes de la columna activa.
 - DOCX: un nivel `w:ilvl` ausente mantiene el valor predeterminado cero; un valor presente no entero, negativo o superior a 8 se ignora con advertencia y no altera contadores.
 - Pruebas de regresión añadidas para configuración parcial, márgenes de secciones y numeración OOXML malformada.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## Secciones PDF: orientación heredada y regresión de página vacía — 16/12/2026
@@ -2141,7 +2141,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 
 ## Validación CI tras corregir el tipo de la bandera PDF/X — 16/12/2026
 - La ejecución [#49787806264](https://github.com/CMarcos12/desarrollo2/actions/runs/49787806264), sobre el commit `26184055c28ee17c11b5124990e491626ae72e84`, terminó con éxito: Node.js 18/20/22/24 PASS (150/150 pruebas en cada versión), preflight estructural PDF/X-1a/X-3/X-4 PASS, Kura 1.4.1 PASS (tres positivos con cero hallazgos y tres negativos rechazados) y veraPDF PDF/A PASS.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Después de esa ejecución se publicó `cf388fa7e93747e56bcb924a23c86ba0476e2c77`, que actualiza la distribución ESM/CommonJS generada. Esa revisión posterior requiere su propia ejecución de CI; el PASS citado corresponde al commit anterior y no se extrapola automáticamente al nuevo HEAD.
 
 
@@ -2151,7 +2151,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - Implementada validación de referencias /Root y /Info, además del tamaño del identificador binario de 16 bytes, antes de construir el PDF.
 - Se añadieron pruebas automatizadas de entradas inválidas y del camino válido.
 - Commits: `9e7cf13fe2f3934dd14c092b56110515785d82f1`, `ce70ec933637b56c3969b07e7b84a15f9e395478`, `2cdb1003e1d59cc1d4fe0bd4818a2aa9be4aa39e`.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## ICC: correspondencia entre dirección de LUT y tipo mAB/mBA — 16/12/2026
 
@@ -2170,20 +2170,20 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 
 - Run [#49811268590](https://github.com/CMarcos12/desarrollo2/actions/runs/49811268590), HEAD `7dd06c38d2320825de8d0e8ef871af0261a5152f`: Node.js 18/20/22/24 PASS, 167 pruebas; veraPDF PDF/A-1b/2b/3b PASS; preflight estructural PDF/X-1a/X-3/X-4 PASS; Kura 1.4.1 aceptó los tres positivos con cero hallazgos y rechazó los tres negativos con un hallazgo por perfil.
 - La regresión `A2B1`/`B2A1` con firma `zzzz` fue aprobada: no se permite el fallback silencioso a `A2B0`/`B2A0`.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## CMYK ICC en texto y regresión de salida — 16/12/2026
 
 - Se añadió una regresión que dibuja dos tramos de texto con colores RGB diferentes y compara los cuatro canales CMYK serializados con los resultados de `ColorTransform` usando perfil sRGB de origen y perfil ICC CMYK de salida.
 - La prueba verifica que cada tramo de texto usa `ICCBased`, que no quedan operadores RGB de relleno y que el preflight cuenta correctamente ambos operadores como CMYK.
 - CI del commit `b40143eff98b7bb2eadbe0c6c5d27b47920cff48`, run [#49814535126](https://github.com/CMarcos12/desarrollo2/actions/runs/49814535126): 170/170 pruebas PASS en Node.js 18/20/22/24; veraPDF aprobó PDF/A-1b, PDF/A-2b y PDF/A-3b; preflight PDF/X estructural aprobó PDF/X-1a, PDF/X-3 y PDF/X-4; Kura 1.4.1 aceptó los tres fixtures válidos (cero hallazgos) y rechazó los tres negativos (un hallazgo cada uno).
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## Revalidación de CMYK texto y perfiles — 16/12/2026
 
 - La regresión de texto enriquecido quedó validada en el HEAD `04b2b9bcead66b20b1534936950fa42acaa7a033`, run [#49816103855](https://github.com/CMarcos12/desarrollo2/actions/runs/49816103855): 170/170 pruebas PASS en Node.js 18/20/22/24.
 - En esa misma ejecución: veraPDF PASS para PDF/A-1b, PDF/A-2b y PDF/A-3b; preflight estructural PDF/X-1a:2003, PDF/X-3:2003 y PDF/X-4 PASS; Kura 1.4.1 aceptó los tres positivos sin hallazgos y rechazó los tres negativos con un hallazgo por perfil.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## ICC mBA: término de traslación afín con PCS Lab — 16/12/2026
 
@@ -2193,9 +2193,9 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 
 ## PDF/X preflight: límite de ejecución externa — 16/12/2026
 
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Se añadieron pruebas de integración con ejecutables de prueba que se quedan bloqueados, comprobando que ambos runners terminan el proceso y conservan el diagnóstico `ETIMEDOUT`.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - También se amplió la regresión ICC mBA/PCS Lab para comprobar por separado las tres traslaciones de la matriz sobre los tres ejes de entrada a la CLUT: `test/smoke.test.js`.
 - Commits de implementación y pruebas: `1f3aad68206ff9c8b5c1633bb34c363baa271119`, `61c051c9fdeb7eff7ddb7f0e28e2cf8cefc44c53`, `542c1a06e9c7350293d6c9a1a8e4ea00f9ed8433`, `01d6e0b7e7e2e14ec1cd33ccbd6110e6394fe25c`, `555cb130b4abcb896560a1106823bcea3a594ce8`.
 - CI de este nuevo HEAD pendiente. No se marca el test como aprobado hasta que termine la ejecución completa.
@@ -2207,8 +2207,8 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - Matriz Node.js 18/20/22/24: PASS. La suite incluye 190 pruebas en el runner Node 18, sin fallos.
 - Preflight PDF/X estructural para X-1a, X-3 y X-4: PASS; qpdf: PASS; Kura 1.4.1: PASS en fixtures positivos y negativos.
 - veraPDF PDF/A-1b, PDF/A-2b y PDF/A-3b: PASS.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - La prueba ICC mBA con PCS Lab verifica las tres traslaciones independientes de la matriz antes de la CLUT.
 
 
@@ -2226,7 +2226,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - Se añadieron regresiones en `test/smoke.test.js` para los cuatro tipos de gráfico, incluyendo `NaN`, `Infinity`, datos vacíos y series incompletas.
 - Archivos fuente/pruebas: `src/document.ts`, `test/smoke.test.js`. Distribuciones ESM y CommonJS regeneradas por CI.
 - Commit de implementación: `762528e344211cff999359d233f98aef6ca548ed`; commit de pruebas: `c9e8166ed5b049a6e2e06fcbc4f1e7aa896373a7`; distribución generada: `c61e63802ff80bde570fbeb3cfee2e882aae462b`.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## Validación semántica de gráficos de sectores — 16/12/2026
@@ -2235,7 +2235,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - Se ampliaron las regresiones del test de gráficos con negativos, valores todos cero y suma desbordada.
 - Archivos: `src/document.ts`, `test/smoke.test.js`; ESM/CommonJS regenerados automáticamente por CI.
 - Commits: `0e52064f38c659a106c0a88d5b0a457d1faa5816`, `eb8dc640f864d6b152637afb9f0b08c6cde1abd8`; distribución `c59d57e6009cf5a2f9a89d37a8b6f54352d0d8d4`.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## PNG: presupuesto agregado de memoria de decodificación — 16/12/2026
@@ -2285,7 +2285,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 
 - Se añadió validación estricta de longitud y unidad del chunk `pHYs`: nueve bytes exactos y unidad 0/1.
 - Se añadieron regresiones para resolución métrica válida (96 dpi), unidad desconocida, chunk truncado y metadatos sin unidad; se comprueban tanto `pngInfo` como `decodePng`.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## PNG: metadatos de color sRGB — 16/12/2026
@@ -2297,7 +2297,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - [x] Metadatos RGB incompletos se reportan en preflight y se rechazan en conversión CMYK estricta/PDF/X; no se asume sRGB de forma silenciosa.
 - [x] Añadidas regresiones de metadatos válidos/malformados y prioridad del perfil incrustado.
 - [x] CI GitHub Actions run [#49918071427](https://github.com/CMarcos12/desarrollo2/actions/runs/49918071427), commit `d9c9819e0cd66da75e1cfdab052ba3613c31e46a`: matriz Node.js 18/20/22/24 PASS (206 pruebas; 206/206 verificadas en Node 18, 20 y 22; Node 24 PASS); PDF/X estructural 1a/3/4 PASS; Kura 1.4.1 aceptó las tres fixtures válidas y rechazó las tres negativas; veraPDF PDF/A-1b/2b/3b PASS. Distribución ESM/CommonJS sincronizada por Node 24.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## PNG: cICP SDR y perfiles de gama amplia — 16/12/2026
@@ -2306,8 +2306,8 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - [x] Se admiten primarias BT.709/sRGB, Display P3 y BT.2020 con transferencias gamma 2.2, gamma 2.8, lineal, BT.709 y sRGB, matriz identidad y rango completo; P3/BT.2020 generan perfiles ICC matriciales/TRC con adaptación Bradford D50.
 - [x] Se generan perfiles Gray con la transferencia cICP correspondiente para imágenes monocromas.
 - [x] Se añadieron pruebas de precedencia cICP sobre iCCP/sRGB, perfiles Gray, transferencias gamma 2.2/2.8, lineal y BT.709, y conversiones CMYK estrictas; PQ, rango limitado y matrices no identidad se rechazan explícitamente.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## BMP V5: LCS_CALIBRATED_RGB — 16/12/2026
@@ -2324,7 +2324,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - [x] Se rechazan los tres bits reservados de Graphic Control Extension cuando no son cero.
 - [x] Se aceptan únicamente los métodos de disposición definidos (0–3); los valores 4–7 se rechazan explícitamente.
 - [x] Añadidas regresiones para los cuatro métodos válidos, los bits reservados y todos los métodos reservados.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## PNG: límite defensivo de chunks — 16/12/2026
@@ -2332,7 +2332,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - [x] Límite de 100.000 chunks por archivo, aplicado en el parser compartido antes de almacenar cada chunk.
 - [x] Protege lectura de metadatos y decodificación completa sin modificar la semántica de los formatos admitidos.
 - [x] Regresiones para `pngInfo` y `decodePng` con 100.000 chunks auxiliares además de IHDR.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## Resultado integral de CI — tanda PNG/GIF/BMP — 17/12/2026
@@ -2341,7 +2341,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - [x] veraPDF: PDF/A-1b, PDF/A-2b y PDF/A-3b PASS, con fixtures que incluyen texto Unicode y fuentes incrustadas.
 - [x] Preflight estructural PDF/X-1a:2003, PDF/X-3:2003 y PDF/X-4 PASS; sintaxis PDF comprobada con qpdf.
 - [x] Kura 1.4.1: los tres fixtures válidos aceptados con findings=0; los tres fixtures negativos rechazados con findings=1.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - [x] El HEAD actual `a3243d573a7b3ed7b964b2e27fcb1deb3a8dd5b4` añade únicamente la distribución generada `dist/png.js` y `dist/cjs/png.js` al SHA de código probado.
 
 
@@ -2359,7 +2359,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 
 - La ejecución #49941071715 detectó que la comparación del resultado interpolado de `ColorTransform` con la transformación PCS exacta exigía 1e-6, inferior a la precisión que promete la CLUT 33³.
 - Se amplía a 0,002 la comparación de ColorTransform interpolada y se ajusta el cálculo esperado para usar los valores `wtpt` realmente cuantizados a 16.16 del perfil; no se modifica la fórmula de conversión ni se elimina ninguna comprobación.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 - La segunda ejecución #49941215607 confirmó la necesidad de usar el `wtpt` almacenado en 16.16 en el cálculo esperado; se corrige el fixture para comparar contra los valores efectivos del perfil y no contra los decimales previos a cuantización.
 
@@ -2369,7 +2369,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - [x] Ejecución [#49941348440](https://github.com/CMarcos12/desarrollo2/actions/runs/49941348440), código fuente `7c92432e3cb75f93daae91b7bfc63fe328331698`: 219/219 pruebas aprobadas en Node.js 18, 20, 22 y 24.
 - [x] veraPDF PDF/A-1b/2b/3b PASS y preflight estructural PDF/X-1a/3/4 PASS; Kura 1.4.1 aceptó los tres fixtures válidos y rechazó los tres negativos.
 - [x] El HEAD `fe6efc74ad0db94ecde8f80fb39f3034e278ce8a` añade únicamente distribución ESM/CommonJS y declaraciones TypeScript generadas por CI.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## ICC Gray: corrección de PCS relativo D50 — 17/12/2026
@@ -2377,7 +2377,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - [x] `kTRC` se interpreta como componente acromático del PCS y se convierte a XYZ usando el blanco D50.
 - [x] `wtpt` se aplica al pasar entre colorimetría relativa al medio e ICC-absoluta, no como sustituto del blanco PCS en la intención relativa.
 - [x] Añadidas regresiones Gray relativas y absolutas, incluida la conversión inversa.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## ICC Gray: PCS Lab y conexión acromática — 17/12/2026
@@ -2396,7 +2396,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - [x] Ejecución [#49942460027](https://github.com/CMarcos12/desarrollo2/actions/runs/49942460027), código fuente `e9b2530cb6c987cba62b79d32895c8c923d87e49`: matriz Node.js 18/20/22/24 aprobada, 219 pruebas por runtime.
 - [x] veraPDF PDF/A-1b/2b/3b PASS; PDF/X-1a/3/4 estructural PASS y Kura 1.4.1 PASS con fixtures positivos y negativos.
 - [x] El HEAD `45fa661b7a880a232715dd8e6f3f4e50c265ac68` solo añade los artefactos ESM/CommonJS generados por Node 24.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## ICC BPC: punto negro CMYK de referencia — 17/12/2026
@@ -2413,7 +2413,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - [x] GitHub Actions [#49949014206](https://github.com/CMarcos12/desarrollo2/actions/runs/49949014206): 222/222 pruebas PASS en Node.js 18, 20, 22 y 24.
 - [x] veraPDF: PDF/A-1b, PDF/A-2b y PDF/A-3b PASS.
 - [x] Preflight estructural PDF/X-1a:2003, PDF/X-3:2003 y PDF/X-4 PASS; Kura 1.4.1 aceptó los fixtures válidos (findings=0) y rechazó los negativos (findings=1).
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - [x] README actualizado con el alcance de BPC CMYK y la limitación de validación con perfiles de producción.
 
 
@@ -2423,7 +2423,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - [x] Se comprueban seis muestras desde negro y sombras hasta blanco: las cuatro salidas CMYK deben ser finitas y permanecer en [0,1].
 - [x] La BPC produjo una diferencia máxima de 0.090212 en las muestras oscuras frente a la misma transformación sin BPC; el perfil real ejercita la LUT A2B/B2A del flujo de impresión.
 - [x] GitHub Actions [#49949695795](https://github.com/CMarcos12/desarrollo2/actions/runs/49949695795): 222/222 pruebas PASS en Node.js 18/20/22/24; FOGRA39L BPC PASS; veraPDF PDF/A-1b/2b/3b PASS; preflight estructural PDF/X-1a/3/4 PASS; Kura 1.4.1 aceptó los tres fixtures válidos (findings=0) y rechazó los tres negativos (findings=1).
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## Corrección de regresiones de pruebas de gráficos — 17/12/2026
@@ -2433,7 +2433,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - El segundo error buscaba la cadena ASCII `100%` directamente en el PDF, aunque el texto de las etiquetas se escribe mediante glifos codificados y mapas ToUnicode. La regresión compara ahora la salida del renderizador con `percent=true` frente a `percent=false` para barras y áreas, verificando que la opción modifica el PDF sin depender de la codificación interna.
 - Commit de corrección de pruebas: `989e4530432aff1faee57622e9a24e49871ab345`.
 - [ ] CI posterior a la corrección pendiente. No se atribuye aún PASS a la nueva revisión.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## CLUT ICC de alta resolución — 17/12/2026
@@ -2467,7 +2467,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - [x] Perfil CMYK/XYZ con CLUT mft2 4D: interpolación comprobada en las cuatro dimensiones con tres salidas PCS.
 - [x] Control negativo de tabla de salida truncada: el parser rechaza el tag sin leer fuera de sus límites.
 - [x] GitHub Actions #49962214244: 232/232 pruebas PASS en Node.js 18/20/22/24; PDF/A-1b/2b/3b PASS con veraPDF; preflight estructural PDF/X-1a/3/4 PASS; Kura 1.4.1 aceptó fixtures válidos (findings=0) y rechazó los negativos (findings=1).
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## Regresión ICC: interpolación 4D en rejillas asimétricas — 17/12/2026
@@ -2494,7 +2494,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - PDF/A-1b, PDF/A-2b y PDF/A-3b: validación veraPDF PASS.
 - PDF/X-1a, PDF/X-3 y PDF/X-4: preflight estructural PASS; qpdf y Kura 1.4.1 PASS (positivos aceptados con cero hallazgos y negativos rechazados).
 - Las regresiones CLUT ICC mft1/mft2 de alta resolución, mft2 RGB 3D/CMYK 4D, interpolación 4D asimétrica y validación de adjuntos PDF/A-3 están incluidas en las 242 pruebas aprobadas.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - La prueba de DOCX y las pruebas unitarias no sustituyen validaciones externas de conversión/renderizado en todos los lectores; continuar ampliando fixtures y validación independiente.
 
 
@@ -2504,7 +2504,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - El perfil RGB personalizado ahora se acepta incluso cuando el documento PDF/A no necesita un perfil CMYK de origen; sRGB sigue siendo el comportamiento predeterminado.
 - Las rutas de colores vectoriales, alternativas Separation/DeviceN y conversiones de imagen RGB/CMYK se alinean con el perfil RGB de salida; las conversiones RGB personalizadas no se omiten por coincidencia del nombre descriptivo.
 - Añadida regresión con un perfil RGB de prueba cuyo TRC rojo es lineal. Verifica para PDF/A-1b, PDF/A-2b y PDF/A-3b que el OutputIntent contiene los bytes ICC seleccionados y que los operadores RGB de los vectores se transforman al espacio de salida.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Fuentes y pruebas: `src/document.ts`, `test/smoke.test.js`; distribución ESM/CommonJS regenerada por CI en `095ebb246e4e25238cad124f6f38bd7161f9177a`.
 
 
@@ -2513,7 +2513,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - Ampliada la conversión ICC PDF/A para que PNG/GIF/BMP y JPEG RGB sin perfil ICC se interpreten como sRGB y se conviertan al perfil RGB personalizado de salida, en lugar de conservar sus valores sRGB bajo un OutputIntent distinto.
 - La decisión de conversión evita reprocesar imágenes que ya están etiquetadas exactamente con el perfil de salida; se compara el contenido ICC, no su descripción.
 - Añadida regresión de imagen PNG RGB sin perfil con un perfil de salida cuyo TRC rojo es lineal. Se inspeccionan los bytes raster reales del XObject PDF y se comprueba que los canales G/B permanecen estables.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Distribución ESM/CommonJS regenerada por CI en `f2bb1473fd259397bd7de2bee502c112800f8894`.
 
 
@@ -2522,7 +2522,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - `colorManagement.intent` y `blackPointCompensation` se validan aunque todavía no se haya configurado un perfil ICC CMYK de destino; se rechazan intenciones desconocidas, tipos incorrectos y BPC activada junto con intención absoluta.
 - Un perfil RGB configurado se analiza y valida como RGB incluso si falta el perfil CMYK de destino y la conversión posterior usaría el modo de compatibilidad. Antes, ciertos parámetros inválidos podían quedar ignorados por el retorno temprano de la configuración.
 - Regresión añadida para opciones inválidas y para un perfil ICC de espacio incorrecto sin perfil CMYK de destino.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Distribución ESM/CommonJS regenerada por CI en `575bb5fb220bc044c9a9910a95e1af48195dcde7`.
 
 
@@ -2531,7 +2531,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - Corregido el XObject JPEG de un canal sin perfil ICC: antes se declaraba `/ColorSpace /DeviceRGB` aunque se conservaba el flujo DCT original de escala de grises (un canal). Ahora se conserva como `/DeviceGray` cuando no se ejecuta una transformación ICC Gray→RGB real.
 - Cuando existe un perfil ICC Gray que se transforma a RGB, el recurso continúa declarando DeviceRGB; la ruta CMYK conserva su tratamiento de conversión correspondiente.
 - Regresión con JPEG decodificable de un canal: verifica componentes de origen, diccionario PDF, ausencia de DeviceRGB, DeviceGray y conservación exacta del flujo DCT.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Archivos: `src/document.ts`, `test/smoke.test.js`. Commit de código/prueba `99c7dcd39cd7d309b1005bf18e5a4e399e006916`.
 
 
@@ -2540,7 +2540,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - Se añadió una regresión que genera PDF/A-2b con un perfil RGB de salida personalizado y un perfil CMYK de origen explícito.
 - El color alternativo CMYK de una tinta plana `Separation` se transforma primero desde el perfil CMYK declarado hacia el RGB de salida. La prueba calcula la transformación con `ColorTransform` y compara los tres componentes serializados en el extremo `/C1` de la función de tinta del PDF, teniendo en cuenta la cuantización de tres decimales del escritor PDF.
 - Esta cobertura verifica los valores de la función de color del PDF, no solo el nombre del espacio de color alternativo.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Archivos: `test/smoke.test.js`. Commit de prueba `f7082b20be4429b4904cadfd3ea0d681a1a47958`.
 
 
@@ -2551,7 +2551,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - También inspecciona el stream real de la función /FunctionType 4 del espacio /DeviceN y exige que sus seis coeficientes (dos tintas × tres canales RGB) coincidan con los valores ICC convertidos. Se comprueban tanto /Colorants como la función que combina los tintes.
 - Commit de prueba final: a4bd303d290c3eb62adcbabb673823e97e256e2d.
 - CI [#50056697509](https://github.com/CMarcos12/desarrollo2/actions/runs/50056697509): 248/248 pruebas PASS en Node.js 18/20/22/24; veraPDF PDF/A-1b/2b/3b PASS; preflight estructural PDF/X-1a/3/4 y Kura 1.4.1 PASS.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - PR #5 continúa abierto y en borrador; no se fusionó ni se modificó main.
 
 
@@ -2562,7 +2562,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - Con un perfil CMYK de origen válido, la conversión usa `ColorTransform` CMYK→RGB y la advertencia no aparece.
 - Regresión añadida para colores de proceso, tintas planas `Separation` y `DeviceN`, comparando el caso sin perfil y el caso perfilado.
 - Commit funcional: `9ea9fa07e07efc718e718eb584510ca195f90ea8`; commit de regresión: `62343c9b65a65316f3a276ef9a4570ed41544bb7`; distribución ESM/CommonJS regenerada por CI en `f7dd05284f99eb5b2ba3c0ce1045d304ab61dda2`.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## 17/12/2026 — TAC de tintas planas: separar cobertura real de alternativos de previsualización
@@ -2571,7 +2571,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - `cmykOf()` ahora permite convertir esos alternativos sin incorporarlos al máximo TAC. El preflight sigue midiendo el valor de tinta emitido (`tint` para `Separation` y suma de `tints` para `DeviceN`), evitando falsos avisos por alternativos de previsualización con cobertura CMYK elevada.
 - Regresiones añadidas con alternativos 400 % y tintes reales 25 % y 60 % + 55 %; el informe debe devolver 25 % y 115 %, respectivamente.
 - Commits de código y prueba: `ce368884b7d2e6f078c63ca8c5c90f87e1629a4c` y `a542ca06593d16decb36c4c6d4350ce77e99f6fe`; distribución ESM/CommonJS actualizada automáticamente en `d7b41de886a433b43836e268809dfa5d9c52bc87`.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## 17/12/2026 — TAC de imágenes con transparencia
@@ -2677,8 +2677,8 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - Matriz de compilación y pruebas Node.js 18, 20, 22 y 24: PASS.
 - Preflight estructural PDF/X-1a:2003, PDF/X-3:2003 y PDF/X-4: PASS; qpdf y contraste Kura: PASS.
 - veraPDF: PASS para PDF/A-1b, PDF/A-2b y PDF/A-3b.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Alcance de esta tanda: controles negativos del punto blanco `wtpt` para perfiles ICC RGB matrix/TRC. Se mantiene el rechazo de firmas incorrectas, bytes reservados no nulos y componentes XYZ no positivos; los casos válidos D50 permanecen aceptados.
 
 
@@ -2694,7 +2694,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - `src/bmp.ts` limita el parser a los layouts Windows con offsets implementados y conocidos: 40, 52, 56, 108 y 124 bytes.
 - Se rechazan cabeceras de tamaño desconocido antes de leer máscaras RGB/alpha, evitando interpretar bytes de cabecera o píxeles como máscaras.
 - `test/smoke.test.js` incorpora diez tamaños inválidos (41, 51, 53, 55, 57, 64, 107, 109, 123 y 125) y conserva controles positivos de BITMAPINFOHEADER 40 y BITMAPV3 56.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## BMP V4 — gestión de color calibrado — 17/12/2026
@@ -2702,7 +2702,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - `src/bmp.ts` ahora procesa `LCS_CALIBRATED_RGB` en BITMAPV4HEADER (108 bytes) además de BITMAPV5HEADER (124 bytes), utilizando endpoints CIEXYZ 2.30 con signo y gamma 16.16 por canal.
 - V4/V5 sRGB y Windows default se reconocen explícitamente. V4 rechaza `PROFILE_LINKED`/`PROFILE_EMBEDDED` porque carece de offsets de perfil; V5 conserva la extracción ICC existente.
 - `test/smoke.test.js` comprueba V4 calibrado, sRGB y rechazo de perfiles vinculados/incrustados.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 - README.md, ESTADO.md y CHANGELOG.md consolidados en el commit `01e8479897817aa7d6976f2b1e2c05b1487a13b9` tras revisar el resultado completo de CI #2034.
 
@@ -2711,14 +2711,14 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 
 - `src/icc-profile.ts`: sustituida la clave de caché Float64 empaquetada por hash FNV-1a de 32 bits como selector de ranura y comparación byte a byte de la tupla completa de entrada. Las colisiones del hash no pueden devolver un color incorrecto.
 - `test/icc-clut.test.js`: prueba de regresión de siete canales que demuestra la pérdida de precisión de la clave Float64 anterior y exige resultados distintos para las tuplas que solo difieren en el último canal.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## PDF/A — precisión ICC de Separation y DeviceN — 17/12/2026
 
 - `src/document.ts`: nuevo camino `rgbUnitOfCmyk()` para mantener resultados RGB continuos del transform CMYK→RGB. Se usa al construir los alternativos RGB de Separation y DeviceN, sin redondeo intermedio a 8 bits.
 - `test/smoke.test.js`: prueba con CLUT mft1 CMYK de cuatro dimensiones no uniforme; verifica que el extremo C1 de Separation contiene el resultado ICC interpolado serializado a precisión PDF, además de actualizar las expectativas DeviceN/Separation para no exigir la cuantización antigua.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - HEAD de código y distribución: `e3bde6ffcc85edb5c8a856623644ad693cd63052`.
 
 
@@ -2755,7 +2755,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 ## Resultado CI #2108 — fixture B2A0 — 17/12/2026
 
 - Node.js 18/20/22/24: PASS tras añadir `wtpt` XYZ D50 al perfil sintético de prueba.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## Corrección de la integración raster PDF/X — 17/12/2026
@@ -2791,13 +2791,13 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - Node.js 18/20/22/24: PASS; Node.js 22 reportó 280/280 pruebas aprobadas para el HEAD de esa ejecución.
 - Preflight estructural PDF/X-1a/X-3/X-4: PASS.
 - veraPDF PDF/A-1b/2b/3b: PASS.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - La ejecución #2118 valida RGB/RGBA mft2 B2A y el tratamiento de transparencia: soft mask en PDF/X-4 y aplanado sobre blanco en PDF/X-1a/X-3. La prueba adicional de PNG Gray se incorporó después y requiere su propia CI.
 
 
 ## Resultado CI #2120 y ampliación JPEG CMYK — 17/12/2026
 
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Se añadió una integración JPEG CMYK real: decodifica una imagen Adobe YCCK/CMYK con perfil ICC de origen APP2, transforma los canales decodificados al OutputIntent CMYK cuyo B2A0 es mft2 y compara los bytes DeviceCMYK del XObject PDF/X-4 contra ColorTransform.
 - La prueba verifica además el informe converted=true y la presencia del OutputIntent. Commit de código: 469ca047a4c9ea8979159c607eeac04053b1f8ca. CI de esta nueva prueba pendiente.
 
@@ -2827,7 +2827,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - El parser JPEG ahora reconoce prefijos parciales de `ICC_PROFILE` en APP2 y los rechaza como metadatos ICC malformados, incluso cuando el segmento termina antes del byte NUL. Evita que una firma ICC truncada se ignore silenciosamente y que el JPEG continúe como si no tuviera perfil.
 - Añadida regresión negativa para cada prefijo truncado de la firma, además de conservar las pruebas de identificador completo, NUL ausente, fragmentos fuera de orden, duplicados, secuencias incompletas y conversión ICC.
 - Commits: `b28ce0405eb5f866259a30e80d6a182d6214a4bf` (parser) y `d79fa4edec91fa4d6e538f8112839a71dc44bce8` (pruebas).
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## Resultado CI #2140 — endurecimiento de metadatos JPEG — 17/12/2026
@@ -2837,7 +2837,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - Preflight estructural PDF/X-1a, PDF/X-3 y PDF/X-4: PASS.
 - Kura 1.4.1: aceptó los tres fixtures positivos con cero hallazgos y rechazó los tres negativos con un hallazgo cada uno. Es una comprobación cruzada, no certificación normativa independiente.
 - veraPDF PDF/A-1b/2b/3b: PASS.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - La CI #2131 falló en una prueba JPEG RGB ICC porque el fixture contenía un APP2 ICC truncado/inconsistente al coexistir con metadatos JFIF. La tanda posterior endureció los límites APP0 JFIF, añadió regresiones de metadatos malformados y preservó miniaturas JFIF RGB válidas; el HEAD actual supera la matriz y los preflights anteriores.
 
 
@@ -2847,7 +2847,7 @@ Esta sección sustituye las notas de estado anteriores cuando describen limitaci
 - `src/document.ts`: valida el final del JPEG antes de conservarlo como XObject `/DCTDecode`, evitando que streams truncados entren al PDF por la ruta que no ejecuta el decodificador raster.
 - Regresiones en `test/smoke.test.js`: JPEG sin EOI, EOI ausente tras FF final, stuffing, restart markers, segmentos entre scans, payload APP con bytes FF D9 y rechazo desde `PdfDocument.image`. Los fixtures CMYK directos ahora incluyen un scan/EOI completo.
 - CI [#50110207565](https://github.com/CMarcos12/desarrollo2/actions/runs/50110207565), HEAD de código `9ff89085b5c412ff6268740aabe5833ca7a2067f`: Node.js 18/20/22/24 PASS; 288/288 pruebas en cada matriz. Preflight estructural PDF/X-1a/3/4 PASS; Kura PASS; veraPDF PDF/A-1b/2b/3b PASS (positivos aceptados y negativos sin OutputIntent rechazados).
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## Revisión ICC — PCS Lab de 16 bits
@@ -2864,7 +2864,7 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 
 - Run [#50120083420](https://github.com/CMarcos12/desarrollo2/actions/runs/50120083420), sobre el HEAD de código `f6ee80003effad26ad4ebfdc1d5af4703c824b05`: matriz de compilación y pruebas Node.js 18/20/22/24 PASS; preflight estructural PDF/X-1a, PDF/X-3 y PDF/X-4 PASS; veraPDF PDF/A-1b/2b/3b PASS.
 - La regresión mAB/mBA valida la codificación PCS Lab v4 de 16 bits (a*/b* con escala 256), manteniendo Lab de 8 bits en escala 255 y la codificación heredada mft Lab16.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - El workflow generó la distribución ESM/CommonJS en el commit posterior `f1cc386b8571211f3f54a111caeb2846304d4f11`; el PR #5 continúa abierto, en borrador y sin fusionar.
 
 
@@ -2879,7 +2879,7 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 
 - Corregido el extremo cero de las funciones `/Separation` con alternativo RGB: `C0=[1 1 1]` (papel blanco/sin tinta); `C1` sigue siendo el color alternativo ICC. Para alternativos CMYK se conserva `C0=[0 0 0 0]`.
 - CI [#50122227992](https://github.com/CMarcos12/desarrollo2/actions/runs/50122227992), código `b072eb632247ce1e7e035297329c90048a4ed5f5`: Node.js 18/20/22/24 PASS, 290/290 tests por matriz; preflight estructural PDF/X-1a/3/4 PASS; veraPDF PDF/A-1b/2b/3b PASS.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - CI generó la distribución ESM/CommonJS en el commit `23eca1170bbec4a6ff639c6f49729e99ac6460a9`; PR #5 permanece abierto, en borrador y sin fusionar.
 
 ## 17/12/2026 — función de mezcla DeviceN
@@ -2889,14 +2889,14 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - Extremos esperados: todos los tintes a cero producen blanco RGB o cero CMYK; un único colorante al 100 % devuelve su alternativo; las mezclas permanecen en el rango declarado.
 - `test/smoke.test.js`: evaluador de regresión para dos colorantes RGB, mezclas parciales y ocho colorantes CMYK; el extremo CMYK sin tinta quedó cubierto en la CI #2188.
 - Alcance: modelo determinista de mezcla de alternativos, no simulación espectral ni garantía de reproducción física de tintas. La precisión depende de los alternativos declarados y los perfiles ICC.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## Resultado CI #2188 — mezcla DeviceN — 17/12/2026
 
 - Run [#50125103413](https://github.com/CMarcos12/desarrollo2/actions/runs/50125103413), con el código de mezcla `c1bd522546728c1416f12d65f3b422119b334615` y la regresión CMYK de cero tinta `08bdc74a6113efd3dec583ba13b729c992e587fb`: Node.js 18/20/22/24 PASS; 290/290 pruebas por matriz.
 - veraPDF PDF/A-1b, PDF/A-2b y PDF/A-3b: PASS.
 - Preflight estructural PDF/X-1a, PDF/X-3 y PDF/X-4: PASS; Kura cruzado: PASS.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - La validación cubre el generador y los fixtures del workflow; el modelo DeviceN sigue siendo una mezcla determinista de alternativos y no una simulación espectral.
 
 
@@ -2905,14 +2905,14 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - Implementado: omisión segura de la transformación A2B/B2A cuando el ICC CMYK de origen coincide byte a byte con el ICC CMYK de salida. No se modifica la ruta de conversión entre perfiles distintos.
 - Regresión añadida: JPEG Adobe YCCK con ICC incrustado igual al OutputIntent PDF/X-4; inspección de los bytes reales del stream DeviceCMYK.
 - Commits de esta tanda: código `0703989bacac0c6eaba7b3671ddc0d96ca08e1b9`; prueba `e9420f21d23417910cbf2e4d3fee0133253b8759`.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ### Corrección CI — fixture ICC APP2 de identidad CMYK
 
 - La ejecución #2196 falló únicamente en la nueva prueba añadida: el fixture usaba `ICC_PROFILE\\0` literal en lugar de `ICC_PROFILE\0` (NUL real). Las otras 290 pruebas pasaron en Node.js 18/20/22/24.
 - Corregido el fixture en `f480370266268b6a13113e27a0e3dfe3e92b3638`; el parser JPEG actuó correctamente y no se modificó.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ### Regresión de identidad ICC CMYK — ajuste del comportamiento esperado
@@ -3033,7 +3033,7 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 
 - La prueba quedó ajustada para escribir la firma correcta en cada dirección: `mAB ` en A2B0 y `mBA ` en B2A0.
 - Commit final de la regresión: `c9db2ffe088241474cf72db77ca9272f83c66a0f`.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - No hay todavía una ejecución de CI asociada al nuevo commit de prueba; su validación queda pendiente y no se declara aprobada.
 
 
@@ -3051,7 +3051,7 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - Node.js 18, 20 y 22: 310/310 PASS, 0 FAIL. Node.js 24: build y pruebas PASS.
 - PDF/A-1b, PDF/A-2b y PDF/A-3b: veraPDF PASS.
 - PDF/X-1a, PDF/X-3 y PDF/X-4: preflight estructural y cross-check Kura PASS.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Run: https://github.com/CMarcos12/desarrollo2/actions/runs/50154047878 (evento asociado a `fc7df5f`; los jobs de build/test hicieron checkout de la rama actualizada `24f125c`).
 
 
@@ -3123,7 +3123,7 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - Node.js 18/20/22/24: todos los jobs de compilación y pruebas PASS. La matriz volvió a aceptar las rutas JPEG con ICC, CMYK/YCCK, PDF/X y los fixtures reales de DOCX que habían fallado por el parser anterior.
 - veraPDF: PDF/A-1b, PDF/A-2b y PDF/A-3b positivos PASS; los tres fixtures negativos sin OutputIntent fueron rechazados como se esperaba.
 - PDF/X: comprobación de sintaxis y preflight estructural PASS para X-1a, X-3 y X-4. Kura 1.4.1 aceptó los tres positivos con cero hallazgos y rechazó los tres negativos con un hallazgo por perfil.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Run: https://github.com/CMarcos12/desarrollo2/actions/runs/50172817263 — conclusión `success`.
 
 
@@ -3132,8 +3132,8 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - HEAD inspeccionado: `83f3160e09699f55c52808c3616e8e7c37cf95c4` (`docs: record successful JPEG and PDF verification`).
 - PR #5 permanece abierto y en borrador; base `main`, head `work/continue-pdf-library`. No se modificó ni fusionó `main`.
 - GitHub Actions run [#50173261919](https://github.com/CMarcos12/desarrollo2/actions/runs/50173261919): matriz Node.js 18/20/22/24 PASS; veraPDF PDF/A-1b/2b/3b PASS; qpdf/sintaxis y preflight estructural PDF/X-1a/3/4 PASS; Kura 1.4.1 PASS.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## Correcciones de validación de imágenes — 17/12/2026
@@ -3212,7 +3212,7 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 
 - HEAD inspeccionado: `91fc88793c39c590d0cff521be5d217e098a76b9`. El único commit posterior a `63989d883fcee61579a825de9321049c6523a7e1` modifica `dist/bmp.js` y `dist/cjs/bmp.js` para sincronizar la distribución compilada; no introduce cambios adicionales en `src/` ni en las pruebas.
 - GitHub Actions run [#50182710323](https://github.com/CMarcos12/desarrollo2/actions/runs/50182710323) (#2341), sobre el commit padre, completó correctamente los cuatro jobs de build/test Node.js 18, 20, 22 y 24; también terminaron PASS el preflight PDF/X estructural, qpdf, Kura 1.4.1 y veraPDF PDF/A-1b/2b/3b.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - La ejecución posterior [#50182730153](https://github.com/CMarcos12/desarrollo2/actions/runs/50182730153) (#2342), disparada por la sincronización de `dist`, terminó con `action_required` y no creó jobs; no es un fallo de pruebas ni un PASS. Requiere aprobación de ejecución en GitHub Actions.
 - Se conserva el PR #5 abierto y en borrador. No se modifica `main`, no se fusiona el PR y no se atribuye validación nueva al commit de distribución hasta que la ejecución pendiente pueda autorizarse.
 
@@ -3223,7 +3223,7 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - Se revalidan objetos `SpotColor` estructuralmente construidos por consumidores JS antes de convertirlos, evitando tintes NaN/fuera de rango y alternativos incompletos.
 - Regresiones añadidas para tintes 0, 0.5, escalado CMYK/RGB y objetos falsificados.
 - Commits de código/prueba: `24d8b5c` y `2d5be41`.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## Verificación completa de tintas planas — 18/12/2026
@@ -3232,7 +3232,7 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - Build y pruebas JavaScript: PASS en Node.js 18, 20, 22 y 24.
 - PDF/A-1b, PDF/A-2b y PDF/A-3b: PASS con veraPDF.
 - PDF/X-1a, PDF/X-3 y PDF/X-4: PASS en sintaxis/preflight estructural, qpdf y contraste Kura 1.4.1. Esto no constituye certificación ISO 15930.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - La verificación cubre la corrección de previsualización de tintas planas y sus regresiones. No equivale a completar el producto ni a validar todas las combinaciones posibles de perfiles ICC.
 
 
@@ -3242,7 +3242,7 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - Se actualizaron `dist/document.js` y `dist/cjs/document.js` para mantener sincronizadas las distribuciones ESM y CommonJS.
 - La comparación conserva semántica byte a byte; el getter público `buf` sigue devolviendo una copia defensiva.
 - CI #50191341749 terminó `success` sobre el HEAD anterior (`30a6956b9606f2f455c7b2e0ad8f6f172c522fed`); no valida todavía esta optimización. La nueva ejecución disparada por estos commits debe completar antes de marcar el cambio como verificado.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## 18/12/2026 — Endurecimiento del comparador de perfiles ICC
@@ -3251,7 +3251,7 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - **Pruebas agregadas:** mutación del buffer fuente, mutación del getter defensivo buf, igualdad persistente de snapshots y valores/instancias falsificadas.
 - **Distribución:** sincronizadas dist/icc-profile.js y dist/cjs/icc-profile.js con TypeScript.
 - **Validación previa:** GitHub Actions #50192171223 terminó success sobre el HEAD anterior 121f1b565a9788bfa0e459331f14cc200e66d1b9; esa ejecución no cubre esta nueva regresión.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## 18/12/2026 — Validación estructural de campos extra ZIP
@@ -3390,7 +3390,7 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - **Regresión:** coordenadas y dimensiones finitas que generan desbordamiento únicamente después de rotar 45°; la prueba exige rechazo sin modificar operadores, recursos ni cursor.
 - **Archivos:** `src/document.ts`, distribuciones ESM/CommonJS, `test/smoke.test.js`, README, CHANGELOG y ESTADO.
 - **Validación:** pendiente de GitHub Actions sobre el commit que contiene este cambio. La ejecución #50290756554 del HEAD anterior terminó `action_required`, sin jobs ejecutados; no se considera PASS.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## CI de revisión intermedia de geometría de imágenes — 18/12/2026
@@ -3415,5 +3415,5 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - Preflight estructural PDF/X-1a, PDF/X-3 y PDF/X-4 — PASS.
 - Validación PDF/A-1b, PDF/A-2b y PDF/A-3b mediante veraPDF — PASS.
 - Queda confirmado en CI el test de regresión SHA-256 de la caché de imágenes, junto con las pruebas de geometría y registro diferido de recursos incluidas en ese HEAD.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - El PR #5 permanece abierto, en borrador y sin fusionar; `main` no se modifica.

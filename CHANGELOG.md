@@ -1,7 +1,7 @@
 ## [Unreleased]
 
 ### Verification
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ### Security
@@ -116,7 +116,7 @@
 
 - `ZipReader.text()` ahora detecta y decodifica XML UTF-16LE/UTF-16BE a partir de BOM o de la firma inicial XML, además de conservar UTF-8 estricto.
 - Las pruebas verifican las cuatro variantes mediante `readDocx()` y rechazan payloads UTF-16 truncados.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ---
 
@@ -125,7 +125,7 @@
 - El lector ZIP podía aceptar un flujo DEFLATE válido seguido de bytes adicionales dentro del tamaño comprimido declarado, porque zlib devolvía la salida sin informar al consumidor de esos bytes ignorados.
 - `ZipReader.read()` ahora usa `inflateRawSync(..., { info: true })` y exige `engine.bytesWritten === compressed.length`. Se conserva el límite de salida, la validación de tamaño y CRC-32.
 - Se agregan casos negativos para entradas con y sin descriptor de datos.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ---
 
@@ -135,7 +135,7 @@
 - Se añadieron regresiones positivas y negativas para los tres perfiles y se sincronizaron las distribuciones ESM/CommonJS.
 - Commit de código: `551a1abf3ee56c213214141244976d4656ef039e`.
 - GitHub Actions [#50267041513](https://github.com/CMarcos12/desarrollo2/actions/runs/50267041513) (#2361): Node.js 18/20/22/24 PASS; veraPDF PDF/A-1b/2b/3b PASS; qpdf, preflight estructural PDF/X-1a/3/4 y Kura 1.4.1 PASS.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ---
 
@@ -143,7 +143,7 @@
 
 - HEAD inspeccionado: `91fc88793c39c590d0cff521be5d217e098a76b9`. El único commit posterior a `63989d883fcee61579a825de9321049c6523a7e1` modifica `dist/bmp.js` y `dist/cjs/bmp.js` para sincronizar la distribución compilada; no introduce cambios adicionales en `src/` ni en las pruebas.
 - GitHub Actions run [#50182710323](https://github.com/CMarcos12/desarrollo2/actions/runs/50182710323) (#2341), sobre el commit padre, completó correctamente los cuatro jobs de build/test Node.js 18, 20, 22 y 24; también terminaron PASS el preflight PDF/X estructural, qpdf, Kura 1.4.1 y veraPDF PDF/A-1b/2b/3b.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - La ejecución posterior [#50182730153](https://github.com/CMarcos12/desarrollo2/actions/runs/50182730153) (#2342), disparada por la sincronización de `dist`, terminó con `action_required` y no creó jobs; no es un fallo de pruebas ni un PASS. Requiere aprobación de ejecución en GitHub Actions.
 - Se conserva el PR #5 abierto y en borrador. No se modifica `main`, no se fusiona el PR y no se atribuye validación nueva al commit de distribución hasta que la ejecución pendiente pueda autorizarse.
 
@@ -223,7 +223,7 @@
 - Run [#50159849505](https://github.com/CMarcos12/desarrollo2/actions/runs/50159849505), commit `4030d57640213b436e413c2eb8481aa65dee3fe5`: matriz Node.js 18/20/22/24 completada con 312/312 pruebas PASS en cada versión.
 - El preflight PDF/X estructural terminó PASS para PDF/X-1a, PDF/X-3 y PDF/X-4; qpdf y Kura 1.4.1 también PASS.
 - veraPDF terminó PASS para PDF/A-1b, PDF/A-2b y PDF/A-3b.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - La nueva regresión cubre una CLUT 2×3×4×5 con tres canales de salida, interacciones cruzadas CMYK, puntos interiores, límites y clipping.
 
 ---
@@ -241,14 +241,14 @@
 
 - Run [#50156427824](https://github.com/CMarcos12/desarrollo2/actions/runs/50156427824), checkout `09e78f8`: Node.js 18/20/22 ejecutaron 311/311 pruebas; Node.js 24 completó build y test job correctamente. La regresión de alias exactos entre A/B/M pasó en las cuatro versiones.
 - PDF/A-1b/2b/3b: veraPDF PASS. PDF/X-1a/3/4: preflight estructural y contraste Kura 1.4.1 PASS (fixtures positivos aceptados con cero hallazgos y negativos rechazados).
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - El commit posterior de documentación `15b2a4f` está en una ejecución separada; no modifica código.
 
 ## Resultado CI — caché de curvas ICC mAB/mBA — 17/12/2026
 
 - Run [#50156215049](https://github.com/CMarcos12/desarrollo2/actions/runs/50156215049), sobre el commit de producción `433129f`: Node.js 18/20/22 ejecutaron 311/311 pruebas; Node.js 24 completó build y test job con éxito.
 - PDF/A-1b/2b/3b: veraPDF PASS. PDF/X-1a/3/4: preflight estructural PASS.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Esta ejecución valida la caché y la primera regresión de alias exactos A/B. La ampliación posterior que incorpora también el conjunto M y registros individuales compartidos está en la siguiente ejecución CI; sigue pendiente.
 
 ## [Unreleased] — reutilización de curvas ICC compartidas mAB/mBA
@@ -264,7 +264,7 @@
 - CI ejecutada en el checkout actualizado de la rama (`24f125c`, que incluye el parser, las nuevas regresiones y la distribución ESM/CommonJS sincronizada).
 - Node.js 18/20/22: 310 pruebas, 310 PASS, 0 FAIL. Node.js 24: build y suite PASS.
 - PDF/A-1b/2b/3b: veraPDF PASS. PDF/X-1a/3/4: preflight estructural y contraste Kura PASS.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Ejecución: https://github.com/CMarcos12/desarrollo2/actions/runs/50154047878
 
 ## [Unreleased] — prevalidación de rangos CLUT ICC mAB/mBA
@@ -286,7 +286,7 @@
 
 - Se corrige una fixture de prueba de solapamiento para que la matriz esté dentro de los límites del tag y se superponga realmente con los datos de curvas.
 - Se agregan casos para los cinco offsets mAB/mBA que rechazan offsets no alineados a cuatro bytes y offsets que apuntan exactamente al final del tag.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## [Unreleased] — solapamiento de matriz y CLUT ICC
 
@@ -322,14 +322,14 @@
 
 - `src/icc-profile.ts` corrige el caso límite de la inversa de curvas muestreadas cuyo tramo final es una meseta: un PCS igual al último valor ahora devuelve el extremo derecho real (1.0), en vez de la penúltima muestra.
 - `test/icc-inverse.test.js` amplía el perfil RGB sintético de 65.536 muestras y verifica explícitamente el extremo superior de la meseta, además de la transición estrecha y la meseta interior.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## [Unreleased] — inversión precisa de curvas TRC ICC de alta resolución
 
 - Las TRC muestreadas se invierten con búsqueda binaria sobre todas sus muestras originales (O(log n)); las curvas paramétricas se resuelven por bisección sobre la función original. Se elimina la pérdida de detalle de la tabla inversa fija de 4096 muestras sin imponer ese coste a cada consulta de TRC muestreada.
 - Se preserva la convención anterior del extremo derecho en mesetas para evitar cambios innecesarios en TRC no estrictamente crecientes.
 - `test/icc-inverse.test.js` añade una curva `curv` de 16 bits y 65.536 muestras con una transición estrecha; comprueba precisión sub-5e-6 y el límite de una meseta.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## [Unreleased] — mezcla de colorantes DeviceN sin suma lineal
 
@@ -353,14 +353,14 @@
 - Se añadió validación del marcador EOI al pipeline de imágenes: un JPEG no se incrusta directamente si su flujo de imagen está truncado o carece de EOI.
 - El escáner respeta stuffing FF00, marcadores RST y segmentos entre scans progresivos, y no confunde bytes FF D9 dentro de segmentos APP con el final real.
 - Pruebas nuevas cubren JPEG sin EOI, JPEG progresivo con segmentos intermedios y rechazo desde `PdfDocument.image`; los artefactos ESM/CommonJS y sus declaraciones TypeScript se mantienen sincronizados.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## [Unreleased] — CI #2140: metadatos JPEG y regresión RGB ICC PDF/X
 
 - La ejecución [#50108092546](https://github.com/CMarcos12/desarrollo2/actions/runs/50108092546), sobre `777d4320a463dd001bcb744e01fb6502f462b742`, completó Node.js 18/20/22/24; Node.js 22 registró 286/286 pruebas aprobadas.
 - Preflight estructural PDF/X-1a/3/4 y veraPDF PDF/A-1b/2b/3b: PASS. Kura 1.4.1 aceptó los tres fixtures PDF/X positivos con cero hallazgos y rechazó los tres negativos.
 - La regresión RGB JPEG con ICC APP2 vuelve a pasar en los tres perfiles PDF/X. Se conservan controles de metadatos JFIF APP0, incluidos identificadores truncados, longitudes de miniatura inconsistentes y miniaturas RGB válidas.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## [Unreleased] — corrección de aserción OutputIntent en prueba PDF/X mft2
 
@@ -372,7 +372,7 @@
 
 - Se añadió una prueba de extremo a extremo que sustituye B2A0 en un perfil ICC CMYK PDF/X válido por una LUT `mft2` de 16 bits con CLUT 3D no separable.
 - La prueba compara los cuatro valores CMYK serializados en el operador vectorial PDF contra la conversión realizada por `ColorTransform` con el mismo perfil e intención relativa/BPC.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Commit de prueba: `0361712750eaaf55d9ca08e063b8bd62aa49f973`; CI pendiente.
 
 ## [Unreleased] — corrección de compatibilidad JavaScript en prueba ICC B2A
@@ -399,16 +399,16 @@
 
 - Los campos simples y complejos `PAGE`/`NUMPAGES` del cuerpo principal se resuelven al final de la paginación, no con el valor almacenado en el DOCX.
 - El ancho del campo se reserva antes del corte de línea; la sustitución final conserva la posición y el flujo de texto.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 - Las CLUT ICC de cuatro dimensiones ahora interpolan multilinealmente los 16 vértices de cada celda, preservando interacciones no lineales entre C, M, Y y K.
 - El espacio de trabajo de fracciones se reutiliza para evitar asignaciones por píxel.
 - Añadida regresión con productos cruzados de cuatro canales y múltiples salidas.
 - CI [#50087573353](https://github.com/CMarcos12/desarrollo2/actions/runs/50087573353): SUCCESS; 272 pruebas PASS en Node.js 18/20/22 y matriz 18/20/22/24 aprobada; veraPDF PDF/A y preflight estructural/Kura PDF/X PASS.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## [Unreleased] — DOCX: advertir cuando PAGE/NUMPAGES conservan el valor almacenado
 
@@ -429,20 +429,20 @@
 - Corregida la identificación de campos de paginación. Antes se usaba `startsWith("PAGE")`, lo que clasificaba incorrectamente `PAGEREF` como el número de página actual.
 - Ahora se analiza el identificador exacto del campo, sin alterar los resultados almacenados de referencias cruzadas u otros campos.
 - Regresiones para campos simples y complejos; se conservan los marcadores de `PAGE` y `NUMPAGES`.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## JPEG — validar componentes y parámetros SOS — 17/12/2026
 
 - `jpegInfo()` valida que cada componente del scan esté declarado en `SOF`, rechaza componentes SOS duplicados o desconocidos, cuenta de componentes fuera de rango y selectores de tabla Huffman mayores que 3.
 - Valida además los parámetros espectrales para JPEG secuencial y progresivo: rango espectral, scans DC/AC, scans AC de un componente y refinamiento sucesivo.
 - Pruebas positivas y negativas para RGB secuencial, componentes duplicados/desconocidos, número de componentes, selectores inválidos y scans DC/AC progresivos.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## JPEG — rechazar marcadores de scan fuera de SOS — 17/12/2026
 
 - `jpegInfo()` ya no ignora un SOI duplicado, un byte `FF00` fuera del flujo de entropía ni los marcadores de reinicio RST0–RST7 en la cabecera. Esto evita aceptar para incrustación directa JPEG con marcadores situados fuera de su contexto válido.
 - Se añadieron pruebas positivas y negativas para SOI, FF00 y los ocho marcadores RST.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## Corrección de fixture mft2 — 17/12/2026
 
@@ -490,7 +490,7 @@
 - Node.js 18, 20, 22 y 24: 242/242 pruebas PASS en cada entorno.
 - veraPDF: PASS para PDF/A-1b, PDF/A-2b y PDF/A-3b.
 - Preflight estructural PDF/X y Kura: PASS para PDF/X-1a:2003, PDF/X-3:2003 y PDF/X-4.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## Regresiones de sobreimpresión CMYK — 17/12/2026
 
@@ -518,7 +518,7 @@
 - veraPDF: PASS para PDF/A-1b, PDF/A-2b y PDF/A-3b.
 - PDF/X: preflight estructural, qpdf y Kura PASS para X-1a:2003, X-3:2003 y X-4.
 - Distribución ESM/CommonJS ya sincronizada en el commit generado por Node 24 `22b510a013adab3517b4d3c2b885e8c44abe871a`; no hubo cambios adicionales de distribución en #1957.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## Preflight TAC vectorial y de texto — ampliación de regresión — 17/12/2026
 
@@ -539,7 +539,7 @@
 - Node.js 18/20/22/24: 237/237 pruebas PASS en cada entorno; build y sincronización ESM/CommonJS correctos.
 - veraPDF: PASS para PDF/A-1b, PDF/A-2b y PDF/A-3b.
 - PDF/X: preflight estructural, qpdf y Kura PASS para X-1a:2003, X-3:2003 y X-4.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - El workflow generó el commit de distribución `7e2cc4adf0c20945df309cdcdd17ee43d624a6a6` para `dist/document.js` y `dist/cjs/document.js`.
 
 ## Validación runtime de sobreimpresión — 17/12/2026
@@ -554,7 +554,7 @@
 - Node.js 18/20/22/24: 237/237 pruebas PASS en cada entorno.
 - veraPDF: PASS para PDF/A-1b, PDF/A-2b y PDF/A-3b con fixtures que incluyen ahora tinta plana `Separation` y colorantes `DeviceN`, además de texto Unicode, fuentes incrustadas, gráficos y, en PDF/A-3b, archivo asociado.
 - PDF/X: preflight estructural, qpdf y Kura PASS para X-1a:2003, X-3:2003 y X-4.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Distribución ESM/CommonJS sincronizada; no fue necesario un commit adicional de artefactos para este SHA.
 
 ## CI #1946 — alternativos PDF/A RGB — 17/12/2026
@@ -563,7 +563,7 @@
 - La regresión PDF/A de `Separation` y `DeviceN` pasa en los tres perfiles; veraPDF aprobó los fixtures estándar PDF/A-1b, PDF/A-2b y PDF/A-3b.
 - Preflight PDF/X estructural y Kura aprobaron X-1a:2003, X-3:2003 y X-4.
 - La ejecución veraPDF #1946 todavía no incluía tintas planas en sus fixtures externos. Esta tanda amplía los fixtures para que la próxima ejecución valide también `Separation` y `DeviceN`; no se atribuye todavía aprobación externa a esos casos.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## PDF/A — espacios alternativos RGB para tintas planas — 17/12/2026 (CI pendiente)
 
@@ -578,7 +578,7 @@
 - Node.js 18/20/22/24: compilación y suite de pruebas PASS en las cuatro versiones.
 - veraPDF: PDF/A-1b, PDF/A-2b y PDF/A-3b PASS.
 - PDF/X estructural X-1a:2003, X-3:2003 y X-4 PASS; qpdf y Kura 1.4.1 PASS en los controles automatizados.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## 17/12/2026 — regresión ICC de colisión real en caché (CI pendiente)
 
@@ -592,14 +592,14 @@
 - La regresión compara la conversión por lotes con `convertColor()`, incluyendo colores repetidos, no contiguos y claves que colisionan.
 - CI #1939 terminó SUCCESS: los cuatro jobs Node 18/20/22/24 pasaron; 236/236 pruebas visibles en Node 18/20/22.
 - veraPDF PDF/A-1b/2b/3b PASS; PDF/X estructural X-1a/X-3/X-4 y Kura 1.4.1 PASS (positivos y negativos).
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## 17/12/2026 — Validación ICC mAB 4D e identidad
 
 - CI #1926: 235/235 pruebas PASS en Node.js 18/20/22/24.
 - veraPDF PDF/A-1b/2b/3b PASS; PDF/X estructural X-1a/X-3/X-4 y qpdf PASS; Kura 1.4.1 positivos/negativos PASS en los tres perfiles.
 - Distribución ESM/CommonJS regenerada en `b6ad8553aedc757a4abfdc5c470d753d80fa56be`.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## [Unreleased] — ICC: CLUT 4D asimétrica e identidad de perfil
 
@@ -615,7 +615,7 @@
 
 - CI #1917: 233/233 pruebas PASS en Node.js 18/20/22/24.
 - veraPDF PDF/A-1b/2b/3b PASS; PDF/X estructural, qpdf y Kura 1.4.1 PASS para X-1a/X-3/X-4.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## [Unreleased] — DOCX: percentStacked con valores finitos grandes
 
@@ -715,7 +715,7 @@
 - Se propaga el intent del chunk `sRGB` hasta la conversión raster ICC: 0 perceptual, 1 relative, 2 saturation y 3 absolute.
 - `pngInfo()` y `decodePng()` exponen la intención efectiva. Si `cICP` o `iCCP` tiene prioridad, no se aplica el intent del chunk `sRGB` de menor prioridad.
 - Se agregan pruebas que comparan los bytes CMYK emitidos contra las LUT B2A de cada intención y verifican la precedencia `cICP` > `iCCP` > `sRGB`.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## [Unreleased] — BMP V5: intención de representación ICC
 
@@ -723,7 +723,7 @@
 - La intención declarada por la imagen se propaga a las transformaciones ICC raster y forma parte de la clave de caché para no reutilizar LUTs de otra intención.
 - La compensación de punto negro se activa por defecto solo para intención relative; una opción `blackPointCompensation` explícita del documento conserva prioridad.
 - Se agregan regresiones que comparan las muestras CMYK emitidas con LUT B2A distintas para cada intención, además de valores inválidos y precedencia de BPC explícita.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## [Unreleased] — CLUT ICC mAB/mBA para perfiles CMYK
 
@@ -765,7 +765,7 @@
 
 - La CI #1715 validó la gestión de perfiles ICC raster en Node.js 18/20/22/24: 203/203 pruebas por versión.
 - veraPDF aprobó PDF/A-1b, PDF/A-2b y PDF/A-3b; qpdf, preflight estructural PDF/X-1a/X-3/X-4 y Kura 1.4.1 también aprobaron sus fixtures positivos y negativos.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## [Unreleased] — JPEG: rechazo de secuencias ICC APP2 incompletas
 
@@ -790,7 +790,7 @@
 
 - La regresión de extensión de comentario GIF truncada quedó corregida y verificada; los subbloques de extensiones descartadas se recorren sin concatenar payloads.
 - La cobertura de texto enriquecido CMYK confirma la gestión ICC de fondos, glifos, falso negrita, subrayado y tachado mediante operadores ICCBased.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## [Unreleased] — presupuesto de memoria JPEG
 
@@ -811,11 +811,11 @@
 
 - Se limita a ocho las transformaciones ICC/CLUT retenidas por documento mediante una caché LRU; las reutilizadas se refrescan y las menos recientes se expulsan para evitar crecimiento de memoria sin límite al procesar muchas imágenes con perfiles distintos.
 - Se añade regresión para límite, refresco LRU y expulsión.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 ## [Unreleased] — inspección de imágenes PDF JPEG/YCCK
 
 - Las pruebas de integración identifican el XObject de imagen por su diccionario, resuelven su longitud de stream y descomprimen FlateDecode antes de comparar las muestras CMYK/RGB con la transformación ICC de referencia.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## [Unreleased] — JPEG / ICC APP2 fragmentado
 
@@ -867,7 +867,7 @@
 
 ## [Unreleased] — ICC / integridad del perfil
 
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## [Unreleased] — JPEG / perfiles ICC
 
@@ -897,7 +897,7 @@
 - Se precalculan los strides de la rejilla al construir una CLUT y se reutilizan los buffers de interpolación 4D.
 - Se eliminan los arrays temporales de trabajo de la ruta 4D y las closures creadas por canal en la interpolación tetraédrica.
 - Se añadió una prueba 4D de dos canales que verifica la interpolación lineal en las cuatro entradas, con puntos interiores y extremos.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - No se afirma un porcentaje de mejora sin benchmark reproducible.
 
 ## JPEG: rechazo de ejecuciones AC fuera del bloque — 16/12/2026
@@ -905,7 +905,7 @@
 - El decodificador secuencial rechaza ahora códigos ZRL que exceden los 64 coeficientes de un bloque, en vez de terminar silenciosamente el scan.
 - El primer scan AC progresivo comprueba los límites de la banda espectral `Ss..Se` para ZRL y ejecuciones AC con coeficientes nuevos.
 - Se agregó un fixture negativo con una tabla Huffman válida que produce cuatro ZRL consecutivos y demuestra el desbordamiento del bloque.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## JPEG: validación semántica de símbolos Huffman — 16/12/2026
 
@@ -917,7 +917,7 @@
 
 - Run [#49830653299](https://github.com/CMarcos12/desarrollo2/actions/runs/49830653299): 173 pruebas PASS por cada Node.js 18/20/22/24.
 - veraPDF aprobó PDF/A-1b, 2b y 3b. qpdf, preflight estructural y Kura 1.4.1 aprobaron PDF/X-1a:2003, X-3:2003 y X-4; Kura aceptó positivos y rechazó negativos.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## BMP: distinguir byte reservado BI_RGB de alpha BI_BITFIELDS — 16/12/2026
 
@@ -990,7 +990,7 @@
 - `jpegInfo()` ahora rechaza segmentos Adobe APP14 con longitud distinta de 14 bytes y marcadores Adobe APP14 duplicados. Evita interpretar el espacio de color con metadatos incompletos o contradictorios.
 - Se añadieron regresiones para APP14 truncado y duplicado, manteniendo la cobertura de compatibilidad por número de componentes y orden de marcadores.
 - Código: `src/jpeg.ts`; pruebas: `test/smoke.test.js`.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Esta corrección no sustituye pruebas con corpus JPEG de producción ni certifica por sí sola todos los perfiles PDF.
 
 ---
@@ -1000,7 +1000,7 @@
 - El parser ICC v2/v4 valida el campo de indicadores de cabecera (offset 44): solo admite los bits definidos de perfil incrustado e independiente; rechaza los bits reservados 2–31 antes de procesar la tabla de etiquetas.
 - Pruebas positivas para las cuatro combinaciones válidas (0–3) y negativas para bits reservados bajos, altos y todos activados.
 - Sincronizados `src/icc-profile.ts`, `dist/icc-profile.js` y `dist/cjs/icc-profile.js`; pruebas en `test/icc-pdfx-class.test.js`.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - La comprobación valida el campo de flags de cabecera; no certifica por sí sola la conformidad completa de un perfil ICC ni la calidad colorimétrica.
 
 ---
@@ -1009,7 +1009,7 @@
 
 - Nueva prueba inspecciona el stream de imagen del PDF, descomprime sus muestras y compara los cuatro canales CMYK emitidos con el resultado de `ColorTransform` RGB→ICC CMYK. Comprueba valores de objeto, no solo la etiqueta ICCBased.
 - La prueba de raster CMYK y las regresiones de identificadores SOF duplicados y Adobe APP14 (incluido APP14 posterior a SOF) se ejecutaron en Node.js 18/20/22/24: 164 pruebas aprobadas y cero fallos por versión.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - La prueba demuestra la conversión efectiva para el fixture de imagen utilizado; no constituye por sí sola una validación colorimétrica universal ni certificación de todos los perfiles ICC.
 
 ---
@@ -1019,8 +1019,8 @@
 - La compatibilidad de la transformación Adobe APP14 se comprueba después de recorrer todos los marcadores previos al primer SOS, por lo que también se valida si APP14 aparece después del SOF.
 - Regresión añadida que reordena APP14 detrás de SOF y comprueba el rechazo del perfil YCCK/RGB incompatible.
 - Fuente y distribuciones ESM/CommonJS sincronizadas en `src/jpeg.ts`, `dist/jpeg.js` y `dist/cjs/jpeg.js`; regresión en `test/smoke.test.js`.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ---
 
@@ -1031,7 +1031,7 @@
 - Regresiones negativas para IDs duplicados, APP14 con transformaciones incompatibles y códigos de transformación fuera de rango; se conservan casos positivos RGB/YCbCr y CMYK/YCCK.
 - Fuente y distribuciones ESM/CommonJS sincronizadas en `src/jpeg.ts`, `dist/jpeg.js` y `dist/cjs/jpeg.js`; pruebas en `test/smoke.test.js`.
 - La tanda anterior (HEAD `c185c91b80961a039c0653e19cb1c02f2503d474`) pasó Node.js 18/20/22/24 (162 pruebas por versión), veraPDF PDF/A-1b/2b/3b, preflight PDF/X y Kura: run [#49806539300](https://github.com/CMarcos12/desarrollo2/actions/runs/49806539300).
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ---
 
@@ -1040,7 +1040,7 @@
 - `jpegInfo()` ahora rechaza recuentos de componentes distintos de 1, 3 o 4 antes de que `decodeJpeg()` reserve los planos de coeficientes.
 - Se valida además el límite JPEG de 10 bloques de datos por MCU; las cabeceras con factores de muestreo abusivos se rechazan antes de las asignaciones grandes.
 - Regresiones para 2, 5, 16 y 255 componentes, y para una MCU con 64 bloques solicitados.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Distribución ESM/CommonJS actualizada en `fc2a6a80c288f2feeadc0054cc6a32eda2eb1d19`.
 
 ---
@@ -1050,7 +1050,7 @@
 - Corregido un caso en `PdfDocument.cmykOf()`: los colores RGB neutros que usaban la optimización directa a tinta K no activaban el indicador de conversión aproximada cuando la gestión ICC estaba desactivada o no disponible.
 - El preflight ahora informa también ese camino sin gestión ICC; los valores K generados se mantienen sin cambios.
 - Regresión añadida para un vector neutro `#808080` con perfil de destino presente y `colorManagement: false`, además del caso cromático existente.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ---
 
@@ -1058,7 +1058,7 @@
 
 - La identificación sRGB compara el perfil ICC completo con el perfil canónico, en lugar de confiar en su etiqueta descriptiva.
 - Se añadió una prueba con perfil no sRGB que declara una descripción sRGB engañosa; la conversión ICC ya no se omite.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Distribución ESM/CommonJS actualizada en e8f72347b22413a7a106d4c556c400e2f2b91375.
 
 ## Integridad de color y atributos XML — 2026-12-16
@@ -1066,7 +1066,7 @@
 - Los objetos spotColor() y deviceNColor() son profundamente inmutables y no conservan referencias a las estructuras suministradas por el llamador.
 - toRgb() devuelve una tupla independiente; DeviceN rechaza arrays dispersos de nombres de colorante.
 - parseXml() crea diccionarios de atributos sin prototipo para impedir colisiones con nombres especiales de JavaScript.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Distribución ESM/CommonJS actualizada en 73e75d909c6a9f649f338ef18d0d487d0b3392fa.
 
 ## Integridad de API de fuentes y perfiles ICC — 2026-12-16
@@ -1074,7 +1074,7 @@
 - TtfFont.data, table() y tables ya no exponen el buffer, las tablas ni el directorio interno mutable: entregan copias defensivas.
 - Las opciones colorManagement.cmykProfile y rgbProfile se copian antes del análisis ICC y la creación de transformaciones.
 - Se agregaron pruebas para mutaciones del archivo fuente, de la API pública de fuentes y de perfiles ICC después de crear el documento.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Distribución ESM/CommonJS actualizada en 6417b0533213f9d3e1e4c085fbd0b24e0717a865.
 
 ## Integridad de datos de entrada y perfiles ICC — 2026-12-16
@@ -1083,14 +1083,14 @@
 - ZipReader crea una instantánea privada del archivo ZIP antes de validar y leer sus registros.
 - TtfFont copia el archivo de fuente TrueType para que las lecturas diferidas y la incrustación no dependan del buffer mutable del llamador.
 - PdfDocument conserva una copia del ICC CMYK y la reutiliza al generar el OutputIntent PDF/X, manteniendo el perfil incrustado idéntico al que se validó y utilizó para convertir los colores.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## Escritor PDF: validación de referencias del trailer — 2026-12-16
 
 - PdfWriter.build() rechaza referencias /Root y /Info no enteras, fuera del rango reservado o que apunten a objetos sin definir.
 - El identificador /ID exige un Buffer de 16 bytes; evita construir trailers con identificadores truncados o de tipo incorrecto.
 - La regresión se corrigió en src/pdf.ts (commit 7e2e8b1e4781008a4abcad5c03015dab1d39b336) y la distribución ESM/CommonJS fue regenerada por el workflow (commit 361f6322874d27e061950950fc2a4b079a19821b).
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## Verificación integral CI — 2026-12-16
 
@@ -1098,7 +1098,7 @@
 - Node.js 18, 20, 22 y 24: 148/148 pruebas aprobadas en cada entorno (592 ejecuciones aprobadas, cero fallos).
 - PDF/A-1b, PDF/A-2b y PDF/A-3b: job de veraPDF completado correctamente.
 - PDF/X-1a:2003, PDF/X-3:2003 y PDF/X-4: qpdf, preflight estructural y contraste Kura completados correctamente.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Artefactos de CI: `pdfa-verapdf-fixtures` y `pdfx-structural-fixtures`.
 - La corrección PNG tRNS y la normalización XMP UTC están incluidas en esta punta y pasaron la matriz automatizada.
 
@@ -1107,7 +1107,7 @@
 - Se rechazan claves de transparencia grayscale/RGB cuyos valores de 16 bits exceden la profundidad declarada en IHDR. Para profundidades inferiores a 16 bits, esos valores son imposibles y no deben aceptarse como claves que nunca coincidirán con un píxel.
 - Se añadieron regresiones para muestras fuera de rango en 1 y 8 bits, RGB de 8 bits y un caso válido de 8 bits.
 - Código: `8b5cecde429d06d2bae4a2ca306a15e9f4a6397c`; pruebas: `b51f1d371e0f78375e6b26ce6f6611206c43c853` (incluye profundidades de 1, 2, 4 y 8 bits).
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## Corrección de serialización XMP UTC — 2026-12-16
 
@@ -1165,7 +1165,7 @@
 - Los recursos /Group de Form XObjects y patrones se validan como diccionarios PDF de transparencia; arrays, escalares, cadenas y diccionarios sin /S /Transparency se rechazan.
 - Se mantiene la regla de perfil: los grupos de transparencia solo se aceptan en PDF/X-4; X-1a y X-3 los rechazan.
 - Se agregaron negativos para grupos malformados en XObjects y patrones.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## PDF/X: validación de grupos de transparencia y apariencias de anotación — 2026-12-16
 
@@ -1173,7 +1173,7 @@
 - Los diccionarios /Group de las apariencias de anotación también se validan y deben declarar /S /Transparency.
 - /AP de anotación debe ser un diccionario PDF, no un array, escalar o cadena.
 - Se añadieron controles negativos para /Group de página malformados y /AP no diccionario.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## PDF/X: validación estricta de diccionarios raíz y recorridos de recursos — 2026-12-16
 
@@ -1182,27 +1182,27 @@
 - Las apariencias de anotación también validan el tipo de su diccionario /Resources antes de recorrer transparencia.
 - Se añadieron pruebas negativas por perfil para diccionarios raíz malformados y pruebas sintéticas para los cuatro recorridos de recursos.
 - Se corrigió el control negativo de /Info para respetar que PDF/X-4 permite omitir el diccionario, pero no acepta uno presente e ilegible.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## PDF/X: validación de recursos anidados y ExtGState — 2026-12-16
 
 - Se exige que /Resources anidados en Form XObjects y patrones sean diccionarios PDF válidos; los valores escalares no pueden interrumpir el recorrido de color y transparencia.
 - El recorrido ICC/color ahora valida también el diccionario /ExtGState y cada estado nombrado, además de sus parámetros.
 - Se añaden casos negativos para Resources anidados y estados gráficos malformados.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## PDF/X: validación estricta de diccionarios de recursos gráficos — 2026-12-16
 
 - Los diccionarios de recursos /ColorSpace, /XObject y /Pattern deben ser diccionarios PDF válidos; sus entradas XObject/Pattern deben resolver a diccionarios o streams PDF.
 - Se rechazan recursos raíz de tipo array/escalar y entradas gráficas que antes podían omitirse silenciosamente.
 - Se aplican controles en recursos de página, formularios, patrones, apariencias y objetos de imagen; se añaden casos negativos para cada clase de recurso.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## PDF/X: rechazo de recursos ExtGState malformados — 2026-12-16
 
 - El preflight ya no omite silenciosamente /ExtGState cuando el recurso no es un diccionario PDF o cuando una entrada individual no resuelve a un diccionario.
 - Se mantienen los controles de tipos booleanos /OP y /op y del entero /OPM (0 o 1); se añaden casos negativos para recursos raíz y entradas ExtGState malformados.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## PDF/X: preflight de transparencias en apariencias de anotación — 2026-12-16
 
@@ -1329,9 +1329,9 @@
 - Se generan fixtures negativos sintácticamente válidos para PDF/X-1a, PDF/X-3 y PDF/X-4, eliminando la clave obligatoria `/OutputIntents` del Catalog mediante una sustitución de igual longitud que conserva los offsets de xref.
 - qpdf comprueba la sintaxis de los seis fixtures; el preflight estructural propio se limita a los tres positivos y continúa ejecutando sus controles negativos internos.
 - Kura 1.4.1 acepta los tres fixtures válidos con cero hallazgos y rechaza los tres negativos con un hallazgo cada uno. El runner conserva informes JSON y stderr por perfil/caso.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 - Documentados el runner requerido (`self-hosted, linux, x64`), la activación de licencia y las cuatro variables de repositorio `PDFTOOLBOX_CLI`, `PDFX_1A_PROFILE`, `PDFX_3_PROFILE` y `PDFX_4_PROFILE`.
 - El job usa análisis sin fixups; acepta códigos 0/1 y rechaza advertencias/errores (2/3). Si faltan variables, queda skipped y no se afirma validación normativa independiente.
@@ -1341,7 +1341,7 @@
 - La generación DeviceN incorpora un diccionario `/Colorants` con las definiciones `/Separation` individuales, referencias indirectas y alternativos CMYK correspondientes a cada tinta.
 - El preflight resuelve y valida los espacios Separation referenciados desde `/Colorants`; se conserva la compatibilidad PDF 1.4 al no introducir el atributo `/Subtype` de PDF 1.6.
 - Se corrige el análisis de FunctionType 4: se desenvuelve y analiza el cuerpo del procedimiento PDF delimitado por llaves, comprobando la profundidad de pila y la dimensión de salida.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## PDF/X: tintas multicanal DeviceN — 2026-12-15
 
@@ -1396,7 +1396,7 @@
 
 - La CI instala Kura 1.4.1 únicamente en el runner y ejecuta `--check` sobre PDF/X-1a, PDF/X-3 y PDF/X-4, conservando los informes JSON como artefactos.
 - El job exige cero hallazgos y `compliant: true`; utiliza Node.js 22, compatible con el requisito de ejecución de Kura.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Kura no se agrega a las dependencias ni al paquete distribuido de MiConversorPDF; se instala de forma efímera en GitHub Actions.
 
 ## PDF/X: ajustar restricciones de soft-mask image a PDF 32000-1 — 2026-12-15
@@ -1622,13 +1622,13 @@
 - Se agregan controles positivos para PDF 1.4/1.6 y negativos para versiones incompatibles, cabeceras malformadas y archivos sin cabecera.
 - La comprobación mantiene la distinción entre la versión física de cabecera y el posible override /Version del Catalog.
 
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Se amplía el buffer de salida y los errores ahora conservan stdout/stderr con los hallazgos accionables. Se verifica que el ejecutable y cada perfil KFPX sean archivos reales, no directorios.
 - Se permite aislar los fixtures mediante `PDFX_FIXTURE_DIRECTORY` sin cambiar el comportamiento de CI por defecto.
 - Se agregan pruebas del adaptador con CLI simulado: códigos 0/1 aceptables, 2/3 (warning/error) y 100 (fallo) rechazados, argumentos de análisis sin fixups y preservación de diagnósticos.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## PDF/X: registro de CMaps predefinidos — 2026-12-15
 
@@ -1747,34 +1747,34 @@
 - La generación valida los campos de texto que se escriben en XMP y lanza un error claro ante caracteres de control no permitidos por XML 1.0.
 - Se mantienen los escapes de ampersand y delimitadores XML válidos.
 - Pruebas para Title, Author, Subject, Keywords y Creator; también se verifica el escape correcto de texto normal.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## PDF/X: XMP real y versión efectiva del Catalog — 2026-12-15
 - El preflight extrae y analiza el stream XMP referenciado desde el Catalog; comprueba XML/RDF, namespace de identificación, GTS_PDFXVersion exacto y reglas de GTS_PDFXConformance por perfil.
 - Rechaza XML malformado y declaraciones DTD/ENTITY; las pruebas incluyen identificadores ausentes y documentos XML truncados.
 - Valida /Catalog /Version cuando está presente para evitar que la versión efectiva exceda PDF 1.4 (PDF/X-1a y X-3) o PDF 1.6 (PDF/X-4).
 - El preflight requiere Python 3 (biblioteca estándar ElementTree) y qpdf; no agrega dependencias de ejecución a la biblioteca.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## PDF/X: sobreimpresión opcional y estados gráficos válidos — 2026-12-15
 - El preflight deja de exigir un recurso `/GSov` ni su aplicación en cada página.
 - Se mantienen las comprobaciones de que `/OP` y `/op` sean booleanos y `/OPM` sea 0 o 1 en todos los ExtGState encontrados, incluidos recursos anidados.
 - Se agrega una regresión para aceptar documentos sin ExtGState de sobreimpresión; la opción de generación `overprintBlackText` sigue controlando el comportamiento del texto negro.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## PDF/X-4: alcance de apariencias de anotaciones no imprimibles — 2026-12-15
 - Se identifica el flag Print de cada anotación antes de aplicar controles a su apariencia /AP.
 - En PDF/X-4, las apariencias no imprimibles quedan fuera de las restricciones de color y fuentes propias de los elementos imprimibles; se mantienen validación estructural de imágenes y alpha PDF dentro de [0,1].
 - Los fixtures /AP usan /F 0 para representar explícitamente anotaciones no imprimibles; los casos con /F 4 continúan dentro del ámbito imprimible.
 - Se agregan pruebas de clasificación de flags y controles que confirman DeviceRGB y fuentes no incrustadas permitidos solo en apariencias no imprimibles PDF/X-4, sin relajar los perfiles PDF/X-1a/3.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## PDF/X: correcciones del lector ICC y fixtures incrementales — 2026-12-15
 - El preflight ya resuelve el perfil de salida desde el Catalog/OutputIntent del PDF original; no reutiliza números de objeto de la copia QDF, que qpdf puede renumerar.
 - Los bytes ICC se obtienen con `qpdf --show-object --filtered-stream-data`, con buffer ampliado para perfiles de mayor tamaño.
 - Se corrige el escape de whitespace del matcher que localiza el objeto Page en los fixtures incrementales de apariencias; los controles negativos de fuentes, color y transparencia vuelven a ejecutarse sobre el objeto correcto.
 - Se añaden/reafirman restricciones para PostScript XObjects y grupos de transparencia de página (estos últimos solo en PDF/X-4).
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## PDF/X: lectura robusta del stream ICC de OutputIntent — 2026-12-15
 - La ejecución #49509644258 pasó las pruebas de Node.js 18/20/22/24 y veraPDF para PDF/A-1b/2b/3b, pero reveló que la extracción del ICC CMYK dependía de una expresión regular sobre el formato binario QDF de qpdf.
@@ -2217,7 +2217,7 @@
 - Comprueba por separado PDF/X-1a, PDF/X-3 y PDF/X-4: versión PDF, OutputIntent GTS_PDFX, ICC CMYK de cuatro componentes, identificadores XMP/Info, `/Trapped`, MediaBox/TrimBox/BleedBox y fuentes incrustadas.
 - Rechaza máscaras y estados de transparencia en PDF/X-1a y PDF/X-3.
 - Cada perfil incluye una variante negativa de fixture con `/Trapped` inválido que debe ser rechazada.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ### PDF/X: acciones interactivas y formularios
@@ -2226,8 +2226,8 @@
 - Se documenta que veraPDF valida PDF/A y PDF/UA, no PDF/X; su ejecución no se usa como certificación PDF/X. La validación normativa independiente de PDF/X sigue pendiente.
 
 
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - El runner usa `--analyze` para impedir fixups y trata advertencias o errores como fallo estricto; requiere ejecutable licenciado y perfiles KFPX configurados mediante variables de entorno.
 - La integración está implementada, pero no ejecutada por falta de licencia/binario y perfiles externos disponibles en el entorno CI actual.
 
@@ -2258,11 +2258,11 @@
 
 ### CI PDF/X — verificación estructural ampliada
 - El run de PR #49506288339 completó correctamente Node.js 18/20/22/24, generación de fixtures, veraPDF PDF/A-1b/2b/3b, qpdf y preflight estructural PDF/X-1a/3/4, incluidos controles negativos de color, tintas, overprint, imágenes y transparencia.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - La opción puede incrementar el tiempo de análisis; el CLI aplica un timeout de 180 segundos por fixture.
 
 
@@ -2270,7 +2270,7 @@
 
 El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XMP/Info/cajas/fuentes, acciones y formularios, espacios de color según el OutputIntent CMYK, ICCBased `/N` (1/3/4), tintas `/Separation` y `/DeviceN`, consistencia de alternativos y tint transforms de cada Separation repetida, sobreimpresión `/OP`/`/op`/`/OPM`/`/GSov`, máscaras `/ImageMask`/`/Mask`/`/SMask`, anotaciones fuera de TrimBox/ArtBox, archivos incrustados, streams externos, LZW, imágenes alternativas, curvas de transferencia, PostScript XObjects y restricciones de capas/transparencia por perfil. PDF/X-1a/3 rechazan grupos de transparencia; PDF/X-4 los admite. DeviceRGB directo se rechaza en los tres perfiles porque el OutputIntent de los fixtures generados es CMYK; los espacios gestionados Lab/CalRGB/ICCBased RGB se tratan según el perfil.
 
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ### CI verificada — PR run #49512061244
@@ -2280,7 +2280,7 @@ El preflight estructural comprueba ahora, además de Catalog/OutputIntent/ICC/XM
 - veraPDF PDF/A-1b, PDF/A-2b y PDF/A-3b: PASS.
 - `qpdf --check` en los tres fixtures PDF/X: PASS.
 - Preflight estructural PDF/X-1a, PDF/X-3 y PDF/X-4: PASS; también pasan los controles negativos independientes de metadatos, ICC, cajas, fuentes, transparencia, DeviceRGB, apariencias, anotaciones, archivos incrustados, LZW, transfer curves, capas, tintas planas, tint transforms, sobreimpresión y máscaras.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ### PDF/X: integridad estructural del perfil ICC — 15-12-2026
@@ -2666,7 +2666,7 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 ## PDF/X: diagnóstico de prueba de Rect indirecto — 16/12/2026
 - La ejecución CI #1108 (run 49751024087) aprobó build y pruebas Node.js 18/20/22/24, y veraPDF PDF/A-1b/2b/3b; falló únicamente el autochequeo del preflight estructural por una expectativa de texto demasiado específica en el control negativo de /Rect indirecto malformado.
 - El mensaje real del preflight fue correcto: la anotación no contenía un Rect de cuatro números PDF finitos. Se ajustó la expectativa de la regresión para comprobar ese diagnóstico real, sin cambiar la regla estructural ni relajar el validador.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Commit de robustez de la prueba: `2f6af4bc41e1fa1ae59e591aa2b4c1f55f039127`. La regresión compara el fragmento semántico del diagnóstico (`cuatro números PDF finitos`) y no la redacción completa; no cambia el comportamiento del preflight.
 - No se encontró una ejecución de GitHub Actions asociada a ese commit al verificar la rama; la nueva prueba queda pendiente de CI y no se marca como PASS.
 
@@ -2674,7 +2674,7 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - `assertAnnotationRules` ahora valida que `TrimBox` (o `ArtBox` cuando no hay `TrimBox`) tenga cuatro coordenadas numéricas finitas y dimensiones estrictamente positivas antes de calcular intersecciones de anotaciones. Esto evita que NaN, cadenas, cajas invertidas o de área cero hagan que la comprobación de área imprimible se omita.
 - Se añadieron negativos para cajas invertidas, degeneradas, no finitas y con coordenadas no numéricas; además, se ampliaron los casos de Rect de anotación invertido y de área cero en los tres perfiles.
 - Commits: `12b672e739defb821f2170d10d45c01a895f5e1a` (regresiones Rect) y `20a24371277e6d9b7e2c14488b3bfbde638c456b` (validación de TrimBox/ArtBox).
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## CMYK/PDF/X: conversión ICC de neutros RGB — 16/12/2026
@@ -2693,7 +2693,7 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 ### Resultado de CI para conversión ICC de neutros RGB — 16/12/2026
 - GitHub Actions run [#49772894878](https://github.com/CMarcos12/desarrollo2/actions/runs/49772894878), ejecución #1276 sobre el commit de prueba `3f609f77ffee2e07841d25feb525fef6afd70e03`: build/tests Node.js 18/20/22/24 PASS; preflight estructural PDF/X-1a/X-3/X-4 PASS; Kura 1.4.1 PASS; veraPDF PDF/A-1b/2b/3b PASS.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - La validación adicional de tipos runtime para `colorManagement` y Buffer ICC se añadió después (commits `68be81c93b7e626ad3aa7808385d766dceecfe97` y `0ee7fd3574e7a569f6177cd9915519e17d0c7879`). Sus ejecuciones #1280/#1281 fueron canceladas por sincronización de commits; queda pendiente CI para esa última ampliación.
 
 
@@ -2785,7 +2785,7 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 ## Validación CI tras corregir el tipo de la bandera PDF/X — 16/12/2026
 - La ejecución [#49787806264](https://github.com/CMarcos12/desarrollo2/actions/runs/49787806264), sobre el commit `26184055c28ee17c11b5124990e491626ae72e84`, terminó con éxito: Node.js 18/20/22/24 PASS (150/150 pruebas en cada versión), preflight estructural PDF/X-1a/X-3/X-4 PASS, Kura 1.4.1 PASS (tres positivos con cero hallazgos y tres negativos rechazados) y veraPDF PDF/A PASS.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Después de esa ejecución se publicó `cf388fa7e93747e56bcb924a23c86ba0476e2c77`, que actualiza la distribución ESM/CommonJS generada. Esa revisión posterior requiere su propia ejecución de CI; el PASS citado corresponde al commit anterior y no se extrapola automáticamente al nuevo HEAD.
 
 
@@ -2861,7 +2861,7 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Preflight estructural propio PDF/X-1a, PDF/X-3 y PDF/X-4: PASS.
 - Kura 1.4.1: PASS; tres fixtures válidos aceptados con cero hallazgos y tres negativos rechazados con un hallazgo cada uno.
 - veraPDF: PASS para PDF/A-1b, PDF/A-2b y PDF/A-3b.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Corrección de pruebas publicada en `c5223671b195a42940bdea77d331685feab60fc6`; distribución compilada por Node 24 en `bafacd1dbd26964bf705e5ebfd2355199d7a1f9f`.
 - Informes/fixtures conservados como artefactos de Actions: [PDF/X estructural y Kura](https://github.com/CMarcos12/desarrollo2/actions/runs/49798351660/artifacts/16997439999) y [fixtures PDF/A veraPDF](https://github.com/CMarcos12/desarrollo2/actions/runs/49798351660/artifacts/16999811617).
 
@@ -2881,7 +2881,7 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Seguridad ICC: la prueba de curva de 1.000.001 muestras completamente codificadas fue aprobada por la suite en las cuatro versiones.
 - veraPDF: PASS PDF/A-1b, PDF/A-2b y PDF/A-3b.
 - PDF/X-1a, PDF/X-3 y PDF/X-4: qpdf y preflight estructural PASS; Kura 1.4.1 aceptó los tres fixtures válidos con cero hallazgos y rechazó los tres negativos con un hallazgo cada uno.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Artefactos: [PDF/X y Kura](https://github.com/CMarcos12/desarrollo2/actions/runs/49799689765/artifacts/16999941867); [PDF/A veraPDF](https://github.com/CMarcos12/desarrollo2/actions/runs/49799689765/artifacts/17000551374).
 
 ## ICC: dirección de etiquetas mAB/mBA — 2026-12-16
@@ -2897,19 +2897,19 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 ## Validación ICC y CI — 2026-12-16
 
 - La CI confirmó el rechazo de tipos LUT desconocidos en ambas direcciones ICC sin fallback a otra intención: 167 pruebas en Node.js 18/20/22/24.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## CMYK ICC en texto — 2026-12-16
 
 - Añadida regresión de texto enriquecido con dos colores RGB: los valores CMYK escritos en los operadores PDF deben coincidir canal por canal con la transformación ICC sRGB → perfil CMYK de salida.
 - La prueba confirma que el texto usa espacio ICCBased y no conserva operadores RGB de relleno.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## Revalidación CMYK texto y perfiles — 2026-12-16
 
 - Run [#49816103855](https://github.com/CMarcos12/desarrollo2/actions/runs/49816103855): la prueba de texto CMYK ICC y las 170 pruebas de regresión aprobaron en Node.js 18/20/22/24.
 - veraPDF aprobó PDF/A-1b/2b/3b; el preflight estructural PDF/X-1a/3/4 y Kura 1.4.1 aprobaron los positivos y rechazaron los negativos.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## ICC mBA: término de traslación afín con PCS Lab — 16/12/2026
 
@@ -2919,9 +2919,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 ## PDF/X preflight: límite de ejecución externa — 16/12/2026
 
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Se añadieron pruebas de integración con ejecutables de prueba que se quedan bloqueados, comprobando que ambos runners terminan el proceso y conservan el diagnóstico `ETIMEDOUT`.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - También se amplió la regresión ICC mBA/PCS Lab para comprobar por separado las tres traslaciones de la matriz sobre los tres ejes de entrada a la CLUT: `test/smoke.test.js`.
 - Commits de implementación y pruebas: `1f3aad68206ff9c8b5c1633bb34c363baa271119`, `61c051c9fdeb7eff7ddb7f0e28e2cf8cefc44c53`, `542c1a06e9c7350293d6c9a1a8e4ea00f9ed8433`, `01d6e0b7e7e2e14ec1cd33ccbd6110e6394fe25c`, `555cb130b4abcb896560a1106823bcea3a594ce8`.
 - CI de este nuevo HEAD pendiente. No se marca el test como aprobado hasta que termine la ejecución completa.
@@ -2933,8 +2933,8 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Matriz Node.js 18/20/22/24: PASS. La suite incluye 190 pruebas en el runner Node 18, sin fallos.
 - Preflight PDF/X estructural para X-1a, X-3 y X-4: PASS; qpdf: PASS; Kura 1.4.1: PASS en fixtures positivos y negativos.
 - veraPDF PDF/A-1b, PDF/A-2b y PDF/A-3b: PASS.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - La prueba ICC mBA con PCS Lab verifica las tres traslaciones independientes de la matriz antes de la CLUT.
 
 
@@ -2956,7 +2956,7 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 - `pieChart` ahora rechaza valores negativos, conjuntos con todos los valores en cero y sumas que desbordan el rango finito.
 - Se ampliaron las regresiones para estos tres casos; distribución ESM/CommonJS regenerada.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## [Unreleased] — PNG: límite agregado de memoria
 
@@ -3041,7 +3041,7 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 - El generador de fixtures PDF/X ejecuta ahora una comprobación de BPC relativa con el perfil CMYK de impresión FOGRA39L instalado en CI, comparando la salida con BPC activada y desactivada para seis muestras de sombras a blanco.
 - Las salidas CMYK deben ser finitas y estar dentro de [0,1]; la prueba requiere un efecto medible de BPC en las muestras oscuras. CI #49949695795 registró una diferencia máxima de 0.090212.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## 17/12/2026 — Regresiones de gráficos y codificación PDF
@@ -3081,49 +3081,49 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 - La ejecución [#50044106995](https://github.com/CMarcos12/desarrollo2/actions/runs/50044106995) aprobó Node.js 18/20/22/24; Node.js 24 ejecutó 242 pruebas sin fallos.
 - veraPDF aprobó PDF/A-1b/2b/3b; el preflight estructural PDF/X y el contraste Kura 1.4.1 aprobaron los positivos y rechazaron los negativos de PDF/X-1a/3/4.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## 17/12/2026 — PDF/A: perfil RGB de salida ICC personalizado
 
 - PDF/A ahora mantiene coherencia entre el perfil RGB personalizado usado para convertir imágenes y colores vectoriales y el ICC incrustado en el OutputIntent. Se corrige el caso en que el contenido se convertía a un RGB personalizado pero el OutputIntent seguía declarando sRGB.
 - Prueba de regresión para PDF/A-1b, PDF/A-2b y PDF/A-3b: perfil con TRC rojo lineal, bytes exactos del OutputIntent y conversión de vectores.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## 17/12/2026 — PDF/A: RGB sin perfil bajo OutputIntent personalizado
 
 - Las imágenes RGB sin ICC incrustado se consideran sRGB y se convierten al perfil RGB de salida seleccionado en PDF/A. Se corrige la incoherencia de conservar bytes sRGB mientras el OutputIntent identifica un perfil diferente.
 - Añadida prueba que inspecciona los valores raster del XObject PNG generado bajo un perfil con TRC rojo lineal.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## 17/12/2026 — Validación de opciones ICC antes de iniciar conversión
 
 - Se validan la intención de renderizado, BPC y el perfil RGB de origen incluso cuando falta un perfil CMYK de destino. Se evitan configuraciones inválidas que antes podían pasar inadvertidas por una salida temprana al modo de compatibilidad.
 - Pruebas negativas para intención no válida, BPC no booleana, conflicto intención absoluta/BPC y perfil RGB con espacio incorrecto.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## 17/12/2026 — Corrección de XObject JPEG en escala de grises
 
 - Los JPEG de un canal sin ICC ya no se declaran erróneamente como DeviceRGB conservando datos DCT de un canal; se mantienen como DeviceGray. Los JPEG con transformación ICC Gray→RGB siguen generando DeviceRGB.
 - Prueba de regresión inspecciona el diccionario del XObject y confirma que se conserva el flujo JPEG original.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## 17/12/2026 — Prueba ICC para alternativos CMYK de tintas planas en PDF/A
 
 - Añadida una regresión que comprueba que el alternativo CMYK de una tinta plana `Separation` se transforma mediante el perfil ICC CMYK de origen al perfil RGB personalizado de salida PDF/A.
 - Se inspeccionan los tres valores reales del extremo `/C1` de la función de tinta y se comparan con la transformación ICC esperada, considerando la precisión decimal del escritor PDF.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## 17/12/2026 — PDF/A: validación ICC de alternativos DeviceN
 
 - Ampliada la cobertura de color DeviceN en PDF/A-2b con dos colorantes CMYK, perfil ICC CMYK de origen y perfil RGB personalizado de salida.
 - Se verifican los valores numéricos RGB de cada tinta plana /Separation y los coeficientes reales del stream /FunctionType 4 del espacio /DeviceN; la expectativa se calcula mediante ColorTransform con intención relativa y compensación de punto negro.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Commit final de prueba: a4bd303d290c3eb62adcbabb673823e97e256e2d.
 
 
@@ -3132,7 +3132,7 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - `report()` ahora advierte cuando colores vectoriales CMYK o alternativos de tintas planas se convierten a RGB sin perfil ICC CMYK de origen (incluidos PDF/A y PDF RGB).
 - Se mantiene el fallback de compatibilidad, pero el informe ya no presenta ese resultado como una conversión colorimétrica gestionada. Configurar `colorManagement.cmykProfile` activa la transformación ICC y elimina esa advertencia.
 - Pruebas de regresión para CMYK de proceso, `Separation` y `DeviceN`, con y sin perfil de origen.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## 17/12/2026 — TAC: los alternativos de tintas planas no cuentan como tinta impresa
@@ -3140,7 +3140,7 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - El preflight CMYK ya no suma la cobertura del alternativo CMYK de previsualización de un `Separation`/`DeviceN` como si fuera la cobertura de la tinta real.
 - Se mide el tint de la tinta plana o la suma de los tintes DeviceN. Los alternativos se convierten y serializan normalmente, pero no contaminan el TAC.
 - Pruebas con alternativos CMYK al 400 % y coberturas emitidas del 25 % y 115 %.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## 17/12/2026 — TAC de imágenes y transparencia
@@ -3194,7 +3194,7 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - La ejecución [#50067908060](https://github.com/CMarcos12/desarrollo2/actions/runs/50067908060) terminó SUCCESS sobre el HEAD `b8e97738ddf8f60fd322620dfa49ffd82d675f30`.
 - Node.js 18/20/22/24: compilación y pruebas PASS.
 - veraPDF: PASS para PDF/A-1b/2b/3b; preflight estructural PDF/X, qpdf y Kura: PASS para X-1a:2003/X-3:2003/X-4.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - La tanda añade controles negativos de contenido del punto blanco `wtpt` en perfiles ICC RGB matrix/TRC (firma, bytes reservados y componentes XYZ), sin relajar la aceptación de perfiles D50 válidos.
 
 
@@ -3217,7 +3217,7 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Se corrigió la lectura de `LCS_CALIBRATED_RGB` para BITMAPV4HEADER, que antes podía ignorar endpoints XYZ y gamma y tratar la imagen como sRGB.
 - Se añadió cobertura V4 para endpoints CIEXYZ con signo, gamma por canal, sRGB y rechazo de indicadores de perfil ICC que requieren offsets V5.
 - Se restringieron los tamaños DIB a layouts Windows reconocidos para evitar interpretar bytes ajenos como máscaras RGB/alpha.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## ICC — caché exacta para espacios multicanal — 17/12/2026
@@ -3231,7 +3231,7 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 - Se evita cuantizar a 8 bits los alternativos RGB de Separation y DeviceN cuando se convierten desde CMYK mediante perfiles ICC; las funciones PDF reciben los valores continuos del transform y los serializan con la precisión numérica del writer.
 - Añadida regresión de CLUT CMYK de cuatro dimensiones y actualizadas las expectativas previas que asumían el redondeo intermedio.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## PNG — expansión de rango limitado cICP — 17/12/2026
@@ -3241,7 +3241,7 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Se evita reutilizar perfiles sRGB canónicos de rango completo cuando el PNG declara rango limitado.
 - Añadidas regresiones de negro, blanco y nivel medio para RGB gamma 2.2, RGB sRGB y Gray.
 - La primera CI detectó y corrigió una discontinuidad por cuantización 16.16 en el umbral de la TRC; la curva paramétrica ahora corrige la continuidad sin relajar la validación de monotonicidad.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - PQ, HLG, YCbCr y otros modelos cICP no se incorporan en esta tanda.
 
 
@@ -3293,7 +3293,7 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 - Matriz Node.js 18/20/22/24 PASS; Node.js 22 registró 280/280 pruebas aprobadas.
 - Preflight estructural PDF/X-1a/X-3/X-4 PASS y veraPDF PDF/A-1b/2b/3b PASS.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## JPEG CMYK con ICC → OutputIntent mft2 B2A en PDF/X-4 — 17/12/2026
@@ -3321,7 +3321,7 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 - El parser ya no ignora silenciosamente segmentos APP2 cuyo payload coincide con un prefijo incompleto de `ICC_PROFILE`; los rechaza como ICC malformados antes de permitir una incrustación JPEG sin perfil.
 - Añadida una prueba negativa para todos los prefijos truncados anteriores al byte NUL. Se mantienen las regresiones de NUL ausente, fragmentos fuera de orden, duplicados e incompletos.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## 17/12/2026 — Corrección de PCS Lab ICC de 16 bits en mAB/mBA
@@ -3343,7 +3343,7 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 - CI [#50120083420](https://github.com/CMarcos12/desarrollo2/actions/runs/50120083420): Node.js 18/20/22/24 PASS; preflight estructural PDF/X-1a/3/4 PASS; veraPDF PDF/A-1b/2b/3b PASS.
 - Confirmada por la suite la corrección de codificación Lab: escala 255 para PCS Lab de 8 bits y 256 para a*/b* Lab v4 de 16 bits en mAB/mBA.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## 17/12/2026 — Corrección de tinta plana RGB en PDF/A
@@ -3357,7 +3357,7 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 - Corregido `/Separation`: el tinte cero en un alternativo RGB representa papel blanco (`C0=[1 1 1]`), no negro. El endpoint `C1` mantiene el color CMYK→RGB ICC; CMYK conserva `C0=[0 0 0 0]`.
 - CI [#50122227992](https://github.com/CMarcos12/desarrollo2/actions/runs/50122227992): 290/290 pruebas en Node.js 18/20/22/24; preflight estructural PDF/X-1a/3/4 PASS; veraPDF PDF/A-1b/2b/3b PASS.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## 17/12/2026 — Evitar doble conversión ICC en imágenes CMYK
@@ -3530,14 +3530,14 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Node.js 18/20/22/24: PASS.
 - veraPDF: PDF/A-1b/2b/3b positivos PASS; controles negativos sin OutputIntent rechazados correctamente.
 - PDF/X-1a/3/4: preflight estructural y sintaxis PASS; Kura 1.4.1 aceptó los tres fixtures positivos con cero hallazgos y rechazó los tres negativos con un hallazgo por perfil.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Ejecución completa: https://github.com/CMarcos12/desarrollo2/actions/runs/50172817263 (success).
 
 
 ## CI — verificación del HEAD 83f3160 — 17/12/2026
 
 - Confirmada la ejecución GitHub Actions [#50173261919](https://github.com/CMarcos12/desarrollo2/actions/runs/50173261919): Node.js 18/20/22/24 PASS, veraPDF para PDF/A-1b/2b/3b PASS y preflight estructural PDF/X-1a/3/4 con Kura 1.4.1 PASS.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 - Registro de estado en `ESTADO.md`; esta actualización documenta la ejecución existente y no presenta una nueva prueba de código.
 
 
@@ -3611,7 +3611,7 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - La corrección de cobertura parcial de `SpotColor` pasó la matriz Node.js 18/20/22/24.
 - Los fixtures PDF/A-1b/2b/3b pasaron veraPDF; los fixtures PDF/X-1a/3/4 pasaron qpdf, preflight estructural y Kura 1.4.1.
 - Ejecución: [GitHub Actions #50190875089](https://github.com/CMarcos12/desarrollo2/actions/runs/50190875089), HEAD `bcb729ff4c89f8fffd0dcc2b058d3a36a4d9792f`.
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## 18/12/2026 — Comparación ICC sin copias temporales

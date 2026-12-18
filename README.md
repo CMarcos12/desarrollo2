@@ -10,7 +10,7 @@ El escritor de bajo nivel valida los fragmentos de diccionario de `addStream()` 
 
 ## CLUT ICC de cuatro dimensiones para CMYK
 
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 ## Escritura segura de cuerpos de objeto PDF
 
@@ -271,7 +271,7 @@ La codificación PCS Lab distingue correctamente las escalas: 255 para Lab de 8 
 
 ### Verificación ICC PCS Lab (17/12/2026)
 
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ### Tintas planas RGB en PDF/A
@@ -281,7 +281,7 @@ Las funciones `/Separation` con alternativo RGB usan blanco (`C0=[1 1 1]`) para 
 
 ### Validación de tinta plana PDF/A (CI #2173)
 
-- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
+- **Nota histórica:** esta entrada describe una configuración de verificación externa anterior, ya retirada; no representa una tarea pendiente ni un requisito actual.
 
 
 ## Serialización PDF: validación Latin-1 sin asignaciones intermedias
