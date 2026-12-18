@@ -338,3 +338,12 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - CI de la revisión de código `cf876c8d3761` aprobada: 584 pruebas por entorno en Node 18, 20 y 22; Node 24 también aprobó. Preflight PDF/X-1a, PDF/X-3 y PDF/X-4 y veraPDF para PDF/A-1b, PDF/A-2b y PDF/A-3b aprobados.
 - Las distribuciones ESM y CommonJS se regeneraron en el commit `4e9c6efd1bb9`; verificado que ambas incluyen los límites compuestos de `/maxp`.
 - El PR #5 sigue abierto, dirigido a `main` y sin fusionar; `main` permanece intacta.
+
+
+## Endurecimiento de TrueType cmap formato 4 — 18-12-2026
+
+- La inspección de tablas cmap formato 4 ahora exige segmentos estrictamente crecientes y no solapados; antes se toleraban segmentos con el mismo endCode o rangos parcialmente superpuestos.
+- Se rechazan segmentos que incluyan unidades sustitutas UTF-16 (U+D800–U+DFFF), que no representan valores escalares Unicode.
+- Se valida el segmento terminal obligatorio U+FFFF: startCode/endCode U+FFFF, idDelta 1 e idRangeOffset 0.
+- Se añadieron pruebas positivas para múltiples segmentos válidos y regresiones negativas para solapamientos, rangos sustitutos y campos sentinel alterados.
+- La modificación está publicada en la rama de desarrollo. La compilación, la suite completa y la matriz CI deben confirmar esta tanda antes de considerarla aprobada.
