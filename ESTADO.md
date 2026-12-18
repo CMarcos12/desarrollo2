@@ -1,5 +1,11 @@
 # Estado actual de MIConversorPDF
 
+## Extracción de fuentes compuestas Type0
+- El lector valida que una fuente /Type0 declare /Encoding y exactamente una fuente descendiente /CIDFontType0 o /CIDFontType2.
+- Cuando existe /ToUnicode, decodifica los códigos fuente directamente mediante el CMap explícito; se añade una regresión integral para /Identity-H y pruebas de descendientes ausentes o de subtipo incorrecto.
+- No se interpreta un CID como Unicode ni se inventan glifos cuando falta /ToUnicode. Los CMaps predefinidos por nombre y los mapas de codificación CID a glifo no se declaran implementados por esta mejora.
+- La validación de esta tanda queda pendiente del CI del nuevo HEAD.
+
 ## Decisión sobre verificadores comerciales
 No se utiliza Callas pdfToolbox. Se retiró del código, de los scripts y de CI. No se requiere su licencia para compilar, ejecutar pruebas ni desarrollar el programa. No debe aparecer como requisito pendiente ni como paso obligatorio.
 
