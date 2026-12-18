@@ -1222,6 +1222,24 @@ class IccProfile {
                 if (len < 2 || len % 2 !== 0 || off % 2 !== 0 ||
                     off < 16 + count * recordSize || off > t.size || len > t.size - off)
                     return "";
+                // Buffer's UTF-16 decoder replaces isolated surrogates with U+FFFD.
+                // A profile description is metadata, so do not silently rewrite
+                // malformed UTF-16 into a different string when exposing it to callers.
+                const end = off + len;
+                for (let position = off; position < end; position += 2) {
+                    const unit = b.readUInt16BE(t.o + position);
+                    if (unit >= 0xd800 && unit <= 0xdbff) {
+                        if (position + 2 >= end)
+                            return "";
+                        const next = b.readUInt16BE(t.o + position + 2);
+                        if (next < 0xdc00 || next > 0xdfff)
+                            return "";
+                        position += 2;
+                    }
+                    else if (unit >= 0xdc00 && unit <= 0xdfff) {
+                        return "";
+                    }
+                }
                 return Buffer.from(b.subarray(t.o + off, t.o + off + len)).swap16().toString("utf16le");
             }
         }
