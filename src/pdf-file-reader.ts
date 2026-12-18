@@ -141,8 +141,12 @@ function validateSfntFontProgram(data: Buffer, label: string, allowOpenTypeCff: 
     if (!head || head.length < 54 || !maxp || maxp.length < 6) {
       throw new Error(label + " carece de tablas TrueType /head o /maxp válidas");
     }
-  } else if (!tables.has("CFF ") && !tables.has("CFF2")) {
-    throw new Error(label + " declara OpenType CFF sin tabla CFF/CFF2");
+  } else {
+    const cff = tables.get("CFF ");
+    const cff2 = tables.get("CFF2");
+    if (!cff && !cff2) throw new Error(label + " declara OpenType CFF sin tabla CFF/CFF2");
+    if (cff) validateCffFontProgram(data.subarray(cff.offset, cff.offset + cff.length), label + " tabla CFF");
+    if (cff2) validateCff2FontProgram(data.subarray(cff2.offset, cff2.offset + cff2.length), label + " tabla CFF2");
   }
 }
 
@@ -150,6 +154,14 @@ function validateCffFontProgram(data: Buffer, label: string): void {
   if (data.length < 4 || data[0] !== 1 || data[1] !== 0 ||
     data[2] < 4 || data[2] > data.length || data[3] < 1 || data[3] > 4) {
     throw new Error(label + " no contiene una cabecera CFF 1.x válida");
+  }
+}
+
+function validateCff2FontProgram(data: Buffer, label: string): void {
+  if (data.length < 5 || data[0] !== 2 || data[1] !== 0 ||
+    data[2] < 5 || data[2] > data.length ||
+    data.readUInt16BE(3) > data.length - data[2]) {
+    throw new Error(label + " no contiene una cabecera CFF2 válida");
   }
 }
 
