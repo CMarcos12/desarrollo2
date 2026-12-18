@@ -169,3 +169,11 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - Se añadieron pruebas negativas para `objx`, `endobjx` y whitespace inválido.
 - Commits: `cfe06d1`, `3f85d3d`, `e49736f`, `b92519a`, `c97bd04`, `cd545db`, `e180e9e`.
 - La compilación y la matriz CI de esta tanda quedan pendientes de ejecución sobre el HEAD actualizado; no se declara todavía validada.
+
+## Extracción de texto en Form XObjects (18-12-2026)
+
+- La extracción de texto de página sigue `Do` cuando invoca un Form XObject; se interpreta su content stream con recursos locales o heredados.
+- Se omiten XObjects de imagen, se preserva el estado de fuente del llamador y el formulario obtiene un estado local.
+- Se incorporan límites de profundidad, operaciones y bytes decodificados agregados, además de detección de ciclos.
+- Pruebas añadidas en `test/pdf-file-reader.test.js`; CI pendiente para el HEAD final de la tanda.
+- Commits: `c7eecdc`, `5bec9e5`, `5da73f9`, `c131196`, `f366ef5`.
