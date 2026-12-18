@@ -1733,6 +1733,15 @@ test("CMYK strict mode requires ICC and refuses approximate RGB conversion",()=>
  assert.equal(grayReport.images[0].converted,true);
  assert.ok(!grayReport.warnings.some(w=>w.includes("escala de grises a tinta negra K sin perfil ICC")));
  const untaggedGray=tinyPng({colorType:0,raw:Buffer.from([0,128])});
+ // Strict ICC mode is a security/output invariant, not a live view of caller-owned options.
+ const mutableStrictOptions={profile:"cmyk",iccCmyk:profileBytes,requireIccColorManagement:true};
+ const snapshottedStrictDoc=new PdfDocument(mutableStrictOptions);
+ mutableStrictOptions.requireIccColorManagement=false;
+ assert.throws(
+  ()=>snapshottedStrictDoc.image(untaggedGray,{width:20,height:20}),
+  /escala de grises no contiene un perfil ICC de origen/,
+  "mutating the original options object must not downgrade an existing strict document",
+ );
  assert.throws(
   ()=>new PdfDocument({profile:"cmyk",iccCmyk:profileBytes,requireIccColorManagement:true}).image(untaggedGray,{width:20,height:20}),
   /escala de grises no contiene un perfil ICC de origen/,
