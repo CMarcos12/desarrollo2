@@ -3990,3 +3990,5 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 ### Added
 - Validate OpenType `name` table formats 0 and 1, including string storage bounds, UTF-16BE string lengths, language-tag records and format 1 language references.
+
+- Validate OpenType `OS/2` versions 0–5, including weight/width classes, character ranges, vertical metrics and optical-size bounds.
