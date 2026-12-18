@@ -3204,3 +3204,10 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - Las pruebas pasan por la validación integral del perfil de salida PDF/X y verifican errores específicos, no solo el rechazo genérico del perfil.
 - No se modificó el parser de producción: se protege con regresiones la validación existente de cadenas multilingües.
 - La ejecución CI del fixture de gamut corregido y de estas nuevas pruebas sigue pendiente.
+
+## 18/12/2026 — Serialización segura de nombres Separation/DeviceN
+
+- Se añadió una regresión de integración con nombres de tintas que contienen espacios, delimitadores PDF (#, /, paréntesis) y caracteres UTF-8 no ASCII.
+- La prueba comprueba la codificación por bytes #XX tanto en Separation como en los nombres de colorantes DeviceN, y que el nombre original no se inserta como sintaxis PDF sin escapar.
+- No se modificó la implementación: el test fija el comportamiento correcto de la codificación ya existente.
+- CI para este nuevo caso pendiente.
