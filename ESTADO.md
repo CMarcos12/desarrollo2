@@ -254,3 +254,11 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - Se comprueba la geometría de /FontBBox, finitud de métricas y límites de flags/StemV.
 - Se inspeccionan /FontFile, /FontFile2 y /FontFile3 como streams indirectos, se rechazan declaraciones conflictivas y se valida /Subtype en FontFile3.
 - Esta validación estructural no equivale a validar completamente las tablas internas de cada formato de fuente ni a garantizar que la fuente incrustada pueda renderizarse.
+
+
+## Herencia de CMaps de codificación CID mediante /UseCMap (18-12-2026)
+- El lector resuelve ahora /UseCMap cuando el diccionario del stream CMap CID apunta a otro stream indirecto.
+- La herencia incluye codespaces y asignaciones CID; las asignaciones locales pueden sobrescribir las heredadas, mientras que duplicados dentro del mismo CMap local siguen siendo inválidos.
+- La resolución usa caché por referencia indirecta, detecta ciclos y limita la cadena a 32 niveles. Se mantienen los límites de 16 MiB por stream y 1.000.000 de asignaciones.
+- Se añadieron pruebas de herencia de códigos, sobrescritura local y rechazo de cadenas circulares.
+- Los CMaps predefinidos indicados por nombre siguen sin resolverse; no se inventan asignaciones CID ni Unicode.
