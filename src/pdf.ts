@@ -76,6 +76,7 @@ function validateStreamDictionaryEntries(entries: string, compress: boolean): vo
       throw new Error("Las entradas del diccionario PDF no pueden contener saltos de línea ni comentarios");
     }
     if (ch === "(") { literalDepth = 1; continue; }
+    if (ch === ")") throw new Error("Cadena literal PDF con cierre sin apertura en las entradas del stream");
     if (ch === "[") { arrays++; continue; }
     if (ch === "]") {
       if (arrays === 0) throw new Error("Array PDF sin apertura en las entradas del stream");
