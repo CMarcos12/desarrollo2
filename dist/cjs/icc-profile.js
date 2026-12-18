@@ -1187,15 +1187,23 @@ class IccProfile {
                 if (recordSize !== 12 || count < 1 || count > Math.floor((t.size - 16) / 12))
                     return "";
                 let selected = 0;
-                // Prefer the conventional English (United States) record when present;
-                // otherwise retain the profile's first declared locale as a stable fallback.
+                let englishFallback = -1;
+                // Prefer en-US; when absent, use the first English locale (for example
+                // en-GB) before falling back to the profile's first declared record.
                 for (let index = 0; index < count; index++) {
                     const record = t.o + 16 + index * 12;
-                    if (b.toString("latin1", record, record + 4) === "enUS") {
+                    const language = b.toString("latin1", record, record + 2);
+                    const country = b.toString("latin1", record + 2, record + 4);
+                    if (language === "en" && englishFallback < 0)
+                        englishFallback = index;
+                    if (language === "en" && country === "US") {
                         selected = index;
+                        englishFallback = -1;
                         break;
                     }
                 }
+                if (englishFallback >= 0)
+                    selected = englishFallback;
                 const record = t.o + 16 + selected * 12;
                 const len = b.readUInt32BE(record + 4);
                 const off = b.readUInt32BE(record + 8);
