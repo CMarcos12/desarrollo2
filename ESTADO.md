@@ -306,3 +306,5 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - Se añadió una regresión específica para un Global Subr INDEX CFF2 truncado, y se corrigieron dos fixtures de prueba que inicialmente no representaban correctamente el formato CFF/CFF2.
 
 - La cabecera SFNT también valida `searchRange`, `entrySelector` y `rangeShift` contra `numTables`, y rechaza cantidades de tablas que no caben en los campos normativos.
+
+- Se amplió la inspección SFNT TrueType: orden lexicográfico de etiquetas de tabla, versión y magicNumber de `head`, límites de `unitsPerEm` e `indexToLocFormat`, y versión/longitud/cantidad de glifos de `maxp`. Se añadieron regresiones para tablas fuera de orden, magicNumber, métricas inválidas, versiones desconocidas, `maxp` 1.0 truncada y fuentes sin glifos.
