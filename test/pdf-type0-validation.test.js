@@ -21,6 +21,29 @@ function makePdfWithObjects(objects) {
   return parts.join("");
 }
 
+function writeSfntTableChecksums(data) {
+  const count = data.readUInt16BE(4);
+  for (let index = 0; index < count; index++) {
+    const entry = 12 + index * 16;
+    const tag = data.toString("ascii", entry, entry + 4);
+    const offset = data.readUInt32BE(entry + 8);
+    const length = data.readUInt32BE(entry + 12);
+    let checksum = 0;
+    for (let position = 0; position < Math.ceil(length / 4) * 4; position += 4) {
+      let word = 0;
+      for (let byte = 0; byte < 4; byte++) {
+        const relative = position + byte;
+        const value = relative < length && !(tag === "head" && relative >= 8 && relative < 12)
+          ? data[offset + relative] : 0;
+        word = (word * 256 + value) >>> 0;
+      }
+      checksum = (checksum + word) >>> 0;
+    }
+    data.writeUInt32BE(checksum >>> 0, entry + 4);
+  }
+  return data;
+}
+
 function makeSfntProgram(signature = Buffer.from([0, 1, 0, 0])) {
   const data = Buffer.alloc(106);
   signature.copy(data, 0);
@@ -40,6 +63,7 @@ function makeSfntProgram(signature = Buffer.from([0, 1, 0, 0])) {
   data.writeInt16BE(0, 94);
   data.writeUInt32BE(0x00005000, 100);
   data.writeUInt16BE(1, 104);
+  return writeSfntTableChecksums(data);
   return data;
 }
 
@@ -95,6 +119,7 @@ function makeSfntProgramWithCmap(cmap, numGlyphs = 2) {
   cmap.copy(data, cmapOffset);
   head.copy(data, headOffset);
   maxp.copy(data, maxpOffset);
+  return writeSfntTableChecksums(data);
   return data;
 }
 
