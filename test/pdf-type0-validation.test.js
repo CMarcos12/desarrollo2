@@ -370,6 +370,25 @@ test("TrueType simple glyph point flags and coordinates stay inside glyph record
   }
 });
 
+test("TrueType composite glyph references reject cycles", () => {
+  const type0 = "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>";
+  const cid = "/Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>";
+  const composite = Buffer.alloc(16);
+  composite.writeInt16BE(-1, 0);
+  composite.writeUInt16BE(0, 10);
+  composite.writeUInt16BE(0, 12);
+  const loca = Buffer.from([0, 0, 0, 8]);
+  const reader = makeType0Reader(type0, {
+    6: "<< " + cid + " /FontDescriptor 11 0 R >>",
+    11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile2 12 0 R >>",
+    12: makeFontStream(makeSfntProgramWithGlyphTables(loca, composite))
+  });
+  assert.throws(
+    () => reader.getPageTextRuns(reader.getPages()[0]),
+    /referencias cíclicas entre glifos compuestos \/glyf/
+  );
+});
+
 test("TrueType loca and glyf tables validate offsets and glyph records", () => {
   const type0 = "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>";
   const cid = "/Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>";
