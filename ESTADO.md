@@ -1,3 +1,12 @@
+## Caché de transformaciones ICC: claves resistentes a colisiones — 18/12/2026
+
+- La caché de transformaciones ICC identificaba los perfiles de origen y destino mediante MD5. Como esos perfiles pueden proceder de archivos externos, una colisión elegida podía hacer que dos pares de perfiles distintos compartieran una transformación y produjeran colores incorrectos.
+- La clave interna de la caché usa ahora SHA-256. El MD5 que se conserva para `/CheckSum` de archivos PDF adjuntos responde a un requisito distinto del formato PDF y no se modifica.
+- Código: `117d6ef704e065c7e9eaae555d4c3f9f4e45e6db`.
+- Matriz Node.js 18/20/22/24, veraPDF y preflight PDF/X para este cambio: pendiente de CI; no se atribuye PASS antes de finalizar.
+
+---
+
 ## XMP: sincronización del idioma Dublin Core con el catálogo — 18/12/2026
 
 - El catálogo PDF ya declaraba /Lang con el idioma configurado (o en-US por defecto), pero el paquete XMP omitía dc:language. Eso dejaba incompleta la representación de metadatos lingüísticos y dificultaba mantener coherentes ambas declaraciones.
