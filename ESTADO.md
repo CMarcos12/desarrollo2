@@ -3168,3 +3168,10 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - Las versiones desconocidas y los CRC no coincidentes mantienen el nombre ZIP base; UTF-8 inválido con CRC coincidente y campos duplicados se rechazan.
 - El nombre Unicode se somete a las mismas validaciones de rutas que los nombres UTF-8/CP437.
 - Se añadieron cuatro regresiones. CI pendiente; la corrección de expectativa CP437 está en `fca3104`.
+
+## 18/12/2026 — Regresión de versión ICC en BCD
+
+- Se añadieron pruebas explícitas para los dos dígitos BCD del byte de versión ICC: acepta nibbles decimales y rechaza nibbles fuera de BCD.
+- Se comprueba además que los bytes reservados 10–11 de la cabecera de versión permanezcan en cero.
+- No se modifica la lógica de producción: esta tanda cierra una brecha de cobertura sobre validaciones ya implementadas.
+- Validación de esta regresión: pendiente de GitHub Actions sobre el commit de prueba y los commits documentales posteriores.
