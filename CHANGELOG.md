@@ -3846,3 +3846,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Se detectan referencias circulares, se limita la profundidad configurable con `maxFormDepth` (32 por defecto) y se aplican límites agregados de bytes decodificados y operaciones a páginas y formularios.
 - Se añadieron regresiones para texto de página y formulario, herencia de recursos, índices de stream independientes, ciclos, profundidad y presupuesto de bytes.
 - La validación CI de estos cambios está pendiente; no se declara aprobada hasta que termine la ejecución asociada al HEAD final.
+
+## Validación de objetos de texto PDF (18-12-2026)
+
+- La extracción de texto ahora valida el estado de texto por content stream: rechaza `BT` anidados, `ET` sin apertura, objetos de texto que terminan sin `ET`, y operadores de fuente o muestra de texto fuera de `BT`/`ET`.
+- La validación se aplica también dentro de Form XObjects; el estado de texto de cada formulario es local y no se filtra al llamador.
+- Se añadieron regresiones para operadores de texto fuera de contexto, anidación, cierre sin apertura y objetos de texto sin cierre.
+- CI de esta tanda pendiente; no se declara aprobada hasta completar la matriz del HEAD definitivo.
