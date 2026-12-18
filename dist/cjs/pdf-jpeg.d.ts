@@ -45,12 +45,10 @@ export interface PdfJpegScanInfo {
     readonly entropyDataOffset: number;
     readonly restartInterval: number;
 }
-/**
- * Analiza las tablas DQT/DHT y la cabecera SOS de un JPEG.
- * Los datos de entropía posteriores a SOS se dejan intactos para la etapa
- * posterior de decodificación Huffman.
- */
-export declare function parseJpegScanInfo(data: Uint8Array): PdfJpegScanInfo;
+/** Analiza las tablas y la cabecera de una exploración SOS por índice (base cero). */
+export declare function parseJpegScanInfo(data: Uint8Array, scanIndex?: number): PdfJpegScanInfo;
+/** Analiza todas las cabeceras SOS de un JPEG, conservando el estado de tablas entre exploraciones. */
+export declare function parseJpegScansInfo(data: Uint8Array): PdfJpegScanInfo[];
 export interface PdfJpegCanonicalHuffmanTable {
     readonly tableClass: "dc" | "ac";
     readonly tableId: number;

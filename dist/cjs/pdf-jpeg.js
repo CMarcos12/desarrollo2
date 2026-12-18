@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.JPEG_ZIGZAG_TO_NATURAL = exports.JpegEntropyBitReader = void 0;
 exports.parseJpegFrameInfo = parseJpegFrameInfo;
 exports.parseJpegScanInfo = parseJpegScanInfo;
+exports.parseJpegScansInfo = parseJpegScansInfo;
 exports.buildJpegHuffmanLookup = buildJpegHuffmanLookup;
 exports.decodeJpegHuffmanSymbol = decodeJpegHuffmanSymbol;
 exports.extendJpegMagnitude = extendJpegMagnitude;
@@ -103,12 +104,35 @@ function parseJpegFrameInfo(data) {
  * Los datos de entropía posteriores a SOS se dejan intactos para la etapa
  * posterior de decodificación Huffman.
  */
-function parseJpegScanInfo(data) {
+function findNextJpegMarkerOffset(data, startOffset) {
+    for (let offset = startOffset; offset < data.length; offset++) {
+        if (data[offset] !== 0xff)
+            continue;
+        let markerOffset = offset + 1;
+        while (markerOffset < data.length && data[markerOffset] === 0xff)
+            markerOffset++;
+        if (markerOffset >= data.length)
+            throw new Error("JPEG truncado después de byte FF");
+        const marker = data[markerOffset];
+        if (marker === 0x00 || marker >= 0xd0 && marker <= 0xd7) {
+            offset = markerOffset;
+            continue;
+        }
+        return offset;
+    }
+    throw new Error("JPEG truncado: no se encontró marcador después de la exploración");
+}
+/** Analiza las tablas y la cabecera de una exploración SOS por índice (base cero). */
+function parseJpegScanInfo(data, scanIndex = 0) {
+    if (!Number.isSafeInteger(scanIndex) || scanIndex < 0 || scanIndex > 255) {
+        throw new RangeError("Índice de exploración JPEG fuera de rango");
+    }
     const frame = parseJpegFrameInfo(data);
     const quantization = new Map();
     const huffman = new Map();
     const frameComponents = new Set(frame.componentIds);
     let restartInterval = 0;
+    let scanNumber = 0;
     let offset = 2;
     while (offset < data.length) {
         if (data[offset] !== 0xff)
@@ -154,6 +178,11 @@ function parseJpegScanInfo(data) {
             if (!frame.progressive && (spectralStart !== 0 || spectralEnd !== 63 ||
                 successiveApproximationHigh !== 0 || successiveApproximationLow !== 0)) {
                 throw new Error("Parámetros SOS incompatibles con JPEG secuencial");
+            }
+            if (scanNumber < scanIndex) {
+                offset = findNextJpegMarkerOffset(data, offset + length);
+                scanNumber++;
+                continue;
             }
             return {
                 frame,
@@ -243,6 +272,24 @@ function parseJpegScanInfo(data) {
         offset = end;
     }
     throw new Error("JPEG inválido: no se encontró una cabecera SOS");
+}
+/** Analiza todas las cabeceras SOS de un JPEG, conservando el estado de tablas entre exploraciones. */
+function parseJpegScansInfo(data) {
+    const scans = [];
+    for (let index = 0; index <= 255; index++) {
+        try {
+            scans.push(parseJpegScanInfo(data, index));
+        }
+        catch (error) {
+            if (error instanceof Error && error.message === "JPEG terminó antes de la cabecera SOS") {
+                if (scans.length === 0)
+                    throw error;
+                return scans;
+            }
+            throw error;
+        }
+    }
+    throw new Error("JPEG excede el máximo de exploraciones SOS admitidas");
 }
 /** Construye los rangos de códigos canónicos para decodificación bit a bit. */
 function buildJpegHuffmanLookup(table) {
