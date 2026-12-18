@@ -69,6 +69,11 @@ function validateExtraFields(buf, start, length, entryName, kind) {
 }
 /** Aplica Unicode Path 0x7075 solo con versión 1 y CRC coincidente. */
 function decodeEntryNameWithUnicodePath(buf, start, length, rawName, flags) {
+    // APPNOTE: cuando el bit 11 declara que el nombre ya está codificado en UTF-8,
+    // ese nombre es autoritativo y el campo Unicode Path 0x7075 debe ignorarse.
+    // No permitir que un extra obsoleto o contradictorio cambie la ruta efectiva.
+    if ((flags & 0x0800) !== 0)
+        return decodeEntryName(rawName, flags);
     const end = start + length;
     let name;
     let seen = false;
