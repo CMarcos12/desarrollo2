@@ -419,3 +419,16 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - Se comprueban los rangos normativos de `usWeightClass` (1–1000) y `usWidthClass` (1–9), además de la coherencia entre `usFirstCharIndex` y `usLastCharIndex`.
 - En versiones 2 y posteriores se rechazan valores negativos de `sxHeight` y `sCapHeight`; en versión 5 se comprueba que los límites ópticos inferior y superior no estén invertidos.
 - La batería de pruebas cubre versiones admitidas, versión desconocida, truncamiento y métricas inválidas. La matriz de CI del cambio anterior aprobó Node 18/20/22/24; los preflights PDF/X y PDF/A seguían ejecutándose al comenzar esta tanda. La validación OS/2 queda pendiente de su propia CI.
+
+
+## Verificación CI de fuentes OpenType — 18-12-2026
+
+La ejecución completa de GitHub Actions sobre el código fuente del commit `879ede62657a378c5097c3ef80e7ff0492bdc52d` finalizó correctamente:
+
+- Compilación TypeScript y 589 pruebas JavaScript: aprobadas en Node 18, 20, 22 y 24.
+- Preflight estructural PDF/X-1a, PDF/X-3 y PDF/X-4: aprobado.
+- Contraste adicional de los fixtures PDF/X con Kura: aprobado.
+- Conformidad PDF/A-1b, PDF/A-2b y PDF/A-3b con veraPDF: aprobada.
+- El job Node 24 regeneró y publicó las distribuciones ESM y CommonJS; HEAD de la rama quedó en `aecf0be9b86e9c9b3f272d6d1ddfc301c4e8fbf2`.
+
+Esta verificación incluye las validaciones de las tablas OpenType `name` y `OS/2`. La ejecución se refiere al código del commit indicado; el commit posterior sólo actualizó la distribución generada.
