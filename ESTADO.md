@@ -2992,3 +2992,12 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - El job callas independiente quedó SKIPPED por falta de CLI/licencia, perfiles KFPX y runner self-hosted. No se declara certificación PDF/X ISO 15930.
 - La ejecución posterior [#50182730153](https://github.com/CMarcos12/desarrollo2/actions/runs/50182730153) (#2342), disparada por la sincronización de `dist`, terminó con `action_required` y no creó jobs; no es un fallo de pruebas ni un PASS. Requiere aprobación de ejecución en GitHub Actions.
 - Se conserva el PR #5 abierto y en borrador. No se modifica `main`, no se fusiona el PR y no se atribuye validación nueva al commit de distribución hasta que la ejecución pendiente pueda autorizarse.
+
+
+## Tintas planas: previsualización según cobertura — 18/12/2026
+
+- `toRgb()` y `toCmyk()` ahora aplican el `tint` de `SpotColor` a cada canal CMYK alternativo. La previsualización ya no representa una tinta parcial como cobertura completa; tint cero se representa como sustrato sin imprimir.
+- Se revalidan objetos `SpotColor` estructuralmente construidos por consumidores JS antes de convertirlos, evitando tintes NaN/fuera de rango y alternativos incompletos.
+- Regresiones añadidas para tintes 0, 0.5, escalado CMYK/RGB y objetos falsificados.
+- Commits de código/prueba: `24d8b5c` y `2d5be41`.
+- GitHub Actions [#50190724892](https://github.com/CMarcos12/desarrollo2/actions/runs/50190724892) está ejecutando la matriz Node.js 18/20/22/24. No se marca como PASS hasta su conclusión. callas permanece omitido por falta de CLI/licencia, perfiles KFPX y runner self-hosted.
