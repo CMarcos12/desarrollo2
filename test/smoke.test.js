@@ -1309,7 +1309,7 @@ test("PDF: compression option is snapshotted when the document is created",()=>{
  assert.ok(object,"page content object must exist");
  assert.doesNotMatch(object[1],/\/Filter\s*\/FlateDecode/,
   "mutating caller options must not enable compression after construction");
- assert.match(object[1],/stream\\nq\\n/,
+ assert.ok(object[1].includes("stream\nq\n"),
   "uncompressed page content must be written as a plain stream");
 });
 
