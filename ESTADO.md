@@ -3011,3 +3011,12 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - PDF/X-1a, PDF/X-3 y PDF/X-4: PASS en sintaxis/preflight estructural, qpdf y contraste Kura 1.4.1. Esto no constituye certificación ISO 15930.
 - callas pdfToolbox: SKIPPED por ausencia de CLI/licencia, perfiles KFPX y runner self-hosted.
 - La verificación cubre la corrección de previsualización de tintas planas y sus regresiones. No equivale a completar el producto ni a validar todas las combinaciones posibles de perfiles ICC.
+
+
+## Optimización de comparaciones ICC — 18/12/2026
+
+- Las rutas de conversión de imágenes en `src/document.ts` comparan ahora perfiles mediante `IccProfile.isByteIdenticalTo()` en lugar de obtener copias completas con `buf` para cada comparación.
+- Se actualizaron `dist/document.js` y `dist/cjs/document.js` para mantener sincronizadas las distribuciones ESM y CommonJS.
+- La comparación conserva semántica byte a byte; el getter público `buf` sigue devolviendo una copia defensiva.
+- CI #50191341749 terminó `success` sobre el HEAD anterior (`30a6956b9606f2f455c7b2e0ad8f6f172c522fed`); no valida todavía esta optimización. La nueva ejecución disparada por estos commits debe completar antes de marcar el cambio como verificado.
+- PR #5 permanece abierto y en borrador. callas sigue sin validación independiente por falta de CLI/licencia, perfiles KFPX y runner self-hosted.
