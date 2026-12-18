@@ -330,3 +330,6 @@ Los nombres de colorantes Separation y DeviceN se serializan como nombres PDF me
 
 
 Las descripciones ICC v2 (`descType`) se exponen únicamente cuando la cadena cumple ASCII de 7 bits y contiene su terminador NUL dentro del tag; los datos malformados producen una descripción vacía. Los perfiles v4 continúan usando `mluc`.
+
+
+Las descripciones ICC `mluc` se validan como UTF-16 antes de exponerse: se rechazan pares surrogate aislados o mal emparejados, evitando sustituciones silenciosas durante la decodificación.
