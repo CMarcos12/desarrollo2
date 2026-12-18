@@ -50,14 +50,14 @@ function makeHybridPdf() {
   }
   add(1, "<< /Type /Catalog /Pages 2 0 R >>");
   add(2, "<< /Type /Pages /Count 0 /Kids [] >>");
-  add(3, "<< /Type /Example /Value 3 >>");
-  add(4, "<< /Type /Example /Value 4 >>");
+  const compressed = Buffer.from("4 0 << /Type /Example /Value 4 >>", "latin1");
+  add(3, "<< /Type /ObjStm /N 1 /First 4 /Length " + compressed.length + " >>\nstream\n" + compressed.toString("latin1") + "\nendstream");
   offsets[5] = Buffer.byteLength(parts.join(""), "latin1");
   const row = (type, offset, generation) => [
     type, (offset >>> 24) & 255, (offset >>> 16) & 255,
     (offset >>> 8) & 255, offset & 255, (generation >>> 8) & 255, generation & 255
   ];
-  const streamData = Buffer.from([...row(1, offsets[4], 0), ...row(1, offsets[5], 0)]);
+  const streamData = Buffer.from([...row(2, 3, 0), ...row(1, offsets[5], 0)]);
   add(5, "<< /Type /XRef /Size 6 /W [1 4 2] /Index [4 2] /Length " + streamData.length + " >>\nstream\n" + streamData.toString("latin1") + "\nendstream");
   const classicOffset = Buffer.byteLength(parts.join(""), "latin1");
   const rows = [
@@ -173,7 +173,8 @@ test("readPdfXref merges hybrid-reference files with /XRefStm", () => {
   const pdf = makeHybridPdf();
   const xref = readPdfXref(pdf);
   assert.equal(xref.entries.get(4).inUse, true);
-  assert.equal(xref.entries.get(4).offset, pdf.indexOf("4 0 obj"));
+  assert.equal(xref.entries.get(4).objectStream, 3);
+  assert.equal(xref.entries.get(4).objectIndex, 0);
   const reader = new PdfClassicReader(pdf);
   assert.equal(reader.getObject(4).value.entries.get("Value"), 4);
 });
