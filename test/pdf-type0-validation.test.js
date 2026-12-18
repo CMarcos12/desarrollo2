@@ -459,7 +459,7 @@ test("TrueType cmap format 12 validates Unicode groups", () => {
     const reader = makeType0Reader(type0, {
       6: "<< " + cid + " /FontDescriptor 11 0 R >>",
       11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile2 12 0 R >>",
-      12: makeFontStream(makeSfntProgramWithCmap(item.cmap, 128))
+      12: makeFontStream(makeSfntProgramWithCmap(item.cmap, 2))
     });
     if (item.expected) assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), item.expected);
     else assert.equal(reader.getPageTextRuns(reader.getPages()[0]).length, 1);
