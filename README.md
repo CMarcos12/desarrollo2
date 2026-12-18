@@ -322,3 +322,8 @@ Las rutas de conversión de imágenes comparan perfiles ICC mediante `IccProfile
 ## Nombres Unicode de tintas planas y DeviceN
 
 Los nombres de colorantes Separation y DeviceN se serializan como nombres PDF mediante escapes #XX por byte UTF-8. Los espacios, delimitadores PDF y caracteres no ASCII no se insertan directamente en la sintaxis del nombre. La suite incluye una prueba de integración con nombres Unicode y caracteres reservados.
+
+
+## Validación de entradas en transformaciones ICC
+
+`IccProfile.toXyz()` y `IccProfile.fromXyz()` requieren arrays densos con el número exacto de componentes y valores numéricos finitos dentro del dominio correspondiente. Las coordenadas PCS XYZ dispersas, los componentes ausentes, los valores no finitos y los objetos `TypedArray` se rechazan antes de ejecutar las LUT. La suite incluye regresiones positivas y negativas para ambos sentidos de conversión.
