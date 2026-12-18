@@ -111,11 +111,10 @@ test("ICC tag directory permits exact shared storage but rejects partial overlap
   );
 });
 
-test("ICC tag directory rejects gaps between distinct tag payloads", () => {
-  assert.throws(
+test("ICC tag directory permits gaps between distinct aligned tag payloads", () => {
+  assert.doesNotThrow(
     () => IccProfile.parse(profileWithTwoTagRanges(168)),
-    /Tabla ICC con hueco o solapamiento de alineación/,
-    "ICC tag payloads must be contiguous apart from their required four-byte alignment padding",
+    "ICC tag payloads may be stored at independent aligned offsets within the declared profile size",
   );
 });
 
