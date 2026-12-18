@@ -607,7 +607,7 @@ function minimalMft2Tag(inputChannels, outputChannels) {
   return tag;
 }
 
-function minimalPdfxOutputProfile() {
+function minimalPdfxOutputProfile(gamutOutputChannels = 1) {
   const tags = [
     ["desc", minimalMlucTag()],
     ["cprt", minimalMlucTag()],
@@ -625,7 +625,7 @@ function minimalPdfxOutputProfile() {
     ["B2A0", minimalMft2Tag(3, 4)],
     ["B2A1", minimalMft2Tag(3, 4)],
     ["B2A2", minimalMft2Tag(3, 4)],
-    ["gamt", minimalMft2Tag(3, 1)],
+    ["gamt", minimalMft2Tag(3, gamutOutputChannels)],
   ];
   let offset = 132 + tags.length * 12;
   const entries = [];
@@ -683,17 +683,7 @@ test("PDF/X validates every CMYK output LUT intent and the gamut indicator", () 
     "saturation intent must be parsed and validated rather than accepted by tag presence alone",
   );
 
-  const malformedGamut = minimalPdfxOutputProfile();
-  let gamutOffset = -1;
-  for (let index = 0; index < malformedGamut.readUInt32BE(128); index++) {
-    const entry = 132 + index * 12;
-    if (malformedGamut.toString("latin1", entry, entry + 4) === "gamt") {
-      gamutOffset = malformedGamut.readUInt32BE(entry + 4);
-      break;
-    }
-  }
-  assert.ok(gamutOffset >= 0, "fixture must contain gamt");
-  malformedGamut[gamutOffset + 9] = 2;
+  const malformedGamut = minimalPdfxOutputProfile(2);
   assert.throws(
     () => IccProfile.parse(malformedGamut).validatePdfxOutputProfile(),
     /Tag ICC gamt debe transformar tres canales PCS en un indicador de gamut de un canal/,
