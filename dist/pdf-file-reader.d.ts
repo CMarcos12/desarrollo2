@@ -111,6 +111,7 @@ export declare class PdfClassicReader {
         maxDecodedBytes?: number;
         maxOperations?: number;
         maxOperands?: number;
+        maxFormDepth?: number;
     }): PdfTextRun[];
     getRootObject(): ParsedPdfObject;
 }
