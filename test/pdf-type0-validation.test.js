@@ -115,14 +115,14 @@ function makeMinimalCmapFormat12() {
 }
 
 function makeMinimalCmapFormat14() {
-  const cmap = Buffer.alloc(46);
+  const cmap = Buffer.alloc(50);
   cmap.writeUInt16BE(0, 0);
   cmap.writeUInt16BE(1, 2);
   cmap.writeUInt16BE(0, 4);
   cmap.writeUInt16BE(5, 6);
   cmap.writeUInt32BE(12, 8);
   cmap.writeUInt16BE(14, 12);
-  cmap.writeUInt32BE(34, 14);
+  cmap.writeUInt32BE(38, 14);
   cmap.writeUInt32BE(1, 18);
   cmap.writeUIntBE(0xfe0f, 22, 3);
   cmap.writeUInt32BE(21, 25);
