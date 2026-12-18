@@ -333,3 +333,6 @@ Las descripciones ICC v2 (`descType`) se exponen únicamente cuando la cadena cu
 
 
 Las descripciones ICC `mluc` se validan como UTF-16 antes de exponerse: se rechazan pares surrogate aislados o mal emparejados, evitando sustituciones silenciosas durante la decodificación.
+
+
+La lectura de descripciones ICC `mluc` valida la cabecera, todos los registros de idioma y todas las cadenas UTF-16 antes de exponer una traducción. Un registro válido `en-US` no oculta registros adyacentes malformados.
