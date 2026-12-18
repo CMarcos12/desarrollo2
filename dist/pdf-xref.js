@@ -327,7 +327,7 @@ function trailerOffset(trailer, key, dataLength) {
     if (value === undefined)
         return undefined;
     if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0 || value >= dataLength) {
-        fail(`/ ${key} debe apuntar a una sección xref válida`.replace("/ ", "/"));
+        fail(`/${key} debe apuntar a una sección xref válida`);
     }
     return value;
 }
