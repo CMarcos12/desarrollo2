@@ -362,3 +362,20 @@ test("JPEG nearest-neighbor upsampling expands 4:2:0 chroma to frame dimensions"
   assert.equal(expanded[expanded.length - 1], 100);
   assert.throws(() => upsampleJpegComponentPlane(chroma, 1, 1, 2, 2, 1000, 1000, 100), /inválidos/);
 });
+
+
+test("JPEG MCU layout accepts legal sampling ratios that are not integer divisors", () => {
+  const parsed = parseJpegFrameInfo(jpegFrame(0xc0, 31, 16, 3));
+  const frame = {
+    ...parsed,
+    samplingFactors: [
+      { horizontal: 3, vertical: 1, quantizationTable: 0 },
+      { horizontal: 2, vertical: 1, quantizationTable: 1 },
+      { horizontal: 1, vertical: 1, quantizationTable: 1 }
+    ]
+  };
+  const layout = calculateJpegMcuLayout(frame);
+  assert.equal(layout.maximumHorizontalSampling, 3);
+  assert.equal(layout.components[1].width, 21);
+  assert.equal(layout.mcuColumns, 2);
+});
