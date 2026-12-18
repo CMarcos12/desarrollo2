@@ -1204,12 +1204,25 @@ export class PdfClassicReader {
       throw new RangeError("Los límites de extracción de texto PDF deben ser enteros positivos y maxFormDepth no puede superar 100");
     }
 
-    const operations = this.getPageContentOperations(page, { maxDecodedBytes, maxOperations, maxOperands });
+    const pageStreams = this.getPageContentStreams(page, maxDecodedBytes);
+    const operations: Array<{ streamIndex: number; operator: string; operands: PdfValue[] }> = [];
+    for (let streamIndex = 0; streamIndex < pageStreams.length; streamIndex++) {
+      const parsed = parsePdfContentStream(pageStreams[streamIndex], {
+        maxOperations: Math.max(1, maxOperations - operations.length),
+        maxOperands
+      });
+      for (const operation of parsed) {
+        operations.push({ streamIndex, operator: operation.operator, operands: [...operation.operands] });
+      }
+      if (operations.length > maxOperations) {
+        throw new Error("La página supera el límite de operaciones configurado");
+      }
+    }
     const output: PdfTextRun[] = [];
     let operationCount = operations.length;
     let nextStreamIndex = operations.reduce((maximum, operation) =>
       Math.max(maximum, operation.streamIndex + 1), 0);
-    let decodedFormBytes = 0;
+    let decodedFormBytes = pageStreams.reduce((total, stream) => total + stream.length, 0);
     const activeForms = new Set<string>();
 
     const asDictionary = (value: PdfValue, label: string): PdfDictionary => {
