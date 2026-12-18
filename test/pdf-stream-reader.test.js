@@ -3,6 +3,16 @@ import assert from "node:assert/strict";
 import { deflateSync } from "node:zlib";
 import { PdfClassicReader } from "../dist/pdf-file-reader.js";
 
+function packLzwCodes(codes, width = 9) {
+  const bits = [];
+  for (const code of codes) {
+    for (let bit = width - 1; bit >= 0; bit--) bits.push((code >> bit) & 1);
+  }
+  const output = Buffer.alloc(Math.ceil(bits.length / 8));
+  bits.forEach((bit, index) => { output[index >> 3] |= bit << (7 - (index & 7)); });
+  return output;
+}
+
 function pdfWithStream({ indirectLength = false, circularLength = false, filter = true, filterName = "FlateDecode", corruptLength = false, rawData, encodedData, decodeParms = "" } = {}) {
   const payload = Buffer.from("MIConversorPDF: stream de prueba\n", "latin1");
   const sourceData = rawData ?? payload;
@@ -129,4 +139,36 @@ test("classic reader applies chained filters in PDF order", () => {
     encodedData: Buffer.from(compressedHex, "ascii")
   });
   assert.deepEqual(new PdfClassicReader(chain.source).getStream(2), Buffer.from("ABC"));
+});
+
+test("classic reader decodes LZW streams and the KwKwK dictionary case", () => {
+  const basic = pdfWithStream({
+    filterName: "LZWDecode",
+    encodedData: packLzwCodes([256, 65, 66, 67, 257])
+  });
+  assert.deepEqual(new PdfClassicReader(basic.source).getStream(2), Buffer.from("ABC"));
+  const kwkwk = pdfWithStream({
+    filterName: "LZW",
+    encodedData: packLzwCodes([256, 65, 258, 257])
+  });
+  assert.deepEqual(new PdfClassicReader(kwkwk.source).getStream(2), Buffer.from("AAA"));
+});
+
+test("classic reader validates LZW EarlyChange, EOD and output limits", () => {
+  const invalidEarlyChange = pdfWithStream({
+    filterName: "LZWDecode",
+    encodedData: packLzwCodes([256, 65, 257]),
+    decodeParms: "/DecodeParms << /EarlyChange 2 >> "
+  });
+  assert.throws(() => new PdfClassicReader(invalidEarlyChange.source).getStream(2), /EarlyChange debe ser 0 o 1/);
+  const missingEod = pdfWithStream({
+    filterName: "LZWDecode",
+    encodedData: packLzwCodes([256, 65])
+  });
+  assert.throws(() => new PdfClassicReader(missingEod.source).getStream(2), /Falta el marcador EOD/);
+  const limited = pdfWithStream({
+    filterName: "LZWDecode",
+    encodedData: packLzwCodes([256, 65, 66, 67, 257])
+  });
+  assert.throws(() => new PdfClassicReader(limited.source).getStream(2, 2), /límite configurado/);
 });
