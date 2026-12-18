@@ -20,20 +20,27 @@ function paethPredictor(left: number, above: number, upperLeft: number): number 
 }
 
 function decodePngPredictor(data: Buffer, predictor: number, colors: number, bits: number, columns: number, limit: number): Buffer {
-  if (colors < 1 || columns < 1 || ![1, 2, 4, 8, 16].includes(bits)) {
+  if (!Number.isSafeInteger(colors) || colors < 1 || !Number.isSafeInteger(columns) ||
+    columns < 1 || ![1, 2, 4, 8, 16].includes(bits)) {
     throw new Error("Parámetros PNG predictor fuera de rango");
   }
   const rowBits = colors * bits * columns;
   if (!Number.isSafeInteger(rowBits) || rowBits < 1) throw new Error("Dimensiones PNG predictor fuera de rango");
   const rowBytes = Math.ceil(rowBits / 8);
-  const bytesPerPixel = Math.max(1, Math.ceil(colors * bits / 8));
-  if (!Number.isSafeInteger(rowBytes) || rowBytes < 1) throw new Error("Tamaño de fila PNG inválido");
+  const pixelBits = colors * bits;
+  if (!Number.isSafeInteger(rowBytes) || rowBytes < 1 || !Number.isSafeInteger(pixelBits)) {
+    throw new Error("Tamaño de fila PNG inválido");
+  }
+  const bytesPerPixel = Math.max(1, Math.ceil(pixelBits / 8));
   const tagged = predictor === 15;
   const stride = rowBytes + (tagged ? 1 : 0);
-  if (data.length % stride !== 0) throw new Error("Datos incompletos en filas del predictor PNG");
+  if (!Number.isSafeInteger(stride) || data.length % stride !== 0) throw new Error("Datos incompletos en filas del predictor PNG");
   const rows = data.length / stride;
-  if (rows * rowBytes > limit) throw new Error("El stream decodificado supera el límite configurado");
-  const output = Buffer.alloc(rows * rowBytes);
+  const outputLength = rows * rowBytes;
+  if (!Number.isSafeInteger(outputLength) || outputLength > limit) {
+    throw new Error("El stream decodificado supera el límite configurado");
+  }
+  const output = Buffer.alloc(outputLength);
   for (let row = 0; row < rows; row++) {
     const sourceOffset = row * stride;
     const targetOffset = row * rowBytes;
