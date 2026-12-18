@@ -11,8 +11,12 @@ export interface PdfTextRun {
   readonly streamIndex: number;
   /** Posición de la cadena dentro de los operandos (0 para Tj y comillas). */
   readonly partIndex: number;
-  /** Bytes PDF originales; requieren la codificación de la fuente para convertirse en Unicode. */
+  /** Bytes PDF originales de la cadena de texto. */
   readonly bytes: Buffer;
+  /** Nombre del recurso de fuente activo, cuando el content stream lo declara con Tf. */
+  readonly fontResourceName?: string;
+  /** Texto Unicode decodificado mediante el /ToUnicode de la fuente, si existe. */
+  readonly unicode?: string;
 }
 
 export interface PdfContentParserOptions {
