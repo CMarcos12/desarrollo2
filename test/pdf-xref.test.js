@@ -41,6 +41,36 @@ function makeXrefStreamPdf() {
   return original + update + "xref\n1 1\n" + row + "trailer\n<< /Size 2 /Root 1 0 R /Prev " + previousXref + " >>\nstartxref\n" + xrefOffset + "\n%%EOF\n";
 }
 
+function makeHybridPdf() {
+  const parts = ["%PDF-1.7\n"];
+  const offsets = [];
+  function add(id, body) {
+    offsets[id] = Buffer.byteLength(parts.join(""), "latin1");
+    parts.push(id + " 0 obj\n" + body + "\nendobj\n");
+  }
+  add(1, "<< /Type /Catalog /Pages 2 0 R >>");
+  add(2, "<< /Type /Pages /Count 0 /Kids [] >>");
+  add(3, "<< /Type /Example /Value 3 >>");
+  add(4, "<< /Type /Example /Value 4 >>");
+  offsets[5] = Buffer.byteLength(parts.join(""), "latin1");
+  const row = (type, offset, generation) => [
+    type, (offset >>> 24) & 255, (offset >>> 16) & 255,
+    (offset >>> 8) & 255, offset & 255, (generation >>> 8) & 255, generation & 255
+  ];
+  const streamData = Buffer.from([...row(1, offsets[4], 0), ...row(1, offsets[5], 0)]);
+  add(5, "<< /Type /XRef /Size 6 /W [1 4 2] /Index [4 2] /Length " + streamData.length + " >>\nstream\n" + streamData.toString("latin1") + "\nendstream");
+  const classicOffset = Buffer.byteLength(parts.join(""), "latin1");
+  const rows = [
+    "0000000000 65535 f \n",
+    ...[1, 2, 3].map(id => String(offsets[id]).padStart(10, "0") + " 00000 n \n"),
+    "0000000000 00000 f \n",
+    String(offsets[5]).padStart(10, "0") + " 00000 n \n"
+  ];
+  parts.push("xref\n0 6\n", rows.join(""));
+  parts.push("trailer\n<< /Size 6 /Root 1 0 R /XRefStm " + offsets[5] + " >>\nstartxref\n" + classicOffset + "\n%%EOF\n");
+  return parts.join("");
+}
+
 function makePdf({ wrongOffset = false, duplicate = false } = {}) {
   const parts = ["%PDF-1.7\n"];
   const offsets = [0, parts.join("").length];
@@ -137,4 +167,18 @@ test("readPdfXref rejects cyclic and out-of-range /Prev pointers", () => {
   assert.throws(() => readPdfXref(cyclic), /ciclo/);
   const outside = pdf.replace("/Size 2 /Root 1 0 R", "/Size 2 /Root 1 0 R /Prev 999999");
   assert.throws(() => readPdfXref(outside), /Prev/);
+});
+
+test("readPdfXref merges hybrid-reference files with /XRefStm", () => {
+  const pdf = makeHybridPdf();
+  const xref = readPdfXref(pdf);
+  assert.equal(xref.entries.get(4).inUse, true);
+  assert.equal(xref.entries.get(4).offset, pdf.indexOf("4 0 obj"));
+  const reader = new PdfClassicReader(pdf);
+  assert.equal(reader.getObject(4).value.entries.get("Value"), 4);
+});
+
+test("readPdfXref rejects invalid hybrid /XRefStm offsets", () => {
+  const pdf = makePdf().replace("/Size 2 /Root 1 0 R", "/Size 2 /Root 1 0 R /XRefStm 999999");
+  assert.throws(() => readPdfXref(pdf), /XRefStm/);
 });
