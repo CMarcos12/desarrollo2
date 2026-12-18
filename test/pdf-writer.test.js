@@ -151,3 +151,14 @@ test("writer.addStream accepts nested dictionaries, arrays, literal and hexadeci
   assert.ok(source.includes("/Names [(a) (b\\\\(c\\\\))]"));
   assert.ok(source.includes("/Description (literal /Length and /Filter)"));
 });
+
+
+test("writer.addStream rejects crossed nested delimiters and non-boolean compression flags", () => {
+  const writer = new PdfWriter();
+  const payload = Buffer.from("x");
+  for (const entries of ["[/A << /B 1] >>", "<< /A [1 >> ]", "[<< /A 1] >>"]) {
+    assert.throws(() => writer.addStream(entries, payload), /delimitadores|Array|Diccionario/i, entries);
+  }
+  assert.throws(() => writer.addStream(">>", payload, "yes"), /booleana/);
+  assert.throws(() => writer.addStream(">>", "not a buffer"), /Buffer/);
+});
