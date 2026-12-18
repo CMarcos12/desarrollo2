@@ -12,7 +12,7 @@ export interface PdfTextRun {
     readonly bytes: Buffer;
     /** Nombre del recurso de fuente activo, cuando el content stream lo declara con Tf. */
     readonly fontResourceName?: string;
-    /** Texto Unicode decodificado mediante el /ToUnicode de la fuente, si existe. */
+    /** Texto Unicode decodificado mediante /ToUnicode o una codificación simple compatible, si está disponible. */
     readonly unicode?: string;
 }
 export interface PdfContentParserOptions {
