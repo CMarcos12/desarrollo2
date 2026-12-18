@@ -4003,3 +4003,5 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 
 - Endurecer los nombres personalizados de `post` 2.0: validar el alfabeto ASCII permitido y longitudes entre 1 y 63 caracteres, con pruebas de regresión.
+
+- Validar que los GID de las asignaciones no predeterminadas de `cmap` formato 14 estén dentro del rango definido por `maxp.numGlyphs`.
