@@ -19,6 +19,15 @@ test("PDF parser reads literal and hexadecimal strings as exact bytes", () => {
   assert.deepEqual(hex.bytes, Buffer.from([0x41, 0x4f, 0xf0]));
 });
 
+test("PDF parser accepts only PDF whitespace inside hexadecimal strings", () => {
+  for (const whitespace of ["\\0", "\\t", "\\n", "\\f", "\\r", " "]) {
+    assert.deepEqual(parsePdfValue("<4" + whitespace + "1>").bytes, Buffer.from([0x41]));
+  }
+  for (const invalidWhitespace of ["\\v", "\\u00a0", "\\u2003"]) {
+    assert.throws(() => parsePdfValue("<4" + invalidWhitespace + "1>"), /carácter no hexadecimal/);
+  }
+});
+
 test("PDF parser normalizes unescaped CR and CRLF in literal strings", () => {
   const cr = parsePdfValue("(a\rb)");
   const crlf = parsePdfValue("(a\r\nb)");
