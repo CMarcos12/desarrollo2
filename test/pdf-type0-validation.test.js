@@ -1595,3 +1595,42 @@ test("OpenType post 2.5 validates its embedded glyph count while format 4 uses m
     assert.equal(reader.getPageTextRuns(reader.getPages()[0]).length, 1, "post version " + (version >>> 16));
   }
 });
+
+
+test("TrueType gasp validates versions, sorted PPEM ranges, flags, and final sentinel", () => {
+  const type0 = "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>";
+  const cid = "/Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>";
+  const base = makeSfntProgramWithCmap(makeMinimalCmapFormat4(), 2);
+  const makeGasp = (version, ranges) => {
+    const table = Buffer.alloc(4 + ranges.length * 4);
+    table.writeUInt16BE(version, 0);
+    table.writeUInt16BE(ranges.length, 2);
+    ranges.forEach(([ppem, flags], index) => {
+      table.writeUInt16BE(ppem, 4 + index * 4);
+      table.writeUInt16BE(flags, 6 + index * 4);
+    });
+    return table;
+  };
+  const cases = [
+    { table: makeGasp(0, [[0xffff, 0x0003]]), expected: null },
+    { table: makeGasp(1, [[8, 0x000a], [16, 0x0005], [0xffff, 0x000f]]), expected: null },
+    { table: makeGasp(2, [[0xffff, 0]]), expected: /versión \/gasp no admitida/ },
+    { table: makeGasp(1, []), expected: /número de rangos \/gasp inválido/ },
+    { table: makeGasp(1, [[0xffff, 0]]).subarray(0, 7), expected: /tabla \/gasp truncada/ },
+    { table: makeGasp(1, [[16, 1], [8, 2], [0xffff, 3]]), expected: /rangos \/gasp desordenados/ },
+    { table: makeGasp(1, [[8, 1], [16, 2]]), expected: /sentinel final 0xFFFF en \/gasp/ },
+    { table: makeGasp(0, [[0xffff, 4]]), expected: /flags \/gasp reservados/ },
+    { table: makeGasp(1, [[0xffff, 0x0010]]), expected: /flags \/gasp reservados/ },
+    { table: Buffer.concat([makeGasp(1, [[0xffff, 0]]), Buffer.from([0])]), expected: /número de rangos \/gasp inválido/ }
+  ];
+  for (const item of cases) {
+    const font = makeSfntWithAdditionalTables(base, [["gasp", item.table]]);
+    const reader = makeType0Reader(type0, {
+      6: "<< " + cid + " /FontDescriptor 11 0 R >>",
+      11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile2 12 0 R >>",
+      12: makeFontStream(font)
+    });
+    if (item.expected) assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), item.expected);
+    else assert.equal(reader.getPageTextRuns(reader.getPages()[0]).length, 1);
+  }
+});
