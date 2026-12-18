@@ -1294,6 +1294,23 @@ test("PDF/X: refuses an output-condition label without an embedded destination I
   assert.throws(()=>new PdfDocument({profile,outputConditionIdentifier:"FOGRA39"}),/PDF\/X necesita un perfil ICC CMYK/);
  }
 });
+test("PDF/X: validates an explicitly supplied OutputCondition before serialization",()=>{
+ const profileBytes=buildMinimalPdfxOutputProfile(2);
+ for(const profile of ["pdfx-1a","pdfx-3","pdfx-4"]){
+  for(const outputCondition of [null, 42, "", "   ", false]){
+   assert.throws(
+    ()=>new PdfDocument({profile,iccCmyk:profileBytes,outputConditionIdentifier:"Test condition",outputCondition}),
+    /OutputCondition de texto no vacío/,
+    profile+" must reject a malformed OutputCondition during construction");
+  }
+  assert.doesNotThrow(
+   ()=>new PdfDocument({profile,iccCmyk:profileBytes,outputConditionIdentifier:"Test condition",outputCondition:"FOGRA39 coated stock"}),
+   profile+" must accept a descriptive OutputCondition");
+  assert.doesNotThrow(
+   ()=>new PdfDocument({profile,iccCmyk:profileBytes,outputConditionIdentifier:"Test condition"}),
+   profile+" may omit the optional OutputCondition");
+ }
+});
 test("PDF/X: rejects truncated or unsigned ICC output profiles for all variants",()=>{
  const invalid=Buffer.alloc(160);
  invalid.writeUInt32BE(160,0);

@@ -357,6 +357,8 @@ export class PdfDocument {
       throw new Error("PDF/X necesita un perfil ICC CMYK incrustable (iccCmyk) para su OutputIntent.");
     if (this.spec.pdfx && options.outputConditionIdentifier !== undefined && (typeof options.outputConditionIdentifier !== "string" || !options.outputConditionIdentifier.trim()))
       throw new Error("PDF/X requiere un OutputConditionIdentifier de texto no vacío para identificar la condición de salida.");
+    if (this.spec.pdfx && options.outputCondition !== undefined && (typeof options.outputCondition !== "string" || !options.outputCondition.trim()))
+      throw new Error("PDF/X requiere un OutputCondition de texto no vacío cuando se especifica.");
     if (this.iccCmyk) {
       const bytes = this.iccCmyk;
       if (bytes.length < 132 || bytes.readUInt32BE(0) < 132 || bytes.readUInt32BE(0) > bytes.length ||

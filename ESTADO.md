@@ -1,3 +1,12 @@
+## PDF/X: validar OutputCondition al construir el documento — 18/12/2026
+
+- La auditoría detectó que `outputCondition` se serializaba directamente en `toBuffer()` sin validación temprana. Un valor runtime no textual o vacío podía crear un documento parcialmente configurado y fallar solo al serializar el PDF.
+- El constructor ahora rechaza `outputCondition` no textual o compuesto solo por espacios cuando se proporciona en PDF/X-1a, PDF/X-3 o PDF/X-4. El campo sigue siendo opcional.
+- Se agregaron regresiones positivas y negativas para los tres perfiles y se sincronizaron las distribuciones ESM/CommonJS.
+- CI previa #2360: Node.js 18/20/22/24 PASS; veraPDF PDF/A PASS; preflight estructural PDF/X PASS. callas SKIPPED por falta de licencia/runner. Estos resultados corresponden al HEAD anterior; la validación de este cambio queda pendiente.
+
+---
+
 ## JPEG: rechazar bytes ajenos entre segmentos de cabecera — 17/12/2026
 
 - La auditoría detectó que los lectores JPEG avanzaban byte a byte cuando encontraban datos que no comenzaban con el prefijo de marcador `FF` antes del primer scan. Esto permitía aceptar basura entre segmentos o inmediatamente después de SOI.

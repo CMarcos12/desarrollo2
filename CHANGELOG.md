@@ -3485,3 +3485,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - IccProfile.isByteIdenticalTo() comprueba que ambos operandos conservan buffers ICC reales antes de comparar; objetos falsificados mediante el prototipo ya no provocan excepciones.
 - La regresión también muta el buffer original y la copia devuelta por buf, y verifica que la comparación continúa usando snapshots privados.
 - Se sincronizaron las distribuciones ESM y CommonJS. Validación CI de este commit pendiente.
+
+
+## 18/12/2026 — Validación temprana de OutputCondition PDF/X
+
+- El constructor valida ahora que `outputCondition`, cuando se proporciona en PDF/X-1a, PDF/X-3 o PDF/X-4, sea una cadena no vacía.
+- Se conserva su carácter opcional; el identificador obligatorio `outputConditionIdentifier` mantiene su validación independiente.
+- Se agregan pruebas runtime para null, números, booleanos, cadenas vacías y valores válidos en las tres variantes.
