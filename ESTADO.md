@@ -131,3 +131,10 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 
 - En la revisión de complejidad, se añadió un límite explícito también para la cantidad de rangos codespace.
 - La cobertura de códigos y la decodificación se indexan por longitud (1–4 bytes), con intervalos ordenados y búsqueda binaria; se mantiene la selección de la coincidencia más larga y se evita recorrer todos los rangos para cada byte/código.
+
+
+### CMaps ToUnicode heredados (`/UseCMap`)
+- El parser permite componer un CMap local sobre un CMap base, heredando codespaces y asignaciones; las asignaciones locales prevalecen sobre las heredadas.
+- El lector resuelve `/UseCMap` cuando el diccionario del stream apunta a otro stream CMap indirecto. Detecta ciclos y limita la cadena a 32 niveles; cada stream conserva el límite de 16 MiB y el parser el límite de un millón de entradas.
+- Los CMaps predefinidos referenciados por nombre (por ejemplo, `Identity-*`, `Uni*` y otros recursos CMap externos) todavía no se resuelven. Se rechazan explícitamente en lugar de producir una extracción Unicode parcial o engañosa.
+- Se añadieron pruebas de herencia, override local, codespaces heredados y resolución indirecta desde una fuente PDF.
