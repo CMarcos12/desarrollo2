@@ -6088,3 +6088,24 @@ test("DOCX: evita recursión infinita en controles de contenido sin sdtContent",
   "repeated malformed content controls produce one deduplicated warning");
  assert.ok(model.blocks.some(block=>block.t==="tbl"));
 });
+
+
+test("PDF Type0: valida la fuente CID descendiente sin impedir mapas ToUnicode independientes",()=>{
+ const content="BT /F0 12 Tf <0001> Tj ET";
+ const cmap="1 begincodespacerange <0000> <FFFF> endcodespacerange\\n1 beginbfchar <0001> <0041> endbfchar";
+ const stream=body=>"<< /Length "+Buffer.byteLength(body,"latin1")+" >>\\nstream\\n"+body+"\\nendstream";
+ const makePdf=descendant=>buildSimplePdf([
+  "<< /Type /Catalog /Pages 2 0 R >>",
+  "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 100 100] >>",
+  "<< /Type /Page /Parent 2 0 R /Resources << /Font << /F0 6 0 R >> >> /Contents 4 0 R >>",
+  stream(content),
+  stream(cmap),
+  "<< /Type /Font /Subtype /Type0 /BaseFont /Example /Encoding /Identity-H /DescendantFonts [7 0 R] /ToUnicode 5 0 R >>",
+  descendant
+ ]);
+ const valid=new PdfClassicReader(makePdf("<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> >>"));
+ const runs=valid.getPageTextRuns(valid.getPages()[0]);
+ assert.equal(runs[0].unicode,"A");
+ const invalid=new PdfClassicReader(makePdf("<< /Type /Font /Subtype /Type1 /BaseFont /Example >>"));
+ assert.throws(()=>invalid.getPageTextRuns(invalid.getPages()[0]),/CIDFontType0.*CIDFontType2/);
+});
