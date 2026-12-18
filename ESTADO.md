@@ -40,3 +40,10 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - El lector verifica que los offsets de entradas activas apunten a la cabecera del objeto y que los identificadores estén dentro de los límites declarados por `/Size`.
 - Pruebas nuevas cubren estructuras válidas, punteros incorrectos, entradas duplicadas, filas malformadas, `/Size` inválido y ausencia de `trailer`.
 - Alcance actual: no resuelve todavía xref streams, archivos híbridos, cadenas incrementales mediante `/Prev`, streams de objetos comprimidos ni filtros de contenido. No anunciarlo como lector PDF completo.
+
+## Streams PDF: extracción inicial
+- `PdfValueParser.parseIndirectObject()` reconoce objetos stream y extrae los bytes usando el valor exacto de `/Length`, sin buscar delimitadores dentro de los datos binarios.
+- Se admite `/Length` directo y una referencia indirecta resoluble a un objeto numérico.
+- `PdfClassicReader.getStream()` devuelve bytes sin filtro o decodifica un único filtro `/FlateDecode` (alias `/Fl`) con límite configurable de salida para contener bombas de descompresión.
+- Se añadieron pruebas de streams comprimidos y sin filtro, longitudes indirectas, filtros no admitidos, límites de salida y longitudes incorrectas.
+- No se implementan aún filtros en cadena, predictors PNG/TIFF, ASCII85, LZW, DCT/JPEG, JPX, CCITT, JBIG2 ni xref streams. El lector no debe anunciarse como compatible con todos los PDFs.
