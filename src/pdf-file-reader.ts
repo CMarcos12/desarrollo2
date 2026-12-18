@@ -1,5 +1,5 @@
 import { inflateSync } from "node:zlib";
-import { parseJpegFrameInfo, parseJpegScanInfo, decodeJpegBaselineScan, type PdfJpegFrameInfo, type PdfJpegScanInfo, type PdfJpegDecodedBaselineScan } from "./pdf-jpeg.js";
+import { parseJpegFrameInfo, parseJpegScanInfo, decodeJpegBaselineScan, renderJpegRgbImage, type PdfJpegFrameInfo, type PdfJpegScanInfo, type PdfJpegDecodedBaselineScan } from "./pdf-jpeg.js";
 import { PdfValueParser, parsePdfIndirectObject, type ParsedPdfObject, type PdfDictionary, type PdfReference, type PdfStream, type PdfValue } from "./pdf-reader.js";
 import { readPdfXref, type PdfXrefSection } from "./pdf-xref.js";
 
@@ -495,6 +495,25 @@ export class PdfClassicReader {
     const scan = this.getJpegScanInfo(reference);
     const stream = this.getRawStream(reference);
     return decodeJpegBaselineScan(stream.data, scan, maxPixels);
+  }
+
+  /**
+   * Decodifica una imagen JPEG baseline de PDF hasta RGB intercalado.
+   * El modelo de color se exige explícitamente para no adivinar la semántica DCT.
+   */
+  getJpegBaselineRgbImage(
+    reference: number | PdfReference,
+    colorModel: "gray" | "ycbcr",
+    maxPixels = 100_000_000
+  ): { readonly width: number; readonly height: number; readonly data: Uint8Array } {
+    const scan = this.getJpegScanInfo(reference);
+    const stream = this.getRawStream(reference);
+    const decoded = decodeJpegBaselineScan(stream.data, scan, maxPixels);
+    return {
+      width: scan.frame.width,
+      height: scan.frame.height,
+      data: renderJpegRgbImage(scan.frame, decoded.planes, colorModel, maxPixels)
+    };
   }
 
   /**
