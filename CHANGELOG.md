@@ -3920,7 +3920,7 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 
 ### Validación de fuentes CID incrustadas
-- Se añade validación estructural acotada de programas TrueType/SFNT en /FontFile2 y OpenType/CFF en /FontFile3.
+- Se añade validación estructural acotada de programas TrueType/SFNT en /FontFile2 y OpenType/CFF en /FontFile3, incluidas las cabeceras CFF/CFF2 internas.
 - Se comprueban cabeceras, directorios, tags duplicados, límites de tablas y requisitos mínimos de /head y /maxp.
 - Se valida la cabecera CFF 1.x de /Type1C y /CIDFontType0C y se rechazan combinaciones incompatibles de subtipo/stream.
 - Los límites de expansión son 64 MiB; no se afirma soporte de renderizado ni validación semántica completa de los programas.
