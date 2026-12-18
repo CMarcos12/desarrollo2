@@ -1,5 +1,5 @@
 import { inflateSync } from "node:zlib";
-import { parseJpegFrameInfo } from "./pdf-jpeg.js";
+import { parseJpegFrameInfo, parseJpegScanInfo } from "./pdf-jpeg.js";
 import { PdfValueParser, parsePdfIndirectObject } from "./pdf-reader.js";
 import { readPdfXref } from "./pdf-xref.js";
 function dictionaryNumber(dictionary, key, fallback) {
@@ -522,6 +522,25 @@ export class PdfClassicReader {
         }
         const info = parseJpegFrameInfo(image.stream.data);
         if (info.width !== image.width || info.height !== image.height) {
+            throw new Error("Las dimensiones JPEG no coinciden con /Width y /Height del XObject");
+        }
+        return info;
+    }
+    /**
+     * Analiza tablas JPEG y cabecera SOS de un XObject /DCTDecode.
+     * No decodifica todavía los coeficientes del flujo de entropía.
+     */
+    getJpegScanInfo(reference) {
+        const image = this.getImageStream(reference);
+        const filterValue = image.stream.dictionary.entries.get("Filter");
+        const filter = filterValue === undefined ? undefined : this.resolve(filterValue);
+        if (filter === null || filter === undefined || typeof filter !== "object" ||
+            Array.isArray(filter) || !("type" in filter) || filter.type !== "name" ||
+            (filter.value !== "DCTDecode" && filter.value !== "DCT")) {
+            throw new Error("El XObject de imagen no utiliza el filtro /DCTDecode");
+        }
+        const info = parseJpegScanInfo(image.stream.data);
+        if (info.frame.width !== image.width || info.frame.height !== image.height) {
             throw new Error("Las dimensiones JPEG no coinciden con /Width y /Height del XObject");
         }
         return info;

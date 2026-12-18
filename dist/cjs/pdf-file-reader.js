@@ -530,6 +530,25 @@ class PdfClassicReader {
         return info;
     }
     /**
+     * Analiza tablas JPEG y cabecera SOS de un XObject /DCTDecode.
+     * No decodifica todavía los coeficientes del flujo de entropía.
+     */
+    getJpegScanInfo(reference) {
+        const image = this.getImageStream(reference);
+        const filterValue = image.stream.dictionary.entries.get("Filter");
+        const filter = filterValue === undefined ? undefined : this.resolve(filterValue);
+        if (filter === null || filter === undefined || typeof filter !== "object" ||
+            Array.isArray(filter) || !("type" in filter) || filter.type !== "name" ||
+            (filter.value !== "DCTDecode" && filter.value !== "DCT")) {
+            throw new Error("El XObject de imagen no utiliza el filtro /DCTDecode");
+        }
+        const info = (0, pdf_jpeg_js_1.parseJpegScanInfo)(image.stream.data);
+        if (info.frame.width !== image.width || info.frame.height !== image.height) {
+            throw new Error("Las dimensiones JPEG no coinciden con /Width y /Height del XObject");
+        }
+        return info;
+    }
+    /**
      * Devuelve el stream codificado original sin aplicar /Filter.
      * Útil para conservar imágenes JPEG/JPX y otros datos que deban procesarse
      * en una etapa posterior sin pérdida ni conversión implícita.

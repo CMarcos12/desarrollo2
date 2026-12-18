@@ -7,4 +7,4 @@ export { FontCatalog } from "./fontcatalog.js";
 export { PdfValueParser, parsePdfValue, parsePdfIndirectObject } from "./pdf-reader.js";
 export { findPdfStartXref, parseClassicPdfXref, readClassicPdfXref, parsePdfXrefStream, readPdfXref } from "./pdf-xref.js";
 export { PdfClassicReader } from "./pdf-file-reader.js";
-export { parseJpegFrameInfo } from "./pdf-jpeg.js";
+export { parseJpegFrameInfo, parseJpegScanInfo, buildJpegHuffmanLookup, decodeJpegHuffmanSymbol } from "./pdf-jpeg.js";

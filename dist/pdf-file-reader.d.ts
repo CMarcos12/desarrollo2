@@ -1,4 +1,4 @@
-import { type PdfJpegFrameInfo } from "./pdf-jpeg.js";
+import { type PdfJpegFrameInfo, type PdfJpegScanInfo } from "./pdf-jpeg.js";
 import { type ParsedPdfObject, type PdfReference, type PdfStream, type PdfValue } from "./pdf-reader.js";
 import { type PdfXrefSection } from "./pdf-xref.js";
 export interface PdfImageStream {
@@ -33,6 +33,11 @@ export declare class PdfClassicReader {
      * La imagen permanece codificada: este método no reconstruye píxeles.
      */
     getJpegFrameInfo(reference: number | PdfReference): PdfJpegFrameInfo;
+    /**
+     * Analiza tablas JPEG y cabecera SOS de un XObject /DCTDecode.
+     * No decodifica todavía los coeficientes del flujo de entropía.
+     */
+    getJpegScanInfo(reference: number | PdfReference): PdfJpegScanInfo;
     /**
      * Devuelve el stream codificado original sin aplicar /Filter.
      * Útil para conservar imágenes JPEG/JPX y otros datos que deban procesarse
