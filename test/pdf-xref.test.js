@@ -5,11 +5,11 @@ import { PdfClassicReader } from "../dist/pdf-file-reader.js";
 
 
 function makeXrefStreamPdf() {
-  const parts = ["%PDF-1.7\\n"];
+  const parts = ["%PDF-1.7\n"];
   const offsets = [];
   function add(id, body) {
     offsets[id] = Buffer.byteLength(parts.join(""), "latin1");
-    parts.push(id + " 0 obj\\n" + body + "\\nendobj\\n");
+    parts.push(id + " 0 obj\n" + body + "\nendobj\n");
   }
   add(1, "<< /Type /Catalog /Pages 2 0 R >>");
   add(2, "<< /Type /Pages /Count 0 /Kids [] >>");
@@ -26,8 +26,8 @@ function makeXrefStreamPdf() {
     ...row(1, offsets[2], 0),
     ...row(1, offsets[3], 0)
   ]);
-  add(3, "<< /Type /XRef /Size 4 /Root 1 0 R /W [1 4 2] /Index [0 4] /Length " + bytes.length + " >>\\nstream\\n" + bytes.toString("latin1") + "\\nendstream");
-  parts.push("startxref\\n", String(xrefOffset), "\\n%%EOF\\n");
+  add(3, "<< /Type /XRef /Size 4 /Root 1 0 R /W [1 4 2] /Index [0 4] /Length " + bytes.length + " >>\nstream\n" + bytes.toString("latin1") + "\nendstream");
+  parts.push("startxref\n", String(xrefOffset), "\n%%EOF\n");
   return parts.join("");
 }
 
