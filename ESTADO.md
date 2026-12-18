@@ -41,9 +41,11 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - Pruebas nuevas cubren estructuras válidas, punteros incorrectos, entradas duplicadas, filas malformadas, `/Size` inválido y ausencia de `trailer`.
 - Alcance actual: no resuelve todavía xref streams, archivos híbridos, cadenas incrementales mediante `/Prev`, streams de objetos comprimidos ni filtros de contenido. No anunciarlo como lector PDF completo.
 
-## Streams PDF: extracción inicial
-- `PdfValueParser.parseIndirectObject()` reconoce objetos stream y extrae los bytes usando el valor exacto de `/Length`, sin buscar delimitadores dentro de los datos binarios.
-- Se admite `/Length` directo y una referencia indirecta resoluble a un objeto numérico.
-- `PdfClassicReader.getStream()` devuelve bytes sin filtro o decodifica un único filtro `/FlateDecode` (alias `/Fl`) con límite configurable de salida para contener bombas de descompresión.
-- Se añadieron pruebas de streams comprimidos y sin filtro, longitudes indirectas, filtros no admitidos, límites de salida, longitudes incorrectas y referencias circulares.\n- Se rechazan explícitamente los parámetros de predicción no nulos en `/DecodeParms`; no se devuelve silenciosamente contenido parcialmente decodificado.
-- No se implementan aún LZW, DCT/JPEG, JPX, CCITT, JBIG2 ni xref streams. El lector no debe anunciarse como compatible con todos los PDFs.
+## Streams PDF: filtros y predictores
+- `PdfValueParser.parseIndirectObject()` reconoce objetos stream y extrae los bytes usando el valor exacto de `/Length`; admite longitudes directas e indirectas.
+- `PdfClassicReader.getStream()` admite streams sin filtro y los filtros `/ASCIIHexDecode`, `/ASCII85Decode`, `/RunLengthDecode` y `/FlateDecode`, incluidos sus alias abreviados.
+- Se pueden encadenar varios filtros y se aplican en el orden declarado por `/Filter`; los parámetros se alinean con `/DecodeParms`.
+- `/FlateDecode` implementa predictores PNG (10–15) y TIFF (2, componentes de 8 y 16 bits). Los predictores PNG contemplan Sub, Up, Average, Paeth y selector por fila.
+- Los decodificadores comprueban longitudes, terminadores, dimensiones y límites configurables de salida; las referencias circulares de `/Length` se rechazan.
+- Pruebas cubren streams binarios, longitudes indirectas, filtros simples y encadenados, predictores, entradas truncadas, filtros no soportados y límites de salida.
+- Siguen pendientes LZW, DCT/JPEG, JPX, CCITT, JBIG2, xref streams, archivos híbridos, `/Prev` y streams de objetos comprimidos. No anunciar el lector como compatible con todos los PDFs.
