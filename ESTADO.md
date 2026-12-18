@@ -451,3 +451,8 @@ Esta verificación incluye las validaciones de las tablas OpenType `name` y `OS/
 - Los nombres Pascal personalizados se validan según la especificación OpenType: ASCII limitado a letras, dígitos, punto y guion bajo; longitud de 1 a 63 caracteres.
 - Se agregaron regresiones para caracteres prohibidos, nombres vacíos y nombres de más de 63 caracteres.
 - La matriz CI de esta ampliación está pendiente.
+
+
+### Coherencia de GID en cmap formato 14
+- La validación de mappings no predeterminados de selectores de variación comprueba ahora que el GID referenciado existe según `/maxp`.
+- Se agregó una regresión que usa un GID igual a `numGlyphs` y debe ser rechazado. CI pendiente para esta revisión.
