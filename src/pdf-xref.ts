@@ -212,14 +212,17 @@ function decodeXrefStream(stream: PdfStream): Buffer {
   const columns = integerValue(params.entries.get("Columns") ?? 1, "Columns", 1);
   if (bits !== 8) fail("xref stream solo admite predictor PNG de 8 bits");
   const rowBytes = colors * columns;
-  if (!Number.isSafeInteger(rowBytes) || rowBytes < 1 || decoded.length % (rowBytes + 1) !== 0) {
+  const taggedRows = predictor === 15;
+  const rowStride = rowBytes + (taggedRows ? 1 : 0);
+  if (!Number.isSafeInteger(rowBytes) || rowBytes < 1 ||
+    !Number.isSafeInteger(rowStride) || decoded.length % rowStride !== 0) {
     fail("filas inválidas en predictor de xref stream");
   }
-  const output = Buffer.alloc((decoded.length / (rowBytes + 1)) * rowBytes);
+  const output = Buffer.alloc((decoded.length / rowStride) * rowBytes);
   let source = 0, target = 0;
   while (source < decoded.length) {
-    const tag = decoded[source++];
-    if (tag > 4) fail("filtro PNG inválido en xref stream");
+    const tag = taggedRows ? decoded[source++] : predictor - 10;
+    if (tag < 0 || tag > 4) fail("filtro PNG inválido en xref stream");
     for (let i = 0; i < rowBytes; i++) {
       const raw = decoded[source++];
       const left = i >= colors ? output[target + i - colors] : 0;
