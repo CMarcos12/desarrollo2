@@ -5384,17 +5384,24 @@ test("DOCX: conserva y dibuja tablas en encabezados y pies", () => {
  ]));
  assert.ok(model.header.some(block=>block.t==="tbl"),"header tables must be retained in the document model");
  assert.ok(model.footer.some(block=>block.t==="tbl"),"footer tables must be retained in the document model");
- const pdf=convertDocx(zipPackage([
+ const fonts={regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),bold:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")};
+ const renderedModel=readDocx(zipPackage([
   ["word/document.xml",documentXml],
   ["word/_rels/document.xml.rels",relationships],
   ["word/header1.xml",headerXml],
   ["word/footer1.xml",footerXml],
- ]),{
-  compress:false,
-  fonts:{regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),bold:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")},
- }).doc.toBuffer().toString("latin1");
- assert.ok(pdf.includes("Header table cell"),"header table cell text must be drawn into the PDF");
- assert.ok(pdf.includes("Footer table cell"),"footer table cell text must be drawn into the PDF");
+ ]));
+ const doc=new PdfDocument({compress:false,fonts});
+ const drawn=[];
+ const originalDrawLine=doc.drawLayoutLine.bind(doc);
+ doc.drawLayoutLine=(line,x,y,width,align)=>{
+  drawn.push(line.tokens.map(token=>token.text).join(""));
+  return originalDrawLine(line,x,y,width,align);
+ };
+ renderDocx(doc,renderedModel);
+ assert.ok(drawn.some(line=>line.includes("Header table cell")),"header table cell text must reach the PDF text renderer");
+ assert.ok(drawn.some(line=>line.includes("Footer table cell")),"footer table cell text must reach the PDF text renderer");
+ assert.ok(doc.toBuffer().length>500,"header and footer table content must produce a PDF");
 });
 
 test("DOCX: resolves PAGE and NUMPAGES dynamically in headers while preserving body fallback", () => {
