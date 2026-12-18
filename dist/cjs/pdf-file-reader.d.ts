@@ -30,6 +30,7 @@ export declare class PdfClassicReader {
     readonly xref: PdfXrefSection;
     private readonly cache;
     private readonly loading;
+    private readonly toUnicodeCache;
     constructor(source: string);
     getObject(reference: number | PdfReference): ParsedPdfObject;
     private getCompressedObject;
@@ -95,10 +96,12 @@ export declare class PdfClassicReader {
         operator: string;
         operands: PdfValue[];
     }>;
+    /** Resuelve y cachea el mapa /ToUnicode de un recurso de fuente de página. */
+    private getFontToUnicodeCMap;
     /**
-     * Extrae los bytes de las cadenas consumidas por operadores de escritura de texto.
-     * No adivina Unicode: las cadenas conservan bytes originales y deben mapearse
-     * mediante la codificación de la fuente o su mapa /ToUnicode.
+     * Extrae las cadenas de los operadores de texto y conserva sus bytes originales.
+     * Si el recurso de fuente activo tiene /ToUnicode, también devuelve el texto Unicode
+     * decodificado; nunca adivina una codificación cuando ese mapa no existe.
      */
     getPageTextRuns(page: PdfPageInfo, options?: {
         maxDecodedBytes?: number;

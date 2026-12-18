@@ -1,0 +1,213 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.parsePdfToUnicodeCMap = parsePdfToUnicodeCMap;
+function fail(message) {
+    throw new Error("CMap PDF inválido: " + message);
+}
+function hexBytes(value, label) {
+    if (!value || !/^[0-9a-fA-F]+$/.test(value)) {
+        fail(label + " debe contener dígitos hexadecimales");
+    }
+    // PDF hex strings with an odd nibble are padded on the right with zero.
+    return Buffer.from(value.length % 2 === 0 ? value : value + "0", "hex");
+}
+function sourceNumber(bytes) {
+    if (bytes.length < 1 || bytes.length > 4)
+        fail("los códigos fuente deben ocupar entre 1 y 4 bytes");
+    return bytes.readUIntBE(0, bytes.length);
+}
+function sourceKey(bytes) {
+    return bytes.toString("hex").toUpperCase();
+}
+function decodeUtf16Be(bytes) {
+    if (bytes.length % 2 !== 0)
+        fail("un destino Unicode UTF-16BE tiene longitud impar");
+    let output = "";
+    for (let i = 0; i < bytes.length; i += 2) {
+        const unit = bytes.readUInt16BE(i);
+        if (unit >= 0xd800 && unit <= 0xdbff) {
+            if (i + 3 >= bytes.length)
+                fail("par sustituto UTF-16BE incompleto");
+            const low = bytes.readUInt16BE(i + 2);
+            if (low < 0xdc00 || low > 0xdfff)
+                fail("par sustituto UTF-16BE inválido");
+            output += String.fromCodePoint(0x10000 + ((unit - 0xd800) << 10) + low - 0xdc00);
+            i += 2;
+        }
+        else if (unit >= 0xdc00 && unit <= 0xdfff) {
+            fail("sustituto bajo UTF-16BE sin pareja");
+        }
+        else
+            output += String.fromCharCode(unit);
+    }
+    return output;
+}
+function incrementBytes(bytes, amount) {
+    const result = Buffer.from(bytes);
+    let carry = amount;
+    for (let i = result.length - 1; i >= 0 && carry > 0; i--) {
+        const sum = result[i] + (carry % 256);
+        carry = Math.floor(carry / 256) + Math.floor(sum / 256);
+        result[i] = sum & 255;
+    }
+    if (carry > 0)
+        fail("desbordamiento al expandir un destino bfrange");
+    return result;
+}
+function blockBodies(source, begin, end) {
+    const starts = [...source.matchAll(new RegExp("\\b" + begin + "\\b", "g"))].length;
+    const ends = [...source.matchAll(new RegExp("\\b" + end + "\\b", "g"))].length;
+    if (starts !== ends)
+        fail("bloques " + begin + "/" + end + " incompletos");
+    const expression = new RegExp("\\b" + begin + "\\b([\\s\\S]*?)\\b" + end + "\\b", "g");
+    return [...source.matchAll(expression)].map(match => match[1]);
+}
+function tokens(body) {
+    const clean = body.replace(/%[^\r\n]*/g, "");
+    const result = [];
+    const expression = /<([0-9a-fA-F]+)>|(\[|\])/g;
+    let position = 0;
+    for (const match of clean.matchAll(expression)) {
+        if (clean.slice(position, match.index).trim())
+            fail("token inesperado dentro de bloque CMap");
+        result.push(match[1] !== undefined ? "<" + match[1] + ">" : match[2]);
+        position = match.index + match[0].length;
+    }
+    if (clean.slice(position).trim())
+        fail("contenido residual en bloque CMap");
+    return result;
+}
+function parseHexToken(token, label) {
+    if (!token.startsWith("<") || !token.endsWith(">"))
+        fail("se esperaba un código hexadecimal para " + label);
+    return hexBytes(token.slice(1, -1), label);
+}
+function parsePdfToUnicodeCMap(input, options = {}) {
+    const maxInputBytes = options.maxInputBytes ?? 16 * 1024 * 1024;
+    const maxEntries = options.maxEntries ?? 1_000_000;
+    if (!Number.isSafeInteger(maxInputBytes) || maxInputBytes < 1 ||
+        !Number.isSafeInteger(maxEntries) || maxEntries < 1) {
+        throw new RangeError("Los límites del CMap deben ser enteros positivos");
+    }
+    if (!Buffer.isBuffer(input) && typeof input !== "string")
+        throw new TypeError("El CMap debe ser Buffer o string");
+    const source = Buffer.isBuffer(input) ? input.toString("latin1") : input;
+    if ([...source].some(character => character.charCodeAt(0) > 0xff)) {
+        fail("el CMap string debe representar bytes Latin-1, no texto UTF-8");
+    }
+    if (Buffer.byteLength(source, "latin1") > maxInputBytes)
+        fail("el CMap supera el límite de entrada");
+    const syntax = source.replace(/%[^\r\n]*/g, "");
+    const mappings = new Map();
+    const codeSpaceRanges = [];
+    let entryCount = 0;
+    for (const body of blockBodies(syntax, "begincodespacerange", "endcodespacerange")) {
+        const values = tokens(body);
+        if (values.length === 0 || values.length % 2 !== 0)
+            fail("cantidad incorrecta de códigos codespace");
+        for (let i = 0; i < values.length; i += 2) {
+            const start = parseHexToken(values[i], "codespace inicial");
+            const end = parseHexToken(values[i + 1], "codespace final");
+            if (start.length !== end.length || sourceNumber(start) > sourceNumber(end))
+                fail("intervalo codespace incoherente");
+            codeSpaceRanges.push({ start: sourceKey(start), end: sourceKey(end) });
+        }
+    }
+    const addMapping = (code, destination) => {
+        if (code.length < 1 || code.length > 4)
+            fail("longitud de código fuente no soportada");
+        const key = sourceKey(code);
+        if (mappings.has(key))
+            fail("código fuente duplicado: <" + key + ">");
+        mappings.set(key, decodeUtf16Be(destination));
+        entryCount++;
+        if (entryCount > maxEntries)
+            fail("el CMap supera el límite de entradas");
+    };
+    for (const body of blockBodies(syntax, "beginbfchar", "endbfchar")) {
+        const values = tokens(body);
+        if (values.length === 0 || values.length % 2 !== 0)
+            fail("cantidad incorrecta de pares bfchar");
+        for (let i = 0; i < values.length; i += 2) {
+            addMapping(parseHexToken(values[i], "código bfchar"), parseHexToken(values[i + 1], "destino bfchar"));
+        }
+    }
+    for (const body of blockBodies(syntax, "beginbfrange", "endbfrange")) {
+        const values = tokens(body);
+        let i = 0;
+        while (i < values.length) {
+            if (i + 2 >= values.length)
+                fail("entrada bfrange incompleta");
+            const start = parseHexToken(values[i++], "inicio bfrange");
+            const end = parseHexToken(values[i++], "fin bfrange");
+            const first = sourceNumber(start), last = sourceNumber(end);
+            if (start.length !== end.length || last < first)
+                fail("intervalo bfrange incoherente");
+            const count = last - first + 1;
+            if (!Number.isSafeInteger(count) || count > maxEntries - entryCount)
+                fail("rango bfrange supera el límite de entradas");
+            const destination = values[i++];
+            if (destination === "[") {
+                for (let offset = 0; offset < count; offset++) {
+                    if (i >= values.length || values[i] === "]")
+                        fail("lista de destinos bfrange incompleta");
+                    addMapping(incrementBytes(start, offset), parseHexToken(values[i++], "destino bfrange"));
+                }
+                if (values[i++] !== "]")
+                    fail("lista de destinos bfrange sin cierre");
+            }
+            else {
+                const firstDestination = parseHexToken(destination, "destino bfrange");
+                for (let offset = 0; offset < count; offset++) {
+                    addMapping(incrementBytes(start, offset), incrementBytes(firstDestination, offset));
+                }
+            }
+        }
+    }
+    if (codeSpaceRanges.length === 0)
+        fail("falta begincodespacerange");
+    if (mappings.size === 0)
+        fail("no se encontraron asignaciones bfchar/bfrange");
+    for (const key of mappings.keys()) {
+        const code = Buffer.from(key, "hex");
+        const value = sourceNumber(code);
+        const covered = codeSpaceRanges.some(range => {
+            const start = Buffer.from(range.start, "hex");
+            const end = Buffer.from(range.end, "hex");
+            return start.length === code.length && value >= sourceNumber(start) && value <= sourceNumber(end);
+        });
+        if (!covered)
+            fail("código asignado fuera de los codespace: <" + key + ">");
+    }
+    const ranges = codeSpaceRanges.map(range => ({
+        start: Buffer.from(range.start, "hex"), end: Buffer.from(range.end, "hex")
+    })).sort((a, b) => b.start.length - a.start.length);
+    return {
+        mappings,
+        codeSpaceRanges: codeSpaceRanges.map(range => ({ ...range })),
+        decode(data) {
+            if (!Buffer.isBuffer(data))
+                throw new TypeError("Los códigos de texto deben ser un Buffer");
+            let output = "";
+            for (let position = 0; position < data.length;) {
+                let matched = false;
+                for (const range of ranges) {
+                    const length = range.start.length;
+                    if (position + length > data.length)
+                        continue;
+                    const candidate = data.subarray(position, position + length);
+                    const value = sourceNumber(candidate);
+                    if (value < sourceNumber(range.start) || value > sourceNumber(range.end))
+                        continue;
+                    output += mappings.get(sourceKey(candidate)) ?? "\uFFFD";
+                    position += length;
+                    matched = true;
+                    break;
+                }
+                if (!matched)
+                    fail("secuencia de código fuera de los codespace en byte " + position);
+            }
+            return output;
+        }
+    };
+}
