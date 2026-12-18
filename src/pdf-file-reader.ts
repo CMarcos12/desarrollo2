@@ -248,7 +248,7 @@ export class PdfClassicReader {
     const parametersValue = stream.dictionary.entries.get("DecodeParms");
     const parameters = Array.isArray(parametersValue) ? parametersValue :\n      (parametersValue === undefined || parametersValue === null ? filters.map(() => null) : [parametersValue]);
     if (parameters.length !== filters.length) throw new Error("/DecodeParms no coincide con la cantidad de filtros");
-    let decoded = Buffer.from(stream.data);
+    let decoded: Buffer<ArrayBufferLike> = Buffer.from(stream.data);
     for (let index = 0; index < filters.length; index++) {
       const name = filterName(filters[index]);
       const params = parameters[index];
@@ -267,7 +267,7 @@ export class PdfClassicReader {
       } else {
         if (params !== null && params !== undefined) {
           const p = params as PdfValue;
-          if (typeof p !== "object" || Array.isArray(p) || !("type" in p) || p.type !== "dictionary" ||
+          if (p === null || typeof p !== "object" || Array.isArray(p) || !("type" in p) || p.type !== "dictionary" ||
             dictionaryNumber(p as PdfDictionary, "Predictor", 1) !== 1) {
             throw new Error("/DecodeParms no soportado para el filtro /" + name);
           }
