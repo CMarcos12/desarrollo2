@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseJpegFrameInfo, parseJpegScanInfo, buildJpegHuffmanLookup, decodeJpegHuffmanSymbol, JpegEntropyBitReader, extendJpegMagnitude, decodeJpegBaselineBlock, dequantizeJpegBlock, inverseJpegDctBlock, reconstructJpegBaselineBlock, JPEG_ZIGZAG_TO_NATURAL, prepareJpegBaselineComponent } from "../dist/pdf-jpeg.js";
+import { parseJpegFrameInfo, parseJpegScanInfo, buildJpegHuffmanLookup, decodeJpegHuffmanSymbol, JpegEntropyBitReader, extendJpegMagnitude, decodeJpegBaselineBlock, dequantizeJpegBlock, inverseJpegDctBlock, reconstructJpegBaselineBlock, JPEG_ZIGZAG_TO_NATURAL, prepareJpegBaselineComponent, decodeAndReconstructJpegBaselineBlock } from "../dist/pdf-jpeg.js";
 
 function jpegFrame(marker = 0xc0, width = 32, height = 16, components = 3) {
   const segmentLength = 8 + 3 * components;
@@ -281,4 +281,17 @@ test("JPEG baseline component preparation rejects missing components and progres
   assert.throws(() => prepareJpegBaselineComponent(scan, 9), /no pertenece/);
   const progressive = { ...scan, frame: { ...scan.frame, frameMarker: 0xc2 } };
   assert.throws(() => prepareJpegBaselineComponent(progressive, 1), /baseline/);
+});
+
+
+test("JPEG baseline component pipeline decodes coefficients through IDCT samples", () => {
+  const scan = parseJpegScanInfo(jpegWithTables());
+  const tables = prepareJpegBaselineComponent(scan, 1);
+  const result = decodeAndReconstructJpegBaselineBlock(
+    new JpegEntropyBitReader(Buffer.from([0x00]), 0),
+    tables,
+    0
+  );
+  assert.equal(result.dcPredictor, 0);
+  assert.deepEqual(result.samples, Array(64).fill(128));
 });
