@@ -76,7 +76,7 @@ function makeSfntProgramWithCmap(cmap) {
   const directoryEnd = 60;
   const cmapOffset = directoryEnd;
   const headOffset = Math.ceil((cmapOffset + cmap.length) / 4) * 4;
-  const maxpOffset = headOffset + head.length;
+  const maxpOffset = Math.ceil((headOffset + head.length) / 4) * 4;
   const data = Buffer.alloc(maxpOffset + maxp.length);
   data.writeUInt32BE(0x00010000, 0);
   data.writeUInt16BE(3, 4);
