@@ -3911,3 +3911,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Los CMaps predefinidos por nombre permanecen explícitamente fuera del alcance de esta implementación.
 
 - Resolución acotada de /UseCMap contra los CMaps base predefinidos /Identity-H y /Identity-V, con pruebas de herencia desde diccionario y operador de contenido.
+
+
+### Fuentes CID — validación de /CIDToGIDMap
+- Validación del nombre /Identity (directo o indirecto) y streams de mapeo CID→GID con límite de 16 MiB y entradas de dos bytes.
+- Rechazo de valores desconocidos, streams vacíos o de longitud impar y uso del campo en /CIDFontType0.
+- La extracción de texto sigue exponiendo CID; no se afirma decodificación de glifos ni renderizado de fuentes.
