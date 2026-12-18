@@ -39,6 +39,20 @@ test("writer creates byte-accurate classic xref entries and a valid trailer", ()
   assert.match(source, /\/ID \[<00112233445566778899aabbccddeeff> <00112233445566778899aabbccddeeff>\]/);
 });
 
+test("writer.add rejects invalid objects without reserving a broken object number", () => {
+  const writer = new PdfWriter();
+  assert.throws(() => writer.add("texto \u20ac"), /solo caracteres Latin-1/);
+  assert.throws(() => writer.add(42), /debe ser texto o Buffer/);
+
+  const catalog = writer.add("<< /Type /Catalog >>");
+  const info = writer.add("<< >>");
+  assert.equal(catalog, 1, "failed additions must not consume object numbers");
+  assert.equal(info, 2);
+  const output = writer.build(catalog, info, Buffer.alloc(16, 3));
+  assert.match(output.toString("latin1"), /1 0 obj\n<< \/Type \/Catalog >>/);
+  assert.match(output.toString("latin1"), /2 0 obj\n<< >>/);
+});
+
 test("writer snapshots buffers and records the exact compressed stream length", () => {
   const writer = new PdfWriter();
   const original = Buffer.from("MIConversorPDF - contenido binario");
