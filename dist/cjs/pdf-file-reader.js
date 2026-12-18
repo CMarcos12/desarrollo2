@@ -122,6 +122,7 @@ function validateSfntFontProgram(data, label, allowOpenTypeCff) {
     const tags = new Set();
     const tables = new Map();
     const tableRanges = [];
+    let previousTag = "";
     for (let index = 0; index < tableCount; index++) {
         const at = 12 + index * 16;
         const tag = data.toString("ascii", at, at + 4);
@@ -129,6 +130,10 @@ function validateSfntFontProgram(data, label, allowOpenTypeCff) {
         const length = data.readUInt32BE(at + 12);
         if (tags.has(tag))
             throw new Error(label + " contiene una tabla SFNT duplicada: " + tag);
+        if (index > 0 && tag <= previousTag) {
+            throw new Error(label + " contiene etiquetas SFNT fuera de orden: " + tag);
+        }
+        previousTag = tag;
         tags.add(tag);
         if (offset < directoryEnd || offset > data.length || length > data.length - offset) {
             throw new Error(label + " contiene una tabla SFNT fuera de los límites: " + tag);
@@ -157,6 +162,24 @@ function validateSfntFontProgram(data, label, allowOpenTypeCff) {
         const maxp = tables.get("maxp");
         if (!head || head.length < 54 || !maxp || maxp.length < 6) {
             throw new Error(label + " carece de tablas TrueType /head o /maxp válidas");
+        }
+        const headStart = head.offset;
+        if (data.readUInt32BE(headStart) !== 0x00010000 ||
+            data.readUInt32BE(headStart + 12) !== 0x5f0f3cf5) {
+            throw new Error(label + " contiene una tabla TrueType /head con versión o magicNumber inválidos");
+        }
+        const unitsPerEm = data.readUInt16BE(headStart + 18);
+        const indexToLocFormat = data.readInt16BE(headStart + 50);
+        if (unitsPerEm < 16 || unitsPerEm > 16384 ||
+            (indexToLocFormat !== 0 && indexToLocFormat !== 1)) {
+            throw new Error(label + " contiene métricas /head fuera de los límites TrueType");
+        }
+        const maxpStart = maxp.offset;
+        const maxpVersion = data.readUInt32BE(maxpStart);
+        const numGlyphs = data.readUInt16BE(maxpStart + 4);
+        if ((maxpVersion !== 0x00005000 && maxpVersion !== 0x00010000) ||
+            (maxpVersion === 0x00010000 && maxp.length < 32) || numGlyphs === 0) {
+            throw new Error(label + " contiene una tabla TrueType /maxp inválida");
         }
     }
     else {
