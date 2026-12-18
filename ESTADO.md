@@ -176,4 +176,4 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - Se omiten XObjects de imagen, se preserva el estado de fuente del llamador y el formulario obtiene un estado local.
 - Se incorporan límites de profundidad, operaciones y bytes decodificados agregados, además de detección de ciclos.
 - Pruebas añadidas en `test/pdf-file-reader.test.js`; CI pendiente para el HEAD final de la tanda.
-- Commits: `c7eecdc`, `5bec9e5`, `5da73f9`, `c131196`, `f366ef5`.
+- Commits: `c7eecdc`, `5bec9e5`, `5da73f9`, `c131196`, `f366ef5`, `857e274`, `fe0c5f2`, `73d3c84`, `37c4ff7`.
