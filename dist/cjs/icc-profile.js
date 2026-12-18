@@ -521,6 +521,8 @@ function readMft(b, o, is16, tagSize, isBtoA, pcsIsXyz) {
     const tmp = new Float64Array(outCh);
     return {
         inCh, outCh, pcsEnc: is16 ? (pcsIsXyz ? "xyz16" : "lab16legacy") : "lab8",
+        // Legacy mft XYZ B2A processing applies the matrix to PCS input values
+        // before the per-channel input tables; clipping belongs between those stages.
         run: (v) => { clut.eval(applyMatrix(v).map((x, i) => inCurves[i](x)), tmp); return Array.from(tmp, (x, i) => outCurves[i](x)); },
     };
 }
