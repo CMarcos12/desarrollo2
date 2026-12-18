@@ -3681,3 +3681,5 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - `IccProfile.description()` ahora prefiere el registro `en-US` cuando el tag `desc` contiene varios idiomas, en vez de devolver siempre el primer registro.
 - Si no existe `en-US`, conserva el primer idioma declarado como alternativa estable.
 - Se añadieron pruebas con registros `fr-FR`, `en-US`, `de-DE` y con un perfil sin `en-US`.
+
+- Se ajustó la regresión de nombres de colorantes: el documento de prueba usa el perfil PDF convencional, por lo que el espacio alternativo Separation correcto es DeviceCMYK (DeviceRGB corresponde al caso PDF/A). La corrección alinea la expectativa con la configuración ejercitada, sin cambiar el serializador.
