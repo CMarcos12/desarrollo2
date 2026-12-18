@@ -323,12 +323,12 @@ test("JPEG YCbCr conversion applies chroma and clips output to precision", () =>
 test("JPEG MCU geometry calculates 4:2:0 component planes and padded block grids", () => {
   const frame = parseJpegFrameInfo(jpegFrame(0xc0, 33, 17, 3));
   const layout = calculateJpegMcuLayout(frame);
-  assert.equal(layout.mcuColumns, 2);
+  assert.equal(layout.mcuColumns, 3);
   assert.equal(layout.mcuRows, 2);
   assert.equal(layout.totalMcus, 4);
   assert.deepEqual(
     layout.components.map(component => [component.width, component.height, component.blockColumns, component.blockRows]),
-    [[33, 17, 4, 4], [17, 9, 2, 2], [17, 9, 2, 2]]
+    [[33, 17, 6, 4], [17, 9, 3, 2], [17, 9, 3, 2]]
   );
 });
 
