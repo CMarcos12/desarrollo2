@@ -3725,3 +3725,11 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - La prueba confirma que solo se aceptan tres coordenadas XYZ densas y finitas, y conserva un caso positivo.
 - No se modificó la lógica de conversión: se protege con regresión la validación temprana `assertXyz()` que evita que los huecos de arrays pasen inadvertidos.
 - CI pendiente sobre el commit de prueba.
+
+
+## 18/12/2026 — Regresión de coordenadas ICC dispersas en ambas direcciones
+
+- Se amplió la cobertura de `IccProfile.toXyz()` y `IccProfile.fromXyz()` con arrays dispersos, slots ausentes, `undefined`, valores no finitos, longitudes incorrectas y entradas `Float64Array`.
+- Se mantienen casos positivos con coordenadas XYZ y valores de dispositivo válidos; los tests verifican el rechazo antes de ejecutar las transformaciones.
+- No se modificó el algoritmo de color: la tanda protege los límites de entrada ya implementados contra huecos de arrays que `Array.prototype.some()` puede omitir.
+- CI pendiente sobre el HEAD actualizado.
