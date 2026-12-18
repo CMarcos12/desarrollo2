@@ -212,6 +212,7 @@ function validateTrueTypeGlyphData(data, loca, glyf, numGlyphs, indexToLocFormat
         throw new Error(label + " contiene una tabla /loca truncada");
     }
     const glyphOffsets = [];
+    const componentsByGlyph = Array.from({ length: numGlyphs }, () => []);
     let previous = 0;
     for (let index = 0; index <= numGlyphs; index++) {
         const at = loca.offset + index * entrySize;
@@ -308,6 +309,7 @@ function validateTrueTypeGlyphData(data, loca, glyf, numGlyphs, indexToLocFormat
             if (componentGlyph >= numGlyphs) {
                 throw new Error(label + " contiene una referencia a glifo compuesto fuera de /maxp");
             }
+            componentsByGlyph[glyph].push(componentGlyph);
             cursor += 4;
             cursor += (flags & 0x0001) !== 0 ? 4 : 2;
             if ((flags & 0x0008) !== 0)
@@ -329,6 +331,29 @@ function validateTrueTypeGlyphData(data, loca, glyf, numGlyphs, indexToLocFormat
                 throw new Error(label + " contiene instrucciones compuestas /glyf truncadas");
             }
         }
+    }
+    const componentIndegree = new Uint32Array(numGlyphs);
+    for (const dependencies of componentsByGlyph) {
+        for (const dependency of dependencies)
+            componentIndegree[dependency]++;
+    }
+    const acyclicQueue = [];
+    for (let glyph = 0; glyph < numGlyphs; glyph++) {
+        if (componentIndegree[glyph] === 0)
+            acyclicQueue.push(glyph);
+    }
+    let acyclicCount = 0;
+    for (let cursor = 0; cursor < acyclicQueue.length; cursor++) {
+        const glyph = acyclicQueue[cursor];
+        acyclicCount++;
+        for (const dependency of componentsByGlyph[glyph]) {
+            componentIndegree[dependency]--;
+            if (componentIndegree[dependency] === 0)
+                acyclicQueue.push(dependency);
+        }
+    }
+    if (acyclicCount !== numGlyphs) {
+        throw new Error(label + " contiene referencias cíclicas entre glifos compuestos /glyf");
     }
 }
 function validateSfntFontProgram(data, label, allowOpenTypeCff) {
