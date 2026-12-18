@@ -5753,3 +5753,17 @@ test("PDF colorant names: escapes delimiters and UTF-8 bytes in Separation and D
  assert.ok(!pdf.includes("Tinta #/ñ")&&!pdf.includes("Canal #/ñ"),
   "raw user colorant names must never be injected into PDF name syntax");
 });
+
+test("DOCX: advierte cuando omite contenido altChunk en lugar de perderlo silenciosamente", () => {
+ const xml='<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body><w:altChunk r:id="htmlChunk1"/></w:body></w:document>';
+ const model=readDocx(zipPackage([["word/document.xml",xml]]));
+ assert.ok(model.warnings.some(w=>w.includes("w:altChunk")&&w.includes("htmlChunk1")));
+});
+
+test("DOCX: informa de notas, comentarios y objetos OLE que aún no se importan", () => {
+ const xml='<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:footnoteReference w:id="2"/><w:endnoteReference w:id="3"/><w:commentReference w:id="4"/><w:object/></w:r></w:p></w:body></w:document>';
+ const model=readDocx(zipPackage([["word/document.xml",xml]]));
+ assert.ok(model.warnings.some(w=>w.includes("nota al pie o nota final")));
+ assert.ok(model.warnings.some(w=>w.includes("comentario DOCX")));
+ assert.ok(model.warnings.some(w=>w.includes("objeto OLE")));
+});
