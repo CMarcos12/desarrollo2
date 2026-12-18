@@ -3999,7 +3999,7 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Incorporar regresiones válidas y malformadas para cada variante soportada.
 
 
-- Corregida la interpretación de `post` 2.5 y 4.0: sus arrays se dimensionan mediante `maxp.numGlyphs` y comienzan en el byte 32, sin contador adicional en la tabla.
+- (Entrada supersedida por corrección posterior): se había interpretado incorrectamente que `post` 2.5 no contenía contador. La estructura correcta de 2.5 incluye `numGlyphs` en el byte 32 y offsets desde el byte 34; solo Apple `post` 4.0 obtiene el tamaño de array desde `maxp` y comienza en el byte 32.
 
 
 - Endurecer los nombres personalizados de `post` 2.0: validar el alfabeto ASCII permitido y longitudes entre 1 y 63 caracteres, con pruebas de regresión.
