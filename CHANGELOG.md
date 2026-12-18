@@ -3830,3 +3830,5 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - El lector comprueba ahora que, tras los pares número de objeto/offset declarados por /N, el resto de bytes hasta /First contiene únicamente whitespace PDF o comentarios.
 - Se rechaza sintaxis residual en esa región, que antes podía quedar ignorada aunque el primer objeto empezara en el offset indicado.
 - Se añadió una regresión con un token inesperado entre la cabecera y el primer objeto comprimido.
+
+- La validación de cabecera conserva comentarios PDF y whitespace válido (incluidos CRLF); se añade una prueba positiva para evitar falsos rechazos.
