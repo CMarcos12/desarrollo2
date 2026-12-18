@@ -190,16 +190,41 @@ export function parsePdfCidCMap(input: Buffer | string, options: Omit<PdfCMapOpt
   }
   if (codeSpaceRanges.length === 0) fail("falta begincodespacerange en CMap CID");
   if (mappings.size === 0) fail("no se encontraron asignaciones cidchar/cidrange");
+  const rangesByLength = new Map<number, Array<{ start: number; end: number; prefixMaxEnd: number }>>();
+  for (const range of codeSpaceRanges) {
+    const length = range.start.length / 2;
+    const group = rangesByLength.get(length) ?? [];
+    group.push({
+      start: sourceNumber(Buffer.from(range.start, "hex")),
+      end: sourceNumber(Buffer.from(range.end, "hex")),
+      prefixMaxEnd: 0
+    });
+    rangesByLength.set(length, group);
+  }
+  for (const group of rangesByLength.values()) {
+    group.sort((a, b) => a.start - b.start);
+    let maximumEnd = -1;
+    for (const range of group) {
+      maximumEnd = Math.max(maximumEnd, range.end);
+      range.prefixMaxEnd = maximumEnd;
+    }
+  }
   const inCodeSpace = (code: Buffer): boolean => {
+    const group = rangesByLength.get(code.length);
+    if (group === undefined) return false;
     const value = sourceNumber(code);
-    return codeSpaceRanges.some(range => range.start.length === code.length * 2 &&
-      value >= sourceNumber(Buffer.from(range.start, "hex")) &&
-      value <= sourceNumber(Buffer.from(range.end, "hex")));
+    let low = 0, high = group.length;
+    while (low < high) {
+      const middle = (low + high) >>> 1;
+      if (group[middle].start <= value) low = middle + 1;
+      else high = middle;
+    }
+    return low > 0 && group[low - 1].prefixMaxEnd >= value;
   };
   for (const key of mappings.keys()) {
     if (!inCodeSpace(Buffer.from(key, "hex"))) fail("código CID fuera de codespace: <" + key + ">");
   }
-  const lengths = [...new Set(codeSpaceRanges.map(range => range.start.length / 2))].sort((a, b) => b - a);
+  const lengths = [...rangesByLength.keys()].sort((a, b) => b - a);
   return {
     mappings,
     codeSpaceRanges: codeSpaceRanges.map(range => ({ ...range })),
