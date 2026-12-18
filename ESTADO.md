@@ -399,3 +399,6 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - Se añadieron pruebas positivas y negativas con fuentes sintéticas reconstruidas y checksums SFNT recalculados.
 - Las métricas se validan solo cuando el par correspondiente está presente para mantener compatibilidad con fixtures mínimos históricos; una fuente que incluya solo una de las dos tablas del par se rechaza.
 - CI de la tanda anterior confirmó compilación y tests en Node 18, 20, 22 y 24. Los preflights PDF/X y PDF/A seguían ejecutándose al registrar este estado. La nueva tanda de métricas está pendiente de su propia ejecución CI.
+
+- La misma validación de métricas se aplica también a OpenType CFF/CFF2 cuando esas tablas están presentes; en ese caso se exige `maxp` para conocer el número de glifos y validar `hmtx/vmtx`.
+- Se añadieron casos de regresión CFF2 con métricas válidas y con `numberOfHMetrics` fuera de rango.
