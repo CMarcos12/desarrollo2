@@ -356,3 +356,12 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - Se ampliaron las pruebas con rangos que cruzan sustitutos, GID fuera de rango y casos válidos de ambos formatos.
 - Las pruebas de fixtures ajustan el número de glifos para que la asignación válida del cmap sea consistente.
 - Pendiente ejecutar compilación y suite completa en entorno Node; el acceso de edición a GitHub no ejecuta pruebas locales por sí mismo.
+
+
+## Validación de GID y estructura de CMaps heredados — 18-12-2026
+
+- Se amplió la validación de CMaps TrueType formatos 0, 4, 6 y 10 para comprobar que los GID asignados existan según `maxp.numGlyphs`.
+- Formato 4: se recorren los mapeos directos e indirectos, se valida el GID resultante y se impide que `idRangeOffset` apunte dentro de sus propios arrays.
+- Formatos 6 y 10: se comprueban los límites Unicode, los rangos que intersectan sustitutos y cada GID del array.
+- Se añadieron casos de regresión para GID inexistentes, rangos sustitutos y solapamiento de arrays.
+- La ejecución de la suite y la compilación TypeScript continúan pendientes de un entorno Node/CI accesible; no se marcan como verificadas.
