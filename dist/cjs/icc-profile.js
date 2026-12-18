@@ -1180,7 +1180,26 @@ class IccProfile {
                 return b.toString("latin1", t.o + 12, t.o + 12 + Math.max(0, n - 1));
             }
             if (sig === "mluc") {
-                const len = b.readUInt32BE(t.o + 20), off = b.readUInt32BE(t.o + 24);
+                const count = b.readUInt32BE(t.o + 8);
+                const recordSize = b.readUInt32BE(t.o + 12);
+                if (recordSize !== 12 || count < 1 || count > Math.floor((t.size - 16) / 12))
+                    return "";
+                let selected = 0;
+                // Prefer the conventional English (United States) record when present;
+                // otherwise retain the profile's first declared locale as a stable fallback.
+                for (let index = 0; index < count; index++) {
+                    const record = t.o + 16 + index * 12;
+                    if (b.toString("latin1", record, record + 4) === "enUS") {
+                        selected = index;
+                        break;
+                    }
+                }
+                const record = t.o + 16 + selected * 12;
+                const len = b.readUInt32BE(record + 4);
+                const off = b.readUInt32BE(record + 8);
+                if (len < 2 || len % 2 !== 0 || off % 2 !== 0 ||
+                    off < 16 + count * recordSize || off > t.size || len > t.size - off)
+                    return "";
                 return Buffer.from(b.subarray(t.o + off, t.o + off + len)).swap16().toString("utf16le");
             }
         }
