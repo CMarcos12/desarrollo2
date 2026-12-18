@@ -1,3 +1,12 @@
+## ZIP: prioridad del nombre UTF-8 sobre Unicode Path — 18/12/2026
+
+- `ZipReader` ignora el campo extra Info-ZIP Unicode Path (`0x7075`) cuando el bit 11 del encabezado ZIP declara que el nombre ya está codificado en UTF-8. En ese caso, el nombre UTF-8 original es autoritativo y un campo extra contradictorio no puede cambiar la ruta efectiva.
+- Se añadió una regresión que construye un archivo con nombre UTF-8 válido, CRC coincidente y un Unicode Path alternativo; comprueba que el lector conserva el nombre UTF-8 tanto para el inventario como para la lectura de la entrada.
+- Cambio de producción: `b848d88df3b1a495c7c5f35801bc4c8123f2bca4`; prueba: `80773fe180ea7e55019379c646e882624dea4cdd`.
+- Validación de GitHub Actions pendiente para estos commits; no se atribuye PASS antes de ejecutar la matriz y los preflights.
+
+---
+
 ## ZIP/XML: coherencia entre declaración y codificación real — 18/12/2026
 
 - `ZipReader.text()` ahora compara la declaración `encoding` del prólogo XML con la codificación detectada en los bytes. Se aceptan UTF-8 y UTF-16 coherentes (incluyendo UTF-16LE/BE); se rechazan declaraciones contradictorias o codificaciones no soportadas en vez de interpretar el contenido incorrectamente.
