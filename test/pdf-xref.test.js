@@ -1,10 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { deflateSync } from "node:zlib";
 import { findPdfStartXref, parseClassicPdfXref, readClassicPdfXref, parsePdfXrefStream, readPdfXref } from "../dist/pdf-xref.js";
 import { PdfClassicReader } from "../dist/pdf-file-reader.js";
 
 
-function makeXrefStreamPdf() {
+function makeXrefStreamPdf({ predictor = 1 } = {}) {
   const parts = ["%PDF-1.7\n"];
   const offsets = [];
   function add(id, body) {
@@ -26,7 +27,23 @@ function makeXrefStreamPdf() {
     ...row(1, offsets[2], 0),
     ...row(1, offsets[3], 0)
   ]);
-  add(3, "<< /Type /XRef /Size 4 /Root 1 0 R /W [1 4 2] /Index [0 4] /Length " + bytes.length + " >>\nstream\n" + bytes.toString("latin1") + "\nendstream");
+  let encoded = bytes;
+  let filterDictionary = "";
+  if (predictor >= 10 && predictor <= 14) {
+    encoded = deflateSync(bytes);
+    filterDictionary = " /Filter /FlateDecode /DecodeParms << /Predictor " + predictor +
+      " /Colors 1 /BitsPerComponent 8 /Columns 7 >>";
+  } else if (predictor === 15) {
+    const tagged = Buffer.alloc(bytes.length + bytes.length / 7);
+    for (let rowIndex = 0; rowIndex < bytes.length / 7; rowIndex++) {
+      tagged[rowIndex * 8] = 0;
+      bytes.copy(tagged, rowIndex * 8 + 1, rowIndex * 7, rowIndex * 7 + 7);
+    }
+    encoded = deflateSync(tagged);
+    filterDictionary = " /Filter /FlateDecode /DecodeParms << /Predictor 15 /Colors 1 /BitsPerComponent 8 /Columns 7 >>";
+  }
+  add(3, "<< /Type /XRef /Size 4 /Root 1 0 R /W [1 4 2] /Index [0 4] /Length " +
+    encoded.length + filterDictionary + " >>\nstream\n" + encoded.toString("latin1") + "\nendstream");
   parts.push("startxref\n", String(xrefOffset), "\n%%EOF\n");
   return parts.join("");
 }
@@ -143,6 +160,19 @@ test("xref stream parser reads binary entries and the reader resolves its catalo
   const reader = new PdfClassicReader(pdf);
   assert.equal(reader.getRootObject().object, 1);
   assert.equal(reader.resolve(reader.getRootObject().value.entries.get("Pages")).type, "dictionary");
+});
+
+test("xref stream decodes fixed PNG predictors without per-row filter bytes", () => {
+  const pdf = makeXrefStreamPdf({ predictor: 10 });
+  const parsed = parsePdfXrefStream(pdf, findPdfStartXref(pdf));
+  assert.equal(parsed.entries.get(1).offset, pdf.indexOf("1 0 obj"));
+  assert.equal(parsed.entries.get(3).inUse, true);
+});
+
+test("xref stream decodes PNG predictor 15 with per-row filter bytes", () => {
+  const pdf = makeXrefStreamPdf({ predictor: 15 });
+  const parsed = parsePdfXrefStream(pdf, findPdfStartXref(pdf));
+  assert.equal(parsed.entries.get(2).offset, pdf.indexOf("2 0 obj"));
 });
 
 test("xref stream parser rejects malformed widths, data lengths and filters", () => {
