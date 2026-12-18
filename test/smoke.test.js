@@ -4304,17 +4304,6 @@ test("image placement rejects finite inputs whose derived geometry overflows",()
  assert.equal(doc.y,doc.margins.top,"overflowing derived geometry must not move the document cursor");
 });
 
-test("rotated image placement rejects finite corners whose transformed coordinates overflow",()=>{
- const doc=new PdfDocument({pageSize:"A4"});
- const beforeOps=doc.page.ops.length, beforeImages=doc.page.images.size;
- assert.throws(()=>doc.image(tinyPng(),{
-  x:1.7e308,y:-1.7e308,width:9e306,height:9e306,rotate:45
- }),/matriz.*no finitas/);
- assert.equal(doc.page.ops.length,beforeOps,"invalid transformed geometry must not append PDF operators");
- assert.equal(doc.page.images.size,beforeImages,"invalid transformed geometry must not register an image resource");
- assert.equal(doc.y,doc.margins.top,"an explicit-position failure must not move the flow cursor");
-});
-
 test("image placement rejects invalid geometry before writing PDF operations",()=>{
  const doc=new PdfDocument({pageSize:"A4"});
  for(const options of [

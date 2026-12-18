@@ -3373,12 +3373,3 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - La matriz CI para el nuevo HEAD queda pendiente; no se declara PASS hasta que termine.
 
 - Segunda revisión de la misma ruta: también se validan las dimensiones tras el ajuste automático a la página y los extremos/centros de la matriz de colocación. Se cubren el subdesbordamiento a cero al escalar y el desbordamiento de `x + width/2` con posición explícita. Código adicional: `ee2b62b5b689d1cbb0d30268b65df2009a33cdf9`; pruebas adicionales: `fb40ad9f1cc926779566e934e91539052ee0f4ca` y `24dc4fea44b61e8d5193c0108cb26c8e1ea94c7f`.
-
-
-## 18/12/2026 — Validación de esquinas transformadas en imágenes rotadas
-
-- **Implementado:** la colocación comprueba la finitud de las cuatro esquinas después de aplicar la matriz de rotación. Se difiere el registro del recurso de imagen y de la colocación hasta que la geometría completa sea válida.
-- **Regresión:** coordenadas y dimensiones finitas que generan desbordamiento únicamente después de rotar 45°; la prueba exige rechazo sin modificar operadores, recursos ni cursor.
-- **Archivos:** `src/document.ts`, distribuciones ESM/CommonJS, `test/smoke.test.js`, README, CHANGELOG y ESTADO.
-- **Validación:** pendiente de GitHub Actions sobre el commit que contiene este cambio. La ejecución #50290756554 del HEAD anterior terminó `action_required`, sin jobs ejecutados; no se considera PASS.
-- **Limitación:** callas pdfToolbox continúa condicionado a CLI/licencia, perfiles KFPX y runner self-hosted.

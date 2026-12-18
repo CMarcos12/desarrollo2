@@ -1804,10 +1804,7 @@ export class PdfDocument {
             x += (bw - w) / 2;
             y += (bh - h) / 2;
         }
-        this.page.images.set(im.name, im.obj);
-        im.placements.push({ w: w, h: h, pixelW: im.w * visFrac, pixelH: im.h * visFracV });
-        // matriz de dibujo: imagen completa (más grande si hay recorte) recortada a la caja visible
-        const fw = w / visFrac, fh = h / visFracV;
+            const fw = w / visFrac, fh = h / visFracV;
         const fx = x - (cr ? cr.l * fw : 0), fy = y - (cr ? cr.t * fh : 0);
         const matrixValues = [x, y, w, h, fw, fh, fx, fy, x + w, y + h, fy + fh];
         if (o.rotate) {

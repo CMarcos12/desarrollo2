@@ -340,8 +340,3 @@ La lectura de descripciones ICC `mluc` valida la cabecera, todos los registros d
 
 **Validación geométrica de imágenes:** las dimensiones inferidas, la caja envolvente de imágenes rotadas y la matriz de recorte se comprueban para evitar que valores de entrada finitos produzcan dimensiones o coordenadas infinitas en el PDF.
 La validación también cubre el ajuste automático de tamaño y las coordenadas finales de la matriz de colocación, no solo los valores iniciales.
-
-
-## Geometría finita de imágenes rotadas
-
-Antes de registrar recursos o escribir operadores PDF, la colocación de imágenes rotadas valida también las cuatro esquinas después de aplicar la matriz de rotación. Esto detecta desbordamientos que pueden aparecer aunque las dimensiones, coordenadas originales y centro de rotación sean finitos; los casos rechazados no dejan recursos ni operadores parciales en la página.
