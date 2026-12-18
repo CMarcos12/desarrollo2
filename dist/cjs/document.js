@@ -178,8 +178,6 @@ class PdfDocument {
             keywords: options.keywords,
             creator: options.creator,
             lang: options.lang,
-            outputConditionIdentifier: options.outputConditionIdentifier,
-            outputCondition: options.outputCondition,
         })) {
             if (value !== undefined && typeof value !== "string") {
                 throw new TypeError(`${name} debe ser texto.`);
@@ -2233,14 +2231,13 @@ class PdfDocument {
             return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
         };
         const iso = this.date.toISOString().replace(/\.\d{3}Z$/, "Z");
-        const o = this.options;
         let d = `<rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title><rdf:Alt><rdf:li xml:lang="x-default">${e(title)}</rdf:li></rdf:Alt></dc:title>`;
-        if (o.author)
-            d += `<dc:creator><rdf:Seq><rdf:li>${e(o.author)}</rdf:li></rdf:Seq></dc:creator>`;
-        if (o.subject)
-            d += `<dc:description><rdf:Alt><rdf:li xml:lang="x-default">${e(o.subject)}</rdf:li></rdf:Alt></dc:description>`;
+        if (this.author)
+            d += `<dc:creator><rdf:Seq><rdf:li>${e(this.author)}</rdf:li></rdf:Seq></dc:creator>`;
+        if (this.subject)
+            d += `<dc:description><rdf:Alt><rdf:li xml:lang="x-default">${e(this.subject)}</rdf:li></rdf:Alt></dc:description>`;
         d += `</rdf:Description>`;
-        d += `<rdf:Description rdf:about="" xmlns:pdf="http://ns.adobe.com/pdf/1.3/"><pdf:Producer>${e(config_js_1.PRODUCER)}</pdf:Producer>${this.spec.pdfx ? "<pdf:Trapped>False</pdf:Trapped>" : ""}${o.keywords ? `<pdf:Keywords>${e(o.keywords)}</pdf:Keywords>` : ""}</rdf:Description>`;
+        d += `<rdf:Description rdf:about="" xmlns:pdf="http://ns.adobe.com/pdf/1.3/"><pdf:Producer>${e(config_js_1.PRODUCER)}</pdf:Producer>${this.spec.pdfx ? "<pdf:Trapped>False</pdf:Trapped>" : ""}${this.keywords ? `<pdf:Keywords>${e(this.keywords)}</pdf:Keywords>` : ""}</rdf:Description>`;
         if (this.spec.pdfx)
             d += `<rdf:Description rdf:about="" xmlns:xmpMM="http://ns.adobe.com/xap/1.0/mm/"><xmpMM:DocumentID>uuid:${documentId}</xmpMM:DocumentID><xmpMM:InstanceID>uuid:${instanceId}</xmpMM:InstanceID><xmpMM:VersionID>1</xmpMM:VersionID><xmpMM:RenditionClass>default</xmpMM:RenditionClass></rdf:Description>`;
         d += `<rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/"><xmp:CreatorTool>${e(this.creator ?? config_js_1.PRODUCER)}</xmp:CreatorTool><xmp:CreateDate>${iso}</xmp:CreateDate><xmp:ModifyDate>${iso}</xmp:ModifyDate><xmp:MetadataDate>${iso}</xmp:MetadataDate></rdf:Description>`;
