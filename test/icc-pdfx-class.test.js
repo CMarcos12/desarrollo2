@@ -18,7 +18,7 @@ function minimalCmykProfile(profileClass) {
 }
 
 function profileWithTwoTagRanges(secondOffset) {
-  const profile = Buffer.alloc(168);
+  const profile = Buffer.alloc(Math.max(164, secondOffset + 8));
   profile.writeUInt32BE(profile.length, 0);
   profile[8] = 4;
   profile.write("prtr", 12, "latin1");
@@ -108,6 +108,14 @@ test("ICC tag directory permits exact shared storage but rejects partial overlap
     () => IccProfile.parse(profileWithTwoTagRanges(160)),
     /Etiquetas ICC solapadas parcialmente/,
     "partially overlapping tag payloads must not be interpreted as independent tags",
+  );
+});
+
+test("ICC tag directory rejects gaps between distinct tag payloads", () => {
+  assert.throws(
+    () => IccProfile.parse(profileWithTwoTagRanges(168)),
+    /Tabla ICC con hueco o solapamiento de alineación/,
+    "ICC tag payloads must be contiguous apart from their required four-byte alignment padding",
   );
 });
 
