@@ -92,7 +92,10 @@ test("PDF reader rejects malformed object-stream offsets and trailing object syn
   assert.throws(() => new PdfClassicReader(nonzeroFirstOffset).getObject(4), /Offsets no crecientes|Offset fuera de rango/);
 
   const trailingSyntax = makePdfWithObjectStream(Buffer.from("4 0 << /Type /Example /Value 42 >> junk", "latin1"), 4);
-  assert.throws(() => new PdfClassicReader(trailingSyntax).getObject(4), /contenido adicional/);
+  assert.throws(
+    () => new PdfClassicReader(trailingSyntax).getObject(4),
+    /Contenido residual en la cabecera del object stream|contenido adicional/
+  );
 });
 
 test("PDF reader accepts PDF comments and whitespace in an object-stream header", () => {
