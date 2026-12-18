@@ -61,7 +61,7 @@ function makeType0Reader(fontDictionary, extraObjects = {}, content = "BT /F1 10
     4: "<< /Length " + Buffer.byteLength(content, "latin1") + " >>\nstream\n" + content + "\nendstream",
     5: fontDictionary,
     ...objects
-  }));
+  }), { validateFontStructures: true });
 }
 
 
