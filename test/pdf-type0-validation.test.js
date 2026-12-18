@@ -1514,3 +1514,56 @@ test("TrueType cmap format 14 validates variation selector records", () => {
     else assert.equal(reader.getPageTextRuns(reader.getPages()[0]).length, 1);
   }
 });
+
+
+test("OpenType post table validates versions and glyph-name records against maxp", () => {
+  const type0 = "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>";
+  const cid = "/Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>";
+  const makePost = (version, mutate = () => {}) => {
+    const length = version === 0x00020000 ? 42
+      : version === 0x00025000 ? 36
+      : version === 0x00040000 ? 38
+      : 32;
+    const table = Buffer.alloc(length);
+    table.writeUInt32BE(version, 0);
+    table.writeUInt16BE(2, 32);
+    if (version === 0x00020000) {
+      table.writeUInt16BE(0, 34);
+      table.writeUInt16BE(258, 36);
+      table[38] = 3;
+      table.write("foo", 39, "ascii");
+    } else if (version === 0x00025000) {
+      table.writeInt8(0, 34);
+      table.writeInt8(0, 35);
+    } else if (version === 0x00040000) {
+      table.writeUInt16BE(0x41, 34);
+      table.writeUInt16BE(0xffff, 36);
+    }
+    mutate(table);
+    return table;
+  };
+  const base = makeSfntProgramWithCmap(makeMinimalCmapFormat4(), 2);
+  const cases = [
+    { table: makePost(0x00010000), expected: null },
+    { table: makePost(0x00020000), expected: null },
+    { table: makePost(0x00025000), expected: null },
+    { table: makePost(0x00030000), expected: null },
+    { table: makePost(0x00040000), expected: null },
+    { table: makePost(0x00060000), expected: /versión \/post no admitida/ },
+    { table: Buffer.alloc(31), expected: /tabla \/post truncada/ },
+    { table: makePost(0x00020000, table => table.writeUInt16BE(1, 32)), expected: /número de glifos \/post distinto de \/maxp/ },
+    { table: makePost(0x00020000, table => table.writeUInt16BE(258, 36)), expected: /nombres personalizados \/post truncados/ },
+    { table: makePost(0x00025000, table => table.writeInt8(-2, 34)), expected: /índice de nombre \/post formato 2\.5 fuera de rango/ },
+    { table: makePost(0x00040000, table => table.writeUInt16BE(0xd800, 34)), expected: /código sustituto Unicode en \/post formato 4/ }
+  ];
+  for (const item of cases) {
+    const font = makeSfntWithAdditionalTables(base, [["post", item.table]]);
+    const reader = makeType0Reader(type0, {
+      6: "<< " + cid + " /FontDescriptor 11 0 R >>",
+      11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile2 12 0 R >>",
+      12: makeFontStream(font)
+    });
+    if (item.expected) assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), item.expected);
+    else assert.equal(reader.getPageTextRuns(reader.getPages()[0]).length, 1);
+  }
+});
