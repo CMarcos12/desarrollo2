@@ -3219,3 +3219,9 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - Se añadieron pruebas con registros `fr-FR`, `en-US`, `de-DE` y con un perfil sin `en-US`.
 
 - Se ajustó la regresión de nombres de colorantes: el documento de prueba usa el perfil PDF convencional, por lo que el espacio alternativo Separation correcto es DeviceCMYK (DeviceRGB corresponde al caso PDF/A). La corrección alinea la expectativa con la configuración ejercitada, sin cambiar el serializador.
+
+## 18/12/2026 — Fallback de idioma en descripciones ICC mluc
+
+- La lectura de descripciones `mluc` prioriza `en-US`; si no está disponible, ahora selecciona el primer registro en inglés (por ejemplo, `en-GB`) antes de recurrir al primer idioma declarado.
+- Se amplió la prueba de perfiles multilingües para cubrir `en-US`, fallback `en-GB` y fallback al primer registro cuando no hay inglés.
+- La matriz CI de esta ampliación está pendiente.
