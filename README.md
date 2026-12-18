@@ -309,3 +309,8 @@ El lector BMP rechaza los dos campos reservados de `BITMAPFILEHEADER` cuando con
 ### Integridad de paletas BMP indexadas
 
 En BMP de 1, 4 y 8 bits, el lector comprueba que `biClrImportant` no exceda el número de entradas de color declarado o inferido para la paleta. Se rechazan cabeceras contradictorias antes de leer los índices de píxel; el valor cero conserva su semántica de importancia predeterminada.
+
+
+## Comparación eficiente de perfiles ICC
+
+Las rutas de conversión de imágenes comparan perfiles ICC mediante `IccProfile.isByteIdenticalTo()`. La comparación sigue siendo exacta byte a byte, pero evita crear copias completas a través del getter defensivo `buf` en cada comprobación. El acceso público `buf` conserva su semántica de copia defensiva.
