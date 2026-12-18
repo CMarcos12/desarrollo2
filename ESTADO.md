@@ -411,3 +411,11 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - Para formato 1 se comprueban los registros de etiquetas de idioma, sus cadenas UTF-16BE y las referencias `0x8000+` de los registros de nombre.
 - Se añadieron fixtures positivos de formato 0/1 y negativos para formatos no admitidos, directorios truncados, almacenamiento inválido, cadenas UTF-16BE impares y referencias de idioma inexistentes.
 - CI de la tanda anterior: build y tests aprobados en Node 18/20/22/24. Los preflights PDF/X y PDF/A seguían ejecutándose; la nueva tanda de validación `name` queda pendiente de CI.
+
+
+## Validación de tabla OpenType OS/2 — 18-12-2026
+
+- Se incorpora validación de versiones 0 a 5 de la tabla `OS/2`, con tamaños mínimos específicos por versión.
+- Se comprueban los rangos normativos de `usWeightClass` (1–1000) y `usWidthClass` (1–9), además de la coherencia entre `usFirstCharIndex` y `usLastCharIndex`.
+- En versiones 2 y posteriores se rechazan valores negativos de `sxHeight` y `sCapHeight`; en versión 5 se comprueba que los límites ópticos inferior y superior no estén invertidos.
+- La batería de pruebas cubre versiones admitidas, versión desconocida, truncamiento y métricas inválidas. La matriz de CI del cambio anterior aprobó Node 18/20/22/24; los preflights PDF/X y PDF/A seguían ejecutándose al comenzar esta tanda. La validación OS/2 queda pendiente de su propia CI.
