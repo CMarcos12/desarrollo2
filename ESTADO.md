@@ -86,3 +86,9 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - La extracción de objetos comprimidos valida que los números de objeto no se repitan y que los offsets relativos comiencen en cero, sean estrictamente crecientes y permanezcan dentro del área de datos.
 - Cada objeto extraído debe consumir exactamente su segmento como un único valor PDF; se rechaza sintaxis residual en vez de aceptarla silenciosamente.
 - Se añadieron regresiones para offsets malformados y bytes extra después del objeto comprimido.
+
+
+## Orden cronológico de revisiones xref
+- La cadena incremental `/Prev` debe avanzar estrictamente hacia offsets anteriores del archivo; se rechazan punteros a secciones futuras, además de ciclos y offsets externos.
+- En archivos híbridos, `/XRefStm` debe identificar el stream suplementario situado antes de la tabla xref clásica de esa misma revisión; no se aceptan offsets iguales o posteriores.
+- Se añadieron pruebas de regresión para ambos punteros fuera de orden. Esta comprobación refuerza la coherencia cronológica, sin afirmar que el lector cubra todas las variantes PDF.
