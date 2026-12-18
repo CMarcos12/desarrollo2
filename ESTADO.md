@@ -381,3 +381,12 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - El caso de `idRangeOffset` ahora usa un segmento no terminal malformado y conserva intacto el sentinel obligatorio del formato 4.
 - Se separaron los diagnósticos de `head`: las métricas de unidades/loca mantienen su error específico, mientras bounding boxes, fontDirectionHint y glyphDataFormat reportan campos /head inválidos.
 - La ejecución CI anterior detectó tres fallos de fixtures/expectativas (584/587); se corrigieron y la nueva matriz se encuentra pendiente de resultado.
+
+
+## Checksums de tablas SFNT — 18-12-2026
+
+- El directorio SFNT ahora conserva el checksum declarado por cada registro y compara el valor con el checksum calculado sobre el contenido real de la tabla, con padding a palabras de 32 bits.
+- Para la tabla `head`, el cálculo pone a cero `checkSumAdjustment`, conforme a la regla específica del formato.
+- Se añadieron regresiones para corrupción del contenido de tabla, checksum de directorio incorrecto y modificación aislada de `checkSumAdjustment`.
+- Se actualizaron los fixtures TrueType, OpenType CFF y CFF2 para producir directorios con checksums válidos; los casos corruptos mantienen mutaciones deliberadas.
+- La nueva matriz CI sobre el HEAD actual todavía está pendiente. No se considera aprobada hasta que terminen las cuatro versiones de Node.
