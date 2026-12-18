@@ -5,24 +5,25 @@ import { PdfClassicReader } from "../dist/pdf-file-reader.js";
 
 
 function makePdfWithObjects(objects) {
-  const parts = ["%PDF-1.7\\n"];
+  const parts = ["%PDF-1.7\n"];
   const offsets = [];
   for (const [id, body] of Object.entries(objects).sort((a, b) => Number(a[0]) - Number(b[0]))) {
     offsets[Number(id)] = Buffer.byteLength(parts.join(""), "latin1");
-    parts.push(id + " 0 obj\\n" + body + "\\nendobj\\n");
+    parts.push(id + " 0 obj\n" + body + "\nendobj\n");
   }
   const size = Math.max(...Object.keys(objects).map(Number)) + 1;
   const xref = Buffer.byteLength(parts.join(""), "latin1");
-  parts.push("xref\\n0 " + size + "\\n", "0000000000 65535 f \\n");
+  parts.push("xref\n0 " + size + "\n", "0000000000 65535 f \n");
   for (let id = 1; id < size; id++) {
-    parts.push(offsets[id] === undefined ? "0000000000 00000 f \\n" :
-      String(offsets[id]).padStart(10, "0") + " 00000 n \\n");
+    parts.push(offsets[id] === undefined ? "0000000000 00000 f \n" :
+      String(offsets[id]).padStart(10, "0") + " 00000 n \n");
   }
-  parts.push("trailer\\n<< /Size " + size + " /Root 1 0 R >>\\nstartxref\\n" +
-    xref + "\\n%%EOF\\n");
+  parts.push("trailer\n<< /Size " + size + " /Root 1 0 R >>\nstartxref\n" +
+    xref + "\n%%EOF\n");
   return parts.join("");
 }
-\nfunction makePdfWithObjectStream() {
+
+function makePdfWithObjectStream() {
   const parts = ['%PDF-1.7\n'];
   const offsets = [];
   function add(id, body) { offsets[id] = Buffer.byteLength(parts.join(''), 'latin1'); parts.push(id + ' 0 obj\n' + body + '\nendobj\n'); }
