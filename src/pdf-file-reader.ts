@@ -228,6 +228,12 @@ function validateTrueTypeCmap(data: Buffer, table: { offset: number; length: num
         finalEnd = last;
         finalDelta = delta;
         finalRangeOffset = range;
+        // Validate the required terminal segment before interpreting its
+        // mapping, so malformed sentinel fields are reported deterministically.
+        if (segment === segments - 1 &&
+          (first !== 0xffff || last !== 0xffff || delta !== 1 || range !== 0)) {
+          throw new Error(label + " contiene un segmento sentinel /cmap formato 4 inválido");
+        }
         if (range !== 0) {
           const rangeWord = rangeOffsets + segment * 2;
           const glyphStart = rangeWord + range;
