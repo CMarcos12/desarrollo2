@@ -14,9 +14,10 @@ export type { PdfXrefEntry, PdfXrefSection } from "./pdf-xref.js";
 export type { PdfValue, PdfName, PdfString, PdfReference, PdfDictionary, PdfStream, ParsedPdfObject } from "./pdf-reader.js";
 
 export { PdfClassicReader } from "./pdf-file-reader.js";
-export { parseJpegFrameInfo, parseJpegScanInfo, buildJpegHuffmanLookup, decodeJpegHuffmanSymbol, extendJpegMagnitude, decodeJpegBaselineBlock, JpegEntropyBitReader, dequantizeJpegBlock, inverseJpegDctBlock, reconstructJpegBaselineBlock, JPEG_ZIGZAG_TO_NATURAL } from "./pdf-jpeg.js";
+export { parseJpegFrameInfo, parseJpegScanInfo, buildJpegHuffmanLookup, decodeJpegHuffmanSymbol, extendJpegMagnitude, decodeJpegBaselineBlock, JpegEntropyBitReader, dequantizeJpegBlock, inverseJpegDctBlock, reconstructJpegBaselineBlock, JPEG_ZIGZAG_TO_NATURAL, prepareJpegBaselineComponent } from "./pdf-jpeg.js";
 export type { PdfJpegFrameInfo } from "./pdf-jpeg.js";
 export type { PdfImageStream } from "./pdf-file-reader.js";
 export type { PdfJpegHuffmanTableInfo, PdfJpegQuantizationTableInfo, PdfJpegScanInfo } from "./pdf-jpeg.js";
 export type { PdfJpegCanonicalHuffmanTable } from "./pdf-jpeg.js";
 export type { PdfJpegBaselineBlock } from "./pdf-jpeg.js";
+export type { PdfJpegBaselineComponentTables } from "./pdf-jpeg.js";
