@@ -31,6 +31,7 @@ export declare class PdfClassicReader {
     private readonly cache;
     private readonly loading;
     private readonly toUnicodeCache;
+    private readonly cidEncodingCache;
     constructor(source: string);
     getObject(reference: number | PdfReference): ParsedPdfObject;
     private getCompressedObject;
@@ -98,6 +99,8 @@ export declare class PdfClassicReader {
     }>;
     /** Decodifica fuentes simples cuando declaran explícitamente WinAnsi o MacRoman. */
     private getSimpleFontUnicode;
+    /** Decodifica los bytes de una fuente Type0 a CIDs sin inferir Unicode. */
+    private getFontCidCodes;
     /** Resuelve y cachea el mapa /ToUnicode de un recurso de fuente de página. */
     private getFontToUnicodeCMap;
     /** Resuelve /UseCMap de streams indirectos, con detección de ciclos y caché. */

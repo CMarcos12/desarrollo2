@@ -12,6 +12,8 @@ export interface PdfTextRun {
     readonly bytes: Buffer;
     /** Nombre del recurso de fuente activo, cuando el content stream lo declara con Tf. */
     readonly fontResourceName?: string;
+    /** Códigos CID obtenidos de la codificación de una fuente Type0, cuando puede resolverse. */
+    readonly cidCodes?: readonly number[];
     /** Texto Unicode decodificado mediante /ToUnicode o una codificación simple compatible, si está disponible. */
     readonly unicode?: string;
 }

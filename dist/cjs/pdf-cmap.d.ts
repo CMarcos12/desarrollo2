@@ -19,4 +19,14 @@ export interface PdfToUnicodeCMap {
     readonly codeSpaceRanges: readonly PdfCMapCodeSpaceRange[];
     decode(data: Buffer): string;
 }
+export interface PdfCidCMap {
+    readonly mappings: ReadonlyMap<string, number>;
+    readonly codeSpaceRanges: readonly PdfCMapCodeSpaceRange[];
+    decode(data: Buffer): number[];
+}
+/**
+ * Analiza CMaps de codificación CID (begincidchar/begincidrange).
+ * No ejecuta PostScript ni resuelve nombres CMap predefinidos.
+ */
+export declare function parsePdfCidCMap(input: Buffer | string, options?: Omit<PdfCMapOptions, "baseCMap">): PdfCidCMap;
 export declare function parsePdfToUnicodeCMap(input: Buffer | string, options?: PdfCMapOptions): PdfToUnicodeCMap;

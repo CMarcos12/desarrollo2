@@ -9,4 +9,4 @@ export { findPdfStartXref, parseClassicPdfXref, readClassicPdfXref, parsePdfXref
 export { PdfClassicReader } from "./pdf-file-reader.js";
 export { parsePdfContentStream } from "./pdf-content.js";
 export { parseJpegFrameInfo, parseJpegScanInfo, parseJpegScansInfo, buildJpegHuffmanLookup, decodeJpegHuffmanSymbol, extendJpegMagnitude, decodeJpegBaselineBlock, JpegEntropyBitReader, dequantizeJpegBlock, inverseJpegDctBlock, reconstructJpegBaselineBlock, JPEG_ZIGZAG_TO_NATURAL, prepareJpegBaselineComponent, decodeAndReconstructJpegBaselineBlock, convertJpegYCbCrToRgb, calculateJpegMcuLayout, createJpegComponentPlane, writeJpegBlockToPlane, upsampleJpegComponentPlane, renderJpegRgbImage, decodeJpegBaselineScan } from "./pdf-jpeg.js";
-export { parsePdfToUnicodeCMap } from "./pdf-cmap.js";
+export { parsePdfCidCMap, parsePdfToUnicodeCMap } from "./pdf-cmap.js";

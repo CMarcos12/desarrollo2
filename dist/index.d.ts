@@ -25,5 +25,5 @@ export type { PdfJpegDecodedBaselineBlock } from "./pdf-jpeg.js";
 export type { PdfJpegRgbSample } from "./pdf-jpeg.js";
 export type { PdfJpegMcuLayout, PdfJpegComponentPlaneLayout, PdfJpegComponentPlane } from "./pdf-jpeg.js";
 export type { PdfJpegDecodedBaselineScan } from "./pdf-jpeg.js";
-export { parsePdfToUnicodeCMap } from "./pdf-cmap.js";
-export type { PdfCMapOptions, PdfCMapCodeSpaceRange, PdfToUnicodeCMap } from "./pdf-cmap.js";
+export { parsePdfCidCMap, parsePdfToUnicodeCMap } from "./pdf-cmap.js";
+export type { PdfCidCMap, PdfCMapOptions, PdfCMapCodeSpaceRange, PdfToUnicodeCMap } from "./pdf-cmap.js";
