@@ -218,7 +218,14 @@ function validateTrueTypeGlyphData(
   glyf: { offset: number; length: number },
   numGlyphs: number,
   indexToLocFormat: number,
-  maxpMetrics: { maxPoints: number; maxContours: number; maxComponentElements: number; maxComponentDepth: number },
+  maxpMetrics: {
+    maxPoints: number;
+    maxContours: number;
+    maxCompositePoints: number;
+    maxCompositeContours: number;
+    maxComponentElements: number;
+    maxComponentDepth: number;
+  },
   label: string
 ): void {
   const entrySize = indexToLocFormat === 0 ? 2 : 4;
@@ -228,6 +235,8 @@ function validateTrueTypeGlyphData(
   }
   const glyphOffsets: number[] = [];
   const componentsByGlyph: number[][] = Array.from({ length: numGlyphs }, () => []);
+  const pointsByGlyph: number[] = new Array(numGlyphs).fill(0);
+  const contoursByGlyph: number[] = new Array(numGlyphs).fill(0);
   let previous = 0;
   for (let index = 0; index <= numGlyphs; index++) {
     const at = loca.offset + index * entrySize;
@@ -280,6 +289,8 @@ function validateTrueTypeGlyphData(
         throw new Error(label + " contiene instrucciones /glyf truncadas");
       }
       const pointCount = contours === 0 ? 0 : previousEndpoint + 1;
+      pointsByGlyph[glyph] = pointCount;
+      contoursByGlyph[glyph] = contours;
       if (pointCount > maxpMetrics.maxPoints) {
         throw new Error(label + " excede maxPoints declarado en /maxp");
       }
@@ -379,8 +390,24 @@ function validateTrueTypeGlyphData(
     acyclicCount++;
     for (const parent of compositeParents[glyph]) {
       componentDepth[parent] = Math.max(componentDepth[parent], componentDepth[glyph] + 1);
+      pointsByGlyph[parent] = Math.min(
+        maxpMetrics.maxCompositePoints + 1,
+        pointsByGlyph[parent] + pointsByGlyph[glyph]
+      );
+      contoursByGlyph[parent] = Math.min(
+        maxpMetrics.maxCompositeContours + 1,
+        contoursByGlyph[parent] + contoursByGlyph[glyph]
+      );
       unresolvedDependencies[parent]--;
-      if (unresolvedDependencies[parent] === 0) acyclicQueue.push(parent);
+      if (unresolvedDependencies[parent] === 0) {
+        if (pointsByGlyph[parent] > maxpMetrics.maxCompositePoints) {
+          throw new Error(label + " excede maxCompositePoints declarado en /maxp");
+        }
+        if (contoursByGlyph[parent] > maxpMetrics.maxCompositeContours) {
+          throw new Error(label + " excede maxCompositeContours declarado en /maxp");
+        }
+        acyclicQueue.push(parent);
+      }
     }
   }
   if (acyclicCount !== numGlyphs) {
@@ -480,6 +507,8 @@ function validateSfntFontProgram(data: Buffer, label: string, allowOpenTypeCff: 
       ? {
           maxPoints: data.readUInt16BE(maxpStart + 6),
           maxContours: data.readUInt16BE(maxpStart + 8),
+          maxCompositePoints: data.readUInt16BE(maxpStart + 10),
+          maxCompositeContours: data.readUInt16BE(maxpStart + 12),
           maxComponentElements: data.readUInt16BE(maxpStart + 28),
           maxComponentDepth: data.readUInt16BE(maxpStart + 30)
         }
