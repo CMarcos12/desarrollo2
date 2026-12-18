@@ -308,3 +308,9 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - La cabecera SFNT también valida `searchRange`, `entrySelector` y `rangeShift` contra `numTables`, y rechaza cantidades de tablas que no caben en los campos normativos.
 
 - Se amplió la inspección SFNT TrueType: orden lexicográfico de etiquetas de tabla, versión y magicNumber de `head`, límites de `unitsPerEm` e `indexToLocFormat`, y versión/longitud/cantidad de glifos de `maxp`. Se añadieron regresiones para tablas fuera de orden, magicNumber, métricas inválidas, versiones desconocidas, `maxp` 1.0 truncada y fuentes sin glifos.
+
+
+### Verificación pendiente de la tanda SFNT TrueType
+- La implementación y los artefactos ESM/CommonJS están publicados en la rama `work/continue-pdf-library`.
+- Las ejecuciones PR más recientes fueron canceladas por GitHub sin crear jobs (`check-runs: 0` en el HEAD consultado); por tanto, no hay resultado de CI para los nuevos casos de `/head`, `/maxp` y orden de etiquetas.
+- No se afirma que esta tanda esté aprobada. Es necesario que GitHub permita iniciar la verificación del PR para confirmar compilación TypeScript, tests completos y preflight PDF/X.
