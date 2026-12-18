@@ -562,6 +562,59 @@ function calculateSfntTableChecksum(data, offset, length, zeroHeadAdjustment) {
     }
     return checksum >>> 0;
 }
+function validateSfntNameTable(data, table, label) {
+    const start = table.offset;
+    const length = table.length;
+    if (length < 6)
+        throw new Error(label + " contiene una tabla /name truncada");
+    const format = data.readUInt16BE(start);
+    const count = data.readUInt16BE(start + 2);
+    const storageOffset = data.readUInt16BE(start + 4);
+    if (format !== 0 && format !== 1) {
+        throw new Error(label + " contiene un formato /name no admitido");
+    }
+    const recordsEnd = 6 + count * 12;
+    if (!Number.isSafeInteger(recordsEnd) || recordsEnd > length || storageOffset < recordsEnd || storageOffset > length) {
+        throw new Error(label + " contiene un directorio /name o stringOffset fuera de los límites");
+    }
+    let languageTagCount = 0;
+    let languageRecordsEnd = recordsEnd;
+    if (format === 1) {
+        if (recordsEnd + 2 > length)
+            throw new Error(label + " contiene una tabla /name formato 1 truncada");
+        languageTagCount = data.readUInt16BE(start + recordsEnd);
+        languageRecordsEnd = recordsEnd + 2 + languageTagCount * 4;
+        if (!Number.isSafeInteger(languageRecordsEnd) || languageRecordsEnd > length || storageOffset < languageRecordsEnd) {
+            throw new Error(label + " contiene registros de idioma /name fuera de los límites");
+        }
+    }
+    for (let index = 0; index < count; index++) {
+        const record = start + 6 + index * 12;
+        const platform = data.readUInt16BE(record);
+        const languageId = data.readUInt16BE(record + 4);
+        const stringLength = data.readUInt16BE(record + 8);
+        const stringOffset = data.readUInt16BE(record + 10);
+        if (format === 1 && languageId >= 0x8000 && languageId - 0x8000 >= languageTagCount) {
+            throw new Error(label + " contiene una referencia a idioma /name inexistente");
+        }
+        if (stringOffset > length - storageOffset || stringLength > length - storageOffset - stringOffset) {
+            throw new Error(label + " contiene una cadena /name fuera del almacenamiento");
+        }
+        if ((platform === 0 || platform === 3) && stringLength % 2 !== 0) {
+            throw new Error(label + " contiene una cadena UTF-16BE /name de longitud impar");
+        }
+    }
+    for (let index = 0; index < languageTagCount; index++) {
+        const record = start + recordsEnd + 2 + index * 4;
+        const stringLength = data.readUInt16BE(record);
+        const stringOffset = data.readUInt16BE(record + 2);
+        if (stringLength % 2 !== 0 ||
+            stringOffset > length - storageOffset ||
+            stringLength > length - storageOffset - stringOffset) {
+            throw new Error(label + " contiene una etiqueta de idioma /name inválida");
+        }
+    }
+}
 function validateSfntMetricTables(data, tables, headerTag, metricsTag, numGlyphs, label) {
     const header = tables.get(headerTag);
     const metrics = tables.get(metricsTag);
@@ -734,7 +787,10 @@ function validateSfntFontProgram(data, label, allowOpenTypeCff) {
             validateTrueTypeGlyphData(data, loca, glyf, numGlyphs, indexToLocFormat, maxpMetrics, label);
         }
     }
-    else {
+    const nameTable = tables.get("name");
+    if (nameTable)
+        validateSfntNameTable(data, nameTable, label);
+    if (!isTrueType) {
         const cff = tables.get("CFF ");
         const cff2 = tables.get("CFF2");
         if (!cff && !cff2)
