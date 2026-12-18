@@ -162,7 +162,9 @@ function validateTrueTypeCmap(data: Buffer, table: { offset: number; length: num
       if (length < 10) throw new Error(label + " contiene una subtabla /cmap formato 6 truncada");
       const firstCode = data.readUInt16BE(sub + 6);
       const entryCount = data.readUInt16BE(sub + 8);
-      if (firstCode + entryCount > 0x10000 || entryCount > Math.floor((length - 10) / 2)) {
+      if (firstCode + entryCount > 0x10000 ||
+        (entryCount > 0 && firstCode <= 0xdfff && firstCode + entryCount - 1 >= 0xd800) ||
+        entryCount > Math.floor((length - 10) / 2)) {
         throw new Error(label + " contiene un array /cmap formato 6 fuera de los límites Unicode");
       }
       for (let glyphIndex = 0; glyphIndex < entryCount; glyphIndex++) {
@@ -230,8 +232,9 @@ function validateTrueTypeCmap(data: Buffer, table: { offset: number; length: num
           const rangeWord = rangeOffsets + segment * 2;
           const glyphStart = rangeWord + range;
           const glyphBytes = (last - first + 1) * 2;
-          if (glyphStart < sub || glyphStart + glyphBytes > sub + length) {
-            throw new Error(label + " contiene idRangeOffset /cmap fuera de los límites");
+          const glyphArrayStart = rangeOffsets + segments * 2;
+          if (glyphStart < glyphArrayStart || glyphStart + glyphBytes > sub + length) {
+            throw new Error(label + " contiene idRangeOffset /cmap fuera de los límites o solapa sus arrays");
           }
           for (let codePoint = first; codePoint <= last; codePoint++) {
             const glyphOffset = glyphStart + (codePoint - first) * 2;
