@@ -69,6 +69,11 @@ export class PdfClassicReader {
       if (stream.data.length > maxDecodedBytes) throw new Error("El stream PDF supera el límite de memoria configurado");
       return Buffer.from(stream.data);
     }
+    const decodeParameters = stream.dictionary.entries.get("DecodeParms");
+    if (decodeParameters !== undefined && decodeParameters !== null &&
+      !(Array.isArray(decodeParameters) && decodeParameters.every((item) => item === null))) {
+      throw new Error("El stream PDF usa /DecodeParms; los predictores aún no están implementados");
+    }
     const filters = Array.isArray(filter) ? filter : [filter];
     if (filters.length !== 1) throw new Error("La cadena de filtros PDF aún no está soportada; solo se admite un filtro");
     const name = filters[0];
