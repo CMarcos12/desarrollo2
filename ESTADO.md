@@ -161,3 +161,11 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - Prueba de regresión añadida para sintaxis inesperada antes del primer objeto.
 
 - La comprobación de la cabecera admite comentarios PDF y los seis bytes whitespace permitidos, con prueba positiva para comentario terminado en CRLF.
+
+## Endurecimiento léxico de objetos indirectos PDF (18-12-2026)
+
+- La cabecera `n g obj` valida ahora whitespace PDF exacto (NUL, TAB, LF, FF, CR y espacio) y rechaza separadores Unicode o tabulador vertical.
+- Los terminadores `endobj` y `endstream` requieren un límite de token PDF real; se evita aceptar prefijos de palabras clave seguidos de caracteres que no forman un delimitador válido.
+- Se añadieron pruebas negativas para `objx`, `endobjx` y whitespace inválido.
+- Commits: `cfe06d1`, `3f85d3d`, `e49736f`.
+- La compilación y la matriz CI de esta tanda quedan pendientes de ejecución sobre el HEAD actualizado; no se declara todavía validada.
