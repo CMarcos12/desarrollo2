@@ -19,7 +19,7 @@ const PDF_GLYPH_NAMES = {
     exclamdown: "¡", questiondown: "¿", cent: "¢", sterling: "£", yen: "¥", florin: "ƒ",
     section: "§", currency: "¤", fraction: "⁄", guillemotleft: "«", guillemotright: "»",
     guilsinglleft: "‹", guilsinglright: "›", dagger: "†", daggerdbl: "‡", periodcentered: "·",
-    paragraph: "¶", perthousand: "‰", grave: String.fromCharCode(96), acute: "´", circumflex: "ˆ", tilde: "˜",
+    paragraph: "¶", perthousand: "‰", acute: "´", circumflex: "ˆ", tilde: "˜",
     macron: "¯", breve: "˘", dotaccent: "˙", dieresis: "¨", ring: "˚", cedilla: "¸",
     hungarumlaut: "˝", ogonek: "˛", caron: "ˇ", ordfeminine: "ª", ordmasculine: "º",
     fi: "ﬁ", fl: "ﬂ", AE: "Æ", ae: "æ", OE: "Œ", oe: "œ", germandbls: "ß", Lslash: "Ł", lslash: "ł",
