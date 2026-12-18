@@ -543,3 +543,49 @@ export function reconstructJpegBaselineBlock(
     precision
   );
 }
+
+
+export interface PdfJpegBaselineComponentTables {
+  readonly componentId: number;
+  readonly quantizationValuesInZigZagOrder: readonly number[];
+  readonly dcTable: PdfJpegCanonicalHuffmanTable;
+  readonly acTable: PdfJpegCanonicalHuffmanTable;
+}
+
+/**
+ * Resuelve y valida las tablas requeridas para decodificar un componente
+ * JPEG baseline secuencial a partir de los metadatos de su exploración.
+ */
+export function prepareJpegBaselineComponent(
+  scan: PdfJpegScanInfo,
+  componentId: number
+): PdfJpegBaselineComponentTables {
+  if (scan.frame.frameMarker !== 0xc0 || scan.frame.precision !== 8 ||
+    scan.spectralStart !== 0 || scan.spectralEnd !== 63 ||
+    scan.successiveApproximationHigh !== 0 || scan.successiveApproximationLow !== 0) {
+    throw new Error("La exploración no es JPEG baseline secuencial compatible");
+  }
+  const scanComponent = scan.components.find(component => component.componentId === componentId);
+  const frameIndex = scan.frame.componentIds.indexOf(componentId);
+  if (!scanComponent || frameIndex < 0) {
+    throw new Error("El componente JPEG solicitado no pertenece a la exploración");
+  }
+  const quantizationId = scan.frame.samplingFactors[frameIndex].quantizationTable;
+  const quantization = scan.quantizationTables.find(table => table.tableId === quantizationId);
+  const dc = scan.huffmanTables.find(table =>
+    table.tableClass === "dc" && table.tableId === scanComponent.dcTable
+  );
+  const ac = scan.huffmanTables.find(table =>
+    table.tableClass === "ac" && table.tableId === scanComponent.acTable
+  );
+  if (!quantization || quantization.precision !== 8) {
+    throw new Error("Falta una tabla DQT de 8 bits requerida por el componente JPEG");
+  }
+  if (!dc || !ac) throw new Error("Falta una tabla Huffman DC o AC requerida por el componente JPEG");
+  return {
+    componentId,
+    quantizationValuesInZigZagOrder: [...quantization.values],
+    dcTable: buildJpegHuffmanLookup(dc),
+    acTable: buildJpegHuffmanLookup(ac)
+  };
+}
