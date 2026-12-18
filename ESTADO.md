@@ -466,3 +466,8 @@ Esta verificación incluye las validaciones de las tablas OpenType `name` y `OS/
 
 ### Compatibilidad de Apple `post` formato 4
 - Se eliminó la interpretación de los códigos de formato 4 como valores escalares Unicode. Apple define estas entradas como códigos de carácter de impresora para fuentes compuestas; se conservan los valores uint16 salvo `0xFFFF`, que indica ausencia de código. Se agregó una prueba de aceptación para `0xD800` como código opaco.
+
+
+### Validación OpenType `gasp`
+- Se valida la tabla TrueType `gasp`: versiones 0/1, número y longitud exactos de rangos, orden estricto de PPEM, flags permitidos por versión y sentinel final `0xFFFF`.
+- Añadidas pruebas positivas para ambas versiones y negativas para truncamiento, rangos desordenados, sentinel ausente, flags reservados y versiones inválidas. CI pendiente.
