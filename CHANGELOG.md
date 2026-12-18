@@ -2,7 +2,7 @@
 
 - `ZipReader.text()` ahora detecta y decodifica XML UTF-16LE/UTF-16BE a partir de BOM o de la firma inicial XML, además de conservar UTF-8 estricto.
 - Las pruebas verifican las cuatro variantes mediante `readDocx()` y rechazan payloads UTF-16 truncados.
-- CI pendiente; no se marca como validado hasta completar Node.js 18/20/22/24 y los preflights.
+- CI #2367 completada sobre el commit de código `1e93d3fd7419a9cda1b5f03ea5396692ea79fc31`: Node.js 18/20/22/24 PASS; 327/327 pruebas PASS en Node.js 24; veraPDF PDF/A-1b/2b/3b PASS; qpdf, preflight estructural PDF/X-1a/3/4 y Kura 1.4.1 PASS. callas independiente SKIPPED por falta de CLI/licencia, perfiles KFPX y runner self-hosted. Distribuciones ESM/CommonJS sincronizadas en `5731674d4196003786045d363b11d58341532f0b`.
 
 ---
 

@@ -3,7 +3,7 @@
 - La lectura de partes de texto ZIP aceptaba solo UTF-8; OOXML también permite XML UTF-16LE y UTF-16BE.
 - `ZipReader.text()` detecta BOM y firmas XML UTF-16, decodifica ambos órdenes de bytes y rechaza longitudes impares o secuencias no reversibles. UTF-8 mantiene su validación estricta.
 - Se añadieron pruebas de integración `readDocx()` con XML UTF-16LE/BE con y sin BOM, además de un caso truncado negativo.
-- Código y pruebas publicados; CI pendiente. Las distribuciones `dist/` se sincronizarán por el workflow de Node.js 24.
+- CI #2367, sobre el commit de código `1e93d3fd7419a9cda1b5f03ea5396692ea79fc31`: Node.js 18/20/22/24 PASS; Node.js 24 registra 327/327 pruebas PASS. veraPDF PDF/A-1b/2b/3b PASS y preflight estructural PDF/X-1a/3/4 con qpdf/Kura 1.4.1 PASS. callas independiente SKIPPED por falta de CLI/licencia, perfiles KFPX y runner self-hosted. ESM/CommonJS sincronizados en `5731674d4196003786045d363b11d58341532f0b`.
 
 ---
 
