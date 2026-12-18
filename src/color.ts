@@ -39,6 +39,18 @@ export function spotColor(
   const frozenAlternate = Object.freeze({ ...alternate });
   return Object.freeze({ kind: "spot" as const, name: name.trim(), alternate: frozenAlternate, tint, overprint: options.overprint ?? false });
 }
+function spotAlternate(value: SpotColor): { c: number; m: number; y: number; k: number } {
+  // Public Color interfaces are structural, so callers can bypass spotColor().
+  // Validate forged values and apply the requested ink coverage for previews.
+  const validated = spotColor(value.name, value.alternate, value.tint, { overprint: value.overprint });
+  return {
+    c: validated.alternate.c * validated.tint,
+    m: validated.alternate.m * validated.tint,
+    y: validated.alternate.y * validated.tint,
+    k: validated.alternate.k * validated.tint,
+  };
+}
+
 export interface DeviceNColor {
   readonly kind: "deviceN";
   readonly names: readonly string[];
@@ -133,7 +145,7 @@ function assertComponents(values: number[], min: number, max: number, label: str
 }
 
 export function toRgb(c: Color): [number, number, number] {
-  if (isSpotColor(c)) return toRgb(c.alternate);
+  if (isSpotColor(c)) return toRgb(spotAlternate(c));
   if (isDeviceNColor(c)) return toRgb(deviceNAlternate(c));
   if (Array.isArray(c)) {
     if (c.length !== 3) throw new Error("RGB requiere exactamente tres componentes");
@@ -160,7 +172,7 @@ export function toRgb(c: Color): [number, number, number] {
 
 /** Devuelve CMYK en rango 0-1. */
 export function toCmyk(c: Color): [number, number, number, number] {
-  if (isSpotColor(c)) return toCmyk(c.alternate);
+  if (isSpotColor(c)) return toCmyk(spotAlternate(c));
   if (isDeviceNColor(c)) return toCmyk(deviceNAlternate(c));
   if (c !== null && typeof c === "object" && !Array.isArray(c)) {
     const values = [c.c, c.m, c.y, c.k];
