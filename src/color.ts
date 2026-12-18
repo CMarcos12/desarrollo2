@@ -52,6 +52,18 @@ export function isDeviceNColor(value: Color): value is DeviceNColor {
 }
 
 function deviceNAlternate(value: DeviceNColor): { c: number; m: number; y: number; k: number } {
+  // Public TypeScript interfaces are structural: JavaScript callers can pass
+  // hand-built objects and type assertions can bypass deviceNColor().
+  // Re-run the factory's complete validation before evaluating the tint
+  // transform, otherwise malformed arrays or NaN tints can leak NaN into
+  // previews and PDF color operands.
+  const validated = deviceNColor(
+    value.names as string[],
+    value.alternates as { c: number; m: number; y: number; k: number }[],
+    value.tints as number[],
+    { overprint: value.overprint },
+  );
+  value = validated;
   const keys = ["c", "m", "y", "k"] as const;
   const result = { c: 0, m: 0, y: 0, k: 0 };
   for (const key of keys) {
