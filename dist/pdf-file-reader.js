@@ -26,6 +26,14 @@ const PDF_GLYPH_NAMES = {
     ograve: "ò", oacute: "ó", ocircumflex: "ô", otilde: "õ", odieresis: "ö",
     ugrave: "ù", uacute: "ú", ucircumflex: "û", udieresis: "ü", yacute: "ý", ydieresis: "ÿ"
 };
+function standardEncodingCharacter(code) {
+    if (code === 39)
+        return "’";
+    if (code === 96)
+        return "‘";
+    return code >= 32 && code <= 126 ? String.fromCharCode(code) : undefined;
+}
+
 function pdfGlyphNameToUnicode(name) {
     const glyph = name.split(".")[0];
     if (glyph.length === 1 && /[A-Za-z]/.test(glyph))
@@ -1051,42 +1059,45 @@ export class PdfClassicReader {
             !["Type1", "MMType1", "TrueType", "Type3"].includes(subtype.value))
             return undefined;
         const encodingValue = font.entries.get("Encoding");
-        if (encodingValue === undefined)
-            return undefined;
-        const encoding = this.resolve(encodingValue);
-        let baseEncoding;
+        let baseEncoding = "StandardEncoding";
         let differences;
-        if (encoding !== null && typeof encoding === "object" && !Array.isArray(encoding) &&
-            "type" in encoding && encoding.type === "name") {
-            baseEncoding = encoding.value;
-        }
-        else if (encoding !== null && typeof encoding === "object" && !Array.isArray(encoding) &&
-            "type" in encoding && encoding.type === "dictionary") {
-            const baseValue = encoding.entries.get("BaseEncoding");
-            if (baseValue !== undefined) {
-                const resolvedBase = this.resolve(baseValue);
-                if (resolvedBase !== null && typeof resolvedBase === "object" && "type" in resolvedBase &&
-                    resolvedBase.type === "name")
-                    baseEncoding = resolvedBase.value;
+        if (encodingValue !== undefined) {
+            const encoding = this.resolve(encodingValue);
+            if (encoding !== null && typeof encoding === "object" && !Array.isArray(encoding) &&
+                "type" in encoding && encoding.type === "name") {
+                baseEncoding = encoding.value;
             }
-            const differencesValue = encoding.entries.get("Differences");
-            if (differencesValue !== undefined) {
-                const resolvedDifferences = this.resolve(differencesValue);
-                if (!Array.isArray(resolvedDifferences))
-                    throw new Error("/Encoding /Differences debe ser un array");
-                differences = resolvedDifferences;
+            else if (encoding !== null && typeof encoding === "object" && !Array.isArray(encoding) &&
+                "type" in encoding && encoding.type === "dictionary") {
+                const baseValue = encoding.entries.get("BaseEncoding");
+                if (baseValue !== undefined) {
+                    const resolvedBase = this.resolve(baseValue);
+                    if (resolvedBase !== null && typeof resolvedBase === "object" && "type" in resolvedBase &&
+                        resolvedBase.type === "name")
+                        baseEncoding = resolvedBase.value;
+                }
+                const differencesValue = encoding.entries.get("Differences");
+                if (differencesValue !== undefined) {
+                    const resolvedDifferences = this.resolve(differencesValue);
+                    if (!Array.isArray(resolvedDifferences))
+                        throw new Error("/Encoding /Differences debe ser un array");
+                    differences = resolvedDifferences;
+                }
             }
-        }
-        else {
-            throw new Error("/Encoding de la fuente simple debe ser un nombre o diccionario");
+            else {
+                throw new Error("/Encoding de la fuente simple debe ser un nombre o diccionario");
+            }
         }
         const label = baseEncoding === "WinAnsiEncoding" ? "windows-1252" :
             baseEncoding === "MacRomanEncoding" ? "macintosh" : undefined;
-        if (label === undefined)
+        const standard = baseEncoding === "StandardEncoding";
+        if (label === undefined && !standard)
             return undefined;
-        let unicode = new TextDecoder(label).decode(bytes);
+        let unicode = standard
+            ? Array.from(bytes, byte => standardEncodingCharacter(byte) ?? "").join("")
+            : new TextDecoder(label).decode(bytes);
         if (differences === undefined)
-            return unicode;
+            return standard && Array.from(bytes, standardEncodingCharacter).some(character => character === undefined) ? undefined : unicode;
         const overrides = new Map();
         let code = -1;
         for (const entry of differences) {
@@ -1109,11 +1120,13 @@ export class PdfClassicReader {
             }
         }
         if (overrides.size === 0)
-            return unicode;
+            return standard && Array.from(bytes, standardEncodingCharacter).some(character => character === undefined) ? undefined : unicode;
         const characters = Array.from({ length: bytes.length }, (_, index) => unicode[index] ?? "");
         for (const [index, mapped] of overrides)
             if (index < characters.length)
                 characters[index] = mapped;
+        if (characters.some(character => character.length === 0))
+            return undefined;
         unicode = characters.join("");
         return unicode;
     }
