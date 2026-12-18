@@ -3754,3 +3754,4 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 ## [Unreleased] — 18/12/2026
 
 - PDF: `PdfDocument.image()` rechaza desbordamientos en geometría derivada de imágenes (proporciones visibles, dimensiones inferidas, caja envolvente tras rotación y matriz de recorte), incluso cuando cada entrada numérica aislada es finita. Se añaden regresiones que verifican que el cursor no avance ante estos errores.
+- La validación geométrica también cubre el ajuste automático de tamaño (incluido subdesbordamiento a cero) y los extremos/centros de la matriz de colocación.
