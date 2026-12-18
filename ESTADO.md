@@ -27,3 +27,8 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - `PdfWriter.addStream()` valida los delimitadores del fragmento de diccionario antes de serializarlo: impide cerrar el diccionario contenedor, rechaza comentarios y saltos de línea, y comprueba cadenas literales, cadenas hexadecimales, arrays y diccionarios anidados.
 - La longitud `/Length` la genera exclusivamente el escritor. Los streams comprimidos por el escritor tampoco pueden declarar un segundo `/Filter`; los streams precomprimidos o con filtros propios deben usar `compress: false`.
 - Estas comprobaciones reducen el riesgo de inyección de sintaxis PDF mediante fragmentos de diccionario malformados. No sustituyen un parser PDF completo ni una validación normativa.
+## Validación léxica de diccionarios de streams
+- El escritor ahora usa una pila de delimitadores para impedir cierres cruzados entre arrays y diccionarios anidados.
+- Se rechazan cadenas hexadecimales con caracteres ajenos a dígitos hexadecimales y espacios permitidos, además de los casos previos de cadenas o delimitadores incompletos.
+- Los argumentos de `addStream` (Buffer de datos y bandera booleana de compresión) se validan antes de procesar el fragmento del diccionario.
+- Esta validación protege el límite de serialización del escritor; no interpreta objetos PDF completos ni sustituye el análisis semántico del documento.
