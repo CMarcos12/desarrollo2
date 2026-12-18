@@ -328,8 +328,15 @@ function validateTrueTypeCmap(data: Buffer, table: { offset: number; length: num
             if (!isUnicodeScalar(point) || !isUnicodeScalar(last) || point <= previousCodePoint) {
               throw new Error(label + " contiene rangos Unicode /cmap formato 14 inválidos o desordenados");
             }
-            if (kind === "default") defaultRanges.push([point, last]);
-            else nonDefaultPoints.push(point);
+            if (kind === "default") {
+              defaultRanges.push([point, last]);
+            } else {
+              const glyphId = data.readUInt16BE(at + 3);
+              if (glyphId >= numGlyphs) {
+                throw new Error(label + " contiene un GID inexistente en /cmap formato 14");
+              }
+              nonDefaultPoints.push(point);
+            }
             previousCodePoint = last;
           }
         }
