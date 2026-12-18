@@ -420,6 +420,12 @@ test("page text runs recursively extract text from Form XObjects using inherited
     ["FORM", "FORM"]
   ]);
   assert.notEqual(runs[0].streamIndex, runs[1].streamIndex);
+  assert.throws(
+    () => reader.getPageTextRuns(reader.getPages()[0], {
+      maxDecodedBytes: Buffer.byteLength(pageContent, "latin1") + Buffer.byteLength(formContent, "latin1") - 1
+    }),
+    /presupuesto de bytes decodificados/
+  );
 });
 
 test("page text runs reject recursive Form XObject cycles and enforce nesting limits", () => {
