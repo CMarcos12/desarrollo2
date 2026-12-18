@@ -3095,3 +3095,11 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - La CI del commit `a2c11b7` detectó una expectativa de fixture incorrecta: el nombre `a.txt` mutado en su primer byte debe decodificarse como `é.txt`.
 - Corregidos tanto el nombre esperado como la llamada de lectura. No se alteró la implementación CP437.
 - Nueva validación CI pendiente; el run anterior terminó con 330/331 pruebas y no se considera aprobación de esta revisión.
+
+
+## 18/12/2026 — Nombres Unicode ZIP (Info-ZIP 0x7075)
+
+- Implementado el reconocimiento de Unicode Path en ambas cabeceras ZIP, condicionado a versión 1 y CRC-32 coincidente con los bytes del nombre original.
+- Las versiones desconocidas y los CRC no coincidentes mantienen el nombre ZIP base; UTF-8 inválido con CRC coincidente y campos duplicados se rechazan.
+- El nombre Unicode se somete a las mismas validaciones de rutas que los nombres UTF-8/CP437.
+- Se añadieron cuatro regresiones. CI pendiente; la corrección de expectativa CP437 está en `fca3104`.

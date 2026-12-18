@@ -74,6 +74,23 @@ function validateExtraFields(buf: Buffer, start: number, length: number, entryNa
   }
 }
 
+/** Aplica Unicode Path 0x7075 solo con versión 1 y CRC coincidente. */
+function decodeEntryNameWithUnicodePath(buf: Buffer, start: number, length: number, rawName: Buffer, flags: number): string {
+  const end = start + length;
+  let name: string | undefined;
+  let seen = false;
+  for (let offset = start; offset < end;) {
+    const id = buf.readUInt16LE(offset), fieldLength = buf.readUInt16LE(offset + 2), data = offset + 4;
+    if (id === 0x7075) {
+      if (seen) throw new Error("Campo Unicode Path ZIP duplicado");
+      seen = true;
+      if (fieldLength < 5) throw new Error("Campo Unicode Path ZIP truncado");
+      if (buf[data] === 1 && buf.readUInt32LE(data + 1) === crc32(rawName)) name = decodeEntryName(buf.subarray(data + 5, data + fieldLength), 0x0800);
+    }
+    offset = data + fieldLength;
+  }
+  return name === undefined ? decodeEntryName(rawName, flags) : name;
+}
 /**
  * XML declarations describe the bytes, not just the decoded JavaScript string.
  * This reader deliberately supports UTF-8 and UTF-16 only; accepting a
@@ -171,8 +188,10 @@ export class ZipReader {
       if (!Number.isSafeInteger(totalUncompressed) || totalUncompressed > maxTotalUncompressedSize) {
         throw new Error("El ZIP supera el tamaño descomprimido acumulado máximo (" + maxTotalUncompressedSize + " bytes)");
       }
-      const name = decodeEntryName(buf.subarray(p + 46, p + 46 + nl), flags);
-      validateExtraFields(buf, p + 46 + nl, el, name, "central");
+      const rawName = buf.subarray(p + 46, p + 46 + nl);
+      const extraStart = p + 46 + nl;
+      validateExtraFields(buf, extraStart, el, "ZIP central", "central");
+      const name = decodeEntryNameWithUnicodePath(buf, extraStart, el, rawName, flags);
       if (this.entries.has(name)) throw new Error("ZIP dañado: nombre duplicado");
       this.entries.set(name, { method, crc, csize, usize, offset, flags, name });
       p += size;
@@ -199,11 +218,10 @@ export class ZipReader {
       if (localFlags !== entry.flags || localMethod !== entry.method) {
         throw new Error("Cabecera local ZIP incompatible: " + entry.name);
       }
-      if (nameLength === 0 || dataStart > cdOffset ||
-          decodeEntryName(buf.subarray(nameStart, nameStart + nameLength), localFlags) !== entry.name) {
-        throw new Error("Nombre o campos de cabecera local ZIP inconsistentes: " + entry.name);
-      }
-      validateExtraFields(buf, nameStart + nameLength, extraLength, entry.name, "local");
+      const localExtraStart = nameStart + nameLength;
+      if (nameLength === 0 || dataStart > cdOffset) throw new Error("Nombre o campos de cabecera local ZIP inconsistentes: " + entry.name);
+      validateExtraFields(buf, localExtraStart, extraLength, entry.name, "local");
+      if (decodeEntryNameWithUnicodePath(buf, localExtraStart, extraLength, buf.subarray(nameStart, nameStart + nameLength), localFlags) !== entry.name) throw new Error("Nombre o campos de cabecera local ZIP inconsistentes: " + entry.name);
       const descriptor = (entry.flags & 0x0008) !== 0;
       if (!descriptor && (localCrc !== entry.crc || localCsize !== entry.csize || localUsize !== entry.usize)) {
         throw new Error("CRC o tamaños de cabecera local ZIP incompatibles: " + entry.name);
@@ -259,9 +277,7 @@ export class ZipReader {
     if (start + e.csize > this.centralOffset || method !== e.method || flags !== e.flags) {
       throw new Error("ZIP dañado: cabecera local incompatible");
     }
-    if (decodeEntryName(b.subarray(p + 30, p + 30 + nl), flags) !== e.name) {
-      throw new Error("ZIP dañado: nombre local distinto del directorio central");
-    }
+    if (decodeEntryNameWithUnicodePath(b, p + 30 + nl, el, b.subarray(p + 30, p + 30 + nl), flags) !== e.name) throw new Error("ZIP dañado: nombre local distinto del directorio central");
 
     const descriptor = !!(e.flags & 0x08);
     const localCrc = b.readUInt32LE(p + 14), localCsize = b.readUInt32LE(p + 18), localUsize = b.readUInt32LE(p + 22);

@@ -3559,3 +3559,11 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - La primera CI del soporte CP437 ejecutó 331 pruebas y detectó una única expectativa incorrecta: el fixture cambia el primer byte del nombre `a.txt` a `0x82`, por lo que el resultado correcto es `é.txt` (no `étxt`).
 - Se corrigió el nombre esperado y la consulta a `ZipReader.text()`; no se modificó el decodificador de producción.
 - La nueva matriz Node.js 18/20/22/24 debe confirmar la corrección. El run anterior terminó con 330/331 PASS y no valida este commit.
+
+
+## 18/12/2026 — Nombres Unicode ZIP (Info-ZIP 0x7075)
+
+- El lector reconoce el campo Unicode Path versión 1 en el directorio central y la cabecera local.
+- Solo aplica el nombre UTF-8 cuando el CRC-32 del nombre original coincide; versiones desconocidas y CRC no coincidentes se ignoran.
+- UTF-8 inválido con CRC coincidente y campos Unicode Path duplicados se rechazan. El nombre resultante pasa por las reglas de seguridad de rutas existentes.
+- Añadidas pruebas para nombre Unicode, CRC incorrecto, versión desconocida y UTF-8 malformado. CI pendiente.

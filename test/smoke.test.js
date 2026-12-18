@@ -2144,6 +2144,25 @@ test("ZIP: el bit UTF-8 obliga a validar UTF-8 y no aplica CP437 como fallback",
  archive.writeUInt16LE(0x0800,centralOffset+8);
  assert.throws(()=>new ZipReader(archive),/UTF-8 inválido/);
 });
+function unicodePathExtra(rawName, unicodeName, version=1, crc=crc32(Buffer.from(rawName))) {
+ const value=Buffer.alloc(5+Buffer.byteLength(unicodeName));value[0]=version;value.writeUInt32LE(crc,1);Buffer.from(unicodeName).copy(value,5);
+ const field=Buffer.alloc(4+value.length);field.writeUInt16LE(0x7075);field.writeUInt16LE(value.length,2);value.copy(field,4);return field;
+}
+test("ZIP: Unicode Path 0x7075 sustituye el nombre cuando CRC y UTF-8 son válidos",()=>{
+ const extra=unicodePathExtra("a.txt","é.txt");const reader=new ZipReader(zip("a.txt","unicode path",false,Buffer.alloc(0),extra));
+ assert.deepEqual(reader.names(),["é.txt"]);assert.equal(reader.text("é.txt"),"unicode path");
+});
+test("ZIP: Unicode Path con CRC distinto se ignora",()=>{
+ const extra=unicodePathExtra("a.txt","é.txt",1,0);assert.deepEqual(new ZipReader(zip("a.txt","fallback",false,Buffer.alloc(0),extra)).names(),["a.txt"]);
+});
+test("ZIP: Unicode Path con versión desconocida se ignora",()=>{
+ const extra=unicodePathExtra("a.txt","é.txt",2);assert.deepEqual(new ZipReader(zip("a.txt","version",false,Buffer.alloc(0),extra)).names(),["a.txt"]);
+});
+test("ZIP: Unicode Path con UTF-8 inválido y CRC coincidente se rechaza",()=>{
+ const raw=Buffer.from("a.txt"),value=Buffer.concat([Buffer.from([1]),(()=>{const b=Buffer.alloc(4);b.writeUInt32LE(crc32(raw));return b;})(),Buffer.from([0xc3,0x28])]);
+ const extra=Buffer.alloc(4+value.length);extra.writeUInt16LE(0x7075);extra.writeUInt16LE(value.length,2);value.copy(extra,4);
+ assert.throws(()=>new ZipReader(zip("a.txt","bad",false,Buffer.alloc(0),extra)),/UTF-8 inválido/);
+});
 test("ZIP: lee una entrada válida y valida tamaños y CRC-32",()=>{const z=new ZipReader(zip("word/document.xml","<w:document/>"));assert.equal(z.text("word/document.xml"),"<w:document/>");assert.equal(z.read("missing"),null);});
 test("ZIP: reader keeps a private snapshot of the archive buffer",()=>{
  const archive=zip("word/document.xml","<w:document>stable</w:document>");
