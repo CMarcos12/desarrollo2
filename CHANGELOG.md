@@ -3455,3 +3455,11 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - `decodeBmp()` rechaza `biClrImportant` cuando supera el número efectivo de entradas de la paleta en imágenes indexadas de 1, 4 y 8 bits.
 - Añadidas regresiones para valor superior, valor igual al tamaño de la paleta y valor cero.
 - La validación se realiza antes de acceder a los píxeles y no altera el comportamiento de paletas conformes.
+
+
+## 18/12/2026 — Previsualización de tintas planas según su cobertura
+
+- `toRgb()` y `toCmyk()` aplican el nivel `tint` de `SpotColor` al CMYK alternativo, evitando mostrar una tinta parcial como sólida.
+- Se valida de nuevo el objeto de tinta plana antes de convertirlo, incluidos objetos JavaScript construidos manualmente que evitan la fábrica pública.
+- Añadidas regresiones para cobertura cero y parcial, conversión RGB/CMYK y estructuras malformadas.
+- Verificación CI en curso sobre Node.js 18/20/22/24; no se declara aprobada hasta finalizar la ejecución.
