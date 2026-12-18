@@ -5364,6 +5364,36 @@ test("DOCX: pagination field names are exact and unsupported lookalikes retain c
 });
 
 
+test("DOCX: conserva y dibuja tablas en encabezados y pies", () => {
+ const documentXml='<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>'+
+  '<w:p><w:r><w:t>Body content</w:t></w:r></w:p>'+
+  '<w:sectPr><w:headerReference w:type="default" r:id="rIdHeader"/><w:footerReference w:type="default" r:id="rIdFooter"/></w:sectPr>'+
+  '</w:body></w:document>';
+ const relationships='<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
+  '<Relationship Id="rIdHeader" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>'+
+  '<Relationship Id="rIdFooter" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>'+
+  '</Relationships>';
+ const table=(value)=>'<w:tbl><w:tblPr/><w:tblGrid><w:gridCol w:w="2400"/></w:tblGrid><w:tr><w:tc><w:p><w:r><w:t>'+value+'</w:t></w:r></w:p></w:tc></w:tr></w:tbl>';
+ const headerXml='<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:r><w:t>Header paragraph</w:t></w:r></w:p>'+table('Header table cell')+'</w:hdr>';
+ const footerXml='<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:r><w:t>Footer paragraph</w:t></w:r></w:p>'+table('Footer table cell')+'</w:ftr>';
+ const model=readDocx(zipPackage([
+  ["word/document.xml",documentXml],
+  ["word/_rels/document.xml.rels",relationships],
+  ["word/header1.xml",headerXml],
+  ["word/footer1.xml",footerXml],
+ ]));
+ assert.ok(model.header.some(block=>block.t==="tbl"),"header tables must be retained in the document model");
+ assert.ok(model.footer.some(block=>block.t==="tbl"),"footer tables must be retained in the document model");
+ const pdf=convertDocx(zipPackage([
+  ["word/document.xml",documentXml],
+  ["word/_rels/document.xml.rels",relationships],
+  ["word/header1.xml",headerXml],
+  ["word/footer1.xml",footerXml],
+ ]),{compress:false}).doc.toBuffer().toString("latin1");
+ assert.ok(pdf.includes("Header table cell"),"header table cell text must be drawn into the PDF");
+ assert.ok(pdf.includes("Footer table cell"),"footer table cell text must be drawn into the PDF");
+});
+
 test("DOCX: resolves PAGE and NUMPAGES dynamically in headers while preserving body fallback", () => {
  const documentXml='<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>'+
   '<w:p><w:r><w:t>Body text</w:t></w:r></w:p>'+
