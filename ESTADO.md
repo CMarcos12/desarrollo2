@@ -3197,3 +3197,10 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - Se corrigió el fixture para construir desde el inicio una tabla mft2 estructuralmente completa de tres canales de entrada y dos de salida. Así, la prueba alcanza la validación semántica específica de gamt.
 - No se debilitó ni cambió el parser de producción; el fallo era de la prueba, no de la lógica ICC.
 - Nueva ejecución de CI pendiente sobre el commit corregido.
+
+## 18/12/2026 — Registros mluc en perfiles de salida PDF/X
+
+- Se añadieron casos negativos sobre alineación de offsets UTF-16 y pares surrogate incompletos en los registros mluc de descripción/copyright.
+- Las pruebas pasan por la validación integral del perfil de salida PDF/X y verifican errores específicos, no solo el rechazo genérico del perfil.
+- No se modificó el parser de producción: se protege con regresiones la validación existente de cadenas multilingües.
+- La ejecución CI del fixture de gamut corregido y de estas nuevas pruebas sigue pendiente.
