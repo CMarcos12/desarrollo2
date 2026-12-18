@@ -139,11 +139,11 @@ const unicodeText = cmap.decode(Buffer.from([0x01, 0x02]));
 
 El parser admite códigos fuente de uno a cuatro bytes, destinos UTF-16BE y pares sustitutos, y aplica límites configurables `maxInputBytes` (16 MiB por defecto) y `maxEntries` (1.000.000 por defecto). Los códigos sin asignación explícita dentro del codespace se representan con U+FFFD; códigos fuera de los intervalos declarados se rechazan.
 
-**Alcance actual:** este parser es un componente de bajo nivel. La resolución automática de `/ToUnicode` desde los recursos de fuente de cada página y su integración en `getPageTextRuns()` todavía están pendientes; no debe confundirse con extracción Unicode completa de cualquier PDF.
+**Alcance actual:** el lector resuelve `/ToUnicode` desde los recursos de fuente de cada página y compone cadenas `/UseCMap` basadas en referencias indirectas a streams, con límites y detección de ciclos. Los CMaps predefinidos referenciados por nombre todavía no se resuelven.
 
 ## Extracción de texto Unicode desde PDF
 
-El lector PDF propio conserva los bytes originales de cada cadena de texto y, cuando el recurso de fuente activo declara un stream `/ToUnicode`, devuelve también su interpretación Unicode:
+El lector PDF propio conserva los bytes originales de cada cadena de texto y devuelve su interpretación Unicode cuando puede decodificarla con `/ToUnicode` o con una codificación compatible de fuente simple:
 
 ```js
 import { readFileSync } from "node:fs";
@@ -159,4 +159,4 @@ for (const run of runs) {
 }
 ```
 
-La API interpreta los mapas `/ToUnicode` propios con codespace ranges, `bfchar` y `bfrange`, incluso cuando el stream está comprimido con filtros admitidos. Los resultados conservan `bytes` y añaden `fontResourceName` y `unicode` cuando existe un mapa. Las fuentes sin `/ToUnicode`, los CMaps externos `/UseCMap` y las codificaciones estándar aún no resueltas no se convierten por inferencia.
+La API interpreta mapas `/ToUnicode` con codespace ranges, `bfchar` y `bfrange`, también cuando el stream usa filtros admitidos; admite herencia `/UseCMap` entre streams indirectos. Para fuentes simples sin `/ToUnicode`, decodifica StandardEncoding (subconjunto implementado), WinAnsiEncoding y MacRomanEncoding, además de `/Differences` con nombres de glifo reconocidos. Los resultados conservan `bytes` y añaden `fontResourceName` y `unicode` cuando hay una decodificación compatible. CMaps predefinidos por nombre, codificaciones Custom no implementadas y glifos desconocidos no se adivinan.
