@@ -3838,3 +3838,11 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - La cabecera de objetos indirectos ahora acepta exclusivamente los seis bytes de whitespace definidos por PDF; no utiliza la clase amplia `\\s` de JavaScript, que también admite separadores Unicode y tabuladores verticales ajenos a la sintaxis PDF.
 - Se exige un límite PDF válido después de `obj`, `endobj` y `endstream`. Tokens con sufijos como `objx` o `endobjx` dejan de aceptarse por coincidencia parcial.
 - Se añadieron pruebas negativas para palabras clave con sufijos y whitespace no permitido en la cabecera.
+
+## Extracción recursiva de texto desde Form XObjects — 18-12-2026
+
+- `PdfClassicReader.getPageTextRuns()` sigue operadores `Do` que invocan Form XObjects y extrae su texto con el diccionario de recursos del formulario o, si falta, con los recursos heredados del contexto invocador.
+- Los XObjects de imagen se omiten; los formularios mantienen un estado de fuente local y no alteran el estado del llamador.
+- Se detectan referencias circulares, se limita la profundidad configurable con `maxFormDepth` (32 por defecto) y se aplican límites agregados de bytes decodificados y operaciones a páginas y formularios.
+- Se añadieron regresiones para texto de página y formulario, herencia de recursos, índices de stream independientes, ciclos, profundidad y presupuesto de bytes.
+- La validación CI de estos cambios está pendiente; no se declara aprobada hasta que termine la ejecución asociada al HEAD final.
