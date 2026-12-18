@@ -125,6 +125,22 @@ test("classic reader rejects invalid predictor rows and invalid TIFF bit depths"
   assert.throws(() => new PdfClassicReader(unsupported.source).getStream(2), /TIFF predictor 2/);
 });
 
+test("classic reader applies PNG Sub predictor to packed 1, 2 and 4-bit rows", () => {
+  const cases = [
+    { bits: 1, columns: 16, raw: [0x55, 0x22], expected: [0x55, 0x77] },
+    { bits: 2, columns: 8, raw: [0x12, 0x22], expected: [0x12, 0x34] },
+    { bits: 4, columns: 4, raw: [0x12, 0x22], expected: [0x12, 0x34] }
+  ];
+  for (const item of cases) {
+    const pdf = pdfWithStream({
+      rawData: Buffer.from([1, ...item.raw]),
+      decodeParms: "/DecodeParms << /Predictor 15 /Colors 1 /BitsPerComponent " +
+        item.bits + " /Columns " + item.columns + " >> "
+    });
+    assert.deepEqual(new PdfClassicReader(pdf.source).getStream(2), Buffer.from(item.expected));
+  }
+});
+
 test("classic reader decodes packed TIFF predictor samples at 1, 2 and 4 bits", () => {
   const cases = [
     { bits: 1, columns: 8, encoded: [0b11011001], expected: [0b10010001] },
