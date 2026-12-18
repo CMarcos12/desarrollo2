@@ -428,6 +428,36 @@ test("TrueType simple glyph point flags and coordinates stay inside glyph record
   }
 });
 
+test("TrueType maxp rejects invalid zone and composite component limits", () => {
+  const type0 = "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>";
+  const cid = "/Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>";
+  const cases = [
+    {
+      glyph: Buffer.alloc(12),
+      loca: Buffer.from([0, 0, 0, 6]),
+      mutate: (font, maxpOffset) => font.writeUInt16BE(0, maxpOffset + 14),
+      expected: /maxZones inválido en \/maxp/
+    },
+    {
+      glyph: (() => { const b = Buffer.alloc(16); b.writeInt16BE(-1, 0); b.writeUInt16BE(0, 10); b.writeUInt16BE(0, 12); return b; })(),
+      loca: Buffer.from([0, 0, 0, 8]),
+      mutate: (font, maxpOffset) => font.writeUInt16BE(0, maxpOffset + 28),
+      expected: /excede maxComponentElements declarado en \/maxp/
+    }
+  ];
+  for (const item of cases) {
+    const font = makeSfntProgramWithGlyphTables(item.loca, item.glyph);
+    const maxpOffset = font.readUInt32BE(12 + 4 * 16 + 8);
+    item.mutate(font, maxpOffset);
+    const reader = makeType0Reader(type0, {
+      6: "<< " + cid + " /FontDescriptor 11 0 R >>",
+      11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile2 12 0 R >>",
+      12: makeFontStream(font)
+    });
+    assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), item.expected);
+  }
+});
+
 test("TrueType composite glyph flags reject reserved and conflicting transforms", () => {
   const type0 = "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>";
   const cid = "/Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>";
