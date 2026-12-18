@@ -1521,23 +1521,23 @@ test("OpenType post table validates versions and glyph-name records against maxp
   const cid = "/Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>";
   const makePost = (version, mutate = () => {}) => {
     const length = version === 0x00020000 ? 42
-      : version === 0x00025000 ? 36
-      : version === 0x00040000 ? 38
+      : version === 0x00025000 ? 34
+      : version === 0x00040000 ? 36
       : 32;
     const table = Buffer.alloc(length);
     table.writeUInt32BE(version, 0);
-    table.writeUInt16BE(2, 32);
     if (version === 0x00020000) {
+      table.writeUInt16BE(2, 32);
       table.writeUInt16BE(0, 34);
       table.writeUInt16BE(258, 36);
       table[38] = 3;
       table.write("foo", 39, "ascii");
     } else if (version === 0x00025000) {
-      table.writeInt8(0, 34);
-      table.writeInt8(0, 35);
+      table.writeInt8(0, 32);
+      table.writeInt8(0, 33);
     } else if (version === 0x00040000) {
-      table.writeUInt16BE(0x41, 34);
-      table.writeUInt16BE(0xffff, 36);
+      table.writeUInt16BE(0x41, 32);
+      table.writeUInt16BE(0xffff, 34);
     }
     mutate(table);
     return table;
@@ -1553,8 +1553,8 @@ test("OpenType post table validates versions and glyph-name records against maxp
     { table: Buffer.alloc(31), expected: /tabla \/post truncada/ },
     { table: makePost(0x00020000, table => table.writeUInt16BE(1, 32)), expected: /número de glifos \/post distinto de \/maxp/ },
     { table: makePost(0x00020000, table => table.writeUInt16BE(259, 36)), expected: /nombres personalizados \/post truncados/ },
-    { table: makePost(0x00025000, table => table.writeInt8(-2, 34)), expected: /índice de nombre \/post formato 2\.5 fuera de rango/ },
-    { table: makePost(0x00040000, table => table.writeUInt16BE(0xd800, 34)), expected: /código sustituto Unicode en \/post formato 4/ }
+    { table: makePost(0x00025000, table => table.writeInt8(-2, 32)), expected: /índice de nombre \/post formato 2\.5 fuera de rango/ },
+    { table: makePost(0x00040000, table => table.writeUInt16BE(0xd800, 32)), expected: /código sustituto Unicode en \/post formato 4/ }
   ];
   for (const item of cases) {
     const font = makeSfntWithAdditionalTables(base, [["post", item.table]]);
@@ -1565,5 +1565,24 @@ test("OpenType post table validates versions and glyph-name records against maxp
     });
     if (item.expected) assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), item.expected);
     else assert.equal(reader.getPageTextRuns(reader.getPages()[0]).length, 1);
+  }
+});
+
+
+test("OpenType post 2.5 and 4.0 use maxp glyph count without an embedded count field", () => {
+  const type0 = "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>";
+  const cid = "/Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>";
+  const base = makeSfntProgramWithCmap(makeMinimalCmapFormat4(), 2);
+  for (const [version, table] of [
+    [0x00025000, (() => { const b = Buffer.alloc(34); b.writeUInt32BE(0x00025000, 0); b.writeInt8(0, 32); b.writeInt8(0, 33); return b; })()],
+    [0x00040000, (() => { const b = Buffer.alloc(36); b.writeUInt32BE(0x00040000, 0); b.writeUInt16BE(0x41, 32); b.writeUInt16BE(0xffff, 34); return b; })()]
+  ]) {
+    const font = makeSfntWithAdditionalTables(base, [["post", table]]);
+    const reader = makeType0Reader(type0, {
+      6: "<< " + cid + " /FontDescriptor 11 0 R >>",
+      11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile2 12 0 R >>",
+      12: makeFontStream(font)
+    });
+    assert.equal(reader.getPageTextRuns(reader.getPages()[0]).length, 1, "post version " + (version >>> 16));
   }
 });
