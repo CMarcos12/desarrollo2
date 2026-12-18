@@ -269,7 +269,7 @@ function makeSfntProgramWithGlyphTables(loca, glyf, numGlyphs = 1) {
     data.writeUInt32BE(entry.bytes.length, at + 12);
     entry.bytes.copy(data, entry.offset);
   }
-  return data;
+  return writeSfntTableChecksums(data);
 }
 
 function makeMinimalCff() {
@@ -397,6 +397,7 @@ test("CIDFontType2 validates OpenType FontFile3 SFNT tables", () => {
   data.writeUInt32BE(28, 20);
   data.writeUInt32BE(cff.length, 24);
   cff.copy(data, 28);
+  writeSfntTableChecksums(data);
   const reader = makeType0Reader(
     "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>",
     {
@@ -493,7 +494,7 @@ test("TrueType cmap format 12 validates Unicode groups", () => {
     { cmap: (() => { const b = makeMinimalCmapFormat12(); b.writeUInt32BE(0xd7ff, 28); b.writeUInt32BE(0xe000, 32); return b; })(), expected: /grupos \/cmap formato 12 inválidos/ },
     { cmap: (() => { const b = makeMinimalCmapFormat12(); b.writeUInt32BE(128, 36); return b; })(), expected: /referencias a glifos inexistentes/ },
     { cmap: (() => { const b = makeMinimalCmapFormat12(); b.writeUInt16BE(13, 12); return b; })(), expected: null },
-    { cmap: (() => { const b = makeMinimalCmapFormat12(); b.writeUInt16BE(13, 12); b.writeUInt32BE(2, 36); return b; })(), expected: /referencias a glifos inexistentes/ }
+    { cmap: (() => { const b = makeMinimalCmapFormat12(); b.writeUInt16BE(13, 12); b.writeUInt32BE(128, 36); return b; })(), expected: /referencias a glifos inexistentes/ }
   ];
   for (const item of cases) {
     const reader = makeType0Reader(type0, {
@@ -833,7 +834,7 @@ test("TrueType SFNT requires ordered tags and valid head/maxp core fields", () =
     { bytes: (() => { const b = makeSfntProgram(); b.writeUInt16BE(15, 62); return b; })(), expected: /métricas \/head fuera de los límites/ },
     { bytes: (() => { const b = makeSfntProgram(); b.writeInt16BE(1, 80); return b; })(), expected: /campos \/head inválidos/ },
     { bytes: (() => { const b = makeSfntProgram(); b.writeInt16BE(3, 92); return b; })(), expected: /campos \/head inválidos/ },
-    { bytes: (() => { const b = makeSfntProgram(); b.writeInt16BE(1, 96); return b; })(), expected: /campos reservados \/head fuera de los límites/ },
+    { bytes: (() => { const b = makeSfntProgram(); b.writeInt16BE(1, 96); return b; })(), expected: /campos \/head inválidos/ },
     { bytes: (() => { const b = makeSfntProgram(); b.writeUInt32BE(0x00020000, 100); return b; })(), expected: /tabla TrueType \/maxp inválida/ },
     { bytes: (() => { const b = makeSfntProgram(); b.writeUInt32BE(0x00010000, 100); return b; })(), expected: /tabla TrueType \/maxp inválida/ },
     { bytes: (() => { const b = makeSfntProgram(); b.writeInt16BE(2, 94); return b; })(), expected: /métricas \/head fuera de los límites/ },
@@ -943,6 +944,7 @@ test("OpenType CFF2 validates Top DICT bounds and Global Subr INDEX", () => {
   data.writeUInt32BE(28, 20);
   data.writeUInt32BE(cff2.length, 24);
   cff2.copy(data, 28);
+  writeSfntTableChecksums(data);
   const reader = makeType0Reader(
     "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>",
     {
