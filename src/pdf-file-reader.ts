@@ -283,7 +283,14 @@ export class PdfClassicReader {
     const cached = this.cache.get(object);
     if (cached) return cached;
     if (this.loading.has(object)) throw new Error(`Referencia circular al resolver el objeto PDF ${object}`);
-    if (entry.objectStream !== undefined) return this.getCompressedObject(object, entry.objectStream, entry.objectIndex ?? -1);
+    if (entry.objectStream !== undefined) {
+      this.loading.add(object);
+      try {
+        return this.getCompressedObject(object, entry.objectStream, entry.objectIndex ?? -1);
+      } finally {
+        this.loading.delete(object);
+      }
+    }
     this.loading.add(object);
     try {
       const parsed = parsePdfIndirectObject(this.source.slice(entry.offset), 100, (lengthValue) => this.resolveStreamLength(lengthValue));
