@@ -136,7 +136,7 @@ test("PDF reader: decodifica fuentes simples WinAnsi y aplica /Encoding /Differe
   "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 6 0 R >>",
   "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding /ToUnicode 5 0 R >>",
   "<< /Length "+Buffer.byteLength(cmap,"latin1")+" >>\nstream\n"+cmap+"\nendstream",
-  "<< /Length 23 >>\nstream\nBT /F1 12 Tf (A) Tj ET\nendstream"
+  "<< /Length 22 >>\nstream\nBT /F1 12 Tf (A) Tj ET\nendstream"
  ]);
  const priority=new PdfClassicReader(priorityPdf.toString("latin1"));
  assert.equal(priority.getPageTextRuns(priority.getPages()[0])[0].unicode,"Ω");
