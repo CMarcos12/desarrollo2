@@ -245,7 +245,7 @@ export class PdfValueParser {
   /** Analiza un objeto indirecto y deja el offset justo después de endobj. */
   parseIndirectObject(resolveLength?: (value: PdfValue) => number): ParsedPdfObject {
     this.skipSpace();
-    // PDF whitespace is exactly NUL, TAB, LF, FF, CR and SPACE. JavaScript\\s
+    // PDF whitespace is exactly NUL, TAB, LF, FF, CR and SPACE. JavaScript\s
     // also accepts Unicode separators and vertical tab, which are not PDF syntax.
     const header = /^(\d+)[\x00\x09\x0a\x0c\x0d ]+(\d+)[\x00\x09\x0a\x0c\x0d ]+obj/.exec(this.source.slice(this.position));
     if (!header || !this.isBoundary(this.position + header[0].length)) {
