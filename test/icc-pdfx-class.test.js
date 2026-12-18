@@ -690,3 +690,33 @@ test("PDF/X validates every CMYK output LUT intent and the gamut indicator", () 
     "the gamut tag must return exactly one indicator channel",
   );
 });
+
+test("PDF/X rejects malformed mluc record alignment and unpaired UTF-16 surrogates", () => {
+  const findTagOffset = (profile, signature) => {
+    for (let index = 0; index < profile.readUInt32BE(128); index++) {
+      const entry = 132 + index * 12;
+      if (profile.toString("latin1", entry, entry + 4) === signature) {
+        return profile.readUInt32BE(entry + 4);
+      }
+    }
+    assert.fail("fixture must contain " + signature);
+  };
+
+  const unaligned = minimalPdfxOutputProfile();
+  const cprtOffset = findTagOffset(unaligned, "cprt");
+  unaligned.writeUInt32BE(29, cprtOffset + 24);
+  assert.throws(
+    () => IccProfile.parse(unaligned).validatePdfxOutputProfile(),
+    /Tag ICC cprt mluc contiene un registro o una cadena fuera de límites/,
+    "mluc string offsets must be two-byte aligned",
+  );
+
+  const unpairedSurrogate = minimalPdfxOutputProfile();
+  const descOffset = findTagOffset(unpairedSurrogate, "desc");
+  unpairedSurrogate.writeUInt16BE(0xd800, descOffset + 28);
+  assert.throws(
+    () => IccProfile.parse(unpairedSurrogate).validatePdfxOutputProfile(),
+    /Tag ICC desc mluc contiene UTF-16 con surrogate incompleto/,
+    "mluc must reject an unpaired high surrogate",
+  );
+});
