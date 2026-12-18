@@ -146,3 +146,10 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - `/ToUnicode` conserva prioridad. Las fuentes Type0, bytes de StandardEncoding fuera de la tabla implementada, encodings Custom no implementados y nombres de glifo Unicode malformados o desconocidos no reciben una decodificación adivinada; el campo `unicode` queda ausente.
 - Pruebas añadidas para WinAnsi, MacRoman, override `/Differences`, subconjunto StandardEncoding, rechazo de glifos desconocidos/malformados y exclusión de fuentes Type0.
 - `/Differences` se aplica por valor de byte/código de carácter PDF, no por índice de posición en la cadena Unicode; las pruebas cubren códigos bajos, altos y glifos Unicode suplementarios en secuencias de varios bytes.
+
+
+## Corrección del parser de cadenas literales (18-12-2026)
+- Las cadenas literales PDF normalizan los saltos no escapados CR y CRLF a un único LF, como exige la sintaxis PDF.
+- Las continuaciones escapadas CR, CRLF y LF siguen eliminándose sin insertar bytes.
+- Pruebas añadidas para CR, CRLF y LF. Commits: `30f1db0`, `91a9807`, `aef44d1`.
+- La documentación se registró en `CHANGELOG.md`; la ejecución CI del HEAD de esta tanda todavía no ha completado sus jobs.
