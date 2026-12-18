@@ -7,6 +7,8 @@
 export interface PdfCMapOptions {
   readonly maxInputBytes?: number;
   readonly maxEntries?: number;
+  /** CMap base declarado mediante /UseCMap en el diccionario del stream. */
+  readonly baseCMap?: PdfToUnicodeCMap;
 }
 export interface PdfCMapCodeSpaceRange {
   readonly start: string;
@@ -130,7 +132,8 @@ export function parsePdfToUnicodeCMap(input: Buffer | string, options: PdfCMapOp
   const addMapping = (code: Buffer, destination: Buffer): void => {
     if (code.length < 1 || code.length > 4) fail("longitud de código fuente no soportada");
     const key = sourceKey(code);
-    if (mappings.has(key)) fail("código fuente duplicado: <" + key + ">");
+    if (localMappings.has(key)) fail("código fuente duplicado: <" + key + ">");
+    localMappings.add(key);
     mappings.set(key, decodeUtf16Be(destination));
     entryCount++;
     if (entryCount > maxEntries) fail("el CMap supera el límite de entradas");
