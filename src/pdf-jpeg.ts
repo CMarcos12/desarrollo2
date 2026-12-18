@@ -589,3 +589,26 @@ export function prepareJpegBaselineComponent(
     acTable: buildJpegHuffmanLookup(ac)
   };
 }
+
+
+export interface PdfJpegDecodedBaselineBlock {
+  readonly samples: readonly number[];
+  readonly dcPredictor: number;
+}
+
+/** Decodifica, descuantiza y aplica IDCT a un bloque de un componente baseline. */
+export function decodeAndReconstructJpegBaselineBlock(
+  reader: JpegEntropyBitReader,
+  tables: PdfJpegBaselineComponentTables,
+  previousDc: number
+): PdfJpegDecodedBaselineBlock {
+  const decoded = decodeJpegBaselineBlock(reader, tables.dcTable, tables.acTable, previousDc, 8);
+  return {
+    samples: reconstructJpegBaselineBlock(
+      decoded.coefficientsInZigZagOrder,
+      tables.quantizationValuesInZigZagOrder,
+      8
+    ),
+    dcPredictor: decoded.dcPredictor
+  };
+}
