@@ -25,6 +25,9 @@ function makeSfntProgram(signature = Buffer.from([0, 1, 0, 0])) {
   const data = Buffer.alloc(106);
   signature.copy(data, 0);
   data.writeUInt16BE(2, 4);
+  data.writeUInt16BE(32, 6);
+  data.writeUInt16BE(1, 8);
+  data.writeUInt16BE(0, 10);
   data.write("head", 12, "ascii");
   data.writeUInt32BE(44, 20);
   data.writeUInt32BE(54, 24);
@@ -98,7 +101,8 @@ test("CID font rejects truncated and malformed embedded SFNT programs", () => {
   const cases = [
     { bytes: Buffer.from("not-a-font"), expected: /cabecera SFNT/ },
     { bytes: makeSfntProgram(Buffer.from("BAD!")), expected: /firma SFNT no válida/ },
-    { bytes: (() => { const b = makeSfntProgram(); b.writeUInt32BE(0xfffffff0, 20); return b; })(), expected: /fuera de los límites/ }
+    { bytes: (() => { const b = makeSfntProgram(); b.writeUInt32BE(0xfffffff0, 20); return b; })(), expected: /fuera de los límites/ },
+    { bytes: (() => { const b = makeSfntProgram(); b.writeUInt16BE(16, 6); return b; })(), expected: /searchRange\/entrySelector\/rangeShift incoherentes/ }
   ];
   for (const item of cases) {
     const reader = makeType0Reader(type0, {
@@ -138,6 +142,9 @@ test("CIDFontType2 validates OpenType FontFile3 SFNT tables", () => {
   const data = Buffer.alloc(28 + cff.length);
   data.write("OTTO", 0, "ascii");
   data.writeUInt16BE(1, 4);
+  data.writeUInt16BE(16, 6);
+  data.writeUInt16BE(0, 8);
+  data.writeUInt16BE(0, 10);
   data.write("CFF ", 12, "ascii");
   data.writeUInt32BE(28, 20);
   data.writeUInt32BE(cff.length, 24);
@@ -170,6 +177,9 @@ test("CID font rejects unaligned and overlapping SFNT table data", () => {
         const data = Buffer.alloc(124);
         data.writeUInt32BE(0x00010000, 0);
         data.writeUInt16BE(3, 4);
+        data.writeUInt16BE(32, 6);
+        data.writeUInt16BE(1, 8);
+        data.writeUInt16BE(16, 10);
         data.write("head", 12, "ascii");
         data.writeUInt32BE(60, 20);
         data.writeUInt32BE(64, 24);
@@ -226,6 +236,9 @@ test("OpenType CFF tables reject invalid nested CFF headers", () => {
   const data = Buffer.alloc(32);
   data.write("OTTO", 0, "ascii");
   data.writeUInt16BE(1, 4);
+  data.writeUInt16BE(16, 6);
+  data.writeUInt16BE(0, 8);
+  data.writeUInt16BE(0, 10);
   data.write("CFF ", 12, "ascii");
   data.writeUInt32BE(28, 20);
   data.writeUInt32BE(4, 24);
@@ -278,6 +291,9 @@ test("OpenType CFF2 validates Top DICT bounds and Global Subr INDEX", () => {
   const data = Buffer.alloc(28 + cff2.length);
   data.write("OTTO", 0, "ascii");
   data.writeUInt16BE(1, 4);
+  data.writeUInt16BE(16, 6);
+  data.writeUInt16BE(0, 8);
+  data.writeUInt16BE(0, 10);
   data.write("CFF2", 12, "ascii");
   data.writeUInt32BE(28, 20);
   data.writeUInt32BE(cff2.length, 24);
@@ -297,6 +313,9 @@ test("OpenType CFF2 validates Top DICT bounds and Global Subr INDEX", () => {
   const broken = Buffer.alloc(28 + invalid.length);
   broken.write("OTTO", 0, "ascii");
   broken.writeUInt16BE(1, 4);
+  broken.writeUInt16BE(16, 6);
+  broken.writeUInt16BE(0, 8);
+  broken.writeUInt16BE(0, 10);
   broken.write("CFF2", 12, "ascii");
   broken.writeUInt32BE(28, 20);
   broken.writeUInt32BE(invalid.length, 24);
@@ -315,6 +334,9 @@ test("OpenType CFF2 validates Top DICT bounds and Global Subr INDEX", () => {
   const truncatedFont = Buffer.alloc(28 + truncatedGlobalSubr.length);
   truncatedFont.write("OTTO", 0, "ascii");
   truncatedFont.writeUInt16BE(1, 4);
+  truncatedFont.writeUInt16BE(16, 6);
+  truncatedFont.writeUInt16BE(0, 8);
+  truncatedFont.writeUInt16BE(0, 10);
   truncatedFont.write("CFF2", 12, "ascii");
   truncatedFont.writeUInt32BE(28, 20);
   truncatedFont.writeUInt32BE(truncatedGlobalSubr.length, 24);
