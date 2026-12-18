@@ -83,9 +83,17 @@ class PdfWriter {
         this.objs[n - 1] = typeof body === "string" ? Buffer.from(body, "latin1") : Buffer.from(body);
     }
     add(body) {
-        const n = this.alloc();
-        this.set(n, body);
-        return n;
+        // Validate and snapshot before reserving an object number. If validation
+        // fails, the writer must remain usable and its next object ID unchanged.
+        if (typeof body !== "string" && !Buffer.isBuffer(body)) {
+            throw new TypeError("El cuerpo de un objeto PDF debe ser texto o Buffer");
+        }
+        if (typeof body === "string" && hasNonLatin1(body)) {
+            throw new TypeError("El cuerpo de un objeto PDF debe usar solo caracteres Latin-1; codifique el texto Unicode con pdfText() o proporcione un Buffer");
+        }
+        const serialized = typeof body === "string" ? Buffer.from(body, "latin1") : Buffer.from(body);
+        this.objs.push(serialized);
+        return this.objs.length;
     }
     /** `entries` son pares clave/valor ya serializados, p. ej. "/Type /XObject". */
     addStream(entries, data, compress = true) {
