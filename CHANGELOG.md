@@ -3639,3 +3639,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Se comprueba además que los bytes reservados 10–11 de la cabecera de versión permanezcan en cero.
 - No se modifica la lógica de producción: esta tanda cierra una brecha de cobertura sobre validaciones ya implementadas.
 - Validación de esta regresión: pendiente de GitHub Actions sobre el commit de prueba y los commits documentales posteriores.
+
+## 18/12/2026 — Cobertura negativa del directorio ICC
+
+- Se añadieron regresiones para firmas duplicadas y no imprimibles, offsets dentro del directorio, offsets desalineados, payloads fuera del perfil, tamaños inferiores a la firma de tipo y directorios truncados/excesivos.
+- Las pruebas usan perfiles sintéticos mínimos y verifican el rechazo específico de cada estructura malformada.
+- La implementación de producción no se modificó en esta tanda; se amplía la cobertura de seguridad del parser existente.
+- Validación de CI pendiente sobre el nuevo commit de pruebas.
