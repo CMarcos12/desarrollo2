@@ -1141,10 +1141,9 @@ export class IccProfile {
         const count = b.readUInt32BE(t.o + 8);
         const recordSize = b.readUInt32BE(t.o + 12);
         if (recordSize !== 12 || count < 1 || count > Math.floor((t.size - 16) / recordSize)) return "";
-        let selected = 0;
-        let englishFallback = -1;
-        let selectedOffset = 0;
-        let selectedLength = 0;
+        let firstOffset = 0, firstLength = 0;
+        let englishOffset = 0, englishLength = 0, foundEnglish = false;
+        let usOffset = 0, usLength = 0, foundUsEnglish = false;
         // Validate the complete locale table before exposing any one string:
         // otherwise a valid en-US record could hide corrupt adjacent records.
         // Prefer en-US; when absent, use the first English locale (for example
@@ -1174,26 +1173,23 @@ export class IccProfile {
               return "";
             }
           }
-          if (language === "en" && englishFallback < 0) englishFallback = index;
-          if (language === "en" && country === "US") {
-            selected = index;
-            englishFallback = -1;
+          if (index === 0) {
+            firstOffset = off;
+            firstLength = len;
           }
-          if (index === selected) {
-            selectedOffset = off;
-            selectedLength = len;
+          if (language === "en" && !foundEnglish) {
+            englishOffset = off;
+            englishLength = len;
+            foundEnglish = true;
+          }
+          if (language === "en" && country === "US" && !foundUsEnglish) {
+            usOffset = off;
+            usLength = len;
+            foundUsEnglish = true;
           }
         }
-        if (englishFallback >= 0) selected = englishFallback;
-        if (selected !== 0 && englishFallback >= 0 || selected !== 0 && selectedOffset === 0) {
-          const record = t.o + 16 + selected * recordSize;
-          selectedLength = b.readUInt32BE(record + 4);
-          selectedOffset = b.readUInt32BE(record + 8);
-        } else if (selected === 0 && selectedOffset === 0) {
-          const record = t.o + 16;
-          selectedLength = b.readUInt32BE(record + 4);
-          selectedOffset = b.readUInt32BE(record + 8);
-        }
+        const selectedOffset = foundUsEnglish ? usOffset : foundEnglish ? englishOffset : firstOffset;
+        const selectedLength = foundUsEnglish ? usLength : foundEnglish ? englishLength : firstLength;
         return Buffer.from(b.subarray(t.o + selectedOffset, t.o + selectedOffset + selectedLength)).swap16().toString("utf16le");
       }
     } catch { /* ignora */ }
