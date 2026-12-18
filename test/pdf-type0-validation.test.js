@@ -344,7 +344,7 @@ test("TrueType simple glyph point flags and coordinates stay inside glyph record
   const type0 = "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>";
   const cid = "/Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>";
   const makeGlyph = (bytes) => {
-    const glyph = Buffer.alloc(bytes.length + 12);
+    const glyph = Buffer.alloc(bytes.length + 14);
     glyph.writeInt16BE(1, 0);
     glyph.writeUInt16BE(0, 10);
     glyph.writeUInt16BE(0, 12);
