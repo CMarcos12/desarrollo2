@@ -3829,6 +3829,21 @@ test("color helper results are deeply immutable and RGB conversion never aliases
  assert.equal(spot.alternate.m,100,"spot alternate must be copied from caller input");
  assert.throws(()=>{spot.alternate.m=0;},TypeError);
  assert.throws(()=>{spot.tint=0;},TypeError);
+ assert.deepEqual(toCmyk(spotColor("Half tint",{c:0,m:100,y:0,k:20},0.5)),
+  [0,0.5,0,0.1],"spot preview CMYK must scale every alternate channel by the actual tint");
+ assert.deepEqual(toRgb(spotColor("Zero tint",{c:100,m:100,y:100,k:100},0)),
+  [255,255,255],"zero spot tint must preview as the unprinted substrate");
+ assert.deepEqual(toRgb(spotColor("Half magenta",{c:0,m:100,y:0,k:0},0.5)),
+  [255,128,255],"spot RGB preview must reflect partial tint coverage");
+ for(const forged of [
+  {kind:"spot",name:"Forged",alternate:{c:0,m:100,y:0,k:0},tint:NaN},
+  {kind:"spot",name:"Forged",alternate:{c:0,m:100,y:0},tint:0.5},
+  {kind:"spot",name:"Forged",alternate:{c:0,m:100,y:0,k:0},tint:1.5},
+  {kind:"spot",name:" ",alternate:{c:0,m:100,y:0,k:0},tint:0.5},
+ ]){
+  assert.throws(()=>toCmyk(forged),/tinta plana|Tint|CMYK alternativo/,
+   "hand-built spot objects must receive factory validation before preview");
+ }
 
  const names=["Ink A","Ink B"];
  const alternates=[{c:100,m:0,y:0,k:0},{c:0,m:100,y:0,k:0}];
