@@ -148,6 +148,32 @@ test("PDF reader: resuelve /UseCMap indirecto, hereda códigos y aplica override
  const runs=reader.getPageTextRuns(reader.getPages()[0]);
  assert.equal(runs[0].unicode,"AΩ");
 });
+test("PDF reader: rechaza ciclos y CMaps predefinidos por nombre en /UseCMap",()=>{
+ const cmap="1 begincodespacerange <00> <FF> endcodespacerange\\n1 beginbfchar <01> <0041> endbfchar";
+ const content="BT /F1 12 Tf <01> Tj ET";
+ const stream=(dictionary,body)=>"<< /Length "+Buffer.byteLength(body,"latin1")+" "+dictionary+" >>\\nstream\\n"+body+"\\nendstream";
+ const makePdf=(toUnicode)=>buildSimplePdf([
+  "<< /Type /Catalog /Pages 2 0 R >>",
+  "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+  "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 7 0 R >>",
+  "<< /Type /Font /Subtype /Type0 /BaseFont /TestFont /Encoding /Identity-H /ToUnicode "+toUnicode+" >>",
+  stream("/UseCMap 6 0 R",cmap),
+  stream("/UseCMap 5 0 R",cmap),
+  stream("",content)
+ ]);
+ const cyclic=new PdfClassicReader(makePdf("5 0 R").toString("latin1"));
+ assert.throws(()=>cyclic.getPageTextRuns(cyclic.getPages()[0]),/Cadena circular de \/UseCMap/);
+ const namedPdf=buildSimplePdf([
+  "<< /Type /Catalog /Pages 2 0 R >>",
+  "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+  "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 6 0 R >>",
+  "<< /Type /Font /Subtype /Type0 /BaseFont /TestFont /Encoding /Identity-H /ToUnicode 5 0 R >>",
+  stream("/UseCMap /Identity-H",cmap),
+  stream("",content)
+ ]);
+ const named=new PdfClassicReader(namedPdf.toString("latin1"));
+ assert.throws(()=>named.getPageTextRuns(named.getPages()[0]),/predefinidos por nombre aún no están soportados/);
+});
 function findPdfImageStream(pdf, colorSpaceToken, matchIndex=0) {
  const latin=pdf.toString("latin1"), marker="/Subtype /Image";
  let imageAt=latin.indexOf(marker);
