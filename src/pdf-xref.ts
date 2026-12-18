@@ -302,7 +302,7 @@ function trailerOffset(trailer: PdfDictionary, key: string, dataLength: number):
   const value = trailer.entries.get(key);
   if (value === undefined) return undefined;
   if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0 || value >= dataLength) {
-    fail(`/ ${key} debe apuntar a una sección xref válida`.replace("/ ", "/"));
+    fail(`/${key} debe apuntar a una sección xref válida`);
   }
   return value;
 }
