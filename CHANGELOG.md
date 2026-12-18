@@ -1,6 +1,7 @@
 ## [Unreleased]
 
 ### Fixed
+- Reject unpaired UTF-16 surrogates in XMP metadata according to the XML 1.0 character production while preserving valid supplementary Unicode characters.
 - Use snapshotted author, subject, and keywords when writing PDF/A and PDF/X XMP metadata, preventing post-construction option mutations from changing embedded metadata.
 - Validate PDF title, author, subject, keywords, creator, and language types during construction rather than deferring type errors until serialization.
 - Snapshot PDF title, author, subject, keywords, creator, and language metadata at document construction.
