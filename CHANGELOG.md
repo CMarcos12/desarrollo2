@@ -3675,3 +3675,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - La prueba comprueba la codificación por bytes #XX tanto en Separation como en los nombres de colorantes DeviceN, y que el nombre original no se inserta como sintaxis PDF sin escapar.
 - No se modificó la implementación: el test fija el comportamiento correcto de la codificación ya existente.
 - CI para este nuevo caso pendiente.
+
+## 18/12/2026 — Selección de idioma en descripciones ICC mluc
+
+- `IccProfile.description()` ahora prefiere el registro `en-US` cuando el tag `desc` contiene varios idiomas, en vez de devolver siempre el primer registro.
+- Si no existe `en-US`, conserva el primer idioma declarado como alternativa estable.
+- Se añadieron pruebas con registros `fr-FR`, `en-US`, `de-DE` y con un perfil sin `en-US`.
