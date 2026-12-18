@@ -556,6 +556,22 @@ function validateTrueTypeGlyphData(
   }
 }
 
+function calculateSfntTableChecksum(data: Buffer, offset: number, length: number, zeroHeadAdjustment: boolean): number {
+  let checksum = 0;
+  const paddedLength = Math.ceil(length / 4) * 4;
+  for (let position = 0; position < paddedLength; position += 4) {
+    let word = 0;
+    for (let byte = 0; byte < 4; byte++) {
+      const relative = position + byte;
+      const isAdjustment = zeroHeadAdjustment && relative >= 8 && relative < 12;
+      const value = relative < length && !isAdjustment ? data[offset + relative] : 0;
+      word = (word * 256 + value) >>> 0;
+    }
+    checksum = (checksum + word) >>> 0;
+  }
+  return checksum >>> 0;
+}
+
 function validateSfntFontProgram(data: Buffer, label: string, allowOpenTypeCff: boolean): void {
   if (data.length < 12) throw new Error(label + " está truncado: falta la cabecera SFNT");
   const signature = data.readUInt32BE(0);
@@ -580,12 +596,13 @@ function validateSfntFontProgram(data: Buffer, label: string, allowOpenTypeCff: 
   const directoryEnd = 12 + tableCount * 16;
   if (directoryEnd > data.length) throw new Error(label + " tiene un directorio SFNT truncado");
   const tags = new Set<string>();
-  const tables = new Map<string, { offset: number; length: number }>();
+  const tables = new Map<string, { offset: number; length: number; checksum: number }>();
   const tableRanges: Array<{ tag: string; offset: number; end: number }> = [];
   let previousTag = "";
   for (let index = 0; index < tableCount; index++) {
     const at = 12 + index * 16;
     const tag = data.toString("ascii", at, at + 4);
+    const checksum = data.readUInt32BE(at + 4);
     const offset = data.readUInt32BE(at + 8);
     const length = data.readUInt32BE(at + 12);
     if (tags.has(tag)) throw new Error(label + " contiene una tabla SFNT duplicada: " + tag);
@@ -600,7 +617,7 @@ function validateSfntFontProgram(data: Buffer, label: string, allowOpenTypeCff: 
     if (offset % 4 !== 0) {
       throw new Error(label + " contiene una tabla SFNT sin alineación de 4 bytes: " + tag);
     }
-    tables.set(tag, { offset, length });
+    tables.set(tag, { offset, length, checksum });
     if (length > 0) tableRanges.push({ tag, offset, end: offset + length });
   }
   tableRanges.sort((left, right) => left.offset - right.offset || left.end - right.end);
@@ -685,6 +702,12 @@ function validateSfntFontProgram(data: Buffer, label: string, allowOpenTypeCff: 
     if (!cff && !cff2) throw new Error(label + " declara OpenType CFF sin tabla CFF/CFF2");
     if (cff) validateCffFontProgram(data.subarray(cff.offset, cff.offset + cff.length), label + " tabla CFF");
     if (cff2) validateCff2FontProgram(data.subarray(cff2.offset, cff2.offset + cff2.length), label + " tabla CFF2");
+  }
+  for (const [tag, table] of tables) {
+    const actualChecksum = calculateSfntTableChecksum(data, table.offset, table.length, tag === "head");
+    if (actualChecksum !== table.checksum) {
+      throw new Error(label + " contiene un checksum SFNT inválido en la tabla " + tag);
+    }
   }
 }
 
