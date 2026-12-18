@@ -2301,7 +2301,7 @@ class PdfDocument {
         const pageObjs = [];
         for (const pg of this.pages) {
             const body = (b ? `1 0 0 1 ${(0, pdf_js_1.num)(b)} ${(0, pdf_js_1.num)(b)} cm\n` : "") + pg.ops.join("\n");
-            const content = w.addStream("", Buffer.from(body, "latin1"), o.compress !== false);
+            const content = w.addStream("", Buffer.from(body, "latin1"), this.compress !== false);
             const fnt = [...pg.fonts].map((en) => `/${en.res} ${fontObjs.get(en)} 0 R`).join(" ");
             const xo = [...pg.images].map(([n, ob]) => `/${n} ${ob} 0 R`).join(" ");
             const gsRes = this.pageOverprint.has(pg) ? `/ExtGState << /GSov ${gsOv} 0 R >>` : "";
