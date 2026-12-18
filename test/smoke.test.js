@@ -5392,16 +5392,17 @@ test("DOCX: conserva y dibuja tablas en encabezados y pies", () => {
   ["word/footer1.xml",footerXml],
  ]));
  const doc=new PdfDocument({compress:false,fonts});
- const drawn=[];
- const originalDrawLine=doc.drawLayoutLine.bind(doc);
- doc.drawLayoutLine=(line,x,y,width,align)=>{
-  drawn.push(line.tokens.map(token=>token.text).join(""));
-  return originalDrawLine(line,x,y,width,align);
+ const prepared=[];
+ const originalPrepare=doc.prepareParagraph.bind(doc);
+ doc.prepareParagraph=(spans,...args)=>{
+  prepared.push(spans.map(span=>span.text).join(""));
+  return originalPrepare(spans,...args);
  };
  renderDocx(doc,renderedModel);
- assert.ok(drawn.some(line=>line.includes("Header table cell")),"header table cell text must reach the PDF text renderer");
- assert.ok(drawn.some(line=>line.includes("Footer table cell")),"footer table cell text must reach the PDF text renderer");
- assert.ok(doc.toBuffer().length>500,"header and footer table content must produce a PDF");
+ const pdf=doc.toBuffer();
+ assert.ok(prepared.some(line=>line.includes("Header table cell")),"header table cell text must reach PDF layout");
+ assert.ok(prepared.some(line=>line.includes("Footer table cell")),"footer table cell text must reach PDF layout");
+ assert.ok(pdf.length>500,"header and footer table content must produce a PDF");
 });
 
 test("DOCX: resolves PAGE and NUMPAGES dynamically in headers while preserving body fallback", () => {
