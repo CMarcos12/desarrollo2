@@ -137,13 +137,13 @@ function validateSfntFontProgram(data: Buffer, label: string, allowOpenTypeCff: 
   for (let index = 0; index < tableCount; index++) {
     const at = 12 + index * 16;
     const tag = data.toString("ascii", at, at + 4);
-    if (index > 0 && tag <= previousTag) {
-      throw new Error(label + " contiene etiquetas SFNT fuera de orden o duplicadas: " + tag);
-    }
-    previousTag = tag;
     const offset = data.readUInt32BE(at + 8);
     const length = data.readUInt32BE(at + 12);
     if (tags.has(tag)) throw new Error(label + " contiene una tabla SFNT duplicada: " + tag);
+    if (index > 0 && tag <= previousTag) {
+      throw new Error(label + " contiene etiquetas SFNT fuera de orden: " + tag);
+    }
+    previousTag = tag;
     tags.add(tag);
     if (offset < directoryEnd || offset > data.length || length > data.length - offset) {
       throw new Error(label + " contiene una tabla SFNT fuera de los límites: " + tag);
