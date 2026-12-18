@@ -76,7 +76,8 @@ test("PDF /ToUnicode: CMap sustituye códigos válidos sin asignación con U+FFF
 test("PDF reader: getPageTextRuns resuelve /ToUnicode desde el recurso de fuente activo",()=>{
  const cmap="1 begincodespacerange <0000> <FFFF> endcodespacerange\n2 beginbfchar <0001> <0041> <0002> <03A9> endbfchar";
  const content="BT /F1 12 Tf <0001> Tj [<0002> 120 <0001>] TJ ET";
- const cmapEncoded=deflateSync(Buffer.from(cmap,"latin1"));\n const cmapStream="<< /Length "+cmapEncoded.length+" /Filter /FlateDecode >>\\nstream\\n"+cmapEncoded.toString("latin1")+"\\nendstream";
+ const cmapEncoded=deflateSync(Buffer.from(cmap,"latin1"));
+ const cmapStream="<< /Length "+cmapEncoded.length+" /Filter /FlateDecode >>\nstream\n"+cmapEncoded.toString("latin1")+"\nendstream";
  const contentStream="<< /Length "+Buffer.byteLength(content,"latin1")+" >>\nstream\n"+content+"\nendstream";
  const pdf=buildSimplePdf([
   "<< /Type /Catalog /Pages 2 0 R >>",
