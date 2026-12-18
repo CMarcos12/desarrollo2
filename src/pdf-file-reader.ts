@@ -990,7 +990,8 @@ export class PdfClassicReader {
     const font = asDictionary(fontValueEntry, "La fuente /" + fontResourceName);
     const subtype = font.entries.get("Subtype");
     if (subtype === undefined || subtype === null || typeof subtype !== "object" ||
-      !("type" in subtype) || subtype.type !== "name" || subtype.value === "Type0") return undefined;
+      !("type" in subtype) || subtype.type !== "name" ||
+      !["Type1", "MMType1", "TrueType", "Type3"].includes(subtype.value)) return undefined;
 
     const encodingValue = font.entries.get("Encoding");
     if (encodingValue === undefined) return undefined;
