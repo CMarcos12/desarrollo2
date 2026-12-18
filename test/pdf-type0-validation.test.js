@@ -120,9 +120,16 @@ function makeSfntProgramWithGlyphTables(loca, glyf, numGlyphs = 1) {
   head.writeUInt32BE(0x5f0f3cf5, 12);
   head.writeUInt16BE(1000, 18);
   head.writeInt16BE(0, 50);
-  const maxp = Buffer.alloc(6);
-  maxp.writeUInt32BE(0x00005000, 0);
+  const maxp = Buffer.alloc(32);
+  maxp.writeUInt32BE(0x00010000, 0);
   maxp.writeUInt16BE(numGlyphs, 4);
+  maxp.writeUInt16BE(0xffff, 6);
+  maxp.writeUInt16BE(0x7fff, 8);
+  maxp.writeUInt16BE(0xffff, 10);
+  maxp.writeUInt16BE(0x7fff, 12);
+  maxp.writeUInt16BE(2, 14);
+  maxp.writeUInt16BE(0xffff, 28);
+  maxp.writeUInt16BE(0xffff, 30);
   const tables = [
     ["cmap", makeMinimalCmapFormat4()],
     ["glyf", glyf],
@@ -338,6 +345,56 @@ test("TrueType cmap format 12 validates Unicode groups", () => {
     if (item.expected) assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), item.expected);
     else assert.equal(reader.getPageTextRuns(reader.getPages()[0]).length, 1);
   }
+});
+
+test("TrueType simple glyphs reject reserved point flags and invalid bounding boxes", () => {
+  const type0 = "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>";
+  const cid = "/Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>";
+  const makeGlyph = (flag, xMin = 0, xMax = 0) => {
+    const glyph = Buffer.alloc(16);
+    glyph.writeInt16BE(1, 0);
+    glyph.writeInt16BE(xMin, 2);
+    glyph.writeInt16BE(0, 4);
+    glyph.writeInt16BE(xMax, 6);
+    glyph.writeInt16BE(0, 8);
+    glyph.writeUInt16BE(0, 10);
+    glyph.writeUInt16BE(0, 12);
+    glyph[14] = flag;
+    glyph[15] = 0;
+    return glyph;
+  };
+  const cases = [
+    { glyph: makeGlyph(0x40), expected: /bits reservados en flags de puntos \/glyf/ },
+    { glyph: makeGlyph(0x80), expected: /bits reservados en flags de puntos \/glyf/ },
+    { glyph: makeGlyph(0x06, 5, -5), expected: /caja delimitadora \/glyf invertida/ }
+  ];
+  for (const item of cases) {
+    const loca = Buffer.from([0, 0, 0, 8]);
+    const reader = makeType0Reader(type0, {
+      6: "<< " + cid + " /FontDescriptor 11 0 R >>",
+      11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile2 12 0 R >>",
+      12: makeFontStream(makeSfntProgramWithGlyphTables(loca, item.glyph))
+    });
+    assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), item.expected);
+  }
+});
+
+test("TrueType maxp limits constrain simple and composite glyph data", () => {
+  const type0 = "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>";
+  const cid = "/Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>";
+  const glyph = Buffer.alloc(16);
+  glyph.writeInt16BE(1, 0);
+  glyph.writeUInt16BE(0, 10);
+  glyph.writeUInt16BE(0, 12);
+  const font = makeSfntProgramWithGlyphTables(Buffer.from([0, 0, 0, 8]), glyph);
+  const maxpOffset = font.readUInt32BE(12 + 4 * 16 + 8);
+  font.writeUInt16BE(0, maxpOffset + 6);
+  const reader = makeType0Reader(type0, {
+    6: "<< " + cid + " /FontDescriptor 11 0 R >>",
+    11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile2 12 0 R >>",
+    12: makeFontStream(font)
+  });
+  assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), /excede maxPoints declarado en \/maxp/);
 });
 
 test("TrueType simple glyph point flags and coordinates stay inside glyph records", () => {
