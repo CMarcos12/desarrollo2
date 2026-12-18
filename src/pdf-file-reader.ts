@@ -1049,7 +1049,7 @@ export class PdfClassicReader {
         throw new Error("/Differences solo admite enteros y nombres PDF");
       }
     }
-    if (overrides.size === 0) return standard && unicode.includes("") ? undefined : unicode;
+    if (overrides.size === 0) return standard && Array.from(bytes, standardEncodingCharacter).some(character => character === undefined) ? undefined : unicode;
     const characters = Array.from({ length: bytes.length }, (_, index) => unicode[index] ?? "");
     for (const [index, mapped] of overrides) if (index < characters.length) characters[index] = mapped;
     if (characters.some(character => character.length === 0)) return undefined;
