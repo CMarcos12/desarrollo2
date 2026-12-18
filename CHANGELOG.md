@@ -4013,3 +4013,5 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Añadida validación estructural de la tabla TrueType `gasp`, incluidos rangos PPEM ordenados, flags por versión y sentinel `0xFFFF` obligatorio.
 
 - Diferenciados los errores de cabecera, contador, rangos truncados y bytes sobrantes en la validación de `gasp`.
+
+- Añadida validación de `kern` OpenType versión 0/formato 0: pares ordenados, GID existentes, campos de búsqueda y límites de subtablas.
