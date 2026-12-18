@@ -313,6 +313,15 @@ function validateTrueTypeGlyphData(
       }
       flags = data.readUInt16BE(at + cursor);
       const componentGlyph = data.readUInt16BE(at + cursor + 2);
+      const transformFlags = flags & 0x00c8;
+      if ((flags & 0xe000) !== 0 ||
+        (transformFlags !== 0 && (transformFlags & (transformFlags - 1)) !== 0) ||
+        (flags & 0x1800) === 0x1800) {
+        throw new Error(label + " contiene flags de transformación compuesta /glyf incompatibles");
+      }
+      if ((flags & 0x0100) !== 0 && (flags & 0x0020) !== 0) {
+        throw new Error(label + " declara instrucciones antes del último componente /glyf");
+      }
       if (componentGlyph >= numGlyphs) {
         throw new Error(label + " contiene una referencia a glifo compuesto fuera de /maxp");
       }
