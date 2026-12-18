@@ -2653,6 +2653,12 @@ test("XML: rejects malformed structures, invalid entities and resource exhaustio
   ["atributo duplicado",'<root a="1" a="2"/>',/atributo duplicado/]
  ];
  for(const [label,input,expected] of cases)assert.throws(()=>parseXml(input),expected,`XML malformado: ${label}`);
+ assert.throws(()=>parseXml("<w:root/>"),/prefijo namespace no declarado/,
+  "qualified names must be rejected even when the document declares no namespaces");
+ assert.throws(()=>parseXml("<root><w:child/></root>"),/prefijo namespace no declarado/,
+  "a nested undeclared prefix must not bypass namespace validation");
+ assert.throws(()=>parseXml('<root p:id="1"/>'),/prefijo namespace no declarado/,
+  "qualified attributes must be validated even without namespace declarations");
  assert.throws(()=>parseXml('<root xmlns:p="urn:scope"><w:child/></root>'),/prefijo namespace no declarado/,
   "qualified element names must not use undeclared prefixes");
  assert.throws(()=>parseXml('<root xmlns:a="urn:ids" xmlns:b="urn:ids" a:id="1" b:id="2"/>'),
