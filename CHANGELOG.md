@@ -3894,3 +3894,8 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Optimizada la validación de pertenencia a codespace en CMaps CID mediante índices ordenados por longitud y búsqueda binaria; se añade regresión para rangos solapados.
 
 - Corregido el reconocimiento de operandos decimales en bloques `cidchar` y `cidrange`; el caso fue detectado y reproducido en la matriz CI.
+
+## Extracción Type0 con códigos CID
+- Integrada la decodificación de /Identity-H y /Identity-V y de CMaps CID personalizados en el lector. PdfTextRun.cidCodes expone CIDs sin adivinar Unicode.
+- /ToUnicode se aplica a los códigos fuente originales, manteniendo separadas las capas de codificación CID y texto Unicode.
+- Los CMaps predefinidos distintos de Identity-H/V y la herencia /UseCMap de codificación siguen sin estar soportados y se rechazan explícitamente.
