@@ -1,6 +1,11 @@
 ## [Unreleased]
 
 ### Fixed
+- Snapshot PDF title, author, subject, keywords, creator, and language metadata at document construction.
+
+## [Unreleased]
+
+### Fixed
 - Snapshot validated PDF/X output-condition metadata so later caller mutations cannot bypass constructor validation.
 
 ## [Unreleased]
