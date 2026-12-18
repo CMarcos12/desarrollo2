@@ -108,9 +108,15 @@ function parsePdfToUnicodeCMap(input, options = {}) {
     if (Buffer.byteLength(source, "latin1") > maxInputBytes)
         fail("el CMap supera el límite de entrada");
     const syntax = source.replace(/%[^\r\n]*/g, "");
-    const mappings = new Map();
-    const codeSpaceRanges = [];
-    let entryCount = 0;
+    const baseCMap = options.baseCMap;
+    if (/\busecmap\b/.test(syntax) && !baseCMap)
+        fail("usecmap requiere un CMap base resuelto");
+    const mappings = new Map(baseCMap?.mappings ?? []);
+    const localMappings = new Set();
+    const codeSpaceRanges = [...(baseCMap?.codeSpaceRanges ?? [])];
+    let entryCount = mappings.size;
+    if (entryCount > maxEntries || codeSpaceRanges.length > maxEntries)
+        fail("el CMap base supera los límites de entradas");
     for (const block of blockBodies(syntax, "begincodespacerange", "endcodespacerange")) {
         const values = tokens(block.body);
         if (values.length === 0 || values.length % 2 !== 0)
@@ -131,8 +137,9 @@ function parsePdfToUnicodeCMap(input, options = {}) {
         if (code.length < 1 || code.length > 4)
             fail("longitud de código fuente no soportada");
         const key = sourceKey(code);
-        if (mappings.has(key))
+        if (localMappings.has(key))
             fail("código fuente duplicado: <" + key + ">");
+        localMappings.add(key);
         mappings.set(key, decodeUtf16Be(destination));
         entryCount++;
         if (entryCount > maxEntries)

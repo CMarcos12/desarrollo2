@@ -7,6 +7,8 @@
 export interface PdfCMapOptions {
     readonly maxInputBytes?: number;
     readonly maxEntries?: number;
+    /** CMap base declarado mediante /UseCMap en el diccionario del stream. */
+    readonly baseCMap?: PdfToUnicodeCMap;
 }
 export interface PdfCMapCodeSpaceRange {
     readonly start: string;

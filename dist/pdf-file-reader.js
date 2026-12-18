@@ -4,6 +4,53 @@ import { parseJpegFrameInfo, parseJpegScanInfo, parseJpegScansInfo, decodeJpegBa
 import { PdfValueParser, parsePdfIndirectObject } from "./pdf-reader.js";
 import { readPdfXref } from "./pdf-xref.js";
 import { parsePdfToUnicodeCMap } from "./pdf-cmap.js";
+const PDF_GLYPH_NAMES = {
+    space: " ", exclam: "!", quotedbl: String.fromCharCode(34), numbersign: "#", dollar: "$", percent: "%", ampersand: "&",
+    quotesingle: "'", parenleft: "(", parenright: ")", asterisk: "*", plus: "+", comma: ",", hyphen: "-",
+    period: ".", slash: "/", colon: ":", semicolon: ";", less: "<", equal: "=", greater: ">", question: "?",
+    at: "@", bracketleft: "[", backslash: String.fromCharCode(92), bracketright: "]", asciicircum: "^", underscore: "_",
+    grave: "`", braceleft: "{", bar: "|", braceright: "}", asciitilde: "~",
+    Euro: "€", bullet: "•", ellipsis: "…", endash: "–", emdash: "—", quoteleft: "‘", quoteright: "’",
+    quotedblleft: "“", quotedblright: "”", quotedblbase: "„", quotesinglbase: "‚", trademark: "™",
+    copyright: "©", registered: "®", degree: "°", plusminus: "±", multiply: "×", divide: "÷",
+    fi: "ﬁ", fl: "ﬂ", AE: "Æ", ae: "æ", OE: "Œ", oe: "œ", germandbls: "ß", Lslash: "Ł", lslash: "ł",
+    Oslash: "Ø", oslash: "ø", Eth: "Ð", eth: "ð", Thorn: "Þ", thorn: "þ", dotlessi: "ı",
+    Agrave: "À", Aacute: "Á", Acircumflex: "Â", Atilde: "Ã", Adieresis: "Ä", Aring: "Å",
+    Ccedilla: "Ç", Egrave: "È", Eacute: "É", Ecircumflex: "Ê", Edieresis: "Ë",
+    Igrave: "Ì", Iacute: "Í", Icircumflex: "Î", Idieresis: "Ï", Ntilde: "Ñ",
+    Ograve: "Ò", Oacute: "Ó", Ocircumflex: "Ô", Otilde: "Õ", Odieresis: "Ö",
+    Ugrave: "Ù", Uacute: "Ú", Ucircumflex: "Û", Udieresis: "Ü", Yacute: "Ý",
+    agrave: "à", aacute: "á", acircumflex: "â", atilde: "ã", adieresis: "ä", aring: "å",
+    ccedilla: "ç", egrave: "è", eacute: "é", ecircumflex: "ê", edieresis: "ë",
+    igrave: "ì", iacute: "í", icircumflex: "î", idieresis: "ï", ntilde: "ñ",
+    ograve: "ò", oacute: "ó", ocircumflex: "ô", otilde: "õ", odieresis: "ö",
+    ugrave: "ù", uacute: "ú", ucircumflex: "û", udieresis: "ü", yacute: "ý", ydieresis: "ÿ"
+};
+function pdfGlyphNameToUnicode(name) {
+    const glyph = name.split(".")[0];
+    if (glyph.length === 1 && /[A-Za-z]/.test(glyph))
+        return glyph;
+    if (/^(zero|one|two|three|four|five|six|seven|eight|nine)$/.test(glyph)) {
+        return String(["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"].indexOf(glyph));
+    }
+    const direct = PDF_GLYPH_NAMES[glyph];
+    if (direct !== undefined)
+        return direct;
+    if (glyph.length <= 67 && /^uni(?:[0-9A-Fa-f]{4})+$/.test(glyph)) {
+        const units = glyph.slice(3).match(/.{4}/g) ?? [];
+        try {
+            return String.fromCharCode(...units.map(unit => Number.parseInt(unit, 16)));
+        }
+        catch {
+            return undefined;
+        }
+    }
+    if (/^u[0-9A-Fa-f]{4,6}$/.test(glyph)) {
+        const point = Number.parseInt(glyph.slice(1), 16);
+        return point <= 0x10ffff && !(point >= 0xd800 && point <= 0xdfff) ? String.fromCodePoint(point) : undefined;
+    }
+    return undefined;
+}
 function dictionaryNumber(dictionary, key, fallback) {
     const value = dictionary.entries.get(key);
     if (value === undefined)
@@ -977,6 +1024,98 @@ export class PdfClassicReader {
         }
         return output;
     }
+    /** Decodifica fuentes simples cuando declaran explícitamente WinAnsi o MacRoman. */
+    getSimpleFontUnicode(page, fontResourceName, bytes) {
+        if (page.resources === undefined)
+            return undefined;
+        const asDictionary = (value, label) => {
+            const resolved = this.resolve(value);
+            if (resolved === null || typeof resolved !== "object" || Array.isArray(resolved) ||
+                !("type" in resolved) || resolved.type !== "dictionary") {
+                throw new Error(label + " debe resolver a un diccionario PDF");
+            }
+            return resolved;
+        };
+        const resources = asDictionary(page.resources, "/Resources");
+        const fontValue = resources.entries.get("Font");
+        if (fontValue === undefined)
+            return undefined;
+        const fonts = asDictionary(fontValue, "/Resources /Font");
+        const fontValueEntry = fonts.entries.get(fontResourceName);
+        if (fontValueEntry === undefined)
+            throw new Error("No existe el recurso de fuente /" + fontResourceName);
+        const font = asDictionary(fontValueEntry, "La fuente /" + fontResourceName);
+        const subtype = font.entries.get("Subtype");
+        if (subtype === undefined || subtype === null || typeof subtype !== "object" ||
+            !("type" in subtype) || subtype.type !== "name" || subtype.value === "Type0")
+            return undefined;
+        const encodingValue = font.entries.get("Encoding");
+        if (encodingValue === undefined)
+            return undefined;
+        const encoding = this.resolve(encodingValue);
+        let baseEncoding;
+        let differences;
+        if (encoding !== null && typeof encoding === "object" && !Array.isArray(encoding) &&
+            "type" in encoding && encoding.type === "name") {
+            baseEncoding = encoding.value;
+        }
+        else if (encoding !== null && typeof encoding === "object" && !Array.isArray(encoding) &&
+            "type" in encoding && encoding.type === "dictionary") {
+            const baseValue = encoding.entries.get("BaseEncoding");
+            if (baseValue !== undefined) {
+                const resolvedBase = this.resolve(baseValue);
+                if (resolvedBase !== null && typeof resolvedBase === "object" && "type" in resolvedBase &&
+                    resolvedBase.type === "name")
+                    baseEncoding = resolvedBase.value;
+            }
+            const differencesValue = encoding.entries.get("Differences");
+            if (differencesValue !== undefined) {
+                const resolvedDifferences = this.resolve(differencesValue);
+                if (!Array.isArray(resolvedDifferences))
+                    throw new Error("/Encoding /Differences debe ser un array");
+                differences = resolvedDifferences;
+            }
+        }
+        else {
+            throw new Error("/Encoding de la fuente simple debe ser un nombre o diccionario");
+        }
+        const label = baseEncoding === "WinAnsiEncoding" ? "windows-1252" :
+            baseEncoding === "MacRomanEncoding" ? "macintosh" : undefined;
+        if (label === undefined)
+            return undefined;
+        let unicode = new TextDecoder(label).decode(bytes);
+        if (differences === undefined)
+            return unicode;
+        const overrides = new Map();
+        let code = -1;
+        for (const entry of differences) {
+            if (typeof entry === "number") {
+                if (!Number.isInteger(entry) || entry < 0 || entry > 255)
+                    throw new Error("/Differences contiene un código fuera de 0..255");
+                code = entry;
+            }
+            else if (entry !== null && typeof entry === "object" && !Array.isArray(entry) &&
+                "type" in entry && entry.type === "name") {
+                if (code < 0 || code > 255)
+                    throw new Error("/Differences requiere un código inicial antes de los nombres");
+                const mapped = pdfGlyphNameToUnicode(entry.value);
+                if (mapped === undefined)
+                    return undefined;
+                overrides.set(code++, mapped);
+            }
+            else {
+                throw new Error("/Differences solo admite enteros y nombres PDF");
+            }
+        }
+        if (overrides.size === 0)
+            return unicode;
+        const characters = Array.from({ length: bytes.length }, (_, index) => unicode[index] ?? "");
+        for (const [index, mapped] of overrides)
+            if (index < characters.length)
+                characters[index] = mapped;
+        unicode = characters.join("");
+        return unicode;
+    }
     /** Resuelve y cachea el mapa /ToUnicode de un recurso de fuente de página. */
     getFontToUnicodeCMap(page, fontResourceName) {
         if (page.resources === undefined)
@@ -1006,15 +1145,42 @@ export class PdfClassicReader {
             !("type" in toUnicode) || toUnicode.type !== "reference") {
             throw new Error("/ToUnicode de la fuente /" + fontResourceName + " debe ser una referencia a stream");
         }
-        const reference = toUnicode;
+        return this.readToUnicodeCMap(toUnicode, new Set());
+    }
+    /** Resuelve /UseCMap de streams indirectos, con detección de ciclos y caché. */
+    readToUnicodeCMap(reference, visiting) {
         const cacheKey = reference.object + ":" + reference.generation;
         const cached = this.toUnicodeCache.get(cacheKey);
         if (cached)
             return cached;
-        const bytes = this.getStream(reference, 16 * 1024 * 1024);
-        const cmap = parsePdfToUnicodeCMap(bytes, { maxInputBytes: 16 * 1024 * 1024, maxEntries: 1_000_000 });
-        this.toUnicodeCache.set(cacheKey, cmap);
-        return cmap;
+        if (visiting.has(cacheKey))
+            throw new Error("Cadena circular de /UseCMap en " + cacheKey);
+        if (visiting.size >= 32)
+            throw new Error("La cadena /UseCMap supera 32 niveles");
+        visiting.add(cacheKey);
+        try {
+            const stream = this.getRawStream(reference);
+            const baseValue = stream.dictionary.entries.get("UseCMap");
+            let baseCMap;
+            if (baseValue !== undefined) {
+                if (baseValue === null || typeof baseValue !== "object" || Array.isArray(baseValue) ||
+                    !("type" in baseValue) || baseValue.type !== "reference") {
+                    throw new Error("/UseCMap debe ser una referencia a stream CMap; los CMaps predefinidos por nombre aún no están soportados");
+                }
+                baseCMap = this.readToUnicodeCMap(baseValue, visiting);
+            }
+            const bytes = this.getStream(reference, 16 * 1024 * 1024);
+            const cmap = parsePdfToUnicodeCMap(bytes, {
+                maxInputBytes: 16 * 1024 * 1024,
+                maxEntries: 1_000_000,
+                ...(baseCMap === undefined ? {} : { baseCMap })
+            });
+            this.toUnicodeCache.set(cacheKey, cmap);
+            return cmap;
+        }
+        finally {
+            visiting.delete(cacheKey);
+        }
     }
     /**
      * Extrae las cadenas de los operadores de texto y conserva sus bytes originales.
@@ -1075,13 +1241,16 @@ export class PdfClassicReader {
                     "type" in value && value.type === "string") {
                     const bytes = Buffer.from(value.bytes);
                     const cmap = activeFont === undefined ? undefined : this.getFontToUnicodeCMap(page, activeFont);
+                    const simpleUnicode = cmap === undefined && activeFont !== undefined
+                        ? this.getSimpleFontUnicode(page, activeFont, bytes) : undefined;
                     output.push({
                         operator: operation.operator,
                         streamIndex: operation.streamIndex,
                         partIndex,
                         bytes,
                         ...(activeFont === undefined ? {} : { fontResourceName: activeFont }),
-                        ...(cmap === undefined ? {} : { unicode: cmap.decode(bytes) })
+                        ...(cmap !== undefined ? { unicode: cmap.decode(bytes) } :
+                            simpleUnicode === undefined ? {} : { unicode: simpleUnicode })
                     });
                 }
                 else if (operation.operator === "TJ" && typeof value === "number") {

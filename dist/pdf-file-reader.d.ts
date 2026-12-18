@@ -96,8 +96,12 @@ export declare class PdfClassicReader {
         operator: string;
         operands: PdfValue[];
     }>;
+    /** Decodifica fuentes simples cuando declaran explícitamente WinAnsi o MacRoman. */
+    private getSimpleFontUnicode;
     /** Resuelve y cachea el mapa /ToUnicode de un recurso de fuente de página. */
     private getFontToUnicodeCMap;
+    /** Resuelve /UseCMap de streams indirectos, con detección de ciclos y caché. */
+    private readToUnicodeCMap;
     /**
      * Extrae las cadenas de los operadores de texto y conserva sus bytes originales.
      * Si el recurso de fuente activo tiene /ToUnicode, también devuelve el texto Unicode
