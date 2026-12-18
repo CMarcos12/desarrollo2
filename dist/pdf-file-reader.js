@@ -158,18 +158,74 @@ function validateSfntFontProgram(data, label, allowOpenTypeCff) {
             validateCff2FontProgram(data.subarray(cff2.offset, cff2.offset + cff2.length), label + " tabla CFF2");
     }
 }
+function readCffIndexEnd(data, offset, label, countBytes, maxEntries = 1_000_000) {
+    if (!Number.isSafeInteger(offset) || offset < 0 || offset > data.length - countBytes) {
+        throw new Error(label + " tiene un contador INDEX truncado");
+    }
+    const count = countBytes === 2 ? data.readUInt16BE(offset) : data.readUInt32BE(offset);
+    if (count === 0)
+        return offset + countBytes;
+    if (count > maxEntries || count > Math.floor((data.length - offset) / 2)) {
+        throw new Error(label + " declara demasiados objetos INDEX");
+    }
+    const offSizeOffset = offset + countBytes;
+    if (offSizeOffset >= data.length)
+        throw new Error(label + " carece de offSize");
+    const offSize = data[offSizeOffset];
+    if (offSize < 1 || offSize > 4)
+        throw new Error(label + " declara un offSize inválido");
+    const offsetsCount = count + 1;
+    const offsetsBytes = offsetsCount * offSize;
+    const dataStart = offSizeOffset + 1 + offsetsBytes;
+    if (!Number.isSafeInteger(dataStart) || dataStart > data.length) {
+        throw new Error(label + " tiene una tabla de offsets truncada");
+    }
+    let previous = 0;
+    for (let index = 0; index < offsetsCount; index++) {
+        const at = offSizeOffset + 1 + index * offSize;
+        let current = 0;
+        for (let byte = 0; byte < offSize; byte++)
+            current = current * 256 + data[at + byte];
+        if (!Number.isSafeInteger(current) || current < 1 ||
+            (index === 0 && current !== 1) || (index > 0 && current <= previous)) {
+            throw new Error(label + " contiene offsets INDEX no crecientes o inválidos");
+        }
+        previous = current;
+    }
+    const end = dataStart + previous - 1;
+    if (!Number.isSafeInteger(end) || end > data.length) {
+        throw new Error(label + " declara objetos INDEX fuera de los límites");
+    }
+    return end;
+}
 function validateCffFontProgram(data, label) {
     if (data.length < 4 || data[0] !== 1 || data[1] !== 0 ||
         data[2] < 4 || data[2] > data.length || data[3] < 1 || data[3] > 4) {
         throw new Error(label + " no contiene una cabecera CFF 1.x válida");
     }
+    let offset = data[2];
+    const nameEnd = readCffIndexEnd(data, offset, label + " Name INDEX", 2);
+    if (nameEnd === offset + 2)
+        throw new Error(label + " Name INDEX no puede estar vacío");
+    offset = nameEnd;
+    const topDictEnd = readCffIndexEnd(data, offset, label + " Top DICT INDEX", 2);
+    if (topDictEnd === offset + 2)
+        throw new Error(label + " Top DICT INDEX no puede estar vacío");
+    offset = topDictEnd;
+    offset = readCffIndexEnd(data, offset, label + " String INDEX", 2);
+    readCffIndexEnd(data, offset, label + " Global Subr INDEX", 2);
 }
 function validateCff2FontProgram(data, label) {
     if (data.length < 5 || data[0] !== 2 || data[1] !== 0 ||
-        data[2] < 5 || data[2] > data.length ||
-        data.readUInt16BE(3) > data.length - data[2]) {
+        data[2] < 5 || data[2] > data.length) {
         throw new Error(label + " no contiene una cabecera CFF2 válida");
     }
+    const topDictLength = data.readUInt16BE(3);
+    const topDictEnd = data[2] + topDictLength;
+    if (topDictLength < 1 || !Number.isSafeInteger(topDictEnd) || topDictEnd > data.length) {
+        throw new Error(label + " declara un Top DICT CFF2 vacío o fuera de los límites");
+    }
+    readCffIndexEnd(data, topDictEnd, label + " Global Subr INDEX CFF2", 4);
 }
 function dictionaryNumber(dictionary, key, fallback) {
     const value = dictionary.entries.get(key);
