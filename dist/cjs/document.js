@@ -156,6 +156,8 @@ class PdfDocument {
     requireIccColorManagement;
     compress;
     overprintBlackText;
+    profileName;
+    fontCatalog;
     constructor(options = {}) {
         this.options = options;
         if (options.iccCmyk !== undefined && !Buffer.isBuffer(options.iccCmyk)) {
@@ -171,7 +173,9 @@ class PdfDocument {
         this.requireIccColorManagement = options.requireIccColorManagement ?? false;
         this.compress = options.compress;
         this.overprintBlackText = options.overprintBlackText;
-        const profile = options.profile ?? "pdf";
+        this.profileName = options.profile ?? "pdf";
+        this.fontCatalog = options.fontCatalog;
+        const profile = this.profileName;
         this.spec = PROFILES[profile];
         if (!this.spec)
             throw new Error(`Perfil desconocido: ${profile}`);
@@ -1030,7 +1034,7 @@ class PdfDocument {
         const hit = this.pickCache.get(ck);
         if (hit)
             return hit;
-        const cat = this.options.fontCatalog;
+        const cat = this.fontCatalog;
         let found = null, fallback = null;
         // 1) la familia que pide el texto (con sustitutas de medidas equivalentes)
         if (cat && family) {
@@ -2393,7 +2397,7 @@ class PdfDocument {
         if ((sp.pdfa || sp.pdfx) && ![...this.entries.values()].every((e) => e.used.size >= 0))
             warnings.push("Fuentes sin incrustar.");
         const fonts = [...this.entries.values()].map((e) => ({ name: e.ttf.postScriptName, embedded: true, glyphs: e.used.size }));
-        return { profile: this.options.profile ?? "pdf", colorSpace: sp.colorSpace, pages: this.pages.length, fonts, images, colorOperators: { rgb, cmyk, gray, spot }, maxVectorTac: this.maxVectorTac, warnings, ok: warnings.length === 0 };
+        return { profile: this.profileName, colorSpace: sp.colorSpace, pages: this.pages.length, fonts, images, colorOperators: { rgb, cmyk, gray, spot }, maxVectorTac: this.maxVectorTac, warnings, ok: warnings.length === 0 };
     }
     save(path) {
         (0, node_fs_1.writeFileSync)(path, this.toBuffer());
