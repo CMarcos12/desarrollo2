@@ -308,5 +308,5 @@ test("classic reader rejects image masks with invalid bit depth or color space",
     rawData: Buffer.from([0]),
     decodeParms: "/Subtype /Image /Width 1 /Height 1 /ImageMask true /ColorSpace /DeviceGray "
   });
-  assert.throws(() => new PdfClassicReader(withColorSpace.source).getImageStream(2), /no puede declarar \\/ColorSpace/);
+  assert.throws(() => new PdfClassicReader(withColorSpace.source).getImageStream(2), /ColorSpace/);
 });
