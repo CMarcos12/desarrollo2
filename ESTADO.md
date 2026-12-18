@@ -42,6 +42,11 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - Pruebas nuevas cubren estructuras válidas, punteros incorrectos, entradas duplicadas, filas malformadas, `/Size` inválido y ausencia de `trailer`.
 - El lector ya selecciona tablas xref clásicas o xref streams. Los xref streams admiten datos sin filtro y `/FlateDecode` con predictores PNG de 8 bits. Se extraen objetos comprimidos desde `/ObjStm`, validando `/N`, `/First`, el índice y los offsets; las referencias circulares se bloquean. El lector combina secciones xref de revisiones incrementales mediante `/Prev`, da prioridad a las entradas más recientes y evita ciclos o punteros fuera del archivo. También incorpora xref streams suplementarios de archivos híbridos mediante `/XRefStm`; las entradas del stream suplementario prevalecen sobre las de la tabla clásica cuando se solapan. No anunciarlo como lector PDF completo.
 
+## Contenido de páginas PDF
+- `PdfClassicReader.getPageContentStreams(page, maxDecodedBytes)` recupera los streams `/Contents` en el orden declarado, tanto una referencia a stream como arrays directos o indirectos de referencias.
+- Decodifica cada stream con los filtros PDF que el lector admite y aplica un presupuesto acumulado de bytes para evitar que una página exceda el límite de memoria solicitado.
+- Devuelve los streams por separado para conservar sus límites y orden; no interpreta todavía operadores gráficos, fuentes, rutas ni estados de gráficos.
+
 ## Árbol de páginas PDF
 - `PdfClassicReader.getPages()` recorre el catálogo y el árbol `/Pages`, devuelve metadatos de cada página en orden de `/Kids` y aplica atributos heredados `/MediaBox`, `/CropBox`, `/Resources` y `/Rotate`.
 - Verifica `/Type`, relaciones `/Parent`, referencias indirectas de `/Kids` y coherencia exacta de `/Count` con el total de páginas descendientes.

@@ -203,3 +203,80 @@ test("page tree enforces the configured maximum number of pages", () => {
   });
   assert.throws(() => new PdfClassicReader(pdf).getPages(1), /límite de páginas configurado/);
 });
+
+
+test("page content reader returns referenced content streams in PDF order", () => {
+  const pdf = makePdfWithObjects({
+    1: "<< /Type /Catalog /Pages 2 0 R >>",
+    2: "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 100 100] >>",
+    3: "<< /Type /Page /Parent 2 0 R /Contents [4 0 R 5 0 R] >>",
+    4: "<< /Length 4 >>\\nstream\\nq Q\\nendstream",
+    5: "<< /Length 4 >>\\nstream\\nQ q\\nendstream"
+  });
+  const reader = new PdfClassicReader(pdf);
+  const [page] = reader.getPages();
+  const streams = reader.getPageContentStreams(page);
+  assert.equal(streams.length, 2);
+  assert.equal(streams[0].toString("latin1"), "q Q\\n");
+  assert.equal(streams[1].toString("latin1"), "Q q\\n");
+});
+
+test("page content reader accepts an indirect array and an indirect single stream", () => {
+  const arrayPdf = makePdfWithObjects({
+    1: "<< /Type /Catalog /Pages 2 0 R >>",
+    2: "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 100 100] >>",
+    3: "<< /Type /Page /Parent 2 0 R /Contents 4 0 R >>",
+    4: "[5 0 R 6 0 R]",
+    5: "<< /Length 2 >>\\nstream\\nq\\nendstream",
+    6: "<< /Length 2 >>\\nstream\\nQ\\nendstream"
+  });
+  const arrayReader = new PdfClassicReader(arrayPdf);
+  assert.deepEqual(arrayReader.getPageContentStreams(arrayReader.getPages()[0]).map(x => x.toString()), ["q\\n", "Q\\n"]);
+
+  const streamPdf = makePdfWithObjects({
+    1: "<< /Type /Catalog /Pages 2 0 R >>",
+    2: "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 100 100] >>",
+    3: "<< /Type /Page /Parent 2 0 R /Contents 4 0 R >>",
+    4: "<< /Length 2 >>\\nstream\\nq\\nendstream"
+  });
+  const streamReader = new PdfClassicReader(streamPdf);
+  assert.equal(streamReader.getPageContentStreams(streamReader.getPages()[0])[0].toString(), "q\\n");
+});
+
+test("page content reader handles empty contents and enforces decoded-byte budgets", () => {
+  const emptyPdf = makePdfWithObjects({
+    1: "<< /Type /Catalog /Pages 2 0 R >>",
+    2: "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 100 100] >>",
+    3: "<< /Type /Page /Parent 2 0 R >>"
+  });
+  const emptyReader = new PdfClassicReader(emptyPdf);
+  assert.deepEqual(emptyReader.getPageContentStreams(emptyReader.getPages()[0]), []);
+  assert.throws(() => emptyReader.getPageContentStreams(emptyReader.getPages()[0], 0), /límite de contenido/);
+
+  const pdf = makePdfWithObjects({
+    1: "<< /Type /Catalog /Pages 2 0 R >>",
+    2: "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 100 100] >>",
+    3: "<< /Type /Page /Parent 2 0 R /Contents [4 0 R 5 0 R] >>",
+    4: "<< /Length 4 >>\\nstream\\nq Q\\nendstream",
+    5: "<< /Length 4 >>\\nstream\\nQ q\\nendstream"
+  });
+  const reader = new PdfClassicReader(pdf);
+  assert.throws(() => reader.getPageContentStreams(reader.getPages()[0], 7), /supera el límite configurado/);
+});
+
+test("page content reader rejects non-reference content entries and missing streams", () => {
+  const direct = makePdfWithObjects({
+    1: "<< /Type /Catalog /Pages 2 0 R >>",
+    2: "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 100 100] >>",
+    3: "<< /Type /Page /Parent 2 0 R /Contents [42] >>"
+  });
+  assert.throws(() => new PdfClassicReader(direct).getPageContentStreams(new PdfClassicReader(direct).getPages()[0]), /referencia indirecta/);
+
+  const missing = makePdfWithObjects({
+    1: "<< /Type /Catalog /Pages 2 0 R >>",
+    2: "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 100 100] >>",
+    3: "<< /Type /Page /Parent 2 0 R /Contents 9 0 R >>"
+  });
+  const missingReader = new PdfClassicReader(missing);
+  assert.throws(() => missingReader.getPageContentStreams(missingReader.getPages()[0]), /no tiene una entrada xref activa/);
+});
