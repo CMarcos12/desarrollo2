@@ -954,14 +954,40 @@ export class PdfClassicReader {
       !("type" in toUnicode) || toUnicode.type !== "reference") {
       throw new Error("/ToUnicode de la fuente /" + fontResourceName + " debe ser una referencia a stream");
     }
-    const reference = toUnicode as PdfReference;
+    return this.readToUnicodeCMap(toUnicode as PdfReference, new Set<string>());
+  }
+
+  /** Resuelve /UseCMap de streams indirectos, con detección de ciclos y caché. */
+  private readToUnicodeCMap(reference: PdfReference, visiting: Set<string>): PdfToUnicodeCMap {
     const cacheKey = reference.object + ":" + reference.generation;
     const cached = this.toUnicodeCache.get(cacheKey);
     if (cached) return cached;
-    const bytes = this.getStream(reference, 16 * 1024 * 1024);
-    const cmap = parsePdfToUnicodeCMap(bytes, { maxInputBytes: 16 * 1024 * 1024, maxEntries: 1_000_000 });
-    this.toUnicodeCache.set(cacheKey, cmap);
-    return cmap;
+    if (visiting.has(cacheKey)) throw new Error("Cadena circular de /UseCMap en " + cacheKey);
+    if (visiting.size >= 32) throw new Error("La cadena /UseCMap supera 32 niveles");
+    visiting.add(cacheKey);
+    try {
+      const stream = this.getRawStream(reference);
+      const baseValue = stream.dictionary.entries.get("UseCMap");
+      let baseCMap: PdfToUnicodeCMap | undefined;
+      if (baseValue !== undefined) {
+        const resolvedBase = this.resolve(baseValue);
+        if (resolvedBase === null || typeof resolvedBase !== "object" || Array.isArray(resolvedBase) ||
+          !("type" in resolvedBase) || resolvedBase.type !== "reference") {
+          throw new Error("/UseCMap debe resolver a una referencia a stream CMap; los CMaps predefinidos por nombre aún no están soportados");
+        }
+        baseCMap = this.readToUnicodeCMap(resolvedBase as PdfReference, visiting);
+      }
+      const bytes = this.getStream(reference, 16 * 1024 * 1024);
+      const cmap = parsePdfToUnicodeCMap(bytes, {
+        maxInputBytes: 16 * 1024 * 1024,
+        maxEntries: 1_000_000,
+        ...(baseCMap === undefined ? {} : { baseCMap })
+      });
+      this.toUnicodeCache.set(cacheKey, cmap);
+      return cmap;
+    } finally {
+      visiting.delete(cacheKey);
+    }
   }
 
   /**
