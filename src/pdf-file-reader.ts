@@ -970,12 +970,11 @@ export class PdfClassicReader {
       const baseValue = stream.dictionary.entries.get("UseCMap");
       let baseCMap: PdfToUnicodeCMap | undefined;
       if (baseValue !== undefined) {
-        const resolvedBase = this.resolve(baseValue);
-        if (resolvedBase === null || typeof resolvedBase !== "object" || Array.isArray(resolvedBase) ||
-          !("type" in resolvedBase) || resolvedBase.type !== "reference") {
-          throw new Error("/UseCMap debe resolver a una referencia a stream CMap; los CMaps predefinidos por nombre aún no están soportados");
+        if (baseValue === null || typeof baseValue !== "object" || Array.isArray(baseValue) ||
+          !("type" in baseValue) || baseValue.type !== "reference") {
+          throw new Error("/UseCMap debe ser una referencia a stream CMap; los CMaps predefinidos por nombre aún no están soportados");
         }
-        baseCMap = this.readToUnicodeCMap(resolvedBase as PdfReference, visiting);
+        baseCMap = this.readToUnicodeCMap(baseValue as PdfReference, visiting);
       }
       const bytes = this.getStream(reference, 16 * 1024 * 1024);
       const cmap = parsePdfToUnicodeCMap(bytes, {
