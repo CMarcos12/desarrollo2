@@ -210,3 +210,5 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - Se añadieron regresiones para la ausencia del array, arrays vacíos/múltiples y el caso válido de una fuente descendiente.
 - La validación de estructura no implica todavía decodificación Unicode completa de CMaps predefinidos `/Identity-*` ni resolución de glifos CID.
 - CI de esta corrección pendiente.
+
+- La fuente CID descendiente también debe declarar `/Type /Font`; se rechazan diccionarios que solo imitan el subtipo CID sin el tipo de objeto requerido. Regresión negativa añadida.
