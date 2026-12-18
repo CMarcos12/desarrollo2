@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.parsePdfIndirectObject = exports.parsePdfValue = exports.PdfValueParser = exports.FontCatalog = exports.renderDocx = exports.readDocx = exports.appendDocx = exports.convertDocx = exports.ColorTransform = exports.IccProfile = exports.buildSrgbProfile = exports.isDeviceNColor = exports.isSpotColor = exports.deviceNColor = exports.spotColor = exports.PdfDocument = void 0;
+exports.PdfClassicReader = exports.readClassicPdfXref = exports.parseClassicPdfXref = exports.findPdfStartXref = exports.parsePdfIndirectObject = exports.parsePdfValue = exports.PdfValueParser = exports.FontCatalog = exports.renderDocx = exports.readDocx = exports.appendDocx = exports.convertDocx = exports.ColorTransform = exports.IccProfile = exports.buildSrgbProfile = exports.isDeviceNColor = exports.isSpotColor = exports.deviceNColor = exports.spotColor = exports.PdfDocument = void 0;
 var document_js_1 = require("./document.js");
 Object.defineProperty(exports, "PdfDocument", { enumerable: true, get: function () { return document_js_1.PdfDocument; } });
 var color_js_1 = require("./color.js");
@@ -24,3 +24,9 @@ var pdf_reader_js_1 = require("./pdf-reader.js");
 Object.defineProperty(exports, "PdfValueParser", { enumerable: true, get: function () { return pdf_reader_js_1.PdfValueParser; } });
 Object.defineProperty(exports, "parsePdfValue", { enumerable: true, get: function () { return pdf_reader_js_1.parsePdfValue; } });
 Object.defineProperty(exports, "parsePdfIndirectObject", { enumerable: true, get: function () { return pdf_reader_js_1.parsePdfIndirectObject; } });
+var pdf_xref_js_1 = require("./pdf-xref.js");
+Object.defineProperty(exports, "findPdfStartXref", { enumerable: true, get: function () { return pdf_xref_js_1.findPdfStartXref; } });
+Object.defineProperty(exports, "parseClassicPdfXref", { enumerable: true, get: function () { return pdf_xref_js_1.parseClassicPdfXref; } });
+Object.defineProperty(exports, "readClassicPdfXref", { enumerable: true, get: function () { return pdf_xref_js_1.readClassicPdfXref; } });
+var pdf_file_reader_js_1 = require("./pdf-file-reader.js");
+Object.defineProperty(exports, "PdfClassicReader", { enumerable: true, get: function () { return pdf_file_reader_js_1.PdfClassicReader; } });
