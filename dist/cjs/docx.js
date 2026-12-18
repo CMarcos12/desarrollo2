@@ -681,6 +681,16 @@ class Reader {
                     case "w:noBreakHyphen":
                         text += "\u2011";
                         break;
+                    case "w:footnoteReference":
+                    case "w:endnoteReference":
+                        this.warn("Se omitió una referencia a nota al pie o nota final: la importación de notas DOCX todavía no está implementada.");
+                        break;
+                    case "w:commentReference":
+                        this.warn("Se omitió una referencia a comentario DOCX: los comentarios no se incorporan al PDF.");
+                        break;
+                    case "w:object":
+                        this.warn("Se omitió un objeto OLE incrustado en DOCX: los objetos OLE no se importan al PDF.");
+                        break;
                     case "w:fldChar": {
                         flush();
                         const ty = (0, xml_js_1.attr)(c, "w:fldCharType");
@@ -1231,6 +1241,10 @@ class Reader {
                 }
                 else if (c.name === "w:sdt")
                     visit((0, xml_js_1.kid)(c, "w:sdtContent") ?? c);
+                else if (c.name === "w:altChunk") {
+                    const relationshipId = (0, xml_js_1.attr)(c, "r:id");
+                    this.warn("Se omitió contenido w:altChunk de DOCX" + (relationshipId ? " (relación " + JSON.stringify(relationshipId) + ")" : "") + ": la importación de contenido alternativo incrustado todavía no está implementada.");
+                }
                 else if (c.name === "w:sectPr")
                     this.sections.push(this.parseSect(c));
             }
