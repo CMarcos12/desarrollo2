@@ -219,7 +219,7 @@ test("PDF xref APIs reject strings that cannot represent byte-accurate Latin-1 o
   const invalidClassic = classic + "\u0100";
   assert.throws(() => findPdfStartXref(invalidClassic), /Latin-1/);
   assert.throws(() => readPdfXref(invalidClassic), /Latin-1/);
-  assert.throws(() => parseClassicPdfXref(invalidClassic, classic.indexOf("xref\\n")), /Latin-1/);
+  assert.throws(() => parseClassicPdfXref(invalidClassic, classic.indexOf("xref\n")), /Latin-1/);
 
   const xrefStream = makeXrefStreamPdf();
   const invalidStream = xrefStream + "\u0100";
