@@ -182,3 +182,19 @@ test("readPdfXref rejects invalid hybrid /XRefStm offsets", () => {
   const pdf = makePdf().replace("/Size 2 /Root 1 0 R", "/Size 2 /Root 1 0 R /XRefStm 999999");
   assert.throws(() => readPdfXref(pdf), /XRefStm/);
 });
+
+test("readPdfXref follows /Prev when the previous revision uses an xref stream", () => {
+  const original = makeXrefStreamPdf();
+  const previousXref = findPdfStartXref(original);
+  const updatedOffset = Buffer.byteLength(original, "latin1");
+  const update = "1 0 obj\n<< /Type /Catalog /Pages 2 0 R /Revision 2 >>\nendobj\n";
+  const xrefOffset = updatedOffset + Buffer.byteLength(update, "latin1");
+  const row = String(updatedOffset).padStart(10, "0") + " 00000 n \n";
+  const pdf = original + update + "xref\n1 1\n" + row +
+    "trailer\n<< /Size 4 /Root 1 0 R /Prev " + previousXref + " >>\n" +
+    "startxref\n" + xrefOffset + "\n%%EOF\n";
+  const reader = new PdfClassicReader(pdf);
+  assert.equal(reader.getObject(1).value.entries.get("Revision"), 2);
+  assert.equal(reader.getObject(2).value.entries.get("Count"), 0);
+  assert.equal(reader.getObject(3).value.type, "stream");
+});
