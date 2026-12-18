@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.PdfClassicReader = exports.readPdfXref = exports.parsePdfXrefStream = exports.readClassicPdfXref = exports.parseClassicPdfXref = exports.findPdfStartXref = exports.parsePdfIndirectObject = exports.parsePdfValue = exports.PdfValueParser = exports.FontCatalog = exports.renderDocx = exports.readDocx = exports.appendDocx = exports.convertDocx = exports.ColorTransform = exports.IccProfile = exports.buildSrgbProfile = exports.isDeviceNColor = exports.isSpotColor = exports.deviceNColor = exports.spotColor = exports.PdfDocument = void 0;
+exports.parseJpegFrameInfo = exports.PdfClassicReader = exports.readPdfXref = exports.parsePdfXrefStream = exports.readClassicPdfXref = exports.parseClassicPdfXref = exports.findPdfStartXref = exports.parsePdfIndirectObject = exports.parsePdfValue = exports.PdfValueParser = exports.FontCatalog = exports.renderDocx = exports.readDocx = exports.appendDocx = exports.convertDocx = exports.ColorTransform = exports.IccProfile = exports.buildSrgbProfile = exports.isDeviceNColor = exports.isSpotColor = exports.deviceNColor = exports.spotColor = exports.PdfDocument = void 0;
 var document_js_1 = require("./document.js");
 Object.defineProperty(exports, "PdfDocument", { enumerable: true, get: function () { return document_js_1.PdfDocument; } });
 var color_js_1 = require("./color.js");
@@ -32,3 +32,5 @@ Object.defineProperty(exports, "parsePdfXrefStream", { enumerable: true, get: fu
 Object.defineProperty(exports, "readPdfXref", { enumerable: true, get: function () { return pdf_xref_js_1.readPdfXref; } });
 var pdf_file_reader_js_1 = require("./pdf-file-reader.js");
 Object.defineProperty(exports, "PdfClassicReader", { enumerable: true, get: function () { return pdf_file_reader_js_1.PdfClassicReader; } });
+var pdf_jpeg_js_1 = require("./pdf-jpeg.js");
+Object.defineProperty(exports, "parseJpegFrameInfo", { enumerable: true, get: function () { return pdf_jpeg_js_1.parseJpegFrameInfo; } });

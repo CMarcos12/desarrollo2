@@ -12,3 +12,6 @@ export { findPdfStartXref, parseClassicPdfXref, readClassicPdfXref, parsePdfXref
 export type { PdfXrefEntry, PdfXrefSection } from "./pdf-xref.js";
 export type { PdfValue, PdfName, PdfString, PdfReference, PdfDictionary, PdfStream, ParsedPdfObject } from "./pdf-reader.js";
 export { PdfClassicReader } from "./pdf-file-reader.js";
+export { parseJpegFrameInfo } from "./pdf-jpeg.js";
+export type { PdfJpegFrameInfo } from "./pdf-jpeg.js";
+export type { PdfImageStream } from "./pdf-file-reader.js";

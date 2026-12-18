@@ -1,4 +1,5 @@
 import { inflateSync } from "node:zlib";
+import { parseJpegFrameInfo } from "./pdf-jpeg.js";
 import { PdfValueParser, parsePdfIndirectObject } from "./pdf-reader.js";
 import { readPdfXref } from "./pdf-xref.js";
 function dictionaryNumber(dictionary, key, fallback) {
@@ -18,24 +19,29 @@ function paethPredictor(left, above, upperLeft) {
     return dl <= da && dl <= dul ? left : da <= dul ? above : upperLeft;
 }
 function decodePngPredictor(data, predictor, colors, bits, columns, limit) {
-    if (colors < 1 || columns < 1 || ![1, 2, 4, 8, 16].includes(bits)) {
+    if (!Number.isSafeInteger(colors) || colors < 1 || !Number.isSafeInteger(columns) ||
+        columns < 1 || ![1, 2, 4, 8, 16].includes(bits)) {
         throw new Error("Parámetros PNG predictor fuera de rango");
     }
     const rowBits = colors * bits * columns;
     if (!Number.isSafeInteger(rowBits) || rowBits < 1)
         throw new Error("Dimensiones PNG predictor fuera de rango");
     const rowBytes = Math.ceil(rowBits / 8);
-    const bytesPerPixel = Math.max(1, Math.ceil(colors * bits / 8));
-    if (!Number.isSafeInteger(rowBytes) || rowBytes < 1)
+    const pixelBits = colors * bits;
+    if (!Number.isSafeInteger(rowBytes) || rowBytes < 1 || !Number.isSafeInteger(pixelBits)) {
         throw new Error("Tamaño de fila PNG inválido");
+    }
+    const bytesPerPixel = Math.max(1, Math.ceil(pixelBits / 8));
     const tagged = predictor === 15;
     const stride = rowBytes + (tagged ? 1 : 0);
-    if (data.length % stride !== 0)
+    if (!Number.isSafeInteger(stride) || data.length % stride !== 0)
         throw new Error("Datos incompletos en filas del predictor PNG");
     const rows = data.length / stride;
-    if (rows * rowBytes > limit)
+    const outputLength = rows * rowBytes;
+    if (!Number.isSafeInteger(outputLength) || outputLength > limit) {
         throw new Error("El stream decodificado supera el límite configurado");
-    const output = Buffer.alloc(rows * rowBytes);
+    }
+    const output = Buffer.alloc(outputLength);
     for (let row = 0; row < rows; row++) {
         const sourceOffset = row * stride;
         const targetOffset = row * rowBytes;
@@ -69,7 +75,8 @@ function decodeTiffPredictor(data, colors, bits, columns, limit) {
     const samplesPerRow = colors * columns;
     const rowBits = samplesPerRow * bits;
     const rowBytes = Math.ceil(rowBits / 8);
-    if (!Number.isSafeInteger(rowBytes) || rowBytes < 1 || data.length % rowBytes !== 0) {
+    if (!Number.isSafeInteger(samplesPerRow) || !Number.isSafeInteger(rowBits) ||
+        !Number.isSafeInteger(rowBytes) || rowBytes < 1 || data.length % rowBytes !== 0) {
         throw new Error("Tamaño de fila TIFF predictor inválido");
     }
     if (data.length > limit)
@@ -435,6 +442,103 @@ export class PdfClassicReader {
             throw new Error("El /Length indirecto del stream PDF no resuelve a un entero no negativo");
         }
         return resolved;
+    }
+    /**
+     * Valida y expone los metadatos esenciales de un XObject de imagen.
+     * No decodifica el formato de imagen ni altera sus bytes comprimidos.
+     */
+    getImageStream(reference, maxPixels = 100_000_000) {
+        if (!Number.isSafeInteger(maxPixels) || maxPixels < 1) {
+            throw new RangeError("El límite de píxeles de imagen debe ser un entero positivo");
+        }
+        const stream = this.getRawStream(reference);
+        const subtype = stream.dictionary.entries.get("Subtype");
+        const resolvedSubtype = subtype === undefined ? undefined : this.resolve(subtype);
+        if (resolvedSubtype === undefined || resolvedSubtype === null ||
+            typeof resolvedSubtype !== "object" || Array.isArray(resolvedSubtype) ||
+            !("type" in resolvedSubtype) || resolvedSubtype.type !== "name" ||
+            resolvedSubtype.value !== "Image") {
+            throw new Error("El stream PDF no es un XObject /Subtype /Image");
+        }
+        const readPositiveInteger = (key) => {
+            const raw = stream.dictionary.entries.get(key);
+            if (raw === undefined)
+                throw new Error("Falta /" + key + " en el XObject de imagen");
+            const value = this.resolve(raw);
+            if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 1) {
+                throw new Error("/" + key + " inválido en el XObject de imagen");
+            }
+            return value;
+        };
+        const width = readPositiveInteger("Width");
+        const height = readPositiveInteger("Height");
+        if (width > Math.floor(maxPixels / height)) {
+            throw new Error("El XObject de imagen supera el límite de píxeles configurado");
+        }
+        const maskValue = stream.dictionary.entries.get("ImageMask");
+        const resolvedMask = maskValue === undefined ? false : this.resolve(maskValue);
+        if (typeof resolvedMask !== "boolean")
+            throw new Error("/ImageMask debe ser booleano");
+        const bitsValue = stream.dictionary.entries.get("BitsPerComponent");
+        const resolvedBits = bitsValue === undefined ? (resolvedMask ? 1 : undefined) : this.resolve(bitsValue);
+        if (typeof resolvedBits !== "number" || ![1, 2, 4, 8, 16].includes(resolvedBits) ||
+            (resolvedMask && resolvedBits !== 1)) {
+            throw new Error("/BitsPerComponent inválido o ausente en el XObject de imagen");
+        }
+        const colorSpaceValue = stream.dictionary.entries.get("ColorSpace");
+        const colorSpace = colorSpaceValue === undefined ? undefined : this.resolve(colorSpaceValue);
+        if (colorSpace === undefined && !resolvedMask) {
+            throw new Error("Falta /ColorSpace en el XObject de imagen");
+        }
+        if (resolvedMask && colorSpace !== undefined) {
+            throw new Error("Un XObject /ImageMask no puede declarar /ColorSpace");
+        }
+        if (colorSpace !== undefined && colorSpace !== null &&
+            !Array.isArray(colorSpace) &&
+            (typeof colorSpace !== "object" || colorSpace.type !== "name")) {
+            throw new Error("/ColorSpace debe ser un nombre o un array PDF");
+        }
+        return {
+            stream,
+            width,
+            height,
+            bitsPerComponent: resolvedBits,
+            imageMask: resolvedMask,
+            ...(colorSpace === undefined ? {} : { colorSpace })
+        };
+    }
+    /**
+     * Lee dimensiones y componentes de un XObject JPEG /DCTDecode.
+     * La imagen permanece codificada: este método no reconstruye píxeles.
+     */
+    getJpegFrameInfo(reference) {
+        const image = this.getImageStream(reference);
+        const filterValue = image.stream.dictionary.entries.get("Filter");
+        const filter = filterValue === undefined ? undefined : this.resolve(filterValue);
+        if (filter === null || filter === undefined || typeof filter !== "object" ||
+            Array.isArray(filter) || !("type" in filter) || filter.type !== "name" ||
+            (filter.value !== "DCTDecode" && filter.value !== "DCT")) {
+            throw new Error("El XObject de imagen no utiliza el filtro /DCTDecode");
+        }
+        const info = parseJpegFrameInfo(image.stream.data);
+        if (info.width !== image.width || info.height !== image.height) {
+            throw new Error("Las dimensiones JPEG no coinciden con /Width y /Height del XObject");
+        }
+        return info;
+    }
+    /**
+     * Devuelve el stream codificado original sin aplicar /Filter.
+     * Útil para conservar imágenes JPEG/JPX y otros datos que deban procesarse
+     * en una etapa posterior sin pérdida ni conversión implícita.
+     */
+    getRawStream(reference) {
+        const parsed = this.getObject(reference);
+        const value = parsed.value;
+        if (value === null || typeof value !== "object" || Array.isArray(value) ||
+            !("type" in value) || value.type !== "stream") {
+            throw new Error("El objeto PDF solicitado no contiene un stream");
+        }
+        return value;
     }
     /** Devuelve los bytes de un stream; FlateDecode se expande con límite de memoria. */
     getStream(reference, maxDecodedBytes = 256 * 1024 * 1024) {

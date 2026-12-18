@@ -1,5 +1,14 @@
-import { type ParsedPdfObject, type PdfReference, type PdfValue } from "./pdf-reader.js";
+import { type PdfJpegFrameInfo } from "./pdf-jpeg.js";
+import { type ParsedPdfObject, type PdfReference, type PdfStream, type PdfValue } from "./pdf-reader.js";
 import { type PdfXrefSection } from "./pdf-xref.js";
+export interface PdfImageStream {
+    readonly stream: PdfStream;
+    readonly width: number;
+    readonly height: number;
+    readonly bitsPerComponent: number;
+    readonly imageMask: boolean;
+    readonly colorSpace?: PdfValue;
+}
 /**
  * Lector PDF propio con tablas xref clásicas y xref streams.
  * Resuelve objetos indirectos, incluidos los comprimidos en /ObjStm, y decodifica
@@ -14,6 +23,22 @@ export declare class PdfClassicReader {
     getObject(reference: number | PdfReference): ParsedPdfObject;
     private getCompressedObject;
     private resolveStreamLength;
+    /**
+     * Valida y expone los metadatos esenciales de un XObject de imagen.
+     * No decodifica el formato de imagen ni altera sus bytes comprimidos.
+     */
+    getImageStream(reference: number | PdfReference, maxPixels?: number): PdfImageStream;
+    /**
+     * Lee dimensiones y componentes de un XObject JPEG /DCTDecode.
+     * La imagen permanece codificada: este método no reconstruye píxeles.
+     */
+    getJpegFrameInfo(reference: number | PdfReference): PdfJpegFrameInfo;
+    /**
+     * Devuelve el stream codificado original sin aplicar /Filter.
+     * Útil para conservar imágenes JPEG/JPX y otros datos que deban procesarse
+     * en una etapa posterior sin pérdida ni conversión implícita.
+     */
+    getRawStream(reference: number | PdfReference): PdfStream;
     /** Devuelve los bytes de un stream; FlateDecode se expande con límite de memoria. */
     getStream(reference: number | PdfReference, maxDecodedBytes?: number): Buffer;
     resolve(value: PdfValue): PdfValue;
