@@ -12,6 +12,8 @@ export interface XmlParseOptions {
     maxNodes?: number;
     /** Longitud máxima del texto XML en unidades UTF-16 (predeterminado: 64 MiB). */
     maxInputLength?: number;
+    /** Compatibilidad para fragmentos OOXML históricos sin declaraciones namespace. */
+    allowUndeclaredNamespaces?: boolean;
 }
 export declare function parseXml(src: string, options?: XmlParseOptions): XNode;
 export declare const elems: (n: XNode) => XNode[];

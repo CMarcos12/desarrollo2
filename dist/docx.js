@@ -29,7 +29,12 @@ const EMU = 12700;
 // El ZIP aplica límites de expansión; aquí se limita además el árbol OOXML
 // para evitar documentos con anidamiento o cantidad de nodos desproporcionados.
 function parseDocxXml(source) {
-    return parseXml(source, { maxDepth: 128, maxNodes: 500_000, maxInputLength: 64 * 1024 * 1024 });
+    return parseXml(source, {
+        maxDepth: 128,
+        maxNodes: 500_000,
+        maxInputLength: 64 * 1024 * 1024,
+        allowUndeclaredNamespaces: true,
+    });
 }
 function isSupportedImage(b) {
     return (b.length > 8 && b.readUInt32BE(0) === 0x89504e47) || (b[0] === 0xff && b[1] === 0xd8) || b.toString("latin1", 0, 3) === "GIF" || (b[0] === 0x42 && b[1] === 0x4d);

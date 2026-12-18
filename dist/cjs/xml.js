@@ -19,23 +19,29 @@ function isXmlName(name) {
     });
 }
 /** Valida la buena formación de nombres cualificados y espacios de nombres XML 1.0. */
-function validateNamespaces(root) {
+function validateNamespaces(root, allowUndeclaredNamespaces = false) {
     // Preserve legacy namespace-less XML fragments used by DOCX fixtures.
     // When a document declares namespaces, validate every qualified name and
     // expanded attribute across the complete element tree.
     const scan = [root];
+    let requiresNamespaceValidation = false;
     let hasNamespaceDeclarations = false;
     while (scan.length) {
         const current = scan.pop();
-        if (Object.keys(current.attrs).some(name => name === "xmlns" || name.startsWith("xmlns:"))) {
+        const attributes = Object.keys(current.attrs);
+        if (attributes.some(name => name === "xmlns" || name.startsWith("xmlns:"))) {
             hasNamespaceDeclarations = true;
-            break;
+        }
+        if (current.name.includes(":") || attributes.some(name => name.includes(":"))) {
+            requiresNamespaceValidation = true;
         }
         for (const child of current.children)
             if (typeof child !== "string")
                 scan.push(child);
     }
-    if (!hasNamespaceDeclarations)
+    // Legacy OOXML fixtures may omit every namespace declaration. This exception
+    // is opt-in for the DOCX importer only; normal XML parsing stays strict.
+    if (!requiresNamespaceValidation || (allowUndeclaredNamespaces && !hasNamespaceDeclarations))
         return;
     const xmlNamespace = "http://www.w3.org/XML/1998/namespace";
     const xmlnsNamespace = "http://www.w3.org/2000/xmlns/";
@@ -344,7 +350,7 @@ function parseXml(src, options = {}) {
     const elements = root.children.filter((child) => typeof child !== "string");
     if (elements.length !== 1)
         fail("se requiere exactamente un elemento raíz", n);
-    validateNamespaces(elements[0]);
+    validateNamespaces(elements[0], options.allowUndeclaredNamespaces === true);
     return elements[0];
 }
 const elems = (n) => n.children.filter((c) => typeof c !== "string");
