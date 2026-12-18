@@ -138,6 +138,29 @@ test("CIDFontType2 validates OpenType FontFile3 SFNT tables", () => {
   assert.equal(reader.getPageTextRuns(reader.getPages()[0]).length, 1);
 });
 
+test("CID font rejects unaligned and overlapping SFNT table data", () => {
+  const type0 = "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>";
+  const cid = "/Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>";
+  const cases = [
+    {
+      bytes: (() => { const data = makeSfntProgram(); data.writeUInt32BE(45, 20); return data; })(),
+      expected: /sin alineación de 4 bytes/
+    },
+    {
+      bytes: (() => { const data = makeSfntProgram(); data.writeUInt32BE(44, 36); return data; })(),
+      expected: /tablas SFNT solapadas/
+    }
+  ];
+  for (const item of cases) {
+    const reader = makeType0Reader(type0, {
+      6: "<< " + cid + " /FontDescriptor 11 0 R >>",
+      11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile2 12 0 R >>",
+      12: makeFontStream(item.bytes)
+    });
+    assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), item.expected);
+  }
+});
+
 test("CID font rejects duplicate SFNT table tags", () => {
   const data = makeSfntProgram();
   data.write("head", 28, "ascii");
