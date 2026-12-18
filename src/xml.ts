@@ -47,10 +47,46 @@ function validateNamespaces(root: XNode): void {
   }
   if (!hasNamespaceDeclarations) return;
 
+  const xmlNamespace = "http://www.w3.org/XML/1998/namespace";
+  const xmlnsNamespace = "http://www.w3.org/2000/xmlns/";
+  const initial = new Map<string, string>([["xml", xmlNamespace]]);
+  const pending: Array<{ node: XNode; inherited: Map<string, string> }> = [{ node: root, inherited: initial }];
+
+  while (pending.length) {
+    const { node, inherited } = pending.pop()!;
+    const namespaces = new Map(inherited);
+
+    // Namespace declarations apply to the whole element, including its own
+    // qualified name and attributes, regardless of their lexical order.
+    for (const [name, uri] of Object.entries(node.attrs)) {
+      if (name === "xmlns") {
+        if (uri === xmlNamespace || uri === xmlnsNamespace) {
+          throw new Error("XML malformado: el namespace reservado no puede ser el namespace por defecto");
+        }
+        namespaces.set("", uri);
+      } else if (name.startsWith("xmlns:")) {
+        const prefix = name.slice(6);
+        if (!prefix || prefix === "xmlns" || !uri) {
+          throw new Error("XML malformado: declaración de prefijo namespace no válida");
+        }
+        if (prefix === "xml" ? uri !== xmlNamespace : uri === xmlNamespace || uri === xmlnsNamespace) {
+          throw new Error("XML malformado: declaración de namespace reservado incompatible");
+        }
+        namespaces.set(prefix, uri);
+      }
+    }
+
+    const resolveName = (name: string, isAttribute: boolean): string => {
+      const separator = name.indexOf(":");
+      if (separator < 0) return isAttribute ? "\u0000" + name : (namespaces.get("") ?? "") + "\u0000" + name;
+      const prefix = name.slice(0, separator);
+      const local = name.slice(separator + 1);
+      if (prefix === "xmlns") {
+        throw new Error("XML malformado: el prefijo xmlns está reservado para declaraciones de namespace");
       }
       const uri = namespaces.get(prefix);
       if (uri === undefined) {
-        throw new Error(`XML malformado: prefijo namespace no declarado "${prefix}" en "${name}"`);
+        throw new Error(\`XML malformado: prefijo namespace no declarado "\${prefix}" en "\${name}"\`);
       }
       return uri + "\u0000" + local;
     };
@@ -61,7 +97,7 @@ function validateNamespaces(root: XNode): void {
       if (name === "xmlns" || name.startsWith("xmlns:")) continue;
       const expanded = resolveName(name, true);
       if (expandedAttributes.has(expanded)) {
-        throw new Error(`XML malformado: atributos duplicados por namespace ("${name}")`);
+        throw new Error(\`XML malformado: atributos duplicados por namespace ("\${name}")\`);
       }
       expandedAttributes.add(expanded);
     }
