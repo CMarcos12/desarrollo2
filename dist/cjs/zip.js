@@ -4,13 +4,21 @@ exports.ZipReader = void 0;
 const node_zlib_1 = require("node:zlib");
 const EOCD = 0x06054b50, CENTRAL = 0x02014b50, LOCAL = 0x04034b50, DESCRIPTOR = 0x08074b50;
 const MAX_ENTRY_SIZE = 256 * 1024 * 1024;
+const CP437_HIGH = "ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜ¢£¥₧ƒáíóúñÑªº¿⌐¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αßΓπΣσµτΦΘΩδ∞φε∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■ ";
+/** ZIP define CP437 como codificación heredada cuando el bit UTF-8 no está activado. */
 function decodeEntryName(bytes, flags) {
     const utf8 = (flags & 0x0800) !== 0;
-    const name = bytes.toString("utf8");
-    if (utf8 && !Buffer.from(name, "utf8").equals(bytes))
-        throw new Error("Nombre de entrada ZIP con UTF-8 inválido");
-    if (!utf8 && bytes.some((byte) => byte > 0x7f))
-        throw new Error("Nombre ZIP con codificación heredada no soportada");
+    let name;
+    if (utf8) {
+        name = bytes.toString("utf8");
+        if (!Buffer.from(name, "utf8").equals(bytes))
+            throw new Error("Nombre de entrada ZIP con UTF-8 inválido");
+    }
+    else {
+        name = Array.from(bytes, (byte) => byte < 0x80
+            ? String.fromCharCode(byte)
+            : CP437_HIGH[byte - 0x80]).join("");
+    }
     if (!name || name.startsWith("/") || name.includes("\\") || /[\u0000-\u001f\u007f]/.test(name) || /[:?#]/.test(name)) {
         throw new Error("Nombre de entrada ZIP no válido: " + JSON.stringify(name));
     }
