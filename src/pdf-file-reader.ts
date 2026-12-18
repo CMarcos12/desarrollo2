@@ -116,8 +116,17 @@ function validateSfntFontProgram(data: Buffer, label: string, allowOpenTypeCff: 
     throw new Error(label + " tiene una firma SFNT no válida");
   }
   const tableCount = data.readUInt16BE(4);
-  if (tableCount < 1 || tableCount > 4096) {
+  if (tableCount < 1 || tableCount > 4095) {
     throw new Error(label + " declara una cantidad de tablas SFNT no válida");
+  }
+  const searchPower = 2 ** Math.floor(Math.log2(tableCount));
+  const expectedSearchRange = searchPower * 16;
+  const expectedEntrySelector = Math.floor(Math.log2(searchPower));
+  const expectedRangeShift = tableCount * 16 - expectedSearchRange;
+  if (data.readUInt16BE(6) !== expectedSearchRange ||
+    data.readUInt16BE(8) !== expectedEntrySelector ||
+    data.readUInt16BE(10) !== expectedRangeShift) {
+    throw new Error(label + " contiene valores SFNT searchRange/entrySelector/rangeShift incoherentes");
   }
   const directoryEnd = 12 + tableCount * 16;
   if (directoryEnd > data.length) throw new Error(label + " tiene un directorio SFNT truncado");
