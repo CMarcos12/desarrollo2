@@ -95,6 +95,17 @@ test("PDF reader rejects malformed object-stream offsets and trailing object syn
   assert.throws(() => new PdfClassicReader(trailingSyntax).getObject(4), /contenido adicional/);
 });
 
+test("PDF reader rejects non-whitespace syntax left in an object-stream header", () => {
+  const malformedHeader = makePdfWithObjectStream(
+    Buffer.from("4 0 junk<< /Type /Example /Value 42 >>", "latin1"),
+    8
+  );
+  assert.throws(
+    () => new PdfClassicReader(malformedHeader).getObject(4),
+    /Contenido residual en la cabecera del object stream/
+  );
+});
+
 test("PDF reader rejects duplicate object numbers in an object-stream header", () => {
   const duplicateNumbers = makePdfWithObjectStream(
     Buffer.from("4 0 4 1 << /Type /Example /Value 42 >>", "latin1"),
