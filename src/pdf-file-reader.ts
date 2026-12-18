@@ -737,11 +737,11 @@ function validateSfntPostTable(
   if (numGlyphs === null) {
     throw new Error(label + " requiere /maxp para validar el número de glifos /post");
   }
-  const declaredGlyphs = data.readUInt16BE(start + 32);
-  if (declaredGlyphs !== numGlyphs) {
-    throw new Error(label + " declara un número de glifos /post distinto de /maxp");
-  }
   if (version === 0x00020000) {
+    const declaredGlyphs = data.readUInt16BE(start + 32);
+    if (declaredGlyphs !== numGlyphs) {
+      throw new Error(label + " declara un número de glifos /post distinto de /maxp");
+    }
     const indicesEnd = 34 + declaredGlyphs * 2;
     if (indicesEnd > length) throw new Error(label + " contiene índices de glifo /post truncados");
     let maximumCustomIndex = 257;
@@ -762,20 +762,20 @@ function validateSfntPostTable(
     return;
   }
   if (version === 0x00025000) {
-    if (34 + declaredGlyphs > length) throw new Error(label + " contiene offsets de glifo /post formato 2.5 truncados");
-    for (let glyph = 0; glyph < declaredGlyphs; glyph++) {
-      const nameIndex = glyph + data.readInt8(start + 34 + glyph);
+    if (32 + numGlyphs > length) throw new Error(label + " contiene offsets de glifo /post formato 2.5 truncados");
+    for (let glyph = 0; glyph < numGlyphs; glyph++) {
+      const nameIndex = glyph + data.readInt8(start + 32 + glyph);
       if (nameIndex < 0 || nameIndex > 257) {
         throw new Error(label + " contiene un índice de nombre /post formato 2.5 fuera de rango");
       }
     }
     return;
   }
-  if (34 + declaredGlyphs * 2 > length) {
+  if (32 + numGlyphs * 2 > length) {
     throw new Error(label + " contiene códigos de glifo /post formato 4 truncados");
   }
-  for (let glyph = 0; glyph < declaredGlyphs; glyph++) {
-    const characterCode = data.readUInt16BE(start + 34 + glyph * 2);
+  for (let glyph = 0; glyph < numGlyphs; glyph++) {
+    const characterCode = data.readUInt16BE(start + 32 + glyph * 2);
     if (characterCode !== 0xffff && characterCode >= 0xd800 && characterCode <= 0xdfff) {
       throw new Error(label + " contiene un código sustituto Unicode en /post formato 4");
     }
