@@ -507,8 +507,19 @@ export class PdfClassicReader {
     maxPixels = 100_000_000
   ): { readonly width: number; readonly height: number; readonly data: Uint8Array } {
     const scan = this.getJpegScanInfo(reference);
+    if (scan.components.length !== scan.frame.components ||
+      scan.frame.componentIds.some(id => !scan.components.some(component => component.componentId === id))) {
+      throw new Error("JPEG baseline con varias exploraciones no está soportado para salida RGB completa");
+    }
     const stream = this.getRawStream(reference);
     const decoded = decodeJpegBaselineScan(stream.data, scan, maxPixels);
+    const markerOffset = decoded.nextMarkerOffset;
+    let markerCursor = markerOffset;
+    while (markerCursor < stream.data.length && stream.data[markerCursor] === 0xff) markerCursor++;
+    if (markerOffset >= stream.data.length || stream.data[markerOffset] !== 0xff ||
+      markerCursor >= stream.data.length || stream.data[markerCursor] !== 0xd9) {
+      throw new Error("La exploración JPEG no termina en EOI; no se puede asegurar una imagen completa");
+    }
     return {
       width: scan.frame.width,
       height: scan.frame.height,
