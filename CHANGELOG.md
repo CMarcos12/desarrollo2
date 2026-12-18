@@ -1,6 +1,13 @@
 ## [Unreleased]
 
 ### Fixed
+- Correct the StandardEncoding code-to-glyph mapping for the feminine ordinal indicator and add focused regression tests for both ordinal indicators.
+
+### Tests
+- Verify the StandardEncoding ordinal glyph positions.
+
+
+### Fixed
 - Validate Unicode glyph names using `uniXXXX...` syntax as UTF-16 code units: accept valid surrogate pairs and reject isolated high/low surrogates rather than returning malformed Unicode strings.
 
 ### Tests
