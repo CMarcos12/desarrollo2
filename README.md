@@ -336,3 +336,6 @@ Las descripciones ICC `mluc` se validan como UTF-16 antes de exponerse: se recha
 
 
 La lectura de descripciones ICC `mluc` valida la cabecera, todos los registros de idioma y todas las cadenas UTF-16 antes de exponer una traducción. Un registro válido `en-US` no oculta registros adyacentes malformados.
+
+
+**Validación geométrica de imágenes:** las dimensiones inferidas, la caja envolvente de imágenes rotadas y la matriz de recorte se comprueban para evitar que valores de entrada finitos produzcan dimensiones o coordenadas infinitas en el PDF.
