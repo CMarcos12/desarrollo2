@@ -1,3 +1,8 @@
+## [Unreleased]
+
+### Fixed
+- Bound legacy ICC `desc` ASCII parsing to its tag and validate the reserved bytes, declared string length, and required NUL terminator.
+
 ## Corrección de validación ICC — 18/12/2026
 
 - La ejecución CI #2403 detectó que el nuevo requisito de continuidad entre bloques ICC era demasiado estricto: perfiles legítimos pueden colocar bloques en offsets independientes, con huecos, siempre que las reglas de límites y alineación se cumplan.
