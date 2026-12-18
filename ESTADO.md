@@ -177,3 +177,10 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - Se incorporan límites de profundidad, operaciones y bytes decodificados agregados, además de detección de ciclos.
 - Pruebas añadidas en `test/pdf-file-reader.test.js`; CI pendiente para el HEAD final de la tanda.
 - Commits: `c7eecdc`, `5bec9e5`, `5da73f9`, `c131196`, `f366ef5`, `857e274`, `fe0c5f2`, `73d3c84`, `37c4ff7`.
+
+## Validación de límites BT/ET en extracción de texto (18-12-2026)
+
+- Se agregó estado de objeto de texto independiente por página/Form XObject.
+- Se rechazan BT anidados, ET sin BT, BT sin ET y operadores Tf/Tj/TJ/comillas fuera de un objeto de texto.
+- Pruebas de regresión agregadas en `test/pdf-file-reader.test.js`.
+- CI de la punta final pendiente.
