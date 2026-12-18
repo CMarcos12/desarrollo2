@@ -146,7 +146,7 @@ test("classic reader decodes packed TIFF predictor with multiple color component
     rawData: Buffer.from([0x11, 0x22]),
     decodeParms: "/DecodeParms << /Predictor 2 /Colors 2 /BitsPerComponent 4 /Columns 2 >> "
   });
-  assert.deepEqual(new PdfClassicReader(pdf.source).getStream(2), Buffer.from([0x12, 0x24]));
+  assert.deepEqual(new PdfClassicReader(pdf.source).getStream(2), Buffer.from([0x11, 0x33]));
 });
 
 test("classic reader decodes ASCIIHex, ASCII85 and RunLength filters", () => {
