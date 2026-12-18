@@ -19,6 +19,15 @@ test("PDF parser reads literal and hexadecimal strings as exact bytes", () => {
   assert.deepEqual(hex.bytes, Buffer.from([0x41, 0x4f, 0xf0]));
 });
 
+test("PDF parser normalizes unescaped CR and CRLF in literal strings", () => {
+  const cr = parsePdfValue("(a\\rb)");
+  const crlf = parsePdfValue("(a\\r\\nb)");
+  const lf = parsePdfValue("(a\\nb)");
+  assert.equal(cr.bytes.toString("latin1"), "a\\nb");
+  assert.equal(crlf.bytes.toString("latin1"), "a\\nb");
+  assert.equal(lf.bytes.toString("latin1"), "a\\nb");
+});
+
 test("PDF parser reads arrays, nested dictionaries and indirect references", () => {
   const value = parsePdfValue("[1 2.5 7 0 R /Type << /Count 3 /Kids [] >> false]");
   assert.ok(Array.isArray(value));
