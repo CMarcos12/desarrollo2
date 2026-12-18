@@ -3,7 +3,7 @@
 - La auditoría detectó que `outputCondition` se serializaba directamente en `toBuffer()` sin validación temprana. Un valor runtime no textual o vacío podía crear un documento parcialmente configurado y fallar solo al serializar el PDF.
 - El constructor ahora rechaza `outputCondition` no textual o compuesto solo por espacios cuando se proporciona en PDF/X-1a, PDF/X-3 o PDF/X-4. El campo sigue siendo opcional.
 - Se agregaron regresiones positivas y negativas para los tres perfiles y se sincronizaron las distribuciones ESM/CommonJS.
-- CI previa #2360: Node.js 18/20/22/24 PASS; veraPDF PDF/A PASS; preflight estructural PDF/X PASS. callas SKIPPED por falta de licencia/runner. Estos resultados corresponden al HEAD anterior; la validación de este cambio queda pendiente.
+- CI #2361, sobre `551a1abf3ee56c213214141244976d4656ef039e`: Node.js 18/20/22/24 PASS; veraPDF PDF/A-1b/2b/3b PASS; preflight estructural PDF/X-1a/3/4, qpdf y Kura 1.4.1 PASS. callas SKIPPED por falta de CLI/licencia, perfiles KFPX y runner self-hosted. La corrección queda validada por la suite y los preflights disponibles; no se declara certificación normativa independiente PDF/X.
 
 ---
 

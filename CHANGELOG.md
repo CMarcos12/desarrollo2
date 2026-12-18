@@ -1,3 +1,13 @@
+## PDF/X: validar OutputCondition al construir el documento — 18/12/2026
+
+- El constructor valida `outputCondition` para PDF/X-1a, PDF/X-3 y PDF/X-4 cuando se proporciona: solo acepta texto no vacío/no compuesto por espacios. El campo continúa siendo opcional.
+- Se añadieron regresiones positivas y negativas para los tres perfiles y se sincronizaron las distribuciones ESM/CommonJS.
+- Commit de código: `551a1abf3ee56c213214141244976d4656ef039e`.
+- GitHub Actions [#50267041513](https://github.com/CMarcos12/desarrollo2/actions/runs/50267041513) (#2361): Node.js 18/20/22/24 PASS; veraPDF PDF/A-1b/2b/3b PASS; qpdf, preflight estructural PDF/X-1a/3/4 y Kura 1.4.1 PASS.
+- callas independiente SKIPPED por falta de CLI/licencia, perfiles KFPX y runner self-hosted. No se declara certificación ISO 15930.
+
+---
+
 ## Sincronización de distribución y CI verificada — 17/12/2026
 
 - HEAD inspeccionado: `91fc88793c39c590d0cff521be5d217e098a76b9`. El único commit posterior a `63989d883fcee61579a825de9321049c6523a7e1` modifica `dist/bmp.js` y `dist/cjs/bmp.js` para sincronizar la distribución compilada; no introduce cambios adicionales en `src/` ni en las pruebas.
