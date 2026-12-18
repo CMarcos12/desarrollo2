@@ -1,6 +1,7 @@
 ## Metadatos de idioma
 
 El idioma del documento se escribe de forma coherente en la entrada `/Lang` del catálogo PDF y, para PDF/A y PDF/X, en `dc:language` de Dublin Core dentro de XMP. El valor predeterminado es `en-US`.
+
 ## Seguridad de serialización de streams PDF
 
 El escritor de bajo nivel valida los fragmentos de diccionario de `addStream()` antes de codificarlos como Latin-1, y exige un `Buffer` de datos y una opción de compresión booleana. Los textos Unicode deben codificarse como cadenas PDF Unicode mediante las utilidades correspondientes, no incrustarse directamente en sintaxis de diccionario.
