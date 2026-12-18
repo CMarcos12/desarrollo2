@@ -365,3 +365,11 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - Formatos 6 y 10: se comprueban los límites Unicode, los rangos que intersectan sustitutos y cada GID del array.
 - Se añadieron casos de regresión para GID inexistentes, rangos sustitutos y solapamiento de arrays.
 - La ejecución de la suite y la compilación TypeScript continúan pendientes de un entorno Node/CI accesible; no se marcan como verificadas.
+
+
+## Endurecimiento de CMaps y cabecera SFNT — 18-12-2026
+
+- Se corrigieron dos regresiones detectadas por CI en fixtures de CMap formato 12 y formato 4; el formato 12 vuelve a declarar el número de glifos que hace significativo el caso negativo y el sentinel formato 4 se valida antes de interpretar su mapeo.
+- La tabla TrueType `head` ahora valida coherencia de su bounding box, el rango de `fontDirectionHint` y que `glyphDataFormat` sea cero, además de las comprobaciones de versión, magicNumber, unitsPerEm e indexToLocFormat existentes.
+- Se añadieron casos de regresión para bounding boxes invertidos y campos `head` inválidos.
+- CI ya compila y ejecuta la suite completa; la última ejecución finalizó con dos tests fallidos (585/587), y se publicaron correcciones. La matriz de la revisión más reciente aún debe finalizar antes de declarar la suite verde.
