@@ -154,6 +154,12 @@ test("JPEG entropy reader consumes the expected restart marker and byte-aligns",
 });
 
 test("JPEG entropy reader rejects unexpected markers, truncation, and wrong restart sequence", () => {
+  assert.throws(() => {
+    const reader = new JpegEntropyBitReader(Buffer.from([0x7e, 0xff, 0xd0]), 0);
+    reader.readBit();
+    reader.readRestartMarker(0);
+  }, /relleno JPEG/);
+
   assert.throws(() => new JpegEntropyBitReader(Buffer.from([0xff, 0xd9]), 0).readBit(), /Marcador JPEG inesperado/);
   assert.throws(() => new JpegEntropyBitReader(Buffer.from([]), 0).readBit(), /truncado/);
   assert.throws(() => new JpegEntropyBitReader(Buffer.from([0xff, 0xd1]), 0).readRestartMarker(0), /inesperado/);
@@ -450,4 +456,14 @@ test("JPEG baseline interleaved scan traverses 4:2:0 MCUs and restart intervals"
   assert.deepEqual(Array.from(rgb.slice(-3)), [128, 128, 128]);
   assert.equal(data[decoded.nextMarkerOffset], 0xff);
   assert.equal(data[decoded.nextMarkerOffset + 1], 0xd9);
+});
+
+
+test("JPEG geometry and component plane allocation reject invalid and oversized dimensions", () => {
+  const frame = parseJpegFrameInfo(jpegFrame());
+  assert.throws(() => calculateJpegMcuLayout({ ...frame, width: 65536 }), /Geometría/);
+  const layout = calculateJpegMcuLayout(frame);
+  assert.throws(() => createJpegComponentPlane({
+    ...layout.components[0], paddedWidth: 1
+  }), /presupuesto/);
 });
