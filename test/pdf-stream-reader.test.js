@@ -5,7 +5,8 @@ import { PdfClassicReader } from "../dist/pdf-file-reader.js";
 
 function pdfWithStream({ indirectLength = false, circularLength = false, filter = true, filterName = "FlateDecode", corruptLength = false, rawData, encodedData, decodeParms = "" } = {}) {
   const payload = Buffer.from("MIConversorPDF: stream de prueba\n", "latin1");
-  const sourceData = rawData ?? payload;\n  const encoded = encodedData ?? (filter ? (filterName === "FlateDecode" ? deflateSync(sourceData) : sourceData) : sourceData);
+  const sourceData = rawData ?? payload;
+  const encoded = encodedData ?? (filter ? (filterName === "FlateDecode" ? deflateSync(sourceData) : sourceData) : sourceData);
   const parts = ["%PDF-1.7\n"];
   const offsets = [];
   function addObject(id, body) {
