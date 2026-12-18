@@ -188,6 +188,14 @@ export class PdfValueParser {
                 bytes.push(c);
                 continue;
             }
+            // ISO 32000 normalizes unescaped CR and CRLF line endings in literal
+            // strings to one LF byte. Escaped line continuations are handled above.
+            if (c === 0x0d) {
+                if (this.source.charCodeAt(this.position) === 0x0a)
+                    this.position++;
+                bytes.push(0x0a);
+                continue;
+            }
             bytes.push(c);
         }
         this.fail("cadena literal sin cerrar");
