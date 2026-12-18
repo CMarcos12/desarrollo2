@@ -83,8 +83,22 @@ function pdfGlyphNameToUnicode(name: string): string | undefined {
   const direct = PDF_GLYPH_NAMES[glyph];
   if (direct !== undefined) return direct;
   if (glyph.length <= 67 && /^uni(?:[0-9A-Fa-f]{4})+$/.test(glyph)) {
-    const units = glyph.slice(3).match(/.{4}/g) ?? [];
-    try { return String.fromCharCode(...units.map(unit => Number.parseInt(unit, 16))); } catch { return undefined; }
+    const units = (glyph.slice(3).match(/.{4}/g) ?? []).map(unit => Number.parseInt(unit, 16));
+    let output = "";
+    for (let index = 0; index < units.length; index++) {
+      const unit = units[index];
+      if (unit >= 0xd800 && unit <= 0xdbff) {
+        const low = units[index + 1];
+        if (low === undefined || low < 0xdc00 || low > 0xdfff) return undefined;
+        output += String.fromCharCode(unit, low);
+        index++;
+      } else if (unit >= 0xdc00 && unit <= 0xdfff) {
+        return undefined;
+      } else {
+        output += String.fromCharCode(unit);
+      }
+    }
+    return output;
   }
   if (/^u[0-9A-Fa-f]{4,6}$/.test(glyph)) {
     const point = Number.parseInt(glyph.slice(1), 16);
