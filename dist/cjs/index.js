@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.decodeJpegHuffmanSymbol = exports.buildJpegHuffmanLookup = exports.parseJpegScanInfo = exports.parseJpegFrameInfo = exports.PdfClassicReader = exports.readPdfXref = exports.parsePdfXrefStream = exports.readClassicPdfXref = exports.parseClassicPdfXref = exports.findPdfStartXref = exports.parsePdfIndirectObject = exports.parsePdfValue = exports.PdfValueParser = exports.FontCatalog = exports.renderDocx = exports.readDocx = exports.appendDocx = exports.convertDocx = exports.ColorTransform = exports.IccProfile = exports.buildSrgbProfile = exports.isDeviceNColor = exports.isSpotColor = exports.deviceNColor = exports.spotColor = exports.PdfDocument = void 0;
+exports.convertJpegYCbCrToRgb = exports.decodeAndReconstructJpegBaselineBlock = exports.prepareJpegBaselineComponent = exports.JPEG_ZIGZAG_TO_NATURAL = exports.reconstructJpegBaselineBlock = exports.inverseJpegDctBlock = exports.dequantizeJpegBlock = exports.JpegEntropyBitReader = exports.decodeJpegBaselineBlock = exports.extendJpegMagnitude = exports.decodeJpegHuffmanSymbol = exports.buildJpegHuffmanLookup = exports.parseJpegScanInfo = exports.parseJpegFrameInfo = exports.PdfClassicReader = exports.readPdfXref = exports.parsePdfXrefStream = exports.readClassicPdfXref = exports.parseClassicPdfXref = exports.findPdfStartXref = exports.parsePdfIndirectObject = exports.parsePdfValue = exports.PdfValueParser = exports.FontCatalog = exports.renderDocx = exports.readDocx = exports.appendDocx = exports.convertDocx = exports.ColorTransform = exports.IccProfile = exports.buildSrgbProfile = exports.isDeviceNColor = exports.isSpotColor = exports.deviceNColor = exports.spotColor = exports.PdfDocument = void 0;
 var document_js_1 = require("./document.js");
 Object.defineProperty(exports, "PdfDocument", { enumerable: true, get: function () { return document_js_1.PdfDocument; } });
 var color_js_1 = require("./color.js");
@@ -37,3 +37,13 @@ Object.defineProperty(exports, "parseJpegFrameInfo", { enumerable: true, get: fu
 Object.defineProperty(exports, "parseJpegScanInfo", { enumerable: true, get: function () { return pdf_jpeg_js_1.parseJpegScanInfo; } });
 Object.defineProperty(exports, "buildJpegHuffmanLookup", { enumerable: true, get: function () { return pdf_jpeg_js_1.buildJpegHuffmanLookup; } });
 Object.defineProperty(exports, "decodeJpegHuffmanSymbol", { enumerable: true, get: function () { return pdf_jpeg_js_1.decodeJpegHuffmanSymbol; } });
+Object.defineProperty(exports, "extendJpegMagnitude", { enumerable: true, get: function () { return pdf_jpeg_js_1.extendJpegMagnitude; } });
+Object.defineProperty(exports, "decodeJpegBaselineBlock", { enumerable: true, get: function () { return pdf_jpeg_js_1.decodeJpegBaselineBlock; } });
+Object.defineProperty(exports, "JpegEntropyBitReader", { enumerable: true, get: function () { return pdf_jpeg_js_1.JpegEntropyBitReader; } });
+Object.defineProperty(exports, "dequantizeJpegBlock", { enumerable: true, get: function () { return pdf_jpeg_js_1.dequantizeJpegBlock; } });
+Object.defineProperty(exports, "inverseJpegDctBlock", { enumerable: true, get: function () { return pdf_jpeg_js_1.inverseJpegDctBlock; } });
+Object.defineProperty(exports, "reconstructJpegBaselineBlock", { enumerable: true, get: function () { return pdf_jpeg_js_1.reconstructJpegBaselineBlock; } });
+Object.defineProperty(exports, "JPEG_ZIGZAG_TO_NATURAL", { enumerable: true, get: function () { return pdf_jpeg_js_1.JPEG_ZIGZAG_TO_NATURAL; } });
+Object.defineProperty(exports, "prepareJpegBaselineComponent", { enumerable: true, get: function () { return pdf_jpeg_js_1.prepareJpegBaselineComponent; } });
+Object.defineProperty(exports, "decodeAndReconstructJpegBaselineBlock", { enumerable: true, get: function () { return pdf_jpeg_js_1.decodeAndReconstructJpegBaselineBlock; } });
+Object.defineProperty(exports, "convertJpegYCbCrToRgb", { enumerable: true, get: function () { return pdf_jpeg_js_1.convertJpegYCbCrToRgb; } });

@@ -1,9 +1,18 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.JPEG_ZIGZAG_TO_NATURAL = exports.JpegEntropyBitReader = void 0;
 exports.parseJpegFrameInfo = parseJpegFrameInfo;
 exports.parseJpegScanInfo = parseJpegScanInfo;
 exports.buildJpegHuffmanLookup = buildJpegHuffmanLookup;
 exports.decodeJpegHuffmanSymbol = decodeJpegHuffmanSymbol;
+exports.extendJpegMagnitude = extendJpegMagnitude;
+exports.decodeJpegBaselineBlock = decodeJpegBaselineBlock;
+exports.dequantizeJpegBlock = dequantizeJpegBlock;
+exports.inverseJpegDctBlock = inverseJpegDctBlock;
+exports.reconstructJpegBaselineBlock = reconstructJpegBaselineBlock;
+exports.prepareJpegBaselineComponent = prepareJpegBaselineComponent;
+exports.decodeAndReconstructJpegBaselineBlock = decodeAndReconstructJpegBaselineBlock;
+exports.convertJpegYCbCrToRgb = convertJpegYCbCrToRgb;
 const JPEG_FRAME_MARKERS = new Set([
     0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7,
     0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf
@@ -147,7 +156,8 @@ function parseJpegScanInfo(data) {
                 spectralStart,
                 spectralEnd,
                 successiveApproximationHigh,
-                successiveApproximationLow
+                successiveApproximationLow,
+                entropyDataOffset: offset + length
             };
         }
         if (marker === 0xd9)
@@ -279,4 +289,261 @@ function decodeJpegHuffmanSymbol(table, readBit) {
         }
     }
     throw new Error("Código Huffman JPEG no definido en 16 bits");
+}
+/**
+ * Lector del flujo de entropía JPEG. El offset inicial debe apuntar al primer
+ * byte posterior a la cabecera SOS; aplica byte-stuffing FF00 y controla RSTn.
+ */
+class JpegEntropyBitReader {
+    data;
+    offset;
+    currentByte = 0;
+    remainingBits = 0;
+    constructor(data, startOffset) {
+        this.data = data;
+        if (!Number.isSafeInteger(startOffset) || startOffset < 0 || startOffset > data.length) {
+            throw new Error("Offset inicial del flujo JPEG fuera de rango");
+        }
+        this.offset = startOffset;
+    }
+    get byteOffset() {
+        return this.offset;
+    }
+    readBit() {
+        if (this.remainingBits === 0) {
+            this.currentByte = this.readEntropyByte();
+            this.remainingBits = 8;
+        }
+        this.remainingBits--;
+        return (this.currentByte >> this.remainingBits) & 1;
+    }
+    readBits(count) {
+        if (!Number.isSafeInteger(count) || count < 0 || count > 16) {
+            throw new Error("Cantidad de bits JPEG fuera de rango");
+        }
+        let value = 0;
+        for (let i = 0; i < count; i++)
+            value = value * 2 + this.readBit();
+        return value;
+    }
+    /** Descarta el resto del byte y consume el marcador de reinicio esperado. */
+    readRestartMarker(expectedIndex) {
+        if (!Number.isSafeInteger(expectedIndex) || expectedIndex < 0 || expectedIndex > 7) {
+            throw new Error("Índice de marcador restart JPEG fuera de rango");
+        }
+        this.remainingBits = 0;
+        if (this.offset >= this.data.length || this.data[this.offset] !== 0xff) {
+            throw new Error("Falta marcador restart JPEG");
+        }
+        while (this.offset < this.data.length && this.data[this.offset] === 0xff)
+            this.offset++;
+        if (this.offset >= this.data.length)
+            throw new Error("Marcador restart JPEG truncado");
+        const marker = this.data[this.offset++];
+        if (marker !== 0xd0 + expectedIndex) {
+            throw new Error("Marcador restart JPEG inesperado");
+        }
+    }
+    readEntropyByte() {
+        if (this.offset >= this.data.length)
+            throw new Error("Flujo de entropía JPEG truncado");
+        const value = this.data[this.offset++];
+        if (value !== 0xff)
+            return value;
+        if (this.offset >= this.data.length)
+            throw new Error("Byte FF truncado en flujo JPEG");
+        const following = this.data[this.offset++];
+        if (following === 0x00)
+            return 0xff;
+        throw new Error("Marcador JPEG inesperado dentro del flujo de entropía");
+    }
+}
+exports.JpegEntropyBitReader = JpegEntropyBitReader;
+/** Extiende un entero JPEG de magnitud a su valor con signo (regla RECEIVE). */
+function extendJpegMagnitude(value, size) {
+    if (!Number.isSafeInteger(size) || size < 0 || size > 16 ||
+        !Number.isSafeInteger(value) || value < 0 || value >= 2 ** size) {
+        throw new Error("Magnitud JPEG fuera de rango");
+    }
+    if (size === 0)
+        return 0;
+    const threshold = 2 ** (size - 1);
+    return value < threshold ? value - (2 ** size - 1) : value;
+}
+/**
+ * Decodifica un bloque secuencial baseline: diferencial DC y run/size AC.
+ * Devuelve coeficientes cuantizados; aún no aplica DQT ni IDCT.
+ */
+function decodeJpegBaselineBlock(reader, dcTable, acTable, previousDc, precision = 8) {
+    if (dcTable.tableClass !== "dc" || acTable.tableClass !== "ac") {
+        throw new Error("Se requieren una tabla DC y una tabla AC para el bloque JPEG");
+    }
+    if (!Number.isSafeInteger(previousDc))
+        throw new Error("Predictor DC JPEG inválido");
+    const maxDcCategory = precision === 8 ? 11 : 15;
+    const maxAcCategory = precision === 8 ? 10 : 14;
+    const coefficients = Array(64).fill(0);
+    const dcCategory = decodeJpegHuffmanSymbol(dcTable, () => reader.readBit());
+    if (dcCategory > maxDcCategory)
+        throw new Error("Categoría DC JPEG fuera de rango");
+    const dcDifference = extendJpegMagnitude(reader.readBits(dcCategory), dcCategory);
+    const dcPredictor = previousDc + dcDifference;
+    if (!Number.isSafeInteger(dcPredictor))
+        throw new Error("Predictor DC JPEG desbordado");
+    coefficients[0] = dcPredictor;
+    let position = 1;
+    while (position < 64) {
+        const symbol = decodeJpegHuffmanSymbol(acTable, () => reader.readBit());
+        const run = symbol >> 4;
+        const size = symbol & 0x0f;
+        if (size === 0) {
+            if (run === 0)
+                break; // EOB
+            if (run !== 15)
+                throw new Error("Símbolo AC JPEG inválido con tamaño cero");
+            position += 16; // ZRL
+            if (position > 64)
+                throw new Error("ZRL excede el bloque JPEG");
+            continue;
+        }
+        if (size > maxAcCategory)
+            throw new Error("Categoría AC JPEG fuera de rango");
+        position += run;
+        if (position >= 64)
+            throw new Error("Run AC JPEG excede el bloque");
+        coefficients[position] = extendJpegMagnitude(reader.readBits(size), size);
+        position++;
+    }
+    return { coefficientsInZigZagOrder: coefficients, dcPredictor };
+}
+/** Índices naturales (fila * 8 + columna) del orden zigzag JPEG. */
+exports.JPEG_ZIGZAG_TO_NATURAL = [
+    0, 1, 8, 16, 9, 2, 3, 10,
+    17, 24, 32, 25, 18, 11, 4, 5,
+    12, 19, 26, 33, 40, 48, 41, 34,
+    27, 20, 13, 6, 7, 14, 21, 28,
+    35, 42, 49, 56, 57, 50, 43, 36,
+    29, 22, 15, 23, 30, 37, 44, 51,
+    58, 59, 52, 45, 38, 31, 39, 46,
+    53, 60, 61, 54, 47, 55, 62, 63
+];
+function validateJpegBlock(values, label) {
+    if (values.length !== 64 || values.some(value => !Number.isSafeInteger(value))) {
+        throw new Error(label + " debe contener exactamente 64 enteros seguros");
+    }
+}
+/** Multiplica coeficientes cuantizados y tabla DQT, ambos en orden zigzag. */
+function dequantizeJpegBlock(coefficientsInZigZagOrder, quantizationValuesInZigZagOrder) {
+    validateJpegBlock(coefficientsInZigZagOrder, "El bloque JPEG");
+    validateJpegBlock(quantizationValuesInZigZagOrder, "La tabla DQT");
+    const result = new Array(64);
+    for (let i = 0; i < 64; i++) {
+        const quantizer = quantizationValuesInZigZagOrder[i];
+        if (quantizer < 1 || quantizer > 65535) {
+            throw new Error("Valor DQT JPEG fuera de rango");
+        }
+        const value = coefficientsInZigZagOrder[i] * quantizer;
+        if (!Number.isSafeInteger(value))
+            throw new Error("Desbordamiento al descuantizar bloque JPEG");
+        result[exports.JPEG_ZIGZAG_TO_NATURAL[i]] = value;
+    }
+    return result;
+}
+const JPEG_IDCT_BASIS = Array.from({ length: 8 }, (_, x) => Array.from({ length: 8 }, (_, u) => (u === 0 ? Math.SQRT1_2 : 1) * Math.cos(((2 * x + 1) * u * Math.PI) / 16)));
+/**
+ * IDCT 8x8 de referencia, separable en dos pasadas.
+ * Recibe coeficientes en orden natural y devuelve muestras con level shift
+ * y saturación al rango de la precisión indicada.
+ */
+function inverseJpegDctBlock(coefficientsInNaturalOrder, precision = 8) {
+    validateJpegBlock(coefficientsInNaturalOrder, "Los coeficientes IDCT");
+    if (precision !== 8 && precision !== 12)
+        throw new Error("Precisión IDCT JPEG no soportada");
+    const maximum = 2 ** precision - 1;
+    const levelShift = 2 ** (precision - 1);
+    const intermediate = new Array(64).fill(0);
+    for (let y = 0; y < 8; y++) {
+        for (let x = 0; x < 8; x++) {
+            let sum = 0;
+            for (let u = 0; u < 8; u++) {
+                sum += JPEG_IDCT_BASIS[x][u] * coefficientsInNaturalOrder[y * 8 + u];
+            }
+            intermediate[y * 8 + x] = sum;
+        }
+    }
+    const output = new Array(64);
+    for (let y = 0; y < 8; y++) {
+        for (let x = 0; x < 8; x++) {
+            let sum = 0;
+            for (let v = 0; v < 8; v++) {
+                sum += JPEG_IDCT_BASIS[y][v] * intermediate[v * 8 + x];
+            }
+            const sample = Math.round(sum / 4 + levelShift);
+            output[y * 8 + x] = Math.max(0, Math.min(maximum, sample));
+        }
+    }
+    return output;
+}
+/** Reconstruye las 64 muestras espaciales de un bloque JPEG baseline. */
+function reconstructJpegBaselineBlock(coefficientsInZigZagOrder, quantizationValuesInZigZagOrder, precision = 8) {
+    return inverseJpegDctBlock(dequantizeJpegBlock(coefficientsInZigZagOrder, quantizationValuesInZigZagOrder), precision);
+}
+/**
+ * Resuelve y valida las tablas requeridas para decodificar un componente
+ * JPEG baseline secuencial a partir de los metadatos de su exploración.
+ */
+function prepareJpegBaselineComponent(scan, componentId) {
+    if (scan.frame.frameMarker !== 0xc0 || scan.frame.precision !== 8 ||
+        scan.spectralStart !== 0 || scan.spectralEnd !== 63 ||
+        scan.successiveApproximationHigh !== 0 || scan.successiveApproximationLow !== 0) {
+        throw new Error("La exploración no es JPEG baseline secuencial compatible");
+    }
+    const scanComponent = scan.components.find(component => component.componentId === componentId);
+    const frameIndex = scan.frame.componentIds.indexOf(componentId);
+    if (!scanComponent || frameIndex < 0) {
+        throw new Error("El componente JPEG solicitado no pertenece a la exploración");
+    }
+    const quantizationId = scan.frame.samplingFactors[frameIndex].quantizationTable;
+    const quantization = scan.quantizationTables.find(table => table.tableId === quantizationId);
+    const dc = scan.huffmanTables.find(table => table.tableClass === "dc" && table.tableId === scanComponent.dcTable);
+    const ac = scan.huffmanTables.find(table => table.tableClass === "ac" && table.tableId === scanComponent.acTable);
+    if (!quantization || quantization.precision !== 8) {
+        throw new Error("Falta una tabla DQT de 8 bits requerida por el componente JPEG");
+    }
+    if (!dc || !ac)
+        throw new Error("Falta una tabla Huffman DC o AC requerida por el componente JPEG");
+    return {
+        componentId,
+        quantizationValuesInZigZagOrder: [...quantization.values],
+        dcTable: buildJpegHuffmanLookup(dc),
+        acTable: buildJpegHuffmanLookup(ac)
+    };
+}
+/** Decodifica, descuantiza y aplica IDCT a un bloque de un componente baseline. */
+function decodeAndReconstructJpegBaselineBlock(reader, tables, previousDc) {
+    const decoded = decodeJpegBaselineBlock(reader, tables.dcTable, tables.acTable, previousDc, 8);
+    return {
+        samples: reconstructJpegBaselineBlock(decoded.coefficientsInZigZagOrder, tables.quantizationValuesInZigZagOrder, 8),
+        dcPredictor: decoded.dcPredictor
+    };
+}
+/** Convierte una muestra YCbCr JPEG a RGB con saturación de precisión. */
+function convertJpegYCbCrToRgb(luminance, chromaBlue, chromaRed, precision = 8) {
+    if (precision !== 8 && precision !== 12)
+        throw new Error("Precisión de color JPEG no soportada");
+    const maximum = 2 ** precision - 1;
+    for (const sample of [luminance, chromaBlue, chromaRed]) {
+        if (!Number.isFinite(sample) || sample < 0 || sample > maximum) {
+            throw new Error("Muestra YCbCr JPEG fuera del rango de precisión");
+        }
+    }
+    const center = 2 ** (precision - 1);
+    const cb = chromaBlue - center;
+    const cr = chromaRed - center;
+    const clamp = (value) => Math.max(0, Math.min(maximum, Math.round(value)));
+    return {
+        red: clamp(luminance + 1.402 * cr),
+        green: clamp(luminance - 0.344136 * cb - 0.714136 * cr),
+        blue: clamp(luminance + 1.772 * cb)
+    };
 }
