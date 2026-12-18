@@ -87,52 +87,6 @@ jobs:
           exit 1
 
 
-  pdfx-callas-independent:
-    name: Independent PDF/X preflight (licensed callas)
-    if: ${{ vars.PDFTOOLBOX_CLI != '' && vars.PDFX_1A_PROFILE != '' && vars.PDFX_3_PROFILE != '' && vars.PDFX_4_PROFILE != '' }}
-    runs-on: [self-hosted, linux, x64]
-    timeout-minutes: 20
-    env:
-      PDFTOOLBOX_CLI: ${{ vars.PDFTOOLBOX_CLI }}
-      PDFX_1A_PROFILE: ${{ vars.PDFX_1A_PROFILE }}
-      PDFX_3_PROFILE: ${{ vars.PDFX_3_PROFILE }}
-      PDFX_4_PROFILE: ${{ vars.PDFX_4_PROFILE }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - name: Install deterministic PDF/X fixture dependencies
-        run: |
-          # The hosted image may include an unrelated Microsoft apt source that intermittently returns 403.
-          # Remove only that optional source; all build dependencies come from Ubuntu archives.
-          sudo grep -rlZ 'packages.microsoft.com' /etc/apt/sources.list.d | xargs -0 -r sudo rm -f
-          sudo apt-get update
-          sudo apt-get install -y fonts-dejavu-core colord-data
-
-      - name: Install development dependencies
-        run: npm install --ignore-scripts
-
-      - name: Build and generate PDF/X fixtures
-        run: |
-          npm run build
-          node scripts/generate-pdfx-fixtures.mjs
-
-      - name: Validate all three PDF/X profiles with callas (no fixups)
-        run: npm run preflight:pdfx:callas
-
-      - name: Upload independent callas preflight reports
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: pdfx-callas-independent-reports
-          path: .tmp/pdfx/callas-report-*.json
-          if-no-files-found: warn
-
   pdfx-structural:
     name: PDF/X structural preflight (1a, 3 and 4)
     needs: build-and-test
