@@ -36,16 +36,19 @@ function validateNamespaces(root: XNode): void {
   // When a document declares namespaces, validate every qualified name and
   // expanded attribute across the complete element tree.
   const scan: XNode[] = [root];
-  let hasNamespaceDeclarations = false;
+  let requiresNamespaceValidation = false;
   while (scan.length) {
     const current = scan.pop()!;
-    if (Object.keys(current.attrs).some(name => name === "xmlns" || name.startsWith("xmlns:"))) {
-      hasNamespaceDeclarations = true;
+    if (current.name.includes(":") || Object.keys(current.attrs).some(name =>
+      name.includes(":") || name === "xmlns")) {
+      requiresNamespaceValidation = true;
       break;
     }
     for (const child of current.children) if (typeof child !== "string") scan.push(child);
   }
-  if (!hasNamespaceDeclarations) return;
+  // Unqualified legacy fragments remain accepted, but a colon always denotes
+  // a namespace-qualified name and must resolve even without xmlns declarations.
+  if (!requiresNamespaceValidation) return;
 
   const xmlNamespace = "http://www.w3.org/XML/1998/namespace";
   const xmlnsNamespace = "http://www.w3.org/2000/xmlns/";
