@@ -7,6 +7,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { PdfDocument, buildSrgbProfile, FontCatalog, IccProfile, ColorTransform, convertDocx, appendDocx, readDocx, renderDocx, spotColor, deviceNColor } from "../dist/index.js";
 import { Clut } from "../dist/icc-profile.js";
+import { toCmyk } from "../dist/color.js";
 function setIccD50Header(profile) {
  // Shared synthetic ICC fixture header: keep dateTimeNumber valid now that
  // the production parser verifies the complete ICC calendar field.
@@ -1471,6 +1472,19 @@ test("DeviceN: preview alternate matches the multiplicative PDF tint transform",
  )),[1,1,1,1],"full overlapping process inks must reach full coverage without exceeding the normalized range");
 });
 
+test("DeviceN: rejects forged malformed values before calculating preview CMYK",()=>{
+ const forged=[
+  {kind:"deviceN",names:["Ink A","Ink B"],alternates:[{c:50,m:0,y:0,k:0},{c:0,m:50,y:0,k:0}],tints:[NaN,0.5]},
+  {kind:"deviceN",names:["Ink A","Ink B"],alternates:[{c:50,m:0,y:0,k:0}],tints:[0.5,0.5]},
+  {kind:"deviceN",names:["Ink A","Ink A"],alternates:[{c:50,m:0,y:0,k:0},{c:0,m:50,y:0,k:0}],tints:[0.5,0.5]},
+  {kind:"deviceN",names:["Ink A","Ink B"],alternates:[{c:50,m:0,y:0,k:0},{c:0,m:50,y:0,k:0}],tints:[0.5]},
+ ];
+ for(const value of forged){
+  assert.throws(()=>toCmyk(value),/DeviceN|tint|CMYK alternativo/,
+   "hand-built DeviceN objects must receive the same validation as factory-created values");
+ }
+});
+ 
 test("PDF/A: DeviceN CMYK alternates serialize the ICC-transformed colorant endpoints",()=>{
  const sourceCmyk=buildMinimalPdfxOutputProfile(2);
  const outputRgb=buildLinearRedOutputProfile();
