@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { deflateSync } from "node:zlib";
 import { PdfClassicReader } from "../dist/pdf-file-reader.js";
 
-function pdfWithStream({ indirectLength = false, filter = true, corruptLength = false } = {}) {
+function pdfWithStream({ indirectLength = false, circularLength = false, filter = true, corruptLength = false } = {}) {
   const payload = Buffer.from("MIConversorPDF: stream de prueba\n", "latin1");
   const encoded = filter ? deflateSync(payload) : payload;
   const parts = ["%PDF-1.7\n"];
@@ -14,7 +14,7 @@ function pdfWithStream({ indirectLength = false, filter = true, corruptLength = 
   }
   addObject(1, "<< /Type /Catalog /Data 2 0 R >>");
   const length = encoded.length + (corruptLength ? 2 : 0);
-  const lengthEntry = indirectLength ? "/Length 3 0 R" : "/Length " + length;
+  const lengthEntry = circularLength ? "/Length 2 0 R" : (indirectLength ? "/Length 3 0 R" : "/Length " + length);
   const filterEntry = filter ? "/Filter /FlateDecode " : "";
   offsets[2] = Buffer.byteLength(parts.join(""), "latin1");
   parts.push("2 0 obj\n<< " + lengthEntry + " " + filterEntry + ">>\nstream\n");
@@ -60,4 +60,9 @@ test("classic reader rejects an incorrect declared stream length", () => {
   const fixture = pdfWithStream({ corruptLength: true });
   const reader = new PdfClassicReader(fixture.source);
   assert.throws(() => reader.getObject(2), /falta endstream/);
+});
+
+test("classic reader rejects circular indirect stream length references", () => {
+  const fixture = pdfWithStream({ circularLength: true });
+  assert.throws(() => new PdfClassicReader(fixture.source).getObject(2), /Referencia circular/);
 });
