@@ -214,3 +214,20 @@ test("classic reader validates LZW EarlyChange, EOD and output limits", () => {
   });
   assert.throws(() => new PdfClassicReader(limited.source).getStream(2, 2), /límite configurado/);
 });
+
+test("classic reader preserves original DCT/JPEG stream bytes without decoding", () => {
+  const jpegLike = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0xff, 0xd9]);
+  const pdf = pdfWithStream({ filterName: "DCTDecode", encodedData: jpegLike });
+  const reader = new PdfClassicReader(pdf.source);
+  const raw = reader.getRawStream(2);
+  assert.equal(raw.type, "stream");
+  assert.deepEqual(raw.data, jpegLike);
+  assert.equal(raw.dictionary.entries.get("Filter").value, "DCTDecode");
+  assert.throws(() => reader.getStream(2), /Filtro PDF no soportado: \\/DCTDecode/);
+});
+
+test("classic reader rejects raw stream access for non-stream objects", () => {
+  const pdf = pdfWithStream({ filter: false });
+  const reader = new PdfClassicReader(pdf.source);
+  assert.throws(() => reader.getRawStream(1), /no contiene un stream/);
+});
