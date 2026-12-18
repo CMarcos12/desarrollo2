@@ -1,3 +1,11 @@
+## ICC: límites estrictos al leer descripciones ASCII desc — 18/12/2026
+
+- `IccProfile.description()` valida ahora el tamaño mínimo del tag `desc`, sus bytes reservados, el contador ASCII y el terminador NUL obligatorio antes de leer el texto. El contador queda acotado al propio tag y no puede consumir datos del siguiente bloque ICC.
+- Se agregaron regresiones positivas y negativas para descripción válida, contador cero/excesivo, terminador ausente y bytes reservados no nulos.
+- Validación de esta tanda pendiente de GitHub Actions; no se atribuye PASS hasta completar la matriz y los preflights.
+
+---
+
 ## Corrección de validación ICC — 18/12/2026
 
 - La ejecución CI #2403 detectó que el nuevo requisito de continuidad entre bloques ICC era demasiado estricto: perfiles legítimos pueden colocar bloques en offsets independientes, con huecos, siempre que las reglas de límites y alineación se cumplan.
