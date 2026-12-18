@@ -239,3 +239,11 @@ test("classic reader rejects TIFF predictor dimensions that overflow safe arithm
   });
   assert.throws(() => new PdfClassicReader(pdf.source).getStream(2), /Tamaño de fila TIFF predictor inválido/);
 });
+
+test("classic reader rejects PNG predictor dimensions that overflow safe arithmetic", () => {
+  const pdf = pdfWithStream({
+    rawData: Buffer.from([0]),
+    decodeParms: "/DecodeParms << /Predictor 15 /Colors 1000000000 /BitsPerComponent 16 /Columns 1000000000 >> "
+  });
+  assert.throws(() => new PdfClassicReader(pdf.source).getStream(2), /Dimensiones PNG predictor fuera de rango/);
+});
