@@ -186,7 +186,7 @@ test("PDF reader: getPageTextRuns resuelve /ToUnicode desde el recurso de fuente
   "<< /Type /Catalog /Pages 2 0 R >>",
   "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
   "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 6 0 R >>",
-  << /Type /Font /Subtype /Type0 /BaseFont /TestFont /Encoding /Identity-H /DescendantFonts [7 0 R] /ToUnicode 5 0 R >>",
+  "<< /Type /Font /Subtype /Type0 /BaseFont /TestFont /Encoding /Identity-H /DescendantFonts [7 0 R] /ToUnicode 5 0 R >>",
   cmapStream,
   contentStream,
   "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /TestFont /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> >>"
@@ -207,15 +207,17 @@ test("PDF reader: resuelve /UseCMap indirecto, hereda códigos y aplica override
   "<< /Type /Catalog /Pages 2 0 R >>",
   "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
   "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 7 0 R >>",
-  "<< /Type /Font /Subtype /Type0 /BaseFont /TestFont /Encoding /Identity-H /ToUnicode 6 0 R >>",
+  "<< /Type /Font /Subtype /Type0 /BaseFont /TestFont /Encoding /Identity-H /DescendantFonts [8 0 R] /ToUnicode 6 0 R >>",
   stream(baseCmap),
   "<< /Length "+Buffer.byteLength(childCmap,"latin1")+" /UseCMap 5 0 R >>\nstream\n"+childCmap+"\nendstream",
-  stream(content)
+  stream(content),
+  "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /TestFont /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> >>"
  ]);
  const reader=new PdfClassicReader(pdf.toString("latin1"));
  const runs=reader.getPageTextRuns(reader.getPages()[0]);
  assert.equal(runs[0].unicode,"AΩ");
 });
+
 test("PDF reader: rechaza ciclos y CMaps predefinidos por nombre en /UseCMap",()=>{
  const cmap="1 begincodespacerange <00> <FF> endcodespacerange\n1 beginbfchar <01> <0041> endbfchar";
  const content="BT /F1 12 Tf <01> Tj ET";
@@ -224,7 +226,7 @@ test("PDF reader: rechaza ciclos y CMaps predefinidos por nombre en /UseCMap",()
   "<< /Type /Catalog /Pages 2 0 R >>",
   "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
   "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 7 0 R >>",
-  << /Type /Font /Subtype /Type0 /BaseFont /TestFont /Encoding /Identity-H /DescendantFonts [8 0 R] /ToUnicode "+toUnicode+" >>",
+  "<< /Type /Font /Subtype /Type0 /BaseFont /TestFont /Encoding /Identity-H /DescendantFonts [8 0 R] /ToUnicode "+toUnicode+" >>",
   stream("/UseCMap 6 0 R",cmap),
   stream("/UseCMap 5 0 R",cmap),
   stream("",content),
@@ -236,7 +238,7 @@ test("PDF reader: rechaza ciclos y CMaps predefinidos por nombre en /UseCMap",()
   "<< /Type /Catalog /Pages 2 0 R >>",
   "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
   "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 6 0 R >>",
-  << /Type /Font /Subtype /Type0 /BaseFont /TestFont /Encoding /Identity-H /DescendantFonts [7 0 R] /ToUnicode 5 0 R >>",
+  "<< /Type /Font /Subtype /Type0 /BaseFont /TestFont /Encoding /Identity-H /DescendantFonts [7 0 R] /ToUnicode 5 0 R >>",
   stream("/UseCMap /Identity-H",cmap),
   stream("",content),
   "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /TestFont /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> >>"
