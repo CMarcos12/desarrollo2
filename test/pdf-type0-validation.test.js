@@ -370,6 +370,27 @@ test("TrueType simple glyph point flags and coordinates stay inside glyph record
   }
 });
 
+test("TrueType composite glyph flags reject reserved and conflicting transforms", () => {
+  const type0 = "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>";
+  const cid = "/Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>";
+  const invalidFlags = [0x2000, 0x0048, 0x1820];
+  for (const flags of invalidFlags) {
+    const composite = Buffer.alloc(16);
+    composite.writeInt16BE(-1, 0);
+    composite.writeUInt16BE(flags, 10);
+    composite.writeUInt16BE(0, 12);
+    const reader = makeType0Reader(type0, {
+      6: "<< " + cid + " /FontDescriptor 11 0 R >>",
+      11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile2 12 0 R >>",
+      12: makeFontStream(makeSfntProgramWithGlyphTables(Buffer.from([0, 0, 0, 8]), composite))
+    });
+    assert.throws(
+      () => reader.getPageTextRuns(reader.getPages()[0]),
+      /flags de transformación compuesta \/glyf incompatibles/
+    );
+  }
+});
+
 test("TrueType composite glyph references reject cycles", () => {
   const type0 = "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>";
   const cid = "/Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>";
