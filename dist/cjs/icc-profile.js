@@ -1194,53 +1194,66 @@ class IccProfile {
                 return b.toString("latin1", t.o + 12, end - 1);
             }
             if (sig === "mluc") {
+                if (t.size < 16 || !b.subarray(t.o + 4, t.o + 8).every((byte) => byte === 0))
+                    return "";
                 const count = b.readUInt32BE(t.o + 8);
                 const recordSize = b.readUInt32BE(t.o + 12);
-                if (recordSize !== 12 || count < 1 || count > Math.floor((t.size - 16) / 12))
+                if (recordSize !== 12 || count < 1 || count > Math.floor((t.size - 16) / recordSize))
                     return "";
-                let selected = 0;
-                let englishFallback = -1;
+                let firstOffset = 0, firstLength = 0;
+                let englishOffset = 0, englishLength = 0, foundEnglish = false;
+                let usOffset = 0, usLength = 0, foundUsEnglish = false;
+                // Validate the complete locale table before exposing any one string:
+                // otherwise a valid en-US record could hide corrupt adjacent records.
                 // Prefer en-US; when absent, use the first English locale (for example
                 // en-GB) before falling back to the profile's first declared record.
+                const stringTableStart = 16 + count * recordSize;
                 for (let index = 0; index < count; index++) {
-                    const record = t.o + 16 + index * 12;
+                    const record = t.o + 16 + index * recordSize;
                     const language = b.toString("latin1", record, record + 2);
                     const country = b.toString("latin1", record + 2, record + 4);
-                    if (language === "en" && englishFallback < 0)
-                        englishFallback = index;
-                    if (language === "en" && country === "US") {
-                        selected = index;
-                        englishFallback = -1;
-                        break;
-                    }
-                }
-                if (englishFallback >= 0)
-                    selected = englishFallback;
-                const record = t.o + 16 + selected * 12;
-                const len = b.readUInt32BE(record + 4);
-                const off = b.readUInt32BE(record + 8);
-                if (len < 2 || len % 2 !== 0 || off % 2 !== 0 ||
-                    off < 16 + count * recordSize || off > t.size || len > t.size - off)
-                    return "";
-                // Buffer's UTF-16 decoder replaces isolated surrogates with U+FFFD.
-                // A profile description is metadata, so do not silently rewrite
-                // malformed UTF-16 into a different string when exposing it to callers.
-                const end = off + len;
-                for (let position = off; position < end; position += 2) {
-                    const unit = b.readUInt16BE(t.o + position);
-                    if (unit >= 0xd800 && unit <= 0xdbff) {
-                        if (position + 2 >= end)
-                            return "";
-                        const next = b.readUInt16BE(t.o + position + 2);
-                        if (next < 0xdc00 || next > 0xdfff)
-                            return "";
-                        position += 2;
-                    }
-                    else if (unit >= 0xdc00 && unit <= 0xdfff) {
+                    const len = b.readUInt32BE(record + 4);
+                    const off = b.readUInt32BE(record + 8);
+                    if (!/^[a-z]{2}$/.test(language) || !/^[A-Z]{2}$/.test(country) ||
+                        len < 2 || len % 2 !== 0 || off % 2 !== 0 ||
+                        off < stringTableStart || off > t.size || len > t.size - off)
                         return "";
+                    // Buffer's UTF-16 decoder replaces isolated surrogates with U+FFFD.
+                    // Validate every record so selecting one locale cannot mask malformed
+                    // UTF-16 elsewhere in the same ICC multiLocalizedUnicodeType tag.
+                    const end = off + len;
+                    for (let position = off; position < end; position += 2) {
+                        const unit = b.readUInt16BE(t.o + position);
+                        if (unit >= 0xd800 && unit <= 0xdbff) {
+                            if (position + 2 >= end)
+                                return "";
+                            const next = b.readUInt16BE(t.o + position + 2);
+                            if (next < 0xdc00 || next > 0xdfff)
+                                return "";
+                            position += 2;
+                        }
+                        else if (unit >= 0xdc00 && unit <= 0xdfff) {
+                            return "";
+                        }
+                    }
+                    if (index === 0) {
+                        firstOffset = off;
+                        firstLength = len;
+                    }
+                    if (language === "en" && !foundEnglish) {
+                        englishOffset = off;
+                        englishLength = len;
+                        foundEnglish = true;
+                    }
+                    if (language === "en" && country === "US" && !foundUsEnglish) {
+                        usOffset = off;
+                        usLength = len;
+                        foundUsEnglish = true;
                     }
                 }
-                return Buffer.from(b.subarray(t.o + off, t.o + off + len)).swap16().toString("utf16le");
+                const selectedOffset = foundUsEnglish ? usOffset : foundEnglish ? englishOffset : firstOffset;
+                const selectedLength = foundUsEnglish ? usLength : foundEnglish ? englishLength : firstLength;
+                return Buffer.from(b.subarray(t.o + selectedOffset, t.o + selectedOffset + selectedLength)).swap16().toString("utf16le");
             }
         }
         catch { /* ignora */ }
