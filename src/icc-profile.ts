@@ -783,21 +783,6 @@ export class IccProfile {
         throw new Error(`Etiquetas ICC solapadas parcialmente: ${previous.signature} y ${current.signature}`);
       }
     }
-    // ICC.1:2022 7.3 requires tag payloads to form a contiguous sequence.
-    // Exact aliases count once; each distinct payload is followed only by the
-    // 0-3 alignment bytes needed for the next 4-byte boundary.
-    const uniqueRanges = ranges.filter((range, index) =>
-      index === 0 || range.start !== ranges[index - 1].start || range.end !== ranges[index - 1].end);
-    let expectedOffset = minTagOffset;
-    for (const range of uniqueRanges) {
-      if (range.start !== expectedOffset) {
-        throw new Error(`Tabla ICC con hueco o solapamiento de alineación antes de ${range.signature}`);
-      }
-      expectedOffset = (range.end + 3) & ~3;
-    }
-    if (expectedOffset !== declaredSize) {
-      throw new Error("Tabla ICC con bytes sobrantes después de la última etiqueta");
-    }
     if (this.space === "RGB ") {
       const matrixTags = ["rXYZ", "gXYZ", "bXYZ", "rTRC", "gTRC", "bTRC"];
       const present = matrixTags.filter((tag) => this.tags.has(tag));
