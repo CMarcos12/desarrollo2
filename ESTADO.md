@@ -1,3 +1,11 @@
+## PDF/X: regresión de identificación XMP por revisión — 18/12/2026
+
+- Se añadió una prueba transversal para PDF/X-1a:2003, PDF/X-3:2003 y PDF/X-4 que comprueba que XMP declara el namespace de identificación correspondiente a cada revisión y que su GTS_PDFXVersion coincide con el valor del diccionario Info.
+- La prueba también impide mezclar el namespace Adobe PDF/X de las revisiones 2003 con el namespace pdfxid utilizado por PDF/X-4.
+- Pendiente ejecutar matriz Node 18/20/22/24, veraPDF y preflight estructural PDF/X con este cambio.
+
+---
+
 ## XMP/XML 1.0: rechazo de sustitutos UTF-16 aislados — 18/12/2026
 
 - La auditoría del escapado XMP encontró que el filtro anterior bloqueaba controles XML y U+FFFE/U+FFFF, pero permitía sustitutos UTF-16 aislados (por ejemplo U+D800). Esos valores no son puntos de código XML 1.0 válidos y podían producir paquetes XMP malformados.
