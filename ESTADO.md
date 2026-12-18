@@ -237,3 +237,5 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - Se exporta desde la API pública. No resuelve todavía CMaps predefinidos ni `/UseCMap`; el lector Type0 aún no consume este parser automáticamente.
 
 - La pertenencia de códigos a codespaces se indexa por longitud y búsqueda binaria con máximos de prefijo; evita el recorrido lineal de todos los rangos por cada asignación y reduce el riesgo de consumo cuadrático de CPU en CMaps hostiles.
+
+- El tokenizer de CMaps CID reconoce operandos hexadecimales y enteros decimales por separado; se corrigió un fallo detectado por CI que impedía procesar los CID de `cidchar`/`cidrange`.
