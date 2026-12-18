@@ -4019,3 +4019,5 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Validar el tamaño de instrucciones TrueType de glifos simples y compuestos contra `/maxp.maxSizeOfInstructions`.
 
 - Añadida validación de la tabla TrueType `hdmx`, contrastando el tamaño de registros con `/maxp`, el orden PPEM, el ancho máximo y el padding.
+
+- CI integrada: 596 pruebas en Node 18/20/22/24, preflight PDF/X-1a/3/4 y validación veraPDF PDF/A-1b/2b/3b aprobados para el código de esta tanda.
