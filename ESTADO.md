@@ -456,3 +456,9 @@ Esta verificación incluye las validaciones de las tablas OpenType `name` y `OS/
 ### Coherencia de GID en cmap formato 14
 - La validación de mappings no predeterminados de selectores de variación comprueba ahora que el GID referenciado existe según `/maxp`.
 - Se agregó una regresión que usa un GID igual a `numGlyphs` y debe ser rechazado. CI pendiente para esta revisión.
+
+
+### Corrección de especificación OpenType /post 2.5
+- Corrección de la interpretación anterior: el formato 2.5 sí incluye `uint16 numGlyphs` en el offset 32, seguido por `int8 offset[numGlyphs]` desde el offset 34. Se compara el contador con `/maxp` y se valida el array completo.
+- El formato Apple 4.0 no incluye contador embebido; sus códigos siguen comenzando en el offset 32 y se validan usando `/maxp`.
+- Se actualizaron fixtures y pruebas para discrepancia de contador y array truncado. CI pendiente.
