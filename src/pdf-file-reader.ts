@@ -1171,6 +1171,12 @@ export class PdfClassicReader {
         throw new Error("/DescendantFonts de la fuente Type0 /" + fontResourceName + " debe contener exactamente una fuente CID");
       }
       const descendant = asDictionary(descendants[0], "/DescendantFonts de la fuente Type0 /" + fontResourceName);
+      const descendantType = descendant.entries.get("Type");
+      if (descendantType === null || typeof descendantType !== "object" ||
+        Array.isArray(descendantType) || !("type" in descendantType) ||
+        descendantType.type !== "name" || descendantType.value !== "Font") {
+        throw new Error("La fuente CID descendiente debe declarar /Type /Font");
+      }
       const descendantSubtype = descendant.entries.get("Subtype");
       if (descendantSubtype === null || typeof descendantSubtype !== "object" ||
         Array.isArray(descendantSubtype) || !("type" in descendantSubtype) ||
