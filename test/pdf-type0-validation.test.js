@@ -24,9 +24,9 @@ function makePdfWithObjects(objects) {
 function makeType0Reader(fontDictionary, extraObjects = {}, content = "BT /F1 10 Tf <0041> Tj ET") {
   const objects = { ...extraObjects };
   for (const [id, body] of Object.entries(objects)) {
-    if (typeof body === "string" && /\\/Subtype\\s+\\/CIDFontType(?:0|2)\\b/.test(body) &&
-      !/\\/FontDescriptor\\b/.test(body)) {
-      objects[id] = body.replace(/>>\\s*$/, "/FontDescriptor 11 0 R >>");
+    if (typeof body === "string" && /\/Subtype\s+\/CIDFontType(?:0|2)\b/.test(body) &&
+      !/\/FontDescriptor\b/.test(body)) {
+      objects[id] = body.replace(/>>\s*$/, "/FontDescriptor 11 0 R >>");
     }
   }
   if (objects[11] === undefined) {
@@ -36,7 +36,7 @@ function makeType0Reader(fontDictionary, extraObjects = {}, content = "BT /F1 10
     1: "<< /Type /Catalog /Pages 2 0 R >>",
     2: "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 100 100] >>",
     3: "<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>",
-    4: "<< /Length " + Buffer.byteLength(content, "latin1") + " >>\\nstream\\n" + content + "\\nendstream",
+    4: "<< /Length " + Buffer.byteLength(content, "latin1") + " >>\nstream\n" + content + "\nendstream",
     5: fontDictionary,
     ...objects
   }));
