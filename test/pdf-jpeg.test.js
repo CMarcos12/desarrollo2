@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseJpegFrameInfo, parseJpegScanInfo, buildJpegHuffmanLookup, decodeJpegHuffmanSymbol, JpegEntropyBitReader, extendJpegMagnitude } from "../dist/pdf-jpeg.js";
+import { parseJpegFrameInfo, parseJpegScanInfo, buildJpegHuffmanLookup, decodeJpegHuffmanSymbol, JpegEntropyBitReader, extendJpegMagnitude, decodeJpegBaselineBlock } from "../dist/pdf-jpeg.js";
 
 function jpegFrame(marker = 0xc0, width = 32, height = 16, components = 3) {
   const segmentLength = 8 + 3 * components;
@@ -163,4 +163,37 @@ test("JPEG signed magnitude extension follows RECEIVE category rules", () => {
   assert.equal(extendJpegMagnitude(3, 2), -4);
   assert.equal(extendJpegMagnitude(7, 3), 7);
   assert.throws(() => extendJpegMagnitude(4, 2), /fuera de rango/);
+});
+
+
+test("JPEG baseline block decoder reconstructs DC differences and AC run-size values", () => {
+  const dc = buildJpegHuffmanLookup({
+    tableClass: "dc", tableId: 0,
+    codeCounts: [1, ...Array(15).fill(0)], symbols: [1]
+  });
+  const ac = buildJpegHuffmanLookup({
+    tableClass: "ac", tableId: 0,
+    codeCounts: [1, 1, ...Array(14).fill(0)], symbols: [0x01, 0x00]
+  });
+  const reader = new JpegEntropyBitReader(Buffer.from([0x58]), 0);
+  const block = decodeJpegBaselineBlock(reader, dc, ac, 0);
+  assert.equal(block.dcPredictor, 1);
+  assert.equal(block.coefficientsInZigZagOrder[0], 1);
+  assert.equal(block.coefficientsInZigZagOrder[1], -1);
+  assert.equal(block.coefficientsInZigZagOrder.slice(2).every(value => value === 0), true);
+});
+
+test("JPEG baseline block decoder rejects wrong table classes and invalid AC categories", () => {
+  const dc = buildJpegHuffmanLookup({
+    tableClass: "dc", tableId: 0,
+    codeCounts: [1, ...Array(15).fill(0)], symbols: [0]
+  });
+  const ac = buildJpegHuffmanLookup({
+    tableClass: "ac", tableId: 0,
+    codeCounts: [1, ...Array(15).fill(0)], symbols: [0x0f]
+  });
+  const reader = new JpegEntropyBitReader(Buffer.from([0x00]), 0);
+  assert.throws(() => decodeJpegBaselineBlock(reader, ac, ac, 0), /tabla DC/);
+  const reader2 = new JpegEntropyBitReader(Buffer.from([0x00]), 0);
+  assert.throws(() => decodeJpegBaselineBlock(reader2, dc, ac, 0), /Categoría AC/);
 });
