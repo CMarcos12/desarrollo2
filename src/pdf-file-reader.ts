@@ -506,9 +506,13 @@ export class PdfClassicReader {
     colorModel: "gray" | "ycbcr",
     maxPixels = 100_000_000
   ): { readonly width: number; readonly height: number; readonly data: Uint8Array } {
+    // Conserva las validaciones del XObject: tipo de filtro y dimensiones PDF/JPEG.
+    const firstScan = this.getJpegScanInfo(reference);
     const stream = this.getRawStream(reference);
     const scans = parseJpegScansInfo(stream.data);
-    if (scans.length === 0) throw new Error("El JPEG no contiene exploraciones SOS");
+    if (scans.length === 0 || scans[0].entropyDataOffset !== firstScan.entropyDataOffset) {
+      throw new Error("No se pudo validar la primera exploración SOS del XObject JPEG");
+    }
     const frame = scans[0].frame;
     const decodedPlanes = new Map<number, PdfJpegDecodedBaselineScan["planes"][number]>();
     let expectedMarkerOffset = scans[0].entropyDataOffset;
