@@ -1191,70 +1191,176 @@ export class PdfClassicReader {
    */
   getPageTextRuns(
     page: PdfPageInfo,
-    options: { maxDecodedBytes?: number; maxOperations?: number; maxOperands?: number } = {}
+    options: { maxDecodedBytes?: number; maxOperations?: number; maxOperands?: number; maxFormDepth?: number } = {}
   ): PdfTextRun[] {
-    const operations = this.getPageContentOperations(page, options);
-    const output: PdfTextRun[] = [];
-    let activeFont: string | undefined;
-    const fontStack: Array<string | undefined> = [];
-    for (const operation of operations) {
-      if (operation.operator === "q") { fontStack.push(activeFont); continue; }
-      if (operation.operator === "Q") { if (fontStack.length) activeFont = fontStack.pop(); continue; }
-      if (operation.operator === "Tf") {
-        const fontName = operation.operands[0];
-        if (operation.operands.length !== 2 || fontName === null || typeof fontName !== "object" ||
-          Array.isArray(fontName) || !("type" in fontName) || fontName.type !== "name" ||
-          typeof operation.operands[1] !== "number") {
-          throw new Error("El operador Tf requiere un nombre de recurso y un tamaño de fuente numérico");
-        }
-        activeFont = fontName.value;
-        continue;
-      }
-      if (operation.operator !== "Tj" && operation.operator !== "TJ" &&
-        operation.operator !== "'" && operation.operator !== "\"") continue;
-      let strings: PdfValue[];
-      if (operation.operator === "Tj" || operation.operator === "'") {
-        if (operation.operands.length !== 1) {
-          throw new Error("El operador " + operation.operator + " requiere exactamente una cadena PDF");
-        }
-        strings = operation.operands;
-      } else if (operation.operator === "\"") {
-        if (operation.operands.length !== 3 ||
-          typeof operation.operands[0] !== "number" || typeof operation.operands[1] !== "number") {
-          throw new Error("El operador de texto de comillas dobles requiere dos números y una cadena PDF");
-        }
-        strings = [operation.operands[2]];
-      } else {
-        if (operation.operands.length !== 1 || !Array.isArray(operation.operands[0])) {
-          throw new Error("El operador TJ requiere exactamente un array PDF");
-        }
-        strings = operation.operands[0];
-      }
-      for (let partIndex = 0; partIndex < strings.length; partIndex++) {
-        const value = strings[partIndex];
-        if (value !== null && typeof value === "object" && !Array.isArray(value) &&
-          "type" in value && value.type === "string") {
-          const bytes = Buffer.from(value.bytes);
-          const cmap = activeFont === undefined ? undefined : this.getFontToUnicodeCMap(page, activeFont);
-          const simpleUnicode = cmap === undefined && activeFont !== undefined
-            ? this.getSimpleFontUnicode(page, activeFont, bytes) : undefined;
-          output.push({
-            operator: operation.operator,
-            streamIndex: operation.streamIndex,
-            partIndex,
-            bytes,
-            ...(activeFont === undefined ? {} : { fontResourceName: activeFont }),
-            ...(cmap !== undefined ? { unicode: cmap.decode(bytes) } :
-              simpleUnicode === undefined ? {} : { unicode: simpleUnicode })
-          });
-        } else if (operation.operator === "TJ" && typeof value === "number") {
-          // Los números de TJ son ajustes de espaciado, no caracteres.
-          continue;
-        } else {
-          throw new Error("Operador de texto " + operation.operator + " contiene un operando que no es cadena PDF");
-        }
-      }
+    const maxDecodedBytes = options.maxDecodedBytes ?? 256 * 1024 * 1024;
+    const maxOperations = options.maxOperations ?? 1_000_000;
+    const maxOperands = options.maxOperands ?? 10_000;
+    const maxFormDepth = options.maxFormDepth ?? 32;
+    if (!Number.isSafeInteger(maxDecodedBytes) || maxDecodedBytes < 1 ||
+      !Number.isSafeInteger(maxOperations) || maxOperations < 1 ||
+      !Number.isSafeInteger(maxOperands) || maxOperands < 1 ||
+      !Number.isSafeInteger(maxFormDepth) || maxFormDepth < 0 || maxFormDepth > 100) {
+      throw new RangeError("Los límites de extracción de texto PDF deben ser enteros positivos y maxFormDepth no puede superar 100");
     }
+
+    const operations = this.getPageContentOperations(page, { maxDecodedBytes, maxOperations, maxOperands });
+    const output: PdfTextRun[] = [];
+    let operationCount = operations.length;
+    let nextStreamIndex = operations.reduce((maximum, operation) =>
+      Math.max(maximum, operation.streamIndex + 1), 0);
+    let decodedFormBytes = 0;
+    const activeForms = new Set<string>();
+
+    const asDictionary = (value: PdfValue, label: string): PdfDictionary => {
+      const resolved = this.resolve(value);
+      if (resolved === null || typeof resolved !== "object" || Array.isArray(resolved) ||
+        !("type" in resolved) || resolved.type !== "dictionary") {
+        throw new Error(label + " debe resolver a un diccionario PDF");
+      }
+      return resolved;
+    };
+
+    const processOperations = (
+      items: Array<{ streamIndex: number; operator: string; operands: PdfValue[] }>,
+      resources: PdfValue | undefined,
+      initialFont: string | undefined,
+      depth: number,
+      streamBase: number
+    ): void => {
+      let activeFont = initialFont;
+      const fontStack: Array<string | undefined> = [];
+      const resourcePage: PdfPageInfo = resources === undefined
+        ? page
+        : { ...page, resources };
+
+      for (const operation of items) {
+        if (operation.operator === "q") {
+          fontStack.push(activeFont);
+          continue;
+        }
+        if (operation.operator === "Q") {
+          if (fontStack.length === 0) throw new Error("El operador Q no tiene un q correspondiente en el mismo content stream");
+          activeFont = fontStack.pop();
+          continue;
+        }
+        if (operation.operator === "Tf") {
+          const fontName = operation.operands[0];
+          if (operation.operands.length !== 2 || fontName === null || typeof fontName !== "object" ||
+            Array.isArray(fontName) || !("type" in fontName) || fontName.type !== "name" ||
+            typeof operation.operands[1] !== "number" || !Number.isFinite(operation.operands[1])) {
+            throw new Error("El operador Tf requiere un nombre de recurso y un tamaño de fuente numérico");
+          }
+          activeFont = fontName.value;
+          continue;
+        }
+        if (operation.operator === "Do") {
+          if (operation.operands.length !== 1 || operation.operands[0] === null ||
+            typeof operation.operands[0] !== "object" || Array.isArray(operation.operands[0]) ||
+            !("type" in operation.operands[0]) || operation.operands[0].type !== "name") {
+            throw new Error("El operador Do requiere exactamente un nombre de recurso XObject");
+          }
+          if (resources === undefined) throw new Error("El operador Do no puede resolverse sin /Resources");
+          const resourceDictionary = asDictionary(resources, "/Resources");
+          const xObjectValue = resourceDictionary.entries.get("XObject");
+          if (xObjectValue === undefined) throw new Error("El operador Do requiere /Resources /XObject");
+          const xObjects = asDictionary(xObjectValue, "/Resources /XObject");
+          const entry = xObjects.entries.get((operation.operands[0] as { value: string }).value);
+          if (entry === undefined || entry === null || typeof entry !== "object" ||
+            Array.isArray(entry) || !("type" in entry) || entry.type !== "reference") {
+            throw new Error("El recurso XObject invocado por Do debe ser una referencia indirecta");
+          }
+          const reference = entry as PdfReference;
+          const key = reference.object + ":" + reference.generation;
+          const stream = this.getRawStream(reference);
+          const subtype = stream.dictionary.entries.get("Subtype");
+          if (subtype === null || typeof subtype !== "object" || Array.isArray(subtype) ||
+            !("type" in subtype) || subtype.type !== "name") {
+            throw new Error("El XObject invocado por Do no declara /Subtype");
+          }
+          if (subtype.value === "Image") continue;
+          if (subtype.value !== "Form") continue;
+          if (depth >= maxFormDepth) throw new Error("La anidación de Form XObjects supera el límite configurado");
+          if (activeForms.has(key)) throw new Error("Referencia circular entre Form XObjects: " + key);
+          const formResourcesValue = stream.dictionary.entries.get("Resources");
+          const formResources = formResourcesValue === undefined
+            ? resources
+            : asDictionary(formResourcesValue, "Form XObject /Resources");
+          const remaining = maxDecodedBytes - decodedFormBytes;
+          if (remaining < 1) throw new Error("Los Form XObjects superan el presupuesto de bytes decodificados");
+          const data = this.getStream(reference, remaining);
+          decodedFormBytes += data.length;
+          const parsed = parsePdfContentStream(data, {
+            maxOperations: Math.max(1, maxOperations - operationCount),
+            maxOperands
+          });
+          operationCount += parsed.length;
+          if (operationCount > maxOperations) {
+            throw new Error("El documento supera el límite de operaciones de contenido configurado");
+          }
+          const formStreamIndex = nextStreamIndex++;
+          activeForms.add(key);
+          try {
+            processOperations(
+              parsed.map(operation => ({ streamIndex: 0, operator: operation.operator, operands: [...operation.operands] })),
+              formResources,
+              activeFont,
+              depth + 1,
+              formStreamIndex
+            );
+          } finally {
+            activeForms.delete(key);
+          }
+          continue;
+        }
+
+        if (operation.operator !== "Tj" && operation.operator !== "TJ" &&
+          operation.operator !== "'" && operation.operator !== "\"") continue;
+        let strings: PdfValue[];
+        if (operation.operator === "Tj" || operation.operator === "'") {
+          if (operation.operands.length !== 1) {
+            throw new Error("El operador " + operation.operator + " requiere exactamente una cadena PDF");
+          }
+          strings = operation.operands;
+        } else if (operation.operator === "\"") {
+          if (operation.operands.length !== 3 ||
+            typeof operation.operands[0] !== "number" || typeof operation.operands[1] !== "number") {
+            throw new Error("El operador de texto de comillas dobles requiere dos números y una cadena PDF");
+          }
+          strings = [operation.operands[2]];
+        } else {
+          if (operation.operands.length !== 1 || !Array.isArray(operation.operands[0])) {
+            throw new Error("El operador TJ requiere exactamente un array PDF");
+          }
+          strings = operation.operands[0];
+        }
+        for (let partIndex = 0; partIndex < strings.length; partIndex++) {
+          const value = strings[partIndex];
+          if (value !== null && typeof value === "object" && !Array.isArray(value) &&
+            "type" in value && value.type === "string") {
+            const bytes = Buffer.from(value.bytes);
+            const cmap = activeFont === undefined ? undefined : this.getFontToUnicodeCMap(resourcePage, activeFont);
+            const simpleUnicode = cmap === undefined && activeFont !== undefined
+              ? this.getSimpleFontUnicode(resourcePage, activeFont, bytes) : undefined;
+            output.push({
+              operator: operation.operator,
+              streamIndex: streamBase + operation.streamIndex,
+              partIndex,
+              bytes,
+              ...(activeFont === undefined ? {} : { fontResourceName: activeFont }),
+              ...(cmap !== undefined ? { unicode: cmap.decode(bytes) } :
+                simpleUnicode === undefined ? {} : { unicode: simpleUnicode })
+            });
+          } else if (operation.operator === "TJ" && typeof value === "number") {
+            continue;
+          } else {
+            throw new Error("Operador de texto " + operation.operator + " contiene un operando que no es cadena PDF");
+          }
+        }
+      }
+    };
+
+    processOperations(operations, page.resources, undefined, 0, 0);
     return output;
   }
 
