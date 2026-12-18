@@ -42,6 +42,11 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - Pruebas nuevas cubren estructuras válidas, punteros incorrectos, entradas duplicadas, filas malformadas, `/Size` inválido y ausencia de `trailer`.
 - El lector ya selecciona tablas xref clásicas o xref streams. Los xref streams admiten datos sin filtro y `/FlateDecode` con predictores PNG de 8 bits. Se extraen objetos comprimidos desde `/ObjStm`, validando `/N`, `/First`, el índice y los offsets; las referencias circulares se bloquean. El lector combina secciones xref de revisiones incrementales mediante `/Prev`, da prioridad a las entradas más recientes y evita ciclos o punteros fuera del archivo. También incorpora xref streams suplementarios de archivos híbridos mediante `/XRefStm`; las entradas del stream suplementario prevalecen sobre las de la tabla clásica cuando se solapan. No anunciarlo como lector PDF completo.
 
+## Extracción de cadenas de operadores de texto
+- `PdfClassicReader.getPageTextRuns(page, options)` recupera los bytes originales de cadenas utilizadas por `Tj`, `TJ`, `'` y `"`, manteniendo el orden, el stream de origen y la posición de cada fragmento.
+- Los ajustes numéricos de espaciado dentro de `TJ` no se confunden con caracteres. Los operandos malformados se rechazan.
+- La API no afirma convertir por sí sola a Unicode: la interpretación correcta depende de la codificación de la fuente y, cuando exista, de su mapa `/ToUnicode`.
+
 ## Parser de operadores de contenido PDF
 - `parsePdfContentStream(Buffer)` tokeniza operandos PDF y los agrupa por operador, conservando valores tipados (números, nombres, cadenas, arrays y diccionarios). Admite límites configurables de operaciones y operandos.
 - `PdfClassicReader.getPageContentOperations(page, options)` aplica el parser a cada stream `/Contents`, conserva el índice del stream y mantiene su orden en la página.

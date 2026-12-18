@@ -15,7 +15,7 @@ export type { PdfValue, PdfName, PdfString, PdfReference, PdfDictionary, PdfStre
 
 export { PdfClassicReader } from "./pdf-file-reader.js";
 export { parsePdfContentStream } from "./pdf-content.js";
-export type { PdfContentOperation, PdfContentParserOptions } from "./pdf-content.js";
+export type { PdfContentOperation, PdfContentParserOptions, PdfTextRun } from "./pdf-content.js";
 export { parseJpegFrameInfo, parseJpegScanInfo, parseJpegScansInfo, buildJpegHuffmanLookup, decodeJpegHuffmanSymbol, extendJpegMagnitude, decodeJpegBaselineBlock, JpegEntropyBitReader, dequantizeJpegBlock, inverseJpegDctBlock, reconstructJpegBaselineBlock, JPEG_ZIGZAG_TO_NATURAL, prepareJpegBaselineComponent, decodeAndReconstructJpegBaselineBlock, convertJpegYCbCrToRgb, calculateJpegMcuLayout, createJpegComponentPlane, writeJpegBlockToPlane, upsampleJpegComponentPlane, renderJpegRgbImage, decodeJpegBaselineScan } from "./pdf-jpeg.js";
 export type { PdfJpegFrameInfo } from "./pdf-jpeg.js";
 export type { PdfImageStream, PdfPageInfo } from "./pdf-file-reader.js";

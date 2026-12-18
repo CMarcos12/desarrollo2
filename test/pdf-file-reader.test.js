@@ -331,3 +331,33 @@ test("page content operations reject dangling operands, inline images and operat
   const limitedReader = new PdfClassicReader(limited);
   assert.throws(() => limitedReader.getPageContentOperations(limitedReader.getPages()[0], { maxOperations: 2 }), /límite de operaciones/);
 });
+
+
+test("page text runs preserve string bytes for Tj, TJ and quote text-show operators", () => {
+  const pdf = makePdfWithObjects({
+    1: "<< /Type /Catalog /Pages 2 0 R >>",
+    2: "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 100 100] >>",
+    3: "<< /Type /Page /Parent 2 0 R /Contents 4 0 R >>",
+    4: "<< /Length 64 >>\nstream\nBT (Hola) Tj [( mundo) 120 (!)] TJ (línea) ' 20 30 (final) \" ET\nendstream"
+  });
+  const reader = new PdfClassicReader(pdf);
+  const runs = reader.getPageTextRuns(reader.getPages()[0]);
+  assert.deepEqual(runs.map(x => [x.operator, x.partIndex, x.bytes.toString("latin1")]), [
+    ["Tj", 0, "Hola"],
+    ["TJ", 0, " mundo"],
+    ["TJ", 2, "!"],
+    ["'", 0, "línea"],
+    ["\"", 0, "final"]
+  ]);
+});
+
+test("page text runs reject malformed text-show operands instead of coercing them", () => {
+  const pdf = makePdfWithObjects({
+    1: "<< /Type /Catalog /Pages 2 0 R >>",
+    2: "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 100 100] >>",
+    3: "<< /Type /Page /Parent 2 0 R /Contents 4 0 R >>",
+    4: "<< /Length 10 >>\nstream\n42 Tj ET\nendstream"
+  });
+  const reader = new PdfClassicReader(pdf);
+  assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), /no es cadena PDF/);
+});
