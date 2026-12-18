@@ -4397,6 +4397,31 @@ function buildMinimalPdfxOutputProfile(version = 2, includeBlackPoint = false) {
  });
  return profile;
 }
+test("ICC desc: descripción ASCII respeta longitud, terminador y límites del tag", () => {
+ const valid = buildMinimalPdfxOutputProfile(2);
+ const offset = iccTagOffset(valid, "desc");
+ valid.writeUInt32BE(8, offset + 8);
+ valid.write("FOGRA39", offset + 12, "latin1");
+ valid[offset + 19] = 0;
+ assert.equal(IccProfile.parse(valid).description(), "FOGRA39");
+
+ const missingTerminator = Buffer.from(valid);
+ missingTerminator[offset + 19] = 0x39;
+ assert.equal(IccProfile.parse(missingTerminator).description(), "");
+
+ const oversizedCount = Buffer.from(valid);
+ oversizedCount.writeUInt32BE(0xffffffff, offset + 8);
+ assert.equal(IccProfile.parse(oversizedCount).description(), "");
+
+ const zeroCount = Buffer.from(valid);
+ zeroCount.writeUInt32BE(0, offset + 8);
+ assert.equal(IccProfile.parse(zeroCount).description(), "");
+
+ const reserved = Buffer.from(valid);
+ reserved.writeUInt32BE(1, offset + 4);
+ assert.equal(IccProfile.parse(reserved).description(), "");
+});
+
 test("ICC: parsed profiles are isolated from later caller buffer mutations",()=>{
  const source=buildMinimalPdfxOutputProfile(2);
  const parsed=IccProfile.parse(source);
