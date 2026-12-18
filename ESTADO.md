@@ -23,3 +23,7 @@ No se utiliza Callas pdfToolbox. Se retiró del código, de los scripts y de CI.
 
 ## Estado de desarrollo
 Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusionar a `main` sin autorización.
+## Endurecimiento del escritor PDF
+- `PdfWriter.addStream()` valida los delimitadores del fragmento de diccionario antes de serializarlo: impide cerrar el diccionario contenedor, rechaza comentarios y saltos de línea, y comprueba cadenas literales, cadenas hexadecimales, arrays y diccionarios anidados.
+- La longitud `/Length` la genera exclusivamente el escritor. Los streams comprimidos por el escritor tampoco pueden declarar un segundo `/Filter`; los streams precomprimidos o con filtros propios deben usar `compress: false`.
+- Estas comprobaciones reducen el riesgo de inyección de sintaxis PDF mediante fragmentos de diccionario malformados. No sustituyen un parser PDF completo ni una validación normativa.
