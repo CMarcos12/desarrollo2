@@ -805,3 +805,34 @@ test("ICC mluc descriptions reject malformed UTF-16 outside PDF/X validation", (
   assert.equal(valid.description(), "Print \u{1F5A8}",
     "valid UTF-16 surrogate pairs must remain intact");
 });
+
+
+test("ICC mluc descriptions reject malformed tag headers and non-selected locale records", () => {
+  const findTagOffset = (profile, signature) => {
+    for (let index = 0; index < profile.readUInt32BE(128); index++) {
+      const entry = 132 + index * 12;
+      if (profile.toString("latin1", entry, entry + 4) === signature) {
+        return profile.readUInt32BE(entry + 4);
+      }
+    }
+    assert.fail("fixture must contain " + signature);
+  };
+
+  const reserved = minimalPdfxOutputProfile(1, mlucTagWithLocales([
+    { language: "en", country: "US", value: "Valid description" },
+  ]));
+  reserved[findTagOffset(reserved, "desc") + 4] = 1;
+  assert.equal(IccProfile.parse(reserved).description(), "",
+    "mluc reserved header bytes must be zero even when a selected string is otherwise valid");
+
+  const hiddenMalformedLocale = minimalPdfxOutputProfile(1, mlucTagWithLocales([
+    { language: "en", country: "US", value: "Valid description" },
+    { language: "fr", country: "FR", value: "Profil français" },
+  ]));
+  const descOffset = findTagOffset(hiddenMalformedLocale, "desc");
+  const secondRecord = descOffset + 16 + 12;
+  const secondStringOffset = hiddenMalformedLocale.readUInt32BE(secondRecord + 8);
+  hiddenMalformedLocale.writeUInt16BE(0xd800, descOffset + secondStringOffset);
+  assert.equal(IccProfile.parse(hiddenMalformedLocale).description(), "",
+    "a valid en-US record must not hide malformed UTF-16 in another locale record");
+});
