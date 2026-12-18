@@ -2152,6 +2152,17 @@ test("ZIP: Unicode Path 0x7075 sustituye el nombre cuando CRC y UTF-8 son válid
  const extra=unicodePathExtra("a.txt","é.txt");const reader=new ZipReader(zip("a.txt","unicode path",false,Buffer.alloc(0),extra));
  assert.deepEqual(reader.names(),["é.txt"]);assert.equal(reader.text("é.txt"),"unicode path");
 });
+test("ZIP: el indicador UTF-8 hace autoritativo el nombre y omite Unicode Path contradictorio",()=>{
+ const rawName="é.txt",extra=unicodePathExtra(rawName,"ruta-alternativa.txt");
+ const archive=zip(rawName,"utf8 filename wins",false,Buffer.alloc(0),extra);
+ const centralOffset=archive.readUInt32LE(archive.length-22+16);
+ archive.writeUInt16LE(0x0800,6);
+ archive.writeUInt16LE(0x0800,centralOffset+8);
+ const reader=new ZipReader(archive);
+ assert.deepEqual(reader.names(),[rawName]);
+ assert.equal(reader.text(rawName),"utf8 filename wins");
+ assert.equal(reader.has("ruta-alternativa.txt"),false);
+});
 test("ZIP: Unicode Path con CRC distinto se ignora",()=>{
  const extra=unicodePathExtra("a.txt","é.txt",1,0);assert.deepEqual(new ZipReader(zip("a.txt","fallback",false,Buffer.alloc(0),extra)).names(),["a.txt"]);
 });
