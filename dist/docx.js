@@ -1393,10 +1393,10 @@ export function readDocx(data) {
         rd.rels = rd.loadRels(path); // las imágenes de encabezados y pies están en sus propias relaciones
         rd.resolvePageFields = true;
         try {
-            for (const c of elems(parseDocxXml(x))) {
-                if (c.name === "w:p")
-                    out.push(...rd.paragraph(c).filter((b) => b.t === "p" || b.t === "float" || b.t === "img" || b.t === "box"));
-            }
+            // Los encabezados y pies OOXML admiten tanto párrafos como tablas.
+            // Reutilizar el recorrido de bloques del cuerpo evita descartar tablas
+            // y conserva también los wrappers sdt/customXml admitidos por el lector.
+            out.push(...rd.body(parseDocxXml(x)).filter((b) => b.t === "p" || b.t === "float" || b.t === "img" || b.t === "box" || b.t === "tbl"));
         }
         finally {
             rd.rels = saved;
@@ -1812,6 +1812,18 @@ function drawHeaderFooter(doc, model, s, pageIndex, total, sectionPageIndex = 0)
     const evenPage = model.evenAndOddHeaders && (pageIndex + 1) % 2 === 0;
     const header = firstPage ? (s.headerFirstBlocks ?? []) : evenPage ? (s.headerEvenBlocks ?? []) : s.headerBlocks ?? model.header;
     const footer = firstPage ? (s.footerFirstBlocks ?? []) : evenPage ? (s.footerEvenBlocks ?? []) : s.footerBlocks ?? model.footer;
+    const tableLayout = (b) => buildTable(doc, b.tbl, w);
+    const tableHeight = (b) => b.t === "tbl"
+        ? tableLayout(b).rows.reduce((sum, row) => sum + row.h, 0) : 0;
+    const drawTableAt = (b, y0) => {
+        const layout = tableLayout(b);
+        let yy = y0;
+        for (const row of layout.rows) {
+            row.draw(L + layout.off, yy);
+            yy += row.h;
+        }
+        return yy - y0;
+    };
     let y = s.header;
     for (const b of header) {
         if (b.t === "p")
@@ -1823,10 +1835,13 @@ function drawHeaderFooter(doc, model, s, pageIndex, total, sectionPageIndex = 0)
             doc.image(b.buf, { x: L + alignedX(b.align, w, z.w), y, width: z.w, height: z.h, crop: b.crop, rotate: b.rot });
             y += z.h;
         }
+        else if (b.t === "tbl")
+            y += drawTableAt(b, y);
     }
     if (footer.length) {
         const prep = footer.map((b) => (b.t === "p" ? doc.prepareParagraph(sub(b.spans), b.st, w) : null));
-        const h = footer.reduce((a, b, i) => a + (b.t === "p" ? prep[i].height : b.t === "img" ? imgSize(b).h : 0), 0);
+        const heights = footer.map((b, i) => b.t === "p" ? prep[i].height : b.t === "img" ? imgSize(b).h : b.t === "tbl" ? tableHeight(b) : 0);
+        const h = heights.reduce((sum, height) => sum + height, 0);
         let fy = doc.pageHeight - s.footer - h;
         footer.forEach((b, i) => {
             if (b.t === "p") {
@@ -1840,6 +1855,8 @@ function drawHeaderFooter(doc, model, s, pageIndex, total, sectionPageIndex = 0)
                 doc.image(b.buf, { x: L + alignedX(b.align, w, z.w), y: fy, width: z.w, height: z.h, crop: b.crop, rotate: b.rot });
                 fy += z.h;
             }
+            else if (b.t === "tbl")
+                fy += drawTableAt(b, fy);
         });
     }
 }
