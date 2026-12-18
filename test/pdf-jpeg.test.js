@@ -283,6 +283,25 @@ test("JPEG baseline component preparation resolves its DQT and DC/AC Huffman tab
   assert.equal(prepared.acTable.tableClass, "ac");
 });
 
+test("JPEG baseline component preparation rejects out-of-range DC and illegal AC symbols", () => {
+  const scan = parseJpegScanInfo(jpegWithTables());
+  const invalidDc = {
+    ...scan,
+    huffmanTables: scan.huffmanTables.map(table =>
+      table.tableClass === "dc" ? { ...table, symbols: [12] } : table
+    )
+  };
+  assert.throws(() => prepareJpegBaselineComponent(invalidDc, 1), /DC contiene categorías/);
+
+  const invalidAc = {
+    ...scan,
+    huffmanTables: scan.huffmanTables.map(table =>
+      table.tableClass === "ac" ? { ...table, symbols: [0x10] } : table
+    )
+  };
+  assert.throws(() => prepareJpegBaselineComponent(invalidAc, 1), /AC contiene símbolos/);
+});
+
 test("JPEG baseline component preparation rejects missing components and progressive scans", () => {
   const scan = parseJpegScanInfo(jpegWithTables());
   assert.throws(() => prepareJpegBaselineComponent(scan, 9), /no pertenece/);
