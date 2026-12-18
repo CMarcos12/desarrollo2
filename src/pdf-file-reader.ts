@@ -1,5 +1,5 @@
 import { inflateSync } from "node:zlib";
-import { parsePdfIndirectObject, type ParsedPdfObject, type PdfReference, type PdfStream, type PdfValue } from "./pdf-reader.js";
+import { parsePdfIndirectObject, type ParsedPdfObject, type PdfDictionary, type PdfReference, type PdfStream, type PdfValue } from "./pdf-reader.js";
 import { readClassicPdfXref, type PdfXrefSection } from "./pdf-xref.js";
 
 function dictionaryNumber(dictionary: PdfDictionary, key: string, fallback: number): number {
