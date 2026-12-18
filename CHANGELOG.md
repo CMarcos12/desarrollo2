@@ -3909,3 +3909,5 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Sobrescritura local segura de asignaciones heredadas; detección de ciclos y profundidad máxima de 32 niveles.
 - Pruebas de parser y de integración del lector para herencia, sobrescritura y ciclos.
 - Los CMaps predefinidos por nombre permanecen explícitamente fuera del alcance de esta implementación.
+
+- Resolución acotada de /UseCMap contra los CMaps base predefinidos /Identity-H y /Identity-V, con pruebas de herencia desde diccionario y operador de contenido.
