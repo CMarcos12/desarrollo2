@@ -1,5 +1,5 @@
 import { inflateSync } from "node:zlib";
-import { parsePdfIndirectObject, type ParsedPdfObject, type PdfDictionary, type PdfReference, type PdfStream, type PdfValue } from "./pdf-reader.js";
+import { PdfValueParser, parsePdfIndirectObject, type ParsedPdfObject, type PdfDictionary, type PdfReference, type PdfStream, type PdfValue } from "./pdf-reader.js";
 import { readPdfXref, type PdfXrefSection } from "./pdf-xref.js";
 
 function dictionaryNumber(dictionary: PdfDictionary, key: string, fallback: number): number {
@@ -275,7 +275,7 @@ export class PdfClassicReader {
       throw new RangeError("El número de objeto PDF debe ser un entero positivo");
     }
     const entry = this.xref.entries.get(object);
-    if (entry?.objectStream !== undefined) throw new Error(`El objeto PDF ${object} está comprimido en un object stream; su extracción aún no está disponible`);
+
     if (!entry || !entry.inUse) throw new Error(`El objeto PDF ${object} no tiene una entrada xref activa`);
     if (requestedGeneration !== undefined && requestedGeneration !== entry.generation) {
       throw new Error(`Generación incorrecta para el objeto PDF ${object}: se solicitó ${requestedGeneration}, existe ${entry.generation}`);
@@ -283,6 +283,7 @@ export class PdfClassicReader {
     const cached = this.cache.get(object);
     if (cached) return cached;
     if (this.loading.has(object)) throw new Error(`Referencia circular al resolver el objeto PDF ${object}`);
+    if (entry.objectStream !== undefined) return this.getCompressedObject(object, entry.objectStream, entry.objectIndex ?? -1);
     this.loading.add(object);
     try {
       const parsed = parsePdfIndirectObject(this.source.slice(entry.offset), 100, (lengthValue) => this.resolveStreamLength(lengthValue));
@@ -296,6 +297,38 @@ export class PdfClassicReader {
     }
   }
 
+  private getCompressedObject(object: number, objectStreamNumber: number, objectIndex: number): ParsedPdfObject {
+    if (!Number.isSafeInteger(objectIndex) || objectIndex < 0) throw new Error('Índice inválido en object stream para objeto PDF ' + object);
+    const streamEntry = this.xref.entries.get(objectStreamNumber);
+    if (!streamEntry || !streamEntry.inUse || streamEntry.objectStream !== undefined) throw new Error('El object stream ' + objectStreamNumber + ' no es un objeto PDF directo');
+    const streamObject = this.getObject(objectStreamNumber);
+    const streamValue = streamObject.value;
+    if (streamValue === null || typeof streamValue !== 'object' || Array.isArray(streamValue) || !('type' in streamValue) || streamValue.type !== 'stream' || streamValue.dictionary.entries.get('Type')?.type !== 'name' || (streamValue.dictionary.entries.get('Type') as { value?: string }).value !== 'ObjStm') throw new Error('El objeto ' + objectStreamNumber + ' no es un /Type /ObjStm válido');
+    const dictionary = streamValue.dictionary;
+    const count = dictionaryNumber(dictionary, 'N', -1);
+    const first = dictionaryNumber(dictionary, 'First', -1);
+    if (!Number.isSafeInteger(count) || count < 1 || count > 1_000_000 || !Number.isSafeInteger(first) || first < 0) throw new Error('/N o /First inválido en object stream ' + objectStreamNumber);
+    const decoded = this.getStream(objectStreamNumber);
+    if (first > decoded.length) throw new Error('/First excede los datos de object stream ' + objectStreamNumber);
+    const headerParser = new PdfValueParser(decoded.subarray(0, first).toString('latin1'));
+    const objectNumbers: number[] = [];
+    const offsets: number[] = [];
+    for (let i = 0; i < count; i++) {
+      const number = headerParser.parseValue();
+      const relativeOffset = headerParser.parseValue();
+      if (typeof number !== 'number' || !Number.isSafeInteger(number) || number < 1 || typeof relativeOffset !== 'number' || !Number.isSafeInteger(relativeOffset) || relativeOffset < 0) throw new Error('Cabecera inválida en object stream ' + objectStreamNumber);
+      objectNumbers.push(number); offsets.push(relativeOffset);
+    }
+    if (headerParser.offset > first || objectNumbers[objectIndex] !== object) throw new Error('El índice del objeto ' + object + ' no coincide con la cabecera del object stream');
+    const start = first + offsets[objectIndex];
+    const nextOffset = objectIndex + 1 < count ? offsets[objectIndex + 1] : decoded.length - first;
+    if (start < first || nextOffset < offsets[objectIndex] || first + nextOffset > decoded.length) throw new Error('Offset fuera de rango para objeto comprimido ' + object);
+    const parser = new PdfValueParser(decoded.subarray(start, first + nextOffset).toString('latin1'));
+    const value = parser.parseValue();
+    const parsed: ParsedPdfObject = { object, generation: 0, value, endOffset: start + parser.offset };
+    this.cache.set(object, parsed);
+    return parsed;
+  }
   private resolveStreamLength(value: PdfValue): number {
     const resolved = value !== null && typeof value === "object" && !Array.isArray(value) &&
       "type" in value && value.type === "reference" ? this.getObject(value as PdfReference).value : value;
