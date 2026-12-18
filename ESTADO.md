@@ -3020,3 +3020,12 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - La comparación conserva semántica byte a byte; el getter público `buf` sigue devolviendo una copia defensiva.
 - CI #50191341749 terminó `success` sobre el HEAD anterior (`30a6956b9606f2f455c7b2e0ad8f6f172c522fed`); no valida todavía esta optimización. La nueva ejecución disparada por estos commits debe completar antes de marcar el cambio como verificado.
 - PR #5 permanece abierto y en borrador. callas sigue sin validación independiente por falta de CLI/licencia, perfiles KFPX y runner self-hosted.
+
+
+## 18/12/2026 — Endurecimiento del comparador de perfiles ICC
+
+- **Implementado:** isByteIdenticalTo() valida el buffer privado de ambos operandos antes de comparar byte a byte; devuelve false para valores nulos, prototipos falsificados o receptores sin snapshot, sin crear copias temporales.
+- **Pruebas agregadas:** mutación del buffer fuente, mutación del getter defensivo buf, igualdad persistente de snapshots y valores/instancias falsificadas.
+- **Distribución:** sincronizadas dist/icc-profile.js y dist/cjs/icc-profile.js con TypeScript.
+- **Validación previa:** GitHub Actions #50192171223 terminó success sobre el HEAD anterior 121f1b565a9788bfa0e459331f14cc200e66d1b9; esa ejecución no cubre esta nueva regresión.
+- **Validación de este commit:** pendiente de GitHub Actions Node.js 18/20/22/24 y de los preflights PDF/A/PDF/X. callas continúa condicionado a licencia, perfiles KFPX y runner self-hosted.

@@ -1194,7 +1194,8 @@ export class IccProfile {
     hasLut(dir) { return !!this.lut(dir, "perceptual"); }
     /** Compare the private ICC snapshots without allocating defensive buffer copies. */
     isByteIdenticalTo(other) {
-        return other instanceof IccProfile && this.data.equals(other.data);
+        return Buffer.isBuffer(this.data) && other instanceof IccProfile &&
+      Buffer.isBuffer(other.data) && this.data.equals(other.data);
     }
 }
 const V4_PERCEPTUAL_BLACK = [0.00336, 0.0034731, 0.00287];

@@ -2953,6 +2953,16 @@ test("ICC: independently parsed byte-identical profiles preserve exact device sa
  const destination=IccProfile.parse(Buffer.from(bytes));
  assert.notEqual(source,destination,"the fixture must use two independently parsed profile objects");
  assert.equal(source.isByteIdenticalTo(destination),true,"independently parsed profiles must compare their private ICC snapshots byte for byte");
+ const exposed=source.buf;
+ bytes.fill(0);
+ exposed.fill(0);
+ assert.equal(source.isByteIdenticalTo(destination),true,
+  "identity comparison must use immutable profile snapshots after caller and getter buffers are mutated");
+ assert.equal(source.isByteIdenticalTo(null),false,"non-profile runtime values must be rejected without throwing");
+ const forged=Object.create(IccProfile.prototype);
+ assert.equal(source.isByteIdenticalTo(forged),false,"prototype-forged profiles without an ICC snapshot must be rejected");
+ assert.equal(IccProfile.prototype.isByteIdenticalTo.call(forged,source),false,
+  "a forged receiver must not cause a runtime exception");
  const different=Buffer.from(bytes); different[48]^=1;
  assert.equal(source.isByteIdenticalTo(IccProfile.parse(different)),false,"different ICC bytes must not take the identity path");
  const samples=new Uint8Array([

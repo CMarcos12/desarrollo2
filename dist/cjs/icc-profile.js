@@ -1198,7 +1198,8 @@ class IccProfile {
     hasLut(dir) { return !!this.lut(dir, "perceptual"); }
     /** Compare the private ICC snapshots without allocating defensive buffer copies. */
     isByteIdenticalTo(other) {
-        return other instanceof IccProfile && this.data.equals(other.data);
+        return Buffer.isBuffer(this.data) && other instanceof IccProfile &&
+      Buffer.isBuffer(other.data) && this.data.equals(other.data);
     }
 }
 exports.IccProfile = IccProfile;

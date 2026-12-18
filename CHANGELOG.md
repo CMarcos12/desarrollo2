@@ -3478,3 +3478,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Las comparaciones de igualdad de perfiles en el registro y conversión de imágenes usan `isByteIdenticalTo()` y evitan clonar los buffers ICC completos mediante el getter `buf`.
 - Se conserva la comparación exacta byte a byte y el getter público mantiene su copia defensiva.
 - Distribuciones ESM y CommonJS sincronizadas. CI del nuevo cambio pendiente.
+
+
+## 18/12/2026 — Comparación ICC: robustez en límites de API
+
+- IccProfile.isByteIdenticalTo() comprueba que ambos operandos conservan buffers ICC reales antes de comparar; objetos falsificados mediante el prototipo ya no provocan excepciones.
+- La regresión también muta el buffer original y la copia devuelta por buf, y verifica que la comparación continúa usando snapshots privados.
+- Se sincronizaron las distribuciones ESM y CommonJS. Validación CI de este commit pendiente.
