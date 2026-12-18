@@ -14,7 +14,7 @@ export interface PdfXrefSection {
 }
 
 function fail(message: string, offset?: number): never {
-  throw new Error(\`Tabla xref PDF inválida\${offset === undefined ? "" : \` en byte \${offset}\`}: \${message}\`);
+  throw new Error(`Tabla xref PDF inválida${offset === undefined ? "" : ` en byte ${offset}`}: ${message}`);
 }
 
 function isWhite(c: number): boolean {
@@ -64,9 +64,9 @@ function readUnsignedToken(data: string, cursor: { value: number }, label: strin
     if (c < 48 || c > 57) break;
     cursor.value++;
   }
-  if (cursor.value === start) fail(\`se esperaba \${label}\`, cursor.value);
+  if (cursor.value === start) fail(`se esperaba ${label}`, cursor.value);
   const value = Number(data.slice(start, cursor.value));
-  if (!Number.isSafeInteger(value)) fail(\`\${label} fuera de rango\`, start);
+  if (!Number.isSafeInteger(value)) fail(`${label} fuera de rango`, start);
   return value;
 }
 
@@ -82,10 +82,10 @@ function readLine(data: string, cursor: { value: number }): string {
 function expectWord(data: string, cursor: { value: number }, expected: string): void {
   cursor.value = skipWhite(data, cursor.value);
   if (data.slice(cursor.value, cursor.value + expected.length) !== expected) {
-    fail(\`se esperaba \${expected}\`, cursor.value);
+    fail(`se esperaba ${expected}`, cursor.value);
   }
   const end = cursor.value + expected.length;
-  if (end < data.length && !isWhite(data.charCodeAt(end))) fail(\`token \${expected} sin delimitador\`, cursor.value);
+  if (end < data.length && !isWhite(data.charCodeAt(end))) fail(`token ${expected} sin delimitador`, cursor.value);
   cursor.value = end;
 }
 
@@ -119,18 +119,18 @@ export function parseClassicPdfXref(data: string, offset: number): PdfXrefSectio
     for (let i = 0; i < count; i++) {
       const line = readLine(data, cursor);
       const match = /^(\d{10})[ \t]+(\d{5})[ \t]+([nf])[ \t]*$/.exec(line);
-      if (!match) fail(\`entrada xref malformada en objeto \${first + i}\`, cursor.value - line.length);
+      if (!match) fail(`entrada xref malformada en objeto ${first + i}`, cursor.value - line.length);
       const object = first + i;
       const objectOffset = Number(match[1]);
       const generation = Number(match[2]);
       const inUse = match[3] === "n";
-      if (entries.has(object)) fail(\`objeto \${object} duplicado en tabla xref\`, cursor.value);
-      if (generation > 65_535) fail(\`generación fuera de rango para objeto \${object}\`, cursor.value);
+      if (entries.has(object)) fail(`objeto ${object} duplicado en tabla xref`, cursor.value);
+      if (generation > 65_535) fail(`generación fuera de rango para objeto ${object}`, cursor.value);
       if (inUse) {
-        if (objectOffset <= 0 || objectOffset >= data.length) fail(\`offset inválido para objeto \${object}\`, cursor.value);
-        const header = new RegExp(\`^\\\\s*\${object}[ \\\\t]+\\\\s*\${generation}[ \\\\t]+obj(?:\\\\s|$)\`);
-        if (!header.test(data.slice(objectOffset, Math.min(data.length, objectOffset + 80)))) {
-          fail(\`el offset del objeto \${object} no apunta a su cabecera declarada\`, objectOffset);
+        if (objectOffset <= 0 || objectOffset >= data.length) fail(`offset inválido para objeto ${object}`, cursor.value);
+        const header = /^\s*(\d+)[ \t]+(\d+)[ \t]+obj(?:\s|$)/.exec(data.slice(objectOffset, Math.min(data.length, objectOffset + 80)));
+        if (!header || Number(header[1]) !== object || Number(header[2]) !== generation) {
+          fail(`el offset del objeto ${object} no apunta a su cabecera declarada`, objectOffset);
         }
       }
       entries.set(object, { object, generation, offset: objectOffset, inUse });
@@ -150,7 +150,7 @@ export function parseClassicPdfXref(data: string, offset: number): PdfXrefSectio
     fail("el trailer debe declarar /Size como entero positivo", cursor.value);
   }
   for (const object of entries.keys()) {
-    if (object >= size) fail(\`objeto \${object} fuera del /Size declarado\`, cursor.value);
+    if (object >= size) fail(`objeto ${object} fuera del /Size declarado`, cursor.value);
   }
   return { entries, trailer, offset };
 }
