@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+### Security
+- Use SHA-256 for ICC color-transform cache keys so caller-controlled profiles cannot alias distinct cached transforms through practical MD5 collision attacks.
+
+## [Unreleased]
+
 ### Fixed
 - Emit the snapshotted document language as Dublin Core `dc:language` in XMP, matching the PDF catalog `/Lang` entry for PDF/A and PDF/X documents.
 - Add cross-revision PDF/X XMP identification regression coverage for PDF/X-1a:2003, PDF/X-3:2003 and PDF/X-4, including namespace isolation and Info/XMP version consistency.
