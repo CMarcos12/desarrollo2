@@ -33,3 +33,10 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - Los argumentos de `addStream` (Buffer de datos y bandera booleana de compresión) se validan antes de procesar el fragmento del diccionario.
 - Esta validación protege el límite de serialización del escritor; no interpreta objetos PDF completos ni sustituye el análisis semántico del documento.
 - La comparación de claves administradas decodifica los escapes `#XX` de los nombres PDF; así, variantes como `/#4Cength` no pueden eludir el control de `/Length` y `/Filter`. Los escapes hexadecimales malformados en nombres de nivel superior se rechazan.
+
+## Lector PDF propio (fase inicial)
+- Se añadió `PdfValueParser` para analizar valores PDF, nombres con escapes, cadenas, arrays, diccionarios, referencias y objetos indirectos. La API se exporta desde el paquete.
+- Se añadió `pdf-xref.ts` para localizar el último `startxref` y analizar tablas xref clásicas con subsecciones, entradas libres/activas y diccionario `trailer`.
+- El lector verifica que los offsets de entradas activas apunten a la cabecera del objeto y que los identificadores estén dentro de los límites declarados por `/Size`.
+- Pruebas nuevas cubren estructuras válidas, punteros incorrectos, entradas duplicadas, filas malformadas, `/Size` inválido y ausencia de `trailer`.
+- Alcance actual: no resuelve todavía xref streams, archivos híbridos, cadenas incrementales mediante `/Prev`, streams de objetos comprimidos ni filtros de contenido. No anunciarlo como lector PDF completo.
