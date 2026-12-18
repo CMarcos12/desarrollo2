@@ -44,6 +44,15 @@ export declare class PdfClassicReader {
      */
     getJpegBaselineScan(reference: number | PdfReference, maxPixels?: number): PdfJpegDecodedBaselineScan;
     /**
+     * Decodifica una imagen JPEG baseline de PDF hasta RGB intercalado.
+     * El modelo de color se exige explícitamente para no adivinar la semántica DCT.
+     */
+    getJpegBaselineRgbImage(reference: number | PdfReference, colorModel: "gray" | "ycbcr", maxPixels?: number): {
+        readonly width: number;
+        readonly height: number;
+        readonly data: Uint8Array;
+    };
+    /**
      * Devuelve el stream codificado original sin aplicar /Filter.
      * Útil para conservar imágenes JPEG/JPX y otros datos que deban procesarse
      * en una etapa posterior sin pérdida ni conversión implícita.

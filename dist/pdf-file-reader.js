@@ -1,5 +1,5 @@
 import { inflateSync } from "node:zlib";
-import { parseJpegFrameInfo, parseJpegScanInfo, decodeJpegBaselineScan } from "./pdf-jpeg.js";
+import { parseJpegFrameInfo, parseJpegScanInfo, decodeJpegBaselineScan, renderJpegRgbImage } from "./pdf-jpeg.js";
 import { PdfValueParser, parsePdfIndirectObject } from "./pdf-reader.js";
 import { readPdfXref } from "./pdf-xref.js";
 function dictionaryNumber(dictionary, key, fallback) {
@@ -553,6 +553,32 @@ export class PdfClassicReader {
         const scan = this.getJpegScanInfo(reference);
         const stream = this.getRawStream(reference);
         return decodeJpegBaselineScan(stream.data, scan, maxPixels);
+    }
+    /**
+     * Decodifica una imagen JPEG baseline de PDF hasta RGB intercalado.
+     * El modelo de color se exige explícitamente para no adivinar la semántica DCT.
+     */
+    getJpegBaselineRgbImage(reference, colorModel, maxPixels = 100_000_000) {
+        const scan = this.getJpegScanInfo(reference);
+        if (scan.components.length !== scan.frame.components ||
+            scan.frame.componentIds.some(id => !scan.components.some(component => component.componentId === id))) {
+            throw new Error("JPEG baseline con varias exploraciones no está soportado para salida RGB completa");
+        }
+        const stream = this.getRawStream(reference);
+        const decoded = decodeJpegBaselineScan(stream.data, scan, maxPixels);
+        const markerOffset = decoded.nextMarkerOffset;
+        let markerCursor = markerOffset;
+        while (markerCursor < stream.data.length && stream.data[markerCursor] === 0xff)
+            markerCursor++;
+        if (markerOffset >= stream.data.length || stream.data[markerOffset] !== 0xff ||
+            markerCursor >= stream.data.length || stream.data[markerCursor] !== 0xd9) {
+            throw new Error("La exploración JPEG no termina en EOI; no se puede asegurar una imagen completa");
+        }
+        return {
+            width: scan.frame.width,
+            height: scan.frame.height,
+            data: renderJpegRgbImage(scan.frame, decoded.planes, colorModel, maxPixels)
+        };
     }
     /**
      * Devuelve el stream codificado original sin aplicar /Filter.

@@ -558,6 +558,32 @@ class PdfClassicReader {
         return (0, pdf_jpeg_js_1.decodeJpegBaselineScan)(stream.data, scan, maxPixels);
     }
     /**
+     * Decodifica una imagen JPEG baseline de PDF hasta RGB intercalado.
+     * El modelo de color se exige explícitamente para no adivinar la semántica DCT.
+     */
+    getJpegBaselineRgbImage(reference, colorModel, maxPixels = 100_000_000) {
+        const scan = this.getJpegScanInfo(reference);
+        if (scan.components.length !== scan.frame.components ||
+            scan.frame.componentIds.some(id => !scan.components.some(component => component.componentId === id))) {
+            throw new Error("JPEG baseline con varias exploraciones no está soportado para salida RGB completa");
+        }
+        const stream = this.getRawStream(reference);
+        const decoded = (0, pdf_jpeg_js_1.decodeJpegBaselineScan)(stream.data, scan, maxPixels);
+        const markerOffset = decoded.nextMarkerOffset;
+        let markerCursor = markerOffset;
+        while (markerCursor < stream.data.length && stream.data[markerCursor] === 0xff)
+            markerCursor++;
+        if (markerOffset >= stream.data.length || stream.data[markerOffset] !== 0xff ||
+            markerCursor >= stream.data.length || stream.data[markerCursor] !== 0xd9) {
+            throw new Error("La exploración JPEG no termina en EOI; no se puede asegurar una imagen completa");
+        }
+        return {
+            width: scan.frame.width,
+            height: scan.frame.height,
+            data: (0, pdf_jpeg_js_1.renderJpegRgbImage)(scan.frame, decoded.planes, colorModel, maxPixels)
+        };
+    }
+    /**
      * Devuelve el stream codificado original sin aplicar /Filter.
      * Útil para conservar imágenes JPEG/JPX y otros datos que deban procesarse
      * en una etapa posterior sin pérdida ni conversión implícita.
