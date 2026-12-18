@@ -172,17 +172,34 @@ function validateTrueTypeCmap(data: Buffer, table: { offset: number; length: num
         throw new Error(label + " contiene arrays /cmap formato 4 inválidos");
       }
       let previousEnd = -1;
+      let finalStart = -1;
+      let finalEnd = -1;
+      let finalDelta = 0;
+      let finalRangeOffset = 0;
       const endCodes = sub + 14;
       const startCodes = sub + 16 + segments * 2;
+      const deltas = sub + 16 + segments * 4;
       const rangeOffsets = sub + 16 + segments * 6;
       for (let segment = 0; segment < segments; segment++) {
         const first = data.readUInt16BE(startCodes + segment * 2);
         const last = data.readUInt16BE(endCodes + segment * 2);
+        const delta = data.readInt16BE(deltas + segment * 2);
         const range = data.readUInt16BE(rangeOffsets + segment * 2);
-        if (first > last || last < previousEnd) {
-          throw new Error(label + " contiene segmentos /cmap formato 4 desordenados");
+        // Format 4 segments must be strictly ordered and disjoint. Merely
+        // checking endCode allowed overlapping segments with an identical end.
+        if (first > last || first <= previousEnd || last <= previousEnd) {
+          throw new Error(label + " contiene segmentos /cmap formato 4 desordenados o solapados");
+        }
+        // Format 4 addresses BMP code points; surrogate code units are not
+        // Unicode scalar values and must never be exposed as character mappings.
+        if (first <= 0xdfff && last >= 0xd800) {
+          throw new Error(label + " contiene un segmento /cmap formato 4 que incluye sustitutos Unicode");
         }
         previousEnd = last;
+        finalStart = first;
+        finalEnd = last;
+        finalDelta = delta;
+        finalRangeOffset = range;
         if (range !== 0) {
           const rangeWord = rangeOffsets + segment * 2;
           const glyphStart = rangeWord + range;
@@ -191,6 +208,10 @@ function validateTrueTypeCmap(data: Buffer, table: { offset: number; length: num
             throw new Error(label + " contiene idRangeOffset /cmap fuera de los límites");
           }
         }
+      }
+      // The required terminal segment maps only U+FFFF to glyph zero.
+      if (finalStart !== 0xffff || finalEnd !== 0xffff || finalDelta !== 1 || finalRangeOffset !== 0) {
+        throw new Error(label + " contiene un segmento sentinel /cmap formato 4 inválido");
       }
     }
     if (format === 12 || format === 13) {
