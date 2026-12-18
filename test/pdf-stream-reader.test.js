@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { deflateSync } from "node:zlib";
 import { PdfClassicReader } from "../dist/pdf-file-reader.js";
 
-function pdfWithStream({ indirectLength = false, circularLength = false, filter = true, corruptLength = false, rawData, decodeParms = "" } = {}) {
+function pdfWithStream({ indirectLength = false, circularLength = false, filter = true, filterName = "FlateDecode", corruptLength = false, rawData, encodedData, decodeParms = "" } = {}) {
   const payload = Buffer.from("MIConversorPDF: stream de prueba\n", "latin1");
-  const encoded = filter ? deflateSync(rawData ?? payload) : (rawData ?? payload);
+  const sourceData = rawData ?? payload;\n  const encoded = encodedData ?? (filter ? (filterName === "FlateDecode" ? deflateSync(sourceData) : sourceData) : sourceData);
   const parts = ["%PDF-1.7\n"];
   const offsets = [];
   function addObject(id, body) {
@@ -15,7 +15,7 @@ function pdfWithStream({ indirectLength = false, circularLength = false, filter 
   addObject(1, "<< /Type /Catalog /Data 2 0 R >>");
   const length = encoded.length + (corruptLength ? 2 : 0);
   const lengthEntry = circularLength ? "/Length 2 0 R" : (indirectLength ? "/Length 3 0 R" : "/Length " + length);
-  const filterEntry = (filter ? "/Filter /FlateDecode " : "") + decodeParms;
+  const filterEntry = (filter ? "/Filter " + (Array.isArray(filterName) ? "[" + filterName.map(name => "/" + name).join(" ") + "] " : "/" + filterName + " ") : "") + decodeParms;
   offsets[2] = Buffer.byteLength(parts.join(""), "latin1");
   parts.push("2 0 obj\n<< " + lengthEntry + " " + filterEntry + ">>\nstream\n");
   parts.push(encoded.toString("latin1"), "\nendstream\nendobj\n");
@@ -110,4 +110,22 @@ test("classic reader rejects invalid predictor rows and unsupported TIFF bit dep
     decodeParms: "/DecodeParms << /Predictor 2 /Colors 1 /BitsPerComponent 4 /Columns 8 >> "
   });
   assert.throws(() => new PdfClassicReader(unsupported.source).getStream(2), /8 o 16 bits/);
+});
+
+test("classic reader decodes ASCIIHex, ASCII85 and RunLength filters", () => {
+  const hex = pdfWithStream({ filterName: "ASCIIHexDecode", rawData: Buffer.from("414243>", "ascii") });
+  assert.deepEqual(new PdfClassicReader(hex.source).getStream(2), Buffer.from("ABC"));
+  const ascii85 = pdfWithStream({ filterName: "ASCII85Decode", rawData: Buffer.from("5sdq,~>", "ascii") });
+  assert.deepEqual(new PdfClassicReader(ascii85.source).getStream(2), Buffer.from("Man "));
+  const runLength = pdfWithStream({ filterName: "RunLengthDecode", rawData: Buffer.from([2, 65, 66, 67, 128]) });
+  assert.deepEqual(new PdfClassicReader(runLength.source).getStream(2), Buffer.from("ABC"));
+});
+
+test("classic reader applies chained filters in PDF order", () => {
+  const compressedHex = deflateSync(Buffer.from("ABC")).toString("hex") + ">";
+  const chain = pdfWithStream({
+    filterName: ["ASCIIHexDecode", "FlateDecode"],
+    encodedData: Buffer.from(compressedHex, "ascii")
+  });
+  assert.deepEqual(new PdfClassicReader(chain.source).getStream(2), Buffer.from("ABC"));
 });
