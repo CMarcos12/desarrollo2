@@ -113,3 +113,4 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - Es una pieza inicial reutilizable; todavía no conecta automáticamente cada recurso de fuente de una página con su CMap ni sustituye la resolución completa de codificaciones PDF.
 
 - La validación adicional comprueba que cada código asignado pertenece a un intervalo codespace declarado; los comentarios PostScript no interfieren con la detección de bloques.
+- Los códigos hexadecimales siguen la regla PDF de completar con cero a la derecha cuando el literal contiene un número impar de dígitos.
