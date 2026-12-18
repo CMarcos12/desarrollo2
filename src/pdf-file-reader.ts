@@ -34,6 +34,12 @@ const PDF_GLYPH_NAMES: Readonly<Record<string, string>> = {
   Euro:"€", bullet:"•", ellipsis:"…", endash:"–", emdash:"—", quoteleft:"‘", quoteright:"’",
   quotedblleft:"“", quotedblright:"”", quotedblbase:"„", quotesinglbase:"‚", trademark:"™",
   copyright:"©", registered:"®", degree:"°", plusminus:"±", multiply:"×", divide:"÷",
+  exclamdown:"¡", questiondown:"¿", cent:"¢", sterling:"£", yen:"¥", florin:"ƒ",
+  section:"§", currency:"¤", fraction:"⁄", guillemotleft:"«", guillemotright:"»",
+  guilsinglleft:"‹", guilsinglright:"›", dagger:"†", daggerdbl:"‡", periodcentered:"·",
+  paragraph:"¶", perthousand:"‰", grave:String.fromCharCode(96), acute:"´", circumflex:"ˆ", tilde:"˜",
+  macron:"¯", breve:"˘", dotaccent:"˙", dieresis:"¨", ring:"˚", cedilla:"¸",
+  hungarumlaut:"˝", ogonek:"˛", caron:"ˇ", ordfeminine:"ª", ordmasculine:"º",
   fi:"ﬁ", fl:"ﬂ", AE:"Æ", ae:"æ", OE:"Œ", oe:"œ", germandbls:"ß", Lslash:"Ł", lslash:"ł",
   Oslash:"Ø", oslash:"ø", Eth:"Ð", eth:"ð", Thorn:"Þ", thorn:"þ", dotlessi:"ı",
   Agrave:"À", Aacute:"Á", Acircumflex:"Â", Atilde:"Ã", Adieresis:"Ä", Aring:"Å",
@@ -51,7 +57,21 @@ const PDF_GLYPH_NAMES: Readonly<Record<string, string>> = {
 function standardEncodingCharacter(code: number): string | undefined {
   if (code === 39) return "’";
   if (code === 96) return "‘";
-  return code >= 32 && code <= 126 ? String.fromCharCode(code) : undefined;
+  if (code >= 32 && code <= 126) return String.fromCharCode(code);
+  const extendedGlyphs: Readonly<Record<number, string>> = {
+    161:"exclamdown",162:"cent",163:"sterling",164:"fraction",165:"yen",166:"florin",
+    167:"section",168:"currency",169:"quotesingle",170:"quotedblleft",171:"guillemotleft",
+    172:"guilsinglright",173:"fi",174:"fl",177:"endash",178:"dagger",179:"daggerdbl",
+    180:"periodcentered",182:"paragraph",183:"bullet",184:"quotesinglbase",185:"quotedblbase",
+    186:"quotedblright",187:"guillemotright",188:"ellipsis",189:"perthousand",
+    191:"questiondown",192:"grave",193:"acute",194:"circumflex",195:"tilde",196:"macron",
+    197:"breve",198:"dotaccent",199:"dieresis",201:"ring",202:"cedilla",203:"hungarumlaut",
+    204:"ogonek",205:"caron",206:"emdash",207:"AE",208:"ordmasculine",209:"Lslash",
+    210:"Oslash",211:"OE",212:"ordmasculine",213:"ae",214:"lslash",215:"oslash",
+    216:"oe",217:"germandbls"
+  };
+  const glyphName = extendedGlyphs[code];
+  return glyphName === undefined ? undefined : pdfGlyphNameToUnicode(glyphName);
 }
 
 function pdfGlyphNameToUnicode(name: string): string | undefined {
