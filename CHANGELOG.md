@@ -3992,3 +3992,8 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Validate OpenType `name` table formats 0 and 1, including string storage bounds, UTF-16BE string lengths, language-tag records and format 1 language references.
 
 - Validate OpenType `OS/2` versions 0–5, including weight/width classes, character ranges, vertical metrics and optical-size bounds.
+
+
+### Validación de fuentes OpenType
+- Añadir validación estructural de la tabla `post` para formatos 1.0, 2.0, 2.5, 3.0 y 4.0, incluyendo coherencia del número de glifos con `maxp`, límites de nombres personalizados e índices por glifo.
+- Incorporar regresiones válidas y malformadas para cada variante soportada.
