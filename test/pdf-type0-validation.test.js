@@ -1704,16 +1704,18 @@ test("TrueType maxp maxSizeOfInstructions bounds simple and composite glyph prog
     }
     throw new Error("maxp fixture table missing");
   };
-  const simple = Buffer.alloc(16);
+  const simple = Buffer.alloc(18);
   simple.writeInt16BE(1, 0);
   simple.writeUInt16BE(0, 10);
   simple.writeUInt16BE(2, 12);
   simple[14] = 0;
-  simple[15] = 0x30;
-  const simpleLoca = Buffer.from([0, 0, 0, 8]);
+  simple[15] = 0;
+  simple[16] = 0x30;
+  const simpleLoca = Buffer.from([0, 0, 0, 9]);
   const simpleFont = makeSfntProgramWithGlyphTables(simpleLoca, simple);
+  const simpleInvalid = makeReader(setInstructionLimit(Buffer.from(simpleFont), 1));
   assert.throws(
-    () => makeReader(setInstructionLimit(Buffer.from(simpleFont), 1)).getPageTextRuns(makeReader(setInstructionLimit(Buffer.from(simpleFont), 1)).getPages()[0]),
+    () => simpleInvalid.getPageTextRuns(simpleInvalid.getPages()[0]),
     /excede maxSizeOfInstructions declarado en \/maxp/
   );
   const simpleValid = makeReader(setInstructionLimit(Buffer.from(simpleFont), 2));
