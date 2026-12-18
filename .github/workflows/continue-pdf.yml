@@ -1,0 +1,54 @@
+name: Extract and validate MiConversorPDF
+
+on:
+  push:
+    branches:
+      - work/continue-pdf-library
+    paths:
+      - .github/workflows/continue-pdf.yml
+      - mi-conversor-pdf.zip
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mi-conversor-pdf-extraction
+  cancel-in-progress: false
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout working branch
+        uses: actions/checkout@v4
+        with:
+          ref: work/continue-pdf-library
+          fetch-depth: 0
+
+      - name: Verify and extract original archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s mi-conversor-pdf.zip
+          unzip -t mi-conversor-pdf.zip
+          mkdir -p /tmp/mi-conversor-pdf-src
+          unzip -q mi-conversor-pdf.zip -d /tmp/mi-conversor-pdf-src
+          test -d /tmp/mi-conversor-pdf-src/mi-conversor-pdf
+          cp -a /tmp/mi-conversor-pdf-src/mi-conversor-pdf/. .
+          test -s package.json
+          echo "Archive extracted and package.json found."
+
+      - name: Commit extracted source without changing the original ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- . ':!mi-conversor-pdf.zip'
+          if git diff --cached --quiet; then
+            echo "No extracted source changes to commit."
+          else
+            git commit -m "chore: extract MiConversorPDF source for continued development"
+            git push origin HEAD:work/continue-pdf-library
+          fi

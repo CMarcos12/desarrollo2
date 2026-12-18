@@ -1,0 +1,22 @@
+{
+  "blocks": [
+    { "type": "heading", "text": "Informe trimestral de ventas", "level": 1 },
+    { "type": "paragraph", "text": "Este documento fue generado con TypeScript puro, sin librerías externas. Incluye texto con acentos y eñes (¡áéíóú ñ ü!), tablas, imágenes con transparencia, fotografías y gráficos vectoriales." },
+    { "type": "image", "path": "logo.png", "width": 180, "align": "center" },
+    { "type": "heading", "text": "1. Resumen por producto", "level": 2 },
+    { "type": "table", "headers": ["Producto", "Región", "Unidades", "Ingresos"],
+      "rows": [["Teclado mecánico", "Norte", 120, "5.400,50"], ["Monitor 27 pulgadas", "Sur", 85, "21.250,00"], ["Ratón inalámbrico", "Este", 310, "6.200,00"], ["Cámara web HD", "Oeste", 47, "2.350,75"]],
+      "columnWidths": [3, 2, 1.5, 2], "align": ["left", "left", "right", "right"], "zebra": "#F3F6FA", "headerFill": "#DCE6F5" },
+    { "type": "heading", "text": "2. Gráficos", "level": 2 },
+    { "type": "barChart", "title": "Ingresos por producto (miles)", "height": 190, "showValues": true,
+      "data": [{"label": "Teclado", "value": 5.4}, {"label": "Monitor", "value": 21.25}, {"label": "Ratón", "value": 6.2}, {"label": "Cámara", "value": 2.35}] },
+    { "type": "lineChart", "title": "Evolución mensual", "height": 200, "labels": ["Ene","Feb","Mar","Abr","May","Jun"],
+      "series": [{"name": "2025", "values": [12, 15, 14, 20, 24, 27]}, {"name": "2026", "values": [14, 18, 21, 25, 31, 38]}] },
+    { "type": "pieChart", "title": "Cuota por región", "height": 170,
+      "data": [{"label": "Norte", "value": 270}, {"label": "Sur", "value": 85}, {"label": "Este", "value": 310}, {"label": "Oeste", "value": 47}] },
+    { "type": "pagebreak" },
+    { "type": "heading", "text": "3. Fotografía", "level": 2 },
+    { "type": "image", "path": "foto.jpg", "width": 400, "align": "center" },
+    { "type": "paragraph", "text": "Fin del documento. " , "font": "italic", "size": 10 }
+  ]
+}

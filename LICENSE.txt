@@ -1,0 +1,5 @@
+Copyright (c) 2026 [ESCRIBE AQUÍ TU NOMBRE O EMPRESA]. Todos los derechos reservados.
+
+PLANTILLA: reemplaza este texto por la licencia con la que quieras vender o distribuir
+el software (por ejemplo, una licencia comercial propietaria con tu EULA). Este proyecto
+no contiene código de terceros, por lo que tú decides las condiciones.
