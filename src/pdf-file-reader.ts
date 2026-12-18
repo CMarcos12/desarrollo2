@@ -133,9 +133,14 @@ function validateSfntFontProgram(data: Buffer, label: string, allowOpenTypeCff: 
   const tags = new Set<string>();
   const tables = new Map<string, { offset: number; length: number }>();
   const tableRanges: Array<{ tag: string; offset: number; end: number }> = [];
+  let previousTag = "";
   for (let index = 0; index < tableCount; index++) {
     const at = 12 + index * 16;
     const tag = data.toString("ascii", at, at + 4);
+    if (index > 0 && tag <= previousTag) {
+      throw new Error(label + " contiene etiquetas SFNT fuera de orden o duplicadas: " + tag);
+    }
+    previousTag = tag;
     const offset = data.readUInt32BE(at + 8);
     const length = data.readUInt32BE(at + 12);
     if (tags.has(tag)) throw new Error(label + " contiene una tabla SFNT duplicada: " + tag);
@@ -166,6 +171,24 @@ function validateSfntFontProgram(data: Buffer, label: string, allowOpenTypeCff: 
     const maxp = tables.get("maxp");
     if (!head || head.length < 54 || !maxp || maxp.length < 6) {
       throw new Error(label + " carece de tablas TrueType /head o /maxp válidas");
+    }
+    const headStart = head.offset;
+    if (data.readUInt32BE(headStart) !== 0x00010000 ||
+      data.readUInt32BE(headStart + 12) !== 0x5f0f3cf5) {
+      throw new Error(label + " contiene una tabla TrueType /head con versión o magicNumber inválidos");
+    }
+    const unitsPerEm = data.readUInt16BE(headStart + 18);
+    const indexToLocFormat = data.readInt16BE(headStart + 50);
+    if (unitsPerEm < 16 || unitsPerEm > 16384 ||
+      (indexToLocFormat !== 0 && indexToLocFormat !== 1)) {
+      throw new Error(label + " contiene métricas /head fuera de los límites TrueType");
+    }
+    const maxpStart = maxp.offset;
+    const maxpVersion = data.readUInt32BE(maxpStart);
+    const numGlyphs = data.readUInt16BE(maxpStart + 4);
+    if ((maxpVersion !== 0x00005000 && maxpVersion !== 0x00010000) ||
+      (maxpVersion === 0x00010000 && maxp.length < 32) || numGlyphs === 0) {
+      throw new Error(label + " contiene una tabla TrueType /maxp inválida");
     }
   } else {
     const cff = tables.get("CFF ");
