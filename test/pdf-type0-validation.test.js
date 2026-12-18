@@ -118,6 +118,52 @@ test("CID font rejects incompatible embedded font stream keys and subtypes", () 
   assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), /FontFile2 solo es válido para \/CIDFontType2/);
 });
 
+
+test("CIDFontType2 validates OpenType FontFile3 SFNT tables", () => {
+  const data = Buffer.alloc(32);
+  data.write("OTTO", 0, "ascii");
+  data.writeUInt16BE(1, 4);
+  data.write("CFF ", 12, "ascii");
+  data.writeUInt32BE(28, 20);
+  data.writeUInt32BE(4, 24);
+  data.set([1, 0, 4, 4], 28);
+  const reader = makeType0Reader(
+    "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>",
+    {
+      6: "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor 11 0 R >>",
+      11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile3 12 0 R >>",
+      12: makeFontStream(data, "OpenType")
+    }
+  );
+  assert.equal(reader.getPageTextRuns(reader.getPages()[0]).length, 1);
+});
+
+test("CID font rejects duplicate SFNT table tags", () => {
+  const data = makeSfntProgram();
+  data.write("head", 28, "ascii");
+  const reader = makeType0Reader(
+    "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>",
+    {
+      6: "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor 11 0 R >>",
+      11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile2 12 0 R >>",
+      12: makeFontStream(data)
+    }
+  );
+  assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), /tabla SFNT duplicada/);
+});
+
+test("CIDFontType0 rejects an invalid CFF FontFile3 header", () => {
+  const reader = makeType0Reader(
+    "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>",
+    {
+      6: "<< /Type /Font /Subtype /CIDFontType0 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor 11 0 R >>",
+      11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile3 12 0 R >>",
+      12: makeFontStream(Buffer.from([0, 0, 4, 4]), "CIDFontType0C")
+    }
+  );
+  assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), /cabecera CFF 1.x válida/);
+});
+
 test("CIDFontType2 accepts /CIDToGIDMap /Identity and bounded even-length streams", () => {
   const type0 = "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>";
   const base = "/Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>";
