@@ -182,6 +182,15 @@ test("CLUT: muestreo funcional limita la rejilla y rechaza salidas no finitas o 
   assert.throws(() => Clut.fromFunction(2, 1, 1, (_input, output) => { output[0] = NaN; }), /finitos/);
   assert.throws(() => Clut.fromFunction(2, 1, 1, (_input, output) => { output[0] = 2; }), /rango normalizado/);
   assert.throws(() => Clut.fromFunction(2, 1, 2, (_input, output) => { output[0] = 0.5; }), /finitos/);
+  // Float32Array assignment would coerce these values unless the callback
+  // output is checked before storing the sample.
+  for (const invalid of ["0.5", null, true, {}, []]) {
+    assert.throws(
+      () => Clut.fromFunction(2, 1, 1, (_input, output) => { output[0] = invalid; }),
+      /únicamente números finitos/,
+      `must reject non-numeric CLUT sample ${String(invalid)}`,
+    );
+  }
 });
 
 
