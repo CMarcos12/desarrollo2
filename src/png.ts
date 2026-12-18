@@ -346,9 +346,22 @@ export function decodePng(buf: Buffer): DecodedImage {
       !Number.isSafeInteger(peakDecodeBytes) || peakDecodeBytes > MAX_PNG_DECODE_MEMORY) {
     throw new Error("PNG no válido: memoria de decodificación excede el límite de seguridad");
   }
-  let raw: Buffer;
-  try { raw = inflateSync(Buffer.concat(idat), { maxOutputLength: expectedRaw + 1 }); }
-  catch { throw new Error("PNG dañado: flujo IDAT inválido o tamaño descomprimido excesivo"); }
+  let inflated: { buffer: Buffer; engine: { bytesWritten: number } };
+  try {
+    // PNG IDAT contiene exactamente un flujo zlib concatenado entre chunks.
+    // Node puede aceptar bytes posteriores al fin del flujo; comparar el
+    // consumo real evita admitir payloads ambiguos o datos ocultos al final.
+    inflated = inflateSync(Buffer.concat(idat), {
+      maxOutputLength: expectedRaw + 1,
+      info: true,
+    }) as unknown as { buffer: Buffer; engine: { bytesWritten: number } };
+  } catch {
+    throw new Error("PNG dañado: flujo IDAT inválido o tamaño descomprimido excesivo");
+  }
+  if (inflated.engine.bytesWritten !== compressedBytes) {
+    throw new Error("PNG dañado: datos sobrantes después del flujo zlib IDAT");
+  }
+  const raw = inflated.buffer;
   if (raw.length !== expectedRaw) throw new Error("PNG dañado: tamaño de datos descomprimidos incorrecto");
   let img: Buffer;
   if (!interlace) img = unfilter(raw, 0, width, height, bitsPerPx).img;
