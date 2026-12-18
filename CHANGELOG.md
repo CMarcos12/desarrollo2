@@ -3890,3 +3890,5 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 ## Parser de CMaps CID
 - Añadido y exportado `parsePdfCidCMap` para CMaps de codificación CID con `cidchar` y `cidrange`, límites de recursos y validación estricta de codespace y asignaciones.
 - La resolución de `/UseCMap` y nombres predefinidos queda explícitamente fuera de esta primera implementación.
+
+- Optimizada la validación de pertenencia a codespace en CMaps CID mediante índices ordenados por longitud y búsqueda binaria; se añade regresión para rangos solapados.
