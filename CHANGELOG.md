@@ -3755,3 +3755,11 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 - PDF: `PdfDocument.image()` rechaza desbordamientos en geometría derivada de imágenes (proporciones visibles, dimensiones inferidas, caja envolvente tras rotación y matriz de recorte), incluso cuando cada entrada numérica aislada es finita. Se añaden regresiones que verifican que el cursor no avance ante estos errores.
 - La validación geométrica también cubre el ajuste automático de tamaño (incluido subdesbordamiento a cero) y los extremos/centros de la matriz de colocación.
+
+
+## 18/12/2026 — Desbordamiento en esquinas de imágenes rotadas
+
+- La validación geométrica de imágenes inspecciona ahora las cuatro esquinas tras aplicar la misma rotación usada por el escritor PDF, además de validar dimensiones, extremos y centro.
+- El registro del XObject y de sus colocaciones se difiere hasta superar la validación completa; una entrada rechazada no deja recursos ni operadores parciales.
+- Se añadió una regresión con coordenadas y dimensiones finitas cuyo giro de 45° desborda una esquina transformada.
+- La validación CI del nuevo HEAD queda pendiente; no se atribuyen resultados de ejecuciones anteriores a este cambio.
