@@ -1143,6 +1143,41 @@ export class PdfClassicReader {
       throw new Error("No existe el recurso de fuente /" + fontResourceName + " en /Resources /Font");
     }
     const font = asDictionary(fontValueEntry, "La fuente /" + fontResourceName);
+    const subtype = font.entries.get("Subtype");
+    if (subtype === undefined || subtype === null || typeof subtype !== "object" ||
+      Array.isArray(subtype) || !("type" in subtype) || subtype.type !== "name") {
+      throw new Error("La fuente /" + fontResourceName + " debe declarar un /Subtype válido");
+    }
+    if (subtype.value === "Type0") {
+      const encodingValue = font.entries.get("Encoding");
+      if (encodingValue === undefined) {
+        throw new Error("La fuente Type0 /" + fontResourceName + " debe declarar /Encoding");
+      }
+      const encoding = this.resolve(encodingValue);
+      if (encoding !== null && typeof encoding === "object" && !Array.isArray(encoding) &&
+        "type" in encoding && encoding.type === "reference") {
+        this.getRawStream(encoding as PdfReference);
+      } else if (encoding === null || typeof encoding !== "object" || Array.isArray(encoding) ||
+        !("type" in encoding) || encoding.type !== "name" || encoding.value.length === 0) {
+        throw new Error("/Encoding de la fuente Type0 /" + fontResourceName + " debe ser un nombre o una referencia a CMap stream");
+      }
+      const descendantsValue = font.entries.get("DescendantFonts");
+      const descendants = descendantsValue === undefined ? undefined : this.resolve(descendantsValue);
+      if (!Array.isArray(descendants) || descendants.length !== 1) {
+        throw new Error("/DescendantFonts de la fuente Type0 /" + fontResourceName + " debe contener exactamente una fuente CID");
+      }
+      const descendant = asDictionary(descendants[0], "/DescendantFonts de la fuente Type0 /" + fontResourceName);
+      const descendantSubtype = descendant.entries.get("Subtype");
+      if (descendantSubtype === null || typeof descendantSubtype !== "object" ||
+        Array.isArray(descendantSubtype) || !("type" in descendantSubtype) ||
+        descendantSubtype.type !== "name" ||
+        (descendantSubtype.value !== "CIDFontType0" && descendantSubtype.value !== "CIDFontType2")) {
+        throw new Error("La fuente descendiente Type0 debe ser /CIDFontType0 o /CIDFontType2");
+      }
+    } else if (subtype.value !== "Type1" && subtype.value !== "MMType1" &&
+      subtype.value !== "TrueType" && subtype.value !== "Type3") {
+      throw new Error("Subtipo de fuente PDF no soportado para extracción de texto: /" + subtype.value);
+    }
     const toUnicode = font.entries.get("ToUnicode");
     if (toUnicode === undefined) return undefined;
     if (toUnicode === null || typeof toUnicode !== "object" || Array.isArray(toUnicode) ||
