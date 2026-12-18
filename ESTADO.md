@@ -3331,3 +3331,11 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - La lectura de descripciones `mluc` prioriza `en-US`; si no está disponible, ahora selecciona el primer registro en inglés (por ejemplo, `en-GB`) antes de recurrir al primer idioma declarado.
 - Se amplió la prueba de perfiles multilingües para cubrir `en-US`, fallback `en-GB` y fallback al primer registro cuando no hay inglés.
 - La matriz CI de esta ampliación está pendiente.
+
+
+## 18/12/2026 — Regresión de coordenadas PCS dispersas en ICC
+
+- Se añadió cobertura para `IccProfile.fromXyz()` frente a arrays dispersos, slots ausentes, `undefined`, `NaN`, longitudes incorrectas y `Float64Array`.
+- La prueba confirma que solo se aceptan tres coordenadas XYZ densas y finitas, y conserva un caso positivo.
+- No se modificó la lógica de conversión: se protege con regresión la validación temprana `assertXyz()` que evita que los huecos de arrays pasen inadvertidos.
+- CI pendiente sobre el commit de prueba.
