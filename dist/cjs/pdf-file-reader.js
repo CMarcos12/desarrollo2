@@ -1331,10 +1331,18 @@ class PdfClassicReader {
                     continue;
                 }
                 if (operation.operator === "q") {
+                    if (inTextObject)
+                        throw new Error("El operador q no está permitido dentro de un objeto de texto BT/ET");
+                    if (operation.operands.length !== 0)
+                        throw new Error("El operador q no admite operandos");
                     fontStack.push(activeFont);
                     continue;
                 }
                 if (operation.operator === "Q") {
+                    if (inTextObject)
+                        throw new Error("El operador Q no está permitido dentro de un objeto de texto BT/ET");
+                    if (operation.operands.length !== 0)
+                        throw new Error("El operador Q no admite operandos");
                     if (fontStack.length === 0)
                         throw new Error("El operador Q no tiene un q correspondiente en el mismo content stream");
                     activeFont = fontStack.pop();
@@ -1353,6 +1361,8 @@ class PdfClassicReader {
                     continue;
                 }
                 if (operation.operator === "Do") {
+                    if (inTextObject)
+                        throw new Error("El operador Do no está permitido dentro de un objeto de texto BT/ET");
                     if (operation.operands.length !== 1 || operation.operands[0] === null ||
                         typeof operation.operands[0] !== "object" || Array.isArray(operation.operands[0]) ||
                         !("type" in operation.operands[0]) || operation.operands[0].type !== "name") {
