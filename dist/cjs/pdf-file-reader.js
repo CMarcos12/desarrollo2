@@ -825,6 +825,75 @@ function validateSfntGaspTable(data, table, label) {
         throw new Error(label + " carece del sentinel final 0xFFFF en /gasp");
     }
 }
+function validateSfntKernTable(data, table, numGlyphs, label) {
+    const start = table.offset;
+    const end = start + table.length;
+    if (table.length < 4)
+        throw new Error(label + " contiene una cabecera /kern truncada");
+    // Apple uses a distinct version-1 layout. Do not parse it as the OpenType
+    // version-0 table; its 32-bit header is not compatible with this structure.
+    if (data.readUInt16BE(start) !== 0)
+        return;
+    const subtableCount = data.readUInt16BE(start + 2);
+    if (subtableCount === 0) {
+        throw new Error(label + " contiene una tabla /kern sin subtablas");
+    }
+    let cursor = start + 4;
+    for (let index = 0; index < subtableCount; index++) {
+        if (cursor > end - 6)
+            throw new Error(label + " contiene una cabecera de subtabla /kern truncada");
+        const subVersion = data.readUInt16BE(cursor);
+        const subLength = data.readUInt16BE(cursor + 2);
+        const coverage = data.readUInt16BE(cursor + 4);
+        if (subVersion !== 0 || subLength < 6 || subLength > end - cursor) {
+            throw new Error(label + " contiene una subtabla /kern con versión o longitud inválidas");
+        }
+        if ((coverage & 0x00f0) !== 0) {
+            throw new Error(label + " contiene bits reservados en coverage /kern");
+        }
+        const format = coverage >>> 8;
+        if (format === 0) {
+            if (subLength < 14)
+                throw new Error(label + " contiene una subtabla /kern formato 0 truncada");
+            const pairCount = data.readUInt16BE(cursor + 6);
+            const power = pairCount === 0 ? 0 : 2 ** Math.floor(Math.log2(pairCount));
+            const expectedSearchRange = power * 6;
+            const expectedEntrySelector = power === 0 ? 0 : Math.log2(power);
+            const expectedRangeShift = (pairCount - power) * 6;
+            if (data.readUInt16BE(cursor + 8) !== expectedSearchRange ||
+                data.readUInt16BE(cursor + 10) !== expectedEntrySelector ||
+                data.readUInt16BE(cursor + 12) !== expectedRangeShift) {
+                throw new Error(label + " contiene campos de búsqueda /kern formato 0 incoherentes");
+            }
+            const expectedLength = 14 + pairCount * 6;
+            if (expectedLength !== subLength) {
+                throw new Error(label + " contiene pares /kern formato 0 truncados o bytes sobrantes");
+            }
+            let previousPair = -1;
+            for (let pair = 0; pair < pairCount; pair++) {
+                const at = cursor + 14 + pair * 6;
+                const left = data.readUInt16BE(at);
+                const right = data.readUInt16BE(at + 2);
+                const value = data.readInt16BE(at + 4);
+                const key = left * 0x10000 + right;
+                const isAppleSentinel = left === 0xffff && right === 0xffff && value === 0 && pair === pairCount - 1;
+                if (key <= previousPair) {
+                    throw new Error(label + " contiene pares /kern formato 0 desordenados o duplicados");
+                }
+                if (!isAppleSentinel && (left >= numGlyphs || right >= numGlyphs)) {
+                    throw new Error(label + " contiene un GID inexistente en /kern formato 0");
+                }
+                if ((left === 0xffff || right === 0xffff) && !isAppleSentinel) {
+                    throw new Error(label + " contiene un sentinel /kern formato 0 inválido");
+                }
+                previousPair = key;
+            }
+        }
+        cursor += subLength;
+    }
+    if (cursor !== end)
+        throw new Error(label + " contiene bytes sobrantes después de las subtablas /kern");
+}
 function validateSfntFontProgram(data, label, allowOpenTypeCff) {
     if (data.length < 12)
         throw new Error(label + " está truncado: falta la cabecera SFNT");
@@ -948,6 +1017,9 @@ function validateSfntFontProgram(data, label, allowOpenTypeCff) {
         const gasp = tables.get("gasp");
         if (gasp)
             validateSfntGaspTable(data, gasp, label);
+        const kern = tables.get("kern");
+        if (kern)
+            validateSfntKernTable(data, kern, numGlyphs, label);
         const loca = tables.get("loca");
         const glyf = tables.get("glyf");
         if (!!loca !== !!glyf) {
