@@ -313,3 +313,81 @@ export function decodeJpegHuffmanSymbol(
   }
   throw new Error("Código Huffman JPEG no definido en 16 bits");
 }
+
+
+/**
+ * Lector del flujo de entropía JPEG. El offset inicial debe apuntar al primer
+ * byte posterior a la cabecera SOS; aplica byte-stuffing FF00 y controla RSTn.
+ */
+export class JpegEntropyBitReader {
+  private offset: number;
+  private currentByte = 0;
+  private remainingBits = 0;
+
+  constructor(private readonly data: Uint8Array, startOffset: number) {
+    if (!Number.isSafeInteger(startOffset) || startOffset < 0 || startOffset > data.length) {
+      throw new Error("Offset inicial del flujo JPEG fuera de rango");
+    }
+    this.offset = startOffset;
+  }
+
+  get byteOffset(): number {
+    return this.offset;
+  }
+
+  readBit(): number {
+    if (this.remainingBits === 0) {
+      this.currentByte = this.readEntropyByte();
+      this.remainingBits = 8;
+    }
+    this.remainingBits--;
+    return (this.currentByte >> this.remainingBits) & 1;
+  }
+
+  readBits(count: number): number {
+    if (!Number.isSafeInteger(count) || count < 0 || count > 16) {
+      throw new Error("Cantidad de bits JPEG fuera de rango");
+    }
+    let value = 0;
+    for (let i = 0; i < count; i++) value = value * 2 + this.readBit();
+    return value;
+  }
+
+  /** Descarta el resto del byte y consume el marcador de reinicio esperado. */
+  readRestartMarker(expectedIndex: number): void {
+    if (!Number.isSafeInteger(expectedIndex) || expectedIndex < 0 || expectedIndex > 7) {
+      throw new Error("Índice de marcador restart JPEG fuera de rango");
+    }
+    this.remainingBits = 0;
+    if (this.offset >= this.data.length || this.data[this.offset] !== 0xff) {
+      throw new Error("Falta marcador restart JPEG");
+    }
+    while (this.offset < this.data.length && this.data[this.offset] === 0xff) this.offset++;
+    if (this.offset >= this.data.length) throw new Error("Marcador restart JPEG truncado");
+    const marker = this.data[this.offset++];
+    if (marker !== 0xd0 + expectedIndex) {
+      throw new Error("Marcador restart JPEG inesperado");
+    }
+  }
+
+  private readEntropyByte(): number {
+    if (this.offset >= this.data.length) throw new Error("Flujo de entropía JPEG truncado");
+    const value = this.data[this.offset++];
+    if (value !== 0xff) return value;
+    if (this.offset >= this.data.length) throw new Error("Byte FF truncado en flujo JPEG");
+    const following = this.data[this.offset++];
+    if (following === 0x00) return 0xff;
+    throw new Error("Marcador JPEG inesperado dentro del flujo de entropía");
+  }
+}
+
+/** Extiende un entero JPEG de magnitud a su valor con signo (regla RECEIVE). */
+export function extendJpegMagnitude(value: number, size: number): number {
+  if (!Number.isSafeInteger(size) || size < 0 || size > 16 ||
+    !Number.isSafeInteger(value) || value < 0 || value >= 2 ** size) {
+    throw new Error("Magnitud JPEG fuera de rango");
+  }
+  if (size === 0) return 0;
+  const threshold = 2 ** (size - 1);
+  return value < threshold ? value - (2 ** size - 1) : value;
+}
