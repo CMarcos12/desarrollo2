@@ -3853,3 +3853,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - La validación se aplica también dentro de Form XObjects; el estado de texto de cada formulario es local y no se filtra al llamador.
 - Se añadieron regresiones para operadores de texto fuera de contexto, anidación, cierre sin apertura y objetos de texto sin cierre.
 - CI de esta tanda pendiente; no se declara aprobada hasta completar la matriz del HEAD definitivo.
+
+## Validación de operadores gráficos en objetos de texto (18-12-2026)
+
+- La extracción rechaza los operadores gráficos de estado `q`/`Q` y la invocación `Do` dentro de un objeto `BT`/`ET`, donde no pertenecen.
+- Se exige que `q` y `Q` no reciban operandos.
+- Se añadieron regresiones para las tres operaciones dentro de objetos de texto y para operandos inválidos en `q`/`Q`.
