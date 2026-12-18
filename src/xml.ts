@@ -63,7 +63,7 @@ function validateNamespaces(root: XNode): void {
 
     const resolveName = (name: string, isAttribute: boolean): string => {
       const separator = name.indexOf(":");
-      if (separator < 0) return isAttribute ? "\\u0000" + name : (namespaces.get("") ?? "") + "\\u0000" + name;
+      if (separator < 0) return isAttribute ? "\u0000" + name : (namespaces.get("") ?? "") + "\u0000" + name;
       const prefix = name.slice(0, separator);
       const local = name.slice(separator + 1);
       if (prefix === "xmlns") {
@@ -73,7 +73,7 @@ function validateNamespaces(root: XNode): void {
       if (uri === undefined) {
         throw new Error(`XML malformado: prefijo namespace no declarado "${prefix}" en "${name}"`);
       }
-      return uri + "\\u0000" + local;
+      return uri + "\u0000" + local;
     };
 
     resolveName(node.name, false);
