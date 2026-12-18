@@ -164,5 +164,11 @@ test("page tree enforces page-count and recursion budgets", () => {
   const reader = new PdfClassicReader(pdf);
   assert.throws(() => reader.getPages(0), /límite de páginas/);
   assert.throws(() => reader.getPages(1, 0), /profundidad máxima/);
-  assert.throws(() => reader.getPages(0 + 0 + 1, 1), /profundidad máxima/);
+  const nested = makePdfWithObjects({
+    1: "<< /Type /Catalog /Pages 2 0 R >>",
+    2: "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 100 100] >>",
+    3: "<< /Type /Pages /Parent 2 0 R /Kids [4 0 R] /Count 1 >>",
+    4: "<< /Type /Page /Parent 3 0 R >>"
+  });
+  assert.throws(() => new PdfClassicReader(nested).getPages(1, 1), /profundidad máxima/);
 });

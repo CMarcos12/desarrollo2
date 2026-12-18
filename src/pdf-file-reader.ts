@@ -669,6 +669,12 @@ export class PdfClassicReader {
       !("type" in catalog) || catalog.type !== "dictionary") {
       throw new Error("El objeto /Root no es un diccionario de catálogo PDF");
     }
+    const catalogType = catalog.entries.get("Type");
+    if (catalogType === undefined || catalogType === null || typeof catalogType !== "object" ||
+      Array.isArray(catalogType) || !("type" in catalogType) ||
+      catalogType.type !== "name" || catalogType.value !== "Catalog") {
+      throw new Error("El diccionario /Root debe declarar /Type /Catalog");
+    }
     const pagesRoot = catalog.entries.get("Pages");
     if (pagesRoot === undefined || pagesRoot === null || typeof pagesRoot !== "object" ||
       Array.isArray(pagesRoot) || !("type" in pagesRoot) || pagesRoot.type !== "reference") {
@@ -760,6 +766,9 @@ export class PdfClassicReader {
       }
       const nextInherited = readInherited(dictionary, inherited);
       if (type.value === "Page") {
+        if (dictionary.entries.has("Kids") || dictionary.entries.has("Count")) {
+          throw new Error("Un nodo /Page no puede declarar /Kids ni /Count");
+        }
         if (result.length >= maxPages) throw new Error("El documento supera el límite de páginas configurado");
         if (!nextInherited.mediaBox) throw new Error("La página " + key + " no tiene /MediaBox heredado ni propio");
         const cropBox = nextInherited.cropBox ?? nextInherited.mediaBox;
