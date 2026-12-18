@@ -481,3 +481,34 @@ test("ICC mAB RGB A2B validates CLUT reserved dimensions and precision", () => {
     /CLUT ICC con dimensiones o precisión no soportadas/,
   );
 });
+
+test("ICC version field validates decimal BCD nibbles and reserved version bytes", () => {
+  for (const minor of [0x00, 0x10, 0x20, 0x30]) {
+    const profile = minimalCmykProfile("prtr");
+    profile[9] = minor;
+    assert.doesNotThrow(
+      () => IccProfile.parse(profile),
+      "defined decimal BCD minor-version digits must be accepted",
+    );
+  }
+
+  for (const minor of [0xa0, 0x0a, 0xff]) {
+    const profile = minimalCmykProfile("prtr");
+    profile[9] = minor;
+    assert.throws(
+      () => IccProfile.parse(profile),
+      /Versión ICC no admitida o codificada fuera de BCD/,
+      "non-decimal BCD nibbles must be rejected",
+    );
+  }
+
+  for (const offset of [10, 11]) {
+    const profile = minimalCmykProfile("prtr");
+    profile[offset] = 1;
+    assert.throws(
+      () => IccProfile.parse(profile),
+      /Bytes reservados de versión ICC \(10-11\) deben ser cero/,
+      "reserved bytes in the version field must remain zero",
+    );
+  }
+});
