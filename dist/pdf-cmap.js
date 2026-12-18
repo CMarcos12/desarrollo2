@@ -56,8 +56,18 @@ function blockBodies(source, begin, end) {
     const ends = [...source.matchAll(new RegExp("\\b" + end + "\\b", "g"))].length;
     if (starts !== ends)
         fail("bloques " + begin + "/" + end + " incompletos");
-    const expression = new RegExp("\\b" + begin + "\\b([\\s\\S]*?)\\b" + end + "\\b", "g");
-    return [...source.matchAll(expression)].map(match => match[1]);
+    const expression = new RegExp("(?:^|\\s)(\\d+)\\s+" + begin + "\\b([\\s\\S]*?)\\b" + end + "\\b", "g");
+    const blocks = [...source.matchAll(expression)].map(match => ({
+        body: match[2],
+        declaredCount: Number(match[1])
+    }));
+    if (blocks.length !== starts)
+        fail("falta el contador entero antes de " + begin);
+    for (const block of blocks) {
+        if (!Number.isSafeInteger(block.declaredCount))
+            fail("contador inválido en bloque " + begin);
+    }
+    return blocks;
 }
 function tokens(body) {
     const clean = body.replace(/%[^\r\n]*/g, "");
@@ -98,16 +108,20 @@ export function parsePdfToUnicodeCMap(input, options = {}) {
     const mappings = new Map();
     const codeSpaceRanges = [];
     let entryCount = 0;
-    for (const body of blockBodies(syntax, "begincodespacerange", "endcodespacerange")) {
-        const values = tokens(body);
+    for (const block of blockBodies(syntax, "begincodespacerange", "endcodespacerange")) {
+        const values = tokens(block.body);
         if (values.length === 0 || values.length % 2 !== 0)
             fail("cantidad incorrecta de códigos codespace");
+        if (values.length / 2 !== block.declaredCount)
+            fail("el contador begincodespacerange no coincide con sus rangos");
         for (let i = 0; i < values.length; i += 2) {
             const start = parseHexToken(values[i], "codespace inicial");
             const end = parseHexToken(values[i + 1], "codespace final");
             if (start.length !== end.length || sourceNumber(start) > sourceNumber(end))
                 fail("intervalo codespace incoherente");
             codeSpaceRanges.push({ start: sourceKey(start), end: sourceKey(end) });
+            if (codeSpaceRanges.length > maxEntries)
+                fail("el CMap supera el límite de rangos codespace");
         }
     }
     const addMapping = (code, destination) => {
@@ -121,18 +135,22 @@ export function parsePdfToUnicodeCMap(input, options = {}) {
         if (entryCount > maxEntries)
             fail("el CMap supera el límite de entradas");
     };
-    for (const body of blockBodies(syntax, "beginbfchar", "endbfchar")) {
-        const values = tokens(body);
+    for (const block of blockBodies(syntax, "beginbfchar", "endbfchar")) {
+        const values = tokens(block.body);
         if (values.length === 0 || values.length % 2 !== 0)
             fail("cantidad incorrecta de pares bfchar");
+        if (values.length / 2 !== block.declaredCount)
+            fail("el contador beginbfchar no coincide con sus pares");
         for (let i = 0; i < values.length; i += 2) {
             addMapping(parseHexToken(values[i], "código bfchar"), parseHexToken(values[i + 1], "destino bfchar"));
         }
     }
-    for (const body of blockBodies(syntax, "beginbfrange", "endbfrange")) {
-        const values = tokens(body);
+    for (const block of blockBodies(syntax, "beginbfrange", "endbfrange")) {
+        const values = tokens(block.body);
         let i = 0;
+        let rangeCount = 0;
         while (i < values.length) {
+            rangeCount++;
             if (i + 2 >= values.length)
                 fail("entrada bfrange incompleta");
             const start = parseHexToken(values[i++], "inicio bfrange");
@@ -160,25 +178,50 @@ export function parsePdfToUnicodeCMap(input, options = {}) {
                 }
             }
         }
+        if (rangeCount !== block.declaredCount)
+            fail("el contador beginbfrange no coincide con sus rangos");
     }
     if (codeSpaceRanges.length === 0)
         fail("falta begincodespacerange");
     if (mappings.size === 0)
         fail("no se encontraron asignaciones bfchar/bfrange");
-    for (const key of mappings.keys()) {
-        const code = Buffer.from(key, "hex");
+    const rangesByLength = new Map();
+    for (const range of codeSpaceRanges) {
+        const start = sourceNumber(Buffer.from(range.start, "hex"));
+        const end = sourceNumber(Buffer.from(range.end, "hex"));
+        const length = range.start.length / 2;
+        const group = rangesByLength.get(length) ?? [];
+        group.push({ start, end, prefixMaxEnd: end });
+        rangesByLength.set(length, group);
+    }
+    for (const group of rangesByLength.values()) {
+        group.sort((a, b) => a.start - b.start);
+        let maximumEnd = -1;
+        for (const range of group) {
+            maximumEnd = Math.max(maximumEnd, range.end);
+            range.prefixMaxEnd = maximumEnd;
+        }
+    }
+    const hasCodeSpace = (code) => {
+        const group = rangesByLength.get(code.length);
+        if (!group)
+            return false;
         const value = sourceNumber(code);
-        const covered = codeSpaceRanges.some(range => {
-            const start = Buffer.from(range.start, "hex");
-            const end = Buffer.from(range.end, "hex");
-            return start.length === code.length && value >= sourceNumber(start) && value <= sourceNumber(end);
-        });
-        if (!covered)
+        let low = 0, high = group.length;
+        while (low < high) {
+            const middle = (low + high) >>> 1;
+            if (group[middle].start <= value)
+                low = middle + 1;
+            else
+                high = middle;
+        }
+        return low > 0 && group[low - 1].prefixMaxEnd >= value;
+    };
+    for (const key of mappings.keys()) {
+        if (!hasCodeSpace(Buffer.from(key, "hex")))
             fail("código asignado fuera de los codespace: <" + key + ">");
     }
-    const ranges = codeSpaceRanges.map(range => ({
-        start: Buffer.from(range.start, "hex"), end: Buffer.from(range.end, "hex")
-    })).sort((a, b) => b.start.length - a.start.length);
+    const codeLengths = [...rangesByLength.keys()].sort((a, b) => b - a);
     return {
         mappings,
         codeSpaceRanges: codeSpaceRanges.map(range => ({ ...range })),
@@ -188,13 +231,11 @@ export function parsePdfToUnicodeCMap(input, options = {}) {
             let output = "";
             for (let position = 0; position < data.length;) {
                 let matched = false;
-                for (const range of ranges) {
-                    const length = range.start.length;
+                for (const length of codeLengths) {
                     if (position + length > data.length)
                         continue;
                     const candidate = data.subarray(position, position + length);
-                    const value = sourceNumber(candidate);
-                    if (value < sourceNumber(range.start) || value > sourceNumber(range.end))
+                    if (!hasCodeSpace(candidate))
                         continue;
                     output += mappings.get(sourceKey(candidate)) ?? "\uFFFD";
                     position += length;
