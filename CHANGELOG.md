@@ -3929,3 +3929,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 ### Compatibilidad de extracción y validación CID
 - Las comprobaciones esenciales de Type0 (/Encoding, /DescendantFonts y subtipo CID) permanecen activas. La validación ampliada de /FontDescriptor, /CIDToGIDMap y programas incrustados es opt-in mediante `PdfClassicReaderOptions.validateFontStructures`.
 - El modo predeterminado mantiene la extracción de texto y los mapas /ToUnicode independientes, incluso en PDFs que omiten descriptores CID no necesarios para esa operación.
+
+
+### Endurecimiento adicional del directorio SFNT
+- La validación de fuentes TrueType/OpenType incrustadas ahora exige que cada tabla comience en un offset alineado a 4 bytes.
+- Se rechazan intervalos de tablas no vacíos que se solapan, además de los tags duplicados y los offsets/longitudes fuera del stream.
+- Se añaden regresiones negativas para offsets desalineados y tablas solapadas. La ejecución de CI sobre este cambio queda pendiente; no se considera validado hasta completar la matriz.
