@@ -3832,3 +3832,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Se añadió una regresión con un token inesperado entre la cabecera y el primer objeto comprimido.
 
 - La validación de cabecera conserva comentarios PDF y whitespace válido (incluidos CRLF); se añade una prueba positiva para evitar falsos rechazos.
+
+## 2026-12-18 — Endurecimiento de límites léxicos de objetos indirectos PDF
+
+- La cabecera de objetos indirectos ahora acepta exclusivamente los seis bytes de whitespace definidos por PDF; no utiliza la clase amplia `\\s` de JavaScript, que también admite separadores Unicode y tabuladores verticales ajenos a la sintaxis PDF.
+- Se exige un límite PDF válido después de `obj`, `endobj` y `endstream`. Tokens con sufijos como `objx` o `endobjx` dejan de aceptarse por coincidencia parcial.
+- Se añadieron pruebas negativas para palabras clave con sufijos y whitespace no permitido en la cabecera.
