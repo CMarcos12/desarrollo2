@@ -310,3 +310,35 @@ test("classic reader rejects image masks with invalid bit depth or color space",
   });
   assert.throws(() => new PdfClassicReader(withColorSpace.source).getImageStream(2), /ColorSpace/);
 });
+
+test("classic reader extracts JPEG frame metadata from a DCT image XObject", () => {
+  const jpeg = Buffer.from([
+    0xff, 0xd8,
+    0xff, 0xc0, 0x00, 0x0b, 0x08, 0x00, 0x03, 0x00, 0x02, 0x01,
+    0x01, 0x11, 0x00,
+    0xff, 0xd9
+  ]);
+  const pdf = pdfWithStream({
+    filterName: "DCTDecode",
+    encodedData: jpeg,
+    decodeParms: "/Subtype /Image /Width 2 /Height 3 /BitsPerComponent 8 /ColorSpace /DeviceGray "
+  });
+  const info = new PdfClassicReader(pdf.source).getJpegFrameInfo(2);
+  assert.equal(info.width, 2);
+  assert.equal(info.height, 3);
+  assert.equal(info.components, 1);
+  assert.equal(info.frameMarker, 0xc0);
+});
+
+test("classic reader rejects JPEG frame dimensions that disagree with the PDF image dictionary", () => {
+  const jpeg = Buffer.from([
+    0xff, 0xd8, 0xff, 0xc0, 0x00, 0x0b, 0x08, 0x00, 0x03, 0x00, 0x02, 0x01,
+    0x01, 0x11, 0x00, 0xff, 0xd9
+  ]);
+  const pdf = pdfWithStream({
+    filterName: "DCTDecode",
+    encodedData: jpeg,
+    decodeParms: "/Subtype /Image /Width 4 /Height 3 /BitsPerComponent 8 /ColorSpace /DeviceGray "
+  });
+  assert.throws(() => new PdfClassicReader(pdf.source).getJpegFrameInfo(2), /no coinciden/);
+});
