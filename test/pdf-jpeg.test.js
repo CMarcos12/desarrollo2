@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseJpegFrameInfo, parseJpegScanInfo, buildJpegHuffmanLookup, decodeJpegHuffmanSymbol, JpegEntropyBitReader, extendJpegMagnitude, decodeJpegBaselineBlock, dequantizeJpegBlock, inverseJpegDctBlock, reconstructJpegBaselineBlock, JPEG_ZIGZAG_TO_NATURAL, prepareJpegBaselineComponent, decodeAndReconstructJpegBaselineBlock, convertJpegYCbCrToRgb, calculateJpegMcuLayout, createJpegComponentPlane, writeJpegBlockToPlane, upsampleJpegComponentPlane } from "../dist/pdf-jpeg.js";
+import { parseJpegFrameInfo, parseJpegScanInfo, buildJpegHuffmanLookup, decodeJpegHuffmanSymbol, JpegEntropyBitReader, extendJpegMagnitude, decodeJpegBaselineBlock, dequantizeJpegBlock, inverseJpegDctBlock, reconstructJpegBaselineBlock, JPEG_ZIGZAG_TO_NATURAL, prepareJpegBaselineComponent, decodeAndReconstructJpegBaselineBlock, convertJpegYCbCrToRgb, calculateJpegMcuLayout, createJpegComponentPlane, writeJpegBlockToPlane, upsampleJpegComponentPlane, renderJpegRgbImage } from "../dist/pdf-jpeg.js";
 
 function jpegFrame(marker = 0xc0, width = 32, height = 16, components = 3) {
   const segmentLength = 8 + 3 * components;
@@ -378,4 +378,30 @@ test("JPEG MCU layout accepts legal sampling ratios that are not integer divisor
   assert.equal(layout.maximumHorizontalSampling, 3);
   assert.equal(layout.components[1].width, 21);
   assert.equal(layout.mcuColumns, 2);
+});
+
+
+test("JPEG RGB renderer composes grayscale component planes into interleaved RGB", () => {
+  const frame = parseJpegFrameInfo(jpegFrame(0xc0, 9, 7, 1));
+  const layout = calculateJpegMcuLayout(frame);
+  const plane = createJpegComponentPlane(layout.components[0]);
+  plane.data.fill(73);
+  const rgb = renderJpegRgbImage(frame, [plane], "gray");
+  assert.equal(rgb.length, 9 * 7 * 3);
+  assert.deepEqual(Array.from(rgb.slice(0, 6)), [73, 73, 73, 73, 73, 73]);
+});
+
+test("JPEG RGB renderer upsamples chroma planes and composes neutral YCbCr", () => {
+  const frame = parseJpegFrameInfo(jpegFrame(0xc0, 32, 16, 3));
+  const layout = calculateJpegMcuLayout(frame);
+  const planes = layout.components.map(component => {
+    const plane = createJpegComponentPlane(component);
+    plane.data.fill(128);
+    return plane;
+  });
+  const rgb = renderJpegRgbImage(frame, planes, "ycbcr");
+  assert.equal(rgb.length, 32 * 16 * 3);
+  assert.deepEqual(Array.from(rgb.slice(0, 3)), [128, 128, 128]);
+  assert.deepEqual(Array.from(rgb.slice(-3)), [128, 128, 128]);
+  assert.throws(() => renderJpegRgbImage(frame, planes.slice(0, 2), "ycbcr"), /componentes/);
 });
