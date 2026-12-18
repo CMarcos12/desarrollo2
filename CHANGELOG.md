@@ -3463,3 +3463,11 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Se valida de nuevo el objeto de tinta plana antes de convertirlo, incluidos objetos JavaScript construidos manualmente que evitan la fábrica pública.
 - Añadidas regresiones para cobertura cero y parcial, conversión RGB/CMYK y estructuras malformadas.
 - Verificación CI en curso sobre Node.js 18/20/22/24; no se declara aprobada hasta finalizar la ejecución.
+
+
+## 18/12/2026 — Verificación completa de tintas planas
+
+- La corrección de cobertura parcial de `SpotColor` pasó la matriz Node.js 18/20/22/24.
+- Los fixtures PDF/A-1b/2b/3b pasaron veraPDF; los fixtures PDF/X-1a/3/4 pasaron qpdf, preflight estructural y Kura 1.4.1.
+- Ejecución: [GitHub Actions #50190875089](https://github.com/CMarcos12/desarrollo2/actions/runs/50190875089), HEAD `bcb729ff4c89f8fffd0dcc2b058d3a36a4d9792f`.
+- callas sigue omitido por falta de entorno licenciado; no se afirma certificación independiente ISO 15930.
