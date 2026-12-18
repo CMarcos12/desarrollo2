@@ -200,13 +200,6 @@ function decodeLzw(data: Buffer, earlyChange: number, limit: number): Buffer {
       if (walk < 0 || walk > 255) throw new Error("Prefijo LZW inválido");
       first = walk;
       stack[stackLength++] = first;
-      while (stackLength >= 2) {
-        const tmp = stack[stackLength - 1];
-        stack[stackLength - 1] = stack[stackLength - 2];
-        stack[stackLength - 2] = tmp;
-        // Reverse the expansion below with a bounded in-place reversal.
-        break;
-      }
       for (let left = 0, right = stackLength - 1; left < right; left++, right--) {
         const tmp = stack[left]; stack[left] = stack[right]; stack[right] = tmp;
       }
