@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseJpegFrameInfo, parseJpegScanInfo, buildJpegHuffmanLookup, decodeJpegHuffmanSymbol, JpegEntropyBitReader, extendJpegMagnitude, decodeJpegBaselineBlock, dequantizeJpegBlock, inverseJpegDctBlock, reconstructJpegBaselineBlock, JPEG_ZIGZAG_TO_NATURAL, prepareJpegBaselineComponent, decodeAndReconstructJpegBaselineBlock, convertJpegYCbCrToRgb } from "../dist/pdf-jpeg.js";
+import { parseJpegFrameInfo, parseJpegScanInfo, buildJpegHuffmanLookup, decodeJpegHuffmanSymbol, JpegEntropyBitReader, extendJpegMagnitude, decodeJpegBaselineBlock, dequantizeJpegBlock, inverseJpegDctBlock, reconstructJpegBaselineBlock, JPEG_ZIGZAG_TO_NATURAL, prepareJpegBaselineComponent, decodeAndReconstructJpegBaselineBlock, convertJpegYCbCrToRgb, calculateJpegMcuLayout, createJpegComponentPlane, writeJpegBlockToPlane, upsampleJpegComponentPlane } from "../dist/pdf-jpeg.js";
 
 function jpegFrame(marker = 0xc0, width = 32, height = 16, components = 3) {
   const segmentLength = 8 + 3 * components;
@@ -316,4 +316,49 @@ test("JPEG YCbCr conversion applies chroma and clips output to precision", () =>
   assert.equal(blue.green, 84);
   assert.equal(blue.blue, 255);
   assert.throws(() => convertJpegYCbCrToRgb(256, 128, 128), /fuera del rango/);
+});
+
+
+test("JPEG MCU geometry calculates 4:2:0 component planes and padded block grids", () => {
+  const frame = parseJpegFrameInfo(jpegFrame(0xc0, 33, 17, 3));
+  const layout = calculateJpegMcuLayout(frame);
+  assert.equal(layout.mcuColumns, 2);
+  assert.equal(layout.mcuRows, 2);
+  assert.equal(layout.totalMcus, 4);
+  assert.deepEqual(
+    layout.components.map(component => [component.width, component.height, component.blockColumns, component.blockRows]),
+    [[33, 17, 4, 4], [17, 9, 2, 2], [17, 9, 2, 2]]
+  );
+});
+
+test("JPEG component plane assembly writes 8x8 blocks and clips MCU padding", () => {
+  const layout = calculateJpegMcuLayout(parseJpegFrameInfo(jpegFrame(0xc0, 9, 9, 1)));
+  const plane = createJpegComponentPlane(layout.components[0]);
+  writeJpegBlockToPlane(plane, 0, 0, Array(64).fill(31));
+  writeJpegBlockToPlane(plane, 1, 0, Array(64).fill(63));
+  writeJpegBlockToPlane(plane, 0, 1, Array(64).fill(95));
+  writeJpegBlockToPlane(plane, 1, 1, Array(64).fill(127));
+  assert.equal(plane.data.length, 81);
+  assert.equal(plane.data[0], 31);
+  assert.equal(plane.data[8], 63);
+  assert.equal(plane.data[8 * 9], 95);
+  assert.equal(plane.data[8 * 9 + 8], 127);
+  assert.throws(() => writeJpegBlockToPlane(plane, 2, 0, Array(64).fill(1)), /Posición/);
+});
+
+test("JPEG nearest-neighbor upsampling expands 4:2:0 chroma to frame dimensions", () => {
+  const layout = calculateJpegMcuLayout(parseJpegFrameInfo(jpegFrame(0xc0, 32, 16, 3)));
+  const chromaLayout = layout.components[1];
+  const chroma = createJpegComponentPlane(chromaLayout);
+  chroma.data.fill(100);
+  chroma.data[0] = 10;
+  chroma.data[1] = 20;
+  const expanded = upsampleJpegComponentPlane(
+    chroma, 1, 1, 2, 2, layout.frameWidth, layout.frameHeight
+  );
+  assert.equal(expanded.length, 512);
+  assert.equal(expanded[0], 10);
+  assert.equal(expanded[2], 20);
+  assert.equal(expanded[expanded.length - 1], 100);
+  assert.throws(() => upsampleJpegComponentPlane(chroma, 1, 1, 2, 2, 1000, 1000, 100), /inválidos/);
 });
