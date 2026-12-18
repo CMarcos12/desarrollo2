@@ -55,3 +55,46 @@ test("JPEG parser requires SOF before SOS or EOI", () => {
   assert.throws(() => parseJpegFrameInfo(Buffer.from([0xff, 0xd8, 0xff, 0xda, 0, 2])), /SOS antes/);
   assert.throws(() => parseJpegFrameInfo(Buffer.from([0xff, 0xd8, 0xff, 0xd9])), /EOI antes/);
 });
+
+
+import { parseJpegScanInfo } from "../dist/pdf-jpeg.js";
+
+function jpegWithTables() {
+  const sof = [0xff, 0xc0, 0x00, 0x0b, 8, 0, 3, 0, 2, 1, 1, 0x11, 0];
+  const dqt = [0xff, 0xdb, 0x00, 0x43, 0, ...Array(64).fill(1)];
+  const dht = (descriptor) => [0xff, 0xc4, 0x00, 0x14, descriptor, 1, ...Array(15).fill(0), 0];
+  const sos = [0xff, 0xda, 0x00, 0x08, 1, 1, 0, 0, 63, 0];
+  return Buffer.from([0xff, 0xd8, ...dqt, ...dht(0), ...dht(0x10), ...sof, ...sos, 0x00, 0xff, 0xd9]);
+}
+
+test("JPEG scan parser reads quantization, Huffman tables, and SOS selectors", () => {
+  const info = parseJpegScanInfo(jpegWithTables());
+  assert.equal(info.frame.width, 2);
+  assert.equal(info.quantizationTables.length, 1);
+  assert.equal(info.quantizationTables[0].values.length, 64);
+  assert.equal(info.quantizationTables[0].values[0], 1);
+  assert.deepEqual(info.huffmanTables.map(table => table.tableClass), ["dc", "ac"]);
+  assert.deepEqual(info.components, [{ componentId: 1, dcTable: 0, acTable: 0 }]);
+  assert.equal(info.spectralStart, 0);
+  assert.equal(info.spectralEnd, 63);
+});
+
+test("JPEG scan parser rejects malformed quantization tables", () => {
+  const data = jpegWithTables();
+  const dqtValueOffset = 2 + 5;
+  data[dqtValueOffset] = 0;
+  assert.throws(() => parseJpegScanInfo(data), /cero/);
+});
+
+test("JPEG scan parser rejects oversubscribed Huffman tables", () => {
+  const data = jpegWithTables();
+  const dhtCountsOffset = 2 + 69 + 5;
+  data[dhtCountsOffset] = 3;
+  assert.throws(() => parseJpegScanInfo(data), /sobreasignada/);
+});
+
+test("JPEG scan parser rejects SOS components absent from the frame", () => {
+  const data = jpegWithTables();
+  data[data.length - 7] = 9;
+  assert.throws(() => parseJpegScanInfo(data), /Selector de componente/);
+});
