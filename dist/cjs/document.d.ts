@@ -283,6 +283,13 @@ export declare class PdfDocument {
     private readonly overprintBlackText;
     private readonly outputConditionIdentifier;
     private readonly outputCondition;
+    /** Document metadata is captured at construction so caller mutations cannot rewrite the PDF. */
+    private readonly title;
+    private readonly author;
+    private readonly subject;
+    private readonly keywords;
+    private readonly creator;
+    private readonly lang;
     private readonly profileName;
     private readonly fontCatalog;
     constructor(options?: DocumentOptions);

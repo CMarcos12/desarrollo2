@@ -158,6 +158,13 @@ class PdfDocument {
     overprintBlackText;
     outputConditionIdentifier;
     outputCondition;
+    /** Document metadata is captured at construction so caller mutations cannot rewrite the PDF. */
+    title;
+    author;
+    subject;
+    keywords;
+    creator;
+    lang;
     profileName;
     fontCatalog;
     constructor(options = {}) {
@@ -195,6 +202,12 @@ class PdfDocument {
             throw new Error("PDF/X requiere un OutputCondition de texto no vacío cuando se especifica.");
         this.outputConditionIdentifier = options.outputConditionIdentifier;
         this.outputCondition = options.outputCondition;
+        this.title = options.title;
+        this.author = options.author;
+        this.subject = options.subject;
+        this.keywords = options.keywords;
+        this.creator = options.creator;
+        this.lang = options.lang;
         if (this.iccCmyk) {
             const bytes = this.iccCmyk;
             if (bytes.length < 132 || bytes.readUInt32BE(0) < 132 || bytes.readUInt32BE(0) > bytes.length ||
@@ -2214,7 +2227,7 @@ class PdfDocument {
         d += `<rdf:Description rdf:about="" xmlns:pdf="http://ns.adobe.com/pdf/1.3/"><pdf:Producer>${e(config_js_1.PRODUCER)}</pdf:Producer>${this.spec.pdfx ? "<pdf:Trapped>False</pdf:Trapped>" : ""}${o.keywords ? `<pdf:Keywords>${e(o.keywords)}</pdf:Keywords>` : ""}</rdf:Description>`;
         if (this.spec.pdfx)
             d += `<rdf:Description rdf:about="" xmlns:xmpMM="http://ns.adobe.com/xap/1.0/mm/"><xmpMM:DocumentID>uuid:${documentId}</xmpMM:DocumentID><xmpMM:InstanceID>uuid:${instanceId}</xmpMM:InstanceID><xmpMM:VersionID>1</xmpMM:VersionID><xmpMM:RenditionClass>default</xmpMM:RenditionClass></rdf:Description>`;
-        d += `<rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/"><xmp:CreatorTool>${e(o.creator ?? config_js_1.PRODUCER)}</xmp:CreatorTool><xmp:CreateDate>${iso}</xmp:CreateDate><xmp:ModifyDate>${iso}</xmp:ModifyDate><xmp:MetadataDate>${iso}</xmp:MetadataDate></rdf:Description>`;
+        d += `<rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/"><xmp:CreatorTool>${e(this.creator ?? config_js_1.PRODUCER)}</xmp:CreatorTool><xmp:CreateDate>${iso}</xmp:CreateDate><xmp:ModifyDate>${iso}</xmp:ModifyDate><xmp:MetadataDate>${iso}</xmp:MetadataDate></rdf:Description>`;
         if (this.spec.pdfa)
             d += `<rdf:Description rdf:about="" xmlns:pdfaid="http://www.aiim.org/pdfa/ns/id/"><pdfaid:part>${this.spec.pdfa}</pdfaid:part><pdfaid:conformance>B</pdfaid:conformance></rdf:Description>`;
         // The Adobe PDF/X extension schema (pdfx) is used by the 2003 profiles.
@@ -2295,7 +2308,7 @@ class PdfDocument {
                 this.withPage(i, () => this.headerFooter(this, i, total));
         }
         const w = this.w, o = this.options, sp = this.spec;
-        const title = o.title ?? "Sin título";
+        const title = this.title ?? "Sin título";
         const fontObjs = new Map();
         for (const en of this.entries.values())
             if (en.used.size)
@@ -2338,12 +2351,12 @@ class PdfDocument {
         const id = Buffer.from(instanceId.replace(/-/g, ""), "hex");
         const xmpObj = sp.pdfa || sp.pdfx ? w.addStream("/Type /Metadata /Subtype /XML", Buffer.from(this.xmp(title, documentId, instanceId), "utf8"), false) : 0;
         const associatedFiles = this.buildAssociatedFiles();
-        w.set(this.catalogObj, `<< /Type /Catalog /Pages ${this.pagesObj} 0 R /Lang ${(0, pdf_js_1.pdfText)(o.lang ?? "en-US")} ${outputIntent} ${xmpObj ? `/Metadata ${xmpObj} 0 R` : ""} ${associatedFiles} >>`);
+        w.set(this.catalogObj, `<< /Type /Catalog /Pages ${this.pagesObj} 0 R /Lang ${(0, pdf_js_1.pdfText)(this.lang ?? "en-US")} ${outputIntent} ${xmpObj ? `/Metadata ${xmpObj} 0 R` : ""} ${associatedFiles} >>`);
         const gts = sp.pdfx === "1a" ? "/GTS_PDFXVersion (PDF/X-1a:2003)"
             : sp.pdfx === "3" ? "/GTS_PDFXVersion (PDF/X-3:2003)"
                 : sp.pdfx === "4" ? "/GTS_PDFXVersion (PDF/X-4)" : "";
         const d = this.datePdf();
-        const info = w.add(`<< /Title ${(0, pdf_js_1.pdfText)(title)}${o.author ? ` /Author ${(0, pdf_js_1.pdfText)(o.author)}` : ""}${o.subject ? ` /Subject ${(0, pdf_js_1.pdfText)(o.subject)}` : ""}${o.keywords ? ` /Keywords ${(0, pdf_js_1.pdfText)(o.keywords)}` : ""} /Creator ${(0, pdf_js_1.pdfText)(o.creator ?? config_js_1.PRODUCER)} /Producer ${(0, pdf_js_1.pdfText)(config_js_1.PRODUCER)} /CreationDate (${d}) /ModDate (${d}) /Trapped /False ${gts} >>`);
+        const info = w.add(`<< /Title ${(0, pdf_js_1.pdfText)(title)}${this.author ? ` /Author ${(0, pdf_js_1.pdfText)(this.author)}` : ""}${this.subject ? ` /Subject ${(0, pdf_js_1.pdfText)(this.subject)}` : ""}${this.keywords ? ` /Keywords ${(0, pdf_js_1.pdfText)(this.keywords)}` : ""} /Creator ${(0, pdf_js_1.pdfText)(this.creator ?? config_js_1.PRODUCER)} /Producer ${(0, pdf_js_1.pdfText)(config_js_1.PRODUCER)} /CreationDate (${d}) /ModDate (${d}) /Trapped /False ${gts} >>`);
         return w.build(this.catalogObj, info, id);
     }
     /**
