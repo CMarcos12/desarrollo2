@@ -255,9 +255,9 @@ function applyDecodeParameters(data: Buffer, parameters: PdfValue | undefined, l
 }
 
 /**
- * Lector de archivos PDF con tabla xref clásica.
- * Resuelve objetos indirectos que no sean streams; los streams y xref streams
- * requieren el siguiente nivel del lector y se rechazan explícitamente.
+ * Lector PDF propio con tablas xref clásicas y xref streams.
+ * Resuelve objetos indirectos, incluidos los comprimidos en /ObjStm, y decodifica
+ * filtros de streams implementados. Los formatos no soportados se rechazan.
  */
 export class PdfClassicReader {
   readonly xref: PdfXrefSection;
