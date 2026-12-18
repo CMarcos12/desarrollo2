@@ -83,3 +83,160 @@ export function parseJpegFrameInfo(data: Uint8Array): PdfJpegFrameInfo {
   }
   throw new Error("JPEG inválido: no se encontró un marcador SOF");
 }
+
+
+export interface PdfJpegHuffmanTableInfo {
+  readonly tableClass: "dc" | "ac";
+  readonly tableId: number;
+  readonly codeCounts: readonly number[];
+  readonly symbols: readonly number[];
+}
+
+export interface PdfJpegQuantizationTableInfo {
+  readonly tableId: number;
+  readonly precision: 8 | 16;
+  readonly values: readonly number[];
+}
+
+export interface PdfJpegScanInfo {
+  readonly frame: PdfJpegFrameInfo;
+  readonly quantizationTables: readonly PdfJpegQuantizationTableInfo[];
+  readonly huffmanTables: readonly PdfJpegHuffmanTableInfo[];
+  readonly components: readonly {
+    readonly componentId: number;
+    readonly dcTable: number;
+    readonly acTable: number;
+  }[];
+  readonly spectralStart: number;
+  readonly spectralEnd: number;
+  readonly successiveApproximationHigh: number;
+  readonly successiveApproximationLow: number;
+}
+
+/**
+ * Analiza las tablas DQT/DHT y la cabecera SOS de un JPEG.
+ * Los datos de entropía posteriores a SOS se dejan intactos para la etapa
+ * posterior de decodificación Huffman.
+ */
+export function parseJpegScanInfo(data: Uint8Array): PdfJpegScanInfo {
+  const frame = parseJpegFrameInfo(data);
+  const quantization = new Map<number, PdfJpegQuantizationTableInfo>();
+  const huffman = new Map<string, PdfJpegHuffmanTableInfo>();
+  const frameComponents = new Set(frame.componentIds);
+  let offset = 2;
+
+  while (offset < data.length) {
+    if (data[offset] !== 0xff) throw new Error("JPEG inválido: marcador esperado antes de SOS");
+    while (offset < data.length && data[offset] === 0xff) offset++;
+    if (offset >= data.length) throw new Error("JPEG truncado al leer marcador");
+    const marker = data[offset++];
+    if (marker === 0xda) {
+      if (offset + 2 > data.length) throw new Error("JPEG truncado en cabecera SOS");
+      const length = data[offset] * 256 + data[offset + 1];
+      if (length < 6 || offset + length > data.length) throw new Error("Longitud SOS inválida");
+      const count = data[offset + 2];
+      if (count < 1 || count > frame.components || length !== 6 + 2 * count) {
+        throw new Error("Número de componentes o longitud SOS inválidos");
+      }
+      const components: { componentId: number; dcTable: number; acTable: number }[] = [];
+      const seen = new Set<number>();
+      for (let i = 0; i < count; i++) {
+        const base = offset + 3 + i * 2;
+        const componentId = data[base];
+        const selector = data[base + 1];
+        const dcTable = selector >> 4;
+        const acTable = selector & 0x0f;
+        if (!frameComponents.has(componentId) || seen.has(componentId) || dcTable > 3 || acTable > 3) {
+          throw new Error("Selector de componente o tabla Huffman inválido en SOS");
+        }
+        seen.add(componentId);
+        components.push({ componentId, dcTable, acTable });
+      }
+      const spectralStart = data[offset + 3 + count * 2];
+      const spectralEnd = data[offset + 4 + count * 2];
+      const approximation = data[offset + 5 + count * 2];
+      const successiveApproximationHigh = approximation >> 4;
+      const successiveApproximationLow = approximation & 0x0f;
+      if (spectralStart > spectralEnd || spectralEnd > 63 ||
+        successiveApproximationHigh > 13 || successiveApproximationLow > 13) {
+        throw new Error("Parámetros espectrales SOS fuera de rango");
+      }
+      if (!frame.progressive && (spectralStart !== 0 || spectralEnd !== 63 ||
+        successiveApproximationHigh !== 0 || successiveApproximationLow !== 0)) {
+        throw new Error("Parámetros SOS incompatibles con JPEG secuencial");
+      }
+      return {
+        frame,
+        quantizationTables: [...quantization.values()],
+        huffmanTables: [...huffman.values()],
+        components,
+        spectralStart,
+        spectralEnd,
+        successiveApproximationHigh,
+        successiveApproximationLow
+      };
+    }
+
+    if (marker === 0xd9) throw new Error("JPEG terminó antes de la cabecera SOS");
+    if (marker === 0xd8 || marker === 0x00 || marker >= 0xd0 && marker <= 0xd7 || marker === 0x01) {
+      continue;
+    }
+    if (offset + 2 > data.length) throw new Error("JPEG truncado al leer longitud de segmento");
+    const length = data[offset] * 256 + data[offset + 1];
+    if (length < 2 || offset + length > data.length) throw new Error("Longitud de segmento JPEG inválida");
+    const end = offset + length;
+    let cursor = offset + 2;
+
+    if (marker === 0xdb) {
+      while (cursor < end) {
+        const descriptor = data[cursor++];
+        const precision = descriptor >> 4;
+        const tableId = descriptor & 0x0f;
+        if (precision > 1 || tableId > 3) throw new Error("Descriptor DQT inválido");
+        const bytesPerValue = precision === 0 ? 1 : 2;
+        if (cursor + 64 * bytesPerValue > end) throw new Error("Tabla DQT truncada");
+        const values: number[] = [];
+        for (let i = 0; i < 64; i++) {
+          const value = bytesPerValue === 1 ? data[cursor++] :
+            (data[cursor++] * 256 + data[cursor++]);
+          if (value === 0) throw new Error("Valor cero no permitido en tabla DQT");
+          values.push(value);
+        }
+        quantization.set(tableId, { tableId, precision: precision === 0 ? 8 : 16, values });
+      }
+    } else if (marker === 0xc4) {
+      while (cursor < end) {
+        const descriptor = data[cursor++];
+        const tableClass = descriptor >> 4;
+        const tableId = descriptor & 0x0f;
+        if (tableClass > 1 || tableId > 3 || cursor + 16 > end) {
+          throw new Error("Descriptor o cabecera DHT inválidos");
+        }
+        const counts: number[] = [];
+        let total = 0;
+        let available = 1;
+        for (let i = 0; i < 16; i++) {
+          const count = data[cursor++];
+          counts.push(count);
+          total += count;
+          available = available * 2 - count;
+          if (available < 0) throw new Error("Tabla Huffman DHT sobreasignada");
+        }
+        if (total < 1 || total > 256 || cursor + total > end) {
+          throw new Error("Cantidad de símbolos DHT inválida o truncada");
+        }
+        const symbols: number[] = [];
+        for (let i = 0; i < total; i++) symbols.push(data[cursor++]);
+        const key = tableClass + ":" + tableId;
+        huffman.set(key, {
+          tableClass: tableClass === 0 ? "dc" : "ac",
+          tableId,
+          codeCounts: counts,
+          symbols
+        });
+      }
+    }
+    offset = end;
+  }
+  throw new Error("JPEG inválido: no se encontró una cabecera SOS");
+}
