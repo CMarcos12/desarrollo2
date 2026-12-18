@@ -1,3 +1,11 @@
+## PDF: respetar la instantánea de compresión — 18/12/2026
+
+- La auditoría detectó que el constructor ya capturaba `compress`, pero `toBuffer()` seguía leyendo el objeto de opciones original. Mutarlo después de crear el documento podía cambiar la compresión de los streams de página.
+- La serialización ahora usa la opción capturada por la instancia. Se añadió una regresión que configura compresión desactivada, muta las opciones externas y comprueba que el stream de contenido permanece sin FlateDecode.
+- Validación de esta tanda pendiente de GitHub Actions y preflights externos.
+
+---
+
 ## ICC: límites estrictos al leer descripciones ASCII desc — 18/12/2026
 
 - `IccProfile.description()` valida ahora el tamaño mínimo del tag `desc`, sus bytes reservados, el contador ASCII y el terminador NUL obligatorio antes de leer el texto. El contador queda acotado al propio tag y no puede consumir datos del siguiente bloque ICC.
