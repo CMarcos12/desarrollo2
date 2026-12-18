@@ -347,3 +347,12 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - Se valida el segmento terminal obligatorio U+FFFF: startCode/endCode U+FFFF, idDelta 1 e idRangeOffset 0.
 - Se añadieron pruebas positivas para múltiples segmentos válidos y regresiones negativas para solapamientos, rangos sustitutos y campos sentinel alterados.
 - La modificación está publicada en la rama de desarrollo. La compilación, la suite completa y la matriz CI deben confirmar esta tanda antes de considerarla aprobada.
+
+
+## Validación de CMaps Unicode y referencias a glifos — 18-12-2026
+
+- La validación de CMap formatos 12 y 13 ahora rechaza rangos que atraviesan el bloque de sustitutos UTF-16 (U+D800–U+DFFF).
+- Se comprueba que todos los GID referenciados existan según `maxp.numGlyphs`; para formato 12 se valida el extremo superior del rango secuencial y para formato 13 el GID constante.
+- Se ampliaron las pruebas con rangos que cruzan sustitutos, GID fuera de rango y casos válidos de ambos formatos.
+- Las pruebas de fixtures ajustan el número de glifos para que la asignación válida del cmap sea consistente.
+- Pendiente ejecutar compilación y suite completa en entorno Node; el acceso de edición a GitHub no ejecuta pruebas locales por sí mismo.
