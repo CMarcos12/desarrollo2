@@ -117,3 +117,35 @@ test("writer emits uncompressed streams byte-for-byte without a filter", () => {
   assert.doesNotMatch(dictionary, /\/Filter\b/);
   assert.deepEqual(output.subarray(streamStart, streamEnd), payload);
 });
+
+
+test("writer.addStream rejects dictionary breakout, malformed delimiters and conflicting managed keys", () => {
+  const writer = new PdfWriter();
+  const payload = Buffer.from("payload");
+  for (const entries of [
+    ">> /Root 1 0 R",
+    "/Params << /Size 7",
+    "/Name (unterminated",
+    "/Array [1 2",
+    "/Name (safe) % comment",
+    "/Name (line\nbreak)",
+    "/Length 7",
+  ]) {
+    assert.throws(() => writer.addStream(entries, payload), /diccionario|delimitadores|Array|longitud|saltos|comentarios/i, entries);
+  }
+  assert.throws(() => writer.addStream("/Filter /DCTDecode", payload, true), /otro \\/Filter/);
+  assert.throws(() => writer.addStream("/Length 7", payload, false), /longitud del stream/);
+});
+
+test("writer.addStream accepts nested dictionaries, arrays, literal and hexadecimal strings", () => {
+  const writer = new PdfWriter();
+  const catalog = writer.add("<< /Type /Catalog >>");
+  const info = writer.add("<< >>");
+  const entries = "/Type /EmbeddedFile /Params << /Size 7 /CheckSum <001122> >> /Names [(a) (b\\\\(c\\\\))]";
+  const stream = writer.addStream(entries, Buffer.from("payload"), false);
+  const output = writer.build(catalog, info, Buffer.alloc(16));
+  const source = output.toString("latin1");
+  assert.match(source, new RegExp(stream + " 0 obj"));
+  assert.match(source, /\\/Params << \\/Size 7 \\/CheckSum <001122> >>/);
+  assert.match(source, /\\/Names \\[\\(a\\) \\(b\\\\\\(c\\\\\\)\\)\\]/);
+});
