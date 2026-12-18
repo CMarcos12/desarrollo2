@@ -778,7 +778,7 @@ test("OpenType name table validates directory records and string storage", () =>
     { name: (() => { const b = makeName(); b.writeUInt16BE(2, 0); return b; })(), expected: /formato \/name no admitido/ },
     { name: (() => { const b = makeName(); b.writeUInt16BE(0xffff, 2); return b; })(), expected: /directorio \/name o stringOffset fuera de los límites/ },
     { name: (() => { const b = makeName(); b.writeUInt16BE(17, 4); return b; })(), expected: /directorio \/name o stringOffset fuera de los límites/ },
-    { name: (() => { const b = makeName(); b.writeUInt16BE(3, 14); return b; })(), expected: /cadena UTF-16BE \/name de longitud impar/ },
+    { name: (() => { const b = makeName(); b.writeUInt16BE(1, 14); return b; })(), expected: /cadena UTF-16BE \/name de longitud impar/ },
     { name: (() => { const b = makeName(1); b.writeUInt16BE(3, 18); return b; })(), expected: /registros de idioma \/name fuera de los límites/ },
     { name: (() => { const b = makeName(1); b.writeUInt16BE(3, 20); return b; })(), expected: /etiqueta de idioma \/name inválida/ },
     { name: (() => { const b = makeName(1); b.writeUInt16BE(0x8001, 10); return b; })(), expected: /referencia a idioma \/name inexistente/ }
