@@ -1314,15 +1314,15 @@ test("PDF: compression option is snapshotted when the document is created",()=>{
 });
 
 test("PDF metadata rejects non-string values at construction",()=>{
- for(const field of ["title","author","subject","keywords","creator","lang","outputConditionIdentifier","outputCondition"]){
+ for(const field of ["title","author","subject","keywords","creator","lang"]){
   assert.throws(
    ()=>new PdfDocument({[field]:42}),
    new RegExp(field+" debe ser texto"),
    field+" must be rejected before a document is created",
   );
  }
- // Empty descriptive metadata remains legal; PDF/X applies its own stricter
- // non-empty requirement to output-condition identifiers and descriptions.
+ // Empty descriptive metadata remains legal. PDF/X validates its output
+ // condition fields separately, including its non-empty requirements.
  assert.doesNotThrow(()=>new PdfDocument({title:"",author:"",subject:"",keywords:"",creator:"",lang:""}));
 });
 
