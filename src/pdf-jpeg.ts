@@ -644,3 +644,161 @@ export function convertJpegYCbCrToRgb(
     blue: clamp(luminance + 1.772 * cb)
   };
 }
+
+
+export interface PdfJpegComponentPlaneLayout {
+  readonly componentId: number;
+  readonly horizontalSampling: number;
+  readonly verticalSampling: number;
+  readonly width: number;
+  readonly height: number;
+  readonly paddedWidth: number;
+  readonly paddedHeight: number;
+  readonly blocksPerMcuHorizontal: number;
+  readonly blocksPerMcuVertical: number;
+  readonly blockColumns: number;
+  readonly blockRows: number;
+}
+
+export interface PdfJpegMcuLayout {
+  readonly frameWidth: number;
+  readonly frameHeight: number;
+  readonly maximumHorizontalSampling: number;
+  readonly maximumVerticalSampling: number;
+  readonly mcuColumns: number;
+  readonly mcuRows: number;
+  readonly totalMcus: number;
+  readonly components: readonly PdfJpegComponentPlaneLayout[];
+}
+
+/** Calcula geometría MCU y planos de componentes, sin decodificar el flujo de entropía. */
+export function calculateJpegMcuLayout(frame: PdfJpegFrameInfo): PdfJpegMcuLayout {
+  if (!Number.isSafeInteger(frame.width) || frame.width < 1 ||
+    !Number.isSafeInteger(frame.height) || frame.height < 1 ||
+    frame.componentIds.length !== frame.components ||
+    frame.samplingFactors.length !== frame.components ||
+    frame.components < 1 || frame.components > 4) {
+    throw new Error("Geometría JPEG inválida");
+  }
+  const maxH = Math.max(...frame.samplingFactors.map(value => value.horizontal));
+  const maxV = Math.max(...frame.samplingFactors.map(value => value.vertical));
+  if (frame.samplingFactors.some(value =>
+    !Number.isInteger(value.horizontal) || value.horizontal < 1 || value.horizontal > maxH ||
+    !Number.isInteger(value.vertical) || value.vertical < 1 || value.vertical > maxV ||
+    maxH % value.horizontal !== 0 || maxV % value.vertical !== 0
+  )) throw new Error("Factores de muestreo JPEG incompatibles");
+  const mcuColumns = Math.ceil(frame.width / (8 * maxH));
+  const mcuRows = Math.ceil(frame.height / (8 * maxV));
+  const totalMcus = mcuColumns * mcuRows;
+  if (!Number.isSafeInteger(totalMcus)) throw new Error("Demasiadas unidades MCU JPEG");
+  const components = frame.componentIds.map((componentId, index) => {
+    const sampling = frame.samplingFactors[index];
+    const width = Math.ceil(frame.width * sampling.horizontal / maxH);
+    const height = Math.ceil(frame.height * sampling.vertical / maxV);
+    const blocksPerMcuHorizontal = sampling.horizontal;
+    const blocksPerMcuVertical = sampling.vertical;
+    const blockColumns = mcuColumns * blocksPerMcuHorizontal;
+    const blockRows = mcuRows * blocksPerMcuVertical;
+    const paddedWidth = blockColumns * 8;
+    const paddedHeight = blockRows * 8;
+    if (![width, height, paddedWidth, paddedHeight].every(Number.isSafeInteger)) {
+      throw new Error("Dimensiones de plano JPEG fuera de rango");
+    }
+    return {
+      componentId,
+      horizontalSampling: sampling.horizontal,
+      verticalSampling: sampling.vertical,
+      width, height, paddedWidth, paddedHeight,
+      blocksPerMcuHorizontal, blocksPerMcuVertical,
+      blockColumns, blockRows
+    };
+  });
+  return {
+    frameWidth: frame.width, frameHeight: frame.height,
+    maximumHorizontalSampling: maxH, maximumVerticalSampling: maxV,
+    mcuColumns, mcuRows, totalMcus, components
+  };
+}
+
+export interface PdfJpegComponentPlane {
+  readonly componentId: number;
+  readonly width: number;
+  readonly height: number;
+  readonly data: Uint8Array;
+}
+
+/** Crea un plano de componente con dimensiones visibles, sin padding MCU. */
+export function createJpegComponentPlane(
+  layout: PdfJpegComponentPlaneLayout,
+  maxPixels = 100_000_000
+): PdfJpegComponentPlane {
+  if (!Number.isSafeInteger(maxPixels) || maxPixels < 1 ||
+    !Number.isSafeInteger(layout.width) || !Number.isSafeInteger(layout.height) ||
+    layout.width < 1 || layout.height < 1 || layout.width > Math.floor(maxPixels / layout.height)) {
+    throw new Error("Dimensiones del plano JPEG exceden el presupuesto");
+  }
+  return {
+    componentId: layout.componentId,
+    width: layout.width,
+    height: layout.height,
+    data: new Uint8Array(layout.width * layout.height)
+  };
+}
+
+/** Copia un bloque IDCT 8×8 en el plano, recortando el padding de los bordes. */
+export function writeJpegBlockToPlane(
+  plane: PdfJpegComponentPlane,
+  blockX: number,
+  blockY: number,
+  samples: readonly number[]
+): void {
+  validateJpegBlock(samples, "El bloque de muestras JPEG");
+  if (!Number.isSafeInteger(blockX) || !Number.isSafeInteger(blockY) ||
+    blockX < 0 || blockY < 0 || blockX * 8 >= plane.width || blockY * 8 >= plane.height ||
+    plane.data.length !== plane.width * plane.height) {
+    throw new Error("Posición o dimensiones del plano JPEG inválidas");
+  }
+  const originX = blockX * 8;
+  const originY = blockY * 8;
+  for (let y = 0; y < 8 && originY + y < plane.height; y++) {
+    for (let x = 0; x < 8 && originX + x < plane.width; x++) {
+      const sample = samples[y * 8 + x];
+      if (sample < 0 || sample > 255) throw new Error("Muestra de plano JPEG fuera de 8 bits");
+      plane.data[(originY + y) * plane.width + originX + x] = sample;
+    }
+  }
+}
+
+/** Amplía un plano submuestreado mediante vecino más cercano al tamaño del fotograma. */
+export function upsampleJpegComponentPlane(
+  plane: PdfJpegComponentPlane,
+  horizontalSampling: number,
+  verticalSampling: number,
+  maximumHorizontalSampling: number,
+  maximumVerticalSampling: number,
+  outputWidth: number,
+  outputHeight: number,
+  maxPixels = 100_000_000
+): Uint8Array {
+  if (![horizontalSampling, verticalSampling, maximumHorizontalSampling, maximumVerticalSampling,
+    outputWidth, outputHeight, maxPixels].every(Number.isSafeInteger) ||
+    horizontalSampling < 1 || verticalSampling < 1 ||
+    maximumHorizontalSampling < horizontalSampling || maximumVerticalSampling < verticalSampling ||
+    outputWidth < 1 || outputHeight < 1 || outputWidth > Math.floor(maxPixels / outputHeight) ||
+    plane.data.length !== plane.width * plane.height ||
+    plane.width !== Math.ceil(outputWidth * horizontalSampling / maximumHorizontalSampling) ||
+    plane.height !== Math.ceil(outputHeight * verticalSampling / maximumVerticalSampling)) {
+    throw new Error("Parámetros de sobremuestreo JPEG inválidos");
+  }
+  const output = new Uint8Array(outputWidth * outputHeight);
+  for (let y = 0; y < outputHeight; y++) {
+    const sourceY = Math.min(plane.height - 1,
+      Math.floor(y * verticalSampling / maximumVerticalSampling));
+    for (let x = 0; x < outputWidth; x++) {
+      const sourceX = Math.min(plane.width - 1,
+        Math.floor(x * horizontalSampling / maximumHorizontalSampling));
+      output[y * outputWidth + x] = plane.data[sourceY * plane.width + sourceX];
+    }
+  }
+  return output;
+}
