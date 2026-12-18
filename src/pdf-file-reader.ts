@@ -635,11 +635,13 @@ function validateSfntFontProgram(data: Buffer, label: string, allowOpenTypeCff: 
     const indexToLocFormat = data.readInt16BE(headStart + 50);
     const glyphDataFormat = data.readInt16BE(headStart + 52);
     if (unitsPerEm < 16 || unitsPerEm > 16384 ||
-      xMin > xMax || yMin > yMax ||
+      (indexToLocFormat !== 0 && indexToLocFormat !== 1)) {
+      throw new Error(label + " contiene métricas /head fuera de los límites TrueType");
+    }
+    if (xMin > xMax || yMin > yMax ||
       fontDirectionHint < -2 || fontDirectionHint > 2 ||
-      (indexToLocFormat !== 0 && indexToLocFormat !== 1) ||
       glyphDataFormat !== 0) {
-      throw new Error(label + " contiene métricas o campos reservados /head fuera de los límites TrueType");
+      throw new Error(label + " contiene campos /head inválidos o reservados");
     }
     const maxpStart = maxp.offset;
     const maxpVersion = data.readUInt32BE(maxpStart);
