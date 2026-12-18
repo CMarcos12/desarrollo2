@@ -1199,7 +1199,7 @@ class IccProfile {
     /** Compare the private ICC snapshots without allocating defensive buffer copies. */
     isByteIdenticalTo(other) {
         return Buffer.isBuffer(this.data) && other instanceof IccProfile &&
-      Buffer.isBuffer(other.data) && this.data.equals(other.data);
+            Buffer.isBuffer(other.data) && this.data.equals(other.data);
     }
 }
 exports.IccProfile = IccProfile;
