@@ -156,7 +156,7 @@ test("writer.addStream accepts nested dictionaries, arrays, literal and hexadeci
 test("writer.addStream rejects crossed nested delimiters and non-boolean compression flags", () => {
   const writer = new PdfWriter();
   const payload = Buffer.from("x");
-  for (const entries of ["[/A << /B 1] >>", "<< /A [1 >> ]", "[<< /A 1] >>"]) {
+  for (const entries of ["[/A << /B 1] >>", "<< /A [1 >> ]", "[<< /A 1] >>", "/CheckSum <GG>"]) {
     assert.throws(() => writer.addStream(entries, payload), /delimitadores|Array|Diccionario/i, entries);
   }
   assert.throws(() => writer.addStream(">>", payload, "yes"), /booleana/);
