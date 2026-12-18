@@ -216,6 +216,8 @@ test("TrueType SFNT requires ordered tags and valid head/maxp core fields", () =
     { bytes: (() => { const b = makeSfntProgram(); b.writeUInt32BE(0, 56); return b; })(), expected: /head con versión o magicNumber inválidos/ },
     { bytes: (() => { const b = makeSfntProgram(); b.writeUInt16BE(15, 62); return b; })(), expected: /métricas \/head fuera de los límites/ },
     { bytes: (() => { const b = makeSfntProgram(); b.writeUInt32BE(0x00020000, 100); return b; })(), expected: /tabla TrueType \/maxp inválida/ },
+    { bytes: (() => { const b = makeSfntProgram(); b.writeUInt32BE(0x00010000, 100); return b; })(), expected: /tabla TrueType \/maxp inválida/ },
+    { bytes: (() => { const b = makeSfntProgram(); b.writeInt16BE(2, 94); return b; })(), expected: /métricas \/head fuera de los límites/ },
     { bytes: (() => { const b = makeSfntProgram(); b.writeUInt16BE(0, 104); return b; })(), expected: /tabla TrueType \/maxp inválida/ }
   ];
   for (const item of cases) {
