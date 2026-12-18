@@ -31,7 +31,7 @@ function makeXrefStreamPdf() {
   return parts.join("");
 }
 
-\nfunction makeIncrementalPdf() {
+function makeIncrementalPdf() {
   const original = makePdf();
   const previousXref = findPdfStartXref(original);
   const updatedOffset = Buffer.byteLength(original, "latin1");
