@@ -909,10 +909,23 @@ class Reader {
         const fill = attr(kid(tp, "w:shd"), "w:fill");
         const own = fill && fill !== "auto" ? "#" + fill : undefined;
         const blocks: Block[] = [];
-        for (const c of elems(tc)) {
-          if (c.name === "w:p") blocks.push(...this.paragraph(c).filter((b) => b.t !== "section" && b.t !== "pb"));
-          else if (c.name === "w:tbl") { const sp2 = this.cellP, sr2 = this.cellR; blocks.push({ t: "tbl", tbl: this.table(c) }); this.cellP = sp2; this.cellR = sr2; }
-        }
+        const appendCellBlocks = (container: XNode): void => {
+          for (const child of elems(container)) {
+            if (child.name === "w:p") {
+              blocks.push(...this.paragraph(child).filter((block) => block.t !== "section" && block.t !== "pb"));
+            } else if (child.name === "w:tbl") {
+              const savedCellP = this.cellP, savedCellR = this.cellR;
+              blocks.push({ t: "tbl", tbl: this.table(child) });
+              this.cellP = savedCellP;
+              this.cellR = savedCellR;
+            } else if (child.name === "w:sdt") {
+              appendCellBlocks(kid(child, "w:sdtContent") ?? child);
+            } else if (["w:ins", "w:moveTo", "w:customXml"].includes(child.name)) {
+              appendCellBlocks(child);
+            }
+          }
+        };
+        appendCellBlocks(tc);
         const cb = kid(tp, "w:tcBorders");
         cells.push({ span, gridStart: gridCursor, vmerge, fill: own ?? cf?.fill ?? (rowIdx === 0 && firstRow ? undefined : styleFill), blocks, borders: cb ? parseBorders(cb) : undefined, valign: attr(kid(tp, "w:vAlign"), "w:val") });
         gridCursor += span;

@@ -5781,7 +5781,7 @@ test("DOCX: conserva párrafos y tablas dentro de wrappers de inserción, movimi
   '<w:ins w:id="1" w:author="Editor"><w:p><w:r><w:t>Inserted paragraph</w:t></w:r></w:p></w:ins>'+
   '<w:moveTo w:id="2" w:author="Editor"><w:p><w:r><w:t>Moved paragraph</w:t></w:r></w:p></w:moveTo>'+
   '<w:customXml><w:p><w:r><w:t>Custom XML paragraph</w:t></w:r></w:p></w:customXml>'+
-  '<w:customXml><w:tbl><w:tblGrid><w:gridCol w:w="2000"/></w:tblGrid><w:tr><w:tc><w:p><w:r><w:t>Custom XML table cell</w:t></w:r></w:p></w:tc></w:tr></w:tbl></w:customXml>'+
+  '<w:customXml><w:tbl><w:tblGrid><w:gridCol w:w="2000"/></w:tblGrid><w:tr><w:tc><w:customXml><w:p><w:r><w:t>Custom XML table cell</w:t></w:r></w:p></w:customXml><w:ins w:id="9"><w:p><w:r><w:t>Inserted table cell</w:t></w:r></w:p></w:ins></w:tc></w:tr></w:tbl></w:customXml>'+
   '</w:body></w:document>';
  const model=readDocx(zipPackage([["word/document.xml",xml]]));
  const texts=model.blocks.filter(block=>block.t==="p").flatMap(block=>block.spans.map(span=>span.text));
@@ -5791,4 +5791,5 @@ test("DOCX: conserva párrafos y tablas dentro de wrappers de inserción, movimi
  const wrappedTable=model.blocks.find(block=>block.t==="tbl");
  assert.ok(wrappedTable,"the table nested inside customXml must be retained as a top-level block");
  assert.ok(wrappedTable.tbl.rows[0].cells[0].blocks.some(block=>block.t==="p"&&block.spans.some(span=>span.text==="Custom XML table cell")));
+ assert.ok(wrappedTable.tbl.rows[0].cells[0].blocks.some(block=>block.t==="p"&&block.spans.some(span=>span.text==="Inserted table cell")));
 });
