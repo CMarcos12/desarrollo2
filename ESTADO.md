@@ -262,3 +262,7 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - La resolución usa caché por referencia indirecta, detecta ciclos y limita la cadena a 32 niveles. Se mantienen los límites de 16 MiB por stream y 1.000.000 de asignaciones.
 - Se añadieron pruebas de herencia de códigos, sobrescritura local y rechazo de cadenas circulares.
 - Los CMaps predefinidos indicados por nombre siguen sin resolverse; no se inventan asignaciones CID ni Unicode.
+
+- Se reconocen además los CMaps base predefinidos /Identity-H y /Identity-V cuando aparecen como /UseCMap del diccionario de un stream o como operador de contenido `/Identity-H usecmap` / `/Identity-V usecmap`.
+- Esta herencia identity asigna cada código de 16 bits al CID del mismo valor. No implica soporte de las métricas ni del posicionamiento vertical de Identity-V.
+- Se agregaron pruebas de integración para ambas formas de declarar el CMap base identity.
