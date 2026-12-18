@@ -462,3 +462,7 @@ Esta verificación incluye las validaciones de las tablas OpenType `name` y `OS/
 - Corrección de la interpretación anterior: el formato 2.5 sí incluye `uint16 numGlyphs` en el offset 32, seguido por `int8 offset[numGlyphs]` desde el offset 34. Se compara el contador con `/maxp` y se valida el array completo.
 - El formato Apple 4.0 no incluye contador embebido; sus códigos siguen comenzando en el offset 32 y se validan usando `/maxp`.
 - Se actualizaron fixtures y pruebas para discrepancia de contador y array truncado. CI pendiente.
+
+
+### Compatibilidad de Apple `post` formato 4
+- Se eliminó la interpretación de los códigos de formato 4 como valores escalares Unicode. Apple define estas entradas como códigos de carácter de impresora para fuentes compuestas; se conservan los valores uint16 salvo `0xFFFF`, que indica ausencia de código. Se agregó una prueba de aceptación para `0xD800` como código opaco.
