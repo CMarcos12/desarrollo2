@@ -128,3 +128,30 @@ test("ICC fromXyz rejects sparse, missing and non-array PCS coordinates", () => 
 
   assert.equal(profile.fromXyz([0.5, 0.5, 0.5], "relative").length, 3);
 });
+
+
+test("ICC toXyz rejects sparse, missing and non-array device coordinates", () => {
+  const profile = IccProfile.parse(buildRgbProfileWithNarrowHighResolutionTrc());
+  const sparse = [0.25, 0.5, 0.75];
+  delete sparse[0];
+
+  const invalidInputs = [
+    sparse,
+    new Array(3),
+    [0.25, undefined, 0.75],
+    [0.25, Number.POSITIVE_INFINITY, 0.75],
+    [0.25, 0.5],
+    [0.25, 0.5, 0.75, 1],
+    new Float64Array([0.25, 0.5, 0.75]),
+  ];
+
+  for (const input of invalidInputs) {
+    assert.throws(
+      () => profile.toXyz(input, "relative"),
+      /Entrada ICC RGB: se esperaban 3 componentes finitos en \[0,1\]/,
+      "device coordinates must be a dense three-element array of finite normalized numbers",
+    );
+  }
+
+  assert.equal(profile.toXyz([0.25, 0.5, 0.75], "relative").length, 3);
+});
