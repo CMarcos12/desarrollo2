@@ -352,6 +352,14 @@ test("CID font rejects truncated and malformed embedded SFNT programs", () => {
     12: makeFontStream(adjustmentOnly)
   });
   assert.equal(adjustmentReader.getPageTextRuns(adjustmentReader.getPages()[0]).length, 1);
+  const adjustmentOnly = makeSfntProgram();
+  adjustmentOnly.writeUInt32BE(0x12345678, 52);
+  const adjustmentReader = makeType0Reader(type0, {
+    6: "<< " + cid + " /FontDescriptor 11 0 R >>",
+    11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile2 12 0 R >>",
+    12: makeFontStream(adjustmentOnly)
+  });
+  assert.equal(adjustmentReader.getPageTextRuns(adjustmentReader.getPages()[0]).length, 1);
   for (const item of cases) {
     const reader = makeType0Reader(type0, {
       6: "<< " + cid + " /FontDescriptor 11 0 R >>",
@@ -839,6 +847,7 @@ test("TrueType SFNT requires ordered tags and valid head/maxp core fields", () =
     { bytes: (() => { const b = makeSfntProgram(); b.writeUInt32BE(0x00010000, 100); return b; })(), expected: /tabla TrueType \/maxp inválida/ },
     { bytes: (() => { const b = makeSfntProgram(); b.writeInt16BE(2, 94); return b; })(), expected: /métricas \/head fuera de los límites/ },
     { bytes: (() => { const b = makeSfntProgram(); b.writeUInt16BE(0, 104); return b; })(), expected: /tabla TrueType \/maxp inválida/ },
+    { bytes: (() => { const b = makeSfntProgram(); b.writeUInt16BE(2, 104); return b; })(), expected: /checksum SFNT inválido en la tabla maxp/ },
     { bytes: (() => { const b = makeSfntProgram(); b.writeUInt32BE((b.readUInt32BE(32) + 1) >>> 0, 32); return b; })(), expected: /checksum SFNT inválido en la tabla maxp/ }
   ];
   for (const item of cases) {
