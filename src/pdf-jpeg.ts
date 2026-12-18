@@ -802,3 +802,56 @@ export function upsampleJpegComponentPlane(
   }
   return output;
 }
+
+
+/** Compone planos ya reconstruidos en una imagen RGB intercalada de 8 bits. */
+export function renderJpegRgbImage(
+  frame: PdfJpegFrameInfo,
+  planes: readonly PdfJpegComponentPlane[],
+  colorModel: "gray" | "ycbcr",
+  maxPixels = 100_000_000
+): Uint8Array {
+  if (frame.precision !== 8 || !Number.isSafeInteger(maxPixels) || maxPixels < 1 ||
+    !Number.isSafeInteger(frame.width) || !Number.isSafeInteger(frame.height) ||
+    frame.width < 1 || frame.height < 1 ||
+    frame.width > Math.floor(maxPixels / frame.height)) {
+    throw new Error("Dimensiones o precisión no admitidas para imagen RGB JPEG");
+  }
+  const expectedComponents = colorModel === "gray" ? 1 : colorModel === "ycbcr" ? 3 : 0;
+  if (expectedComponents === 0 || frame.components !== expectedComponents ||
+    planes.length !== expectedComponents) {
+    throw new Error("Número de componentes incompatible con el modelo de color JPEG");
+  }
+  const byId = new Map(planes.map(plane => [plane.componentId, plane]));
+  if (byId.size !== planes.length) throw new Error("Planos JPEG duplicados");
+  const expanded = frame.componentIds.map((componentId, index) => {
+    const plane = byId.get(componentId);
+    if (!plane) throw new Error("Falta un plano de componente JPEG");
+    const sampling = frame.samplingFactors[index];
+    const maxH = Math.max(...frame.samplingFactors.map(value => value.horizontal));
+    const maxV = Math.max(...frame.samplingFactors.map(value => value.vertical));
+    return upsampleJpegComponentPlane(
+      plane, sampling.horizontal, sampling.vertical, maxH, maxV,
+      frame.width, frame.height, maxPixels
+    );
+  });
+  const pixels = frame.width * frame.height;
+  if (pixels > Math.floor(Number.MAX_SAFE_INTEGER / 3)) {
+    throw new Error("Imagen RGB JPEG demasiado grande");
+  }
+  const rgb = new Uint8Array(pixels * 3);
+  for (let i = 0; i < pixels; i++) {
+    if (colorModel === "gray") {
+      const value = expanded[0][i];
+      rgb[i * 3] = value;
+      rgb[i * 3 + 1] = value;
+      rgb[i * 3 + 2] = value;
+    } else {
+      const color = convertJpegYCbCrToRgb(expanded[0][i], expanded[1][i], expanded[2][i]);
+      rgb[i * 3] = color.red;
+      rgb[i * 3 + 1] = color.green;
+      rgb[i * 3 + 2] = color.blue;
+    }
+  }
+  return rgb;
+}
