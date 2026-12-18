@@ -2981,3 +2981,14 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - **Pruebas agregadas:** rechazo de valor superior, aceptación de valor igual y cero.
 - **Estado:** pendiente de CI Node.js 18/20/22/24 en el HEAD nuevo. No se marca como aprobado antes del resultado.
 - **Alcance:** validación de cabecera BMP; no equivale a conformidad PDF/A o PDF/X.
+
+
+---
+
+## Sincronización de distribución y CI verificada — 17/12/2026
+
+- HEAD inspeccionado: `91fc88793c39c590d0cff521be5d217e098a76b9`. El único commit posterior a `63989d883fcee61579a825de9321049c6523a7e1` modifica `dist/bmp.js` y `dist/cjs/bmp.js` para sincronizar la distribución compilada; no introduce cambios adicionales en `src/` ni en las pruebas.
+- GitHub Actions run [#50182710323](https://github.com/CMarcos12/desarrollo2/actions/runs/50182710323) (#2341), sobre el commit padre, completó correctamente los cuatro jobs de build/test Node.js 18, 20, 22 y 24; también terminaron PASS el preflight PDF/X estructural, qpdf, Kura 1.4.1 y veraPDF PDF/A-1b/2b/3b.
+- El job callas independiente quedó SKIPPED por falta de CLI/licencia, perfiles KFPX y runner self-hosted. No se declara certificación PDF/X ISO 15930.
+- La ejecución posterior [#50182730153](https://github.com/CMarcos12/desarrollo2/actions/runs/50182730153) (#2342), disparada por la sincronización de `dist`, terminó con `action_required` y no creó jobs; no es un fallo de pruebas ni un PASS. Requiere aprobación de ejecución en GitHub Actions.
+- Se conserva el PR #5 abierto y en borrador. No se modifica `main`, no se fusiona el PR y no se atribuye validación nueva al commit de distribución hasta que la ejecución pendiente pueda autorizarse.
