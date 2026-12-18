@@ -141,11 +141,15 @@ function validateSfntFontProgram(data: Buffer, label: string, allowOpenTypeCff: 
     if (length > 0) tableRanges.push({ tag, offset, end: offset + length });
   }
   tableRanges.sort((left, right) => left.offset - right.offset || left.end - right.end);
-  for (let index = 1; index < tableRanges.length; index++) {
-    const previous = tableRanges[index - 1];
-    const current = tableRanges[index];
-    if (current.offset < previous.end) {
-      throw new Error(label + " contiene tablas SFNT solapadas: " + previous.tag + " y " + current.tag);
+  let furthestEnd = -1;
+  let furthestTag = "";
+  for (const current of tableRanges) {
+    if (current.offset < furthestEnd) {
+      throw new Error(label + " contiene tablas SFNT solapadas: " + furthestTag + " y " + current.tag);
+    }
+    if (current.end > furthestEnd) {
+      furthestEnd = current.end;
+      furthestTag = current.tag;
     }
   }
   if (isTrueType) {
