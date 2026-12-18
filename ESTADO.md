@@ -190,3 +190,10 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - `q`/`Q` se validan sin operandos y no se permiten dentro de objetos de texto.
 - `Do` se rechaza dentro de `BT`/`ET`.
 - Pruebas añadidas en `test/pdf-file-reader.test.js`; CI del HEAD de esta ampliación pendiente.
+
+## Resultado CI de extracción BT/ET (commit f072983, 18-12-2026)
+
+- GitHub Actions completó correctamente la matriz Node 18, 20, 22 y 24.
+- Suite JavaScript: 534/534 pruebas aprobadas, 0 fallidas.
+- Verificaciones PDF/A con veraPDF y preflight estructural PDF/X-1a/3/4: aprobadas.
+- Esta validación corresponde al commit `f072983`; las validaciones adicionales de `q`/`Q`/`Do` introducidas después están pendientes de su propia ejecución CI.
