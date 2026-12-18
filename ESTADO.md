@@ -455,7 +455,7 @@ Esta verificación incluye las validaciones de las tablas OpenType `name` y `OS/
 
 ### Coherencia de GID en cmap formato 14
 - La validación de mappings no predeterminados de selectores de variación comprueba ahora que el GID referenciado existe según `/maxp`.
-- Se agregó una regresión que usa un GID igual a `numGlyphs` y debe ser rechazado. CI pendiente para esta revisión.
+- Se agregó una regresión que usa un GID igual a `numGlyphs` y debe ser rechazado. CI verificada en la revisión 1b78652: 596 pruebas aprobadas en Node 18, 20, 22 y 24; preflight PDF/X y veraPDF PDF/A aprobados.
 
 
 ### Corrección de especificación OpenType /post 2.5
@@ -489,3 +489,12 @@ Esta verificación incluye las validaciones de las tablas OpenType `name` y `OS/
 ### Validación OpenType `hdmx`
 - Se valida la tabla TrueType `hdmx`: versión, número de registros, tamaño alineado derivado de `/maxp.numGlyphs`, longitud total, PPEM ordenados, `maxWidth` y padding cero.
 - Añadidas pruebas válidas y negativas para tamaños, truncamiento, PPEM, anchos máximos y padding. CI pendiente.
+
+
+### Verificación integrada — 18-12-2026
+- GitHub Actions run `50409672995`, commit de código `1b7865278a8d510339e624fead3aaf8e32ff0849`: resultado global `success`.
+- Matriz Node 18/20/22/24: 596 pruebas aprobadas por entorno, cero fallos.
+- PDF/X-1a, PDF/X-3 y PDF/X-4: preflight estructural aprobado; Kura aceptó los fixtures positivos y rechazó los negativos.
+- PDF/A-1b, PDF/A-2b y PDF/A-3b: fixtures positivos aprobados por veraPDF; los fixtures negativos sin Output Intent fueron rechazados según lo esperado.
+- La distribución ESM/CommonJS se regeneró desde la rama y quedó sincronizada en el commit `5a977d6429f0185c518f17cf3e1f08f2228c6468`.
+- PR #5 continúa abierto y en borrador; no se ha fusionado ni se ha modificado `main`.
