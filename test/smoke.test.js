@@ -5793,3 +5793,10 @@ test("DOCX: conserva párrafos y tablas dentro de wrappers de inserción, movimi
  assert.ok(wrappedTable.tbl.rows[0].cells[0].blocks.some(block=>block.t==="p"&&block.spans.some(span=>span.text==="Custom XML table cell")));
  assert.ok(wrappedTable.tbl.rows[0].cells[0].blocks.some(block=>block.t==="p"&&block.spans.some(span=>span.text==="Inserted table cell")));
 });
+
+test("DOCX: evita recursión infinita en controles de contenido sin sdtContent", () => {
+ const xml='<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:sdt/><w:tbl><w:tr><w:tc><w:sdt/></w:tc></w:tr></w:tbl></w:body></w:document>';
+ const model=readDocx(zipPackage([["word/document.xml",xml]]));
+ assert.ok(model.warnings.some(w=>w.includes("sin w:sdtContent")));
+ assert.ok(model.blocks.some(block=>block.t==="tbl"));
+});

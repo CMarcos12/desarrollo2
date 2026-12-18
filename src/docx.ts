@@ -919,7 +919,9 @@ class Reader {
               this.cellP = savedCellP;
               this.cellR = savedCellR;
             } else if (child.name === "w:sdt") {
-              appendCellBlocks(kid(child, "w:sdtContent") ?? child);
+              const content = kid(child, "w:sdtContent");
+              if (content) appendCellBlocks(content);
+              else this.warn("Se omitió un control de contenido DOCX sin w:sdtContent.");
             } else if (["w:ins", "w:moveTo", "w:customXml"].includes(child.name)) {
               appendCellBlocks(child);
             }
@@ -977,7 +979,11 @@ class Reader {
       for (const c of elems(n)) {
         if (c.name === "w:p") out.push(...this.paragraph(c));
         else if (c.name === "w:tbl") { const tb = this.table(c); out.push(tb.float ? { t: "float", spec: tb.float, inner: { t: "tbl", tbl: tb } } : { t: "tbl", tbl: tb }); }
-        else if (c.name === "w:sdt") visit(kid(c, "w:sdtContent") ?? c);
+        else if (c.name === "w:sdt") {
+          const content = kid(c, "w:sdtContent");
+          if (content) visit(content);
+          else this.warn("Se omitió un control de contenido DOCX sin w:sdtContent.");
+        }
         // Tracked insertions/move destinations and custom XML can wrap whole
         // paragraphs or tables at body level, not only runs inside paragraphs.
         // Walk their block children so accepted final-view content is retained.
