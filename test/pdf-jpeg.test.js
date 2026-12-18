@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseJpegFrameInfo, parseJpegScanInfo, buildJpegHuffmanLookup, decodeJpegHuffmanSymbol, JpegEntropyBitReader, extendJpegMagnitude, decodeJpegBaselineBlock, dequantizeJpegBlock, inverseJpegDctBlock, reconstructJpegBaselineBlock, JPEG_ZIGZAG_TO_NATURAL, prepareJpegBaselineComponent, decodeAndReconstructJpegBaselineBlock } from "../dist/pdf-jpeg.js";
+import { parseJpegFrameInfo, parseJpegScanInfo, buildJpegHuffmanLookup, decodeJpegHuffmanSymbol, JpegEntropyBitReader, extendJpegMagnitude, decodeJpegBaselineBlock, dequantizeJpegBlock, inverseJpegDctBlock, reconstructJpegBaselineBlock, JPEG_ZIGZAG_TO_NATURAL, prepareJpegBaselineComponent, decodeAndReconstructJpegBaselineBlock, convertJpegYCbCrToRgb } from "../dist/pdf-jpeg.js";
 
 function jpegFrame(marker = 0xc0, width = 32, height = 16, components = 3) {
   const segmentLength = 8 + 3 * components;
@@ -294,4 +294,26 @@ test("JPEG baseline component pipeline decodes coefficients through IDCT samples
   );
   assert.equal(result.dcPredictor, 0);
   assert.deepEqual(result.samples, Array(64).fill(128));
+});
+
+
+test("JPEG YCbCr conversion maps neutral chroma to grayscale RGB", () => {
+  assert.deepEqual(convertJpegYCbCrToRgb(128, 128, 128), {
+    red: 128, green: 128, blue: 128
+  });
+  assert.deepEqual(convertJpegYCbCrToRgb(2048, 2048, 2048, 12), {
+    red: 2048, green: 2048, blue: 2048
+  });
+});
+
+test("JPEG YCbCr conversion applies chroma and clips output to precision", () => {
+  const red = convertJpegYCbCrToRgb(128, 128, 255);
+  assert.equal(red.red, 255);
+  assert.equal(red.green, 37);
+  assert.equal(red.blue, 128);
+  const blue = convertJpegYCbCrToRgb(128, 255, 128);
+  assert.equal(blue.red, 128);
+  assert.equal(blue.green, 84);
+  assert.equal(blue.blue, 255);
+  assert.throws(() => convertJpegYCbCrToRgb(256, 128, 128), /fuera del rango/);
 });
