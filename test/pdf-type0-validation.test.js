@@ -344,22 +344,6 @@ test("CID font rejects truncated and malformed embedded SFNT programs", () => {
     12: makeFontStream(adjustmentOnly)
   });
   assert.equal(adjustmentReader.getPageTextRuns(adjustmentReader.getPages()[0]).length, 1);
-  const adjustmentOnly = makeSfntProgram();
-  adjustmentOnly.writeUInt32BE(0x12345678, 52);
-  const adjustmentReader = makeType0Reader(type0, {
-    6: "<< " + cid + " /FontDescriptor 11 0 R >>",
-    11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile2 12 0 R >>",
-    12: makeFontStream(adjustmentOnly)
-  });
-  assert.equal(adjustmentReader.getPageTextRuns(adjustmentReader.getPages()[0]).length, 1);
-  const adjustmentOnly = makeSfntProgram();
-  adjustmentOnly.writeUInt32BE(0x12345678, 52);
-  const adjustmentReader = makeType0Reader(type0, {
-    6: "<< " + cid + " /FontDescriptor 11 0 R >>",
-    11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile2 12 0 R >>",
-    12: makeFontStream(adjustmentOnly)
-  });
-  assert.equal(adjustmentReader.getPageTextRuns(adjustmentReader.getPages()[0]).length, 1);
   for (const item of cases) {
     const reader = makeType0Reader(type0, {
       6: "<< " + cid + " /FontDescriptor 11 0 R >>",
