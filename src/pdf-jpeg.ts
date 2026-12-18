@@ -240,3 +240,76 @@ export function parseJpegScanInfo(data: Uint8Array): PdfJpegScanInfo {
   }
   throw new Error("JPEG inválido: no se encontró una cabecera SOS");
 }
+
+
+export interface PdfJpegCanonicalHuffmanTable {
+  readonly tableClass: "dc" | "ac";
+  readonly tableId: number;
+  readonly minCode: readonly number[];
+  readonly maxCode: readonly number[];
+  readonly valueOffset: readonly number[];
+  readonly symbols: readonly number[];
+}
+
+/** Construye los rangos de códigos canónicos para decodificación bit a bit. */
+export function buildJpegHuffmanLookup(table: PdfJpegHuffmanTableInfo): PdfJpegCanonicalHuffmanTable {
+  if (table.codeCounts.length !== 16 || table.symbols.length < 1 || table.symbols.length > 256) {
+    throw new Error("Tabla Huffman JPEG con dimensiones inválidas");
+  }
+  const minCode = Array(17).fill(-1) as number[];
+  const maxCode = Array(17).fill(-1) as number[];
+  const valueOffset = Array(17).fill(0) as number[];
+  let code = 0;
+  let symbolIndex = 0;
+  for (let length = 1; length <= 16; length++) {
+    const count = table.codeCounts[length - 1];
+    if (!Number.isSafeInteger(count) || count < 0 || count > 256 ||
+      symbolIndex + count > table.symbols.length) {
+      throw new Error("Conteo de códigos inválido en tabla Huffman JPEG");
+    }
+    if (count > 0) {
+      const limit = 1 << length;
+      if (code + count >= limit) {
+        throw new Error("Tabla Huffman JPEG asigna un código reservado de todos unos");
+      }
+      minCode[length] = code;
+      maxCode[length] = code + count - 1;
+      valueOffset[length] = symbolIndex - code;
+      symbolIndex += count;
+    }
+    code = (code + count) << 1;
+  }
+  if (symbolIndex !== table.symbols.length) {
+    throw new Error("Los símbolos no coinciden con los conteos de la tabla Huffman JPEG");
+  }
+  return {
+    tableClass: table.tableClass,
+    tableId: table.tableId,
+    minCode,
+    maxCode,
+    valueOffset,
+    symbols: [...table.symbols]
+  };
+}
+
+/** Decodifica un símbolo Huffman JPEG leyendo como máximo 16 bits. */
+export function decodeJpegHuffmanSymbol(
+  table: PdfJpegCanonicalHuffmanTable,
+  readBit: () => number
+): number {
+  let code = 0;
+  for (let length = 1; length <= 16; length++) {
+    const bit = readBit();
+    if (bit !== 0 && bit !== 1) throw new Error("El lector de bits JPEG debe devolver 0 o 1");
+    code = (code << 1) | bit;
+    const maximum = table.maxCode[length];
+    if (maximum >= 0 && code >= table.minCode[length] && code <= maximum) {
+      const index = table.valueOffset[length] + code;
+      if (index < 0 || index >= table.symbols.length) {
+        throw new Error("Índice fuera de rango al decodificar Huffman JPEG");
+      }
+      return table.symbols[index];
+    }
+  }
+  throw new Error("Código Huffman JPEG no definido en 16 bits");
+}
