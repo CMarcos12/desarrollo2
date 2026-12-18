@@ -164,6 +164,26 @@ test("CIDFontType0 rejects an invalid CFF FontFile3 header", () => {
   assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), /cabecera CFF 1.x válida/);
 });
 
+
+test("OpenType CFF tables reject invalid nested CFF headers", () => {
+  const data = Buffer.alloc(32);
+  data.write("OTTO", 0, "ascii");
+  data.writeUInt16BE(1, 4);
+  data.write("CFF ", 12, "ascii");
+  data.writeUInt32BE(28, 20);
+  data.writeUInt32BE(4, 24);
+  data.set([0, 0, 4, 4], 28);
+  const reader = makeType0Reader(
+    "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>",
+    {
+      6: "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor 11 0 R >>",
+      11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile3 12 0 R >>",
+      12: makeFontStream(data, "OpenType")
+    }
+  );
+  assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), /cabecera CFF 1.x válida/);
+});
+
 test("CIDFontType2 accepts /CIDToGIDMap /Identity and bounded even-length streams", () => {
   const type0 = "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>";
   const base = "/Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>";
