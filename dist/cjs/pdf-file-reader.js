@@ -317,9 +317,9 @@ function applyDecodeParameters(data, parameters, limit) {
     throw new Error("Valor /Predictor no soportado: " + predictor);
 }
 /**
- * Lector de archivos PDF con tabla xref clásica.
- * Resuelve objetos indirectos que no sean streams; los streams y xref streams
- * requieren el siguiente nivel del lector y se rechazan explícitamente.
+ * Lector PDF propio con tablas xref clásicas y xref streams.
+ * Resuelve objetos indirectos, incluidos los comprimidos en /ObjStm, y decodifica
+ * filtros de streams implementados. Los formatos no soportados se rechazan.
  */
 class PdfClassicReader {
     source;
@@ -337,8 +337,6 @@ class PdfClassicReader {
             throw new RangeError("El número de objeto PDF debe ser un entero positivo");
         }
         const entry = this.xref.entries.get(object);
-        if (entry?.objectStream !== undefined)
-            throw new Error(`El objeto PDF ${object} está comprimido en un object stream; su extracción aún no está disponible`);
         if (!entry || !entry.inUse)
             throw new Error(`El objeto PDF ${object} no tiene una entrada xref activa`);
         if (requestedGeneration !== undefined && requestedGeneration !== entry.generation) {
@@ -349,6 +347,15 @@ class PdfClassicReader {
             return cached;
         if (this.loading.has(object))
             throw new Error(`Referencia circular al resolver el objeto PDF ${object}`);
+        if (entry.objectStream !== undefined) {
+            this.loading.add(object);
+            try {
+                return this.getCompressedObject(object, entry.objectStream, entry.objectIndex ?? -1);
+            }
+            finally {
+                this.loading.delete(object);
+            }
+        }
         this.loading.add(object);
         try {
             const parsed = (0, pdf_reader_js_1.parsePdfIndirectObject)(this.source.slice(entry.offset), 100, (lengthValue) => this.resolveStreamLength(lengthValue));
@@ -361,6 +368,50 @@ class PdfClassicReader {
         finally {
             this.loading.delete(object);
         }
+    }
+    getCompressedObject(object, objectStreamNumber, objectIndex) {
+        if (!Number.isSafeInteger(objectIndex) || objectIndex < 0)
+            throw new Error('Índice inválido en object stream para objeto PDF ' + object);
+        const streamEntry = this.xref.entries.get(objectStreamNumber);
+        if (!streamEntry || !streamEntry.inUse || streamEntry.objectStream !== undefined)
+            throw new Error('El object stream ' + objectStreamNumber + ' no es un objeto PDF directo');
+        const streamObject = this.getObject(objectStreamNumber);
+        const streamValue = streamObject.value;
+        if (streamValue === null || typeof streamValue !== 'object' || Array.isArray(streamValue) || !('type' in streamValue) || streamValue.type !== 'stream')
+            throw new Error('El objeto ' + objectStreamNumber + ' no contiene un stream');
+        const dictionary = streamValue.dictionary;
+        const streamType = dictionary.entries.get('Type');
+        if (streamType === null || typeof streamType !== 'object' || Array.isArray(streamType) || !('type' in streamType) || streamType.type !== 'name' || streamType.value !== 'ObjStm')
+            throw new Error('El objeto ' + objectStreamNumber + ' no es un /Type /ObjStm válido');
+        const count = dictionaryNumber(dictionary, 'N', -1);
+        const first = dictionaryNumber(dictionary, 'First', -1);
+        if (!Number.isSafeInteger(count) || count < 1 || count > 1_000_000 || !Number.isSafeInteger(first) || first < 0)
+            throw new Error('/N o /First inválido en object stream ' + objectStreamNumber);
+        const decoded = this.getStream(objectStreamNumber);
+        if (first > decoded.length)
+            throw new Error('/First excede los datos de object stream ' + objectStreamNumber);
+        const headerParser = new pdf_reader_js_1.PdfValueParser(decoded.subarray(0, first).toString('latin1'));
+        const objectNumbers = [];
+        const offsets = [];
+        for (let i = 0; i < count; i++) {
+            const number = headerParser.parseValue();
+            const relativeOffset = headerParser.parseValue();
+            if (typeof number !== 'number' || !Number.isSafeInteger(number) || number < 1 || typeof relativeOffset !== 'number' || !Number.isSafeInteger(relativeOffset) || relativeOffset < 0)
+                throw new Error('Cabecera inválida en object stream ' + objectStreamNumber);
+            objectNumbers.push(number);
+            offsets.push(relativeOffset);
+        }
+        if (headerParser.offset > first || objectNumbers[objectIndex] !== object)
+            throw new Error('El índice del objeto ' + object + ' no coincide con la cabecera del object stream');
+        const start = first + offsets[objectIndex];
+        const nextOffset = objectIndex + 1 < count ? offsets[objectIndex + 1] : decoded.length - first;
+        if (start < first || nextOffset < offsets[objectIndex] || first + nextOffset > decoded.length)
+            throw new Error('Offset fuera de rango para objeto comprimido ' + object);
+        const parser = new pdf_reader_js_1.PdfValueParser(decoded.subarray(start, first + nextOffset).toString('latin1'));
+        const value = parser.parseValue();
+        const parsed = { object, generation: 0, value, endOffset: start + parser.offset };
+        this.cache.set(object, parsed);
+        return parsed;
     }
     resolveStreamLength(value) {
         const resolved = value !== null && typeof value === "object" && !Array.isArray(value) &&

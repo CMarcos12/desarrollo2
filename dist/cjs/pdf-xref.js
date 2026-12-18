@@ -310,7 +310,7 @@ function parsePdfXrefStream(data, offset) {
             else if (entryType === 1) {
                 if (field2 <= 0 || field2 >= data.length || field3 > 65_535)
                     fail(`entrada xref inválida para objeto ${object}`);
-                const header = /^\\s*(\\d+)[ \\t]+(\\d+)[ \\t]+obj(?:\\s|$)/.exec(data.slice(field2, Math.min(data.length, field2 + 80)));
+                const header = /^\s*(\d+)[ \t]+(\d+)[ \t]+obj(?:\s|$)/.exec(data.slice(field2, Math.min(data.length, field2 + 80)));
                 if (!header || Number(header[1]) !== object || Number(header[2]) !== field3)
                     fail(`offset xref no apunta al objeto ${object}`, field2);
                 entries.set(object, { object, generation: field3, offset: field2, inUse: true });
