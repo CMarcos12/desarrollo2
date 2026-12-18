@@ -282,10 +282,44 @@ class ZipReader {
         const data = this.read(name);
         if (data === null)
             return null;
+        // OPC/OOXML XML parts may use UTF-8 or UTF-16. Detect UTF-16 byte order
+        // from its BOM when present, or from the XML '<' byte signature otherwise.
+        // Keep UTF-8 as the default for ordinary ZIP text entries.
+        let payload = data;
+        let encoding = "utf8";
+        let bigEndian = false;
+        if (data.length >= 2 && data[0] === 0xff && data[1] === 0xfe) {
+            payload = data.subarray(2);
+            encoding = "utf16le";
+        }
+        else if (data.length >= 2 && data[0] === 0xfe && data[1] === 0xff) {
+            payload = data.subarray(2);
+            encoding = "utf16le";
+            bigEndian = true;
+        }
+        else if (data.length >= 4 && data[0] === 0x3c && data[1] === 0x00 && data[3] === 0x00) {
+            encoding = "utf16le";
+        }
+        else if (data.length >= 4 && data[0] === 0x00 && data[1] === 0x3c && data[2] === 0x00) {
+            encoding = "utf16le";
+            bigEndian = true;
+        }
+        if (encoding === "utf16le") {
+            if ((payload.length & 1) !== 0) {
+                throw new Error(`La entrada ZIP ${name} no contiene UTF-16 válido (longitud impar).`);
+            }
+            if (bigEndian)
+                payload = Buffer.from(payload).swap16();
+            const decoded = payload.toString("utf16le");
+            if (!Buffer.from(decoded, "utf16le").equals(payload)) {
+                throw new Error(`La entrada ZIP ${name} no contiene UTF-16 válido.`);
+            }
+            return decoded;
+        }
         const decoded = data.toString("utf8");
         // Buffer's UTF-8 decoder replaces malformed byte sequences with U+FFFD.
-        // OOXML parts are UTF-8; reject lossy decoding instead of silently
-        // changing document text, relationship targets or metadata.
+        // Reject lossy decoding instead of silently changing document text,
+        // relationship targets or metadata.
         if (!Buffer.from(decoded, "utf8").equals(data)) {
             throw new Error(`La entrada ZIP ${name} no contiene UTF-8 válido.`);
         }
