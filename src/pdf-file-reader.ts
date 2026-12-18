@@ -1215,8 +1215,6 @@ export class PdfClassicReader {
       !("type" in subtype) || subtype.type !== "name" || subtype.value !== "Type0") {
       return undefined;
     }
-    if (this.validateFontStructures) {
-      if (subtype.value === "Type0") {
         const encodingValue = font.entries.get("Encoding");
         if (encodingValue === undefined) {
           throw new Error("La fuente Type0 /" + fontResourceName + " debe declarar /Encoding");
@@ -1252,6 +1250,7 @@ export class PdfClassicReader {
           (descendantSubtype.value !== "CIDFontType0" && descendantSubtype.value !== "CIDFontType2")) {
           throw new Error("La fuente descendiente Type0 debe ser /CIDFontType0 o /CIDFontType2");
         }
+    if (this.validateFontStructures) {
         const cidToGidMap = descendant.entries.get("CIDToGIDMap");
         if (descendantSubtype.value === "CIDFontType0" && cidToGidMap !== undefined) {
           throw new Error("/CIDToGIDMap solo es válido para /CIDFontType2");
@@ -1382,11 +1381,7 @@ export class PdfClassicReader {
             }
           }
         }
-      } else if (subtype.value !== "Type1" && subtype.value !== "MMType1" &&
-        subtype.value !== "TrueType" && subtype.value !== "Type3") {
-        throw new Error("Subtipo de fuente PDF no soportado para extracción de texto: /" + subtype.value);
-      }
-      }
+    }
     const encoding = font.entries.get("Encoding");
     if (encoding === null || typeof encoding !== "object" || Array.isArray(encoding) ||
       !("type" in encoding)) {
