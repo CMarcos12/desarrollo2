@@ -284,6 +284,6 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 
 
 ## Modo de validación estricta de fuentes CID
-- La extracción de texto mantiene la resolución de /ToUnicode independiente de la validación completa del descriptor CID, para no bloquear PDFs que contienen mapas Unicode útiles aunque omitan metadatos de fuente.
+- En modo predeterminado se validan los elementos esenciales de Type0 (/Encoding, /DescendantFonts y tipo/subtipo CID), pero la resolución de /ToUnicode no exige descriptor completo. Esto conserva la extracción de PDFs con mapas Unicode útiles aunque omitan metadatos de fuente.
 - La validación estructural completa descrita en esta sección se activa explícitamente con `new PdfClassicReader(pdf, { validateFontStructures: true })`.
-- El modo predeterminado conserva compatibilidad de extracción; no debe confundirse con una certificación o renderizado de la fuente.
+- La validación adicional de /FontDescriptor, /CIDToGIDMap y programas incrustados se activa explícitamente con `new PdfClassicReader(pdf, { validateFontStructures: true })`. No debe confundirse con certificación o renderizado de la fuente.
