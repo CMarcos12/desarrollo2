@@ -1684,3 +1684,56 @@ test("TrueType kern format 0 validates pair ordering, glyph ids, and binary-sear
     else assert.equal(reader.getPageTextRuns(reader.getPages()[0]).length, 1);
   }
 });
+
+
+test("TrueType maxp maxSizeOfInstructions bounds simple and composite glyph programs", () => {
+  const type0 = "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>";
+  const cid = "/Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>";
+  const makeReader = (font) => makeType0Reader(type0, {
+    6: "<< " + cid + " /FontDescriptor 11 0 R >>",
+    11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile2 12 0 R >>",
+    12: makeFontStream(font)
+  });
+  const setInstructionLimit = (font, limit) => {
+    for (let index = 0; index < font.readUInt16BE(4); index++) {
+      const entry = 12 + index * 16;
+      if (font.toString("ascii", entry, entry + 4) === "maxp") {
+        font.writeUInt16BE(limit, font.readUInt32BE(entry + 8) + 26);
+        return writeSfntTableChecksums(font);
+      }
+    }
+    throw new Error("maxp fixture table missing");
+  };
+  const simple = Buffer.alloc(16);
+  simple.writeInt16BE(1, 0);
+  simple.writeUInt16BE(0, 10);
+  simple.writeUInt16BE(2, 12);
+  simple[14] = 0;
+  simple[15] = 0x30;
+  const simpleLoca = Buffer.from([0, 0, 0, 8]);
+  const simpleFont = makeSfntProgramWithGlyphTables(simpleLoca, simple);
+  assert.throws(
+    () => makeReader(setInstructionLimit(Buffer.from(simpleFont), 1)).getPageTextRuns(makeReader(setInstructionLimit(Buffer.from(simpleFont), 1)).getPages()[0]),
+    /excede maxSizeOfInstructions declarado en \/maxp/
+  );
+  const simpleValid = makeReader(setInstructionLimit(Buffer.from(simpleFont), 2));
+  assert.equal(simpleValid.getPageTextRuns(simpleValid.getPages()[0]).length, 1);
+
+  const composite = Buffer.alloc(20);
+  composite.writeInt16BE(-1, 0);
+  composite.writeUInt16BE(0x0100, 10);
+  composite.writeUInt16BE(0, 12);
+  composite.writeUInt16BE(2, 16);
+  composite[18] = 0;
+  composite[19] = 0;
+  const compositeGlyf = Buffer.concat([Buffer.alloc(0), composite]);
+  const compositeLoca = Buffer.from([0, 0, 0, 0, 0, 10]);
+  const compositeFont = makeSfntProgramWithGlyphTables(compositeLoca, compositeGlyf, 2);
+  const compositeInvalid = makeReader(setInstructionLimit(Buffer.from(compositeFont), 1));
+  assert.throws(
+    () => compositeInvalid.getPageTextRuns(compositeInvalid.getPages()[0]),
+    /excede maxSizeOfInstructions declarado en \/maxp/
+  );
+  const compositeValid = makeReader(setInstructionLimit(Buffer.from(compositeFont), 2));
+  assert.equal(compositeValid.getPageTextRuns(compositeValid.getPages()[0]).length, 1);
+});
