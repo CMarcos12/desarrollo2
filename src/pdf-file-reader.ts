@@ -1,6 +1,6 @@
 import { inflateSync } from "node:zlib";
 import { parsePdfIndirectObject, type ParsedPdfObject, type PdfDictionary, type PdfReference, type PdfStream, type PdfValue } from "./pdf-reader.js";
-import { readClassicPdfXref, type PdfXrefSection } from "./pdf-xref.js";
+import { readPdfXref, type PdfXrefSection } from "./pdf-xref.js";
 
 function dictionaryNumber(dictionary: PdfDictionary, key: string, fallback: number): number {
   const value = dictionary.entries.get(key);
@@ -265,7 +265,7 @@ export class PdfClassicReader {
   private readonly loading = new Set<number>();
 
   constructor(private readonly source: string) {
-    this.xref = readClassicPdfXref(source);
+    this.xref = readPdfXref(source);
   }
 
   getObject(reference: number | PdfReference): ParsedPdfObject {
@@ -275,6 +275,7 @@ export class PdfClassicReader {
       throw new RangeError("El número de objeto PDF debe ser un entero positivo");
     }
     const entry = this.xref.entries.get(object);
+    if (entry?.objectStream !== undefined) throw new Error(`El objeto PDF ${object} está comprimido en un object stream; su extracción aún no está disponible`);
     if (!entry || !entry.inUse) throw new Error(`El objeto PDF ${object} no tiene una entrada xref activa`);
     if (requestedGeneration !== undefined && requestedGeneration !== entry.generation) {
       throw new Error(`Generación incorrecta para el objeto PDF ${object}: se solicitó ${requestedGeneration}, existe ${entry.generation}`);
