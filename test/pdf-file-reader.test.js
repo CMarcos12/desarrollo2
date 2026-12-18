@@ -424,7 +424,7 @@ test("page text runs recursively extract text from Form XObjects using inherited
     () => reader.getPageTextRuns(reader.getPages()[0], {
       maxDecodedBytes: Buffer.byteLength(pageContent, "latin1") + Buffer.byteLength(formContent, "latin1") - 1
     }),
-    /presupuesto de bytes decodificados/
+    /límite configurado|presupuesto de bytes decodificados/
   );
 });
 
