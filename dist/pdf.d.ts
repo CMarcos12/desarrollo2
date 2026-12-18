@@ -2,7 +2,6 @@
 export declare function num(v: number): string;
 /** Cadena de texto PDF: ASCII entre paréntesis, o UTF-16BE en hexadecimal. */
 export declare function pdfText(s: string): string;
-/** Escritor de bajo nivel: numera objetos, comprime flujos y genera la tabla xref. */
 export declare class PdfWriter {
     version: string;
     private objs;
