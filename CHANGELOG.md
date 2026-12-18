@@ -3927,5 +3927,5 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 
 ### Compatibilidad de extracción y validación CID
-- La validación estructural estricta de fuentes Type0/CID pasa a ser opt-in mediante `PdfClassicReaderOptions.validateFontStructures`.
+- Las comprobaciones esenciales de Type0 (/Encoding, /DescendantFonts y subtipo CID) permanecen activas. La validación ampliada de /FontDescriptor, /CIDToGIDMap y programas incrustados es opt-in mediante `PdfClassicReaderOptions.validateFontStructures`.
 - El modo predeterminado mantiene la extracción de texto y los mapas /ToUnicode independientes, incluso en PDFs que omiten descriptores CID no necesarios para esa operación.
