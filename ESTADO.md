@@ -302,3 +302,5 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - Se incorporan fixtures CFF/CFF2 mínimos con estructura INDEX y pruebas negativas para offsets corruptos, índices truncados, Top DICT vacío y longitudes fuera de límites.
 - Alcance explícito: no se interpreta todavía todo el lenguaje DICT ni se validan completamente CharStrings, FDArray, FDSelect, subrutinas o renderizado de glifos. No equivale a una validación completa de fuentes OpenType.
 - CI de esta tanda pendiente sobre el HEAD que contiene los nuevos tests.
+
+- Se añadió una regresión específica para un Global Subr INDEX CFF2 truncado, y se corrigieron dos fixtures de prueba que inicialmente no representaban correctamente el formato CFF/CFF2.
