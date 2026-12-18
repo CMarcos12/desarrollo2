@@ -314,3 +314,13 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - La implementación y los artefactos ESM/CommonJS están publicados en la rama `work/continue-pdf-library`.
 - Las ejecuciones PR más recientes fueron canceladas por GitHub sin crear jobs (`check-runs: 0` en el HEAD consultado); por tanto, no hay resultado de CI para los nuevos casos de `/head`, `/maxp` y orden de etiquetas.
 - No se afirma que esta tanda esté aprobada. Es necesario que GitHub permita iniciar la verificación del PR para confirmar compilación TypeScript, tests completos y preflight PDF/X.
+
+## Verificación de validación TrueType extendida — 18-12-2026
+
+- La inspección estricta de fuentes TrueType ahora valida cmap formatos 4 y 12, offsets loca/glyf, endpoints y datos de glifos simples, además de referencias, flags, transformaciones y ciclos de glifos compuestos.
+- Se añadieron regresiones para límites de grupos Unicode, truncamientos de coordenadas, flags repetidos, referencias cíclicas y combinaciones de flags compuestos no permitidas.
+- CI completada correctamente en la revisión de código 4ce1a205316a: matriz Node 18/20/22/24 aprobada; PDF/A-1b, PDF/A-2b y PDF/A-3b con veraPDF aprobado; preflight estructural PDF/X-1a, PDF/X-3 y PDF/X-4 aprobado.
+- La matriz ejecutó 579 pruebas por entorno en Node 18, Node 20 y Node 22; Node 24 también completó correctamente su job.
+- Los artefactos ESM y CommonJS fueron regenerados y publicados posteriormente por el workflow en el commit 145eac1d9802.
+- Alcance pendiente: validar más formatos cmap, semántica adicional de glifos y tablas OpenType, checksums SFNT y pruebas con una colección más amplia de fuentes reales. Esta mejora no representa una validación completa de fuentes OpenType.
+- El PR #5 permanece abierto y sin fusionar; main no se ha modificado.
