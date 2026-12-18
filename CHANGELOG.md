@@ -1,6 +1,11 @@
 ## [Unreleased]
 
 ### Fixed
+- Snapshot validated PDF/X output-condition metadata so later caller mutations cannot bypass constructor validation.
+
+## [Unreleased]
+
+### Fixed
 - Honor the document's snapshotted compression setting when serializing page content streams.
 
 ## [Unreleased]
