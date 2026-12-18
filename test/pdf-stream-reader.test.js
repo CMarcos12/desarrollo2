@@ -174,6 +174,14 @@ test("classic reader decodes ASCIIHex, ASCII85 and RunLength filters", () => {
   assert.deepEqual(new PdfClassicReader(runLength.source).getStream(2), Buffer.from("ABC"));
 });
 
+test("classic reader rejects ASCIIHex and ASCII85 streams without mandatory EOD markers", () => {
+  const hex = pdfWithStream({ filterName: "ASCIIHexDecode", rawData: Buffer.from("414243", "ascii") });
+  assert.throws(() => new PdfClassicReader(hex.source).getStream(2), /Falta el marcador EOD/);
+
+  const ascii85 = pdfWithStream({ filterName: "ASCII85Decode", rawData: Buffer.from("9jqo^", "ascii") });
+  assert.throws(() => new PdfClassicReader(ascii85.source).getStream(2), /Falta el marcador EOD/);
+});
+
 test("classic reader applies chained filters in PDF order", () => {
   const compressedHex = deflateSync(Buffer.from("ABC")).toString("hex") + ">";
   const chain = pdfWithStream({
