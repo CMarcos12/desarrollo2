@@ -1,4 +1,6 @@
-### Seguridad de serialización de streams PDF
+#Document language is written consistently to the PDF catalog `/Lang` entry and, for PDF/A and PDF/X, to XMP Dublin Core `dc:language` (default: `en-US`).
+
+## Seguridad de serialización de streams PDF
 
 El escritor de bajo nivel valida los fragmentos de diccionario de `addStream()` antes de codificarlos como Latin-1, y exige un `Buffer` de datos y una opción de compresión booleana. Los textos Unicode deben codificarse como cadenas PDF Unicode mediante las utilidades correspondientes, no incrustarse directamente en sintaxis de diccionario.
 
