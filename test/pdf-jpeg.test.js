@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseJpegFrameInfo } from "../dist/pdf-jpeg.js";
+import { parseJpegFrameInfo, parseJpegScanInfo, buildJpegHuffmanLookup, decodeJpegHuffmanSymbol } from "../dist/pdf-jpeg.js";
 
 function jpegFrame(marker = 0xc0, width = 32, height = 16, components = 3) {
   const segmentLength = 8 + 3 * components;
@@ -57,7 +57,6 @@ test("JPEG parser requires SOF before SOS or EOI", () => {
 });
 
 
-import { parseJpegScanInfo } from "../dist/pdf-jpeg.js";
 
 function jpegWithTables() {
   const sof = [0xff, 0xc0, 0x00, 0x0b, 8, 0, 3, 0, 2, 1, 1, 0x11, 0];
@@ -97,4 +96,40 @@ test("JPEG scan parser rejects SOS components absent from the frame", () => {
   const data = jpegWithTables();
   data[data.length - 8] = 9;
   assert.throws(() => parseJpegScanInfo(data), /Selector de componente/);
+});
+
+
+test("JPEG canonical Huffman lookup decodes short canonical codes", () => {
+  const table = buildJpegHuffmanLookup({
+    tableClass: "dc",
+    tableId: 0,
+    codeCounts: [1, 1, ...Array(14).fill(0)],
+    symbols: [7, 9]
+  });
+  const bits = [0];
+  let position = 0;
+  assert.equal(decodeJpegHuffmanSymbol(table, () => bits[position++]), 7);
+  position = 0;
+  bits[0] = 1;
+  bits[1] = 0;
+  assert.equal(decodeJpegHuffmanSymbol(table, () => bits[position++]), 9);
+});
+
+test("JPEG canonical Huffman lookup rejects all-ones codes and truncated paths", () => {
+  assert.throws(() => buildJpegHuffmanLookup({
+    tableClass: "ac", tableId: 0,
+    codeCounts: [2, ...Array(15).fill(0)], symbols: [0, 1]
+  }), /reservado/);
+  const table = buildJpegHuffmanLookup({
+    tableClass: "ac", tableId: 0,
+    codeCounts: [1, ...Array(15).fill(0)], symbols: [0]
+  });
+  assert.throws(() => decodeJpegHuffmanSymbol(table, () => 1), /no definido/);
+});
+
+test("JPEG Huffman lookup rejects symbol-count mismatches", () => {
+  assert.throws(() => buildJpegHuffmanLookup({
+    tableClass: "dc", tableId: 0,
+    codeCounts: [1, ...Array(15).fill(0)], symbols: []
+  }), /dimensiones/);
 });
