@@ -245,8 +245,12 @@ export class PdfValueParser {
   /** Analiza un objeto indirecto y deja el offset justo después de endobj. */
   parseIndirectObject(resolveLength?: (value: PdfValue) => number): ParsedPdfObject {
     this.skipSpace();
-    const header = /^(\d+)\s+(\d+)\s+obj\b/.exec(this.source.slice(this.position));
-    if (!header) this.fail("se esperaba la cabecera «n g obj»");
+    // PDF whitespace is exactly NUL, TAB, LF, FF, CR and SPACE. JavaScript\\s
+    // also accepts Unicode separators and vertical tab, which are not PDF syntax.
+    const header = /^(\d+)[\x00\x09\x0a\x0c\x0d ]+(\d+)[\x00\x09\x0a\x0c\x0d ]+obj/.exec(this.source.slice(this.position));
+    if (!header || !this.isBoundary(this.position + header[0].length)) {
+      this.fail("se esperaba la cabecera «n g obj»");
+    }
     const object = Number(header[1]), generation = Number(header[2]);
     if (!Number.isSafeInteger(object) || object < 1 || object > 2_147_483_647 ||
       !Number.isSafeInteger(generation) || generation < 0 || generation > 65_535) {
@@ -273,13 +277,19 @@ export class PdfValueParser {
         this.position = probe + length;
         if (this.source[this.position] === "\r") this.position++;
         if (this.source[this.position] === "\n") this.position++;
-        if (!/^endstream\b/.test(this.source.slice(this.position))) this.fail("falta endstream en la posición indicada por /Length");
+        if (this.source.slice(this.position, this.position + 9) !== "endstream" ||
+          !this.isBoundary(this.position + 9)) {
+          this.fail("falta endstream en la posición indicada por /Length");
+        }
         this.position += 9;
         value = { type: "stream", dictionary: value, data: bytes };
       }
     }
     this.skipSpace();
-    if (!/^endobj\b/.test(this.source.slice(this.position))) this.fail("falta endobj después del objeto indirecto");
+    if (this.source.slice(this.position, this.position + 6) !== "endobj" ||
+      !this.isBoundary(this.position + 6)) {
+      this.fail("falta endobj después del objeto indirecto");
+    }
     this.position += 6;
     return { object, generation, value, endOffset: this.position };
   }
