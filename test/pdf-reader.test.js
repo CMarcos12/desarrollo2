@@ -20,10 +20,10 @@ test("PDF parser reads literal and hexadecimal strings as exact bytes", () => {
 });
 
 test("PDF parser accepts only PDF whitespace inside hexadecimal strings", () => {
-  for (const whitespace of ["\\0", "\\t", "\\n", "\\f", "\\r", " "]) {
+  for (const whitespace of ["\0", "\t", "\n", "\f", "\r", " "]) {
     assert.deepEqual(parsePdfValue("<4" + whitespace + "1>").bytes, Buffer.from([0x41]));
   }
-  for (const invalidWhitespace of ["\\v", "\\u00a0", "\\u2003"]) {
+  for (const invalidWhitespace of ["\v", "\u00a0", "\u2003"]) {
     assert.throws(() => parsePdfValue("<4" + invalidWhitespace + "1>"), /carácter no hexadecimal/);
   }
 });
