@@ -18,6 +18,85 @@ function isXmlName(name) {
         return XML_NAME_START.test(chars[0]) && chars.slice(1).every((ch) => XML_NAME_CHAR.test(ch));
     });
 }
+/** Valida la buena formación de nombres cualificados y espacios de nombres XML 1.0. */
+function validateNamespaces(root) {
+    // Preserve legacy namespace-less XML fragments used by DOCX fixtures.
+    // When a document declares namespaces, validate every qualified name and
+    // expanded attribute across the complete element tree.
+    const scan = [root];
+    let hasNamespaceDeclarations = false;
+    while (scan.length) {
+        const current = scan.pop();
+        if (Object.keys(current.attrs).some(name => name === "xmlns" || name.startsWith("xmlns:"))) {
+            hasNamespaceDeclarations = true;
+            break;
+        }
+        for (const child of current.children)
+            if (typeof child !== "string")
+                scan.push(child);
+    }
+    if (!hasNamespaceDeclarations)
+        return;
+    const xmlNamespace = "http://www.w3.org/XML/1998/namespace";
+    const xmlnsNamespace = "http://www.w3.org/2000/xmlns/";
+    const initial = new Map([["xml", xmlNamespace]]);
+    const pending = [{ node: root, inherited: initial }];
+    while (pending.length) {
+        const { node, inherited } = pending.pop();
+        const namespaces = new Map(inherited);
+        // Namespace declarations apply to the whole element, including its own
+        // qualified name and attributes, regardless of their lexical order.
+        for (const [name, uri] of Object.entries(node.attrs)) {
+            if (name === "xmlns") {
+                if (uri === xmlNamespace || uri === xmlnsNamespace) {
+                    throw new Error("XML malformado: el namespace reservado no puede ser el namespace por defecto");
+                }
+                namespaces.set("", uri);
+            }
+            else if (name.startsWith("xmlns:")) {
+                const prefix = name.slice(6);
+                if (!prefix || prefix === "xmlns" || !uri) {
+                    throw new Error("XML malformado: declaración de prefijo namespace no válida");
+                }
+                if (prefix === "xml" ? uri !== xmlNamespace : uri === xmlNamespace || uri === xmlnsNamespace) {
+                    throw new Error("XML malformado: declaración de namespace reservado incompatible");
+                }
+                namespaces.set(prefix, uri);
+            }
+        }
+        const resolveName = (name, isAttribute) => {
+            const separator = name.indexOf(":");
+            if (separator < 0)
+                return isAttribute ? "\u0000" + name : (namespaces.get("") ?? "") + "\u0000" + name;
+            const prefix = name.slice(0, separator);
+            const local = name.slice(separator + 1);
+            if (prefix === "xmlns") {
+                throw new Error("XML malformado: el prefijo xmlns está reservado para declaraciones de namespace");
+            }
+            const uri = namespaces.get(prefix);
+            if (uri === undefined) {
+                throw new Error('XML malformado: prefijo namespace no declarado "' + prefix + '" en "' + name + '"');
+            }
+            return uri + "\u0000" + local;
+        };
+        resolveName(node.name, false);
+        const expandedAttributes = new Set();
+        for (const name of Object.keys(node.attrs)) {
+            if (name === "xmlns" || name.startsWith("xmlns:"))
+                continue;
+            const expanded = resolveName(name, true);
+            if (expandedAttributes.has(expanded)) {
+                throw new Error('XML malformado: atributos duplicados por namespace ("' + name + '")');
+            }
+            expandedAttributes.add(expanded);
+        }
+        for (let index = node.children.length - 1; index >= 0; index--) {
+            const child = node.children[index];
+            if (typeof child !== "string")
+                pending.push({ node: child, inherited: namespaces });
+        }
+    }
+}
 /** XML 1.0 Char production (Fifth Edition). */
 function isXmlChar(cp) {
     return cp === 0x09 || cp === 0x0a || cp === 0x0d ||
@@ -265,6 +344,7 @@ function parseXml(src, options = {}) {
     const elements = root.children.filter((child) => typeof child !== "string");
     if (elements.length !== 1)
         fail("se requiere exactamente un elemento raíz", n);
+    validateNamespaces(elements[0]);
     return elements[0];
 }
 const elems = (n) => n.children.filter((c) => typeof c !== "string");
