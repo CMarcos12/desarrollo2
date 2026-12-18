@@ -12,6 +12,17 @@ export interface PdfImageStream {
   readonly colorSpace?: PdfValue;
 }
 
+/** Página resuelta desde el árbol /Pages, con atributos heredados aplicados. */
+export interface PdfPageInfo {
+  readonly object: number;
+  readonly generation: number;
+  readonly dictionary: PdfDictionary;
+  readonly mediaBox: readonly [number, number, number, number];
+  readonly cropBox: readonly [number, number, number, number];
+  readonly resources?: PdfValue;
+  readonly rotate: number;
+}
+
 function dictionaryNumber(dictionary: PdfDictionary, key: string, fallback: number): number {
   const value = dictionary.entries.get(key);
   if (value === undefined) return fallback;
@@ -640,6 +651,153 @@ export class PdfClassicReader {
       return this.getObject(value as PdfReference).value;
     }
     return value;
+  }
+
+  /**
+   * Recorre el árbol de páginas y aplica los atributos heredados de nodos /Pages.
+   * Rechaza ciclos, nodos compartidos, relaciones /Parent incoherentes y /Count incorrectos.
+   */
+  getPages(maxPages = 100_000, maxDepth = 100): PdfPageInfo[] {
+    if (!Number.isSafeInteger(maxPages) || maxPages < 1) {
+      throw new RangeError("El límite de páginas debe ser un entero positivo");
+    }
+    if (!Number.isSafeInteger(maxDepth) || maxDepth < 1 || maxDepth > 1000) {
+      throw new RangeError("La profundidad máxima del árbol de páginas debe estar entre 1 y 1000");
+    }
+    const catalog = this.getRootObject().value;
+    if (catalog === null || typeof catalog !== "object" || Array.isArray(catalog) ||
+      !("type" in catalog) || catalog.type !== "dictionary") {
+      throw new Error("El objeto /Root no es un diccionario de catálogo PDF");
+    }
+    const pagesRoot = catalog.entries.get("Pages");
+    if (pagesRoot === undefined || pagesRoot === null || typeof pagesRoot !== "object" ||
+      Array.isArray(pagesRoot) || !("type" in pagesRoot) || pagesRoot.type !== "reference") {
+      throw new Error("El catálogo PDF no contiene una referencia /Pages válida");
+    }
+
+    type Inherited = {
+      mediaBox?: readonly [number, number, number, number];
+      cropBox?: readonly [number, number, number, number];
+      resources?: PdfValue;
+      rotate: number;
+    };
+    const seen = new Set<string>();
+    const result: PdfPageInfo[] = [];
+    const readDictionary = (value: PdfValue, label: string): PdfDictionary => {
+      const resolved = this.resolve(value);
+      if (resolved === null || typeof resolved !== "object" || Array.isArray(resolved) ||
+        !("type" in resolved) || resolved.type !== "dictionary") {
+        throw new Error(label + " debe resolver a un diccionario PDF");
+      }
+      return resolved;
+    };
+    const readBox = (value: PdfValue, label: string): readonly [number, number, number, number] => {
+      const resolved = this.resolve(value);
+      if (!Array.isArray(resolved) || resolved.length !== 4 ||
+        resolved.some(coordinate => typeof coordinate !== "number" || !Number.isFinite(coordinate))) {
+        throw new Error(label + " debe ser un array de cuatro coordenadas numéricas finitas");
+      }
+      const [left, bottom, right, top] = resolved as number[];
+      if (right <= left || top <= bottom) throw new Error(label + " tiene coordenadas invertidas o un área nula");
+      return [left, bottom, right, top];
+    };
+    const readInherited = (dictionary: PdfDictionary, parent: Inherited): Inherited => {
+      const media = dictionary.entries.get("MediaBox");
+      const crop = dictionary.entries.get("CropBox");
+      const resources = dictionary.entries.get("Resources");
+      const rotate = dictionary.entries.get("Rotate");
+      let nextRotate = parent.rotate;
+      if (rotate !== undefined) {
+        const resolved = this.resolve(rotate);
+        if (typeof resolved !== "number" || !Number.isSafeInteger(resolved) || resolved % 90 !== 0) {
+          throw new Error("/Rotate debe ser un entero múltiplo de 90");
+        }
+        nextRotate = ((resolved % 360) + 360) % 360;
+      }
+      let nextResources = parent.resources;
+      if (resources !== undefined) {
+        const resolved = this.resolve(resources);
+        if (resolved === null || typeof resolved !== "object" || Array.isArray(resolved) ||
+          !("type" in resolved) || resolved.type !== "dictionary") {
+          throw new Error("/Resources debe resolver a un diccionario PDF");
+        }
+        nextResources = resolved;
+      }
+      return {
+        mediaBox: media === undefined ? parent.mediaBox : readBox(media, "/MediaBox"),
+        cropBox: crop === undefined ? parent.cropBox : readBox(crop, "/CropBox"),
+        resources: nextResources,
+        rotate: nextRotate
+      };
+    };
+    const visit = (
+      reference: PdfReference,
+      expectedParent: PdfReference | undefined,
+      inherited: Inherited,
+      depth: number
+    ): number => {
+      if (depth > maxDepth) throw new Error("Se excedió la profundidad máxima del árbol de páginas PDF");
+      const key = reference.object + ":" + reference.generation;
+      if (seen.has(key)) throw new Error("El árbol de páginas PDF contiene un ciclo o un nodo duplicado: " + key);
+      seen.add(key);
+      const parsed = this.getObject(reference);
+      const dictionary = readDictionary(parsed.value, "El nodo " + key);
+      const type = dictionary.entries.get("Type");
+      if (type === undefined || type === null || typeof type !== "object" ||
+        Array.isArray(type) || !("type" in type) || type.type !== "name" ||
+        (type.value !== "Pages" && type.value !== "Page")) {
+        throw new Error("El nodo " + key + " debe declarar /Type /Pages o /Page");
+      }
+      const parentValue = dictionary.entries.get("Parent");
+      if (expectedParent === undefined) {
+        if (parentValue !== undefined) throw new Error("La raíz /Pages no debe declarar /Parent");
+      } else {
+        if (parentValue === undefined || parentValue === null || typeof parentValue !== "object" ||
+          Array.isArray(parentValue) || !("type" in parentValue) || parentValue.type !== "reference" ||
+          parentValue.object !== expectedParent.object || parentValue.generation !== expectedParent.generation) {
+          throw new Error("La referencia /Parent del nodo " + key + " no coincide con su padre");
+        }
+      }
+      const nextInherited = readInherited(dictionary, inherited);
+      if (type.value === "Page") {
+        if (result.length >= maxPages) throw new Error("El documento supera el límite de páginas configurado");
+        if (!nextInherited.mediaBox) throw new Error("La página " + key + " no tiene /MediaBox heredado ni propio");
+        const cropBox = nextInherited.cropBox ?? nextInherited.mediaBox;
+        result.push({
+          object: parsed.object,
+          generation: parsed.generation,
+          dictionary,
+          mediaBox: nextInherited.mediaBox,
+          cropBox,
+          ...(nextInherited.resources === undefined ? {} : { resources: nextInherited.resources }),
+          rotate: nextInherited.rotate
+        });
+        return 1;
+      }
+      const countValue = dictionary.entries.get("Count");
+      const count = countValue === undefined ? undefined : this.resolve(countValue);
+      if (typeof count !== "number" || !Number.isSafeInteger(count) || count < 0) {
+        throw new Error("/Count inválido en nodo /Pages " + key);
+      }
+      const kidsValue = dictionary.entries.get("Kids");
+      const kids = kidsValue === undefined ? undefined : this.resolve(kidsValue);
+      if (!Array.isArray(kids)) throw new Error("/Kids debe ser un array en nodo /Pages " + key);
+      let actualCount = 0;
+      for (const child of kids) {
+        if (child === null || typeof child !== "object" || Array.isArray(child) ||
+          !("type" in child) || child.type !== "reference") {
+          throw new Error("Cada elemento de /Kids debe ser una referencia indirecta");
+        }
+        actualCount += visit(child as PdfReference, reference, nextInherited, depth + 1);
+      }
+      if (actualCount !== count) {
+        throw new Error("/Count no coincide con las páginas descendientes del nodo " + key +
+          ": declarado " + count + ", encontrado " + actualCount);
+      }
+      return actualCount;
+    };
+    visit(pagesRoot as PdfReference, undefined, { rotate: 0 }, 0);
+    return result;
   }
 
   getRootObject(): ParsedPdfObject {

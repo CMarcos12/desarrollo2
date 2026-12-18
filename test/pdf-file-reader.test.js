@@ -3,7 +3,26 @@ import assert from "node:assert/strict";
 import { PdfClassicReader } from "../dist/pdf-file-reader.js";
 
 
-function makePdfWithObjectStream() {
+
+function makePdfWithObjects(objects) {
+  const parts = ["%PDF-1.7\\n"];
+  const offsets = [];
+  for (const [id, body] of Object.entries(objects).sort((a, b) => Number(a[0]) - Number(b[0]))) {
+    offsets[Number(id)] = Buffer.byteLength(parts.join(""), "latin1");
+    parts.push(id + " 0 obj\\n" + body + "\\nendobj\\n");
+  }
+  const size = Math.max(...Object.keys(objects).map(Number)) + 1;
+  const xref = Buffer.byteLength(parts.join(""), "latin1");
+  parts.push("xref\\n0 " + size + "\\n", "0000000000 65535 f \\n");
+  for (let id = 1; id < size; id++) {
+    parts.push(offsets[id] === undefined ? "0000000000 00000 f \\n" :
+      String(offsets[id]).padStart(10, "0") + " 00000 n \\n");
+  }
+  parts.push("trailer\\n<< /Size " + size + " /Root 1 0 R >>\\nstartxref\\n" +
+    xref + "\\n%%EOF\\n");
+  return parts.join("");
+}
+\nfunction makePdfWithObjectStream() {
   const parts = ['%PDF-1.7\n'];
   const offsets = [];
   function add(id, body) { offsets[id] = Buffer.byteLength(parts.join(''), 'latin1'); parts.push(id + ' 0 obj\n' + body + '\nendobj\n'); }
@@ -67,4 +86,83 @@ test("PDF reader extracts compressed objects from /ObjStm using xref stream type
   assert.equal(compressed.generation, 0);
   assert.equal(compressed.value.type, "dictionary");
   assert.equal(compressed.value.entries.get("Value"), 42);
+});
+
+
+test("page tree resolves pages and inherits MediaBox, Resources and Rotate", () => {
+  const pdf = makePdfWithObjects({
+    1: "<< /Type /Catalog /Pages 2 0 R >>",
+    2: "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 /MediaBox [0 0 612 792] /Resources 5 0 R /Rotate 90 >>",
+    3: "<< /Type /Page /Parent 2 0 R >>",
+    4: "<< /Type /Page /Parent 2 0 R /CropBox [10 20 600 780] >>",
+    5: "<< /Font << >> >>"
+  });
+  const pages = new PdfClassicReader(pdf).getPages();
+  assert.equal(pages.length, 2);
+  assert.deepEqual(pages[0].mediaBox, [0, 0, 612, 792]);
+  assert.deepEqual(pages[0].cropBox, [0, 0, 612, 792]);
+  assert.equal(pages[0].rotate, 90);
+  assert.equal(pages[1].rotate, 90);
+  assert.deepEqual(pages[1].cropBox, [10, 20, 600, 780]);
+  assert.equal(pages[0].resources.type, "dictionary");
+});
+
+test("page tree validates /Count against actual descendant page count", () => {
+  const pdf = makePdfWithObjects({
+    1: "<< /Type /Catalog /Pages 2 0 R >>",
+    2: "<< /Type /Pages /Kids [3 0 R] /Count 2 /MediaBox [0 0 100 100] >>",
+    3: "<< /Type /Page /Parent 2 0 R >>"
+  });
+  assert.throws(() => new PdfClassicReader(pdf).getPages(), /Count no coincide/);
+});
+
+test("page tree rejects duplicate nodes and cyclic references", () => {
+  const duplicate = makePdfWithObjects({
+    1: "<< /Type /Catalog /Pages 2 0 R >>",
+    2: "<< /Type /Pages /Kids [3 0 R 3 0 R] /Count 2 /MediaBox [0 0 100 100] >>",
+    3: "<< /Type /Page /Parent 2 0 R >>"
+  });
+  assert.throws(() => new PdfClassicReader(duplicate).getPages(), /ciclo o un nodo duplicado/);
+
+  const cycle = makePdfWithObjects({
+    1: "<< /Type /Catalog /Pages 2 0 R >>",
+    2: "<< /Type /Pages /Kids [2 0 R] /Count 0 /MediaBox [0 0 100 100] >>"
+  });
+  assert.throws(() => new PdfClassicReader(cycle).getPages(), /ciclo o un nodo duplicado/);
+});
+
+test("page tree rejects inconsistent parents, invalid boxes and non-right-angle rotation", () => {
+  const wrongParent = makePdfWithObjects({
+    1: "<< /Type /Catalog /Pages 2 0 R >>",
+    2: "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 100 100] >>",
+    3: "<< /Type /Page /Parent 4 0 R >>",
+    4: "<< /Type /Pages /Kids [] /Count 0 >>"
+  });
+  assert.throws(() => new PdfClassicReader(wrongParent).getPages(), /Parent/);
+
+  const invalidBox = makePdfWithObjects({
+    1: "<< /Type /Catalog /Pages 2 0 R >>",
+    2: "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 0 100] >>",
+    3: "<< /Type /Page /Parent 2 0 R >>"
+  });
+  assert.throws(() => new PdfClassicReader(invalidBox).getPages(), /MediaBox/);
+
+  const invalidRotate = makePdfWithObjects({
+    1: "<< /Type /Catalog /Pages 2 0 R >>",
+    2: "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 100 100] /Rotate 45 >>",
+    3: "<< /Type /Page /Parent 2 0 R >>"
+  });
+  assert.throws(() => new PdfClassicReader(invalidRotate).getPages(), /Rotate/);
+});
+
+test("page tree enforces page-count and recursion budgets", () => {
+  const pdf = makePdfWithObjects({
+    1: "<< /Type /Catalog /Pages 2 0 R >>",
+    2: "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 100 100] >>",
+    3: "<< /Type /Page /Parent 2 0 R >>"
+  });
+  const reader = new PdfClassicReader(pdf);
+  assert.throws(() => reader.getPages(0), /límite de páginas/);
+  assert.throws(() => reader.getPages(1, 0), /profundidad máxima/);
+  assert.throws(() => reader.getPages(0 + 0 + 1, 1), /profundidad máxima/);
 });
