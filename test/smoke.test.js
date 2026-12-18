@@ -6095,8 +6095,8 @@ test("DOCX: evita recursión infinita en controles de contenido sin sdtContent",
 
 test("PDF Type0: valida la fuente CID descendiente sin impedir mapas ToUnicode independientes",()=>{
  const content="BT /F0 12 Tf <0001> Tj ET";
- const cmap="1 begincodespacerange <0000> <FFFF> endcodespacerange\\n1 beginbfchar <0001> <0041> endbfchar";
- const stream=body=>"<< /Length "+Buffer.byteLength(body,"latin1")+" >>\\nstream\\n"+body+"\\nendstream";
+ const cmap="1 begincodespacerange <0000> <FFFF> endcodespacerange\n1 beginbfchar <0001> <0041> endbfchar";
+ const stream=body=>"<< /Length "+Buffer.byteLength(body,"latin1")+" >>\nstream\n"+body+"\nendstream";
  const makePdf=descendant=>buildSimplePdf([
   "<< /Type /Catalog /Pages 2 0 R >>",
   "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 100 100] >>",
