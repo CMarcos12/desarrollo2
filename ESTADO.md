@@ -104,3 +104,10 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 ## Predictores PNG en xref streams
 - Se corrigió la decodificación de xref streams con predictores PNG fijos 10–14: estos formatos no llevan un byte selector al inicio de cada fila; solo el predictor 15 usa selectores por fila.
 - Se añadieron fixtures comprimidos para predictor fijo 10 y predictor adaptativo 15. La lectura de offsets y entradas xref se comprueba en ambos casos.
+
+
+## Parser de mapas PDF /ToUnicode (fase inicial)
+- Se añadió `parsePdfToUnicodeCMap`, parser propio y acotado para `begincodespacerange`, `beginbfchar` y `beginbfrange`, incluidas listas explícitas de destinos.
+- Decodifica destinos UTF-16BE, incluidos pares sustitutos, y códigos fuente de uno a cuatro bytes. La decodificación respeta los intervalos codespace y elige la secuencia fuente más larga válida.
+- Rechaza bloques truncados, hexadecimales malformados, rangos incoherentes, códigos duplicados, destinos UTF-16BE inválidos y excesos de límites de entrada/entradas.
+- Es una pieza inicial reutilizable; todavía no conecta automáticamente cada recurso de fuente de una página con su CMap ni sustituye la resolución completa de codificaciones PDF.
