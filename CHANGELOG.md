@@ -4011,3 +4011,5 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Evitar falsos positivos en Apple `post` formato 4: tratar sus entradas como códigos de carácter de impresora uint16, no como escalares Unicode; `0xFFFF` sigue siendo el marcador de ausencia.
 
 - Añadida validación estructural de la tabla TrueType `gasp`, incluidos rangos PPEM ordenados, flags por versión y sentinel `0xFFFF` obligatorio.
+
+- Diferenciados los errores de cabecera, contador, rangos truncados y bytes sobrantes en la validación de `gasp`.
