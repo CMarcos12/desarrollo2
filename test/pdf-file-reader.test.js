@@ -23,13 +23,13 @@ function makePdfWithObjects(objects) {
   return parts.join("");
 }
 
-function makePdfWithObjectStream(objectData = Buffer.from('4 0 << /Type /Example /Value 42 >>', 'latin1'), first = 4) {
+function makePdfWithObjectStream(objectData = Buffer.from('4 0 << /Type /Example /Value 42 >>', 'latin1'), first = 4, count = 1) {
   const parts = ['%PDF-1.7\n'];
   const offsets = [];
   function add(id, body) { offsets[id] = Buffer.byteLength(parts.join(''), 'latin1'); parts.push(id + ' 0 obj\n' + body + '\nendobj\n'); }
   add(1, '<< /Type /Catalog /Pages 2 0 R >>');
   add(2, '<< /Type /Pages /Count 0 /Kids [] >>');
-  add(3, '<< /Type /ObjStm /N 1 /First ' + first + ' /Length ' + objectData.length + ' >>\nstream\n' + objectData.toString('latin1') + '\nendstream');
+  add(3, '<< /Type /ObjStm /N ' + count + ' /First ' + first + ' /Length ' + objectData.length + ' >>\nstream\n' + objectData.toString('latin1') + '\nendstream');
   const xrefOffset = Buffer.byteLength(parts.join(''), 'latin1');
   offsets[5] = xrefOffset;
   const row = (type, field2, field3) => [type, (field2 >>> 24) & 255, (field2 >>> 16) & 255, (field2 >>> 8) & 255, field2 & 255, (field3 >>> 8) & 255, field3 & 255];
@@ -93,6 +93,15 @@ test("PDF reader rejects malformed object-stream offsets and trailing object syn
 
   const trailingSyntax = makePdfWithObjectStream(Buffer.from("4 0 << /Type /Example /Value 42 >> junk", "latin1"), 4);
   assert.throws(() => new PdfClassicReader(trailingSyntax).getObject(4), /contenido adicional/);
+});
+
+test("PDF reader rejects duplicate object numbers in an object-stream header", () => {
+  const duplicateNumbers = makePdfWithObjectStream(
+    Buffer.from("4 0 4 1 << /Type /Example /Value 42 >>", "latin1"),
+    8,
+    2
+  );
+  assert.throws(() => new PdfClassicReader(duplicateNumbers).getObject(4), /Número de objeto duplicado/);
 });
 
 
