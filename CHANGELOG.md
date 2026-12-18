@@ -1,3 +1,4 @@
+- Extend strict TrueType/OpenType embedded-font validation to cmap format 14 variation-selector records, including Unicode scalar ranges, sorted selectors and bounded default/non-default UVS mappings; add malformed-font regressions.
 ## [Unreleased]
 
 ### Added
