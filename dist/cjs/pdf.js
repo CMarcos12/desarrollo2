@@ -127,11 +127,20 @@ class PdfWriter {
         this.objs.forEach((o, i) => {
             if (!o)
                 throw new Error(`Objeto ${i + 1} sin definir`);
+            // Classic cross-reference tables use fixed-width, ten-decimal-digit
+            // byte offsets. Never emit a syntactically wider entry: readers would
+            // parse the following generation/free flag at the wrong position.
+            if (!Number.isSafeInteger(pos) || pos < 0 || pos > 9_999_999_999) {
+                throw new RangeError("Offset PDF excede el límite de diez dígitos de la tabla xref clásica");
+            }
             offsets.push(pos);
             const chunk = Buffer.concat([Buffer.from(`${i + 1} 0 obj\n`, "latin1"), o, Buffer.from("\nendobj\n", "latin1")]);
             parts.push(chunk);
             pos += chunk.length;
         });
+        if (!Number.isSafeInteger(pos) || pos > 9_999_999_999) {
+            throw new RangeError("startxref excede el límite de diez dígitos de la tabla xref clásica");
+        }
         let xref = `xref\n0 ${this.objs.length + 1}\n0000000000 65535 f \n`;
         for (const o of offsets)
             xref += String(o).padStart(10, "0") + " 00000 n \n";
