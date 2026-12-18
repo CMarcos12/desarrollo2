@@ -502,15 +502,9 @@ function readMft(b: Buffer, o: number, is16: boolean, tagSize: number, isBtoA: b
   const tmp = new Float64Array(outCh);
   return {
     inCh, outCh, pcsEnc: is16 ? (pcsIsXyz ? "xyz16" : "lab16legacy") : "lab8",
-    // Legacy mft processing order is input tables -> matrix -> CLUT -> output tables.
-    // For B2A XYZ profiles, applying the matrix to raw PCS values before the
-    // input tables changes nonlinear channel curves and produces incorrect
-    // device values (the matrix must receive the table-mapped coordinates).
-    run: (v) => {
-      const tableMapped = inCurves.map((curve, index) => curve(v[index]));
-      clut.eval(applyMatrix(tableMapped), tmp);
-      return Array.from(tmp, (x, index) => outCurves[index](x));
-    },
+    // Legacy mft XYZ B2A processing applies the matrix to PCS input values
+    // before the per-channel input tables; clipping belongs between those stages.
+    run: (v) => { clut.eval(applyMatrix(v).map((x, i) => inCurves[i](x)), tmp); return Array.from(tmp, (x, i) => outCurves[i](x)); },
   };
 }
 
