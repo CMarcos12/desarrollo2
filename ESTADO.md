@@ -3,7 +3,7 @@
 - La auditoría confirmó que `inflateRawSync` aceptaba datos adicionales después del final del flujo DEFLATE y devolvía el contenido válido, aunque el campo ZIP `compressed size` incluía esos bytes.
 - El lector ahora solicita el consumo de entrada del motor zlib y exige que coincida exactamente con el tamaño comprimido declarado. Se mantienen las comprobaciones de longitud descomprimida y CRC-32.
 - Se añadieron regresiones con y sin descriptor de datos para demostrar que los bytes residuales se rechazan.
-- Código y pruebas publicados; validación CI pendiente. La ejecución #2362 se inició a las 09:40:08Z, antes de que el commit de código `4395c5b8a26570020d3cc425d568db80eda64590` llegara a la rama (09:40:56Z); su checkout fue `7d6e229` y no valida esta corrección. Se requiere una ejecución posterior sobre el nuevo HEAD. La distribución `dist/` se sincronizará mediante la compilación automatizada de Node.js 24.
+- CI #2364, checkout `55df03b2e5b29bf671ad9483a5d8a8e569084147` (incluye el cambio de código `4395c5b8a26570020d3cc425d568db80eda64590`): Node.js 18/20/22/24 PASS; Node.js 24 registra 325/325 pruebas PASS; veraPDF PDF/A-1b/2b/3b PASS; qpdf, preflight estructural PDF/X-1a/3/4 y Kura 1.4.1 PASS. El job callas independiente quedó SKIPPED por falta de CLI/licencia, perfiles KFPX y runner self-hosted. El workflow sincronizó ESM/CommonJS en el commit `032dcec42e9ffc3bd262abc5639d766f2b7697ed`. La ejecución posterior #2365 sobre esa sincronización quedó `action_required` y no creó jobs; no es un fallo de pruebas ni una validación adicional.
 
 ---
 

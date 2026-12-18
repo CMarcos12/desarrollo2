@@ -3,7 +3,7 @@
 - El lector ZIP podía aceptar un flujo DEFLATE válido seguido de bytes adicionales dentro del tamaño comprimido declarado, porque zlib devolvía la salida sin informar al consumidor de esos bytes ignorados.
 - `ZipReader.read()` ahora usa `inflateRawSync(..., { info: true })` y exige `engine.bytesWritten === compressed.length`. Se conserva el límite de salida, la validación de tamaño y CRC-32.
 - Se agregan casos negativos para entradas con y sin descriptor de datos.
-- CI pendiente; no se marca como validado hasta completar Node.js 18/20/22/24 y los preflights. La ejecución #2362 se inició a las 09:40:08Z, antes de que el commit de código `4395c5b8a26570020d3cc425d568db80eda64590` llegara a la rama (09:40:56Z); su checkout fue `7d6e229` y no valida esta corrección. Se requiere una ejecución posterior sobre el nuevo HEAD.
+- CI #2364 completada sobre el checkout `55df03b2e5b29bf671ad9483a5d8a8e569084147`, que contiene el commit de código `4395c5b8a26570020d3cc425d568db80eda64590`: Node.js 18/20/22/24 PASS; 325/325 pruebas PASS en Node.js 24; veraPDF PDF/A-1b/2b/3b PASS; qpdf, preflight estructural PDF/X-1a/3/4 y Kura 1.4.1 PASS. callas independiente SKIPPED por falta de CLI/licencia, perfiles KFPX y runner self-hosted. La distribución ESM/CommonJS quedó sincronizada por el commit `032dcec42e9ffc3bd262abc5639d766f2b7697ed`. La ejecución posterior #2365 quedó `action_required` y no creó jobs; no se atribuye validación adicional a ese evento.
 
 ---
 
