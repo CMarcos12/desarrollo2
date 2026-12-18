@@ -1123,7 +1123,18 @@ export class IccProfile {
     if (!t) return "";
     try {
       const b = this.data, sig = b.toString("latin1", t.o, t.o + 4);
-      if (sig === "desc") { const n = b.readUInt32BE(t.o + 8); return b.toString("latin1", t.o + 12, t.o + 12 + Math.max(0, n - 1)); }
+      if (sig === "desc") {
+        // A descType header is 12 bytes: signature, four reserved zero bytes,
+        // then an ASCII count that includes the mandatory trailing NUL.
+        // Keep every read inside this tag; a malformed count must not consume
+        // bytes belonging to the next ICC tag.
+        if (t.size < 12 || !b.subarray(t.o + 4, t.o + 8).every((byte) => byte === 0)) return "";
+        const count = b.readUInt32BE(t.o + 8);
+        if (count < 1 || count > t.size - 12) return "";
+        const end = t.o + 12 + count;
+        if (b[end - 1] !== 0) return "";
+        return b.toString("latin1", t.o + 12, end - 1);
+      }
       if (sig === "mluc") {
         const count = b.readUInt32BE(t.o + 8);
         const recordSize = b.readUInt32BE(t.o + 12);
