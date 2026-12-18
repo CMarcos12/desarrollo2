@@ -784,9 +784,16 @@ function validateSfntPostTable(
     return;
   }
   if (version === 0x00025000) {
-    if (32 + numGlyphs > length) throw new Error(label + " contiene offsets de glifo /post formato 2.5 truncados");
+    if (length < 34) throw new Error(label + " contiene una tabla /post formato 2.5 truncada");
+    const declaredGlyphs = data.readUInt16BE(start + 32);
+    if (declaredGlyphs !== numGlyphs) {
+      throw new Error(label + " declara un número de glifos /post distinto de /maxp");
+    }
+    if (34 + numGlyphs > length) {
+      throw new Error(label + " contiene offsets de glifo /post formato 2.5 truncados");
+    }
     for (let glyph = 0; glyph < numGlyphs; glyph++) {
-      const nameIndex = glyph + data.readInt8(start + 32 + glyph);
+      const nameIndex = glyph + data.readInt8(start + 34 + glyph);
       if (nameIndex < 0 || nameIndex > 257) {
         throw new Error(label + " contiene un índice de nombre /post formato 2.5 fuera de rango");
       }
