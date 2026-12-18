@@ -1,3 +1,11 @@
+## Corrección de validación ICC — 18/12/2026
+
+- La ejecución CI #2403 detectó que el nuevo requisito de continuidad entre bloques ICC era demasiado estricto: perfiles legítimos pueden colocar bloques en offsets independientes, con huecos, siempre que las reglas de límites y alineación se cumplan.
+- Se retiró esa restricción no normativa. Se conserva el rechazo de solapamientos parciales y la aceptación de referencias exactamente compartidas; se añade regresión que confirma que offsets separados y alineados son válidos.
+- La primera ejecución de la nueva comprobación falló en 17 pruebas; no se considera validada. Se espera una nueva matriz completa tras esta corrección.
+
+---
+
 ## ICC: continuidad de bloques de etiquetas — 18/12/2026
 
 - El parser ya rechazaba rangos ICC parcialmente solapados y permitía alias exactos. Se completó la regla de ICC.1:2022 7.3: las etiquetas distintas deben formar una secuencia contigua, con solo el relleno de alineación de 0–3 bytes; se rechazan huecos y bytes sobrantes al final del perfil.
