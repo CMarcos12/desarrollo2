@@ -26,22 +26,22 @@ test("writer creates byte-accurate classic xref entries and a valid trailer", ()
   const output = writer.build(catalog, info, id);
   const source = output.toString("latin1");
 
-  assert.ok(source.startsWith("%PDF-1.7\\n"));
-  const startXref = Number(/startxref\\n(\\d+)\\n%%EOF/.exec(source)?.[1]);
+  assert.ok(source.startsWith("%PDF-1.7\n"));
+  const startXref = Number(/startxref\n(\d+)\n%%EOF/.exec(source)?.[1]);
   assert.ok(Number.isSafeInteger(startXref));
   assert.equal(source.slice(startXref, startXref + 4), "xref");
-  const objectOffsets = [...source.matchAll(/(\\d{10}) 00000 n/g)].map((match) => Number(match[1]));
+  const objectOffsets = [...source.matchAll(/(\d{10}) 00000 n/g)].map((match) => Number(match[1]));
   assert.equal(objectOffsets.length, 2);
   assert.equal(source.slice(objectOffsets[0], objectOffsets[0] + 7), "1 0 obj");
   assert.equal(source.slice(objectOffsets[1], objectOffsets[1] + 7), "2 0 obj");
-  assert.match(source, /\\/Root 1 0 R/);
-  assert.match(source, /\\/Info 2 0 R/);
-  assert.match(source, /\\/ID \\[<00112233445566778899aabbccddeeff> <00112233445566778899aabbccddeeff>\\]/);
+  assert.match(source, /\/Root 1 0 R/);
+  assert.match(source, /\/Info 2 0 R/);
+  assert.match(source, /\/ID \[<00112233445566778899aabbccddeeff> <00112233445566778899aabbccddeeff>\]/);
 });
 
 test("writer.add rejects invalid objects without reserving a broken object number", () => {
   const writer = new PdfWriter();
-  assert.throws(() => writer.add("texto \\u20ac"), /solo caracteres Latin-1/);
+  assert.throws(() => writer.add("texto \u20ac"), /solo caracteres Latin-1/);
   assert.throws(() => writer.add(42), /debe ser texto o Buffer/);
 
   const catalog = writer.add("<< /Type /Catalog >>");
@@ -49,8 +49,8 @@ test("writer.add rejects invalid objects without reserving a broken object numbe
   assert.equal(catalog, 1, "failed additions must not consume object numbers");
   assert.equal(info, 2);
   const output = writer.build(catalog, info, Buffer.alloc(16, 3));
-  assert.match(output.toString("latin1"), /1 0 obj\\n<< \\/Type \\/Catalog >>/);
-  assert.match(output.toString("latin1"), /2 0 obj\\n<< >>/);
+  assert.match(output.toString("latin1"), /1 0 obj\n<< \/Type \/Catalog >>/);
+  assert.match(output.toString("latin1"), /2 0 obj\n<< >>/);
 });
 
 test("writer snapshots buffers and records the exact compressed stream length", () => {
@@ -61,14 +61,14 @@ test("writer snapshots buffers and records the exact compressed stream length", 
   const catalog = writer.add("<< /Type /Catalog >>");
   const info = writer.add("<< >>");
   const output = writer.build(catalog, info, Buffer.alloc(16, 7));
-  const marker = Buffer.from(streamObject + " 0 obj\\n", "latin1");
+  const marker = Buffer.from(streamObject + " 0 obj\n", "latin1");
   const start = output.indexOf(marker);
   assert.notEqual(start, -1);
-  const streamStart = output.indexOf(Buffer.from("stream\\n", "latin1"), start) + 7;
-  const streamEnd = output.indexOf(Buffer.from("\\nendstream", "latin1"), streamStart);
+  const streamStart = output.indexOf(Buffer.from("stream\n", "latin1"), start) + 7;
+  const streamEnd = output.indexOf(Buffer.from("\nendstream", "latin1"), streamStart);
   const compressed = output.subarray(streamStart, streamEnd);
   const dictionary = output.subarray(start, streamStart).toString("latin1");
-  assert.match(dictionary, new RegExp("/Length " + compressed.length + "\\\\b"));
+  assert.match(dictionary, new RegExp("/Length " + compressed.length + "\\b"));
   assert.equal(inflateSync(compressed).toString(), "MIConversorPDF - contenido binario");
 });
 
@@ -98,7 +98,7 @@ test("writer.set snapshots binary objects and leaves prior content intact after 
   assert.throws(() => writer.set(3, "<< >>"), /objetos reservados/);
 
   const output = writer.build(catalog, info, Buffer.alloc(16, 9));
-  assert.match(output.toString("latin1"), /1 0 obj\\n<< \\/Type \\/Catalog >>/);
+  assert.match(output.toString("latin1"), /1 0 obj\n<< \/Type \/Catalog >>/);
 });
 
 test("writer emits uncompressed streams byte-for-byte without a filter", () => {
@@ -108,12 +108,12 @@ test("writer emits uncompressed streams byte-for-byte without a filter", () => {
   const catalog = writer.add("<< /Type /Catalog >>");
   const info = writer.add("<< >>");
   const output = writer.build(catalog, info, Buffer.alloc(16, 4));
-  const marker = Buffer.from(streamObject + " 0 obj\\n", "latin1");
+  const marker = Buffer.from(streamObject + " 0 obj\n", "latin1");
   const start = output.indexOf(marker);
-  const streamStart = output.indexOf(Buffer.from("stream\\n", "latin1"), start) + 7;
-  const streamEnd = output.indexOf(Buffer.from("\\nendstream", "latin1"), streamStart);
+  const streamStart = output.indexOf(Buffer.from("stream\n", "latin1"), start) + 7;
+  const streamEnd = output.indexOf(Buffer.from("\nendstream", "latin1"), streamStart);
   const dictionary = output.subarray(start, streamStart).toString("latin1");
-  assert.match(dictionary, /\\/Length 5\\b/);
-  assert.doesNotMatch(dictionary, /\\/Filter\\b/);
+  assert.match(dictionary, /\/Length 5\b/);
+  assert.doesNotMatch(dictionary, /\/Filter\b/);
   assert.deepEqual(output.subarray(streamStart, streamEnd), payload);
 });
