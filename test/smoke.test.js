@@ -1277,6 +1277,17 @@ test("PNG: rechaza profundidades incompatibles y paletas indexadas ausentes",()=
 });
 
 test("public JavaScript API exports the documented entry points",()=>{for(const value of[PdfDocument,buildSrgbProfile,FontCatalog,convertDocx,appendDocx,readDocx,renderDocx])assert.equal(typeof value,"function");});
+test("PDF report profile and font catalog are isolated from options mutation",()=>{
+ const originalCatalog={font:()=>null,fallbackFor:()=>[]};
+ const options={profile:"pdf",fontCatalog:originalCatalog};
+ const doc=new PdfDocument(options);
+ options.profile="pdfa-2b";
+ options.fontCatalog={font:()=>{throw new Error("replacement catalog reached");},fallbackFor:()=>[]};
+ assert.equal(doc.report().profile,"pdf","preflight must report the profile actually captured by the document");
+ assert.throws(()=>doc.text("catalog snapshot"),error=>!String(error).includes("replacement catalog reached"),
+  "replacing the caller's catalog must not replace the catalog used by an existing document");
+});
+
 test("PDF metadata date is isolated from caller Date mutation",()=>{
  const supplied=new Date("2026-01-02T03:04:05Z");
  const doc=new PdfDocument({profile:"pdfa-2b",title:"Date snapshot",date:supplied});
