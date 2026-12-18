@@ -1,3 +1,11 @@
+## PDF/X: instantánea de OutputCondition validado — 18/12/2026
+
+- La auditoría detectó que PDF/X validaba `OutputConditionIdentifier` y `OutputCondition` al construir el documento, pero volvía a leer el objeto de opciones mutable durante la serialización. Una mutación posterior podía eludir la validación inicial y cambiar la condición declarada en el OutputIntent.
+- El documento ahora captura ambos campos tras validarlos y serializa exclusivamente esa instantánea. Se añadió una regresión que muta los valores externos (incluido un valor runtime no textual) y verifica que el OutputIntent conserva los textos originales.
+- Validación de esta tanda pendiente de CI y preflights externos.
+
+---
+
 ## PDF: respetar la instantánea de compresión — 18/12/2026
 
 - La auditoría detectó que el constructor ya capturaba `compress`, pero `toBuffer()` seguía leyendo el objeto de opciones original. Mutarlo después de crear el documento podía cambiar la compresión de los streams de página.
