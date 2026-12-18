@@ -217,12 +217,12 @@ test("Type0 CID encoding resolves /UseCMap /Identity-V from the stream dictionar
 });
 
 test("Type0 CID encoding rejects unknown predefined /UseCMap names", () => {
-  const cmap = "begincmap\\nendcmap";
+  const cmap = "begincmap\nendcmap";
   const reader = makeType0Reader(
     "<< /Type /Font /Subtype /Type0 /Encoding 8 0 R /DescendantFonts [6 0 R] >>",
     {
       6: "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Japan1) /Supplement 7 >> >>",
-      8: "<< /Length " + Buffer.byteLength(cmap, "latin1") + " /UseCMap /Adobe-Japan1 >>\\nstream\\n" + cmap + "\\nendstream"
+      8: "<< /Length " + Buffer.byteLength(cmap, "latin1") + " /UseCMap /Adobe-Japan1 >>\nstream\n" + cmap + "\nendstream"
     }
   );
   assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), /otros nombres predefinidos no están soportados/);
