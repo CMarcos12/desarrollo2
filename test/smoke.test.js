@@ -141,6 +141,10 @@ test("PDF reader: decodifica fuentes simples WinAnsi y aplica /Encoding /Differe
  assert.equal(standardQuote.getPageTextRuns(standardQuote.getPages()[0])[0].unicode,"’");
  const standardExtended=new PdfClassicReader(makePdf("/StandardEncoding","BT /F1 12 Tf (\\241) Tj ET").toString("latin1"));
  assert.equal(standardExtended.getPageTextRuns(standardExtended.getPages()[0])[0].unicode,"¡");
+ const standardOrdinalFemale=new PdfClassicReader(makePdf("/StandardEncoding","BT /F1 12 Tf (\\320) Tj ET").toString("latin1"));
+ assert.equal(standardOrdinalFemale.getPageTextRuns(standardOrdinalFemale.getPages()[0])[0].unicode,"ª");
+ const standardOrdinalMale=new PdfClassicReader(makePdf("/StandardEncoding","BT /F1 12 Tf (\\324) Tj ET").toString("latin1"));
+ assert.equal(standardOrdinalMale.getPageTextRuns(standardOrdinalMale.getPages()[0])[0].unicode,"º");
  const defaultEncodingPdf=buildSimplePdf([
   "<< /Type /Catalog /Pages 2 0 R >>",
   "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
