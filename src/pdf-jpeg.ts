@@ -612,3 +612,35 @@ export function decodeAndReconstructJpegBaselineBlock(
     dcPredictor: decoded.dcPredictor
   };
 }
+
+
+export interface PdfJpegRgbSample {
+  readonly red: number;
+  readonly green: number;
+  readonly blue: number;
+}
+
+/** Convierte una muestra YCbCr JPEG a RGB con saturación de precisión. */
+export function convertJpegYCbCrToRgb(
+  luminance: number,
+  chromaBlue: number,
+  chromaRed: number,
+  precision: 8 | 12 = 8
+): PdfJpegRgbSample {
+  if (precision !== 8 && precision !== 12) throw new Error("Precisión de color JPEG no soportada");
+  const maximum = 2 ** precision - 1;
+  for (const sample of [luminance, chromaBlue, chromaRed]) {
+    if (!Number.isFinite(sample) || sample < 0 || sample > maximum) {
+      throw new Error("Muestra YCbCr JPEG fuera del rango de precisión");
+    }
+  }
+  const center = 2 ** (precision - 1);
+  const cb = chromaBlue - center;
+  const cr = chromaRed - center;
+  const clamp = (value: number): number => Math.max(0, Math.min(maximum, Math.round(value)));
+  return {
+    red: clamp(luminance + 1.402 * cr),
+    green: clamp(luminance - 0.344136 * cb - 0.714136 * cr),
+    blue: clamp(luminance + 1.772 * cb)
+  };
+}
