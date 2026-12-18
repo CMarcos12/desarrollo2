@@ -682,11 +682,11 @@ export function calculateJpegMcuLayout(frame: PdfJpegFrameInfo): PdfJpegMcuLayou
   }
   const maxH = Math.max(...frame.samplingFactors.map(value => value.horizontal));
   const maxV = Math.max(...frame.samplingFactors.map(value => value.vertical));
-  if (frame.samplingFactors.some(value =>
-    !Number.isInteger(value.horizontal) || value.horizontal < 1 || value.horizontal > maxH ||
-    !Number.isInteger(value.vertical) || value.vertical < 1 || value.vertical > maxV ||
-    maxH % value.horizontal !== 0 || maxV % value.vertical !== 0
-  )) throw new Error("Factores de muestreo JPEG incompatibles");
+  if (maxH > 4 || maxV > 4 || new Set(frame.componentIds).size !== frame.components ||
+    frame.samplingFactors.some(value =>
+      !Number.isInteger(value.horizontal) || value.horizontal < 1 || value.horizontal > 4 ||
+      !Number.isInteger(value.vertical) || value.vertical < 1 || value.vertical > 4
+    )) throw new Error("Factores de muestreo JPEG incompatibles");
   const mcuColumns = Math.ceil(frame.width / (8 * maxH));
   const mcuRows = Math.ceil(frame.height / (8 * maxV));
   const totalMcus = mcuColumns * mcuRows;
