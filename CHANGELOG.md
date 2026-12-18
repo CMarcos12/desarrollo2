@@ -3552,3 +3552,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Los nombres con el bit UTF-8 continúan sujetos a validación estricta y nunca recurren a CP437 como fallback.
 - Se añadieron pruebas para un nombre CP437 con byte no ASCII y para bytes inválidos cuando el indicador UTF-8 está activado.
 - La validación de este cambio queda pendiente de CI sobre el commit exacto.
+
+
+## 18/12/2026 — Corrección de regresión de nombre CP437
+
+- La primera CI del soporte CP437 ejecutó 331 pruebas y detectó una única expectativa incorrecta: el fixture cambia el primer byte del nombre `a.txt` a `0x82`, por lo que el resultado correcto es `é.txt` (no `étxt`).
+- Se corrigió el nombre esperado y la consulta a `ZipReader.text()`; no se modificó el decodificador de producción.
+- La nueva matriz Node.js 18/20/22/24 debe confirmar la corrección. El run anterior terminó con 330/331 PASS y no valida este commit.

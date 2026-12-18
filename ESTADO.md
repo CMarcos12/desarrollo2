@@ -3088,3 +3088,10 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - Los nombres con el bit UTF-8 continúan sujetos a validación estricta y nunca recurren a CP437 como fallback.
 - Se añadieron pruebas para un nombre CP437 con byte no ASCII y para bytes inválidos cuando el indicador UTF-8 está activado.
 - La validación de este cambio queda pendiente de CI sobre el commit exacto.
+
+
+## 18/12/2026 — Corrección de prueba CP437
+
+- La CI del commit `a2c11b7` detectó una expectativa de fixture incorrecta: el nombre `a.txt` mutado en su primer byte debe decodificarse como `é.txt`.
+- Corregidos tanto el nombre esperado como la llamada de lectura. No se alteró la implementación CP437.
+- Nueva validación CI pendiente; el run anterior terminó con 330/331 pruebas y no se considera aprobación de esta revisión.

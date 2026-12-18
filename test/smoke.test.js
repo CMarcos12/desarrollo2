@@ -2132,8 +2132,8 @@ test("ZIP: decodifica nombres heredados CP437 cuando el bit UTF-8 está desactiv
  archive[30]=0x82;
  archive[centralOffset+46]=0x82;
  const reader=new ZipReader(archive);
- assert.deepEqual(reader.names(),["étxt"]);
- assert.equal(reader.text("étxt"),"legacy filename");
+ assert.deepEqual(reader.names(),["é.txt"]);
+ assert.equal(reader.text("é.txt"),"legacy filename");
 });
 test("ZIP: el bit UTF-8 obliga a validar UTF-8 y no aplica CP437 como fallback",()=>{
  const archive=zip("a.txt","utf8");
