@@ -69,6 +69,15 @@ function buildSimplePdf(objects) {
  source+="trailer\n<< /Size "+offsets.length+" /Root 1 0 R >>\nstartxref\n"+xrefOffset+"\n%%EOF\n";
  return Buffer.from(source,"latin1");
 }
+test("PDF /ToUnicode: limita los rangos codespace y mantiene decodificación por longitud más larga",()=>{
+ const source=[
+  "2 begincodespacerange <00> <7F> <8000> <80FF> endcodespacerange",
+  "1 beginbfchar <41> <0041> endbfchar"
+ ].join("\n");
+ assert.throws(()=>parsePdfToUnicodeCMap(source,{maxEntries:1}),/rangos codespace/);
+ const cmap=parsePdfToUnicodeCMap(source);
+ assert.equal(cmap.decode(Buffer.from([0x41,0x80,0x01])),"A\uFFFD");
+});
 test("PDF /ToUnicode: rechaza contadores de bloque que no coinciden con las entradas",()=>{
  const cases=[
   "2 begincodespacerange <00> <FF> endcodespacerange 1 beginbfchar <01> <0041> endbfchar",
