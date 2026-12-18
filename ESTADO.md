@@ -294,3 +294,11 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - Se mantienen las comprobaciones existentes de tags duplicados, límites de directorio y rangos, además de los requisitos mínimos TrueType y cabeceras CFF/CFF2.
 - Se añadieron pruebas para una tabla con offset desalineado y para dos tablas que apuntan a regiones solapadas.
 - Cambios publicados en `work/continue-pdf-library`. La ejecución de la matriz CI para este HEAD aún no está disponible: la ejecución anterior sobre `2a8dbf2` quedó en `action_required` sin jobs. No se declara la tanda validada hasta ejecutar las pruebas y la matriz.
+
+
+## Validación interna CFF/CFF2 (18-12-2026)
+- CFF 1.x valida la cadena Name INDEX, Top DICT INDEX, String INDEX y Global Subr INDEX, incluidos contadores, offSize, offsets iniciales, orden estricto y límites de objetos.
+- CFF2 valida el Top DICT delimitado por `topDictLength` y Global Subr INDEX con contador de 32 bits.
+- Se incorporan fixtures CFF/CFF2 mínimos con estructura INDEX y pruebas negativas para offsets corruptos, índices truncados, Top DICT vacío y longitudes fuera de límites.
+- Alcance explícito: no se interpreta todavía todo el lenguaje DICT ni se validan completamente CharStrings, FDArray, FDSelect, subrutinas o renderizado de glifos. No equivale a una validación completa de fuentes OpenType.
+- CI de esta tanda pendiente sobre el HEAD que contiene los nuevos tests.
