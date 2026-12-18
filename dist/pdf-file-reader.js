@@ -562,6 +562,47 @@ function calculateSfntTableChecksum(data, offset, length, zeroHeadAdjustment) {
     }
     return checksum >>> 0;
 }
+function validateSfntOs2Table(data, table, label) {
+    const start = table.offset;
+    const length = table.length;
+    if (length < 2)
+        throw new Error(label + " contiene una tabla /OS/2 truncada");
+    const version = data.readUInt16BE(start);
+    const minimumLength = version === 0 ? 78
+        : version === 1 ? 86
+            : version >= 2 && version <= 4 ? 96
+                : version === 5 ? 100
+                    : 0;
+    if (minimumLength === 0) {
+        throw new Error(label + " contiene una versión /OS/2 no admitida");
+    }
+    if (length < minimumLength) {
+        throw new Error(label + " contiene una tabla /OS/2 truncada para su versión");
+    }
+    const weightClass = data.readUInt16BE(start + 4);
+    const widthClass = data.readUInt16BE(start + 6);
+    const firstChar = data.readUInt16BE(start + 64);
+    const lastChar = data.readUInt16BE(start + 66);
+    if (weightClass < 1 || weightClass > 1000 ||
+        widthClass < 1 || widthClass > 9 ||
+        firstChar > lastChar) {
+        throw new Error(label + " contiene campos /OS/2 fuera de rango");
+    }
+    if (version >= 2) {
+        const xHeight = data.readInt16BE(start + 86);
+        const capHeight = data.readInt16BE(start + 88);
+        if (xHeight < 0 || capHeight < 0) {
+            throw new Error(label + " contiene métricas xHeight/capHeight /OS/2 negativas");
+        }
+    }
+    if (version === 5) {
+        const lowerOpticalSize = data.readUInt16BE(start + 96);
+        const upperOpticalSize = data.readUInt16BE(start + 98);
+        if (lowerOpticalSize > upperOpticalSize) {
+            throw new Error(label + " contiene límites ópticos /OS/2 invertidos");
+        }
+    }
+}
 function validateSfntNameTable(data, table, label) {
     const start = table.offset;
     const length = table.length;
@@ -787,6 +828,9 @@ function validateSfntFontProgram(data, label, allowOpenTypeCff) {
             validateTrueTypeGlyphData(data, loca, glyf, numGlyphs, indexToLocFormat, maxpMetrics, label);
         }
     }
+    const os2Table = tables.get("OS/2");
+    if (os2Table)
+        validateSfntOs2Table(data, os2Table, label);
     const nameTable = tables.get("name");
     if (nameTable)
         validateSfntNameTable(data, nameTable, label);
