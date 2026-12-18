@@ -1,17 +1,25 @@
-# Estado actual (versión intermedia, NO final)
+# Estado actual de MIConversorPDF
 
-## Funciona (verificado en mis pruebas)
-- Word (.docx) → PDF, PDF/A-1b/2b/3b, CMYK, PDF/X-1a/3/4, con texto, imágenes, cuadros de texto, gráficos y tablas.
-- Objetos anclados (posición y ajuste de texto), tablas flotantes, grupos de formas, encabezados con imágenes.
-- Fuentes por fragmento con sustitutas de medidas equivalentes, interlineado de Word, tabulaciones, bordes, columnas.
-- PDF/A: el validador independiente da "pass" en los documentos probados (salvo lo de abajo).
+## Decisión sobre verificadores comerciales
+No se utiliza Callas pdfToolbox. Se retiró del código, de los scripts y de CI. No se requiere su licencia para compilar, ejecutar pruebas ni desarrollar el programa. No debe aparecer como requisito pendiente ni como paso obligatorio.
 
-## Fallos conocidos y SIN corregir
-1. Convertir pruebas/idiomas.json sin indicar fuentes falla: -> idiomas.json ... ERROR    No hay fuente disponible: indica options.fonts.regular, options.fontCatalog o instala fuentes en el sistema  
-   (Con --font y --fallback como en FUENTES.md sí funciona.)
-2. Tres PDF/A fallan la regla "codes select the .notdef glyph" cuando un carácter no tiene glifo en la fuente elegida.
-3. No se incluye perfil ICC CMYK: para CMYK/PDF/X hay que indicar uno con --icc-cmyk.
-4. Las filas de tabla no se parten entre páginas; las columnas no se equilibran en secciones continuas.
-5. PDF/A y PDF/X NO están certificados (no pude ejecutar veraPDF ni Preflight).
-6. Probado solo con documentos que yo generé (python-docx y XML manual), no con archivos de Microsoft Word reales.
-7. README.md está desactualizado respecto a las funciones nuevas (fuentes automáticas, anclajes, columnas, --verificar).
+## Validación disponible
+- PDF/X: preflight estructural propio para PDF/X-1a, PDF/X-3 y PDF/X-4.
+- PDF/X: contraste adicional con Kura en los fixtures de CI.
+- PDF/A: validación con veraPDF en el workflow cuando sus trabajos se ejecutan.
+- Los controles propios y Kura son comprobaciones técnicas; no equivalen a una certificación independiente oficial ISO 15930.
+
+## Estado técnico que debe comprobarse
+- El proyecto conserva fuentes en `src/`, pruebas en `test/`, scripts de preflight y workflows de CI.
+- La matriz CI ejecuta `npm test` en Node 18, 20, 22 y 24.
+- El workflow de validación PDF/X genera fixtures y ejecuta el preflight estructural y el contraste Kura.
+- La validación PDF/A usa veraPDF.
+
+## Limitaciones conocidas
+- No se incluye un perfil ICC CMYK: debe proporcionarse con `--icc-cmyk`.
+- Las fuentes y perfiles ICC externos tienen sus propias condiciones de licencia; no son licencias del programa ni de un validador PDF/X.
+- No anunciar PDF/A o PDF/X como certificado sin una validación normativa independiente apropiada.
+- Mantener las pruebas con documentos reales de Microsoft Word y ampliar fixtures de conformidad.
+
+## Estado de desarrollo
+Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusionar a `main` sin autorización.
