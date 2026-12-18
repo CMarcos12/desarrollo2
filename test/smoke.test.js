@@ -73,7 +73,8 @@ test("PDF /ToUnicode: rechaza contadores de bloque que no coinciden con las entr
  const cases=[
   "2 begincodespacerange <00> <FF> endcodespacerange 1 beginbfchar <01> <0041> endbfchar",
   "1 begincodespacerange <00> <FF> endcodespacerange 2 beginbfchar <01> <0041> endbfchar",
-  "1 begincodespacerange <00> <FF> endcodespacerange 2 beginbfrange <01> <02> <0041> endbfrange"
+  "1 begincodespacerange <00> <FF> endcodespacerange 2 beginbfrange <01> <02> <0041> endbfrange",
+  "begincodespacerange <00> <FF> endcodespacerange 1 beginbfchar <01> <0041> endbfchar"
  ];
  for(const source of cases) assert.throws(()=>parsePdfToUnicodeCMap(source),/contador/);
 });
