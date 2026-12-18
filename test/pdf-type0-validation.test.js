@@ -188,6 +188,34 @@ test("Type0 CID encoding resolves /UseCMap streams and inherits base mappings", 
   assert.deepEqual(run.cidCodes, [4, 5]);
 });
 
+test("Type0 CID encoding resolves predefined Identity-H from a CMap usecmap operator", () => {
+  const cmap = "/Identity-H usecmap\\nbegincmap\\nendcmap";
+  const reader = makeType0Reader(
+    "<< /Type /Font /Subtype /Type0 /Encoding 8 0 R /DescendantFonts [6 0 R] >>",
+    {
+      6: "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> >>",
+      8: "<< /Length " + Buffer.byteLength(cmap, "latin1") + " >>\\nstream\\n" + cmap + "\\nendstream"
+    },
+    "BT /F1 10 Tf <0000004100FF> Tj ET"
+  );
+  const [run] = reader.getPageTextRuns(reader.getPages()[0]);
+  assert.deepEqual(run.cidCodes, [0, 65, 255]);
+});
+
+test("Type0 CID encoding resolves /UseCMap /Identity-V from the stream dictionary", () => {
+  const cmap = "begincmap\\n1 begincodespacerange <0000> <FFFF> endcodespacerange\\n1 begincidchar <0041> 7 endcidchar\\nendcmap";
+  const reader = makeType0Reader(
+    "<< /Type /Font /Subtype /Type0 /Encoding 8 0 R /DescendantFonts [6 0 R] >>",
+    {
+      6: "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> >>",
+      8: "<< /Length " + Buffer.byteLength(cmap, "latin1") + " /UseCMap /Identity-V >>\\nstream\\n" + cmap + "\\nendstream"
+    },
+    "BT /F1 10 Tf <0041> Tj ET"
+  );
+  const [run] = reader.getPageTextRuns(reader.getPages()[0]);
+  assert.deepEqual(run.cidCodes, [7]);
+});
+
 test("Type0 CID encoding rejects circular /UseCMap stream chains", () => {
   const cmap = "begincmap\n1 begincodespacerange <0000> <FFFF> endcodespacerange\n1 begincidchar <0041> 4 endcidchar\nendcmap";
   const reader = makeType0Reader(
