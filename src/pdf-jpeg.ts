@@ -446,3 +446,97 @@ export function decodeJpegBaselineBlock(
 
   return { coefficientsInZigZagOrder: coefficients, dcPredictor };
 }
+
+
+/** Índices naturales (fila * 8 + columna) del orden zigzag JPEG. */
+export const JPEG_ZIGZAG_TO_NATURAL: readonly number[] = [
+  0, 1, 8, 16, 9, 2, 3, 10,
+  17, 24, 32, 25, 18, 11, 4, 5,
+  12, 19, 26, 33, 40, 48, 41, 34,
+  27, 20, 13, 6, 7, 14, 21, 28,
+  35, 42, 49, 56, 57, 50, 43, 36,
+  29, 22, 15, 23, 30, 37, 44, 51,
+  58, 59, 52, 45, 38, 31, 39, 46,
+  53, 60, 61, 54, 47, 55, 62, 63
+];
+
+function validateJpegBlock(values: readonly number[], label: string): void {
+  if (values.length !== 64 || values.some(value => !Number.isSafeInteger(value))) {
+    throw new Error(label + " debe contener exactamente 64 enteros seguros");
+  }
+}
+
+/** Multiplica coeficientes cuantizados y tabla DQT, ambos en orden zigzag. */
+export function dequantizeJpegBlock(
+  coefficientsInZigZagOrder: readonly number[],
+  quantizationValuesInZigZagOrder: readonly number[]
+): number[] {
+  validateJpegBlock(coefficientsInZigZagOrder, "El bloque JPEG");
+  validateJpegBlock(quantizationValuesInZigZagOrder, "La tabla DQT");
+  const result = new Array<number>(64);
+  for (let i = 0; i < 64; i++) {
+    const quantizer = quantizationValuesInZigZagOrder[i];
+    if (quantizer < 1 || quantizer > 65535) {
+      throw new Error("Valor DQT JPEG fuera de rango");
+    }
+    const value = coefficientsInZigZagOrder[i] * quantizer;
+    if (!Number.isSafeInteger(value)) throw new Error("Desbordamiento al descuantizar bloque JPEG");
+    result[JPEG_ZIGZAG_TO_NATURAL[i]] = value;
+  }
+  return result;
+}
+
+const JPEG_IDCT_BASIS: readonly (readonly number[])[] = Array.from({ length: 8 }, (_, x) =>
+  Array.from({ length: 8 }, (_, u) =>
+    (u === 0 ? Math.SQRT1_2 : 1) * Math.cos(((2 * x + 1) * u * Math.PI) / 16)
+  )
+);
+
+/**
+ * IDCT 8x8 de referencia, separable en dos pasadas.
+ * Recibe coeficientes en orden natural y devuelve muestras con level shift
+ * y saturación al rango de la precisión indicada.
+ */
+export function inverseJpegDctBlock(
+  coefficientsInNaturalOrder: readonly number[],
+  precision: 8 | 12 = 8
+): number[] {
+  validateJpegBlock(coefficientsInNaturalOrder, "Los coeficientes IDCT");
+  if (precision !== 8 && precision !== 12) throw new Error("Precisión IDCT JPEG no soportada");
+  const maximum = 2 ** precision - 1;
+  const levelShift = 2 ** (precision - 1);
+  const intermediate = new Array<number>(64).fill(0);
+  for (let y = 0; y < 8; y++) {
+    for (let x = 0; x < 8; x++) {
+      let sum = 0;
+      for (let u = 0; u < 8; u++) {
+        sum += JPEG_IDCT_BASIS[x][u] * coefficientsInNaturalOrder[y * 8 + u];
+      }
+      intermediate[y * 8 + x] = sum;
+    }
+  }
+  const output = new Array<number>(64);
+  for (let y = 0; y < 8; y++) {
+    for (let x = 0; x < 8; x++) {
+      let sum = 0;
+      for (let v = 0; v < 8; v++) {
+        sum += JPEG_IDCT_BASIS[y][v] * intermediate[v * 8 + x];
+      }
+      const sample = Math.round(sum / 4 + levelShift);
+      output[y * 8 + x] = Math.max(0, Math.min(maximum, sample));
+    }
+  }
+  return output;
+}
+
+/** Reconstruye las 64 muestras espaciales de un bloque JPEG baseline. */
+export function reconstructJpegBaselineBlock(
+  coefficientsInZigZagOrder: readonly number[],
+  quantizationValuesInZigZagOrder: readonly number[],
+  precision: 8 | 12 = 8
+): number[] {
+  return inverseJpegDctBlock(
+    dequantizeJpegBlock(coefficientsInZigZagOrder, quantizationValuesInZigZagOrder),
+    precision
+  );
+}
