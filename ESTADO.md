@@ -203,3 +203,10 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - Suite JavaScript: 534/534 pruebas aprobadas, 0 fallidas.
 - Verificaciones PDF/A con veraPDF y preflight estructural PDF/X-1a/3/4: aprobadas.
 - Esta validación corresponde al commit `f072983`; las validaciones adicionales de `q`/`Q`/`Do` introducidas después están pendientes de su propia ejecución CI.
+
+
+## Validación de fuentes compuestas Type0
+- La extracción de texto ahora exige que cada fuente `/Type0` declare `/DescendantFonts` con exactamente una fuente CID descendiente; el subtipo debe ser `/CIDFontType0` o `/CIDFontType2`.
+- Se añadieron regresiones para la ausencia del array, arrays vacíos/múltiples y el caso válido de una fuente descendiente.
+- La validación de estructura no implica todavía decodificación Unicode completa de CMaps predefinidos `/Identity-*` ni resolución de glifos CID.
+- CI de esta corrección pendiente.
