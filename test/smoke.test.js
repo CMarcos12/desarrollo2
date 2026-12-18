@@ -5531,3 +5531,27 @@ test("BMP indexado: valida biClrImportant en 1, 4 y 8 bits",()=>{
    "bpp "+bpp+" must accept zero biClrImportant");
  }
 });
+
+test("PDF colorant names: escapes delimiters and UTF-8 bytes in Separation and DeviceN names", () => {
+ const spotName="Tinta #/ñ (A)";
+ const encodedSpot="/Tinta#20#23#2F#C3#B1#20#28A#29";
+ const doc=new PdfDocument({compress:false});
+ doc.rect(10,10,20,20,{fill:spotColor(spotName,{c:0,m:100,y:0,k:0})});
+ doc.rect(35,10,20,20,{fill:deviceNColor(
+  ["Canal #/ñ (1)","Canal #/ñ (2)"],
+  [{c:100,m:0,y:0,k:0},{c:0,m:100,y:0,k:0}],
+  [0.5,0.75],
+ )});
+ const pdf=doc.toBuffer().toString("latin1");
+ assert.ok(pdf.includes("/Separation "+encodedSpot+" /DeviceRGB"),
+  "Separation names must encode PDF delimiters and UTF-8 bytes as #XX escapes");
+ for(const [index,expected] of [
+  [1,"/Canal#20#23#2F#C3#B1#20#28"+"1#29"],
+  [2,"/Canal#20#23#2F#C3#B1#20#28"+"2#29"],
+ ]){
+  assert.ok(pdf.includes(expected),
+   "DeviceN colorant "+index+" must use the same byte-safe PDF name encoding");
+ }
+ assert.ok(!pdf.includes("Tinta #/ñ")&&!pdf.includes("Canal #/ñ"),
+  "raw user colorant names must never be injected into PDF name syntax");
+});
