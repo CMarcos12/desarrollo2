@@ -399,3 +399,40 @@ test("page text runs reject malformed text-show operands instead of coercing the
   const reader = new PdfClassicReader(pdf);
   assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), /no es cadena PDF/);
 });
+
+
+test("page text runs recursively extract text from Form XObjects using inherited page resources", () => {
+  const pageContent = "BT /F1 10 Tf (PAGE) Tj ET /Fm1 Do";
+  const formContent = "BT /F1 10 Tf (FORM) Tj ET";
+  const pdf = makePdfWithObjects({
+    1: "<< /Type /Catalog /Pages 2 0 R >>",
+    2: "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 100 100] >>",
+    3: "<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 6 0 R >> /XObject << /Fm1 5 0 R >> >> /Contents 4 0 R >>",
+    4: "<< /Length " + Buffer.byteLength(pageContent, "latin1") + " >>\nstream\n" + pageContent + "\nendstream",
+    5: "<< /Type /XObject /Subtype /Form /BBox [0 0 100 100] /Length " +
+      Buffer.byteLength(formContent, "latin1") + " >>\nstream\n" + formContent + "\nendstream",
+    6: "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"
+  });
+  const reader = new PdfClassicReader(pdf);
+  const runs = reader.getPageTextRuns(reader.getPages()[0]);
+  assert.deepEqual(runs.map(run => [run.bytes.toString("latin1"), run.unicode]), [
+    ["PAGE", "PAGE"],
+    ["FORM", "FORM"]
+  ]);
+  assert.notEqual(runs[0].streamIndex, runs[1].streamIndex);
+});
+
+test("page text runs reject recursive Form XObject cycles and enforce nesting limits", () => {
+  const content = "/Fm1 Do";
+  const pdf = makePdfWithObjects({
+    1: "<< /Type /Catalog /Pages 2 0 R >>",
+    2: "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 100 100] >>",
+    3: "<< /Type /Page /Parent 2 0 R /Resources << /XObject << /Fm1 5 0 R >> >> /Contents 4 0 R >>",
+    4: "<< /Length " + Buffer.byteLength(content, "latin1") + " >>\nstream\n" + content + "\nendstream",
+    5: "<< /Type /XObject /Subtype /Form /BBox [0 0 100 100] /Length " +
+      Buffer.byteLength(content, "latin1") + " >>\nstream\n" + content + "\nendstream"
+  });
+  const reader = new PdfClassicReader(pdf);
+  assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), /Referencia circular entre Form XObjects/);
+  assert.throws(() => reader.getPageTextRuns(reader.getPages()[0], { maxFormDepth: 0 }), /anidación de Form XObjects/);
+});
