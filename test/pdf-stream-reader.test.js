@@ -294,3 +294,19 @@ test("classic reader rejects malformed image XObject metadata", () => {
   });
   assert.throws(() => new PdfClassicReader(pdf.source).getImageStream(2), /Width inválido/);
 });
+
+test("classic reader rejects image masks with invalid bit depth or color space", () => {
+  const wrongDepth = pdfWithStream({
+    filter: false,
+    rawData: Buffer.from([0]),
+    decodeParms: "/Subtype /Image /Width 1 /Height 1 /ImageMask true /BitsPerComponent 8 "
+  });
+  assert.throws(() => new PdfClassicReader(wrongDepth.source).getImageStream(2), /BitsPerComponent inválido/);
+
+  const withColorSpace = pdfWithStream({
+    filter: false,
+    rawData: Buffer.from([0]),
+    decodeParms: "/Subtype /Image /Width 1 /Height 1 /ImageMask true /ColorSpace /DeviceGray "
+  });
+  assert.throws(() => new PdfClassicReader(withColorSpace.source).getImageStream(2), /no puede declarar \\/ColorSpace/);
+});
