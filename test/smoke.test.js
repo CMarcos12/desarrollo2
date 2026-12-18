@@ -115,7 +115,7 @@ test("PDF reader: decodifica fuentes simples WinAnsi y aplica /Encoding /Differe
   "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
   "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
   "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding "+encoding+" >>",
-  "<< /Length "+Buffer.byteLength(content,"latin1")+" >>\\nstream\\n"+content+"\\nendstream"
+  "<< /Length "+Buffer.byteLength(content,"latin1")+" >>\nstream\n"+content+"\nendstream"
  ]);
  const winAnsi=new PdfClassicReader(makePdf("/WinAnsiEncoding","BT /F1 12 Tf (caf\\351) Tj ET").toString("latin1"));
  assert.equal(winAnsi.getPageTextRuns(winAnsi.getPages()[0])[0].unicode,"café");
