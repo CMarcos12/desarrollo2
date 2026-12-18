@@ -107,6 +107,111 @@ function pdfGlyphNameToUnicode(name: string): string | undefined {
   return undefined;
 }
 
+function validateTrueTypeCmap(data: Buffer, table: { offset: number; length: number }, label: string): void {
+  const start = table.offset;
+  const end = start + table.length;
+  if (table.length < 4 || data.readUInt16BE(start) !== 0) {
+    throw new Error(label + " contiene una tabla /cmap con cabecera inválida");
+  }
+  const recordCount = data.readUInt16BE(start + 2);
+  if (recordCount < 1 || 4 + recordCount * 8 > table.length) {
+    throw new Error(label + " contiene un directorio /cmap truncado o vacío");
+  }
+  const seen = new Set<string>();
+  for (let index = 0; index < recordCount; index++) {
+    const record = start + 4 + index * 8;
+    const platform = data.readUInt16BE(record);
+    const encoding = data.readUInt16BE(record + 2);
+    const relative = data.readUInt32BE(record + 4);
+    if (relative < 4 + recordCount * 8 || relative > table.length - 2) {
+      throw new Error(label + " contiene un offset /cmap fuera de los límites");
+    }
+    const key = platform + ":" + encoding + ":" + relative;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const sub = start + relative;
+    const format = data.readUInt16BE(sub);
+    let length: number;
+    if (format === 0 || format === 4 || format === 6) {
+      if (relative > table.length - 4) throw new Error(label + " contiene una subtabla /cmap truncada");
+      length = data.readUInt16BE(sub + 2);
+    } else if (format === 10 || format === 12 || format === 13) {
+      if (relative > table.length - 8) throw new Error(label + " contiene una subtabla /cmap truncada");
+      length = data.readUInt32BE(sub + 4);
+    } else {
+      // Preserve forward compatibility for cmap formats not interpreted here.
+      continue;
+    }
+    if (length < 4 || length > end - sub) {
+      throw new Error(label + " contiene una subtabla /cmap fuera de los límites");
+    }
+    if (format === 0 && length !== 262) {
+      throw new Error(label + " contiene una subtabla /cmap formato 0 de longitud inválida");
+    }
+    if (format === 6) {
+      if (length < 10 || 10 + data.readUInt16BE(sub + 8) * 2 > length) {
+        throw new Error(label + " contiene una subtabla /cmap formato 6 truncada");
+      }
+    }
+    if (format === 10) {
+      if (length < 20 || 20 + data.readUInt32BE(sub + 16) * 2 > length) {
+        throw new Error(label + " contiene una subtabla /cmap formato 10 truncada");
+      }
+    }
+    if (format === 4) {
+      if (length < 16) throw new Error(label + " contiene una subtabla /cmap formato 4 truncada");
+      const segments = data.readUInt16BE(sub + 6) / 2;
+      if (!Number.isInteger(segments) || segments < 1) {
+        throw new Error(label + " contiene un segCountX2 /cmap inválido");
+      }
+      const arraysEnd = 16 + segments * 8;
+      if (arraysEnd > length || data.readUInt16BE(sub + 14 + segments * 2) !== 0) {
+        throw new Error(label + " contiene arrays /cmap formato 4 inválidos");
+      }
+      let previousEnd = -1;
+      const endCodes = sub + 14;
+      const startCodes = sub + 16 + segments * 2;
+      const rangeOffsets = sub + 16 + segments * 6;
+      for (let segment = 0; segment < segments; segment++) {
+        const first = data.readUInt16BE(startCodes + segment * 2);
+        const last = data.readUInt16BE(endCodes + segment * 2);
+        const range = data.readUInt16BE(rangeOffsets + segment * 2);
+        if (first > last || last < previousEnd) {
+          throw new Error(label + " contiene segmentos /cmap formato 4 desordenados");
+        }
+        previousEnd = last;
+        if (range !== 0) {
+          const rangeWord = rangeOffsets + segment * 2;
+          const glyphStart = rangeWord + range;
+          const glyphBytes = (last - first + 1) * 2;
+          if (glyphStart < sub || glyphStart + glyphBytes > sub + length) {
+            throw new Error(label + " contiene idRangeOffset /cmap fuera de los límites");
+          }
+        }
+      }
+    }
+    if (format === 12 || format === 13) {
+      if (length < 16) throw new Error(label + " contiene una subtabla /cmap formato " + format + " truncada");
+      const groups = data.readUInt32BE(sub + 12);
+      if (groups > Math.floor((length - 16) / 12)) {
+        throw new Error(label + " contiene grupos /cmap fuera de los límites");
+      }
+      let previousEnd = -1;
+      for (let group = 0; group < groups; group++) {
+        const at = sub + 16 + group * 12;
+        const first = data.readUInt32BE(at);
+        const last = data.readUInt32BE(at + 4);
+        const glyph = data.readUInt32BE(at + 8);
+        if (first > last || last > 0x10ffff || first <= previousEnd ||
+          (format === 12 && glyph + (last - first) > 0xffffffff)) {
+          throw new Error(label + " contiene grupos /cmap formato " + format + " inválidos");
+        }
+        previousEnd = last;
+      }
+    }
+  }
+}
+
 function validateSfntFontProgram(data: Buffer, label: string, allowOpenTypeCff: boolean): void {
   if (data.length < 12) throw new Error(label + " está truncado: falta la cabecera SFNT");
   const signature = data.readUInt32BE(0);
@@ -190,6 +295,8 @@ function validateSfntFontProgram(data: Buffer, label: string, allowOpenTypeCff: 
       (maxpVersion === 0x00010000 && maxp.length < 32) || numGlyphs === 0) {
       throw new Error(label + " contiene una tabla TrueType /maxp inválida");
     }
+    const cmap = tables.get("cmap");
+    if (cmap) validateTrueTypeCmap(data, cmap, label);
   } else {
     const cff = tables.get("CFF ");
     const cff2 = tables.get("CFF2");
