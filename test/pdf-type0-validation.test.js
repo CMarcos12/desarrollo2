@@ -1668,9 +1668,9 @@ test("TrueType kern format 0 validates pair ordering, glyph ids, and binary-sear
     { table: makeKern([[0, 1, -20], [0, 1, -10]]), expected: /pares \/kern formato 0 desordenados/ },
     { table: makeKern([[0, 2, -20]]), expected: /GID inexistente en \/kern formato 0/ },
     { table: makeKern([[0, 1, -20]], table => table.writeUInt16BE(12, 12)), expected: /campos de búsqueda \/kern formato 0 incoherentes/ },
-    { table: makeKern([[0, 1, -20]]).subarray(0, 24), expected: /pares \/kern formato 0 truncados/ },
+    { table: makeKern([[0, 1, -20]], table => table.writeUInt16BE(19, 6)), expected: /pares \/kern formato 0 truncados/ },
     { table: makeKern([[0, 1, -20]], table => table.writeUInt16BE(0x0011, 8)), expected: /bits reservados en coverage \/kern/ },
-    { table: makeKern([[0, 1, -20]], table => table.writeUInt16BE(13, 6)), expected: /longitud inválidas/ },
+    { table: makeKern([[0, 1, -20]], table => table.writeUInt16BE(21, 6)), expected: /longitud inválidas/ },
     { table: Buffer.from([0, 0, 0, 0]), expected: /sin subtablas/ }
   ];
   for (const item of cases) {
