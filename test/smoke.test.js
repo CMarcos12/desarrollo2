@@ -133,6 +133,8 @@ test("PDF reader: decodifica fuentes simples WinAnsi y aplica /Encoding /Differe
  assert.equal(invalidGlyph.getPageTextRuns(invalidGlyph.getPages()[0])[0].unicode,undefined);
  const winAnsiEuro=new PdfClassicReader(makePdf("/WinAnsiEncoding","BT /F1 12 Tf (\\200) Tj ET").toString("latin1"));
  assert.equal(winAnsiEuro.getPageTextRuns(winAnsiEuro.getPages()[0])[0].unicode,"€");
+ const winAnsiPunctuation=new PdfClassicReader(makePdf("/WinAnsiEncoding","BT /F1 12 Tf (\\202\\205) Tj ET").toString("latin1"));
+ assert.equal(winAnsiPunctuation.getPageTextRuns(winAnsiPunctuation.getPages()[0])[0].unicode,"‚…");
  const standardDifference=new PdfClassicReader(makePdf("<< /BaseEncoding /StandardEncoding /Differences [128 /Euro] >>","BT /F1 12 Tf (\\200) Tj ET").toString("latin1"));
  assert.equal(standardDifference.getPageTextRuns(standardDifference.getPages()[0])[0].unicode,"€");
  const macRoman=new PdfClassicReader(makePdf("/MacRomanEncoding","BT /F1 12 Tf (\\200) Tj ET").toString("latin1"));
