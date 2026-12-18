@@ -132,7 +132,7 @@ test("writer.addStream rejects dictionary breakout, malformed delimiters and con
     "/Name (line\nbreak)",
     "/Length 7",
   ]) {
-    assert.throws(() => writer.addStream(entries, payload), /diccionario|delimitadores|Array|longitud|saltos|comentarios/i, entries);
+    assert.throws(() => writer.addStream(entries, payload), /diccionario|delimitadores|Array|longitud|saltos|comentarios|cadena literal/i, entries);
   }
   assert.throws(() => writer.addStream("/Filter /DCTDecode", payload, true), new RegExp("otro /Filter"));
   assert.throws(() => writer.addStream("/Length 7", payload, false), /longitud del stream/);
