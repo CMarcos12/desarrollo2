@@ -351,7 +351,7 @@ test("TrueType loca and glyf tables validate offsets and glyph records", () => {
     { loca: Buffer.from([0, 0]), glyf: validGlyph, expected: /tabla \/loca truncada/ },
     { loca: Buffer.from([0, 0, 0, 4]), glyf: validGlyph, expected: /registro de glifo \/glyf truncado/ },
     { loca: Buffer.from([0, 0, 0, 8]), glyf: (() => { const b = Buffer.alloc(16); b.writeInt16BE(-1, 0); b.writeUInt16BE(0, 10); b.writeUInt16BE(1, 12); return b; })(), expected: /referencia a glifo compuesto fuera de \/maxp/ },
-    { loca: Buffer.from([0, 0, 0, 7]), glyf: (() => { const b = Buffer.alloc(14); b.writeInt16BE(1, 0); b.writeUInt16BE(0, 10); return b; })(), expected: /instrucciones \/glyf truncadas/ }
+    { loca: Buffer.from([0, 0, 0, 7]), glyf: (() => { const b = Buffer.alloc(14); b.writeInt16BE(1, 0); b.writeUInt16BE(0, 10); b.writeUInt16BE(1, 12); return b; })(), expected: /instrucciones \/glyf truncadas/ }
   ];
   for (const item of cases) {
     const reader = makeType0Reader(type0, {
