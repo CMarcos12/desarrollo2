@@ -37,6 +37,27 @@ function need(b, p, n) {
         throw new Error("ZIP dañado: estructura truncada o fuera de límites");
     }
 }
+/**
+ * XML declarations describe the bytes, not just the decoded JavaScript string.
+ * This reader deliberately supports UTF-8 and UTF-16 only; accepting a
+ * conflicting or unsupported declaration would silently corrupt OOXML text.
+ */
+function validateDeclaredXmlEncoding(decoded, entryName, actual, bigEndian) {
+    const declaration = /^\uFEFF?<\?xml[ \t\n]+[^?]*\?>/i.exec(decoded)?.[0];
+    if (!declaration)
+        return decoded;
+    const match = /[ \t\n]encoding[ \t\n]*=[ \t\n]*(["\'])([^"\']+)\1/i.exec(declaration);
+    if (!match)
+        return decoded;
+    const label = match[2].toUpperCase();
+    const compatible = actual === "utf8"
+        ? label === "UTF-8"
+        : label === "UTF-16" || (label === "UTF-16LE" && !bigEndian) || (label === "UTF-16BE" && bigEndian);
+    if (!compatible) {
+        throw new Error(`La entrada ZIP ${entryName} declara la codificación ${match[2]}, incompatible con sus bytes o no soportada.`);
+    }
+    return decoded;
+}
 export class ZipReader {
     entries = new Map();
     centralOffset = 0;
@@ -311,7 +332,7 @@ export class ZipReader {
             if (!Buffer.from(decoded, "utf16le").equals(payload)) {
                 throw new Error(`La entrada ZIP ${name} no contiene UTF-16 válido.`);
             }
-            return decoded;
+            return validateDeclaredXmlEncoding(decoded, name, "utf16", bigEndian);
         }
         const decoded = data.toString("utf8");
         // Buffer's UTF-8 decoder replaces malformed byte sequences with U+FFFD.
@@ -320,6 +341,6 @@ export class ZipReader {
         if (!Buffer.from(decoded, "utf8").equals(data)) {
             throw new Error(`La entrada ZIP ${name} no contiene UTF-8 válido.`);
         }
-        return decoded;
+        return validateDeclaredXmlEncoding(decoded, name, "utf8", false);
     }
 }
