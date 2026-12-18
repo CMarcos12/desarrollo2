@@ -1,3 +1,11 @@
+## ZIP/XML: validación de encoding declarado — 18/12/2026
+
+- La capa ZIP valida ahora que `encoding` en la declaración XML corresponda a los bytes efectivamente decodificados. Se evitan documentos que declaran UTF-16 almacenados como UTF-8 (y viceversa), además de evitar asumir codificaciones heredadas no implementadas.
+- Las declaraciones UTF-16LE y UTF-16BE se contrastan con el orden de bytes detectado; UTF-16 genérico admite ambos órdenes detectados.
+- Se añadieron pruebas positivas y negativas; pendiente de CI para esta revisión.
+
+---
+
 ## DOCX/OPC: validación de destinos de relaciones — 18/12/2026
 
 - Las relaciones internas del archivo `.rels` se validan ahora contra el inventario real de entradas del ZIP. Un `Target` seguro desde el punto de vista de ruta pero inexistente en el paquete se descarta con advertencia.

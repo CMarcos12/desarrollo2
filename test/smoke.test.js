@@ -2150,6 +2150,17 @@ test("ZIP/DOCX: decodifica XML OOXML UTF-16LE y UTF-16BE con y sin BOM",()=>{
 test("ZIP/DOCX: rejects truncated UTF-16 text instead of silently dropping a byte",()=>{
  const invalid=zip("word/document.xml",Buffer.from([0xff,0xfe,0x3c]));
  assert.throws(()=>new ZipReader(invalid).text("word/document.xml"),/no contiene UTF-16 válido/);
+});test("ZIP/DOCX: verifies that XML encoding declarations match the stored bytes",()=>{
+ const mismatchUtf8=zip("word/document.xml",'<?xml version="1.0" encoding="UTF-16"?><w:document/>');
+ const mismatchUtf16=zip("word/document.xml",Buffer.from('<?xml version="1.0" encoding="UTF-8"?><w:document/>',"utf16le"));
+ const unsupported=zip("word/document.xml",'<?xml version="1.0" encoding="ISO-8859-1"?><w:document/>');
+ assert.throws(()=>new ZipReader(mismatchUtf8).text("word/document.xml"),/declara la codificación UTF-16, incompatible/);
+ assert.throws(()=>new ZipReader(mismatchUtf16).text("word/document.xml"),/declara la codificación UTF-8, incompatible/);
+ assert.throws(()=>new ZipReader(unsupported).text("word/document.xml"),/declara la codificación ISO-8859-1, incompatible/);
+ const validLe=Buffer.concat([Buffer.from([0xff,0xfe]),Buffer.from('<?xml version="1.0" encoding="UTF-16LE"?><root/>',"utf16le")]);
+ const validBe=Buffer.concat([Buffer.from([0xfe,0xff]),Buffer.from('<?xml version="1.0" encoding="UTF-16BE"?><root/>',"utf16le").swap16()]);
+ assert.match(new ZipReader(zip("word/document.xml",validLe)).text("word/document.xml"),/<root\/>/);
+ assert.match(new ZipReader(zip("word/document.xml",validBe)).text("word/document.xml"),/<root\/>/);
 });
 test("ZIP: CRC-32 usa el vector de comprobación estándar ISO-HDLC",()=>{
  const fixture=zip("crc.txt","123456789");

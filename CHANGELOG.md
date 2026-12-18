@@ -1,3 +1,11 @@
+## ZIP/XML: coherencia entre declaración y codificación real — 18/12/2026
+
+- `ZipReader.text()` ahora compara la declaración `encoding` del prólogo XML con la codificación detectada en los bytes. Se aceptan UTF-8 y UTF-16 coherentes (incluyendo UTF-16LE/BE); se rechazan declaraciones contradictorias o codificaciones no soportadas en vez de interpretar el contenido incorrectamente.
+- Se agregaron regresiones para ambas direcciones de incompatibilidad, una codificación heredada no soportada y declaraciones UTF-16LE/BE correctas.
+- CI de esta revisión pendiente.
+
+---
+
 ## DOCX/OPC: rechazar relaciones internas colgantes — 18/12/2026
 
 - `Reader.loadRels()` ahora verifica que cada destino interno resuelto exista como parte real del ZIP/paquete OPC.
