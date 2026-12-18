@@ -7,7 +7,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { PdfDocument, buildSrgbProfile, FontCatalog, IccProfile, ColorTransform, convertDocx, appendDocx, readDocx, renderDocx, spotColor, deviceNColor } from "../dist/index.js";
 import { Clut } from "../dist/icc-profile.js";
-import { toCmyk } from "../dist/color.js";
 function setIccD50Header(profile) {
  // Shared synthetic ICC fixture header: keep dateTimeNumber valid now that
  // the production parser verifies the complete ICC calendar field.
