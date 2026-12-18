@@ -665,7 +665,8 @@ test("TrueType cmap format 4 rejects overlapping, surrogate and invalid terminal
     { start: 0x0041, end: 0x0050 },
     { start: 0xffff, end: 0xffff }
   ]);
-  assert.doesNotThrow(() => makeReader(valid).getPageTextRuns(makeReader(valid).getPages()[0]));
+  const validReader = makeReader(valid);
+  assert.doesNotThrow(() => validReader.getPageTextRuns(validReader.getPages()[0]));
 
   const invalidCases = [
     {
