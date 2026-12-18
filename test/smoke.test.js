@@ -1284,7 +1284,7 @@ test("PDF report profile and font catalog are isolated from options mutation",()
  options.profile="pdfa-2b";
  options.fontCatalog={font:()=>{throw new Error("replacement catalog reached");},fallbackFor:()=>[]};
  assert.equal(doc.report().profile,"pdf","preflight must report the profile actually captured by the document");
- assert.throws(()=>doc.text("catalog snapshot"),error=>!String(error).includes("replacement catalog reached"),
+ assert.throws(()=>doc.text([{text:"catalog snapshot",family:"Arial"}],0,0),error=>!String(error).includes("replacement catalog reached"),
   "replacing the caller's catalog must not replace the catalog used by an existing document");
 });
 
