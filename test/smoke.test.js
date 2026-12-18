@@ -2659,6 +2659,14 @@ test("XML: rejects malformed structures, invalid entities and resource exhaustio
   "a nested undeclared prefix must not bypass namespace validation");
  assert.throws(()=>parseXml('<root p:id="1"/>'),/prefijo namespace no declarado/,
   "qualified attributes must be validated even without namespace declarations");
+ assert.throws(()=>parseXml('<p:root:child xmlns:p="urn:scope"/>'),/QName no válido/,
+  "a qualified XML name must contain exactly one colon");
+ assert.throws(()=>parseXml('<:root xmlns="urn:scope"/>'),/QName no válido/,
+  "a qualified XML name must not have an empty prefix");
+ assert.throws(()=>parseXml('<root: xmlns:root="urn:scope"/>'),/QName no válido/,
+  "a qualified XML name must not have an empty local name");
+ assert.throws(()=>parseXml('<root xmlns:p:q="urn:scope"/>'),/declaración de prefijo namespace no válida/,
+  "a namespace declaration prefix must itself be an NCName");
  assert.throws(()=>parseXml('<root xmlns:p="urn:scope"><w:child/></root>'),/prefijo namespace no declarado/,
   "qualified element names must not use undeclared prefixes");
  assert.throws(()=>parseXml('<root xmlns:a="urn:ids" xmlns:b="urn:ids" a:id="1" b:id="2"/>'),
