@@ -3,6 +3,7 @@ import { parsePdfContentStream, type PdfTextRun } from "./pdf-content.js";
 import { parseJpegFrameInfo, parseJpegScanInfo, parseJpegScansInfo, decodeJpegBaselineScan, renderJpegRgbImage, type PdfJpegFrameInfo, type PdfJpegScanInfo, type PdfJpegDecodedBaselineScan } from "./pdf-jpeg.js";
 import { PdfValueParser, parsePdfIndirectObject, type ParsedPdfObject, type PdfDictionary, type PdfReference, type PdfStream, type PdfValue } from "./pdf-reader.js";
 import { readPdfXref, type PdfXrefSection } from "./pdf-xref.js";
+import { parsePdfToUnicodeCMap, type PdfToUnicodeCMap } from "./pdf-cmap.js";
 
 export interface PdfImageStream {
   readonly stream: PdfStream;
@@ -313,6 +314,7 @@ export class PdfClassicReader {
   readonly xref: PdfXrefSection;
   private readonly cache = new Map<number, ParsedPdfObject>();
   private readonly loading = new Set<number>();
+  private readonly toUnicodeCache = new Map<string, PdfToUnicodeCMap>();
 
   constructor(private readonly source: string) {
     this.xref = readPdfXref(source);
@@ -926,6 +928,42 @@ export class PdfClassicReader {
     return output;
   }
 
+  /** Resuelve y cachea el mapa /ToUnicode de un recurso de fuente de página. */
+  private getFontToUnicodeCMap(page: PdfPageInfo, fontResourceName: string): PdfToUnicodeCMap | undefined {
+    if (page.resources === undefined) return undefined;
+    const asDictionary = (value: PdfValue, label: string): PdfDictionary => {
+      const resolved = this.resolve(value);
+      if (resolved === null || typeof resolved !== "object" || Array.isArray(resolved) ||
+        !("type" in resolved) || resolved.type !== "dictionary") {
+        throw new Error(label + " debe resolver a un diccionario PDF");
+      }
+      return resolved;
+    };
+    const resources = asDictionary(page.resources, "/Resources");
+    const fontValue = resources.entries.get("Font");
+    if (fontValue === undefined) return undefined;
+    const fonts = asDictionary(fontValue, "/Resources /Font");
+    const fontValueEntry = fonts.entries.get(fontResourceName);
+    if (fontValueEntry === undefined) {
+      throw new Error("No existe el recurso de fuente /" + fontResourceName + " en /Resources /Font");
+    }
+    const font = asDictionary(fontValueEntry, "La fuente /" + fontResourceName);
+    const toUnicode = font.entries.get("ToUnicode");
+    if (toUnicode === undefined) return undefined;
+    if (toUnicode === null || typeof toUnicode !== "object" || Array.isArray(toUnicode) ||
+      !("type" in toUnicode) || toUnicode.type !== "reference") {
+      throw new Error("/ToUnicode de la fuente /" + fontResourceName + " debe ser una referencia a stream");
+    }
+    const reference = toUnicode as PdfReference;
+    const cacheKey = reference.object + ":" + reference.generation;
+    const cached = this.toUnicodeCache.get(cacheKey);
+    if (cached) return cached;
+    const bytes = this.getStream(reference, 16 * 1024 * 1024);
+    const cmap = parsePdfToUnicodeCMap(bytes, { maxInputBytes: 16 * 1024 * 1024, maxEntries: 1_000_000 });
+    this.toUnicodeCache.set(cacheKey, cmap);
+    return cmap;
+  }
+
   /**
    * Extrae los bytes de las cadenas consumidas por operadores de escritura de texto.
    * No adivina Unicode: las cadenas conservan bytes originales y deben mapearse
@@ -937,7 +975,21 @@ export class PdfClassicReader {
   ): PdfTextRun[] {
     const operations = this.getPageContentOperations(page, options);
     const output: PdfTextRun[] = [];
+    let activeFont: string | undefined;
+    const fontStack: Array<string | undefined> = [];
     for (const operation of operations) {
+      if (operation.operator === "q") { fontStack.push(activeFont); continue; }
+      if (operation.operator === "Q") { if (fontStack.length) activeFont = fontStack.pop(); continue; }
+      if (operation.operator === "Tf") {
+        const fontName = operation.operands[0];
+        if (operation.operands.length !== 2 || fontName === null || typeof fontName !== "object" ||
+          Array.isArray(fontName) || !("type" in fontName) || fontName.type !== "name" ||
+          typeof operation.operands[1] !== "number") {
+          throw new Error("El operador Tf requiere un nombre de recurso y un tamaño de fuente numérico");
+        }
+        activeFont = fontName.value;
+        continue;
+      }
       if (operation.operator !== "Tj" && operation.operator !== "TJ" &&
         operation.operator !== "'" && operation.operator !== "\"") continue;
       let strings: PdfValue[];
@@ -962,11 +1014,15 @@ export class PdfClassicReader {
         const value = strings[partIndex];
         if (value !== null && typeof value === "object" && !Array.isArray(value) &&
           "type" in value && value.type === "string") {
+          const bytes = Buffer.from(value.bytes);
+          const cmap = activeFont === undefined ? undefined : this.getFontToUnicodeCMap(page, activeFont);
           output.push({
             operator: operation.operator,
             streamIndex: operation.streamIndex,
             partIndex,
-            bytes: Buffer.from(value.bytes)
+            bytes,
+            ...(activeFont === undefined ? {} : { fontResourceName: activeFont }),
+            ...(cmap === undefined ? {} : { unicode: cmap.decode(bytes) })
           });
         } else if (operation.operator === "TJ" && typeof value === "number") {
           // Los números de TJ son ajustes de espaciado, no caracteres.
