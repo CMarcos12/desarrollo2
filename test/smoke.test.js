@@ -5797,6 +5797,7 @@ test("DOCX: conserva párrafos y tablas dentro de wrappers de inserción, movimi
 test("DOCX: evita recursión infinita en controles de contenido sin sdtContent", () => {
  const xml='<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:sdt/><w:tbl><w:tr><w:tc><w:sdt/></w:tc></w:tr></w:tbl></w:body></w:document>';
  const model=readDocx(zipPackage([["word/document.xml",xml]]));
- assert.ok(model.warnings.some(w=>w.includes("sin w:sdtContent")));
+ assert.equal(model.warnings.filter(w=>w.includes("sin w:sdtContent")).length,1,
+  "repeated malformed content controls produce one deduplicated warning");
  assert.ok(model.blocks.some(block=>block.t==="tbl"));
 });
