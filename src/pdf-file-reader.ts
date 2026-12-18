@@ -733,7 +733,7 @@ function validateSfntPostTable(
   if (version !== 0x00020000 && version !== 0x00025000 && version !== 0x00040000) {
     throw new Error(label + " contiene una versión /post no admitida");
   }
-  if (length < 34) throw new Error(label + " contiene una tabla /post truncada");
+  if (version === 0x00020000 && length < 34) throw new Error(label + " contiene una tabla /post truncada");
   if (numGlyphs === null) {
     throw new Error(label + " requiere /maxp para validar el número de glifos /post");
   }
