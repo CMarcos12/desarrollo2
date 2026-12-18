@@ -373,3 +373,11 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - La tabla TrueType `head` ahora valida coherencia de su bounding box, el rango de `fontDirectionHint` y que `glyphDataFormat` sea cero, además de las comprobaciones de versión, magicNumber, unitsPerEm e indexToLocFormat existentes.
 - Se añadieron casos de regresión para bounding boxes invertidos y campos `head` inválidos.
 - CI ya compila y ejecuta la suite completa; la última ejecución finalizó con dos tests fallidos (585/587), y se publicaron correcciones. La matriz de la revisión más reciente aún debe finalizar antes de declarar la suite verde.
+
+
+## Ajustes de regresión tras CI — 18-12-2026
+
+- El fixture positivo de CMap formato 12 cubre un rango Unicode amplio (U+0020–U+007E); por ello declara 128 glifos, mientras los casos negativos usan GID 128 para comprobar el límite real.
+- El caso de `idRangeOffset` ahora usa un segmento no terminal malformado y conserva intacto el sentinel obligatorio del formato 4.
+- Se separaron los diagnósticos de `head`: las métricas de unidades/loca mantienen su error específico, mientras bounding boxes, fontDirectionHint y glyphDataFormat reportan campos /head inválidos.
+- La ejecución CI anterior detectó tres fallos de fixtures/expectativas (584/587); se corrigieron y la nueva matriz se encuentra pendiente de resultado.
