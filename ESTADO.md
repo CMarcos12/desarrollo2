@@ -436,13 +436,13 @@ Esta verificación incluye las validaciones de las tablas OpenType `name` y `OS/
 
 ## Validación de tabla OpenType /post
 - Se valida la cabecera y las versiones admitidas de `post` (1.0, 2.0, 2.5, 3.0 y 4.0).
-- En los formatos con arrays por glifo, se contrasta `numGlyphs` con `/maxp`; se comprueban límites de índices, nombres personalizados Pascal, offsets de nombres del formato 2.5 y códigos Unicode del formato 4.0.
+- En `post` 2.0 y 2.5, el campo `numGlyphs` se contrasta con `/maxp`; se comprueban límites de índices, nombres personalizados Pascal y offsets. En Apple `post` 4.0, los códigos Unicode se dimensionan con `/maxp`.
 - Se añadieron regresiones positivas para las cinco versiones y negativas para versiones desconocidas, truncamientos, discrepancias con `/maxp`, nombres personalizados incompletos, índices inválidos y sustitutos Unicode.
 - La ejecución de CI del cambio queda pendiente; no se atribuye todavía cobertura aprobada.
 
 
 ### Corrección de estructura OpenType /post 2.5 y 4.0
-- Ajustada la lectura según el formato real: las versiones 2.5 y 4.0 no almacenan un campo `numGlyphs`; el número de entradas se obtiene de `/maxp`. Los arrays comienzan inmediatamente después de la cabecera de 32 bytes.
+- (Interpretación posteriormente corregida; véase la sección «Corrección de especificación OpenType /post 2.5»): Apple `post` 4.0 no almacena contador y su array comienza en el byte 32. `post` 2.5 sí contiene `numGlyphs` en el byte 32 y su array comienza en el byte 34.
 - Se corrigieron los fixtures para representar tablas conformes y se añadieron regresiones explícitas que evitan reintroducir un contador inexistente.
 - La verificación CI de esta corrección está pendiente.
 
