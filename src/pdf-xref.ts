@@ -172,7 +172,7 @@ function dictValue(dictionary: PdfDictionary, key: string): PdfValue | undefined
 
 function integerValue(value: PdfValue | undefined, label: string, minimum = 0): number {
   if (typeof value !== "number" || !Number.isSafeInteger(value) || value < minimum) {
-    fail(`/ ${label} debe ser un entero válido`.replace("/ ", "/"));
+    fail(`/${label} debe ser un entero válido`);
   }
   return value;
 }
