@@ -231,3 +231,11 @@ test("classic reader rejects raw stream access for non-stream objects", () => {
   const reader = new PdfClassicReader(pdf.source);
   assert.throws(() => reader.getRawStream(1), /no contiene un stream/);
 });
+
+test("classic reader rejects TIFF predictor dimensions that overflow safe arithmetic", () => {
+  const pdf = pdfWithStream({
+    rawData: Buffer.from([0]),
+    decodeParms: "/DecodeParms << /Predictor 2 /Colors 1000000000 /BitsPerComponent 16 /Columns 1000000000 >> "
+  });
+  assert.throws(() => new PdfClassicReader(pdf.source).getStream(2), /Tamaño de fila TIFF predictor inválido/);
+});
