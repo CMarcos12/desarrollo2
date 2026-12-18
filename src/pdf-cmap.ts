@@ -100,6 +100,20 @@ function parseHexToken(token: string, label: string): Buffer {
   if (!token.startsWith("<") || !token.endsWith(">")) fail("se esperaba un código hexadecimal para " + label);
   return hexBytes(token.slice(1, -1), label);
 }
+function cidTokens(body: string): string[] {
+  const clean = body.replace(/%[^\\r\\n]*/g, "");
+  const result: string[] = [];
+  const expression = /<([0-9a-fA-F]+)>|(\\d+)/g;
+  let position = 0;
+  for (const match of clean.matchAll(expression)) {
+    if (clean.slice(position, match.index).trim()) fail("token inesperado dentro de bloque CMap CID");
+    result.push(match[1] !== undefined ? "<" + match[1] + ">" : match[2]);
+    position = match.index! + match[0].length;
+  }
+  if (clean.slice(position).trim()) fail("contenido residual en bloque CMap CID");
+  return result;
+}
+
 export interface PdfCidCMap {
   readonly mappings: ReadonlyMap<string, number>;
   readonly codeSpaceRanges: readonly PdfCMapCodeSpaceRange[];
@@ -132,7 +146,7 @@ export function parsePdfCidCMap(input: Buffer | string, options: Omit<PdfCMapOpt
   const codeSpaceRanges: PdfCMapCodeSpaceRange[] = [];
   const mappings = new Map<string, number>();
   for (const block of blockBodies(syntax, "begincodespacerange", "endcodespacerange")) {
-    const values = tokens(block.body);
+    const values = cidTokens(block.body);
     if (values.length === 0 || values.length % 2 !== 0 ||
         values.length / 2 !== block.declaredCount) {
       fail("contador o cantidad incorrecta en begincodespacerange CID");
@@ -156,7 +170,7 @@ export function parsePdfCidCMap(input: Buffer | string, options: Omit<PdfCMapOpt
     if (mappings.size > maxEntries) fail("el CMap CID supera el límite de asignaciones");
   };
   for (const block of blockBodies(syntax, "begincidchar", "endcidchar")) {
-    const values = tokens(block.body);
+    const values = cidTokens(block.body);
     if (values.length === 0 || values.length % 2 !== 0 ||
         values.length / 2 !== block.declaredCount) {
       fail("contador o cantidad incorrecta en begincidchar");
@@ -167,7 +181,7 @@ export function parsePdfCidCMap(input: Buffer | string, options: Omit<PdfCMapOpt
     }
   }
   for (const block of blockBodies(syntax, "begincidrange", "endcidrange")) {
-    const values = tokens(block.body);
+    const values = cidTokens(block.body);
     if (values.length === 0 || values.length % 3 !== 0 ||
         values.length / 3 !== block.declaredCount) {
       fail("contador o cantidad incorrecta en begincidrange");
