@@ -22,13 +22,23 @@ function makePdfWithObjects(objects) {
 }
 
 function makeType0Reader(fontDictionary, extraObjects = {}, content = "BT /F1 10 Tf <0041> Tj ET") {
+  const objects = { ...extraObjects };
+  for (const [id, body] of Object.entries(objects)) {
+    if (typeof body === "string" && /\\/Subtype\\s+\\/CIDFontType(?:0|2)\\b/.test(body) &&
+      !/\\/FontDescriptor\\b/.test(body)) {
+      objects[id] = body.replace(/>>\\s*$/, "/FontDescriptor 11 0 R >>");
+    }
+  }
+  if (objects[11] === undefined) {
+    objects[11] = "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 >>";
+  }
   return new PdfClassicReader(makePdfWithObjects({
     1: "<< /Type /Catalog /Pages 2 0 R >>",
     2: "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 100 100] >>",
     3: "<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>",
-    4: "<< /Length " + Buffer.byteLength(content, "latin1") + " >>\nstream\n" + content + "\nendstream",
+    4: "<< /Length " + Buffer.byteLength(content, "latin1") + " >>\\nstream\\n" + content + "\\nendstream",
     5: fontDictionary,
-    ...extraObjects
+    ...objects
   }));
 }
 
@@ -177,4 +187,38 @@ test("Type0 extraction rejects unsupported predefined encoding names instead of 
     { 6: "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Japan1) /Supplement 7 >> >>" }
   );
   assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), /CMap predefinido/);
+});
+
+
+test("CID FontDescriptor validates required metrics and bbox geometry", () => {
+  const type0 = "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>";
+  const validDescendant = "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor 11 0 R >>";
+  const malformedDescriptors = [
+    "<< /Type /Example /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 >>",
+    "<< /Type /FontDescriptor /FontName (Example) /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 >>",
+    "<< /Type /FontDescriptor /FontName /Example /Flags -1 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 >>",
+    "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 >>",
+    "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [1000 0 0 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 >>",
+    "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV -1 >>"
+  ];
+  for (const descriptor of malformedDescriptors) {
+    const reader = makeType0Reader(type0, {
+      6: validDescendant,
+      11: descriptor
+    });
+    assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), /descriptor CID|Descriptor CID/);
+  }
+});
+
+test("CID FontDescriptor rejects conflicting embedded font streams", () => {
+  const reader = makeType0Reader(
+    "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>",
+    {
+      6: "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor 11 0 R >>",
+      11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile 12 0 R /FontFile2 13 0 R >>",
+      12: "<< /Length 0 >>\\nstream\\n\\nendstream",
+      13: "<< /Length 0 >>\\nstream\\n\\nendstream"
+    }
+  );
+  assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), /más de un stream FontFile/);
 });
