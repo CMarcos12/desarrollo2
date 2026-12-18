@@ -43,6 +43,7 @@ export interface PdfJpegScanInfo {
     readonly successiveApproximationLow: number;
     /** Offset del primer byte del flujo de entropía tras SOS. */
     readonly entropyDataOffset: number;
+    readonly restartInterval: number;
 }
 /**
  * Analiza las tablas DQT/DHT y la cabecera SOS de un JPEG.
@@ -77,6 +78,8 @@ export declare class JpegEntropyBitReader {
     readBits(count: number): number;
     /** Descarta el resto del byte y consume el marcador de reinicio esperado. */
     readRestartMarker(expectedIndex: number): void;
+    /** Valida el relleno final de bits y devuelve el offset del siguiente marcador. */
+    finishScan(): number;
     private readEntropyByte;
 }
 /** Extiende un entero JPEG de magnitud a su valor con signo (regla RECEIVE). */
@@ -127,3 +130,55 @@ export interface PdfJpegRgbSample {
 }
 /** Convierte una muestra YCbCr JPEG a RGB con saturación de precisión. */
 export declare function convertJpegYCbCrToRgb(luminance: number, chromaBlue: number, chromaRed: number, precision?: 8 | 12): PdfJpegRgbSample;
+export interface PdfJpegComponentPlaneLayout {
+    readonly componentId: number;
+    readonly horizontalSampling: number;
+    readonly verticalSampling: number;
+    readonly width: number;
+    readonly height: number;
+    readonly paddedWidth: number;
+    readonly paddedHeight: number;
+    readonly blocksPerMcuHorizontal: number;
+    readonly blocksPerMcuVertical: number;
+    readonly blockColumns: number;
+    readonly blockRows: number;
+}
+export interface PdfJpegMcuLayout {
+    readonly frameWidth: number;
+    readonly frameHeight: number;
+    readonly maximumHorizontalSampling: number;
+    readonly maximumVerticalSampling: number;
+    readonly mcuColumns: number;
+    readonly mcuRows: number;
+    readonly totalMcus: number;
+    readonly components: readonly PdfJpegComponentPlaneLayout[];
+}
+/** Calcula geometría MCU y planos de componentes, sin decodificar el flujo de entropía. */
+export declare function calculateJpegMcuLayout(frame: PdfJpegFrameInfo): PdfJpegMcuLayout;
+export interface PdfJpegComponentPlane {
+    readonly componentId: number;
+    readonly width: number;
+    readonly height: number;
+    readonly paddedWidth: number;
+    readonly paddedHeight: number;
+    readonly data: Uint8Array;
+}
+/** Crea un plano de componente con dimensiones visibles, sin padding MCU. */
+export declare function createJpegComponentPlane(layout: PdfJpegComponentPlaneLayout, maxPixels?: number): PdfJpegComponentPlane;
+/** Copia un bloque IDCT 8×8 en el plano, recortando el padding de los bordes. */
+export declare function writeJpegBlockToPlane(plane: PdfJpegComponentPlane, blockX: number, blockY: number, samples: readonly number[]): void;
+/** Amplía un plano submuestreado mediante vecino más cercano al tamaño del fotograma. */
+export declare function upsampleJpegComponentPlane(plane: PdfJpegComponentPlane, horizontalSampling: number, verticalSampling: number, maximumHorizontalSampling: number, maximumVerticalSampling: number, outputWidth: number, outputHeight: number, maxPixels?: number): Uint8Array;
+/** Compone planos ya reconstruidos en una imagen RGB intercalada de 8 bits. */
+export declare function renderJpegRgbImage(frame: PdfJpegFrameInfo, planes: readonly PdfJpegComponentPlane[], colorModel: "gray" | "ycbcr", maxPixels?: number): Uint8Array;
+export interface PdfJpegDecodedBaselineScan {
+    readonly planes: readonly PdfJpegComponentPlane[];
+    readonly mcusDecoded: number;
+    readonly blocksDecoded: number;
+    readonly nextMarkerOffset: number;
+}
+/**
+ * Decodifica una exploración JPEG baseline completa (intercalada o de un
+ * componente), incluyendo intervalos restart, y devuelve planos espaciales.
+ */
+export declare function decodeJpegBaselineScan(data: Uint8Array, scan: PdfJpegScanInfo, maxPixels?: number): PdfJpegDecodedBaselineScan;

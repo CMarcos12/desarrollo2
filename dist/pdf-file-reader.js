@@ -1,5 +1,5 @@
 import { inflateSync } from "node:zlib";
-import { parseJpegFrameInfo, parseJpegScanInfo } from "./pdf-jpeg.js";
+import { parseJpegFrameInfo, parseJpegScanInfo, decodeJpegBaselineScan } from "./pdf-jpeg.js";
 import { PdfValueParser, parsePdfIndirectObject } from "./pdf-reader.js";
 import { readPdfXref } from "./pdf-xref.js";
 function dictionaryNumber(dictionary, key, fallback) {
@@ -544,6 +544,15 @@ export class PdfClassicReader {
             throw new Error("Las dimensiones JPEG no coinciden con /Width y /Height del XObject");
         }
         return info;
+    }
+    /**
+     * Decodifica una exploración baseline SOS de un XObject /DCTDecode a planos
+     * de componentes, respetando el presupuesto de píxeles indicado.
+     */
+    getJpegBaselineScan(reference, maxPixels = 100_000_000) {
+        const scan = this.getJpegScanInfo(reference);
+        const stream = this.getRawStream(reference);
+        return decodeJpegBaselineScan(stream.data, scan, maxPixels);
     }
     /**
      * Devuelve el stream codificado original sin aplicar /Filter.

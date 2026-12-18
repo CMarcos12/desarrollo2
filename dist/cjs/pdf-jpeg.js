@@ -13,6 +13,12 @@ exports.reconstructJpegBaselineBlock = reconstructJpegBaselineBlock;
 exports.prepareJpegBaselineComponent = prepareJpegBaselineComponent;
 exports.decodeAndReconstructJpegBaselineBlock = decodeAndReconstructJpegBaselineBlock;
 exports.convertJpegYCbCrToRgb = convertJpegYCbCrToRgb;
+exports.calculateJpegMcuLayout = calculateJpegMcuLayout;
+exports.createJpegComponentPlane = createJpegComponentPlane;
+exports.writeJpegBlockToPlane = writeJpegBlockToPlane;
+exports.upsampleJpegComponentPlane = upsampleJpegComponentPlane;
+exports.renderJpegRgbImage = renderJpegRgbImage;
+exports.decodeJpegBaselineScan = decodeJpegBaselineScan;
 const JPEG_FRAME_MARKERS = new Set([
     0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7,
     0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf
@@ -102,6 +108,7 @@ function parseJpegScanInfo(data) {
     const quantization = new Map();
     const huffman = new Map();
     const frameComponents = new Set(frame.componentIds);
+    let restartInterval = 0;
     let offset = 2;
     while (offset < data.length) {
         if (data[offset] !== 0xff)
@@ -157,7 +164,8 @@ function parseJpegScanInfo(data) {
                 spectralEnd,
                 successiveApproximationHigh,
                 successiveApproximationLow,
-                entropyDataOffset: offset + length
+                entropyDataOffset: offset + length,
+                restartInterval
             };
         }
         if (marker === 0xd9)
@@ -172,7 +180,12 @@ function parseJpegScanInfo(data) {
             throw new Error("Longitud de segmento JPEG inválida");
         const end = offset + length;
         let cursor = offset + 2;
-        if (marker === 0xdb) {
+        if (marker === 0xdd) {
+            if (length !== 4)
+                throw new Error("Segmento DRI JPEG inválido");
+            restartInterval = data[cursor] * 256 + data[cursor + 1];
+        }
+        else if (marker === 0xdb) {
             while (cursor < end) {
                 const descriptor = data[cursor++];
                 const precision = descriptor >> 4;
@@ -331,6 +344,12 @@ class JpegEntropyBitReader {
         if (!Number.isSafeInteger(expectedIndex) || expectedIndex < 0 || expectedIndex > 7) {
             throw new Error("Índice de marcador restart JPEG fuera de rango");
         }
+        if (this.remainingBits > 0) {
+            const paddingMask = (1 << this.remainingBits) - 1;
+            if ((this.currentByte & paddingMask) !== paddingMask) {
+                throw new Error("Bits de relleno JPEG antes de restart no son todos unos");
+            }
+        }
         this.remainingBits = 0;
         if (this.offset >= this.data.length || this.data[this.offset] !== 0xff) {
             throw new Error("Falta marcador restart JPEG");
@@ -343,6 +362,23 @@ class JpegEntropyBitReader {
         if (marker !== 0xd0 + expectedIndex) {
             throw new Error("Marcador restart JPEG inesperado");
         }
+    }
+    /** Valida el relleno final de bits y devuelve el offset del siguiente marcador. */
+    finishScan() {
+        if (this.remainingBits > 0) {
+            const paddingMask = (1 << this.remainingBits) - 1;
+            if ((this.currentByte & paddingMask) !== paddingMask) {
+                throw new Error("Bits de relleno final JPEG no son todos unos");
+            }
+            this.remainingBits = 0;
+        }
+        let markerOffset = this.offset;
+        while (markerOffset < this.data.length && this.data[markerOffset] === 0xff)
+            markerOffset++;
+        if (markerOffset === this.offset || markerOffset >= this.data.length || this.data[markerOffset] === 0x00) {
+            throw new Error("No se encontró el marcador posterior al escaneo JPEG");
+        }
+        return this.offset;
     }
     readEntropyByte() {
         if (this.offset >= this.data.length)
@@ -545,5 +581,235 @@ function convertJpegYCbCrToRgb(luminance, chromaBlue, chromaRed, precision = 8) 
         red: clamp(luminance + 1.402 * cr),
         green: clamp(luminance - 0.344136 * cb - 0.714136 * cr),
         blue: clamp(luminance + 1.772 * cb)
+    };
+}
+/** Calcula geometría MCU y planos de componentes, sin decodificar el flujo de entropía. */
+function calculateJpegMcuLayout(frame) {
+    if (!Number.isSafeInteger(frame.width) || frame.width < 1 ||
+        !Number.isSafeInteger(frame.height) || frame.height < 1 || frame.height > 65535 ||
+        frame.width > 65535 || !Number.isSafeInteger(frame.components) ||
+        frame.componentIds.length !== frame.components ||
+        frame.samplingFactors.length !== frame.components ||
+        frame.components < 1 || frame.components > 4) {
+        throw new Error("Geometría JPEG inválida");
+    }
+    const maxH = Math.max(...frame.samplingFactors.map(value => value.horizontal));
+    const maxV = Math.max(...frame.samplingFactors.map(value => value.vertical));
+    if (maxH > 4 || maxV > 4 || new Set(frame.componentIds).size !== frame.components ||
+        frame.samplingFactors.some(value => !Number.isInteger(value.horizontal) || value.horizontal < 1 || value.horizontal > 4 ||
+            !Number.isInteger(value.vertical) || value.vertical < 1 || value.vertical > 4))
+        throw new Error("Factores de muestreo JPEG incompatibles");
+    const mcuColumns = Math.ceil(frame.width / (8 * maxH));
+    const mcuRows = Math.ceil(frame.height / (8 * maxV));
+    const totalMcus = mcuColumns * mcuRows;
+    if (!Number.isSafeInteger(totalMcus))
+        throw new Error("Demasiadas unidades MCU JPEG");
+    const components = frame.componentIds.map((componentId, index) => {
+        const sampling = frame.samplingFactors[index];
+        const width = Math.ceil(frame.width * sampling.horizontal / maxH);
+        const height = Math.ceil(frame.height * sampling.vertical / maxV);
+        const blocksPerMcuHorizontal = sampling.horizontal;
+        const blocksPerMcuVertical = sampling.vertical;
+        const blockColumns = mcuColumns * blocksPerMcuHorizontal;
+        const blockRows = mcuRows * blocksPerMcuVertical;
+        const paddedWidth = blockColumns * 8;
+        const paddedHeight = blockRows * 8;
+        if (![width, height, paddedWidth, paddedHeight].every(Number.isSafeInteger)) {
+            throw new Error("Dimensiones de plano JPEG fuera de rango");
+        }
+        return {
+            componentId,
+            horizontalSampling: sampling.horizontal,
+            verticalSampling: sampling.vertical,
+            width, height, paddedWidth, paddedHeight,
+            blocksPerMcuHorizontal, blocksPerMcuVertical,
+            blockColumns, blockRows
+        };
+    });
+    return {
+        frameWidth: frame.width, frameHeight: frame.height,
+        maximumHorizontalSampling: maxH, maximumVerticalSampling: maxV,
+        mcuColumns, mcuRows, totalMcus, components
+    };
+}
+/** Crea un plano de componente con dimensiones visibles, sin padding MCU. */
+function createJpegComponentPlane(layout, maxPixels = 100_000_000) {
+    if (!Number.isSafeInteger(maxPixels) || maxPixels < 1 ||
+        !Number.isSafeInteger(layout.width) || !Number.isSafeInteger(layout.height) ||
+        !Number.isSafeInteger(layout.paddedWidth) || !Number.isSafeInteger(layout.paddedHeight) ||
+        layout.width < 1 || layout.height < 1 || layout.paddedWidth < layout.width ||
+        layout.paddedHeight < layout.height || layout.paddedWidth % 8 !== 0 || layout.paddedHeight % 8 !== 0 ||
+        layout.width > Math.floor(maxPixels / layout.height)) {
+        throw new Error("Dimensiones del plano JPEG exceden el presupuesto");
+    }
+    return {
+        componentId: layout.componentId,
+        width: layout.width,
+        height: layout.height,
+        paddedWidth: layout.paddedWidth,
+        paddedHeight: layout.paddedHeight,
+        data: new Uint8Array(layout.width * layout.height)
+    };
+}
+/** Copia un bloque IDCT 8×8 en el plano, recortando el padding de los bordes. */
+function writeJpegBlockToPlane(plane, blockX, blockY, samples) {
+    validateJpegBlock(samples, "El bloque de muestras JPEG");
+    if (!Number.isSafeInteger(blockX) || !Number.isSafeInteger(blockY) ||
+        blockX < 0 || blockY < 0 || blockX * 8 >= plane.paddedWidth || blockY * 8 >= plane.paddedHeight ||
+        plane.data.length !== plane.width * plane.height) {
+        throw new Error("Posición o dimensiones del plano JPEG inválidas");
+    }
+    const originX = blockX * 8;
+    const originY = blockY * 8;
+    for (let y = 0; y < 8 && originY + y < plane.height; y++) {
+        for (let x = 0; x < 8 && originX + x < plane.width; x++) {
+            const sample = samples[y * 8 + x];
+            if (sample < 0 || sample > 255)
+                throw new Error("Muestra de plano JPEG fuera de 8 bits");
+            plane.data[(originY + y) * plane.width + originX + x] = sample;
+        }
+    }
+}
+/** Amplía un plano submuestreado mediante vecino más cercano al tamaño del fotograma. */
+function upsampleJpegComponentPlane(plane, horizontalSampling, verticalSampling, maximumHorizontalSampling, maximumVerticalSampling, outputWidth, outputHeight, maxPixels = 100_000_000) {
+    if (![horizontalSampling, verticalSampling, maximumHorizontalSampling, maximumVerticalSampling,
+        outputWidth, outputHeight, maxPixels].every(Number.isSafeInteger) ||
+        horizontalSampling < 1 || verticalSampling < 1 ||
+        maximumHorizontalSampling < horizontalSampling || maximumVerticalSampling < verticalSampling ||
+        outputWidth < 1 || outputHeight < 1 || outputWidth > Math.floor(maxPixels / outputHeight) ||
+        plane.data.length !== plane.width * plane.height ||
+        plane.width !== Math.ceil(outputWidth * horizontalSampling / maximumHorizontalSampling) ||
+        plane.height !== Math.ceil(outputHeight * verticalSampling / maximumVerticalSampling)) {
+        throw new Error("Parámetros de sobremuestreo JPEG inválidos");
+    }
+    const output = new Uint8Array(outputWidth * outputHeight);
+    for (let y = 0; y < outputHeight; y++) {
+        const sourceY = Math.min(plane.height - 1, Math.floor(y * verticalSampling / maximumVerticalSampling));
+        for (let x = 0; x < outputWidth; x++) {
+            const sourceX = Math.min(plane.width - 1, Math.floor(x * horizontalSampling / maximumHorizontalSampling));
+            output[y * outputWidth + x] = plane.data[sourceY * plane.width + sourceX];
+        }
+    }
+    return output;
+}
+/** Compone planos ya reconstruidos en una imagen RGB intercalada de 8 bits. */
+function renderJpegRgbImage(frame, planes, colorModel, maxPixels = 100_000_000) {
+    if (frame.precision !== 8 || !Number.isSafeInteger(maxPixels) || maxPixels < 1 ||
+        !Number.isSafeInteger(frame.width) || !Number.isSafeInteger(frame.height) ||
+        frame.width < 1 || frame.height < 1 ||
+        frame.width > Math.floor(maxPixels / frame.height)) {
+        throw new Error("Dimensiones o precisión no admitidas para imagen RGB JPEG");
+    }
+    const expectedComponents = colorModel === "gray" ? 1 : colorModel === "ycbcr" ? 3 : 0;
+    if (expectedComponents === 0 || frame.components !== expectedComponents ||
+        planes.length !== expectedComponents) {
+        throw new Error("Número de componentes incompatible con el modelo de color JPEG");
+    }
+    const layout = calculateJpegMcuLayout(frame);
+    const byId = new Map(planes.map(plane => [plane.componentId, plane]));
+    if (byId.size !== planes.length)
+        throw new Error("Planos JPEG duplicados");
+    const expanded = layout.components.map(component => {
+        const plane = byId.get(component.componentId);
+        if (!plane)
+            throw new Error("Falta un plano de componente JPEG");
+        return upsampleJpegComponentPlane(plane, component.horizontalSampling, component.verticalSampling, layout.maximumHorizontalSampling, layout.maximumVerticalSampling, frame.width, frame.height, maxPixels);
+    });
+    const pixels = frame.width * frame.height;
+    if (pixels > Math.floor(Number.MAX_SAFE_INTEGER / 3)) {
+        throw new Error("Imagen RGB JPEG demasiado grande");
+    }
+    const rgb = new Uint8Array(pixels * 3);
+    for (let i = 0; i < pixels; i++) {
+        if (colorModel === "gray") {
+            const value = expanded[0][i];
+            rgb[i * 3] = value;
+            rgb[i * 3 + 1] = value;
+            rgb[i * 3 + 2] = value;
+        }
+        else {
+            const color = convertJpegYCbCrToRgb(expanded[0][i], expanded[1][i], expanded[2][i]);
+            rgb[i * 3] = color.red;
+            rgb[i * 3 + 1] = color.green;
+            rgb[i * 3 + 2] = color.blue;
+        }
+    }
+    return rgb;
+}
+/**
+ * Decodifica una exploración JPEG baseline completa (intercalada o de un
+ * componente), incluyendo intervalos restart, y devuelve planos espaciales.
+ */
+function decodeJpegBaselineScan(data, scan, maxPixels = 100_000_000) {
+    if (scan.frame.frameMarker !== 0xc0 || scan.frame.precision !== 8 ||
+        scan.spectralStart !== 0 || scan.spectralEnd !== 63 ||
+        scan.successiveApproximationHigh !== 0 || scan.successiveApproximationLow !== 0 ||
+        scan.components.length < 1 || scan.components.length > scan.frame.components ||
+        !Number.isSafeInteger(scan.restartInterval) || scan.restartInterval < 0) {
+        throw new Error("Exploración JPEG no compatible con baseline secuencial");
+    }
+    const layout = calculateJpegMcuLayout(scan.frame);
+    if (!Number.isSafeInteger(maxPixels) || maxPixels < 1 ||
+        scan.frame.width > Math.floor(maxPixels / scan.frame.height)) {
+        throw new Error("Imagen JPEG supera el presupuesto de píxeles");
+    }
+    const componentLayouts = new Map(layout.components.map(component => [component.componentId, component]));
+    const tables = new Map();
+    const planes = new Map();
+    for (const component of scan.components) {
+        if (tables.has(component.componentId))
+            throw new Error("Componente duplicado en exploración JPEG");
+        const componentLayout = componentLayouts.get(component.componentId);
+        if (!componentLayout)
+            throw new Error("Componente SOS ausente del fotograma JPEG");
+        tables.set(component.componentId, prepareJpegBaselineComponent(scan, component.componentId));
+        planes.set(component.componentId, createJpegComponentPlane(componentLayout, maxPixels));
+    }
+    const interleaved = scan.components.length > 1;
+    const firstLayout = componentLayouts.get(scan.components[0].componentId);
+    const mcuColumns = interleaved ? layout.mcuColumns : firstLayout.blockColumns;
+    const mcuRows = interleaved ? layout.mcuRows : firstLayout.blockRows;
+    const totalMcus = mcuColumns * mcuRows;
+    if (!Number.isSafeInteger(totalMcus) || totalMcus < 1)
+        throw new Error("Cantidad MCU JPEG inválida");
+    const reader = new JpegEntropyBitReader(data, scan.entropyDataOffset);
+    const predictors = new Map(scan.components.map(component => [component.componentId, 0]));
+    let restartIndex = 0;
+    let blocksDecoded = 0;
+    for (let mcu = 0; mcu < totalMcus; mcu++) {
+        if (scan.restartInterval > 0 && mcu > 0 && mcu % scan.restartInterval === 0) {
+            reader.readRestartMarker(restartIndex);
+            restartIndex = (restartIndex + 1) & 7;
+            for (const component of scan.components)
+                predictors.set(component.componentId, 0);
+        }
+        const mcuX = mcu % mcuColumns;
+        const mcuY = Math.floor(mcu / mcuColumns);
+        for (const scanComponent of scan.components) {
+            const componentLayout = componentLayouts.get(scanComponent.componentId);
+            const blocksHorizontal = interleaved ? componentLayout.blocksPerMcuHorizontal : 1;
+            const blocksVertical = interleaved ? componentLayout.blocksPerMcuVertical : 1;
+            const plane = planes.get(scanComponent.componentId);
+            const componentTables = tables.get(scanComponent.componentId);
+            let predictor = predictors.get(scanComponent.componentId);
+            for (let blockY = 0; blockY < blocksVertical; blockY++) {
+                for (let blockX = 0; blockX < blocksHorizontal; blockX++) {
+                    const decoded = decodeAndReconstructJpegBaselineBlock(reader, componentTables, predictor);
+                    predictor = decoded.dcPredictor;
+                    const targetBlockX = interleaved ? mcuX * blocksHorizontal + blockX : mcuX;
+                    const targetBlockY = interleaved ? mcuY * blocksVertical + blockY : mcuY;
+                    writeJpegBlockToPlane(plane, targetBlockX, targetBlockY, decoded.samples);
+                    blocksDecoded++;
+                }
+            }
+            predictors.set(scanComponent.componentId, predictor);
+        }
+    }
+    const nextMarkerOffset = reader.finishScan();
+    return {
+        planes: [...planes.values()],
+        mcusDecoded: totalMcus,
+        blocksDecoded,
+        nextMarkerOffset
     };
 }

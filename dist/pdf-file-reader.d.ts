@@ -1,4 +1,4 @@
-import { type PdfJpegFrameInfo, type PdfJpegScanInfo } from "./pdf-jpeg.js";
+import { type PdfJpegFrameInfo, type PdfJpegScanInfo, type PdfJpegDecodedBaselineScan } from "./pdf-jpeg.js";
 import { type ParsedPdfObject, type PdfReference, type PdfStream, type PdfValue } from "./pdf-reader.js";
 import { type PdfXrefSection } from "./pdf-xref.js";
 export interface PdfImageStream {
@@ -38,6 +38,11 @@ export declare class PdfClassicReader {
      * No decodifica todavía los coeficientes del flujo de entropía.
      */
     getJpegScanInfo(reference: number | PdfReference): PdfJpegScanInfo;
+    /**
+     * Decodifica una exploración baseline SOS de un XObject /DCTDecode a planos
+     * de componentes, respetando el presupuesto de píxeles indicado.
+     */
+    getJpegBaselineScan(reference: number | PdfReference, maxPixels?: number): PdfJpegDecodedBaselineScan;
     /**
      * Devuelve el stream codificado original sin aplicar /Filter.
      * Útil para conservar imágenes JPEG/JPX y otros datos que deban procesarse

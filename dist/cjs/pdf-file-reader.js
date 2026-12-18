@@ -549,6 +549,15 @@ class PdfClassicReader {
         return info;
     }
     /**
+     * Decodifica una exploración baseline SOS de un XObject /DCTDecode a planos
+     * de componentes, respetando el presupuesto de píxeles indicado.
+     */
+    getJpegBaselineScan(reference, maxPixels = 100_000_000) {
+        const scan = this.getJpegScanInfo(reference);
+        const stream = this.getRawStream(reference);
+        return (0, pdf_jpeg_js_1.decodeJpegBaselineScan)(stream.data, scan, maxPixels);
+    }
+    /**
      * Devuelve el stream codificado original sin aplicar /Filter.
      * Útil para conservar imágenes JPEG/JPX y otros datos que deban procesarse
      * en una etapa posterior sin pérdida ni conversión implícita.
