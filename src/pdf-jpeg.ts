@@ -391,3 +391,58 @@ export function extendJpegMagnitude(value: number, size: number): number {
   const threshold = 2 ** (size - 1);
   return value < threshold ? value - (2 ** size - 1) : value;
 }
+
+
+export interface PdfJpegBaselineBlock {
+  /** Coeficientes en orden zigzag: índice 0 es DC, 1..63 son AC. */
+  readonly coefficientsInZigZagOrder: readonly number[];
+  readonly dcPredictor: number;
+}
+
+/**
+ * Decodifica un bloque secuencial baseline: diferencial DC y run/size AC.
+ * Devuelve coeficientes cuantizados; aún no aplica DQT ni IDCT.
+ */
+export function decodeJpegBaselineBlock(
+  reader: JpegEntropyBitReader,
+  dcTable: PdfJpegCanonicalHuffmanTable,
+  acTable: PdfJpegCanonicalHuffmanTable,
+  previousDc: number,
+  precision: 8 | 12 = 8
+): PdfJpegBaselineBlock {
+  if (dcTable.tableClass !== "dc" || acTable.tableClass !== "ac") {
+    throw new Error("Se requieren una tabla DC y una tabla AC para el bloque JPEG");
+  }
+  if (!Number.isSafeInteger(previousDc)) throw new Error("Predictor DC JPEG inválido");
+  const maxDcCategory = precision === 8 ? 11 : 15;
+  const maxAcCategory = precision === 8 ? 10 : 14;
+  const coefficients = Array(64).fill(0) as number[];
+
+  const dcCategory = decodeJpegHuffmanSymbol(dcTable, () => reader.readBit());
+  if (dcCategory > maxDcCategory) throw new Error("Categoría DC JPEG fuera de rango");
+  const dcDifference = extendJpegMagnitude(reader.readBits(dcCategory), dcCategory);
+  const dcPredictor = previousDc + dcDifference;
+  if (!Number.isSafeInteger(dcPredictor)) throw new Error("Predictor DC JPEG desbordado");
+  coefficients[0] = dcPredictor;
+
+  let position = 1;
+  while (position < 64) {
+    const symbol = decodeJpegHuffmanSymbol(acTable, () => reader.readBit());
+    const run = symbol >> 4;
+    const size = symbol & 0x0f;
+    if (size === 0) {
+      if (run === 0) break; // EOB
+      if (run !== 15) throw new Error("Símbolo AC JPEG inválido con tamaño cero");
+      position += 16; // ZRL
+      if (position > 64) throw new Error("ZRL excede el bloque JPEG");
+      continue;
+    }
+    if (size > maxAcCategory) throw new Error("Categoría AC JPEG fuera de rango");
+    position += run;
+    if (position >= 64) throw new Error("Run AC JPEG excede el bloque");
+    coefficients[position] = extendJpegMagnitude(reader.readBits(size), size);
+    position++;
+  }
+
+  return { coefficientsInZigZagOrder: coefficients, dcPredictor };
+}
