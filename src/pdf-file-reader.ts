@@ -80,6 +80,86 @@ function decodeTiffPredictor(data: Buffer, colors: number, bits: number, columns
   return output;
 }
 
+function decodeAsciiHex(data: Buffer, limit: number): Buffer {
+  let digits = "";
+  for (const byte of data) {
+    if (byte === 0 || byte === 9 || byte === 10 || byte === 12 || byte === 13 || byte === 32) continue;
+    if (byte === 0x3e) break;
+    const char = String.fromCharCode(byte);
+    if (!/[0-9a-fA-F]/.test(char)) throw new Error("Byte inválido en /ASCIIHexDecode");
+    digits += char;
+    if (Math.ceil(digits.length / 2) > limit) throw new Error("El stream decodificado supera el límite configurado");
+  }
+  if (digits.length % 2) digits += "0";
+  return Buffer.from(digits, "hex");
+}
+
+function decodeAscii85(data: Buffer, limit: number): Buffer {
+  let start = 0, end = data.length;
+  while (start < end && [0, 9, 10, 12, 13, 32].includes(data[start])) start++;
+  if (data[start] === 0x3c && data[start + 1] === 0x7e) start += 2;
+  const output: number[] = [];
+  let group: number[] = [];
+  for (let i = start; i < end; i++) {
+    const c = data[i];
+    if ([0, 9, 10, 12, 13, 32].includes(c)) continue;
+    if (c === 0x7e && data[i + 1] === 0x3e) { end = i; break; }
+    if (c === 0x7a) {
+      if (group.length !== 0) throw new Error("El código z de /ASCII85Decode solo puede aparecer entre grupos");
+      output.push(0, 0, 0, 0);
+    } else if (c >= 0x21 && c <= 0x75) {
+      group.push(c - 0x21);
+      if (group.length === 5) {
+        let value = 0;
+        for (const digit of group) value = value * 85 + digit;
+        if (value > 0xffffffff) throw new Error("Grupo fuera de rango en /ASCII85Decode");
+        output.push((value >>> 24) & 255, (value >>> 16) & 255, (value >>> 8) & 255, value & 255);
+        group = [];
+      }
+    } else throw new Error("Byte inválido en /ASCII85Decode");
+    if (output.length > limit) throw new Error("El stream decodificado supera el límite configurado");
+  }
+  if (group.length === 1) throw new Error("Grupo final incompleto en /ASCII85Decode");
+  if (group.length > 1) {
+    const original = group.length;
+    while (group.length < 5) group.push(84);
+    let value = 0;
+    for (const digit of group) value = value * 85 + digit;
+    if (value > 0xffffffff) throw new Error("Grupo final fuera de rango en /ASCII85Decode");
+    const bytes = [(value >>> 24) & 255, (value >>> 16) & 255, (value >>> 8) & 255, value & 255];
+    output.push(...bytes.slice(0, original - 1));
+  }
+  if (output.length > limit) throw new Error("El stream decodificado supera el límite configurado");
+  return Buffer.from(output);
+}
+
+function decodeRunLength(data: Buffer, limit: number): Buffer {
+  const output: number[] = [];
+  let position = 0, ended = false;
+  while (position < data.length) {
+    const length = data[position++];
+    if (length === 128) { ended = true; break; }
+    if (length <= 127) {
+      const count = length + 1;
+      if (position + count > data.length) throw new Error("Literal truncado en /RunLengthDecode");
+      for (let i = 0; i < count; i++) output.push(data[position++]);
+    } else {
+      if (position >= data.length) throw new Error("Repetición truncada en /RunLengthDecode");
+      const value = data[position++];
+      for (let i = 0; i < 257 - length; i++) output.push(value);
+    }
+    if (output.length > limit) throw new Error("El stream decodificado supera el límite configurado");
+  }
+  if (!ended) throw new Error("Falta el marcador EOD en /RunLengthDecode");
+  return Buffer.from(output);
+}
+
+function filterName(value: PdfValue): string {
+  if (value === null || typeof value !== "object" || Array.isArray(value) ||
+    !("type" in value) || value.type !== "name") throw new Error("Cada elemento de /Filter debe ser un nombre PDF");
+  return value.value;
+}
+
 function applyDecodeParameters(data: Buffer, parameters: PdfValue | undefined, limit: number): Buffer {
   if (parameters === undefined || parameters === null) return data;
   if (typeof parameters !== "object" || Array.isArray(parameters) ||
@@ -165,26 +245,41 @@ export class PdfClassicReader {
       return Buffer.from(stream.data);
     }
     const filters = Array.isArray(filter) ? filter : [filter];
-    if (filters.length !== 1) throw new Error("La cadena de filtros PDF aún no está soportada; solo se admite un filtro");
-    const name = filters[0];
-    if (name === null || typeof name !== "object" || Array.isArray(name) ||
-      !("type" in name) || name.type !== "name" ||
-      (name.value !== "FlateDecode" && name.value !== "Fl")) {
-      throw new Error("Filtro PDF no soportado: se admite únicamente /FlateDecode");
+    const parametersValue = stream.dictionary.entries.get("DecodeParms");
+    const parameters = Array.isArray(parametersValue) ? parametersValue : [parametersValue ?? null];
+    if (parameters.length !== filters.length) throw new Error("/DecodeParms no coincide con la cantidad de filtros");
+    let decoded = Buffer.from(stream.data);
+    for (let index = 0; index < filters.length; index++) {
+      const name = filterName(filters[index]);
+      const params = parameters[index];
+      if (name === "FlateDecode" || name === "Fl") {
+        const predictor = params !== null && params !== undefined &&
+          typeof params === "object" && !Array.isArray(params) && "type" in params &&
+          params.type === "dictionary" ? dictionaryNumber(params as PdfDictionary, "Predictor", 1) : 1;
+        const inflateLimit = predictor === 1 ? maxDecodedBytes :
+          Math.min(Number.MAX_SAFE_INTEGER, maxDecodedBytes * 2 + 1024 * 1024);
+        try {
+          decoded = inflateSync(decoded, { maxOutputLength: inflateLimit });
+        } catch (error) {
+          throw new Error("No se pudo descomprimir el stream /FlateDecode o excede el límite configurado", { cause: error });
+        }
+        decoded = applyDecodeParameters(decoded, params, maxDecodedBytes);
+      } else {
+        if (params !== null && params !== undefined) {
+          const p = params as PdfValue;
+          if (typeof p !== "object" || Array.isArray(p) || !("type" in p) || p.type !== "dictionary" ||
+            dictionaryNumber(p as PdfDictionary, "Predictor", 1) !== 1) {
+            throw new Error("/DecodeParms no soportado para el filtro /" + name);
+          }
+        }
+        if (name === "ASCIIHexDecode" || name === "AHx") decoded = decodeAsciiHex(decoded, maxDecodedBytes);
+        else if (name === "ASCII85Decode" || name === "A85") decoded = decodeAscii85(decoded, maxDecodedBytes);
+        else if (name === "RunLengthDecode" || name === "RL") decoded = decodeRunLength(decoded, maxDecodedBytes);
+        else throw new Error("Filtro PDF no soportado: /" + name);
+      }
+      if (decoded.length > maxDecodedBytes) throw new Error("El stream decodificado supera el límite configurado");
     }
-    const parameters = stream.dictionary.entries.get("DecodeParms");
-    const predictor = parameters !== undefined && parameters !== null &&
-      typeof parameters === "object" && !Array.isArray(parameters) && "type" in parameters &&
-      parameters.type === "dictionary" ? dictionaryNumber(parameters as PdfDictionary, "Predictor", 1) : 1;
-    const inflateLimit = predictor === 1 ? maxDecodedBytes :
-      Math.min(Number.MAX_SAFE_INTEGER, maxDecodedBytes * 2 + 1024 * 1024);
-    let inflated: Buffer;
-    try {
-      inflated = inflateSync(stream.data, { maxOutputLength: inflateLimit });
-    } catch (error) {
-      throw new Error("No se pudo descomprimir el stream /FlateDecode o excede el límite configurado", { cause: error });
-    }
-    return applyDecodeParameters(inflated, parameters, maxDecodedBytes);
+    return decoded;
   }
 
   resolve(value: PdfValue): PdfValue {
