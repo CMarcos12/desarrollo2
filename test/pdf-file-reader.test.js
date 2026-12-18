@@ -287,8 +287,8 @@ test("page content operations parse text, graphics, arrays and keep stream bound
     1: "<< /Type /Catalog /Pages 2 0 R >>",
     2: "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 100 100] >>",
     3: "<< /Type /Page /Parent 2 0 R /Contents [4 0 R 5 0 R] >>",
-    4: "<< /Length 31 >>\nstream\nBT /F1 12 Tf (Hola) Tj ET\nendstream",
-    5: "<< /Length 20 >>\nstream\nq 1 0 0 1 10 20 cm Q\nendstream"
+    4: "<< /Length 26 >>\nstream\nBT /F1 12 Tf (Hola) Tj ET\nendstream",
+    5: "<< /Length 21 >>\nstream\nq 1 0 0 1 10 20 cm Q\nendstream"
   });
   const reader = new PdfClassicReader(pdf);
   const operations = reader.getPageContentOperations(reader.getPages()[0]);
@@ -317,7 +317,7 @@ test("page content operations reject dangling operands, inline images and operat
     1: "<< /Type /Catalog /Pages 2 0 R >>",
     2: "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 100 100] >>",
     3: "<< /Type /Page /Parent 2 0 R /Contents 4 0 R >>",
-    4: "<< /Length 13 >>\nstream\nBI /W 1 ID x EI\nendstream"
+    4: "<< /Length 15 >>\nstream\nBI /W 1 ID x EI\nendstream"
   });
   const inlineReader = new PdfClassicReader(inline);
   assert.throws(() => inlineReader.getPageContentOperations(inlineReader.getPages()[0]), /Inline images/);
