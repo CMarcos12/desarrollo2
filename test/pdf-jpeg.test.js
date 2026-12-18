@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseJpegFrameInfo, parseJpegScanInfo, buildJpegHuffmanLookup, decodeJpegHuffmanSymbol, JpegEntropyBitReader, extendJpegMagnitude, decodeJpegBaselineBlock } from "../dist/pdf-jpeg.js";
+import { parseJpegFrameInfo, parseJpegScanInfo, buildJpegHuffmanLookup, decodeJpegHuffmanSymbol, JpegEntropyBitReader, extendJpegMagnitude, decodeJpegBaselineBlock, dequantizeJpegBlock, inverseJpegDctBlock, reconstructJpegBaselineBlock, JPEG_ZIGZAG_TO_NATURAL } from "../dist/pdf-jpeg.js";
 
 function jpegFrame(marker = 0xc0, width = 32, height = 16, components = 3) {
   const segmentLength = 8 + 3 * components;
@@ -196,4 +196,45 @@ test("JPEG baseline block decoder rejects wrong table classes and invalid AC cat
   assert.throws(() => decodeJpegBaselineBlock(reader, ac, ac, 0), /tabla DC/);
   const reader2 = new JpegEntropyBitReader(Buffer.from([0x00]), 0);
   assert.throws(() => decodeJpegBaselineBlock(reader2, dc, ac, 0), /Categoría AC/);
+});
+
+
+test("JPEG dequantization maps zigzag coefficients into natural 8x8 order", () => {
+  const coefficients = Array(64).fill(0);
+  const quantizers = Array(64).fill(1);
+  coefficients[2] = 3;
+  quantizers[2] = 7;
+  const natural = dequantizeJpegBlock(coefficients, quantizers);
+  assert.equal(natural[JPEG_ZIGZAG_TO_NATURAL[2]], 21);
+  assert.equal(natural[1], 0);
+  assert.equal(natural.length, 64);
+});
+
+test("JPEG IDCT reconstructs constant blocks from DC and applies sample clipping", () => {
+  const dc = Array(64).fill(0);
+  dc[0] = 80;
+  const samples = inverseJpegDctBlock(dc);
+  assert.deepEqual(samples, Array(64).fill(138));
+  dc[0] = 4096;
+  assert.deepEqual(inverseJpegDctBlock(dc), Array(64).fill(255));
+  dc[0] = -4096;
+  assert.deepEqual(inverseJpegDctBlock(dc), Array(64).fill(0));
+});
+
+test("JPEG block reconstruction combines DQT and IDCT and supports 12-bit output", () => {
+  const coefficients = Array(64).fill(0);
+  const quantizers = Array(64).fill(1);
+  coefficients[0] = 8;
+  quantizers[0] = 2;
+  assert.deepEqual(reconstructJpegBaselineBlock(coefficients, quantizers), Array(64).fill(130));
+  const samples12 = inverseJpegDctBlock(Array(64).fill(0), 12);
+  assert.deepEqual(samples12, Array(64).fill(2048));
+});
+
+test("JPEG dequantization and IDCT reject malformed blocks and quantizers", () => {
+  assert.throws(() => dequantizeJpegBlock([1], Array(64).fill(1)), /64 enteros/);
+  const quantizers = Array(64).fill(1);
+  quantizers[4] = 0;
+  assert.throws(() => dequantizeJpegBlock(Array(64).fill(0), quantizers), /DQT/);
+  assert.throws(() => inverseJpegDctBlock(Array(63).fill(0)), /64 enteros/);
 });
