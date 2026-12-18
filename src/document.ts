@@ -392,7 +392,11 @@ export class PdfDocument {
     this.validateMargins(this.m);
     this.bleed = options.bleed ?? 0;
     if (!Number.isFinite(this.bleed) || this.bleed < 0) throw new Error("El sangrado debe ser un número finito no negativo.");
-    this.defaultSize = options.pageSize ?? "A4";
+    // PageSize may be a caller-owned mutable tuple. Snapshot it so later
+    // mutations cannot silently change the geometry of pageBreak()/addPage().
+    this.defaultSize = Array.isArray(options.pageSize)
+      ? [options.pageSize[0], options.pageSize[1]]
+      : options.pageSize ?? "A4";
     if (options.landscape !== undefined && typeof options.landscape !== "boolean") throw new Error("La orientación de página debe ser booleana.");
     this.defaultLandscape = options.landscape;
     const documentDate = options.date ?? new Date();
