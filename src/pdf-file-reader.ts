@@ -148,17 +148,43 @@ function validateTrueTypeCmap(data: Buffer, table: { offset: number; length: num
     if (length < 4 || length > end - sub) {
       throw new Error(label + " contiene una subtabla /cmap fuera de los límites");
     }
-    if (format === 0 && length !== 262) {
-      throw new Error(label + " contiene una subtabla /cmap formato 0 de longitud inválida");
+    if (format === 0) {
+      if (length !== 262) {
+        throw new Error(label + " contiene una subtabla /cmap formato 0 de longitud inválida");
+      }
+      for (let glyphIndex = 0; glyphIndex < 256; glyphIndex++) {
+        if (data[sub + 6 + glyphIndex] >= numGlyphs) {
+          throw new Error(label + " contiene un GID /cmap formato 0 inexistente");
+        }
+      }
     }
     if (format === 6) {
-      if (length < 10 || 10 + data.readUInt16BE(sub + 8) * 2 > length) {
-        throw new Error(label + " contiene una subtabla /cmap formato 6 truncada");
+      if (length < 10) throw new Error(label + " contiene una subtabla /cmap formato 6 truncada");
+      const firstCode = data.readUInt16BE(sub + 6);
+      const entryCount = data.readUInt16BE(sub + 8);
+      if (firstCode + entryCount > 0x10000 || entryCount > Math.floor((length - 10) / 2)) {
+        throw new Error(label + " contiene un array /cmap formato 6 fuera de los límites Unicode");
+      }
+      for (let glyphIndex = 0; glyphIndex < entryCount; glyphIndex++) {
+        if (data.readUInt16BE(sub + 10 + glyphIndex * 2) >= numGlyphs) {
+          throw new Error(label + " contiene un GID /cmap formato 6 inexistente");
+        }
       }
     }
     if (format === 10) {
-      if (length < 20 || 20 + data.readUInt32BE(sub + 16) * 2 > length) {
-        throw new Error(label + " contiene una subtabla /cmap formato 10 truncada");
+      if (length < 20) throw new Error(label + " contiene una subtabla /cmap formato 10 truncada");
+      const firstCode = data.readUInt32BE(sub + 12);
+      const entryCount = data.readUInt32BE(sub + 16);
+      if (firstCode > 0x10ffff || entryCount > 0x110000 - firstCode ||
+        entryCount > Math.floor((length - 20) / 2)) {
+        throw new Error(label + " contiene un array /cmap formato 10 fuera de los límites Unicode");
+      }
+      for (let glyphIndex = 0; glyphIndex < entryCount; glyphIndex++) {
+        const codePoint = firstCode + glyphIndex;
+        const glyph = data.readUInt16BE(sub + 20 + glyphIndex * 2);
+        if ((codePoint >= 0xd800 && codePoint <= 0xdfff) || glyph >= numGlyphs) {
+          throw new Error(label + " contiene un punto Unicode o GID /cmap formato 10 inválido");
+        }
       }
     }
     if (format === 4) {
@@ -206,6 +232,20 @@ function validateTrueTypeCmap(data: Buffer, table: { offset: number; length: num
           const glyphBytes = (last - first + 1) * 2;
           if (glyphStart < sub || glyphStart + glyphBytes > sub + length) {
             throw new Error(label + " contiene idRangeOffset /cmap fuera de los límites");
+          }
+          for (let codePoint = first; codePoint <= last; codePoint++) {
+            const glyphOffset = glyphStart + (codePoint - first) * 2;
+            const rawGlyph = data.readUInt16BE(glyphOffset);
+            if (rawGlyph !== 0 && ((rawGlyph + delta) & 0xffff) >= numGlyphs) {
+              throw new Error(label + " contiene un GID /cmap formato 4 inexistente");
+            }
+          }
+        } else {
+          for (let codePoint = first; codePoint <= last; codePoint++) {
+            const glyph = (codePoint + delta) & 0xffff;
+            if (glyph >= numGlyphs) {
+              throw new Error(label + " contiene un GID /cmap formato 4 inexistente");
+            }
           }
         }
       }
