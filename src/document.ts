@@ -358,8 +358,6 @@ export class PdfDocument {
       keywords: options.keywords,
       creator: options.creator,
       lang: options.lang,
-      outputConditionIdentifier: options.outputConditionIdentifier,
-      outputCondition: options.outputCondition,
     })) {
       if (value !== undefined && typeof value !== "string") {
         throw new TypeError(`${name} debe ser texto.`);
