@@ -3219,3 +3219,10 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - Se añadieron pruebas con registros `fr-FR`, `en-US`, `de-DE` y con un perfil sin `en-US`.
 
 - Se ajustó la regresión de nombres de colorantes: el documento de prueba usa el perfil PDF convencional, por lo que el espacio alternativo Separation correcto es DeviceCMYK (DeviceRGB corresponde al caso PDF/A). La corrección alinea la expectativa con la configuración ejercitada, sin cambiar el serializador.
+
+## 18/12/2026 — Orden de procesamiento de LUT ICC mft2 B2A
+
+- Se corrigió la secuencia de transformación de las LUT heredadas `mft1/mft2`: las tablas de entrada se aplican antes de la matriz PCS XYZ y de la CLUT, conforme al orden de los elementos de procesamiento.
+- La corrección es relevante para perfiles B2A XYZ con curvas de entrada no lineales y matrices distintas de identidad; aplicar primero la matriz altera los valores de entrada de las curvas.
+- Se añadió una prueba sintética de integración `mft2` con una curva no lineal, matriz diagonal y CLUT identidad que distingue el orden correcto del incorrecto.
+- La matriz de pruebas CI del commit de corrección está pendiente.
