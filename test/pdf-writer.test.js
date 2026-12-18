@@ -14,8 +14,8 @@ test("PDF number serialization rejects non-finite and exponent-overflow values",
 test("PDF text serialization escapes delimiters and emits UTF-16BE", () => {
   assert.equal(pdfText("a(b)\\c"), "(a\\(b\\)\\\\c)");
   assert.equal(pdfText("á"), "<feff00e1>");
-  assert.throws(() => pdfText("\\ud800"), /sustituto UTF-16 alto/);
-  assert.throws(() => pdfText("\\udc00"), /sustituto UTF-16 bajo/);
+  assert.throws(() => pdfText("\ud800"), /sustituto UTF-16 alto/);
+  assert.throws(() => pdfText("\udc00"), /sustituto UTF-16 bajo/);
 });
 
 test("writer creates byte-accurate classic xref entries and a valid trailer", () => {
@@ -27,16 +27,16 @@ test("writer creates byte-accurate classic xref entries and a valid trailer", ()
   const source = output.toString("latin1");
 
   assert.ok(source.startsWith("%PDF-1.7\n"));
-  const startXref = Number(/startxref\n(\\d+)\n%%EOF/.exec(source)?.[1]);
+  const startXref = Number(/startxref\n(\d+)\n%%EOF/.exec(source)?.[1]);
   assert.ok(Number.isSafeInteger(startXref));
   assert.equal(source.slice(startXref, startXref + 4), "xref");
-  const objectOffsets = [...source.matchAll(/(\\d{10}) 00000 n/g)].map((match) => Number(match[1]));
+  const objectOffsets = [...source.matchAll(/(\d{10}) 00000 n/g)].map((match) => Number(match[1]));
   assert.equal(objectOffsets.length, 2);
   assert.equal(source.slice(objectOffsets[0], objectOffsets[0] + 7), "1 0 obj");
   assert.equal(source.slice(objectOffsets[1], objectOffsets[1] + 7), "2 0 obj");
-  assert.match(source, /\\/Root 1 0 R/);
-  assert.match(source, /\\/Info 2 0 R/);
-  assert.match(source, /\\/ID \\[<00112233445566778899aabbccddeeff> <00112233445566778899aabbccddeeff>\\]/);
+  assert.match(source, /\/Root 1 0 R/);
+  assert.match(source, /\/Info 2 0 R/);
+  assert.match(source, /\/ID \[<00112233445566778899aabbccddeeff> <00112233445566778899aabbccddeeff>\]/);
 });
 
 test("writer snapshots buffers and records the exact compressed stream length", () => {
