@@ -1,3 +1,4 @@
+import { type PdfTextRun } from "./pdf-content.js";
 import { type PdfJpegFrameInfo, type PdfJpegScanInfo, type PdfJpegDecodedBaselineScan } from "./pdf-jpeg.js";
 import { type ParsedPdfObject, type PdfDictionary, type PdfReference, type PdfStream, type PdfValue } from "./pdf-reader.js";
 import { type PdfXrefSection } from "./pdf-xref.js";
@@ -94,5 +95,15 @@ export declare class PdfClassicReader {
         operator: string;
         operands: PdfValue[];
     }>;
+    /**
+     * Extrae los bytes de las cadenas consumidas por operadores de escritura de texto.
+     * No adivina Unicode: las cadenas conservan bytes originales y deben mapearse
+     * mediante la codificación de la fuente o su mapa /ToUnicode.
+     */
+    getPageTextRuns(page: PdfPageInfo, options?: {
+        maxDecodedBytes?: number;
+        maxOperations?: number;
+        maxOperands?: number;
+    }): PdfTextRun[];
     getRootObject(): ParsedPdfObject;
 }

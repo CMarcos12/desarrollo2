@@ -953,6 +953,60 @@ export class PdfClassicReader {
         }
         return output;
     }
+    /**
+     * Extrae los bytes de las cadenas consumidas por operadores de escritura de texto.
+     * No adivina Unicode: las cadenas conservan bytes originales y deben mapearse
+     * mediante la codificación de la fuente o su mapa /ToUnicode.
+     */
+    getPageTextRuns(page, options = {}) {
+        const operations = this.getPageContentOperations(page, options);
+        const output = [];
+        for (const operation of operations) {
+            if (operation.operator !== "Tj" && operation.operator !== "TJ" &&
+                operation.operator !== "'" && operation.operator !== "\"")
+                continue;
+            let strings;
+            if (operation.operator === "Tj" || operation.operator === "'") {
+                if (operation.operands.length !== 1) {
+                    throw new Error("El operador " + operation.operator + " requiere exactamente una cadena PDF");
+                }
+                strings = operation.operands;
+            }
+            else if (operation.operator === "\"") {
+                if (operation.operands.length !== 3 ||
+                    typeof operation.operands[0] !== "number" || typeof operation.operands[1] !== "number") {
+                    throw new Error("El operador de texto de comillas dobles requiere dos números y una cadena PDF");
+                }
+                strings = [operation.operands[2]];
+            }
+            else {
+                if (operation.operands.length !== 1 || !Array.isArray(operation.operands[0])) {
+                    throw new Error("El operador TJ requiere exactamente un array PDF");
+                }
+                strings = operation.operands[0];
+            }
+            for (let partIndex = 0; partIndex < strings.length; partIndex++) {
+                const value = strings[partIndex];
+                if (value !== null && typeof value === "object" && !Array.isArray(value) &&
+                    "type" in value && value.type === "string") {
+                    output.push({
+                        operator: operation.operator,
+                        streamIndex: operation.streamIndex,
+                        partIndex,
+                        bytes: Buffer.from(value.bytes)
+                    });
+                }
+                else if (operation.operator === "TJ" && typeof value === "number") {
+                    // Los números de TJ son ajustes de espaciado, no caracteres.
+                    continue;
+                }
+                else {
+                    throw new Error("Operador de texto " + operation.operator + " contiene un operando que no es cadena PDF");
+                }
+            }
+        }
+        return output;
+    }
     getRootObject() {
         const root = this.xref.trailer.entries.get("Root");
         if (root === undefined || root === null || typeof root !== "object" ||
