@@ -432,3 +432,10 @@ La ejecución completa de GitHub Actions sobre el código fuente del commit `879
 - El job Node 24 regeneró y publicó las distribuciones ESM y CommonJS; HEAD de la rama quedó en `aecf0be9b86e9c9b3f272d6d1ddfc301c4e8fbf2`.
 
 Esta verificación incluye las validaciones de las tablas OpenType `name` y `OS/2`. La ejecución se refiere al código del commit indicado; el commit posterior sólo actualizó la distribución generada.
+
+
+## Validación de tabla OpenType /post
+- Se valida la cabecera y las versiones admitidas de `post` (1.0, 2.0, 2.5, 3.0 y 4.0).
+- En los formatos con arrays por glifo, se contrasta `numGlyphs` con `/maxp`; se comprueban límites de índices, nombres personalizados Pascal, offsets de nombres del formato 2.5 y códigos Unicode del formato 4.0.
+- Se añadieron regresiones positivas para las cinco versiones y negativas para versiones desconocidas, truncamientos, discrepancias con `/maxp`, nombres personalizados incompletos, índices inválidos y sustitutos Unicode.
+- La ejecución de CI del cambio queda pendiente; no se atribuye todavía cobertura aprobada.
