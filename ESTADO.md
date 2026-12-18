@@ -99,3 +99,8 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 ## Marcadores EOD obligatorios en filtros ASCII PDF
 - Los decodificadores propios /ASCIIHexDecode y /ASCII85Decode ahora exigen sus marcadores de fin de datos ( y ~> respectivamente). Antes podían aceptar silenciosamente streams truncados que terminaban sin EOD.
 - Se añadieron pruebas negativas para ambas formas truncadas; los streams válidos y las cadenas de filtros existentes conservan su comportamiento.
+
+
+## Predictores PNG en xref streams
+- Se corrigió la decodificación de xref streams con predictores PNG fijos 10–14: estos formatos no llevan un byte selector al inicio de cada fila; solo el predictor 15 usa selectores por fila.
+- Se añadieron fixtures comprimidos para predictor fijo 10 y predictor adaptativo 15. La lectura de offsets y entradas xref se comprueba en ambos casos.
