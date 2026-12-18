@@ -85,3 +85,12 @@ test("PDF indirect-object headers reject non-PDF whitespace", () => {
     );
   }
 });
+
+test("PDF stream terminator requires an exact token boundary", () => {
+  const malformed = "1 0 obj\\n<< /Length 3 >>\\nstream\\nabc\\nendstreamx\\nendobj";
+  assert.throws(() => parsePdfIndirectObject(malformed), /falta endstream/);
+  const valid = "1 0 obj\\n<< /Length 3 >>\\nstream\\nabc\\nendstream\\nendobj";
+  const parsed = parsePdfIndirectObject(valid);
+  assert.equal(parsed.value.type, "stream");
+  assert.equal(parsed.value.data.toString("latin1"), "abc");
+});
