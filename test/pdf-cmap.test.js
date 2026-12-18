@@ -68,3 +68,11 @@ endcmap`;
 endcmap`;
   assert.throws(() => parsePdfToUnicodeCMap(outside), /fuera de los codespace/);
 });
+
+test("ToUnicode CMap follows PDF odd-nibble hexadecimal string padding", () => {
+  const cmap = parsePdfToUnicodeCMap(`begincmap
+1 begincodespacerange <A0> <A0> endcodespacerange
+1 beginbfchar <A> <0041> endbfchar
+endcmap`);
+  assert.equal(cmap.decode(Buffer.from([0xA0])), "A");
+});
