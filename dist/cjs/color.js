@@ -27,6 +27,17 @@ function spotColor(name, alternate, tint = 1, options = {}) {
     const frozenAlternate = Object.freeze({ ...alternate });
     return Object.freeze({ kind: "spot", name: name.trim(), alternate: frozenAlternate, tint, overprint: options.overprint ?? false });
 }
+function spotAlternate(value) {
+    // Public Color interfaces are structural, so callers can bypass spotColor().
+    // Validate forged values and apply the requested ink coverage for previews.
+    const validated = spotColor(value.name, value.alternate, value.tint, { overprint: value.overprint });
+    return {
+        c: validated.alternate.c * validated.tint,
+        m: validated.alternate.m * validated.tint,
+        y: validated.alternate.y * validated.tint,
+        k: validated.alternate.k * validated.tint,
+    };
+}
 function isDeviceNColor(value) {
     return value !== null && typeof value === "object" && !Array.isArray(value) && "kind" in value && value.kind === "deviceN";
 }
@@ -106,7 +117,7 @@ function assertComponents(values, min, max, label) {
 }
 function toRgb(c) {
     if (isSpotColor(c))
-        return toRgb(c.alternate);
+        return toRgb(spotAlternate(c));
     if (isDeviceNColor(c))
         return toRgb(deviceNAlternate(c));
     if (Array.isArray(c)) {
@@ -138,7 +149,7 @@ function toRgb(c) {
 /** Devuelve CMYK en rango 0-1. */
 function toCmyk(c) {
     if (isSpotColor(c))
-        return toCmyk(c.alternate);
+        return toCmyk(spotAlternate(c));
     if (isDeviceNColor(c))
         return toCmyk(deviceNAlternate(c));
     if (c !== null && typeof c === "object" && !Array.isArray(c)) {
