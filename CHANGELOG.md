@@ -3794,4 +3794,4 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 
 ### Extracción de texto de fuentes simples
-- Soporte inicial para el subconjunto ASCII de StandardEncoding (incluido como valor predeterminado), WinAnsiEncoding y MacRomanEncoding en fuentes simples sin `/ToUnicode`, incluyendo `/Differences` con glifos reconocidos. `/ToUnicode` mantiene prioridad; codificaciones no implementadas no se adivinan.
+- Soporte inicial para el subconjunto ASCII y varios glifos extendidos de StandardEncoding (incluido como valor predeterminado), WinAnsiEncoding y MacRomanEncoding en fuentes simples sin `/ToUnicode`, incluyendo `/Differences` con glifos reconocidos. `/ToUnicode` mantiene prioridad; codificaciones no implementadas no se adivinan.
