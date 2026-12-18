@@ -473,7 +473,10 @@ export class PdfDocument {
         const blackPointCompensation = this.cmBpcExplicit
             ? this.cmOpts.blackPointCompensation
             : effectiveIntent === "relative";
-        const key = createHash("md5").update(src.buf).update(dst.buf)
+        // A transform cache key identifies two caller-controlled ICC profiles. Use
+        // SHA-256 rather than MD5 so a chosen-prefix collision cannot alias distinct
+        // source/destination profiles and silently reuse the wrong color transform.
+        const key = createHash("sha256").update(src.buf).update(dst.buf)
             .update(effectiveIntent).update(blackPointCompensation ? "bpc:1" : "bpc:0").digest("hex");
         let t = this.tcache.get(key);
         if (t) {
