@@ -2,6 +2,15 @@ import { inflateSync } from "node:zlib";
 import { PdfValueParser, parsePdfIndirectObject, type ParsedPdfObject, type PdfDictionary, type PdfReference, type PdfStream, type PdfValue } from "./pdf-reader.js";
 import { readPdfXref, type PdfXrefSection } from "./pdf-xref.js";
 
+export interface PdfImageStream {
+  readonly stream: PdfStream;
+  readonly width: number;
+  readonly height: number;
+  readonly bitsPerComponent: number;
+  readonly imageMask: boolean;
+  readonly colorSpace?: PdfValue;
+}
+
 function dictionaryNumber(dictionary: PdfDictionary, key: string, fallback: number): number {
   const value = dictionary.entries.get(key);
   if (value === undefined) return fallback;
@@ -369,6 +378,60 @@ export class PdfClassicReader {
       throw new Error("El /Length indirecto del stream PDF no resuelve a un entero no negativo");
     }
     return resolved;
+  }
+
+  /**
+   * Valida y expone los metadatos esenciales de un XObject de imagen.
+   * No decodifica el formato de imagen ni altera sus bytes comprimidos.
+   */
+  getImageStream(reference: number | PdfReference, maxPixels = 100_000_000): PdfImageStream {
+    if (!Number.isSafeInteger(maxPixels) || maxPixels < 1) {
+      throw new RangeError("El límite de píxeles de imagen debe ser un entero positivo");
+    }
+    const stream = this.getRawStream(reference);
+    const subtype = stream.dictionary.entries.get("Subtype");
+    if (subtype === undefined || this.resolve(subtype) === null ||
+      typeof this.resolve(subtype) !== "object" ||
+      !("type" in (this.resolve(subtype) as object)) ||
+      (this.resolve(subtype) as { type: string; value?: string }).type !== "name" ||
+      (this.resolve(subtype) as { type: string; value?: string }).value !== "Image") {
+      throw new Error("El stream PDF no es un XObject /Subtype /Image");
+    }
+    const readPositiveInteger = (key: string): number => {
+      const raw = stream.dictionary.entries.get(key);
+      if (raw === undefined) throw new Error("Falta /" + key + " en el XObject de imagen");
+      const value = this.resolve(raw);
+      if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 1) {
+        throw new Error("/" + key + " inválido en el XObject de imagen");
+      }
+      return value;
+    };
+    const width = readPositiveInteger("Width");
+    const height = readPositiveInteger("Height");
+    if (width > Math.floor(maxPixels / height)) {
+      throw new Error("El XObject de imagen supera el límite de píxeles configurado");
+    }
+    const maskValue = stream.dictionary.entries.get("ImageMask");
+    const resolvedMask = maskValue === undefined ? false : this.resolve(maskValue);
+    if (typeof resolvedMask !== "boolean") throw new Error("/ImageMask debe ser booleano");
+    const bitsValue = stream.dictionary.entries.get("BitsPerComponent");
+    const resolvedBits = bitsValue === undefined ? (resolvedMask ? 1 : undefined) : this.resolve(bitsValue);
+    if (typeof resolvedBits !== "number" || ![1, 2, 4, 8, 16].includes(resolvedBits)) {
+      throw new Error("/BitsPerComponent inválido o ausente en el XObject de imagen");
+    }
+    const colorSpaceValue = stream.dictionary.entries.get("ColorSpace");
+    const colorSpace = colorSpaceValue === undefined ? undefined : this.resolve(colorSpaceValue);
+    if (colorSpace === undefined && !resolvedMask) {
+      throw new Error("Falta /ColorSpace en el XObject de imagen");
+    }
+    return {
+      stream,
+      width,
+      height,
+      bitsPerComponent: resolvedBits,
+      imageMask: resolvedMask,
+      ...(colorSpace === undefined ? {} : { colorSpace })
+    };
   }
 
   /**
