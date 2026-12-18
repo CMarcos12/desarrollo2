@@ -3868,3 +3868,7 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - La extracción rechaza los operadores gráficos de estado `q`/`Q` y la invocación `Do` dentro de un objeto `BT`/`ET`, donde no pertenecen.
 - Se exige que `q` y `Q` no reciban operandos.
 - Se añadieron regresiones para las tres operaciones dentro de objetos de texto y para operandos inválidos en `q`/`Q`.
+
+
+## PDF reader
+- Se endurece la validación de fuentes compuestas `/Type0`: `/DescendantFonts` es obligatorio y debe contener exactamente una fuente CID de subtipo `/CIDFontType0` o `/CIDFontType2`. Se agregan pruebas positivas y negativas.
