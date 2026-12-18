@@ -1,3 +1,10 @@
+## Corrección del lector PDF — 18-12-2026
+
+- El parser de cadenas literales normaliza los finales de línea no escapados CR y CRLF a LF, conforme a las reglas de cadenas PDF.
+- Se conservan las continuaciones escapadas de línea y los bytes de las cadenas que no requieren normalización.
+- Regresiones añadidas para CR, CRLF y LF en `test/pdf-reader.test.js`.
+- La validación de compilación y pruebas queda pendiente de la ejecución CI asociada al commit de esta tanda.
+
 ## [Unreleased]
 
 ### Fixed
