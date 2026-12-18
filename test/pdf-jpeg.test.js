@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseJpegFrameInfo, parseJpegScanInfo, buildJpegHuffmanLookup, decodeJpegHuffmanSymbol } from "../dist/pdf-jpeg.js";
+import { parseJpegFrameInfo, parseJpegScanInfo, buildJpegHuffmanLookup, decodeJpegHuffmanSymbol, JpegEntropyBitReader, extendJpegMagnitude } from "../dist/pdf-jpeg.js";
 
 function jpegFrame(marker = 0xc0, width = 32, height = 16, components = 3) {
   const segmentLength = 8 + 3 * components;
@@ -132,4 +132,35 @@ test("JPEG Huffman lookup rejects symbol-count mismatches", () => {
     tableClass: "dc", tableId: 0,
     codeCounts: [1, ...Array(15).fill(0)], symbols: []
   }), /dimensiones/);
+});
+
+
+test("JPEG entropy reader handles ordinary bytes and FF00 byte stuffing", () => {
+  const reader = new JpegEntropyBitReader(Buffer.from([0xa5, 0xff, 0x00, 0x7e]), 0);
+  assert.equal(reader.readBits(8), 0xa5);
+  assert.equal(reader.readBits(8), 0xff);
+  assert.equal(reader.readBits(8), 0x7e);
+});
+
+test("JPEG entropy reader consumes the expected restart marker and byte-aligns", () => {
+  const reader = new JpegEntropyBitReader(Buffer.from([0x7f, 0xff, 0xd3, 0x55]), 0);
+  assert.equal(reader.readBit(), 0);
+  reader.readRestartMarker(3);
+  assert.equal(reader.readBits(8), 0x55);
+});
+
+test("JPEG entropy reader rejects unexpected markers, truncation, and wrong restart sequence", () => {
+  assert.throws(() => new JpegEntropyBitReader(Buffer.from([0xff, 0xd9]), 0).readBit(), /Marcador JPEG inesperado/);
+  assert.throws(() => new JpegEntropyBitReader(Buffer.from([]), 0).readBit(), /truncado/);
+  assert.throws(() => new JpegEntropyBitReader(Buffer.from([0xff, 0xd1]), 0).readRestartMarker(0), /inesperado/);
+  assert.throws(() => new JpegEntropyBitReader(Buffer.from([0xff]), 0).readBit(), /truncado/);
+});
+
+test("JPEG signed magnitude extension follows RECEIVE category rules", () => {
+  assert.equal(extendJpegMagnitude(0, 0), 0);
+  assert.equal(extendJpegMagnitude(0, 1), -1);
+  assert.equal(extendJpegMagnitude(1, 1), 1);
+  assert.equal(extendJpegMagnitude(3, 2), -4);
+  assert.equal(extendJpegMagnitude(7, 3), 7);
+  assert.throws(() => extendJpegMagnitude(4, 2), /fuera de rango/);
 });
