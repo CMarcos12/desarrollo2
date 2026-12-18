@@ -627,10 +627,19 @@ function validateSfntFontProgram(data: Buffer, label: string, allowOpenTypeCff: 
       throw new Error(label + " contiene una tabla TrueType /head con versión o magicNumber inválidos");
     }
     const unitsPerEm = data.readUInt16BE(headStart + 18);
+    const xMin = data.readInt16BE(headStart + 36);
+    const yMin = data.readInt16BE(headStart + 38);
+    const xMax = data.readInt16BE(headStart + 40);
+    const yMax = data.readInt16BE(headStart + 42);
+    const fontDirectionHint = data.readInt16BE(headStart + 48);
     const indexToLocFormat = data.readInt16BE(headStart + 50);
+    const glyphDataFormat = data.readInt16BE(headStart + 52);
     if (unitsPerEm < 16 || unitsPerEm > 16384 ||
-      (indexToLocFormat !== 0 && indexToLocFormat !== 1)) {
-      throw new Error(label + " contiene métricas /head fuera de los límites TrueType");
+      xMin > xMax || yMin > yMax ||
+      fontDirectionHint < -2 || fontDirectionHint > 2 ||
+      (indexToLocFormat !== 0 && indexToLocFormat !== 1) ||
+      glyphDataFormat !== 0) {
+      throw new Error(label + " contiene métricas o campos reservados /head fuera de los límites TrueType");
     }
     const maxpStart = maxp.offset;
     const maxpVersion = data.readUInt32BE(maxpStart);
