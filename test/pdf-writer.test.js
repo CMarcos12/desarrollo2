@@ -142,11 +142,12 @@ test("writer.addStream accepts nested dictionaries, arrays, literal and hexadeci
   const writer = new PdfWriter();
   const catalog = writer.add("<< /Type /Catalog >>");
   const info = writer.add("<< >>");
-  const entries = "/Type /EmbeddedFile /Params << /Size 7 /CheckSum <001122> >> /Names [(a) (b\\\\(c\\\\))]";
+  const entries = "/Type /EmbeddedFile /Params << /Size 7 /CheckSum <001122> >> /Names [(a) (b\\\\(c\\\\))] /Description (literal /Length and /Filter)";
   const stream = writer.addStream(entries, Buffer.from("payload"), false);
   const output = writer.build(catalog, info, Buffer.alloc(16));
   const source = output.toString("latin1");
   assert.match(source, new RegExp(stream + " 0 obj"));
   assert.ok(source.includes("/Params << /Size 7 /CheckSum <001122> >>"));
   assert.ok(source.includes("/Names [(a) (b\\\\(c\\\\))]"));
+  assert.ok(source.includes("/Description (literal /Length and /Filter)"));
 });
