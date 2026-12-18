@@ -196,9 +196,21 @@ function decodeIccp(body) {
         throw new Error("PNG dañado: método de compresión iCCP no soportado");
     }
     try {
-        return inflateSync(body.subarray(nameEnd + 2), { maxOutputLength: 16 * 1024 * 1024 });
+        // iCCP contiene un único flujo zlib. No aceptar bytes finales ni un
+        // segundo flujo concatenado que inflateSync podría dejar sin consumir.
+        const compressed = body.subarray(nameEnd + 2);
+        const result = inflateSync(compressed, {
+            maxOutputLength: 16 * 1024 * 1024,
+            info: true,
+        });
+        if (result.engine.bytesWritten !== compressed.length) {
+            throw new Error("datos sobrantes después del flujo zlib iCCP");
+        }
+        return result.buffer;
     }
     catch (error) {
+        if (error instanceof Error && error.message.includes("datos sobrantes"))
+            throw error;
         throw new Error(`PNG dañado: perfil iCCP comprimido no válido: ${error instanceof Error ? error.message : String(error)}`);
     }
 }
