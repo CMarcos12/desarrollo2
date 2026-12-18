@@ -45,5 +45,5 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - `PdfValueParser.parseIndirectObject()` reconoce objetos stream y extrae los bytes usando el valor exacto de `/Length`, sin buscar delimitadores dentro de los datos binarios.
 - Se admite `/Length` directo y una referencia indirecta resoluble a un objeto numérico.
 - `PdfClassicReader.getStream()` devuelve bytes sin filtro o decodifica un único filtro `/FlateDecode` (alias `/Fl`) con límite configurable de salida para contener bombas de descompresión.
-- Se añadieron pruebas de streams comprimidos y sin filtro, longitudes indirectas, filtros no admitidos, límites de salida y longitudes incorrectas.
+- Se añadieron pruebas de streams comprimidos y sin filtro, longitudes indirectas, filtros no admitidos, límites de salida, longitudes incorrectas y referencias circulares.\n- Se rechazan explícitamente los parámetros de predicción no nulos en `/DecodeParms`; no se devuelve silenciosamente contenido parcialmente decodificado.
 - No se implementan aún filtros en cadena, predictors PNG/TIFF, ASCII85, LZW, DCT/JPEG, JPX, CCITT, JBIG2 ni xref streams. El lector no debe anunciarse como compatible con todos los PDFs.
