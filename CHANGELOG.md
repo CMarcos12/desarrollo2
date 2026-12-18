@@ -3969,3 +3969,7 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 ### Fixed
 - Validate glyph IDs and Unicode bounds in TrueType cmap formats 0, 4, 6 and 10; reject format 4 glyph-array overlap and format 6 surrogate ranges.
+
+
+### Fixed
+- Validate TrueType `head` bounding-box ordering, fontDirectionHint and glyphDataFormat; report malformed cmap format 4 sentinels before interpreting their glyph mappings.
