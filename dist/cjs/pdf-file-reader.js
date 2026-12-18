@@ -119,11 +119,14 @@ function decodeTiffPredictor(data, colors, bits, columns, limit) {
 }
 function decodeAsciiHex(data, limit) {
     let digits = "";
+    let ended = false;
     for (const byte of data) {
         if (byte === 0 || byte === 9 || byte === 10 || byte === 12 || byte === 13 || byte === 32)
             continue;
-        if (byte === 0x3e)
+        if (byte === 0x3e) {
+            ended = true;
             break;
+        }
         const char = String.fromCharCode(byte);
         if (!/[0-9a-fA-F]/.test(char))
             throw new Error("Byte inválido en /ASCIIHexDecode");
@@ -131,6 +134,8 @@ function decodeAsciiHex(data, limit) {
         if (Math.ceil(digits.length / 2) > limit)
             throw new Error("El stream decodificado supera el límite configurado");
     }
+    if (!ended)
+        throw new Error("Falta el marcador EOD '>' en /ASCIIHexDecode");
     if (digits.length % 2)
         digits += "0";
     return Buffer.from(digits, "hex");
@@ -143,11 +148,13 @@ function decodeAscii85(data, limit) {
         start += 2;
     const output = [];
     let group = [];
+    let ended = false;
     for (let i = start; i < end; i++) {
         const c = data[i];
         if ([0, 9, 10, 12, 13, 32].includes(c))
             continue;
         if (c === 0x7e && data[i + 1] === 0x3e) {
+            ended = true;
             end = i;
             break;
         }
@@ -173,6 +180,8 @@ function decodeAscii85(data, limit) {
         if (output.length > limit)
             throw new Error("El stream decodificado supera el límite configurado");
     }
+    if (!ended)
+        throw new Error("Falta el marcador EOD '~>' en /ASCII85Decode");
     if (group.length === 1)
         throw new Error("Grupo final incompleto en /ASCII85Decode");
     if (group.length > 1) {
