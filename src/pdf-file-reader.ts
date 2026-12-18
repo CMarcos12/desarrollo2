@@ -416,13 +416,22 @@ export class PdfClassicReader {
     if (typeof resolvedMask !== "boolean") throw new Error("/ImageMask debe ser booleano");
     const bitsValue = stream.dictionary.entries.get("BitsPerComponent");
     const resolvedBits = bitsValue === undefined ? (resolvedMask ? 1 : undefined) : this.resolve(bitsValue);
-    if (typeof resolvedBits !== "number" || ![1, 2, 4, 8, 16].includes(resolvedBits)) {
+    if (typeof resolvedBits !== "number" || ![1, 2, 4, 8, 16].includes(resolvedBits) ||
+      (resolvedMask && resolvedBits !== 1)) {
       throw new Error("/BitsPerComponent inválido o ausente en el XObject de imagen");
     }
     const colorSpaceValue = stream.dictionary.entries.get("ColorSpace");
     const colorSpace = colorSpaceValue === undefined ? undefined : this.resolve(colorSpaceValue);
     if (colorSpace === undefined && !resolvedMask) {
       throw new Error("Falta /ColorSpace en el XObject de imagen");
+    }
+    if (resolvedMask && colorSpace !== undefined) {
+      throw new Error("Un XObject /ImageMask no puede declarar /ColorSpace");
+    }
+    if (colorSpace !== undefined && colorSpace !== null &&
+      typeof colorSpace === "object" && !Array.isArray(colorSpace) &&
+      (!("type" in colorSpace) || colorSpace.type !== "name" && colorSpace.type !== "array")) {
+      throw new Error("/ColorSpace debe ser un nombre o un array PDF");
     }
     return {
       stream,
