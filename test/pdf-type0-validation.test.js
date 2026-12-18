@@ -44,6 +44,44 @@ function writeSfntTableChecksums(data) {
   return data;
 }
 
+function makeSfntWithAdditionalTables(base, additions) {
+  const tableCount = base.readUInt16BE(4);
+  const tables = [];
+  for (let index = 0; index < tableCount; index++) {
+    const entry = 12 + index * 16;
+    const tag = base.toString("ascii", entry, entry + 4);
+    const offset = base.readUInt32BE(entry + 8);
+    const length = base.readUInt32BE(entry + 12);
+    tables.push([tag, Buffer.from(base.subarray(offset, offset + length))]);
+  }
+  tables.push(...additions.map(([tag, bytes]) => [tag, Buffer.from(bytes)]));
+  tables.sort((left, right) => left[0].localeCompare(right[0]));
+  const count = tables.length;
+  const power = 2 ** Math.floor(Math.log2(count));
+  let offset = 12 + count * 16;
+  const entries = tables.map(([tag, bytes]) => {
+    offset = Math.ceil(offset / 4) * 4;
+    const entry = { tag, bytes, offset };
+    offset += bytes.length;
+    return entry;
+  });
+  const data = Buffer.alloc(offset);
+  data.writeUInt32BE(base.readUInt32BE(0), 0);
+  data.writeUInt16BE(count, 4);
+  data.writeUInt16BE(power * 16, 6);
+  data.writeUInt16BE(Math.log2(power), 8);
+  data.writeUInt16BE(count * 16 - power * 16, 10);
+  for (let index = 0; index < entries.length; index++) {
+    const item = entries[index];
+    const at = 12 + index * 16;
+    data.write(item.tag, at, "ascii");
+    data.writeUInt32BE(item.offset, at + 8);
+    data.writeUInt32BE(item.bytes.length, at + 12);
+    item.bytes.copy(data, item.offset);
+  }
+  return writeSfntTableChecksums(data);
+}
+
 function makeSfntProgram(signature = Buffer.from([0, 1, 0, 0])) {
   const data = Buffer.alloc(106);
   signature.copy(data, 0);
@@ -704,6 +742,40 @@ test("TrueType composite glyph references reject cycles", () => {
     () => reader.getPageTextRuns(reader.getPages()[0]),
     /referencias cíclicas entre glifos compuestos \/glyf/
   );
+});
+
+test("TrueType horizontal and vertical metric tables are internally consistent", () => {
+  const type0 = "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>";
+  const cid = "/Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>";
+  const makeMetrics = (headerTag, metricsTag, headerChanges = () => {}, metrics = Buffer.from([1, 244, 0, 0, 0, 0])) => {
+    const header = Buffer.alloc(36);
+    header.writeUInt32BE(0x00010000, 0);
+    header.writeUInt16BE(500, 10);
+    header.writeUInt16BE(1, 34);
+    headerChanges(header);
+    return [[headerTag, header], [metricsTag, metrics]];
+  };
+  const base = makeSfntProgramWithCmap(makeMinimalCmapFormat4(), 2);
+  const cases = [
+    { additions: makeMetrics("hhea", "hmtx"), expected: null },
+    { additions: [["hhea", Buffer.alloc(36)]], expected: /debe contener conjuntamente las tablas \/hhea y \/hmtx/ },
+    { additions: makeMetrics("hhea", "hmtx", header => header.writeUInt16BE(3, 34)), expected: /campos \/hhea inválidos/ },
+    { additions: makeMetrics("hhea", "hmtx", header => header.writeUInt16BE(2, 34), Buffer.from([1, 244, 0, 0])), expected: /tabla \/hmtx truncada/ },
+    { additions: makeMetrics("hhea", "hmtx", header => header.writeUInt16BE(400, 10)), expected: /advanceWidthMax inferior/ },
+    { additions: makeMetrics("hhea", "hmtx", header => header.writeInt16BE(1, 24)), expected: /campos reservados \/hhea no nulos/ },
+    { additions: makeMetrics("vhea", "vmtx"), expected: null },
+    { additions: [["vmtx", Buffer.from([1, 244, 0, 0, 0, 0])]], expected: /debe contener conjuntamente las tablas \/vhea y \/vmtx/ }
+  ];
+  for (const item of cases) {
+    const font = makeSfntWithAdditionalTables(base, item.additions);
+    const reader = makeType0Reader(type0, {
+      6: "<< " + cid + " /FontDescriptor 11 0 R >>",
+      11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile2 12 0 R >>",
+      12: makeFontStream(font)
+    });
+    if (item.expected) assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), item.expected);
+    else assert.equal(reader.getPageTextRuns(reader.getPages()[0]).length, 1);
+  }
 });
 
 test("TrueType loca and glyf tables validate offsets and glyph records", () => {
