@@ -1245,6 +1245,11 @@ class Reader {
                 }
                 else if (c.name === "w:sdt")
                     visit((0, xml_js_1.kid)(c, "w:sdtContent") ?? c);
+                // Tracked insertions/move destinations and custom XML can wrap whole
+                // paragraphs or tables at body level, not only runs inside paragraphs.
+                // Walk their block children so accepted final-view content is retained.
+                else if (["w:ins", "w:moveTo", "w:customXml"].includes(c.name))
+                    visit(c);
                 else if (c.name === "w:altChunk") {
                     const relationshipId = (0, xml_js_1.attr)(c, "r:id");
                     this.warn("Se omitió contenido w:altChunk de DOCX" + (relationshipId ? " (relación " + JSON.stringify(relationshipId) + ")" : "") + ": la importación de contenido alternativo incrustado todavía no está implementada.");
