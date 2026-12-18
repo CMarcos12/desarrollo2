@@ -125,3 +125,18 @@ El texto de los PDF se puede copiar y buscar en los 30 idiomas (se comprobó con
   Con fuentes TrueType (.ttf) el recorte es completo.
 - Solo PDF/A nivel **B**. No hay justificado con kashida (árabe), guionización, texto vertical, ni emojis en color. El corte de línea sigue reglas básicas de Unicode
   (prohibición de empezar con signos de cierre / terminar con signos de apertura).
+
+## Lectura de mapas de fuentes PDF /ToUnicode
+
+La API exporta `parsePdfToUnicodeCMap(input, options?)` desde el paquete. Analiza los bloques CMap `begincodespacerange`, `beginbfchar` y `beginbfrange` (incluidas listas de destinos) y devuelve un objeto con `mappings`, `codeSpaceRanges` y `decode(Buffer)`.
+
+```js
+import { parsePdfToUnicodeCMap } from "mi-conversor-pdf";
+
+const cmap = parsePdfToUnicodeCMap(cmapStreamBytes);
+const unicodeText = cmap.decode(Buffer.from([0x01, 0x02]));
+```
+
+El parser admite códigos fuente de uno a cuatro bytes, destinos UTF-16BE y pares sustitutos, y aplica límites configurables `maxInputBytes` (16 MiB por defecto) y `maxEntries` (1.000.000 por defecto). Los códigos sin asignación explícita dentro del codespace se representan con U+FFFD; códigos fuera de los intervalos declarados se rechazan.
+
+**Alcance actual:** este parser es un componente de bajo nivel. La resolución automática de `/ToUnicode` desde los recursos de fuente de cada página y su integración en `getPageTextRuns()` todavía están pendientes; no debe confundirse con extracción Unicode completa de cualquier PDF.
