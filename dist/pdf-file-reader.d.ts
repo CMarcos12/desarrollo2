@@ -25,14 +25,20 @@ export interface PdfPageInfo {
  * Resuelve objetos indirectos, incluidos los comprimidos en /ObjStm, y decodifica
  * filtros de streams implementados. Los formatos no soportados se rechazan.
  */
+export interface PdfClassicReaderOptions {
+    /** Activa la validación estructural estricta de fuentes Type0/CID durante la extracción. */
+    readonly validateFontStructures?: boolean;
+}
 export declare class PdfClassicReader {
     private readonly source;
     readonly xref: PdfXrefSection;
+    private readonly validateFontStructures;
     private readonly cache;
     private readonly loading;
     private readonly toUnicodeCache;
     private readonly cidEncodingCache;
-    constructor(source: string);
+    private identityCidEncodingCache?;
+    constructor(source: string, options?: PdfClassicReaderOptions);
     getObject(reference: number | PdfReference): ParsedPdfObject;
     private getCompressedObject;
     private resolveStreamLength;
@@ -101,6 +107,10 @@ export declare class PdfClassicReader {
     private getSimpleFontUnicode;
     /** Decodifica los bytes de una fuente Type0 a CIDs sin inferir Unicode. */
     private getFontCidCodes;
+    /** CMap CID Identity-H/Identity-V: códigos de 16 bits asignados al mismo CID. */
+    private createIdentityCidCMap;
+    /** Resuelve CMaps predefinidos Identity y /UseCMap con caché, ciclos y profundidad acotada. */
+    private readCidEncodingCMap;
     /** Resuelve y cachea el mapa /ToUnicode de un recurso de fuente de página. */
     private getFontToUnicodeCMap;
     /** Resuelve /UseCMap de streams indirectos, con detección de ciclos y caché. */

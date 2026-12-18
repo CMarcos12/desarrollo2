@@ -28,5 +28,9 @@ export interface PdfCidCMap {
  * Analiza CMaps de codificación CID (begincidchar/begincidrange).
  * No ejecuta PostScript ni resuelve nombres CMap predefinidos.
  */
-export declare function parsePdfCidCMap(input: Buffer | string, options?: Omit<PdfCMapOptions, "baseCMap">): PdfCidCMap;
+export declare function parsePdfCidCMap(input: Buffer | string, options?: {
+    maxInputBytes?: number;
+    maxEntries?: number;
+    baseCMap?: PdfCidCMap;
+}): PdfCidCMap;
 export declare function parsePdfToUnicodeCMap(input: Buffer | string, options?: PdfCMapOptions): PdfToUnicodeCMap;

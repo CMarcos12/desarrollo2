@@ -129,11 +129,17 @@ function parsePdfCidCMap(input, options = {}) {
     if (Buffer.byteLength(source, "latin1") > maxInputBytes)
         fail("el CMap CID supera el límite de entrada");
     const syntax = source.replace(/%[^\r\n]*/g, "");
-    if (/\busecmap\b/.test(syntax)) {
+    const baseCMap = options.baseCMap;
+    if (/\busecmap\b/.test(syntax) && baseCMap === undefined) {
         fail("usecmap requiere resolver explícitamente el CMap base antes del análisis CID");
     }
-    const codeSpaceRanges = [];
-    const mappings = new Map();
+    const codeSpaceRanges = [...(baseCMap?.codeSpaceRanges ?? [])];
+    if (codeSpaceRanges.length > maxEntries)
+        fail("el CMap CID base supera el límite de rangos codespace");
+    const mappings = new Map(baseCMap?.mappings ?? []);
+    if (mappings.size > maxEntries)
+        fail("el CMap CID base supera el límite de asignaciones");
+    const localMappings = new Set();
     for (const block of blockBodies(syntax, "begincodespacerange", "endcodespacerange")) {
         const values = cidTokens(block.body);
         if (values.length === 0 || values.length % 2 !== 0 ||
@@ -157,8 +163,9 @@ function parsePdfCidCMap(input, options = {}) {
         if (!Number.isSafeInteger(cid) || cid < 0 || cid > 0xffff)
             fail("CID fuera del intervalo 0..65535");
         const key = sourceKey(code);
-        if (mappings.has(key))
+        if (localMappings.has(key))
             fail("código CID duplicado: <" + key + ">");
+        localMappings.add(key);
         mappings.set(key, cid);
         if (mappings.size > maxEntries)
             fail("el CMap CID supera el límite de asignaciones");

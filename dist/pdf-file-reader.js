@@ -91,6 +91,68 @@ function pdfGlyphNameToUnicode(name) {
     }
     return undefined;
 }
+function validateSfntFontProgram(data, label, allowOpenTypeCff) {
+    if (data.length < 12)
+        throw new Error(label + " está truncado: falta la cabecera SFNT");
+    const signature = data.readUInt32BE(0);
+    const isTrueType = signature === 0x00010000 || signature === 0x74727565;
+    const isOpenTypeCff = signature === 0x4f54544f;
+    if (!isTrueType && !(allowOpenTypeCff && isOpenTypeCff)) {
+        throw new Error(label + " tiene una firma SFNT no válida");
+    }
+    const tableCount = data.readUInt16BE(4);
+    if (tableCount < 1 || tableCount > 4096) {
+        throw new Error(label + " declara una cantidad de tablas SFNT no válida");
+    }
+    const directoryEnd = 12 + tableCount * 16;
+    if (directoryEnd > data.length)
+        throw new Error(label + " tiene un directorio SFNT truncado");
+    const tags = new Set();
+    const tables = new Map();
+    for (let index = 0; index < tableCount; index++) {
+        const at = 12 + index * 16;
+        const tag = data.toString("ascii", at, at + 4);
+        const offset = data.readUInt32BE(at + 8);
+        const length = data.readUInt32BE(at + 12);
+        if (tags.has(tag))
+            throw new Error(label + " contiene una tabla SFNT duplicada: " + tag);
+        tags.add(tag);
+        if (offset < directoryEnd || offset > data.length || length > data.length - offset) {
+            throw new Error(label + " contiene una tabla SFNT fuera de los límites: " + tag);
+        }
+        tables.set(tag, { offset, length });
+    }
+    if (isTrueType) {
+        const head = tables.get("head");
+        const maxp = tables.get("maxp");
+        if (!head || head.length < 54 || !maxp || maxp.length < 6) {
+            throw new Error(label + " carece de tablas TrueType /head o /maxp válidas");
+        }
+    }
+    else {
+        const cff = tables.get("CFF ");
+        const cff2 = tables.get("CFF2");
+        if (!cff && !cff2)
+            throw new Error(label + " declara OpenType CFF sin tabla CFF/CFF2");
+        if (cff)
+            validateCffFontProgram(data.subarray(cff.offset, cff.offset + cff.length), label + " tabla CFF");
+        if (cff2)
+            validateCff2FontProgram(data.subarray(cff2.offset, cff2.offset + cff2.length), label + " tabla CFF2");
+    }
+}
+function validateCffFontProgram(data, label) {
+    if (data.length < 4 || data[0] !== 1 || data[1] !== 0 ||
+        data[2] < 4 || data[2] > data.length || data[3] < 1 || data[3] > 4) {
+        throw new Error(label + " no contiene una cabecera CFF 1.x válida");
+    }
+}
+function validateCff2FontProgram(data, label) {
+    if (data.length < 5 || data[0] !== 2 || data[1] !== 0 ||
+        data[2] < 5 || data[2] > data.length ||
+        data.readUInt16BE(3) > data.length - data[2]) {
+        throw new Error(label + " no contiene una cabecera CFF2 válida");
+    }
+}
 function dictionaryNumber(dictionary, key, fallback) {
     const value = dictionary.entries.get(key);
     if (value === undefined)
@@ -436,20 +498,18 @@ function applyDecodeParameters(data, parameters, limit) {
         return decodeTiffPredictor(data, colors, bits, columns, limit);
     throw new Error("Valor /Predictor no soportado: " + predictor);
 }
-/**
- * Lector PDF propio con tablas xref clásicas y xref streams.
- * Resuelve objetos indirectos, incluidos los comprimidos en /ObjStm, y decodifica
- * filtros de streams implementados. Los formatos no soportados se rechazan.
- */
 export class PdfClassicReader {
     source;
     xref;
+    validateFontStructures;
     cache = new Map();
     loading = new Set();
     toUnicodeCache = new Map();
     cidEncodingCache = new Map();
-    constructor(source) {
+    identityCidEncodingCache;
+    constructor(source, options = {}) {
         this.source = source;
+        this.validateFontStructures = options.validateFontStructures ?? false;
         this.xref = readPdfXref(source);
     }
     getObject(reference) {
@@ -1222,104 +1282,73 @@ export class PdfClassicReader {
             !("type" in subtype) || subtype.type !== "name" || subtype.value !== "Type0") {
             return undefined;
         }
-        const encoding = font.entries.get("Encoding");
-        if (encoding === null || typeof encoding !== "object" || Array.isArray(encoding) ||
-            !("type" in encoding)) {
-            throw new Error("La fuente Type0 /" + fontResourceName + " requiere un /Encoding válido");
+        const encodingValue = font.entries.get("Encoding");
+        if (encodingValue === undefined) {
+            throw new Error("La fuente Type0 /" + fontResourceName + " debe declarar /Encoding");
         }
-        if (encoding.type === "name") {
-            if (encoding.value !== "Identity-H" && encoding.value !== "Identity-V") {
-                throw new Error("CMap predefinido /" + encoding.value + " no soportado todavía; no se inferirán CIDs");
-            }
-            if (bytes.length % 2 !== 0) {
-                throw new Error("La codificación /" + encoding.value + " requiere una cantidad par de bytes por código CID");
-            }
-            const cids = [];
-            for (let offset = 0; offset < bytes.length; offset += 2) {
-                cids.push(bytes.readUInt16BE(offset));
-            }
-            return cids;
+        if (encodingValue !== null && typeof encodingValue === "object" &&
+            !Array.isArray(encodingValue) && "type" in encodingValue &&
+            encodingValue.type === "reference") {
+            this.getRawStream(encodingValue);
         }
-        if (encoding.type !== "reference") {
-            throw new Error("/Encoding Type0 debe ser un nombre o una referencia a CMap stream");
+        else if (encodingValue === null || typeof encodingValue !== "object" ||
+            Array.isArray(encodingValue) || !("type" in encodingValue) ||
+            encodingValue.type !== "name" || encodingValue.value.length === 0) {
+            throw new Error("/Encoding de la fuente Type0 /" + fontResourceName + " debe ser un nombre o una referencia a CMap stream");
         }
-        const reference = encoding;
-        const key = reference.object + ":" + reference.generation;
-        let cmap = this.cidEncodingCache.get(key);
-        if (cmap === undefined) {
-            const stream = this.getRawStream(reference);
-            if (stream.dictionary.entries.has("UseCMap")) {
-                throw new Error("El /UseCMap de un CMap de codificación CID requiere resolución explícita y aún no está soportado");
-            }
-            const data = this.getStream(reference, 16 * 1024 * 1024);
-            cmap = parsePdfCidCMap(data, { maxInputBytes: 16 * 1024 * 1024, maxEntries: 1_000_000 });
-            this.cidEncodingCache.set(key, cmap);
+        const descendantsValue = font.entries.get("DescendantFonts");
+        if (descendantsValue === undefined) {
+            throw new Error("La fuente Type0 /" + fontResourceName + " debe declarar /DescendantFonts");
         }
-        return cmap.decode(bytes);
-    }
-    /** Resuelve y cachea el mapa /ToUnicode de un recurso de fuente de página. */
-    getFontToUnicodeCMap(page, fontResourceName) {
-        if (page.resources === undefined)
-            return undefined;
-        const asDictionary = (value, label) => {
-            const resolved = this.resolve(value);
-            if (resolved === null || typeof resolved !== "object" || Array.isArray(resolved) ||
-                !("type" in resolved) || resolved.type !== "dictionary") {
-                throw new Error(label + " debe resolver a un diccionario PDF");
-            }
-            return resolved;
-        };
-        const resources = asDictionary(page.resources, "/Resources");
-        const fontValue = resources.entries.get("Font");
-        if (fontValue === undefined)
-            return undefined;
-        const fonts = asDictionary(fontValue, "/Resources /Font");
-        const fontValueEntry = fonts.entries.get(fontResourceName);
-        if (fontValueEntry === undefined) {
-            throw new Error("No existe el recurso de fuente /" + fontResourceName + " en /Resources /Font");
+        const descendants = this.resolve(descendantsValue);
+        if (!Array.isArray(descendants) || descendants.length !== 1) {
+            throw new Error("/DescendantFonts de la fuente Type0 /" + fontResourceName + " debe contener exactamente una fuente CID");
         }
-        const font = asDictionary(fontValueEntry, "La fuente /" + fontResourceName);
-        const subtype = font.entries.get("Subtype");
-        if (subtype === undefined || subtype === null || typeof subtype !== "object" ||
-            Array.isArray(subtype) || !("type" in subtype) || subtype.type !== "name") {
-            throw new Error("La fuente /" + fontResourceName + " debe declarar un /Subtype válido");
+        const descendant = asDictionary(descendants[0], "/DescendantFonts de la fuente Type0 /" + fontResourceName);
+        const descendantType = descendant.entries.get("Type");
+        if (descendantType === null || typeof descendantType !== "object" ||
+            Array.isArray(descendantType) || !("type" in descendantType) ||
+            descendantType.type !== "name" || descendantType.value !== "Font") {
+            throw new Error("La fuente CID descendiente debe declarar /Type /Font");
         }
-        if (subtype.value === "Type0") {
-            const encodingValue = font.entries.get("Encoding");
-            if (encodingValue === undefined) {
-                throw new Error("La fuente Type0 /" + fontResourceName + " debe declarar /Encoding");
+        const descendantSubtype = descendant.entries.get("Subtype");
+        if (descendantSubtype === null || typeof descendantSubtype !== "object" ||
+            Array.isArray(descendantSubtype) || !("type" in descendantSubtype) ||
+            descendantSubtype.type !== "name" ||
+            (descendantSubtype.value !== "CIDFontType0" && descendantSubtype.value !== "CIDFontType2")) {
+            throw new Error("La fuente descendiente Type0 debe ser /CIDFontType0 o /CIDFontType2");
+        }
+        if (this.validateFontStructures) {
+            const cidToGidMap = descendant.entries.get("CIDToGIDMap");
+            if (descendantSubtype.value === "CIDFontType0" && cidToGidMap !== undefined) {
+                throw new Error("/CIDToGIDMap solo es válido para /CIDFontType2");
             }
-            if (encodingValue !== null && typeof encodingValue === "object" &&
-                !Array.isArray(encodingValue) && "type" in encodingValue &&
-                encodingValue.type === "reference") {
-                this.getRawStream(encodingValue);
-            }
-            else if (encodingValue === null || typeof encodingValue !== "object" ||
-                Array.isArray(encodingValue) || !("type" in encodingValue) ||
-                encodingValue.type !== "name" || encodingValue.value.length === 0) {
-                throw new Error("/Encoding de la fuente Type0 /" + fontResourceName + " debe ser un nombre o una referencia a CMap stream");
-            }
-            const descendantsValue = font.entries.get("DescendantFonts");
-            if (descendantsValue === undefined) {
-                throw new Error("La fuente Type0 /" + fontResourceName + " debe declarar /DescendantFonts");
-            }
-            const descendants = this.resolve(descendantsValue);
-            if (!Array.isArray(descendants) || descendants.length !== 1) {
-                throw new Error("/DescendantFonts de la fuente Type0 /" + fontResourceName + " debe contener exactamente una fuente CID");
-            }
-            const descendant = asDictionary(descendants[0], "/DescendantFonts de la fuente Type0 /" + fontResourceName);
-            const descendantType = descendant.entries.get("Type");
-            if (descendantType === null || typeof descendantType !== "object" ||
-                Array.isArray(descendantType) || !("type" in descendantType) ||
-                descendantType.type !== "name" || descendantType.value !== "Font") {
-                throw new Error("La fuente CID descendiente debe declarar /Type /Font");
-            }
-            const descendantSubtype = descendant.entries.get("Subtype");
-            if (descendantSubtype === null || typeof descendantSubtype !== "object" ||
-                Array.isArray(descendantSubtype) || !("type" in descendantSubtype) ||
-                descendantSubtype.type !== "name" ||
-                (descendantSubtype.value !== "CIDFontType0" && descendantSubtype.value !== "CIDFontType2")) {
-                throw new Error("La fuente descendiente Type0 debe ser /CIDFontType0 o /CIDFontType2");
+            if (descendantSubtype.value === "CIDFontType2" && cidToGidMap !== undefined) {
+                if (cidToGidMap !== null && typeof cidToGidMap === "object" &&
+                    !Array.isArray(cidToGidMap) && "type" in cidToGidMap && cidToGidMap.type === "name") {
+                    if (cidToGidMap.value !== "Identity") {
+                        throw new Error("/CIDToGIDMap debe ser /Identity o una referencia a stream");
+                    }
+                }
+                else if (cidToGidMap !== null && typeof cidToGidMap === "object" &&
+                    !Array.isArray(cidToGidMap) && "type" in cidToGidMap && cidToGidMap.type === "reference") {
+                    const resolvedMap = this.resolve(cidToGidMap);
+                    if (resolvedMap !== null && typeof resolvedMap === "object" && !Array.isArray(resolvedMap) &&
+                        "type" in resolvedMap && resolvedMap.type === "name") {
+                        if (resolvedMap.value !== "Identity") {
+                            throw new Error("/CIDToGIDMap indirecto solo admite /Identity");
+                        }
+                    }
+                    else {
+                        const mapBytes = this.getStream(cidToGidMap, 16 * 1024 * 1024);
+                        if (mapBytes.length === 0 || mapBytes.length % 2 !== 0) {
+                            throw new Error("El stream /CIDToGIDMap debe contener pares de bytes GID y no estar vacío");
+                        }
+                    }
+                }
+                else {
+                    throw new Error("/CIDToGIDMap debe ser /Identity o una referencia a stream");
+                }
             }
             const descendantBaseFont = descendant.entries.get("BaseFont");
             if (descendantBaseFont === undefined || descendantBaseFont === null ||
@@ -1388,13 +1417,23 @@ export class PdfClassicReader {
                 throw new Error("El descriptor CID no puede declarar más de un stream FontFile");
             }
             for (const key of embeddedFontEntries) {
+                if (key === "FontFile") {
+                    throw new Error("/FontFile no es válido para un descriptor de fuente CID");
+                }
+                if (key === "FontFile2" && descendantSubtype.value !== "CIDFontType2") {
+                    throw new Error("/FontFile2 solo es válido para /CIDFontType2");
+                }
                 const value = descriptor.entries.get(key);
                 if (value === null || typeof value !== "object" || Array.isArray(value) ||
                     !("type" in value) || value.type !== "reference") {
                     throw new Error("El descriptor CID /" + key + " debe ser una referencia a stream");
                 }
-                const embeddedStream = this.getRawStream(value);
-                if (key === "FontFile3") {
+                if (key === "FontFile2") {
+                    const fontProgram = this.getStream(value, 64 * 1024 * 1024);
+                    validateSfntFontProgram(fontProgram, "El programa /FontFile2", false);
+                }
+                else {
+                    const embeddedStream = this.getRawStream(value);
                     const fontFileSubtype = embeddedStream.dictionary.entries.get("Subtype");
                     if (fontFileSubtype === null || typeof fontFileSubtype !== "object" ||
                         Array.isArray(fontFileSubtype) || !("type" in fontFileSubtype) ||
@@ -1402,12 +1441,142 @@ export class PdfClassicReader {
                         !["Type1C", "CIDFontType0C", "OpenType"].includes(fontFileSubtype.value)) {
                         throw new Error("El stream /FontFile3 debe declarar un /Subtype de fuente compacto válido");
                     }
+                    if (fontFileSubtype.value === "OpenType") {
+                        const fontProgram = this.getStream(value, 64 * 1024 * 1024);
+                        validateSfntFontProgram(fontProgram, "El programa OpenType /FontFile3", true);
+                    }
+                    else {
+                        if (descendantSubtype.value !== "CIDFontType0") {
+                            throw new Error("/FontFile3 /" + fontFileSubtype.value + " solo es válido para /CIDFontType0");
+                        }
+                        const fontProgram = this.getStream(value, 64 * 1024 * 1024);
+                        validateCffFontProgram(fontProgram, "El programa CFF /FontFile3");
+                    }
                 }
             }
         }
-        else if (subtype.value !== "Type1" && subtype.value !== "MMType1" &&
-            subtype.value !== "TrueType" && subtype.value !== "Type3") {
-            throw new Error("Subtipo de fuente PDF no soportado para extracción de texto: /" + subtype.value);
+        const encoding = font.entries.get("Encoding");
+        if (encoding === null || typeof encoding !== "object" || Array.isArray(encoding) ||
+            !("type" in encoding)) {
+            throw new Error("La fuente Type0 /" + fontResourceName + " requiere un /Encoding válido");
+        }
+        if (encoding.type === "name") {
+            if (encoding.value !== "Identity-H" && encoding.value !== "Identity-V") {
+                throw new Error("CMap predefinido /" + encoding.value + " no soportado todavía; no se inferirán CIDs");
+            }
+            if (bytes.length % 2 !== 0) {
+                throw new Error("La codificación /" + encoding.value + " requiere una cantidad par de bytes por código CID");
+            }
+            const cids = [];
+            for (let offset = 0; offset < bytes.length; offset += 2) {
+                cids.push(bytes.readUInt16BE(offset));
+            }
+            return cids;
+        }
+        if (encoding.type !== "reference") {
+            throw new Error("/Encoding Type0 debe ser un nombre o una referencia a CMap stream");
+        }
+        const reference = encoding;
+        return this.readCidEncodingCMap(reference, new Set()).decode(bytes);
+    }
+    /** CMap CID Identity-H/Identity-V: códigos de 16 bits asignados al mismo CID. */
+    createIdentityCidCMap() {
+        if (this.identityCidEncodingCache !== undefined)
+            return this.identityCidEncodingCache;
+        const mappings = new Map();
+        for (let cid = 0; cid <= 0xffff; cid++)
+            mappings.set(cid.toString(16).padStart(4, "0").toUpperCase(), cid);
+        this.identityCidEncodingCache = {
+            mappings,
+            codeSpaceRanges: [{ start: "0000", end: "FFFF" }],
+            decode(data) {
+                if (!Buffer.isBuffer(data))
+                    throw new TypeError("Los códigos CID deben ser un Buffer");
+                if (data.length % 2 !== 0)
+                    throw new Error("Identity-H/V requiere una cantidad par de bytes");
+                const result = [];
+                for (let offset = 0; offset < data.length; offset += 2)
+                    result.push(data.readUInt16BE(offset));
+                return result;
+            }
+        };
+        return this.identityCidEncodingCache;
+    }
+    /** Resuelve CMaps predefinidos Identity y /UseCMap con caché, ciclos y profundidad acotada. */
+    readCidEncodingCMap(reference, visiting) {
+        const cacheKey = reference.object + ":" + reference.generation;
+        const cached = this.cidEncodingCache.get(cacheKey);
+        if (cached)
+            return cached;
+        if (visiting.has(cacheKey))
+            throw new Error("Cadena circular de /UseCMap en " + cacheKey);
+        if (visiting.size >= 32)
+            throw new Error("La cadena /UseCMap supera 32 niveles");
+        visiting.add(cacheKey);
+        try {
+            const stream = this.getRawStream(reference);
+            const baseValue = stream.dictionary.entries.get("UseCMap");
+            const data = this.getStream(reference, 16 * 1024 * 1024);
+            const source = data.toString("latin1");
+            const contentBase = source.match(/\/(Identity-[HV])\s+usecmap\b/i)?.[1];
+            let baseCMap;
+            if (baseValue !== undefined) {
+                if (baseValue !== null && typeof baseValue === "object" && !Array.isArray(baseValue) &&
+                    "type" in baseValue && baseValue.type === "reference") {
+                    baseCMap = this.readCidEncodingCMap(baseValue, visiting);
+                }
+                else if (baseValue !== null && typeof baseValue === "object" && !Array.isArray(baseValue) &&
+                    "type" in baseValue && baseValue.type === "name" &&
+                    (baseValue.value === "Identity-H" || baseValue.value === "Identity-V")) {
+                    baseCMap = this.createIdentityCidCMap();
+                }
+                else {
+                    throw new Error("/UseCMap CID solo admite streams indirectos o /Identity-H y /Identity-V; otros nombres predefinidos no están soportados");
+                }
+            }
+            if (contentBase !== undefined) {
+                if (baseCMap !== undefined)
+                    throw new Error("El CMap CID declara /UseCMap tanto en el stream como en su contenido");
+                baseCMap = this.createIdentityCidCMap();
+            }
+            const cmap = parsePdfCidCMap(data, {
+                maxInputBytes: 16 * 1024 * 1024,
+                maxEntries: 1_000_000,
+                ...(baseCMap === undefined ? {} : { baseCMap })
+            });
+            this.cidEncodingCache.set(cacheKey, cmap);
+            return cmap;
+        }
+        finally {
+            visiting.delete(cacheKey);
+        }
+    }
+    /** Resuelve y cachea el mapa /ToUnicode de un recurso de fuente de página. */
+    getFontToUnicodeCMap(page, fontResourceName) {
+        if (page.resources === undefined)
+            return undefined;
+        const asDictionary = (value, label) => {
+            const resolved = this.resolve(value);
+            if (resolved === null || typeof resolved !== "object" || Array.isArray(resolved) ||
+                !("type" in resolved) || resolved.type !== "dictionary") {
+                throw new Error(label + " debe resolver a un diccionario PDF");
+            }
+            return resolved;
+        };
+        const resources = asDictionary(page.resources, "/Resources");
+        const fontValue = resources.entries.get("Font");
+        if (fontValue === undefined)
+            return undefined;
+        const fonts = asDictionary(fontValue, "/Resources /Font");
+        const fontValueEntry = fonts.entries.get(fontResourceName);
+        if (fontValueEntry === undefined) {
+            throw new Error("No existe el recurso de fuente /" + fontResourceName + " en /Resources /Font");
+        }
+        const font = asDictionary(fontValueEntry, "La fuente /" + fontResourceName);
+        const subtype = font.entries.get("Subtype");
+        if (subtype === undefined || subtype === null || typeof subtype !== "object" ||
+            Array.isArray(subtype) || !("type" in subtype) || subtype.type !== "name") {
+            throw new Error("La fuente /" + fontResourceName + " debe declarar un /Subtype válido");
         }
         const toUnicode = font.entries.get("ToUnicode");
         if (toUnicode === undefined)
