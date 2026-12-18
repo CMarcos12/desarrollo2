@@ -1502,6 +1502,7 @@ test("TrueType cmap format 14 validates variation selector records", () => {
     { cmap: (() => { const b = makeMinimalCmapFormat14(); b.writeUInt32BE(4, 33); return b; })(), expected: /registros de secuencia default \/cmap formato 14 truncados/ },
     { cmap: (() => { const b = makeMinimalCmapFormat14(); b.writeUIntBE(0xd7ff, 37, 3); b[40] = 1; return b; })(), expected: /rangos Unicode \/cmap formato 14 inválidos/ },
     { cmap: (() => { const b = makeMinimalCmapFormat14(); b.writeUIntBE(0x41, 45, 3); return b; })(), expected: /asignaciones predeterminadas y no predeterminadas \/cmap formato 14 solapadas/ },
+    { cmap: (() => { const b = makeMinimalCmapFormat14(); b.writeUInt16BE(2, 48); return b; })(), expected: /GID inexistente en \/cmap formato 14/ },
     { cmap: (() => { const b = makeMinimalCmapFormat14(); b.writeUInt32BE(20, 25); return b; })(), expected: /offset de secuencia default \/cmap formato 14 fuera de los límites/ }
   ];
   for (const item of cases) {
