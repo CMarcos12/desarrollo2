@@ -1,6 +1,13 @@
 ## [Unreleased]
 
 ### Fixed
+- Apply simple-font `/Encoding /Differences` overrides by the original PDF character-code byte, not by the character's position in the decoded string. This fixes ASCII overrides and sparse/high-byte overrides while preserving multi-code-point Unicode glyphs.
+
+### Tests
+- Cover low-byte, high-byte, and multi-byte text runs with `/Differences`, including supplementary Unicode glyphs.
+
+
+### Fixed
 - Correct the StandardEncoding code-to-glyph mapping for the feminine ordinal indicator and add focused regression tests for both ordinal indicators.
 
 ### Tests
