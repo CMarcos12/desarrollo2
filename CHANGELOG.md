@@ -3632,3 +3632,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Solo aplica el nombre UTF-8 cuando el CRC-32 del nombre original coincide; versiones desconocidas y CRC no coincidentes se ignoran.
 - UTF-8 inválido con CRC coincidente y campos Unicode Path duplicados se rechazan. El nombre resultante pasa por las reglas de seguridad de rutas existentes.
 - Añadidas pruebas para nombre Unicode, CRC incorrecto, versión desconocida y UTF-8 malformado. CI pendiente.
+
+## 18/12/2026 — Regresión de versión ICC en BCD
+
+- Se añadieron pruebas explícitas para los dos dígitos BCD del byte de versión ICC: acepta nibbles decimales y rechaza nibbles fuera de BCD.
+- Se comprueba además que los bytes reservados 10–11 de la cabecera de versión permanezcan en cero.
+- No se modifica la lógica de producción: esta tanda cierra una brecha de cobertura sobre validaciones ya implementadas.
+- Validación de esta regresión: pendiente de GitHub Actions sobre el commit de prueba y los commits documentales posteriores.
