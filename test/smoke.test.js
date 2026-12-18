@@ -110,11 +110,11 @@ test("PDF /ToUnicode: CMap sustituye códigos válidos sin asignación con U+FFF
  assert.equal(cmap.decode(Buffer.from([0,1,0,2])),"A\uFFFD");
 });
 test("PDF reader: decodifica fuentes simples WinAnsi y aplica /Encoding /Differences",()=>{
- const makePdf=(encoding,content)=>buildSimplePdf([
+ const makePdf=(encoding,content,subtype="/Type1")=>buildSimplePdf([
   "<< /Type /Catalog /Pages 2 0 R >>",
   "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
   "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
-  "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding "+encoding+" >>",
+  "<< /Type /Font /Subtype "+subtype+" /BaseFont /Helvetica /Encoding "+encoding+" >>",
   "<< /Length "+Buffer.byteLength(content,"latin1")+" >>\nstream\n"+content+"\nendstream"
  ]);
  const winAnsi=new PdfClassicReader(makePdf("/WinAnsiEncoding","BT /F1 12 Tf (caf\\351) Tj ET").toString("latin1"));
@@ -127,6 +127,8 @@ test("PDF reader: decodifica fuentes simples WinAnsi y aplica /Encoding /Differe
  assert.equal(unsupported.getPageTextRuns(unsupported.getPages()[0])[0].unicode,undefined);
  const unknownDifference=new PdfClassicReader(makePdf("<< /BaseEncoding /WinAnsiEncoding /Differences [65 /UnknownGlyphName] >>","BT /F1 12 Tf (A) Tj ET").toString("latin1"));
  assert.equal(unknownDifference.getPageTextRuns(unknownDifference.getPages()[0])[0].unicode,undefined);
+ const composite=new PdfClassicReader(makePdf("/WinAnsiEncoding","BT /F1 12 Tf (A) Tj ET","/Type0").toString("latin1"));
+ assert.equal(composite.getPageTextRuns(composite.getPages()[0])[0].unicode,undefined);
 });
 test("PDF reader: getPageTextRuns resuelve /ToUnicode desde el recurso de fuente activo",()=>{
  const cmap="1 begincodespacerange <0000> <FFFF> endcodespacerange\n2 beginbfchar <0001> <0041> <0002> <03A9> endbfchar";
