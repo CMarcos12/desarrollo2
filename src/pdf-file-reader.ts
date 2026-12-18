@@ -398,6 +398,7 @@ export class PdfClassicReader {
   private readonly loading = new Set<number>();
   private readonly toUnicodeCache = new Map<string, PdfToUnicodeCMap>();
   private readonly cidEncodingCache = new Map<string, PdfCidCMap>();
+  private identityCidEncodingCache?: PdfCidCMap;
 
   constructor(private readonly source: string) {
     this.xref = readPdfXref(source);
@@ -1176,9 +1177,10 @@ export class PdfClassicReader {
 
   /** CMap CID Identity-H/Identity-V: códigos de 16 bits asignados al mismo CID. */
   private createIdentityCidCMap(): PdfCidCMap {
+    if (this.identityCidEncodingCache !== undefined) return this.identityCidEncodingCache;
     const mappings = new Map<string, number>();
     for (let cid = 0; cid <= 0xffff; cid++) mappings.set(cid.toString(16).padStart(4, "0").toUpperCase(), cid);
-    return {
+    this.identityCidEncodingCache = {
       mappings,
       codeSpaceRanges: [{ start: "0000", end: "FFFF" }],
       decode(data: Buffer): number[] {
@@ -1189,6 +1191,7 @@ export class PdfClassicReader {
         return result;
       }
     };
+    return this.identityCidEncodingCache;
   }
 
   /** Resuelve CMaps predefinidos Identity y /UseCMap con caché, ciclos y profundidad acotada. */
