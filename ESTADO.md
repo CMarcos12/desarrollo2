@@ -42,6 +42,13 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - Pruebas nuevas cubren estructuras válidas, punteros incorrectos, entradas duplicadas, filas malformadas, `/Size` inválido y ausencia de `trailer`.
 - El lector ya selecciona tablas xref clásicas o xref streams. Los xref streams admiten datos sin filtro y `/FlateDecode` con predictores PNG de 8 bits. Se extraen objetos comprimidos desde `/ObjStm`, validando `/N`, `/First`, el índice y los offsets; las referencias circulares se bloquean. El lector combina secciones xref de revisiones incrementales mediante `/Prev`, da prioridad a las entradas más recientes y evita ciclos o punteros fuera del archivo. También incorpora xref streams suplementarios de archivos híbridos mediante `/XRefStm`; las entradas del stream suplementario prevalecen sobre las de la tabla clásica cuando se solapan. No anunciarlo como lector PDF completo.
 
+## Árbol de páginas PDF
+- `PdfClassicReader.getPages()` recorre el catálogo y el árbol `/Pages`, devuelve metadatos de cada página en orden de `/Kids` y aplica atributos heredados `/MediaBox`, `/CropBox`, `/Resources` y `/Rotate`.
+- Verifica `/Type`, relaciones `/Parent`, referencias indirectas de `/Kids` y coherencia exacta de `/Count` con el total de páginas descendientes.
+- Detecta ciclos y nodos repetidos, limita profundidad y cantidad de páginas, valida cajas de cuatro coordenadas finitas y rotaciones múltiplos de 90 grados.
+- El `/CropBox` efectivo se calcula como intersección con `/MediaBox`; se rechazan cajas sin área visible. `/CropBox` usa `/MediaBox` como valor predeterminado.
+- La API exporta el tipo `PdfPageInfo`. Esta etapa valida el árbol y los metadatos geométricos; no interpreta todavía el contenido gráfico de cada página ni declara conformidad PDF/A o PDF/X.
+
 ## Streams PDF: filtros y predictores
 - `PdfValueParser.parseIndirectObject()` reconoce objetos stream y extrae los bytes usando el valor exacto de `/Length`; admite longitudes directas e indirectas.
 - `PdfClassicReader.getStream()` admite streams sin filtro y los filtros `/ASCIIHexDecode`, `/ASCII85Decode`, `/RunLengthDecode`, `/FlateDecode` y `/LZWDecode`, incluidos sus alias abreviados.

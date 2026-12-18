@@ -172,3 +172,33 @@ test("page tree enforces page-count and recursion budgets", () => {
   });
   assert.throws(() => new PdfClassicReader(nested).getPages(1, 1), /profundidad máxima/);
 });
+
+
+test("page tree clips inherited or local CropBox to MediaBox", () => {
+  const pdf = makePdfWithObjects({
+    1: "<< /Type /Catalog /Pages 2 0 R >>",
+    2: "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 100 100] >>",
+    3: "<< /Type /Page /Parent 2 0 R /CropBox [-10 10 120 90] >>"
+  });
+  const [page] = new PdfClassicReader(pdf).getPages();
+  assert.deepEqual(page.cropBox, [0, 10, 100, 90]);
+});
+
+test("page tree rejects a CropBox with no visible intersection with MediaBox", () => {
+  const pdf = makePdfWithObjects({
+    1: "<< /Type /Catalog /Pages 2 0 R >>",
+    2: "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 100 100] >>",
+    3: "<< /Type /Page /Parent 2 0 R /CropBox [110 110 120 120] >>"
+  });
+  assert.throws(() => new PdfClassicReader(pdf).getPages(), /intersección visible/);
+});
+
+test("page tree enforces the configured maximum number of pages", () => {
+  const pdf = makePdfWithObjects({
+    1: "<< /Type /Catalog /Pages 2 0 R >>",
+    2: "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 /MediaBox [0 0 100 100] >>",
+    3: "<< /Type /Page /Parent 2 0 R >>",
+    4: "<< /Type /Page /Parent 2 0 R >>"
+  });
+  assert.throws(() => new PdfClassicReader(pdf).getPages(1), /límite de páginas configurado/);
+});
