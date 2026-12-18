@@ -363,6 +363,21 @@ export class PdfClassicReader {
     return resolved;
   }
 
+  /**
+   * Devuelve el stream codificado original sin aplicar /Filter.
+   * Útil para conservar imágenes JPEG/JPX y otros datos que deban procesarse
+   * en una etapa posterior sin pérdida ni conversión implícita.
+   */
+  getRawStream(reference: number | PdfReference): PdfStream {
+    const parsed = this.getObject(reference);
+    const value = parsed.value;
+    if (value === null || typeof value !== "object" || Array.isArray(value) ||
+      !("type" in value) || value.type !== "stream") {
+      throw new Error("El objeto PDF solicitado no contiene un stream");
+    }
+    return value as PdfStream;
+  }
+
   /** Devuelve los bytes de un stream; FlateDecode se expande con límite de memoria. */
   getStream(reference: number | PdfReference, maxDecodedBytes = 256 * 1024 * 1024): Buffer {
     if (!Number.isSafeInteger(maxDecodedBytes) || maxDecodedBytes < 1) {
