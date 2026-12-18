@@ -1758,6 +1758,8 @@ export class PdfDocument {
             this.registerOutputIccColorSpace();
         const cr = o.crop, visFrac = cr ? 1 - cr.l - cr.r : 1, visFracV = cr ? 1 - cr.t - cr.b : 1;
         const ratio = (im.h * visFracV) / (im.w * visFrac);
+        if (!Number.isFinite(ratio) || ratio <= 0)
+            throw new Error("La proporción visible de la imagen debe ser finita y positiva.");
         let w = o.width, h = o.height;
         if (w === undefined && h === undefined) {
             w = Math.min(im.w * visFrac * 0.75, this.contentWidth);
@@ -1767,6 +1769,9 @@ export class PdfDocument {
             w = h / ratio;
         else if (h === undefined)
             h = w * ratio;
+        if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) {
+            throw new Error("Las dimensiones calculadas de la imagen deben ser finitas y positivas.");
+        }
         const flow = o.y === undefined;
         // al girar, el objeto ocupa su caja envolvente
         const th = ((o.rotate ?? 0) * Math.PI) / 180;
@@ -1774,6 +1779,9 @@ export class PdfDocument {
             ? { width: Math.abs(w * Math.cos(th)) + Math.abs(h * Math.sin(th)), height: Math.abs(w * Math.sin(th)) + Math.abs(h * Math.cos(th)) }
             : { width: w, height: h };
         let { width: bw, height: bh } = bounds();
+        if (![bw, bh].every(Number.isFinite) || bw <= 0 || bh <= 0) {
+            throw new Error("La caja envolvente de la imagen debe tener dimensiones finitas y positivas.");
+        }
         if (flow) {
             const avail = this.bottom() - this.top();
             if (bh > avail) {
@@ -1798,6 +1806,9 @@ export class PdfDocument {
         // matriz de dibujo: imagen completa (más grande si hay recorte) recortada a la caja visible
         const fw = w / visFrac, fh = h / visFracV;
         const fx = x - (cr ? cr.l * fw : 0), fy = y - (cr ? cr.t * fh : 0);
+        if (![x, y, fw, fh, fx, fy].every(Number.isFinite) || fw <= 0 || fh <= 0) {
+            throw new Error("La matriz de colocación de la imagen contiene coordenadas o dimensiones no finitas.");
+        }
         let pre = "", post = "";
         if (o.rotate) {
             const a = (-o.rotate * Math.PI) / 180, cx = x + w / 2, cy = this.py(y + h / 2);
