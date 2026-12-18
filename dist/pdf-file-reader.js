@@ -1237,21 +1237,26 @@ export class PdfClassicReader {
                 throw new Error("/Encoding de la fuente Type0 /" + fontResourceName + " debe ser un nombre o una referencia a CMap stream");
             }
             const descendantsValue = font.entries.get("DescendantFonts");
-            // La extracción Unicode puede usar /ToUnicode sin inspeccionar glifos CID.
-            // Si /DescendantFonts está presente, sí validamos su forma y subtipo.
-            if (descendantsValue !== undefined) {
-                const descendants = this.resolve(descendantsValue);
-                if (!Array.isArray(descendants) || descendants.length !== 1) {
-                    throw new Error("/DescendantFonts de la fuente Type0 /" + fontResourceName + " debe contener exactamente una fuente CID");
-                }
-                const descendant = asDictionary(descendants[0], "/DescendantFonts de la fuente Type0 /" + fontResourceName);
-                const descendantSubtype = descendant.entries.get("Subtype");
-                if (descendantSubtype === null || typeof descendantSubtype !== "object" ||
-                    Array.isArray(descendantSubtype) || !("type" in descendantSubtype) ||
-                    descendantSubtype.type !== "name" ||
-                    (descendantSubtype.value !== "CIDFontType0" && descendantSubtype.value !== "CIDFontType2")) {
-                    throw new Error("La fuente descendiente Type0 debe ser /CIDFontType0 o /CIDFontType2");
-                }
+            if (descendantsValue === undefined) {
+                throw new Error("La fuente Type0 /" + fontResourceName + " debe declarar /DescendantFonts");
+            }
+            const descendants = this.resolve(descendantsValue);
+            if (!Array.isArray(descendants) || descendants.length !== 1) {
+                throw new Error("/DescendantFonts de la fuente Type0 /" + fontResourceName + " debe contener exactamente una fuente CID");
+            }
+            const descendant = asDictionary(descendants[0], "/DescendantFonts de la fuente Type0 /" + fontResourceName);
+            const descendantType = descendant.entries.get("Type");
+            if (descendantType === null || typeof descendantType !== "object" ||
+                Array.isArray(descendantType) || !("type" in descendantType) ||
+                descendantType.type !== "name" || descendantType.value !== "Font") {
+                throw new Error("La fuente CID descendiente debe declarar /Type /Font");
+            }
+            const descendantSubtype = descendant.entries.get("Subtype");
+            if (descendantSubtype === null || typeof descendantSubtype !== "object" ||
+                Array.isArray(descendantSubtype) || !("type" in descendantSubtype) ||
+                descendantSubtype.type !== "name" ||
+                (descendantSubtype.value !== "CIDFontType0" && descendantSubtype.value !== "CIDFontType2")) {
+                throw new Error("La fuente descendiente Type0 debe ser /CIDFontType0 o /CIDFontType2");
             }
         }
         else if (subtype.value !== "Type1" && subtype.value !== "MMType1" &&
