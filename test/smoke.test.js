@@ -1162,14 +1162,14 @@ test("PNG: rechaza perfiles iCCP malformados en vez de descartarlos",()=>{
  assert.throws(()=>decodePng(invalidDeflate),/iCCP comprimido no válido/);
  const validCompressed=require("node:zlib").deflateSync(Buffer.from("ICC profile payload"));
  const trailingBytes=make(Buffer.concat([
-  Buffer.concat([Buffer.from("Test profile","latin1"),Buffer.from([0,0]),validCompressed],Buffer.from([0xde,0xad,0xbe,0xef]),
+  Buffer.from("Test profile","latin1"),Buffer.from([0,0]),validCompressed,Buffer.from([0xde,0xad,0xbe,0xef]),
  ]));
  assert.throws(()=>pngInfo(trailingBytes),/datos sobrantes.*iCCP/,
   "pngInfo must reject bytes outside the single zlib stream in iCCP");
  assert.throws(()=>decodePng(trailingBytes),/datos sobrantes.*iCCP/,
   "decodePng must reject bytes outside the single zlib stream in iCCP");
  const concatenatedStreams=make(Buffer.concat([
-  Buffer.concat([Buffer.from("Test profile","latin1"),Buffer.from([0,0]),validCompressed],
+  Buffer.from("Test profile","latin1"),Buffer.from([0,0]),validCompressed,
   require("node:zlib").deflateSync(Buffer.alloc(0)),
  ]));
  assert.throws(()=>pngInfo(concatenatedStreams),/datos sobrantes.*iCCP/,
