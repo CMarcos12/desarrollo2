@@ -78,10 +78,12 @@ test("classic reader rejects circular indirect stream length references", () => 
   assert.throws(() => new PdfClassicReader(fixture.source).getObject(2), /Referencia circular/);
 });
 
-test("classic reader decodes FlateDecode predictors instead of rejecting them", () => {
-  const fixture = pdfWithStream();
-  const withPredictor = fixture.source.replace("/Filter /FlateDecode", "/Filter /FlateDecode /DecodeParms << /Predictor 12 /Columns 4 >>");
-  assert.doesNotThrow(() => new PdfClassicReader(withPredictor).getStream(2));
+test("classic reader decodes FlateDecode predictors", () => {
+  const fixture = pdfWithStream({
+    rawData: Buffer.from([1, 1, 1, 1]),
+    decodeParms: "/DecodeParms << /Predictor 11 /Colors 1 /BitsPerComponent 8 /Columns 4 >> "
+  });
+  assert.deepEqual(new PdfClassicReader(fixture.source).getStream(2), Buffer.from([1, 2, 3, 4]));
 });
 
 test("classic reader decodes PNG Sub and Up predictors", () => {
