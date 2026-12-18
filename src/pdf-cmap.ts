@@ -21,10 +21,11 @@ function fail(message: string): never {
   throw new Error("CMap PDF inválido: " + message);
 }
 function hexBytes(value: string, label: string): Buffer {
-  if (!value || value.length % 2 !== 0 || !/^[0-9a-fA-F]+$/.test(value)) {
-    fail(label + " debe contener un número par de dígitos hexadecimales");
+  if (!value || !/^[0-9a-fA-F]+$/.test(value)) {
+    fail(label + " debe contener dígitos hexadecimales");
   }
-  return Buffer.from(value, "hex");
+  // PDF hex strings with an odd nibble are padded on the right with zero.
+  return Buffer.from(value.length % 2 === 0 ? value : value + "0", "hex");
 }
 function sourceNumber(bytes: Buffer): number {
   if (bytes.length < 1 || bytes.length > 4) fail("los códigos fuente deben ocupar entre 1 y 4 bytes");
