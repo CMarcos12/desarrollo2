@@ -71,3 +71,17 @@ test("PDF parser skips comments and PDF whitespace between values", () => {
   const parser = new PdfValueParser("% comment\r\n[1\t2\f3]");
   assert.deepEqual(parser.parseValue(), [1, 2, 3]);
 });
+
+test("PDF indirect-object keywords require exact token boundaries", () => {
+  assert.throws(() => parsePdfIndirectObject("1 0 objx null endobj"), /cabecera/);
+  assert.throws(() => parsePdfIndirectObject("1 0 obj null endobjx"), /falta endobj/);
+});
+
+test("PDF indirect-object headers reject non-PDF whitespace", () => {
+  for (const whitespace of ["\\v", "\\u00a0", "\\u2003"]) {
+    assert.throws(
+      () => parsePdfIndirectObject("1" + whitespace + "0 obj null endobj"),
+      /cabecera|Latin-1/
+    );
+  }
+});
