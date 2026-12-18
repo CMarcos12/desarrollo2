@@ -1,6 +1,11 @@
 ## [Unreleased]
 
 ### Fixed
+- Use snapshotted author, subject, and keywords when writing PDF/A and PDF/X XMP metadata, preventing post-construction option mutations from changing embedded metadata.
+
+## [Unreleased]
+
+### Fixed
 - Validate PDF title, author, subject, keywords, creator, and language types during construction rather than deferring type errors until serialization.
 
 ## [Unreleased]
