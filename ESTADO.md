@@ -402,3 +402,12 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 
 - La misma validación de métricas se aplica también a OpenType CFF/CFF2 cuando esas tablas están presentes; en ese caso se exige `maxp` para conocer el número de glifos y validar `hmtx/vmtx`.
 - Se añadieron casos de regresión CFF2 con métricas válidas y con `numberOfHMetrics` fuera de rango.
+
+
+## Validación de tabla OpenType name — 18-12-2026
+
+- Se valida la tabla `name` en fuentes TrueType y OpenType CFF/CFF2 cuando está presente.
+- Se comprueban formatos 0 y 1, límites del directorio de registros, posición de `stringOffset`, límites de cada cadena y codificación UTF-16BE de longitud par para plataformas Unicode y Windows.
+- Para formato 1 se comprueban los registros de etiquetas de idioma, sus cadenas UTF-16BE y las referencias `0x8000+` de los registros de nombre.
+- Se añadieron fixtures positivos de formato 0/1 y negativos para formatos no admitidos, directorios truncados, almacenamiento inválido, cadenas UTF-16BE impares y referencias de idioma inexistentes.
+- CI de la tanda anterior: build y tests aprobados en Node 18/20/22/24. Los preflights PDF/X y PDF/A seguían ejecutándose; la nueva tanda de validación `name` queda pendiente de CI.
