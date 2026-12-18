@@ -310,6 +310,24 @@ test("OpenType CFF2 validates Top DICT bounds and Global Subr INDEX", () => {
     }
   );
   assert.throws(() => badReader.getPageTextRuns(badReader.getPages()[0]), /Top DICT CFF2 vacío o fuera de los límites/);
+
+  const truncatedGlobalSubr = Buffer.from([2, 0, 5, 0, 1, 0, 0, 0, 0, 1]);
+  const truncatedFont = Buffer.alloc(28 + truncatedGlobalSubr.length);
+  truncatedFont.write("OTTO", 0, "ascii");
+  truncatedFont.writeUInt16BE(1, 4);
+  truncatedFont.write("CFF2", 12, "ascii");
+  truncatedFont.writeUInt32BE(28, 20);
+  truncatedFont.writeUInt32BE(truncatedGlobalSubr.length, 24);
+  truncatedGlobalSubr.copy(truncatedFont, 28);
+  const truncatedReader = makeType0Reader(
+    "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>",
+    {
+      6: "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor 11 0 R >>",
+      11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile3 12 0 R >>",
+      12: makeFontStream(truncatedFont, "OpenType")
+    }
+  );
+  assert.throws(() => truncatedReader.getPageTextRuns(truncatedReader.getPages()[0]), /Global Subr INDEX CFF2 carece de offSize/);
 });
 
 test("CIDFontType2 accepts /CIDToGIDMap /Identity and bounded even-length streams", () => {
