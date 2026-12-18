@@ -511,12 +511,13 @@ test("JPEG parser indexes separate baseline SOS scans and carries table state fo
 
 test("JPEG scan sequence marker search skips stuffed bytes and restart markers", () => {
   const data = jpegBaselineThreeComponentScans();
-  const firstEntropy = data.indexOf(0x3f, data.indexOf(0xff, data.indexOf(0xff, 2) + 2));
-  assert.ok(firstEntropy > 0);
   const scans = parseJpegScansInfo(data);
-  assert.equal(scans.length, 3);
-  const malformed = Buffer.from(data);
-  malformed[scans[0].entropyDataOffset] = 0xff;
-  malformed[scans[0].entropyDataOffset + 1] = 0xd9;
-  assert.throws(() => parseJpegScansInfo(malformed), /no se encontró|terminó antes|marcador/);
+  const withEntropyMarkers = Buffer.concat([
+    data.subarray(0, scans[0].entropyDataOffset),
+    Buffer.from([0xff, 0x00, 0xff, 0xd0]),
+    data.subarray(scans[0].entropyDataOffset)
+  ]);
+  assert.equal(parseJpegScansInfo(withEntropyMarkers).length, 3);
+  const truncated = data.subarray(0, scans[0].entropyDataOffset + 1);
+  assert.throws(() => parseJpegScansInfo(truncated), /no se encontró marcador/);
 });
