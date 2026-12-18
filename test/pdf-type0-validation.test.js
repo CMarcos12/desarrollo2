@@ -744,6 +744,56 @@ test("TrueType composite glyph references reject cycles", () => {
   );
 });
 
+test("OpenType name table validates directory records and string storage", () => {
+  const type0 = "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>";
+  const cid = "/Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>";
+  const makeName = (format = 0) => {
+    const table = Buffer.alloc(format === 0 ? 20 : 28);
+    table.writeUInt16BE(format, 0);
+    table.writeUInt16BE(1, 2);
+    table.writeUInt16BE(format === 0 ? 18 : 24, 4);
+    table.writeUInt16BE(3, 6);
+    table.writeUInt16BE(1, 8);
+    table.writeUInt16BE(0x0409, 10);
+    table.writeUInt16BE(1, 12);
+    table.writeUInt16BE(2, 14);
+    table.writeUInt16BE(0, 16);
+    if (format === 1) {
+      table.writeUInt16BE(1, 18);
+      table.writeUInt16BE(4, 20);
+      table.writeUInt16BE(0, 22);
+    }
+    table[format === 0 ? 18 : 24] = 0;
+    table[format === 0 ? 19 : 25] = 65;
+    if (format === 1) {
+      table[26] = 0;
+      table[27] = 101;
+    }
+    return table;
+  };
+  const base = makeSfntProgramWithCmap(makeMinimalCmapFormat4(), 2);
+  const cases = [
+    { name: makeName(), expected: null },
+    { name: makeName(1), expected: null },
+    { name: (() => { const b = makeName(); b.writeUInt16BE(2, 0); return b; })(), expected: /formato \/name no admitido/ },
+    { name: (() => { const b = makeName(); b.writeUInt16BE(0xffff, 2); return b; })(), expected: /directorio \/name o stringOffset fuera de los límites/ },
+    { name: (() => { const b = makeName(); b.writeUInt16BE(17, 4); return b; })(), expected: /directorio \/name o stringOffset fuera de los límites/ },
+    { name: (() => { const b = makeName(); b.writeUInt16BE(3, 14); return b; })(), expected: /cadena UTF-16BE \/name de longitud impar/ },
+    { name: (() => { const b = makeName(1); b.writeUInt16BE(3, 18); return b; })(), expected: /registros de idioma \/name fuera de los límites/ },
+    { name: (() => { const b = makeName(1); b.writeUInt16BE(3, 20); return b; })(), expected: /etiqueta de idioma \/name inválida/ }
+  ];
+  for (const item of cases) {
+    const font = makeSfntWithAdditionalTables(base, [["name", item.name]]);
+    const reader = makeType0Reader(type0, {
+      6: "<< " + cid + " /FontDescriptor 11 0 R >>",
+      11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile2 12 0 R >>",
+      12: makeFontStream(font)
+    });
+    if (item.expected) assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), item.expected);
+    else assert.equal(reader.getPageTextRuns(reader.getPages()[0]).length, 1);
+  }
+});
+
 test("TrueType horizontal and vertical metric tables are internally consistent", () => {
   const type0 = "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>";
   const cid = "/Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>";
