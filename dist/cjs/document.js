@@ -30,6 +30,26 @@ const SIZES = {
 };
 exports.PALETTE = ["#4E79A7", "#F28E2B", "#E15759", "#76B7B2", "#59A14F", "#EDC948", "#B07AA1", "#FF9DA7"];
 const MAX_PDF_A3_ATTACHMENT_BYTES = 64 * 1024 * 1024;
+
+// Derive a cache key from an unambiguous, length-delimited pair of ICC profiles.
+// Hashing src || dst without framing leaves the pair encoding ambiguous even
+// when the digest itself is collision-resistant.
+function buildIccTransformCacheKey(src, dst, intent, blackPointCompensation) {
+    if (!Buffer.isBuffer(src) || !Buffer.isBuffer(dst))
+        throw new Error("Los perfiles ICC de la clave deben ser Buffer.");
+    const srcLength = Buffer.allocUnsafe(4);
+    const dstLength = Buffer.allocUnsafe(4);
+    srcLength.writeUInt32BE(src.length);
+    dstLength.writeUInt32BE(dst.length);
+    return createHash("sha256")
+        .update(srcLength).update(src)
+        .update(dstLength).update(dst)
+        .update(intent, "ascii")
+        .update(blackPointCompensation ? Buffer.from([1]) : Buffer.from([0]))
+        .digest("hex");
+}
+
+exports.buildIccTransformCacheKey = buildIccTransformCacheKey;
 // PDF text strings encoded as UTF-16BE must contain Unicode scalar values.
 // JavaScript strings can contain lone surrogate code units; reject them
 // instead of serializing malformed PDF strings.
@@ -476,11 +496,7 @@ class PdfDocument {
         const blackPointCompensation = this.cmBpcExplicit
             ? this.cmOpts.blackPointCompensation
             : effectiveIntent === "relative";
-        // A transform cache key identifies two caller-controlled ICC profiles. Use
-        // SHA-256 rather than MD5 so a chosen-prefix collision cannot alias distinct
-        // source/destination profiles and silently reuse the wrong color transform.
-        const key = (0, node_crypto_1.createHash)("sha256").update(src.buf).update(dst.buf)
-            .update(effectiveIntent).update(blackPointCompensation ? "bpc:1" : "bpc:0").digest("hex");
+        const key = buildIccTransformCacheKey(src.buf, dst.buf, effectiveIntent, blackPointCompensation);
         let t = this.tcache.get(key);
         if (t) {
             // Map insertion order is the LRU order: refresh a hit without rebuilding
