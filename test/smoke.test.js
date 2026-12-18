@@ -1313,6 +1313,19 @@ test("PDF: compression option is snapshotted when the document is created",()=>{
   "uncompressed page content must be written as a plain stream");
 });
 
+test("PDF metadata rejects non-string values at construction",()=>{
+ for(const field of ["title","author","subject","keywords","creator","lang","outputConditionIdentifier","outputCondition"]){
+  assert.throws(
+   ()=>new PdfDocument({[field]:42}),
+   new RegExp(field+" debe ser texto"),
+   field+" must be rejected before a document is created",
+  );
+ }
+ // Empty descriptive metadata remains legal; PDF/X applies its own stricter
+ // non-empty requirement to output-condition identifiers and descriptions.
+ assert.doesNotThrow(()=>new PdfDocument({title:"",author:"",subject:"",keywords:"",creator:"",lang:""}));
+});
+
 test("PDF metadata is snapshotted when the document is created",()=>{
  const options={
   profile:"pdf",title:"Original title",author:"Original author",
