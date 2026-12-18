@@ -451,7 +451,7 @@ test("TrueType cmap format 12 validates Unicode groups", () => {
     { cmap: (() => { const b = makeMinimalCmapFormat12(); b.writeUInt32BE(0x110000, 32); return b; })(), expected: /grupos \/cmap formato 12 inválidos/ },
     { cmap: (() => { const b = makeMinimalCmapFormat12(); b.writeUInt32BE(0x10fffe, 28); b.writeUInt32BE(0x10ffff, 32); b.writeUInt32BE(0xffffffff, 36); return b; })(), expected: /grupos \/cmap formato 12 inválidos/ },
     { cmap: (() => { const b = makeMinimalCmapFormat12(); b.writeUInt32BE(0xd7ff, 28); b.writeUInt32BE(0xe000, 32); return b; })(), expected: /grupos \/cmap formato 12 inválidos/ },
-    { cmap: (() => { const b = makeMinimalCmapFormat12(); b.writeUInt32BE(2, 36); return b; })(), expected: /referencias a glifos inexistentes/ },
+    { cmap: (() => { const b = makeMinimalCmapFormat12(); b.writeUInt32BE(128, 36); return b; })(), expected: /referencias a glifos inexistentes/ },
     { cmap: (() => { const b = makeMinimalCmapFormat12(); b.writeUInt16BE(13, 12); return b; })(), expected: null },
     { cmap: (() => { const b = makeMinimalCmapFormat12(); b.writeUInt16BE(13, 12); b.writeUInt32BE(2, 36); return b; })(), expected: /referencias a glifos inexistentes/ }
   ];
@@ -459,7 +459,7 @@ test("TrueType cmap format 12 validates Unicode groups", () => {
     const reader = makeType0Reader(type0, {
       6: "<< " + cid + " /FontDescriptor 11 0 R >>",
       11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile2 12 0 R >>",
-      12: makeFontStream(makeSfntProgramWithCmap(item.cmap, 2))
+      12: makeFontStream(makeSfntProgramWithCmap(item.cmap, 128))
     });
     if (item.expected) assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), item.expected);
     else assert.equal(reader.getPageTextRuns(reader.getPages()[0]).length, 1);
@@ -711,7 +711,7 @@ test("TrueType cmap format 4 validates directory, lengths and segment bounds", (
     { cmap: (() => { const b = makeMinimalCmapFormat4(); b.writeUInt32BE(0xfffffff0, 8); return b; })(), expected: /offset \/cmap fuera de los límites/ },
     { cmap: (() => { const b = makeMinimalCmapFormat4(); b.writeUInt16BE(23, 14); return b; })(), expected: /arrays \/cmap formato 4 inválidos/ },
     { cmap: (() => { const b = makeMinimalCmapFormat4(); b.writeUInt16BE(0, 26); return b; })(), expected: /segmentos \/cmap formato 4 desordenados/ },
-    { cmap: (() => { const b = makeMinimalCmapFormat4(); b.writeUInt16BE(0xfffe, 34); return b; })(), expected: /idRangeOffset \/cmap fuera de los límites/ },
+    { cmap: makeCmapFormat4Segments([{ start: 0x0041, end: 0x0041, delta: 0, rangeOffset: 0xfffe }, { start: 0xffff, end: 0xffff, delta: 1 }]), expected: /idRangeOffset \/cmap fuera de los límites/ },
     { cmap: (() => { const b = makeMinimalCmapFormat4(); b.writeUInt16BE(3, 18); return b; })(), expected: /segCountX2 \/cmap inválido/ }
   ];
   for (const item of cases) {
@@ -791,7 +791,7 @@ test("TrueType SFNT requires ordered tags and valid head/maxp core fields", () =
     { bytes: (() => { const b = makeSfntProgram(); b.write("maxp", 12, "ascii"); b.write("head", 28, "ascii"); return b; })(), expected: /etiquetas SFNT fuera de orden/ },
     { bytes: (() => { const b = makeSfntProgram(); b.writeUInt32BE(0, 56); return b; })(), expected: /head con versión o magicNumber inválidos/ },
     { bytes: (() => { const b = makeSfntProgram(); b.writeUInt16BE(15, 62); return b; })(), expected: /métricas \/head fuera de los límites/ },
-    { bytes: (() => { const b = makeSfntProgram(); b.writeInt16BE(1, 80); return b; })(), expected: /campos reservados \/head fuera de los límites/ },
+    { bytes: (() => { const b = makeSfntProgram(); b.writeInt16BE(1, 80); return b; })(), expected: /campos \/head inválidos/ },
     { bytes: (() => { const b = makeSfntProgram(); b.writeInt16BE(3, 92); return b; })(), expected: /campos reservados \/head fuera de los límites/ },
     { bytes: (() => { const b = makeSfntProgram(); b.writeInt16BE(1, 96); return b; })(), expected: /campos reservados \/head fuera de los límites/ },
     { bytes: (() => { const b = makeSfntProgram(); b.writeUInt32BE(0x00020000, 100); return b; })(), expected: /tabla TrueType \/maxp inválida/ },
