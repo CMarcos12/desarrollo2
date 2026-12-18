@@ -110,6 +110,9 @@ export function parseClassicPdfXref(data: string, offset: number): PdfXrefSectio
       sawTrailer = true;
       break;
     }
+    if (cursor.value >= data.length || data.charCodeAt(cursor.value) < 48 || data.charCodeAt(cursor.value) > 57) {
+      fail("falta trailer o cabecera de subsección xref", cursor.value);
+    }
     const first = readUnsignedToken(data, cursor, "primer número de objeto");
     const count = readUnsignedToken(data, cursor, "cantidad de entradas");
     if (first > 2_147_483_647 || count > 2_147_483_648 || first + count > 2_147_483_648) {
