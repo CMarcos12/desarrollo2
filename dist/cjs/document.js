@@ -1796,6 +1796,9 @@ class PdfDocument {
                 // anteriores corresponden a la imagen sin escalar y desajustan
                 // alineación, desplazamiento vertical y cursor tras una rotación.
                 ({ width: bw, height: bh } = bounds());
+                if (![w, h, bw, bh].every(Number.isFinite) || w <= 0 || h <= 0 || bw <= 0 || bh <= 0) {
+                    throw new Error("El ajuste de tamaño de la imagen produjo dimensiones no finitas o no positivas.");
+                }
             }
             this.ensureSpace(Math.min(bh, avail));
         }
@@ -1810,7 +1813,10 @@ class PdfDocument {
         // matriz de dibujo: imagen completa (más grande si hay recorte) recortada a la caja visible
         const fw = w / visFrac, fh = h / visFracV;
         const fx = x - (cr ? cr.l * fw : 0), fy = y - (cr ? cr.t * fh : 0);
-        if (![x, y, fw, fh, fx, fy].every(Number.isFinite) || fw <= 0 || fh <= 0) {
+        const matrixValues = [x, y, w, h, fw, fh, fx, fy, x + w, y + h, fy + fh];
+        if (o.rotate)
+            matrixValues.push(x + w / 2, this.py(y + h / 2));
+        if (!matrixValues.every(Number.isFinite) || fw <= 0 || fh <= 0) {
             throw new Error("La matriz de colocación de la imagen contiene coordenadas o dimensiones no finitas.");
         }
         let pre = "", post = "";
