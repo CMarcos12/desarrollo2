@@ -439,3 +439,9 @@ Esta verificación incluye las validaciones de las tablas OpenType `name` y `OS/
 - En los formatos con arrays por glifo, se contrasta `numGlyphs` con `/maxp`; se comprueban límites de índices, nombres personalizados Pascal, offsets de nombres del formato 2.5 y códigos Unicode del formato 4.0.
 - Se añadieron regresiones positivas para las cinco versiones y negativas para versiones desconocidas, truncamientos, discrepancias con `/maxp`, nombres personalizados incompletos, índices inválidos y sustitutos Unicode.
 - La ejecución de CI del cambio queda pendiente; no se atribuye todavía cobertura aprobada.
+
+
+### Corrección de estructura OpenType /post 2.5 y 4.0
+- Ajustada la lectura según el formato real: las versiones 2.5 y 4.0 no almacenan un campo `numGlyphs`; el número de entradas se obtiene de `/maxp`. Los arrays comienzan inmediatamente después de la cabecera de 32 bytes.
+- Se corrigieron los fixtures para representar tablas conformes y se añadieron regresiones explícitas que evitan reintroducir un contador inexistente.
+- La verificación CI de esta corrección está pendiente.
