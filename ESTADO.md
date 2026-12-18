@@ -1,3 +1,13 @@
+## Claves ICC de caché con separación inequívoca de perfiles — 18/12/2026
+
+- Se centralizó la generación de claves de transformaciones ICC en `buildIccTransformCacheKey`.
+- La clave SHA-256 ahora incluye longitudes binarias explícitas para los perfiles de origen y destino, sus bytes, la intención de renderizado y BPC. Esto evita tanto colisiones criptográficas prácticas como ambigüedades por concatenación de pares con límites distintos.
+- Se añadieron pruebas para determinismo, separación de límites, orden de perfiles, rendering intent, BPC y validación de entradas.
+- Commits: `245da529697d26ebd3ab91b610e26d8a1942ae55`, `1b0d4d2529082736cf8e39ce10338bf3a5de7e9f`.
+- CI para estos commits pendiente de autorización/ejecución; no se declaran pruebas aprobadas todavía.
+
+---
+
 ## Caché de transformaciones ICC: claves resistentes a colisiones — 18/12/2026
 
 - La caché de transformaciones ICC identificaba los perfiles de origen y destino mediante MD5. Como esos perfiles pueden proceder de archivos externos, una colisión elegida podía hacer que dos pares de perfiles distintos compartieran una transformación y produjeran colores incorrectos.
