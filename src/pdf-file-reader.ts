@@ -263,8 +263,42 @@ function validateTrueTypeGlyphData(
         previousEndpoint = endpoint;
       }
       const instructionLength = data.readUInt16BE(at + endpointsEnd);
-      if (endpointsEnd + 2 + instructionLength > glyphLength) {
+      let cursor = endpointsEnd + 2 + instructionLength;
+      if (cursor > glyphLength) {
         throw new Error(label + " contiene instrucciones /glyf truncadas");
+      }
+      const pointCount = contours === 0 ? 0 : previousEndpoint + 1;
+      const flags: number[] = [];
+      while (flags.length < pointCount) {
+        if (cursor >= glyphLength) {
+          throw new Error(label + " contiene flags de puntos /glyf truncados");
+        }
+        const flag = data[at + cursor++];
+        flags.push(flag);
+        if ((flag & 0x08) !== 0) {
+          if (cursor >= glyphLength) {
+            throw new Error(label + " contiene una repetición de flags /glyf truncada");
+          }
+          const repeat = data[at + cursor++];
+          if (flags.length + repeat > pointCount) {
+            throw new Error(label + " contiene una repetición de flags /glyf excesiva");
+          }
+          for (let repeatIndex = 0; repeatIndex < repeat; repeatIndex++) flags.push(flag);
+        }
+      }
+      for (const flag of flags) {
+        if ((flag & 0x02) !== 0) cursor += 1;
+        else if ((flag & 0x10) === 0) cursor += 2;
+        if (cursor > glyphLength) {
+          throw new Error(label + " contiene coordenadas X /glyf truncadas");
+        }
+      }
+      for (const flag of flags) {
+        if ((flag & 0x04) !== 0) cursor += 1;
+        else if ((flag & 0x20) === 0) cursor += 2;
+        if (cursor > glyphLength) {
+          throw new Error(label + " contiene coordenadas Y /glyf truncadas");
+        }
       }
       continue;
     }
