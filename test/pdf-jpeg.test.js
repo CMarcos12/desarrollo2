@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseJpegFrameInfo, parseJpegScanInfo, buildJpegHuffmanLookup, decodeJpegHuffmanSymbol, JpegEntropyBitReader, extendJpegMagnitude, decodeJpegBaselineBlock, dequantizeJpegBlock, inverseJpegDctBlock, reconstructJpegBaselineBlock, JPEG_ZIGZAG_TO_NATURAL, prepareJpegBaselineComponent, decodeAndReconstructJpegBaselineBlock, convertJpegYCbCrToRgb, calculateJpegMcuLayout, createJpegComponentPlane, writeJpegBlockToPlane, upsampleJpegComponentPlane, renderJpegRgbImage } from "../dist/pdf-jpeg.js";
+import { parseJpegFrameInfo, parseJpegScanInfo, buildJpegHuffmanLookup, decodeJpegHuffmanSymbol, JpegEntropyBitReader, extendJpegMagnitude, decodeJpegBaselineBlock, dequantizeJpegBlock, inverseJpegDctBlock, reconstructJpegBaselineBlock, JPEG_ZIGZAG_TO_NATURAL, prepareJpegBaselineComponent, decodeAndReconstructJpegBaselineBlock, convertJpegYCbCrToRgb, decodeJpegBaselineScan, calculateJpegMcuLayout, createJpegComponentPlane, writeJpegBlockToPlane, upsampleJpegComponentPlane, renderJpegRgbImage } from "../dist/pdf-jpeg.js";
 
 function jpegFrame(marker = 0xc0, width = 32, height = 16, components = 3) {
   const segmentLength = 8 + 3 * components;
@@ -63,7 +63,7 @@ function jpegWithTables() {
   const dqt = [0xff, 0xdb, 0x00, 0x43, 0, ...Array(64).fill(1)];
   const dht = (descriptor) => [0xff, 0xc4, 0x00, 0x14, descriptor, 1, ...Array(15).fill(0), 0];
   const sos = [0xff, 0xda, 0x00, 0x08, 1, 1, 0, 0, 63, 0];
-  return Buffer.from([0xff, 0xd8, ...dqt, ...dht(0), ...dht(0x10), ...sof, ...sos, 0x00, 0xff, 0xd9]);
+  return Buffer.from([0xff, 0xd8, ...dqt, ...dht(0), ...dht(0x10), ...sof, ...sos, 0x3f, 0xff, 0xd9]);
 }
 
 test("JPEG scan parser reads quantization, Huffman tables, and SOS selectors", () => {
@@ -77,6 +77,7 @@ test("JPEG scan parser reads quantization, Huffman tables, and SOS selectors", (
   assert.equal(info.spectralStart, 0);
   assert.equal(info.spectralEnd, 63);
   assert.equal(info.entropyDataOffset, jpegWithTables().length - 3);
+  assert.equal(info.restartInterval, 0);
   const entropy = new JpegEntropyBitReader(jpegWithTables(), info.entropyDataOffset);
   assert.equal(entropy.readBit(), 0);
 });
@@ -404,4 +405,49 @@ test("JPEG RGB renderer upsamples chroma planes and composes neutral YCbCr", () 
   assert.deepEqual(Array.from(rgb.slice(0, 3)), [128, 128, 128]);
   assert.deepEqual(Array.from(rgb.slice(-3)), [128, 128, 128]);
   assert.throws(() => renderJpegRgbImage(frame, planes.slice(0, 2), "ycbcr"), /componentes/);
+});
+
+
+function jpegInterleavedWithRestart() {
+  const dqt = [0xff, 0xdb, 0x00, 0x43, 0, ...Array(64).fill(1)];
+  const dht = descriptor => [0xff, 0xc4, 0x00, 0x14, descriptor, 1, ...Array(15).fill(0), 0];
+  const sof = [
+    0xff, 0xc0, 0x00, 0x11, 8, 0, 16, 0, 17, 3,
+    1, 0x22, 0, 2, 0x11, 0, 3, 0x11, 0
+  ];
+  const dri = [0xff, 0xdd, 0x00, 0x04, 0x00, 0x01];
+  const sos = [0xff, 0xda, 0x00, 0x0c, 3,
+    1, 0, 2, 0, 3, 0, 0, 63, 0];
+  return Buffer.from([
+    0xff, 0xd8, ...dqt, ...dht(0), ...dht(0x10), ...sof, ...dri, ...sos,
+    0x00, 0x0f, 0xff, 0xd0, 0x00, 0x0f, 0xff, 0xd9
+  ]);
+}
+
+test("JPEG baseline single-component scan reconstructs its complete component plane", () => {
+  const data = jpegWithTables();
+  const scan = parseJpegScanInfo(data);
+  const decoded = decodeJpegBaselineScan(data, scan);
+  assert.equal(decoded.mcusDecoded, 1);
+  assert.equal(decoded.blocksDecoded, 1);
+  assert.equal(decoded.planes.length, 1);
+  assert.deepEqual(Array.from(decoded.planes[0].data), Array(6).fill(128));
+  assert.equal(data[decoded.nextMarkerOffset], 0xff);
+  assert.equal(data[decoded.nextMarkerOffset + 1], 0xd9);
+});
+
+test("JPEG baseline interleaved scan traverses 4:2:0 MCUs and restart intervals", () => {
+  const data = jpegInterleavedWithRestart();
+  const scan = parseJpegScanInfo(data);
+  assert.equal(scan.restartInterval, 1);
+  const decoded = decodeJpegBaselineScan(data, scan);
+  assert.equal(decoded.mcusDecoded, 2);
+  assert.equal(decoded.blocksDecoded, 12);
+  assert.deepEqual(decoded.planes.map(plane => [plane.width, plane.height]), [[17, 16], [9, 8], [9, 8]]);
+  const rgb = renderJpegRgbImage(scan.frame, decoded.planes, "ycbcr");
+  assert.equal(rgb.length, 17 * 16 * 3);
+  assert.deepEqual(Array.from(rgb.slice(0, 3)), [128, 128, 128]);
+  assert.deepEqual(Array.from(rgb.slice(-3)), [128, 128, 128]);
+  assert.equal(data[decoded.nextMarkerOffset], 0xff);
+  assert.equal(data[decoded.nextMarkerOffset + 1], 0xd9);
 });
