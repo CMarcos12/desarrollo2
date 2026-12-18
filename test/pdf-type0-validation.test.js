@@ -1,0 +1,73 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { PdfClassicReader } from "../dist/pdf-file-reader.js";
+
+function makePdfWithObjects(objects) {
+  const parts = ["%PDF-1.7\n"];
+  const offsets = [];
+  for (const [id, body] of Object.entries(objects).sort((a, b) => Number(a[0]) - Number(b[0]))) {
+    offsets[Number(id)] = Buffer.byteLength(parts.join(""), "latin1");
+    parts.push(id + " 0 obj\n" + body + "\nendobj\n");
+  }
+  const size = Math.max(...Object.keys(objects).map(Number)) + 1;
+  const xref = Buffer.byteLength(parts.join(""), "latin1");
+  parts.push("xref\n0 " + size + "\n", "0000000000 65535 f \n");
+  for (let id = 1; id < size; id++) {
+    parts.push(offsets[id] === undefined ? "0000000000 00000 f \n" :
+      String(offsets[id]).padStart(10, "0") + " 00000 n \n");
+  }
+  parts.push("trailer\n<< /Size " + size + " /Root 1 0 R >>\nstartxref\n" +
+    xref + "\n%%EOF\n");
+  return parts.join("");
+}
+
+function makeType0Reader(fontDictionary, extraObjects = {}) {
+  const content = "BT /F1 10 Tf (A) Tj ET";
+  return new PdfClassicReader(makePdfWithObjects({
+    1: "<< /Type /Catalog /Pages 2 0 R >>",
+    2: "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 100 100] >>",
+    3: "<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>",
+    4: "<< /Length " + Buffer.byteLength(content, "latin1") + " >>\nstream\n" + content + "\nendstream",
+    5: fontDictionary,
+    ...extraObjects
+  }));
+}
+
+test("Type0 font resources require exactly one descendant CID font", () => {
+  const missing = makeType0Reader("<< /Type /Font /Subtype /Type0 /Encoding /Identity-H >>");
+  assert.throws(
+    () => missing.getPageTextRuns(missing.getPages()[0]),
+    /debe declarar \/DescendantFonts/
+  );
+
+  const empty = makeType0Reader(
+    "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [] >>"
+  );
+  assert.throws(
+    () => empty.getPageTextRuns(empty.getPages()[0]),
+    /exactamente una fuente CID/
+  );
+
+  const multiple = makeType0Reader(
+    "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R 7 0 R] >>",
+    {
+      6: "<< /Type /Font /Subtype /CIDFontType2 >>",
+      7: "<< /Type /Font /Subtype /CIDFontType2 >>"
+    }
+  );
+  assert.throws(
+    () => multiple.getPageTextRuns(multiple.getPages()[0]),
+    /exactamente una fuente CID/
+  );
+});
+
+test("Type0 font accepts one supported descendant CID font", () => {
+  const reader = makeType0Reader(
+    "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>",
+    { 6: "<< /Type /Font /Subtype /CIDFontType2 >>" }
+  );
+  const runs = reader.getPageTextRuns(reader.getPages()[0]);
+  assert.equal(runs.length, 1);
+  assert.equal(runs[0].bytes.toString("latin1"), "A");
+  assert.equal(runs[0].unicode, undefined);
+});
