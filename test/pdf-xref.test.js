@@ -199,3 +199,16 @@ test("readPdfXref follows /Prev when the previous revision uses an xref stream",
   assert.equal(reader.getObject(2).value.entries.get("Count"), 0);
   assert.equal(reader.getObject(3).value.type, "stream");
 });
+
+test("newer free xref entries override older in-use objects", () => {
+  const original = makePdf();
+  const previousXref = findPdfStartXref(original);
+  const xrefOffset = Buffer.byteLength(original, "latin1");
+  const pdf = original +
+    "xref\n1 1\n0000000000 00001 f \n" +
+    "trailer\n<< /Size 2 /Root 1 0 R /Prev " + previousXref + " >>\n" +
+    "startxref\n" + xrefOffset + "\n%%EOF\n";
+  const xref = readPdfXref(pdf);
+  assert.equal(xref.entries.get(1).inUse, false);
+  assert.equal(xref.entries.get(1).generation, 1);
+});
