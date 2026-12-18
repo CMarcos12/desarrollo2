@@ -55,7 +55,7 @@ function makeSfntWithAdditionalTables(base, additions) {
     tables.push([tag, Buffer.from(base.subarray(offset, offset + length))]);
   }
   tables.push(...additions.map(([tag, bytes]) => [tag, Buffer.from(bytes)]));
-  tables.sort((left, right) => left[0].localeCompare(right[0]));
+  tables.sort((left, right) => left[0] < right[0] ? -1 : left[0] > right[0] ? 1 : 0);
   const count = tables.length;
   const power = 2 ** Math.floor(Math.log2(count));
   let offset = 12 + count * 16;
@@ -742,6 +742,53 @@ test("TrueType composite glyph references reject cycles", () => {
     () => reader.getPageTextRuns(reader.getPages()[0]),
     /referencias cíclicas entre glifos compuestos \/glyf/
   );
+});
+
+test("OpenType OS/2 table validates versions and typographic metrics", () => {
+  const type0 = "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>";
+  const cid = "/Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>";
+  const makeOs2 = (version = 0) => {
+    const length = version === 0 ? 78 : version === 1 ? 86 : version <= 4 ? 96 : 100;
+    const table = Buffer.alloc(length);
+    table.writeUInt16BE(version, 0);
+    table.writeUInt16BE(400, 4);
+    table.writeUInt16BE(5, 6);
+    table.writeUInt16BE(0, 64);
+    table.writeUInt16BE(0xffff, 66);
+    if (version >= 2) {
+      table.writeInt16BE(500, 86);
+      table.writeInt16BE(700, 88);
+    }
+    if (version === 5) {
+      table.writeUInt16BE(80, 96);
+      table.writeUInt16BE(120, 98);
+    }
+    return table;
+  };
+  const cases = [
+    { table: makeOs2(0), expected: null },
+    { table: makeOs2(1), expected: null },
+    { table: makeOs2(2), expected: null },
+    { table: makeOs2(5), expected: null },
+    { table: (() => { const b = makeOs2(); b.writeUInt16BE(0, 4); return b; })(), expected: /campos \/OS\/2 fuera de rango/ },
+    { table: (() => { const b = makeOs2(); b.writeUInt16BE(10, 6); return b; })(), expected: /campos \/OS\/2 fuera de rango/ },
+    { table: (() => { const b = makeOs2(); b.writeUInt16BE(0xffff, 64); return b; })(), expected: /campos \/OS\/2 fuera de rango/ },
+    { table: (() => { const b = makeOs2(); b.writeUInt16BE(6, 0); return b; })(), expected: /versión \/OS\/2 no admitida/ },
+    { table: makeOs2(5).subarray(0, 96), expected: /tabla \/OS\/2 truncada para su versión/ },
+    { table: (() => { const b = makeOs2(2); b.writeInt16BE(-1, 86); return b; })(), expected: /xHeight\/capHeight \/OS\/2 negativas/ },
+    { table: (() => { const b = makeOs2(5); b.writeUInt16BE(121, 96); return b; })(), expected: /límites ópticos \/OS\/2 invertidos/ }
+  ];
+  const base = makeSfntProgramWithCmap(makeMinimalCmapFormat4(), 2);
+  for (const item of cases) {
+    const font = makeSfntWithAdditionalTables(base, [["OS/2", item.table]]);
+    const reader = makeType0Reader(type0, {
+      6: "<< " + cid + " /FontDescriptor 11 0 R >>",
+      11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile2 12 0 R >>",
+      12: makeFontStream(font)
+    });
+    if (item.expected) assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), item.expected);
+    else assert.equal(reader.getPageTextRuns(reader.getPages()[0]).length, 1);
+  }
 });
 
 test("OpenType name table validates directory records and string storage", () => {
