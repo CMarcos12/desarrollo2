@@ -1741,3 +1741,47 @@ test("TrueType maxp maxSizeOfInstructions bounds simple and composite glyph prog
   const compositeValid = makeReader(setInstructionLimit(Buffer.from(compositeFont), 2));
   assert.equal(compositeValid.getPageTextRuns(compositeValid.getPages()[0]).length, 1);
 });
+
+
+test("TrueType hdmx validates device record sizing, PPEM order, widths, and padding", () => {
+  const type0 = "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>";
+  const cid = "/Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>";
+  const base = makeSfntProgramWithCmap(makeMinimalCmapFormat4(), 3);
+  const makeHdmx = (records, recordSize = 8, mutate = () => {}) => {
+    const table = Buffer.alloc(8 + records.length * recordSize);
+    table.writeUInt16BE(0, 0);
+    table.writeUInt16BE(records.length, 2);
+    table.writeUInt32BE(recordSize, 4);
+    records.forEach((record, index) => {
+      const at = 8 + index * recordSize;
+      Buffer.from(record).copy(table, at);
+    });
+    mutate(table);
+    return table;
+  };
+  const validRecord12 = [12, 8, 8, 4, 2, 0, 0, 0];
+  const validRecord16 = [16, 9, 9, 6, 3, 0, 0, 0];
+  const cases = [
+    { table: makeHdmx([validRecord12]), expected: null },
+    { table: makeHdmx([validRecord12, validRecord16]), expected: null },
+    { table: makeHdmx([validRecord12], 8, table => table.writeUInt16BE(1, 0)), expected: /versión \/hdmx no admitida/ },
+    { table: Buffer.alloc(7), expected: /cabecera \/hdmx truncada/ },
+    { table: makeHdmx([validRecord12], 4), expected: /sizeDeviceRecord \/hdmx incoherente/ },
+    { table: makeHdmx([validRecord12], 8, table => table.writeUInt16BE(2, 2)), expected: /registros \/hdmx truncados/ },
+    { table: makeHdmx([validRecord12], 8, table => table[8] = 0), expected: /PPEM inválido/ },
+    { table: makeHdmx([validRecord16, validRecord12]), expected: /registros \/hdmx desordenados/ },
+    { table: makeHdmx([[12, 7, 8, 4, 2, 0, 0, 0]]), expected: /maxWidth \/hdmx incoherente/ },
+    { table: makeHdmx([[12, 8, 8, 4, 2, 1, 0, 0]]), expected: /padding \/hdmx distinto de cero/ },
+    { table: Buffer.concat([makeHdmx([validRecord12]), Buffer.from([0])]), expected: /bytes sobrantes en \/hdmx/ }
+  ];
+  for (const item of cases) {
+    const font = makeSfntWithAdditionalTables(base, [["hdmx", item.table]]);
+    const reader = makeType0Reader(type0, {
+      6: "<< " + cid + " /FontDescriptor 11 0 R >>",
+      11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile2 12 0 R >>",
+      12: makeFontStream(font)
+    });
+    if (item.expected) assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), item.expected);
+    else assert.equal(reader.getPageTextRuns(reader.getPages()[0]).length, 1);
+  }
+});
