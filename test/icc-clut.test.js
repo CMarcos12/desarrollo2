@@ -928,3 +928,69 @@ test("CLUT: 4D anisotrópica conserva interacciones cruzadas multilineales en to
     });
   }
 });
+
+function buildMft2B2aXyzInputMatrixOrderProfile() {
+  const inCh = 3, outCh = 3, grid = 2, inputEntries = 3, outputEntries = 2;
+  const inputBytes = inCh * inputEntries * 2;
+  const clutBytes = grid ** inCh * outCh * 2;
+  const outputBytes = outCh * outputEntries * 2;
+  const tag = Buffer.alloc(52 + inputBytes + clutBytes + outputBytes);
+  tag.write("mft2", 0, "latin1");
+  tag[8] = inCh;
+  tag[9] = outCh;
+  tag[10] = grid;
+  const matrix = [2, 0, 0, 0, 1, 0, 0, 0, 1];
+  matrix.forEach((value, index) => tag.writeInt32BE(value * 65536, 12 + index * 4));
+  tag.writeUInt16BE(inputEntries, 48);
+  tag.writeUInt16BE(outputEntries, 50);
+
+  let offset = 52;
+  // Channel zero maps 0.5 -> 0.25. The matrix must then double it to 0.5.
+  for (const values of [[0, 16384, 65535], [0, 32768, 65535], [0, 32768, 65535]]) {
+    values.forEach((value) => { tag.writeUInt16BE(value, offset); offset += 2; });
+  }
+  for (let cell = 0; cell < grid ** inCh; cell++) {
+    const coordinates = [0, 0, 0];
+    let remainder = cell;
+    for (let dimension = inCh - 1; dimension >= 0; dimension--) {
+      coordinates[dimension] = remainder % grid;
+      remainder = Math.floor(remainder / grid);
+    }
+    coordinates.forEach((value) => { tag.writeUInt16BE(value ? 65535 : 0, offset); offset += 2; });
+  }
+  for (let channel = 0; channel < outCh; channel++) {
+    tag.writeUInt16BE(0, offset);
+    tag.writeUInt16BE(65535, offset + 2);
+    offset += 4;
+  }
+
+  const tagOffset = 144;
+  const profile = Buffer.alloc(tagOffset + tag.length);
+  profile.writeUInt32BE(profile.length, 0);
+  profile[8] = 4;
+  profile.write("mntr", 12, "latin1");
+  profile.write("RGB ", 16, "latin1");
+  profile.write("XYZ ", 20, "latin1");
+  profile.write("acsp", 36, "latin1");
+  [2024, 1, 1, 0, 0, 0].forEach((value, index) => profile.writeUInt16BE(value, 24 + index * 2));
+  [0.9642, 1, 0.8249].forEach((value, index) =>
+    profile.writeInt32BE(Math.round(value * 65536), 68 + index * 4),
+  );
+  profile.writeUInt32BE(1, 128);
+  profile.write("B2A0", 132, "latin1");
+  profile.writeUInt32BE(tagOffset, 136);
+  profile.writeUInt32BE(tag.length, 140);
+  tag.copy(profile, tagOffset);
+  return profile;
+}
+
+test("ICC mft2 B2A XYZ: aplica curvas de entrada antes de la matriz", () => {
+  const profile = IccProfile.parse(buildMft2B2aXyzInputMatrixOrderProfile());
+  const scale = 65535 / 32768;
+  const device = profile.fromXyz([0.5 * scale, 0.25 * scale, 0.75 * scale], "relative");
+  const expected = [0.5, 0.25, 0.75];
+  device.forEach((value, channel) =>
+    assert.ok(Math.abs(value - expected[channel]) < 0.0002,
+      `mft2 B2A input-table/matrix order channel ${channel}: ${value} != ${expected[channel]}`),
+  );
+});
