@@ -48,7 +48,7 @@ function makeMinimalCff() {
 }
 
 function makeMinimalCff2() {
-  return Buffer.from([2, 0, 5, 0, 1, 0, 0, 0, 0]);
+  return Buffer.from([2, 0, 5, 0, 1, 0, 0, 0, 0, 0]);
 }
 
 function makeFontStream(bytes, subtype) {
@@ -257,7 +257,7 @@ test("CFF 1.x validates all INDEX offset arrays and object bounds", () => {
   const malformed = [
     { bytes: (() => { const b = Buffer.from(valid); b[7] = 2; return b; })(), expected: /offsets INDEX no crecientes o inválidos/ },
     { bytes: valid.subarray(0, 10), expected: /Top DICT INDEX/ },
-    { bytes: (() => { const b = Buffer.from(valid); b[14] = 2; return b; })(), expected: /offsets INDEX no crecientes o inválidos/ },
+    { bytes: (() => { const b = Buffer.from(valid); b[14] = 1; return b; })(), expected: /offsets INDEX no crecientes o inválidos/ },
     { bytes: (() => { const b = Buffer.from(valid); b[10] = 0; b[11] = 0; return b; })(), expected: /Top DICT INDEX no puede estar vacío/ }
   ];
   for (const item of malformed) {
