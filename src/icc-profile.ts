@@ -1132,7 +1132,8 @@ export class IccProfile {
         const count = b.readUInt32BE(t.o + 8);
         if (count < 1 || count > t.size - 12) return "";
         const end = t.o + 12 + count;
-        if (b[end - 1] !== 0) return "";
+        if (b[end - 1] !== 0 ||
+            !b.subarray(t.o + 12, end - 1).every((byte) => byte <= 0x7f)) return "";
         return b.toString("latin1", t.o + 12, end - 1);
       }
       if (sig === "mluc") {
