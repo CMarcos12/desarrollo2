@@ -1204,7 +1204,7 @@ export class PdfClassicReader {
       const baseValue = stream.dictionary.entries.get("UseCMap");
       const data = this.getStream(reference, 16 * 1024 * 1024);
       const source = data.toString("latin1");
-      const contentBase = source.match(/\\/(Identity-[HV])\\s+usecmap\\b/i)?.[1];
+      const contentBase = source.match(/\/(Identity-[HV])\s+usecmap\b/i)?.[1];
       let baseCMap: PdfCidCMap | undefined;
       if (baseValue !== undefined) {
         if (baseValue !== null && typeof baseValue === "object" && !Array.isArray(baseValue) &&
