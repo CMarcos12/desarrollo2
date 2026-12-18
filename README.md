@@ -327,3 +327,6 @@ Los nombres de colorantes Separation y DeviceN se serializan como nombres PDF me
 ## Validación de entradas en transformaciones ICC
 
 `IccProfile.toXyz()` y `IccProfile.fromXyz()` requieren arrays densos con el número exacto de componentes y valores numéricos finitos dentro del dominio correspondiente. Las coordenadas PCS XYZ dispersas, los componentes ausentes, los valores no finitos y los objetos `TypedArray` se rechazan antes de ejecutar las LUT. La suite incluye regresiones positivas y negativas para ambos sentidos de conversión.
+
+
+Las descripciones ICC v2 (`descType`) se exponen únicamente cuando la cadena cumple ASCII de 7 bits y contiene su terminador NUL dentro del tag; los datos malformados producen una descripción vacía. Los perfiles v4 continúan usando `mluc`.
