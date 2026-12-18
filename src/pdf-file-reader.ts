@@ -25,6 +25,48 @@ export interface PdfPageInfo {
   readonly rotate: number;
 }
 
+const PDF_GLYPH_NAMES: Readonly<Record<string, string>> = {
+  space:" ", exclam:"!", quotedbl:"\\\"", numbersign:"#", dollar:"$", percent:"%", ampersand:"&",
+  quotesingle:"'", parenleft:"(", parenright:")", asterisk:"*", plus:"+", comma:",", hyphen:"-",
+  period:".", slash:"/", colon:":", semicolon:";", less:"<", equal:"=", greater:">", question:"?",
+  at:"@", bracketleft:"[", backslash:"\\\\", bracketright:"]", asciicircum:"^", underscore:"_",
+  grave:"`", braceleft:"{", bar:"|", braceright:"}", asciitilde:"~",
+  Euro:"€", bullet:"•", ellipsis:"…", endash:"–", emdash:"—", quoteleft:"‘", quoteright:"’",
+  quotedblleft:"“", quotedblright:"”", quotedblbase:"„", quotesinglbase:"‚", trademark:"™",
+  copyright:"©", registered:"®", degree:"°", plusminus:"±", multiply:"×", divide:"÷",
+  fi:"ﬁ", fl:"ﬂ", AE:"Æ", ae:"æ", OE:"Œ", oe:"œ", germandbls:"ß", Lslash:"Ł", lslash:"ł",
+  Oslash:"Ø", oslash:"ø", Eth:"Ð", eth:"ð", Thorn:"Þ", thorn:"þ", dotlessi:"ı",
+  Agrave:"À", Aacute:"Á", Acircumflex:"Â", Atilde:"Ã", Adieresis:"Ä", Aring:"Å",
+  Ccedilla:"Ç", Egrave:"È", Eacute:"É", Ecircumflex:"Ê", Edieresis:"Ë",
+  Igrave:"Ì", Iacute:"Í", Icircumflex:"Î", Idieresis:"Ï", Ntilde:"Ñ",
+  Ograve:"Ò", Oacute:"Ó", Ocircumflex:"Ô", Otilde:"Õ", Odieresis:"Ö",
+  Ugrave:"Ù", Uacute:"Ú", Ucircumflex:"Û", Udieresis:"Ü", Yacute:"Ý",
+  agrave:"à", aacute:"á", acircumflex:"â", atilde:"ã", adieresis:"ä", aring:"å",
+  ccedilla:"ç", egrave:"è", eacute:"é", ecircumflex:"ê", edieresis:"ë",
+  igrave:"ì", iacute:"í", icircumflex:"î", idieresis:"ï", ntilde:"ñ",
+  ograve:"ò", oacute:"ó", ocircumflex:"ô", otilde:"õ", odieresis:"ö",
+  ugrave:"ù", uacute:"ú", ucircumflex:"û", udieresis:"ü", yacute:"ý", ydieresis:"ÿ"
+};
+
+function pdfGlyphNameToUnicode(name: string): string | undefined {
+  const glyph = name.split(".")[0];
+  if (glyph.length === 1 && /[A-Za-z]/.test(glyph)) return glyph;
+  if (/^(zero|one|two|three|four|five|six|seven|eight|nine)$/.test(glyph)) {
+    return String(["zero","one","two","three","four","five","six","seven","eight","nine"].indexOf(glyph));
+  }
+  const direct = PDF_GLYPH_NAMES[glyph];
+  if (direct !== undefined) return direct;
+  if (/^uni(?:[0-9A-Fa-f]{4})+$/.test(glyph)) {
+    const units = glyph.slice(3).match(/.{4}/g) ?? [];
+    try { return String.fromCharCode(...units.map(unit => Number.parseInt(unit, 16))); } catch { return undefined; }
+  }
+  if (/^u[0-9A-Fa-f]{4,6}$/.test(glyph)) {
+    const point = Number.parseInt(glyph.slice(1), 16);
+    return point <= 0x10ffff && !(point >= 0xd800 && point <= 0xdfff) ? String.fromCodePoint(point) : undefined;
+  }
+  return undefined;
+}
+
 function dictionaryNumber(dictionary: PdfDictionary, key: string, fallback: number): number {
   const value = dictionary.entries.get(key);
   if (value === undefined) return fallback;
@@ -928,6 +970,81 @@ export class PdfClassicReader {
     return output;
   }
 
+  /** Decodifica fuentes simples cuando declaran explícitamente WinAnsi o MacRoman. */
+  private getSimpleFontUnicode(page: PdfPageInfo, fontResourceName: string, bytes: Buffer): string | undefined {
+    if (page.resources === undefined) return undefined;
+    const asDictionary = (value: PdfValue, label: string): PdfDictionary => {
+      const resolved = this.resolve(value);
+      if (resolved === null || typeof resolved !== "object" || Array.isArray(resolved) ||
+        !("type" in resolved) || resolved.type !== "dictionary") {
+        throw new Error(label + " debe resolver a un diccionario PDF");
+      }
+      return resolved;
+    };
+    const resources = asDictionary(page.resources, "/Resources");
+    const fontValue = resources.entries.get("Font");
+    if (fontValue === undefined) return undefined;
+    const fonts = asDictionary(fontValue, "/Resources /Font");
+    const fontValueEntry = fonts.entries.get(fontResourceName);
+    if (fontValueEntry === undefined) throw new Error("No existe el recurso de fuente /" + fontResourceName);
+    const font = asDictionary(fontValueEntry, "La fuente /" + fontResourceName);
+    const subtype = font.entries.get("Subtype");
+    if (subtype === undefined || subtype === null || typeof subtype !== "object" ||
+      !("type" in subtype) || subtype.type !== "name" || subtype.value === "Type0") return undefined;
+
+    const encodingValue = font.entries.get("Encoding");
+    if (encodingValue === undefined) return undefined;
+    const encoding = this.resolve(encodingValue);
+    let baseEncoding: string | undefined;
+    let differences: PdfValue[] | undefined;
+    if (encoding !== null && typeof encoding === "object" && !Array.isArray(encoding) &&
+      "type" in encoding && encoding.type === "name") {
+      baseEncoding = encoding.value;
+    } else if (encoding !== null && typeof encoding === "object" && !Array.isArray(encoding) &&
+      "type" in encoding && encoding.type === "dictionary") {
+      const baseValue = encoding.entries.get("BaseEncoding");
+      if (baseValue !== undefined) {
+        const resolvedBase = this.resolve(baseValue);
+        if (resolvedBase !== null && typeof resolvedBase === "object" && "type" in resolvedBase &&
+          resolvedBase.type === "name") baseEncoding = resolvedBase.value;
+      }
+      const differencesValue = encoding.entries.get("Differences");
+      if (differencesValue !== undefined) {
+        const resolvedDifferences = this.resolve(differencesValue);
+        if (!Array.isArray(resolvedDifferences)) throw new Error("/Encoding /Differences debe ser un array");
+        differences = resolvedDifferences;
+      }
+    } else {
+      throw new Error("/Encoding de la fuente simple debe ser un nombre o diccionario");
+    }
+    const label = baseEncoding === "WinAnsiEncoding" ? "windows-1252" :
+      baseEncoding === "MacRomanEncoding" ? "macintosh" : undefined;
+    if (label === undefined) return undefined;
+    let unicode = new TextDecoder(label).decode(bytes);
+    if (differences === undefined) return unicode;
+    const overrides = new Map<number, string>();
+    let code = -1;
+    for (const entry of differences) {
+      if (typeof entry === "number") {
+        if (!Number.isInteger(entry) || entry < 0 || entry > 255) throw new Error("/Differences contiene un código fuera de 0..255");
+        code = entry;
+      } else if (entry !== null && typeof entry === "object" && !Array.isArray(entry) &&
+        "type" in entry && entry.type === "name") {
+        if (code < 0 || code > 255) throw new Error("/Differences requiere un código inicial antes de los nombres");
+        const mapped = pdfGlyphNameToUnicode(entry.value);
+        if (mapped === undefined) return undefined;
+        overrides.set(code++, mapped);
+      } else {
+        throw new Error("/Differences solo admite enteros y nombres PDF");
+      }
+    }
+    if (overrides.size === 0) return unicode;
+    const characters = Array.from({ length: bytes.length }, (_, index) => unicode[index] ?? "");
+    for (const [index, mapped] of overrides) if (index < characters.length) characters[index] = mapped;
+    unicode = characters.join("");
+    return unicode;
+  }
+
   /** Resuelve y cachea el mapa /ToUnicode de un recurso de fuente de página. */
   private getFontToUnicodeCMap(page: PdfPageInfo, fontResourceName: string): PdfToUnicodeCMap | undefined {
     if (page.resources === undefined) return undefined;
@@ -1041,13 +1158,16 @@ export class PdfClassicReader {
           "type" in value && value.type === "string") {
           const bytes = Buffer.from(value.bytes);
           const cmap = activeFont === undefined ? undefined : this.getFontToUnicodeCMap(page, activeFont);
+          const simpleUnicode = cmap === undefined && activeFont !== undefined
+            ? this.getSimpleFontUnicode(page, activeFont, bytes) : undefined;
           output.push({
             operator: operation.operator,
             streamIndex: operation.streamIndex,
             partIndex,
             bytes,
             ...(activeFont === undefined ? {} : { fontResourceName: activeFont }),
-            ...(cmap === undefined ? {} : { unicode: cmap.decode(bytes) })
+            ...(cmap !== undefined ? { unicode: cmap.decode(bytes) } :
+              simpleUnicode === undefined ? {} : { unicode: simpleUnicode })
           });
         } else if (operation.operator === "TJ" && typeof value === "number") {
           // Los números de TJ son ajustes de espaciado, no caracteres.
