@@ -414,6 +414,9 @@ function validateTrueTypeGlyphData(data, loca, glyf, numGlyphs, indexToLocFormat
                 previousEndpoint = endpoint;
             }
             const instructionLength = data.readUInt16BE(at + endpointsEnd);
+            if (instructionLength > maxpMetrics.maxSizeOfInstructions) {
+                throw new Error(label + " excede maxSizeOfInstructions declarado en /maxp");
+            }
             let cursor = endpointsEnd + 2 + instructionLength;
             if (cursor > glyphLength) {
                 throw new Error(label + " contiene instrucciones /glyf truncadas");
@@ -509,6 +512,9 @@ function validateTrueTypeGlyphData(data, loca, glyf, numGlyphs, indexToLocFormat
             if (cursor + 2 > glyphLength)
                 throw new Error(label + " carece de longitud de instrucciones compuestas /glyf");
             const instructionLength = data.readUInt16BE(at + cursor);
+            if (instructionLength > maxpMetrics.maxSizeOfInstructions) {
+                throw new Error(label + " excede maxSizeOfInstructions declarado en /maxp");
+            }
             if (cursor + 2 + instructionLength > glyphLength) {
                 throw new Error(label + " contiene instrucciones compuestas /glyf truncadas");
             }
@@ -825,6 +831,51 @@ function validateSfntGaspTable(data, table, label) {
         throw new Error(label + " carece del sentinel final 0xFFFF en /gasp");
     }
 }
+function validateSfntHdmxTable(data, table, numGlyphs, label) {
+    const start = table.offset;
+    const length = table.length;
+    if (length < 8)
+        throw new Error(label + " contiene una cabecera /hdmx truncada");
+    const version = data.readUInt16BE(start);
+    const numRecords = data.readUInt16BE(start + 2);
+    const recordSize = data.readUInt32BE(start + 4);
+    if (version !== 0)
+        throw new Error(label + " contiene una versión /hdmx no admitida");
+    if (numRecords === 0)
+        throw new Error(label + " contiene una tabla /hdmx sin registros");
+    const minimumRecordSize = 2 + numGlyphs;
+    const expectedRecordSize = Math.ceil(minimumRecordSize / 4) * 4;
+    if (recordSize !== expectedRecordSize) {
+        throw new Error(label + " contiene un sizeDeviceRecord /hdmx incoherente con /maxp");
+    }
+    const expectedLength = 8 + numRecords * recordSize;
+    if (expectedLength > length)
+        throw new Error(label + " contiene registros /hdmx truncados");
+    if (expectedLength < length)
+        throw new Error(label + " contiene bytes sobrantes en /hdmx");
+    let previousPpem = 0;
+    for (let index = 0; index < numRecords; index++) {
+        const at = start + 8 + index * recordSize;
+        const ppem = data[at];
+        const declaredMaximum = data[at + 1];
+        if (ppem === 0 || ppem <= previousPpem) {
+            throw new Error(label + " contiene registros /hdmx desordenados o con PPEM inválido");
+        }
+        let actualMaximum = 0;
+        for (let glyph = 0; glyph < numGlyphs; glyph++) {
+            actualMaximum = Math.max(actualMaximum, data[at + 2 + glyph]);
+        }
+        if (declaredMaximum !== actualMaximum) {
+            throw new Error(label + " contiene un maxWidth /hdmx incoherente con sus anchos");
+        }
+        for (let padding = minimumRecordSize; padding < recordSize; padding++) {
+            if (data[at + padding] !== 0) {
+                throw new Error(label + " contiene padding /hdmx distinto de cero");
+            }
+        }
+        previousPpem = ppem;
+    }
+}
 function validateSfntKernTable(data, table, numGlyphs, label) {
     const start = table.offset;
     const end = start + table.length;
@@ -999,6 +1050,7 @@ function validateSfntFontProgram(data, label, allowOpenTypeCff) {
                 maxContours: data.readUInt16BE(maxpStart + 8),
                 maxCompositePoints: data.readUInt16BE(maxpStart + 10),
                 maxCompositeContours: data.readUInt16BE(maxpStart + 12),
+                maxSizeOfInstructions: data.readUInt16BE(maxpStart + 26),
                 maxComponentElements: data.readUInt16BE(maxpStart + 28),
                 maxComponentDepth: data.readUInt16BE(maxpStart + 30)
             }
@@ -1020,6 +1072,9 @@ function validateSfntFontProgram(data, label, allowOpenTypeCff) {
         const kern = tables.get("kern");
         if (kern)
             validateSfntKernTable(data, kern, numGlyphs, label);
+        const hdmx = tables.get("hdmx");
+        if (hdmx)
+            validateSfntHdmxTable(data, hdmx, numGlyphs, label);
         const loca = tables.get("loca");
         const glyf = tables.get("glyf");
         if (!!loca !== !!glyf) {
