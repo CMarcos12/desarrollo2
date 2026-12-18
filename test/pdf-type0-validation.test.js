@@ -98,6 +98,31 @@ function makeSfntProgramWithCmap(cmap) {
   return data;
 }
 
+function makeCmapFormat4Segments(segments) {
+  const subLength = 16 + segments.length * 8;
+  const cmap = Buffer.alloc(12 + subLength);
+  cmap.writeUInt16BE(0, 0);
+  cmap.writeUInt16BE(1, 2);
+  cmap.writeUInt16BE(3, 4);
+  cmap.writeUInt16BE(1, 6);
+  cmap.writeUInt32BE(12, 8);
+  cmap.writeUInt16BE(4, 12);
+  cmap.writeUInt16BE(subLength, 14);
+  cmap.writeUInt16BE(segments.length * 2, 18);
+  const endCodes = 26;
+  const startCodes = 28 + segments.length * 2;
+  const deltas = 28 + segments.length * 4;
+  const rangeOffsets = 28 + segments.length * 6;
+  for (let index = 0; index < segments.length; index++) {
+    const segment = segments[index];
+    cmap.writeUInt16BE(segment.end, endCodes + index * 2);
+    cmap.writeUInt16BE(segment.start, startCodes + index * 2);
+    cmap.writeInt16BE(segment.delta ?? 1, deltas + index * 2);
+    cmap.writeUInt16BE(segment.rangeOffset ?? 0, rangeOffsets + index * 2);
+  }
+  return cmap;
+}
+
 function makeMinimalCmapFormat12() {
   const cmap = Buffer.alloc(40);
   cmap.writeUInt16BE(0, 0);
@@ -623,6 +648,65 @@ test("TrueType cmap format 4 validates directory, lengths and segment bounds", (
       11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile2 12 0 R >>",
       12: makeFontStream(makeSfntProgramWithCmap(item.cmap))
     });
+    assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), item.expected);
+  }
+});
+
+test("TrueType cmap format 4 rejects overlapping, surrogate and invalid terminal segments", () => {
+  const type0 = "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>";
+  const cid = "/Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>";
+  const makeReader = (cmap) => makeType0Reader(type0, {
+    6: "<< " + cid + " /FontDescriptor 11 0 R >>",
+    11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile2 12 0 R >>",
+    12: makeFontStream(makeSfntProgramWithCmap(cmap))
+  });
+
+  const valid = makeCmapFormat4Segments([
+    { start: 0x0041, end: 0x0050 },
+    { start: 0xffff, end: 0xffff }
+  ]);
+  assert.doesNotThrow(() => makeReader(valid).getPageTextRuns(makeReader(valid).getPages()[0]));
+
+  const invalidCases = [
+    {
+      cmap: makeCmapFormat4Segments([
+        { start: 0x0041, end: 0x0050 },
+        { start: 0x0050, end: 0x0060 },
+        { start: 0xffff, end: 0xffff }
+      ]),
+      expected: /segmentos \/cmap formato 4 desordenados o solapados/
+    },
+    {
+      cmap: makeCmapFormat4Segments([
+        { start: 0xd7ff, end: 0xe000 },
+        { start: 0xffff, end: 0xffff }
+      ]),
+      expected: /incluye sustitutos Unicode/
+    },
+    {
+      cmap: makeCmapFormat4Segments([
+        { start: 0x0041, end: 0x0050 },
+        { start: 0xfffe, end: 0xffff }
+      ]),
+      expected: /segmento sentinel \/cmap formato 4 inválido/
+    },
+    {
+      cmap: makeCmapFormat4Segments([
+        { start: 0x0041, end: 0x0050 },
+        { start: 0xffff, end: 0xffff, delta: 2 }
+      ]),
+      expected: /segmento sentinel \/cmap formato 4 inválido/
+    },
+    {
+      cmap: makeCmapFormat4Segments([
+        { start: 0x0041, end: 0x0050 },
+        { start: 0xffff, end: 0xffff, rangeOffset: 2 }
+      ]),
+      expected: /segmento sentinel \/cmap formato 4 inválido/
+    }
+  ];
+  for (const item of invalidCases) {
+    const reader = makeReader(item.cmap);
     assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), item.expected);
   }
 });
