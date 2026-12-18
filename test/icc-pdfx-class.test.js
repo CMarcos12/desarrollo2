@@ -760,5 +760,13 @@ test("ICC profile description prefers en-US and falls back to the first mluc loc
     { language: "de", country: "DE", value: "Ausgabeprofil" },
   ])));
   assert.equal(fallback.description(), "Perfil de saída",
-    "when en-US is absent, preserve the first declared locale");
+    "when no English record exists, preserve the first declared locale");
+
+  const englishFallback = IccProfile.parse(minimalPdfxOutputProfile(1, mlucTagWithLocales([
+    { language: "pt", country: "BR", value: "Perfil de saída" },
+    { language: "en", country: "GB", value: "English output profile (UK)" },
+    { language: "de", country: "DE", value: "Deutsches Profil" },
+  ])));
+  assert.equal(englishFallback.description(), "English output profile (UK)",
+    "when en-US is absent, prefer another English locale before unrelated locales");
 });
