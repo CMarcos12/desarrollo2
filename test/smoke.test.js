@@ -1345,8 +1345,23 @@ test("PDF/A XMP metadata uses the immutable document snapshot",()=>{
  assert.ok(pdf.includes("<dc:description><rdf:Alt><rdf:li xml:lang=\"x-default\">Original XMP subject</rdf:li>"));
  assert.ok(pdf.includes("<pdf:Keywords>original,xmp,keywords</pdf:Keywords>"));
  assert.ok(pdf.includes("<xmp:CreatorTool>Original XMP creator</xmp:CreatorTool>"));
+ assert.ok(pdf.includes("<dc:language><rdf:Bag><rdf:li>es-ES</rdf:li></rdf:Bag></dc:language>"));
  assert.ok(pdf.includes("/Lang (es-ES)"));
  assert.doesNotMatch(pdf,/Mutated XMP|mutated,xmp,keywords|xx-INVALID/);
+});
+
+test("PDF/A and PDF/X XMP language matches the catalog language",()=>{
+ const profiles=["pdfa-1b","pdfa-2b","pdfa-3b","pdfx-1a","pdfx-3","pdfx-4"];
+ for(const profile of profiles){
+  const options={profile,lang:"pt-BR",compress:false};
+  if(profile.startsWith("pdfx-")) options.iccCmyk=buildMinimalPdfxOutputProfile(2);
+  const pdf=new PdfDocument(options).toBuffer().toString("latin1");
+  assert.ok(pdf.includes("<dc:language><rdf:Bag><rdf:li>pt-BR</rdf:li></rdf:Bag></dc:language>"),profile+" XMP must declare the configured document language");
+  assert.ok(pdf.includes("/Lang (pt-BR)"),profile+" catalog language must match XMP");
+ }
+ const fallback=new PdfDocument({profile:"pdfa-2b",compress:false}).toBuffer().toString("latin1");
+ assert.ok(fallback.includes("<dc:language><rdf:Bag><rdf:li>en-US</rdf:li></rdf:Bag></dc:language>"));
+ assert.ok(fallback.includes("/Lang (en-US)"));
 });
 
 test("PDF metadata is snapshotted when the document is created",()=>{
