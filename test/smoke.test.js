@@ -1326,6 +1326,29 @@ test("PDF metadata rejects non-string values at construction",()=>{
  assert.doesNotThrow(()=>new PdfDocument({title:"",author:"",subject:"",keywords:"",creator:"",lang:""}));
 });
 
+test("PDF/A XMP metadata uses the immutable document snapshot",()=>{
+ const options={
+  profile:"pdfa-2b",title:"Original XMP title",author:"Original XMP author",
+  subject:"Original XMP subject",keywords:"original,xmp,keywords",
+  creator:"Original XMP creator",lang:"es-ES",compress:false,
+ };
+ const doc=new PdfDocument(options);
+ options.title="Mutated XMP title";
+ options.author="Mutated XMP author";
+ options.subject="Mutated XMP subject";
+ options.keywords="mutated,xmp,keywords";
+ options.creator="Mutated XMP creator";
+ options.lang="xx-INVALID";
+ const pdf=doc.toBuffer().toString("latin1");
+ assert.ok(pdf.includes("<dc:title><rdf:Alt><rdf:li xml:lang=\"x-default\">Original XMP title</rdf:li>"));
+ assert.ok(pdf.includes("<dc:creator><rdf:Seq><rdf:li>Original XMP author</rdf:li>"));
+ assert.ok(pdf.includes("<dc:description><rdf:Alt><rdf:li xml:lang=\"x-default\">Original XMP subject</rdf:li>"));
+ assert.ok(pdf.includes("<pdf:Keywords>original,xmp,keywords</pdf:Keywords>"));
+ assert.ok(pdf.includes("<xmp:CreatorTool>Original XMP creator</xmp:CreatorTool>"));
+ assert.ok(pdf.includes("/Lang (es-ES)"));
+ assert.doesNotMatch(pdf,/Mutated XMP|mutated,xmp,keywords|xx-INVALID/);
+});
+
 test("PDF metadata is snapshotted when the document is created",()=>{
  const options={
   profile:"pdf",title:"Original title",author:"Original author",
