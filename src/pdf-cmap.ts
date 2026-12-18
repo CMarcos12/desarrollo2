@@ -124,6 +124,7 @@ export function parsePdfToUnicodeCMap(input: Buffer | string, options: PdfCMapOp
       const end = parseHexToken(values[i + 1], "codespace final");
       if (start.length !== end.length || sourceNumber(start) > sourceNumber(end)) fail("intervalo codespace incoherente");
       codeSpaceRanges.push({ start: sourceKey(start), end: sourceKey(end) });
+      if (codeSpaceRanges.length > maxEntries) fail("el CMap supera el límite de rangos codespace");
     }
   }
   const addMapping = (code: Buffer, destination: Buffer): void => {
@@ -173,19 +174,39 @@ export function parsePdfToUnicodeCMap(input: Buffer | string, options: PdfCMapOp
   }
   if (codeSpaceRanges.length === 0) fail("falta begincodespacerange");
   if (mappings.size === 0) fail("no se encontraron asignaciones bfchar/bfrange");
-  for (const key of mappings.keys()) {
-    const code = Buffer.from(key, "hex");
-    const value = sourceNumber(code);
-    const covered = codeSpaceRanges.some(range => {
-      const start = Buffer.from(range.start, "hex");
-      const end = Buffer.from(range.end, "hex");
-      return start.length === code.length && value >= sourceNumber(start) && value <= sourceNumber(end);
-    });
-    if (!covered) fail("código asignado fuera de los codespace: <" + key + ">");
+  const rangesByLength = new Map<number, Array<{ start: number; end: number; prefixMaxEnd: number }>>();
+  for (const range of codeSpaceRanges) {
+    const start = sourceNumber(Buffer.from(range.start, "hex"));
+    const end = sourceNumber(Buffer.from(range.end, "hex"));
+    const length = range.start.length / 2;
+    const group = rangesByLength.get(length) ?? [];
+    group.push({ start, end, prefixMaxEnd: end });
+    rangesByLength.set(length, group);
   }
-  const ranges = codeSpaceRanges.map(range => ({
-    start: Buffer.from(range.start, "hex"), end: Buffer.from(range.end, "hex")
-  })).sort((a, b) => b.start.length - a.start.length);
+  for (const group of rangesByLength.values()) {
+    group.sort((a, b) => a.start - b.start);
+    let maximumEnd = -1;
+    for (const range of group) {
+      maximumEnd = Math.max(maximumEnd, range.end);
+      range.prefixMaxEnd = maximumEnd;
+    }
+  }
+  const hasCodeSpace = (code: Buffer): boolean => {
+    const group = rangesByLength.get(code.length);
+    if (!group) return false;
+    const value = sourceNumber(code);
+    let low = 0, high = group.length;
+    while (low < high) {
+      const middle = (low + high) >>> 1;
+      if (group[middle].start <= value) low = middle + 1;
+      else high = middle;
+    }
+    return low > 0 && group[low - 1].prefixMaxEnd >= value;
+  };
+  for (const key of mappings.keys()) {
+    if (!hasCodeSpace(Buffer.from(key, "hex"))) fail("código asignado fuera de los codespace: <" + key + ">");
+  }
+  const codeLengths = [...rangesByLength.keys()].sort((a, b) => b - a);
   return {
     mappings,
     codeSpaceRanges: codeSpaceRanges.map(range => ({ ...range })),
@@ -194,12 +215,10 @@ export function parsePdfToUnicodeCMap(input: Buffer | string, options: PdfCMapOp
       let output = "";
       for (let position = 0; position < data.length;) {
         let matched = false;
-        for (const range of ranges) {
-          const length = range.start.length;
+        for (const length of codeLengths) {
           if (position + length > data.length) continue;
           const candidate = data.subarray(position, position + length);
-          const value = sourceNumber(candidate);
-          if (value < sourceNumber(range.start) || value > sourceNumber(range.end)) continue;
+          if (!hasCodeSpace(candidate)) continue;
           output += mappings.get(sourceKey(candidate)) ?? "\uFFFD";
           position += length;
           matched = true;
