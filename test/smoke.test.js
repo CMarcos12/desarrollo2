@@ -1355,6 +1355,21 @@ test("PDF/X: rejects monitor-class ICC profiles as output intents before parsing
   assert.throws(()=>new PdfDocument({profile,iccCmyk:monitor}),/clase Output \(prtr\)/);
  }
 });
+test("PDF/X: output-condition metadata uses the validated constructor snapshot",()=>{
+ const options={
+  profile:"pdfx-4",iccCmyk:buildMinimalPdfxOutputProfile(2),
+  outputConditionIdentifier:"Validated print condition",
+  outputCondition:"FOGRA39 coated stock",
+ };
+ const doc=new PdfDocument(options);
+ options.outputConditionIdentifier="";
+ options.outputCondition=42;
+ doc.rect(10,10,20,20,{fill:"#808080"});
+ const pdf=doc.toBuffer().toString("latin1");
+ assert.match(pdf,/\/OutputConditionIdentifier\s+\(Validated print condition\)/);
+ assert.match(pdf,/\/OutputCondition\s+\(FOGRA39 coated stock\)/);
+});
+
 test("PDF/X snapshots ICC OutputIntent bytes before caller mutation",()=>{
  const profile=buildMinimalPdfxOutputProfile(2);
  const expected=Buffer.from(profile);
