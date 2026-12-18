@@ -98,6 +98,63 @@ function makeSfntProgramWithCmap(cmap) {
   return data;
 }
 
+function makeMinimalCmapFormat12() {
+  const cmap = Buffer.alloc(40);
+  cmap.writeUInt16BE(0, 0);
+  cmap.writeUInt16BE(1, 2);
+  cmap.writeUInt16BE(3, 4);
+  cmap.writeUInt16BE(10, 6);
+  cmap.writeUInt32BE(12, 8);
+  cmap.writeUInt16BE(12, 12);
+  cmap.writeUInt32BE(28, 16);
+  cmap.writeUInt32BE(1, 24);
+  cmap.writeUInt32BE(0x20, 28);
+  cmap.writeUInt32BE(0x7e, 32);
+  cmap.writeUInt32BE(1, 36);
+  return cmap;
+}
+
+function makeSfntProgramWithGlyphTables(loca, glyf, numGlyphs = 1) {
+  const head = Buffer.alloc(54);
+  head.writeUInt32BE(0x00010000, 0);
+  head.writeUInt32BE(0x5f0f3cf5, 12);
+  head.writeUInt16BE(1000, 18);
+  head.writeInt16BE(0, 50);
+  const maxp = Buffer.alloc(6);
+  maxp.writeUInt32BE(0x00005000, 0);
+  maxp.writeUInt16BE(numGlyphs, 4);
+  const tables = [
+    ["cmap", makeMinimalCmapFormat4()],
+    ["glyf", glyf],
+    ["head", head],
+    ["loca", loca],
+    ["maxp", maxp]
+  ];
+  const directoryEnd = 12 + tables.length * 16;
+  let offset = directoryEnd;
+  const entries = tables.map(([tag, bytes]) => {
+    offset = Math.ceil(offset / 4) * 4;
+    const entry = { tag, bytes, offset };
+    offset += bytes.length;
+    return entry;
+  });
+  const data = Buffer.alloc(offset);
+  data.writeUInt32BE(0x00010000, 0);
+  data.writeUInt16BE(tables.length, 4);
+  data.writeUInt16BE(64, 6);
+  data.writeUInt16BE(2, 8);
+  data.writeUInt16BE(tables.length * 16 - 64, 10);
+  for (let index = 0; index < entries.length; index++) {
+    const entry = entries[index];
+    const at = 12 + index * 16;
+    data.write(entry.tag, at, "ascii");
+    data.writeUInt32BE(entry.offset, at + 8);
+    data.writeUInt32BE(entry.bytes.length, at + 12);
+    entry.bytes.copy(data, entry.offset);
+  }
+  return data;
+}
+
 function makeMinimalCff() {
   return Buffer.from([
     1, 0, 4, 4,
@@ -260,6 +317,50 @@ test("CID font rejects unaligned and overlapping SFNT table data", () => {
       12: makeFontStream(item.bytes)
     });
     assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), item.expected);
+  }
+});
+
+test("TrueType cmap format 12 validates Unicode groups", () => {
+  const type0 = "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>";
+  const cid = "/Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>";
+  const cases = [
+    { cmap: makeMinimalCmapFormat12(), expected: null },
+    { cmap: (() => { const b = makeMinimalCmapFormat12(); b.writeUInt32BE(2, 24); return b; })(), expected: /grupos \/cmap fuera de los límites/ },
+    { cmap: (() => { const b = makeMinimalCmapFormat12(); b.writeUInt32BE(0x110000, 32); return b; })(), expected: /grupos \/cmap formato 12 inválidos/ },
+    { cmap: (() => { const b = makeMinimalCmapFormat12(); b.writeUInt32BE(0x10ffff, 28); b.writeUInt32BE(0x10ffff, 32); b.writeUInt32BE(0xffffffff, 36); return b; })(), expected: /grupos \/cmap formato 12 inválidos/ }
+  ];
+  for (const item of cases) {
+    const reader = makeType0Reader(type0, {
+      6: "<< " + cid + " /FontDescriptor 11 0 R >>",
+      11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile2 12 0 R >>",
+      12: makeFontStream(makeSfntProgramWithCmap(item.cmap))
+    });
+    if (item.expected) assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), item.expected);
+    else assert.equal(reader.getPageTextRuns(reader.getPages()[0]).length, 1);
+  }
+});
+
+test("TrueType loca and glyf tables validate offsets and glyph records", () => {
+  const type0 = "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>";
+  const cid = "/Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>";
+  const validGlyph = Buffer.alloc(12);
+  validGlyph.writeInt16BE(0, 0);
+  const cases = [
+    { loca: Buffer.from([0, 0, 0, 6]), glyf: validGlyph, expected: null },
+    { loca: Buffer.from([0, 0, 0, 10]), glyf: validGlyph, expected: /offsets \/loca desordenados o fuera de \/glyf/ },
+    { loca: Buffer.from([0, 0]), glyf: validGlyph, expected: /tabla \/loca truncada/ },
+    { loca: Buffer.from([0, 0, 0, 4]), glyf: validGlyph, expected: /registro de glifo \/glyf truncado/ },
+    { loca: Buffer.from([0, 0, 0, 8]), glyf: (() => { const b = Buffer.alloc(16); b.writeInt16BE(-1, 0); b.writeUInt16BE(0, 10); b.writeUInt16BE(1, 12); return b; })(), expected: /referencia a glifo compuesto fuera de \/maxp/ },
+    { loca: Buffer.from([0, 0, 0, 7]), glyf: (() => { const b = Buffer.alloc(14); b.writeInt16BE(1, 0); b.writeUInt16BE(0, 10); return b; })(), expected: /instrucciones \/glyf truncadas/ }
+  ];
+  for (const item of cases) {
+    const reader = makeType0Reader(type0, {
+      6: "<< " + cid + " /FontDescriptor 11 0 R >>",
+      11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile2 12 0 R >>",
+      12: makeFontStream(makeSfntProgramWithGlyphTables(item.loca, item.glyf))
+    });
+    if (item.expected) assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), item.expected);
+    else assert.equal(reader.getPageTextRuns(reader.getPages()[0]).length, 1);
   }
 });
 
