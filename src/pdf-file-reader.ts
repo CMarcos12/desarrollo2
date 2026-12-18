@@ -1153,12 +1153,13 @@ export class PdfClassicReader {
       if (encodingValue === undefined) {
         throw new Error("La fuente Type0 /" + fontResourceName + " debe declarar /Encoding");
       }
-      const encoding = this.resolve(encodingValue);
-      if (encoding !== null && typeof encoding === "object" && !Array.isArray(encoding) &&
-        "type" in encoding && encoding.type === "reference") {
-        this.getRawStream(encoding as PdfReference);
-      } else if (encoding === null || typeof encoding !== "object" || Array.isArray(encoding) ||
-        !("type" in encoding) || encoding.type !== "name" || encoding.value.length === 0) {
+      if (encodingValue !== null && typeof encodingValue === "object" &&
+        !Array.isArray(encodingValue) && "type" in encodingValue &&
+        encodingValue.type === "reference") {
+        this.getRawStream(encodingValue as PdfReference);
+      } else if (encodingValue === null || typeof encodingValue !== "object" ||
+        Array.isArray(encodingValue) || !("type" in encodingValue) ||
+        encodingValue.type !== "name" || encodingValue.value.length === 0) {
         throw new Error("/Encoding de la fuente Type0 /" + fontResourceName + " debe ser un nombre o una referencia a CMap stream");
       }
       const descendantsValue = font.entries.get("DescendantFonts");
