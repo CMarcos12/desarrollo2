@@ -3001,3 +3001,13 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - Regresiones añadidas para tintes 0, 0.5, escalado CMYK/RGB y objetos falsificados.
 - Commits de código/prueba: `24d8b5c` y `2d5be41`.
 - GitHub Actions [#50190724892](https://github.com/CMarcos12/desarrollo2/actions/runs/50190724892) está ejecutando la matriz Node.js 18/20/22/24. No se marca como PASS hasta su conclusión. callas permanece omitido por falta de CLI/licencia, perfiles KFPX y runner self-hosted.
+
+
+## Verificación completa de tintas planas — 18/12/2026
+
+- GitHub Actions [#50190875089](https://github.com/CMarcos12/desarrollo2/actions/runs/50190875089), sobre HEAD `bcb729ff4c89f8fffd0dcc2b058d3a36a4d9792f`, terminó `success`.
+- Build y pruebas JavaScript: PASS en Node.js 18, 20, 22 y 24.
+- PDF/A-1b, PDF/A-2b y PDF/A-3b: PASS con veraPDF.
+- PDF/X-1a, PDF/X-3 y PDF/X-4: PASS en sintaxis/preflight estructural, qpdf y contraste Kura 1.4.1. Esto no constituye certificación ISO 15930.
+- callas pdfToolbox: SKIPPED por ausencia de CLI/licencia, perfiles KFPX y runner self-hosted.
+- La verificación cubre la corrección de previsualización de tintas planas y sus regresiones. No equivale a completar el producto ni a validar todas las combinaciones posibles de perfiles ICC.
