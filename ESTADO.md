@@ -390,3 +390,12 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - Se añadieron regresiones para corrupción del contenido de tabla, checksum de directorio incorrecto y modificación aislada de `checkSumAdjustment`.
 - Se actualizaron los fixtures TrueType, OpenType CFF y CFF2 para producir directorios con checksums válidos; los casos corruptos mantienen mutaciones deliberadas.
 - La nueva matriz CI sobre el HEAD actual todavía está pendiente. No se considera aprobada hasta que terminen las cuatro versiones de Node.
+
+
+## Métricas SFNT horizontales y verticales — 18-12-2026
+
+- Se incorporó validación de los pares `hhea/hmtx` y `vhea/vmtx` cuando aparecen en una fuente TrueType.
+- Se comprueba presencia conjunta, versión de cabecera, campos reservados, formato de métricas, cantidad de métricas largas, longitud mínima de la tabla de métricas y coherencia de `advanceWidthMax` con los avances declarados.
+- Se añadieron pruebas positivas y negativas con fuentes sintéticas reconstruidas y checksums SFNT recalculados.
+- Las métricas se validan solo cuando el par correspondiente está presente para mantener compatibilidad con fixtures mínimos históricos; una fuente que incluya solo una de las dos tablas del par se rechaza.
+- CI de la tanda anterior confirmó compilación y tests en Node 18, 20, 22 y 24. Los preflights PDF/X y PDF/A seguían ejecutándose al registrar este estado. La nueva tanda de métricas está pendiente de su propia ejecución CI.
