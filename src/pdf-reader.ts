@@ -250,7 +250,7 @@ export class PdfValueParser {
     if (value !== null && typeof value === "object" && !Array.isArray(value) &&
       "type" in value && value.type === "dictionary") {
       let probe = this.position;
-      while (probe < this.source.length && (this.source[probe] === " " || this.source[probe] === "\t" || this.source[probe] === "\0" || this.source[probe] === "\f")) probe++;
+      while (probe < this.source.length && WHITE.has(this.source.charCodeAt(probe))) probe++;
       if (this.source.slice(probe, probe + 6) === "stream" &&
         (this.source[probe + 6] === "\r" || this.source[probe + 6] === "\n")) {
         probe += 6;
