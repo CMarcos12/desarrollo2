@@ -21,6 +21,28 @@ function makePdfWithObjects(objects) {
   return parts.join("");
 }
 
+function makeSfntProgram(signature = Buffer.from([0, 1, 0, 0])) {
+  const data = Buffer.alloc(106);
+  signature.copy(data, 0);
+  data.writeUInt16BE(2, 4);
+  data.write("head", 12, "ascii");
+  data.writeUInt32BE(44, 20);
+  data.writeUInt32BE(54, 24);
+  data.write("maxp", 28, "ascii");
+  data.writeUInt32BE(100, 36);
+  data.writeUInt32BE(6, 40);
+  data.writeUInt32BE(0x00010000, 44);
+  data.writeUInt16BE(1, 98);
+  data.writeUInt32BE(0x00010000, 100);
+  return data;
+}
+
+function makeFontStream(bytes, subtype) {
+  const subtypeEntry = subtype ? " /Subtype /" + subtype : "";
+  return "<< /Length " + bytes.length + subtypeEntry + " >>\\nstream\\n" +
+    bytes.toString("latin1") + "\\nendstream";
+}
+
 function makeType0Reader(fontDictionary, extraObjects = {}, content = "BT /F1 10 Tf <0041> Tj ET") {
   const objects = { ...extraObjects };
   for (const [id, body] of Object.entries(objects)) {
@@ -42,6 +64,59 @@ function makeType0Reader(fontDictionary, extraObjects = {}, content = "BT /F1 10
   }));
 }
 
+
+
+test("CIDFontType2 validates embedded TrueType FontFile2 SFNT directories", () => {
+  const type0 = "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>";
+  const cid = "/Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>";
+  const valid = makeSfntProgram();
+  const reader = makeType0Reader(type0, {
+    6: "<< " + cid + " /FontDescriptor 11 0 R >>",
+    11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile2 12 0 R >>",
+    12: makeFontStream(valid)
+  });
+  assert.equal(reader.getPageTextRuns(reader.getPages()[0]).length, 1);
+});
+
+test("CID font rejects truncated and malformed embedded SFNT programs", () => {
+  const type0 = "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>";
+  const cid = "/Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>";
+  const cases = [
+    { bytes: Buffer.from("not-a-font"), expected: /cabecera SFNT/ },
+    { bytes: makeSfntProgram(Buffer.from("BAD!")), expected: /firma SFNT no válida/ },
+    { bytes: (() => { const b = makeSfntProgram(); b.writeUInt32BE(0xfffffff0, 20); return b; })(), expected: /fuera de los límites/ }
+  ];
+  for (const item of cases) {
+    const reader = makeType0Reader(type0, {
+      6: "<< " + cid + " /FontDescriptor 11 0 R >>",
+      11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile2 12 0 R >>",
+      12: makeFontStream(item.bytes)
+    });
+    assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), item.expected);
+  }
+});
+
+test("CIDFontType0 validates embedded CFF FontFile3 headers", () => {
+  const type0 = "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>";
+  const cid = "/Type /Font /Subtype /CIDFontType0 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>";
+  const reader = makeType0Reader(type0, {
+    6: "<< " + cid + " /FontDescriptor 11 0 R >>",
+    11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile3 12 0 R >>",
+    12: makeFontStream(Buffer.from([1, 0, 4, 4, 0]), "CIDFontType0C")
+  });
+  assert.equal(reader.getPageTextRuns(reader.getPages()[0]).length, 1);
+});
+
+test("CID font rejects incompatible embedded font stream keys and subtypes", () => {
+  const type0 = "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>";
+  const cid0 = "/Type /Font /Subtype /CIDFontType0 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>";
+  const reader = makeType0Reader(type0, {
+    6: "<< " + cid0 + " /FontDescriptor 11 0 R >>",
+    11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile2 12 0 R >>",
+    12: makeFontStream(makeSfntProgram())
+  });
+  assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), /FontFile2 solo es válido para \/CIDFontType2/);
+});
 
 test("CIDFontType2 accepts /CIDToGIDMap /Identity and bounded even-length streams", () => {
   const type0 = "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>";
