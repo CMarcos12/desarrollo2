@@ -868,6 +868,65 @@ class PdfClassicReader {
         visit(pagesRoot, undefined, { rotate: 0 }, 0);
         return result;
     }
+    /**
+     * Recupera los streams de contenido de una página en el orden PDF definido.
+     * Cada stream se decodifica por separado y el presupuesto limita la suma de bytes.
+     */
+    getPageContentStreams(page, maxDecodedBytes = 256 * 1024 * 1024) {
+        if (!Number.isSafeInteger(maxDecodedBytes) || maxDecodedBytes < 1) {
+            throw new RangeError("El límite de contenido de página debe ser un entero positivo");
+        }
+        if (page === null || typeof page !== "object" || !Number.isSafeInteger(page.object) ||
+            page.object < 1 || !Number.isSafeInteger(page.generation) || page.generation < 0 ||
+            page.dictionary === undefined || page.dictionary.type !== "dictionary") {
+            throw new TypeError("Se requiere una página PDF válida obtenida del lector");
+        }
+        const type = page.dictionary.entries.get("Type");
+        if (type === undefined || type === null || typeof type !== "object" ||
+            Array.isArray(type) || !("type" in type) || type.type !== "name" || type.value !== "Page") {
+            throw new Error("El objeto proporcionado no es un diccionario /Type /Page");
+        }
+        const contents = page.dictionary.entries.get("Contents");
+        if (contents === undefined)
+            return [];
+        let items;
+        if (contents !== null && typeof contents === "object" && !Array.isArray(contents) &&
+            "type" in contents && contents.type === "reference") {
+            const target = this.getObject(contents).value;
+            if (target !== null && typeof target === "object" && !Array.isArray(target) &&
+                "type" in target && target.type === "stream") {
+                items = [contents];
+            }
+            else if (Array.isArray(target)) {
+                items = target;
+            }
+            else {
+                throw new Error("/Contents indirecto debe apuntar a un stream o a un array de referencias");
+            }
+        }
+        else if (Array.isArray(contents)) {
+            items = contents;
+        }
+        else {
+            throw new Error("/Contents debe ser una referencia a stream o un array de referencias");
+        }
+        const output = [];
+        let total = 0;
+        for (const item of items) {
+            if (item === null || typeof item !== "object" || Array.isArray(item) ||
+                !("type" in item) || item.type !== "reference") {
+                throw new Error("Cada elemento de /Contents debe ser una referencia indirecta a stream");
+            }
+            const remaining = Math.max(1, maxDecodedBytes - total);
+            const decoded = this.getStream(item, remaining);
+            total += decoded.length;
+            if (total > maxDecodedBytes) {
+                throw new Error("El contenido decodificado de la página supera el límite configurado");
+            }
+            output.push(decoded);
+        }
+        return output;
+    }
     getRootObject() {
         const root = this.xref.trailer.entries.get("Root");
         if (root === undefined || root === null || typeof root !== "object" ||

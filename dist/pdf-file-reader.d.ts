@@ -76,5 +76,10 @@ export declare class PdfClassicReader {
      * Rechaza ciclos, nodos compartidos, relaciones /Parent incoherentes y /Count incorrectos.
      */
     getPages(maxPages?: number, maxDepth?: number): PdfPageInfo[];
+    /**
+     * Recupera los streams de contenido de una página en el orden PDF definido.
+     * Cada stream se decodifica por separado y el presupuesto limita la suma de bytes.
+     */
+    getPageContentStreams(page: PdfPageInfo, maxDecodedBytes?: number): Buffer[];
     getRootObject(): ParsedPdfObject;
 }
