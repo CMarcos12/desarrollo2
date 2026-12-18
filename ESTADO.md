@@ -1,3 +1,13 @@
+## PDF: getters de márgenes con instantáneas defensivas — 18/12/2026
+
+- Los getters públicos `margins` y `pageMargins` exponían los objetos internos del documento. Un consumidor podía mutar accidentalmente sus márgenes y alterar la geometría de contenido o columnas después de validar el diseño.
+- Ambos getters devuelven ahora copias superficiales de sus cuatro valores numéricos; el estado interno permanece encapsulado incluso mientras se usan columnas.
+- Se añade una regresión para los márgenes activos y los márgenes base de página con columnas habilitadas.
+- Código: `e3926543b2e306347c88785d1b2e40f247dc42cf`; prueba: `77eee6a067b8d5966f24b00f3e30804bfbcf347a`.
+- CI y preflights de esta revisión pendientes.
+
+---
+
 ## PDF: instantánea de tamaños de página configurados — 18/12/2026
 
 - `DocumentOptions.pageSize` acepta una tupla mutable. El constructor conservaba la referencia del llamador como tamaño predeterminado; modificarla después de crear el documento podía alterar silenciosamente las páginas añadidas mediante `addPage()` o `pageBreak()`.
