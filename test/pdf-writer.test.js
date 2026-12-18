@@ -157,7 +157,7 @@ test("writer.addStream rejects crossed nested delimiters and non-boolean compres
   const writer = new PdfWriter();
   const payload = Buffer.from("x");
   for (const entries of ["[/A << /B 1] >>", "<< /A [1 >> ]", "[<< /A 1] >>", "/CheckSum <GG>"]) {
-    assert.throws(() => writer.addStream(entries, payload), /delimitadores|Array|Diccionario/i, entries);
+    assert.throws(() => writer.addStream(entries, payload), /delimitadores|Array|Diccionario|hexadecimal/i, entries);
   }
   assert.throws(() => writer.addStream(">>", payload, "yes"), /booleana/);
   assert.throws(() => writer.addStream(">>", "not a buffer"), /Buffer/);
