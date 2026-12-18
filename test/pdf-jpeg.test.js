@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseJpegFrameInfo, parseJpegScanInfo, buildJpegHuffmanLookup, decodeJpegHuffmanSymbol, JpegEntropyBitReader, extendJpegMagnitude, decodeJpegBaselineBlock, dequantizeJpegBlock, inverseJpegDctBlock, reconstructJpegBaselineBlock, JPEG_ZIGZAG_TO_NATURAL } from "../dist/pdf-jpeg.js";
+import { parseJpegFrameInfo, parseJpegScanInfo, buildJpegHuffmanLookup, decodeJpegHuffmanSymbol, JpegEntropyBitReader, extendJpegMagnitude, decodeJpegBaselineBlock, dequantizeJpegBlock, inverseJpegDctBlock, reconstructJpegBaselineBlock, JPEG_ZIGZAG_TO_NATURAL, prepareJpegBaselineComponent } from "../dist/pdf-jpeg.js";
 
 function jpegFrame(marker = 0xc0, width = 32, height = 16, components = 3) {
   const segmentLength = 8 + 3 * components;
@@ -264,4 +264,21 @@ test("JPEG IDCT output remains within the selected sample precision", () => {
   const samples12 = inverseJpegDctBlock(coefficients, 12);
   assert.equal(samples8.every(value => value >= 0 && value <= 255), true);
   assert.equal(samples12.every(value => value >= 0 && value <= 4095), true);
+});
+
+
+test("JPEG baseline component preparation resolves its DQT and DC/AC Huffman tables", () => {
+  const scan = parseJpegScanInfo(jpegWithTables());
+  const prepared = prepareJpegBaselineComponent(scan, 1);
+  assert.equal(prepared.componentId, 1);
+  assert.equal(prepared.quantizationValuesInZigZagOrder.length, 64);
+  assert.equal(prepared.dcTable.tableClass, "dc");
+  assert.equal(prepared.acTable.tableClass, "ac");
+});
+
+test("JPEG baseline component preparation rejects missing components and progressive scans", () => {
+  const scan = parseJpegScanInfo(jpegWithTables());
+  assert.throws(() => prepareJpegBaselineComponent(scan, 9), /no pertenece/);
+  const progressive = { ...scan, frame: { ...scan.frame, frameMarker: 0xc2 } };
+  assert.throws(() => prepareJpegBaselineComponent(progressive, 1), /baseline/);
 });
