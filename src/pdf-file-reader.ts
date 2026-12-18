@@ -1171,18 +1171,39 @@ export class PdfClassicReader {
       throw new Error("/Encoding Type0 debe ser un nombre o una referencia a CMap stream");
     }
     const reference = encoding as PdfReference;
-    const key = reference.object + ":" + reference.generation;
-    let cmap = this.cidEncodingCache.get(key);
-    if (cmap === undefined) {
+    return this.readCidEncodingCMap(reference, new Set<string>()).decode(bytes);
+  }
+
+  /** Resuelve /UseCMap de codificación CID con caché, ciclos y profundidad acotada. */
+  private readCidEncodingCMap(reference: PdfReference, visiting: Set<string>): PdfCidCMap {
+    const cacheKey = reference.object + ":" + reference.generation;
+    const cached = this.cidEncodingCache.get(cacheKey);
+    if (cached) return cached;
+    if (visiting.has(cacheKey)) throw new Error("Cadena circular de /UseCMap en " + cacheKey);
+    if (visiting.size >= 32) throw new Error("La cadena /UseCMap supera 32 niveles");
+    visiting.add(cacheKey);
+    try {
       const stream = this.getRawStream(reference);
-      if (stream.dictionary.entries.has("UseCMap")) {
-        throw new Error("El /UseCMap de un CMap de codificación CID requiere resolución explícita y aún no está soportado");
+      const baseValue = stream.dictionary.entries.get("UseCMap");
+      let baseCMap: PdfCidCMap | undefined;
+      if (baseValue !== undefined) {
+        if (baseValue === null || typeof baseValue !== "object" || Array.isArray(baseValue) ||
+          !("type" in baseValue) || baseValue.type !== "reference") {
+          throw new Error("/UseCMap de codificación CID debe ser una referencia a stream; los CMaps predefinidos por nombre aún no están soportados");
+        }
+        baseCMap = this.readCidEncodingCMap(baseValue as PdfReference, visiting);
       }
       const data = this.getStream(reference, 16 * 1024 * 1024);
-      cmap = parsePdfCidCMap(data, { maxInputBytes: 16 * 1024 * 1024, maxEntries: 1_000_000 });
-      this.cidEncodingCache.set(key, cmap);
+      const cmap = parsePdfCidCMap(data, {
+        maxInputBytes: 16 * 1024 * 1024,
+        maxEntries: 1_000_000,
+        ...(baseCMap === undefined ? {} : { baseCMap })
+      });
+      this.cidEncodingCache.set(cacheKey, cmap);
+      return cmap;
+    } finally {
+      visiting.delete(cacheKey);
     }
-    return cmap.decode(bytes);
   }
 
   /** Resuelve y cachea el mapa /ToUnicode de un recurso de fuente de página. */
