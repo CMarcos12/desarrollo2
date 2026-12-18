@@ -13,7 +13,7 @@ interface Borders {
     insideV?: Edge;
 }
 export interface ChartSpec {
-    kind: "bar" | "line" | "pie";
+    kind: "bar" | "line" | "area" | "pie";
     title?: string;
     labels: string[];
     series: {
@@ -22,6 +22,8 @@ export interface ChartSpec {
         color?: string;
     }[];
     stacked?: boolean;
+    percent?: boolean;
+    orientation?: "horizontal" | "vertical";
 }
 type Block = {
     t: "p";
@@ -108,6 +110,7 @@ interface FloatSpec {
 }
 interface Cell {
     span: number;
+    gridStart?: number;
     vmerge: "restart" | "cont" | null;
     fill?: string;
     blocks: Block[];
@@ -119,6 +122,7 @@ interface Tbl {
     cols: number[];
     rows: {
         header: boolean;
+        cantSplit?: boolean;
         minH?: number;
         cells: Cell[];
     }[];
@@ -142,6 +146,17 @@ interface Sect {
     footer: number;
     headerRef?: string;
     footerRef?: string;
+    headerFirstRef?: string;
+    footerFirstRef?: string;
+    headerEvenRef?: string;
+    footerEvenRef?: string;
+    headerBlocks?: Block[];
+    footerBlocks?: Block[];
+    headerFirstBlocks?: Block[];
+    footerFirstBlocks?: Block[];
+    headerEvenBlocks?: Block[];
+    footerEvenBlocks?: Block[];
+    titlePg?: boolean;
     type?: string;
 }
 export interface DocxModel {
@@ -151,6 +166,7 @@ export interface DocxModel {
     author?: string;
     header: Block[];
     footer: Block[];
+    evenAndOddHeaders?: boolean;
     warnings: string[];
 }
 export declare function readDocx(data: Buffer): DocxModel;

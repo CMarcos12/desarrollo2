@@ -187,9 +187,17 @@ export function prepareLayout(spans: Span[], fp: FontProvider, o: LayoutOptions)
       const glyphs = shapeRun(curRf.ttf, cs, { script, rtl, lang: st.lang ? LANG_TAG[st.lang.split("-")[0]] : undefined });
       // los clústeres se expresan respecto al texto del párrafo
       for (const g of glyphs) g.cluster += a;
-      let w = 0;
-      for (const g of glyphs) w += g.xAdv;
-      out.push({ glyphs, rf: curRf, style: st, width: (w * st.size) / curRf.ttf.unitsPerEm, level, kind: p.kind === "space" ? "space" : "word", text: chars.slice(a, end).join(""), script });
+      const tokenText = chars.slice(a, end).join("");
+      let layoutGlyphs = glyphs;
+      let w = glyphs.reduce((sum, glyph) => sum + glyph.xAdv, 0);
+      if (tokenText === "\uE000" || tokenText === "\uE001") {
+        // Reserve the width of four tabular-looking digits before line breaking.
+        // The actual value is painted after pagination, once the final page
+        // index and total are known; the placeholder glyphs are never emitted.
+        layoutGlyphs = shapeRun(curRf.ttf, Array.from("8888"), { script, rtl, lang: st.lang ? LANG_TAG[st.lang.split("-")[0]] : undefined });
+        w = layoutGlyphs.reduce((sum, glyph) => sum + glyph.xAdv, 0);
+      }
+      out.push({ glyphs: layoutGlyphs, rf: curRf, style: st, width: (w * st.size) / curRf.ttf.unitsPerEm, level, kind: p.kind === "space" ? "space" : "word", text: tokenText, script });
       a = end;
     };
     for (let i = a + 1; i < p.e; i++) {
@@ -235,22 +243,30 @@ export function prepareLayout(spans: Span[], fp: FontProvider, o: LayoutOptions)
   };
 
   const splitLong = (tk: Token, room: number): Token[] => {
-    // parte una palabra demasiado larga en trozos que quepan
-    const cs = Array.from(tk.text);
+    // Una palabra larga solo puede cortarse entre grafemas completos:
+    // nunca se separan marcas combinantes, selectores ni secuencias emoji ZWJ.
+    let clusters: string[];
+    try {
+      clusters = Array.from(new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(tk.text), (part) => part.segment);
+    } catch {
+      // Compatibilidad defensiva: al menos conservar puntos de código completos.
+      clusters = Array.from(tk.text);
+    }
     const parts: Token[] = [];
     let a = 0;
-    while (a < cs.length) {
+    while (a < clusters.length) {
       let b = a + 1, best = a + 1;
-      for (; b <= cs.length; b++) {
-        const sub = shapeRun(tk.rf.ttf, cs.slice(a, b), { script: tk.script, rtl: tk.level % 2 === 1 });
+      for (; b <= clusters.length; b++) {
+        const candidate = Array.from(clusters.slice(a, b).join(""));
+        const sub = shapeRun(tk.rf.ttf, candidate, { script: tk.script, rtl: tk.level % 2 === 1 });
         const w = (sub.reduce((s, g) => s + g.xAdv, 0) * tk.style.size) / tk.rf.ttf.unitsPerEm;
         if (w > room && b > a + 1) break;
         best = b;
       }
-      const piece = cs.slice(a, best);
+      const piece = Array.from(clusters.slice(a, best).join(""));
       const glyphs = shapeRun(tk.rf.ttf, piece, { script: tk.script, rtl: tk.level % 2 === 1 });
       const w = (glyphs.reduce((s, g) => s + g.xAdv, 0) * tk.style.size) / tk.rf.ttf.unitsPerEm;
-      parts.push({ ...tk, glyphs, width: w, text: piece.join("") });
+      parts.push({ ...tk, glyphs, width: w, text: clusters.slice(a, best).join("") });
       a = best;
       room = Math.max(room, 1e9); // las demás partes se ajustan en la línea siguiente
     }

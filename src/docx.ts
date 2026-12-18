@@ -15,16 +15,31 @@ type Edge = { w: number; color: string; space?: number } | null;
 interface Borders { top?: Edge; left?: Edge; bottom?: Edge; right?: Edge; insideH?: Edge; insideV?: Edge }
 interface CondFmt { r: RP; p: PP; fill?: string }
 interface StyleDef { id: string; type: string; basedOn?: string; p: PP; r: RP; borders: Borders; cond: Record<string, CondFmt>; fill?: string }
-interface Lvl { fmt: string; text: string; start: number; p: PP; r: RP }
+interface Lvl { fmt: string; text: string; start: number; restart?: number; legal?: boolean; p: PP; r: RP }
 
-const tw = (v: string | undefined): number | undefined => (v === undefined || v === "" || isNaN(Number(v)) ? undefined : Number(v) / 20);
-const num = (v: string | undefined): number | undefined => (v === undefined || isNaN(Number(v)) ? undefined : Number(v));
+const decimalInteger = (v: string | undefined): number | undefined => {
+  if (v === undefined || !/^[+-]?[0-9]+$/.test(v)) return undefined;
+  const parsed = Number(v);
+  return Number.isSafeInteger(parsed) ? parsed : undefined;
+};
+const tw = (v: string | undefined): number | undefined => {
+  const parsed = decimalInteger(v);
+  return parsed === undefined ? undefined : parsed / 20;
+};
+const num = (v: string | undefined): number | undefined => decimalInteger(v);
 const tog = (n: XNode | undefined): boolean | undefined => {
   if (!n) return undefined;
   const v = attr(n, "w:val");
   return !(v === "0" || v === "false" || v === "off" || v === "none");
 };
 const EMU = 12700;
+
+// Límites más estrictos para XML procedente de paquetes DOCX no confiables.
+// El ZIP aplica límites de expansión; aquí se limita además el árbol OOXML
+// para evitar documentos con anidamiento o cantidad de nodos desproporcionados.
+function parseDocxXml(source: string): XNode {
+  return parseXml(source, { maxDepth: 128, maxNodes: 500_000, maxInputLength: 64 * 1024 * 1024 });
+}
 function isSupportedImage(b: Buffer): boolean {
   return (b.length > 8 && b.readUInt32BE(0) === 0x89504e47) || (b[0] === 0xff && b[1] === 0xd8) || b.toString("latin1", 0, 3) === "GIF" || (b[0] === 0x42 && b[1] === 0x4d);
 }
@@ -83,7 +98,12 @@ function parsePPr(n: XNode | undefined): PP {
   if (kid(n, "w:keepLines")) p.keepLines = tog(kid(n, "w:keepLines"));
   if (kid(n, "w:pageBreakBefore")) p.pageBreakBefore = tog(kid(n, "w:pageBreakBefore"));
   const np = kid(n, "w:numPr");
-  if (np) { p.numId = num(attr(kid(np, "w:numId"), "w:val")); p.ilvl = num(attr(kid(np, "w:ilvl"), "w:val")) ?? 0; }
+  if (np) {
+    p.numId = num(attr(kid(np, "w:numId"), "w:val"));
+    const ilvlNode = kid(np, "w:ilvl");
+    const rawIlvl = attr(ilvlNode, "w:val");
+    p.ilvl = !ilvlNode ? 0 : rawIlvl === undefined ? Number.NaN : num(rawIlvl) ?? Number.NaN;
+  }
   for (const k of Object.keys(p) as (keyof PP)[]) if (p[k] === undefined) delete p[k];
   return p;
 }
@@ -106,7 +126,7 @@ function parseBorders(n: XNode | undefined): Borders {
 const merge = <T extends object>(...xs: T[]): T => Object.assign({}, ...xs.map((x) => Object.fromEntries(Object.entries(x).filter(([, v]) => v !== undefined)))) as T;
 
 // ------------------------------------------------------------------ modelo
-export interface ChartSpec { kind: "bar" | "line" | "pie"; title?: string; labels: string[]; series: { name: string; values: number[]; color?: string }[]; stacked?: boolean }
+export interface ChartSpec { kind: "bar" | "line" | "area" | "pie"; title?: string; labels: string[]; series: { name: string; values: number[]; color?: string }[]; stacked?: boolean; percent?: boolean; orientation?: "horizontal" | "vertical" }
 type Block =
   | { t: "p"; spans: RichSpan[]; st: TextStyle; pageBreakBefore: boolean; styleKey?: string; ctx?: boolean }
   | { t: "img"; buf: Buffer; w: number; h: number; align: Align; crop?: { l: number; t: number; r: number; b: number }; rot?: number }
@@ -120,13 +140,43 @@ type Block =
   | { t: "section"; index: number };
 /** Anclaje de un objeto flotante (wp:anchor / w:tblpPr). */
 interface FloatSpec { relH: string; alignH?: string; offH: number; relV: string; alignV?: string; offV: number; wrap: "none" | "square" | "topbottom"; behind: boolean; dist: { t: number; b: number; l: number; r: number } }
-interface Cell { span: number; vmerge: "restart" | "cont" | null; fill?: string; blocks: Block[]; borders?: Borders; valign?: string }
-interface Tbl { float?: FloatSpec; cols: number[]; rows: { header: boolean; minH?: number; cells: Cell[] }[]; borders: Borders; jc?: string; padX: number; padY: number }
-interface Sect { cols?: { n: number; gap: number }; w: number; h: number; top: number; right: number; bottom: number; left: number; header: number; footer: number; headerRef?: string; footerRef?: string; type?: string }
+interface Cell { span: number; gridStart?: number; vmerge: "restart" | "cont" | null; fill?: string; blocks: Block[]; borders?: Borders; valign?: string }
+interface Tbl { float?: FloatSpec; cols: number[]; rows: { header: boolean; cantSplit?: boolean; minH?: number; cells: Cell[] }[]; borders: Borders; jc?: string; padX: number; padY: number }
+interface Sect { cols?: { n: number; gap: number }; w: number; h: number; top: number; right: number; bottom: number; left: number; header: number; footer: number; headerRef?: string; footerRef?: string; headerFirstRef?: string; footerFirstRef?: string; headerEvenRef?: string; footerEvenRef?: string; headerBlocks?: Block[]; footerBlocks?: Block[]; headerFirstBlocks?: Block[]; footerFirstBlocks?: Block[]; headerEvenBlocks?: Block[]; footerEvenBlocks?: Block[]; titlePg?: boolean; type?: string }
 
 export interface DocxModel {
   blocks: Block[]; sections: Sect[]; title?: string; author?: string;
-  header: Block[]; footer: Block[]; warnings: string[];
+  header: Block[]; footer: Block[]; evenAndOddHeaders?: boolean; warnings: string[];
+}
+
+/** Resuelve destinos OPC internos sin permitir salir de la raíz del paquete. */
+function resolveInternalPartPath(sourcePart: string, target: string): string | undefined {
+  if (!target || /[\\?#\u0000-\u001f\u007f]/.test(target) || target.startsWith("//")) return undefined;
+  let decoded: string;
+  try { decoded = decodeURIComponent(target); } catch { return undefined; }
+  if (!decoded || /[\\?#\u0000-\u001f\u007f]/.test(decoded) || decoded.startsWith("//")) return undefined;
+  const absolute = decoded.startsWith("/");
+  const parts = absolute ? [] : sourcePart.split("/").slice(0, -1);
+  const segments = (absolute ? decoded.slice(1) : decoded).split("/");
+  for (const segment of segments) {
+    if (!segment || segment === ".") continue;
+    if (segment === "..") {
+      if (parts.length === 0) return undefined;
+      parts.pop();
+      continue;
+    }
+    if (segment.includes(":")) return undefined;
+    parts.push(segment);
+  }
+  return parts.length ? parts.join("/") : undefined;
+}
+
+/** Identifica campos de paginación por nombre exacto; PAGEREF y PAGECOUNT no son PAGE. */
+function pageFieldToken(instruction: string): string | null {
+  const match = /^\s*([A-Z]+)(?=\s|$)/i.exec(instruction);
+  if (!match) return null;
+  const name = match[1].toUpperCase();
+  return name === "NUMPAGES" ? "\uE001" : name === "PAGE" ? "\uE000" : null;
 }
 
 class Reader {
@@ -135,6 +185,7 @@ class Reader {
   defaultParaStyle = "Normal";
   abstract = new Map<number, Map<number, Lvl>>();
   nums = new Map<number, number>();
+  numOverrides = new Map<number, Map<number, { start?: number; level?: Lvl }>>();
   counters = new Map<number, number[]>();
   rels = new Map<string, string>();
   theme = new Map<string, string>();
@@ -146,6 +197,8 @@ class Reader {
   cellP: PP = {};
   cellR: RP = {};
   defaultTab = 0;
+  /** Los campos PAGE/NUMPAGES solo se resuelven dinámicamente en encabezados y pies. */
+  resolvePageFields = false;
   constructor(public zip: ZipReader) {}
 
   /** Familia de un nombre de tema de Word ("minorHAnsi", "majorEastAsia", "minorBidi"…). */
@@ -162,7 +215,7 @@ class Reader {
   loadTheme(): void {
     const xml = this.zip.text("word/theme/theme1.xml");
     if (!xml) return;
-    const tree = parseXml(xml);
+    const tree = parseDocxXml(xml);
     const findN = (n: XNode, name: string): XNode | undefined => { if (n.name === name) return n; for (const c of elems(n)) { const f = findN(c, name); if (f) return f; } return undefined; };
     for (const which of ["major", "minor"]) {
       const fn = findN(tree, `a:${which}Font`);
@@ -195,7 +248,7 @@ class Reader {
   loadStyles(): void {
     const xml = this.zip.text("word/styles.xml");
     if (!xml) return;
-    const root = parseXml(xml);
+    const root = parseDocxXml(xml);
     const dd = kid(root, "w:docDefaults");
     this.defaultR = parseRPr(kid(kid(dd, "w:rPrDefault"), "w:rPr"));
     this.defaultP = parsePPr(kid(kid(dd, "w:pPrDefault"), "w:pPr"));
@@ -225,29 +278,112 @@ class Reader {
   loadNumbering(): void {
     const xml = this.zip.text("word/numbering.xml");
     if (!xml) return;
-    const root = parseXml(xml);
+    const root = parseDocxXml(xml);
+    const abstractIds = new Set<number>();
     for (const a of kids(root, "w:abstractNum")) {
       const id = num(attr(a, "w:abstractNumId"));
       if (id === undefined) continue;
+      if (abstractIds.has(id)) {
+        this.warn("Se ignoró abstractNumId duplicado " + id + " en numbering.xml.");
+        continue;
+      }
+      abstractIds.add(id);
       const lv = new Map<number, Lvl>();
       for (const l of kids(a, "w:lvl")) {
-        const il = num(attr(l, "w:ilvl")) ?? 0;
-        lv.set(il, { fmt: attr(kid(l, "w:numFmt"), "w:val") ?? "decimal", text: attr(kid(l, "w:lvlText"), "w:val") ?? "", start: num(attr(kid(l, "w:start"), "w:val")) ?? 1, p: parsePPr(kid(l, "w:pPr")), r: parseRPr(kid(l, "w:rPr")) });
+        const rawIlvl = attr(l, "w:ilvl");
+        const il = rawIlvl === undefined ? 0 : num(rawIlvl);
+        if (il === undefined || il < 0 || il > 8) {
+          this.warn("Se ignoró un nivel ilvl inválido en abstractNum " + id + ".");
+          continue;
+        }
+        if (lv.has(il)) {
+          this.warn("Se ignoró el nivel ilvl duplicado " + il + " en abstractNum " + id + ".");
+          continue;
+        }
+        const restartNode = kid(l, "w:lvlRestart");
+        const restart = restartNode ? num(attr(restartNode, "w:val")) : undefined;
+        if (restartNode && (restart === undefined || restart < 0 || restart > il)) {
+          this.warn("Se ignoró w:lvlRestart inválido en abstractNum " + id + ", nivel " + il + ".");
+        }
+        lv.set(il, { fmt: attr(kid(l, "w:numFmt"), "w:val") ?? "decimal", text: attr(kid(l, "w:lvlText"), "w:val") ?? "", start: num(attr(kid(l, "w:start"), "w:val")) ?? 1, restart: restartNode && restart !== undefined && restart >= 0 && restart <= il ? restart : undefined, legal: tog(kid(l, "w:isLgl")), p: parsePPr(kid(l, "w:pPr")), r: parseRPr(kid(l, "w:rPr")) });
       }
       this.abstract.set(id, lv);
     }
+    const numIds = new Set<number>();
     for (const n of kids(root, "w:num")) {
       const id = num(attr(n, "w:numId")), a = num(attr(kid(n, "w:abstractNumId"), "w:val"));
-      if (id !== undefined && a !== undefined) this.nums.set(id, a);
+      if (id === undefined || a === undefined) continue;
+      if (numIds.has(id)) {
+        this.warn("Se ignoró numId duplicado " + id + " en numbering.xml.");
+        continue;
+      }
+      numIds.add(id);
+      if (!this.abstract.has(a)) {
+        this.warn("Se ignoró numId " + id + " porque referencia abstractNumId inexistente " + a + ".");
+        continue;
+      }
+      this.nums.set(id, a);
+      const overrides = new Map<number, { start?: number; level?: Lvl }>();
+      for (const override of kids(n, "w:lvlOverride")) {
+        const ilvl = num(attr(override, "w:ilvl"));
+        if (ilvl === undefined || ilvl < 0 || ilvl > 8) {
+          this.warn("Se ignoró un w:lvlOverride DOCX con nivel inválido para numId " + id + ".");
+          continue;
+        }
+        if (overrides.has(ilvl)) {
+          this.warn("Se ignoró w:lvlOverride duplicado para numId " + id + ", nivel " + ilvl + ".");
+          continue;
+        }
+        const item: { start?: number; level?: Lvl } = {};
+        const start = num(attr(kid(override, "w:startOverride"), "w:val"));
+        if (start !== undefined && start > 0) item.start = start;
+        else if (kid(override, "w:startOverride")) this.warn("Se ignoró un w:startOverride DOCX no positivo para numId " + id + ", nivel " + ilvl + ".");
+        const level = kid(override, "w:lvl");
+        if (level) {
+          item.level = {
+            fmt: attr(kid(level, "w:numFmt"), "w:val") ?? this.abstract.get(a)?.get(ilvl)?.fmt ?? "decimal",
+            text: attr(kid(level, "w:lvlText"), "w:val") ?? this.abstract.get(a)?.get(ilvl)?.text ?? "",
+            start: num(attr(kid(level, "w:start"), "w:val")) ?? this.abstract.get(a)?.get(ilvl)?.start ?? 1,
+            restart: (() => {
+              const node = kid(level, "w:lvlRestart");
+              const value = node ? num(attr(node, "w:val")) : undefined;
+              const inherited = this.abstract.get(a)?.get(ilvl)?.restart;
+              if (node && (value === undefined || value < 0 || value > ilvl)) {
+                this.warn("Se ignoró w:lvlRestart inválido en numId " + id + ", nivel " + ilvl + ".");
+                return inherited;
+              }
+              return node ? value : inherited;
+            })(),
+            legal: tog(kid(level, "w:isLgl")) ?? this.abstract.get(a)?.get(ilvl)?.legal,
+            p: parsePPr(kid(level, "w:pPr")),
+            r: parseRPr(kid(level, "w:rPr")),
+          };
+        }
+        overrides.set(ilvl, item);
+      }
+      if (overrides.size) this.numOverrides.set(id, overrides);
     }
   }
   numberPrefix(numId: number, ilvl: number): { text: string; lvl: Lvl } | null {
-    const lv = this.abstract.get(this.nums.get(numId) ?? -1)?.get(ilvl);
+    // OOXML define nueve niveles (0..8). No permitir que un ilvl hostil
+    // convierta los contadores en arrays dispersos enormes.
+    if (!Number.isInteger(ilvl) || ilvl < 0 || ilvl > 8) return null;
+    const baseLevel = this.abstract.get(this.nums.get(numId) ?? -1)?.get(ilvl);
+    const override = this.numOverrides.get(numId)?.get(ilvl);
+    const lv = override?.level ?? baseLevel;
     if (!lv) return null;
     const c = this.counters.get(numId) ?? [];
-    c[ilvl] = (c[ilvl] === undefined ? lv.start : c[ilvl] + 1);
-    for (let k = ilvl + 1; k < c.length; k++) c[k] = undefined as unknown as number;
+    c[ilvl] = (c[ilvl] === undefined ? override?.start ?? lv.start : c[ilvl] + 1);
+    for (let k = ilvl + 1; k < c.length; k++) {
+      const deeper = this.numOverrides.get(numId)?.get(k)?.level
+        ?? this.abstract.get(this.nums.get(numId) ?? -1)?.get(k);
+      // OOXML lvlRestart is one-based; zero means that this level never restarts.
+      // When omitted, a level restarts when its immediately preceding level increments.
+      const restart = deeper?.restart ?? k;
+      if (restart !== 0 && restart === ilvl + 1) c[k] = undefined as unknown as number;
+    }
     this.counters.set(numId, c);
+    if (lv.fmt === "none") return { text: "", lvl: lv };
     if (lv.fmt === "bullet") {
       let ch = lv.text || "•";
       if (/[\uf000-\uf0ff]/.test(ch)) ch = "•";
@@ -256,8 +392,9 @@ class Reader {
     }
     const text = lv.text.replace(/%(\d)/g, (_, d: string) => {
       const k = Number(d) - 1;
-      const lk = this.abstract.get(this.nums.get(numId) ?? -1)?.get(k);
-      return fmtNum(c[k] ?? lk?.start ?? 1, lk?.fmt ?? "decimal");
+      const lk = this.numOverrides.get(numId)?.get(k)?.level ?? this.abstract.get(this.nums.get(numId) ?? -1)?.get(k);
+      const start = this.numOverrides.get(numId)?.get(k)?.start ?? lk?.start ?? 1;
+      return fmtNum(c[k] ?? start, lv.legal ? "decimal" : lk?.fmt ?? "decimal");
     });
     return { text, lvl: lv };
   }
@@ -267,25 +404,65 @@ class Reader {
     const slash = part.lastIndexOf("/");
     const xml = this.zip.text(`${part.slice(0, slash)}/_rels/${part.slice(slash + 1)}.rels`);
     if (!xml) return m;
-    for (const r of kids(parseXml(xml), "Relationship")) {
-      const id = attr(r, "Id"), t = attr(r, "Target");
-      if (id && t && attr(r, "TargetMode") !== "External") m.set(id, t.startsWith("/") ? t.slice(1) : part.slice(0, slash + 1) + t);
+    const seenIds = new Set<string>();
+    const relRoot = parseDocxXml(xml);
+    // OPC permite que el espacio de nombres de relaciones use un prefijo XML
+    // arbitrario (o el espacio de nombres predeterminado). No fijar el nombre
+    // léxico a "Relationship": el prefijo no forma parte del nombre expandido.
+    for (const r of elems(relRoot).filter((node) => node.name.split(":").pop() === "Relationship")) {
+      const id = attr(r, "Id"), target = attr(r, "Target"), mode = attr(r, "TargetMode");
+      if (!id) { this.warn("Se ignoró una relación sin Id en " + part + "."); continue; }
+      if (seenIds.has(id)) {
+        this.warn("Se ignoraron las relaciones con Id duplicado " + JSON.stringify(id) + " en " + part + ".");
+        m.delete(id);
+        continue;
+      }
+      seenIds.add(id);
+      if (!target) { this.warn("Se ignoró la relación " + JSON.stringify(id) + " sin Target en " + part + "."); continue; }
+      if (mode !== undefined && mode !== "Internal" && mode !== "External") {
+        this.warn("Se ignoró la relación " + JSON.stringify(id) + " con TargetMode no válido " + JSON.stringify(mode) + " en " + part + ".");
+        continue;
+      }
+      if (mode === "External") continue;
+      const resolved = resolveInternalPartPath(part, target);
+      if (!resolved) {
+        this.warn("Se ignoró el destino interno inseguro " + JSON.stringify(target) + " de la relación " + JSON.stringify(id) + " en " + part + ".");
+        continue;
+      }
+      // A relationship is only useful when its target part actually exists in
+      // the OPC package. Reject dangling references instead of deferring errors.
+      if (!this.zip.has(resolved)) {
+        this.warn("Se ignoró la relación " + JSON.stringify(id) + " cuyo destino interno no existe en el paquete: " + JSON.stringify(resolved) + ".");
+        continue;
+      }
+      m.set(id, resolved);
     }
     return m;
   }
 
   parseSect(n: XNode): Sect {
-    const sz = kid(n, "w:pgSz"), mg = kid(n, "w:pgMar");
-    const pick = (name: string): string | undefined => {
-      const r = kids(n, name).find((x) => (attr(x, "w:type") ?? "default") === "default");
+    const sz = kid(n, "w:pgSz"), mg = kid(n, "w:pgMar"), colsNode = kid(n, "w:cols");
+    const rawCount = attr(colsNode, "w:num");
+    const parsedCount = rawCount === undefined ? 1 : decimalInteger(rawCount);
+    const validCount = parsedCount !== undefined && parsedCount >= 1;
+    if (!validCount) this.warn("El número w:num de columnas de una sección DOCX no es un entero positivo seguro; se usará una sola columna.");
+    const rawGap = attr(colsNode, "w:space");
+    const parsedGap = rawGap === undefined ? 720 : decimalInteger(rawGap);
+    const validGap = parsedGap !== undefined && parsedGap >= 0;
+    if (!validGap) this.warn("La separación w:space de una sección DOCX no es un entero no negativo válido; se usará 720 twips.");
+    const pick = (name: string, type: string): string | undefined => {
+      const r = kids(n, name).find((x) => (attr(x, "w:type") ?? "default") === type);
       return r ? attr(r, "r:id") : undefined;
     };
     return {
       w: tw(attr(sz, "w:w")) ?? 595.3, h: tw(attr(sz, "w:h")) ?? 841.9,
       top: Math.abs(tw(attr(mg, "w:top")) ?? 72), right: tw(attr(mg, "w:right")) ?? 72, bottom: Math.abs(tw(attr(mg, "w:bottom")) ?? 72), left: tw(attr(mg, "w:left")) ?? 72,
       header: tw(attr(mg, "w:header")) ?? 36, footer: tw(attr(mg, "w:footer")) ?? 36,
-      cols: (num(attr(kid(n, "w:cols"), "w:num")) ?? 1) > 1 ? { n: num(attr(kid(n, "w:cols"), "w:num")) ?? 1, gap: (num(attr(kid(n, "w:cols"), "w:space")) ?? 720) / 20 } : undefined,
-      headerRef: pick("w:headerReference"), footerRef: pick("w:footerReference"), type: attr(kid(n, "w:type"), "w:val"),
+      cols: validCount && parsedCount! > 1 ? { n: parsedCount!, gap: (validGap ? parsedGap! : 720) / 20 } : undefined,
+      headerRef: pick("w:headerReference", "default"), footerRef: pick("w:footerReference", "default"),
+      headerFirstRef: pick("w:headerReference", "first"), footerFirstRef: pick("w:footerReference", "first"),
+      headerEvenRef: pick("w:headerReference", "even"), footerEvenRef: pick("w:footerReference", "even"),
+      titlePg: !!kid(n, "w:titlePg"), type: attr(kid(n, "w:type"), "w:val"),
     };
   }
 
@@ -300,10 +477,15 @@ class Reader {
     let spans: RichSpan[] = [];
     let prefix: { text: string; lvl: Lvl } | null = null;
     if (pp.numId && pp.numId > 0) {
-      prefix = this.numberPrefix(pp.numId, pp.ilvl ?? 0);
-      if (prefix) {
-        const lp = prefix.lvl.p;
-        pp = merge<PP>(pp, { left: direct.left ?? lp.left ?? pp.left, hanging: direct.hanging ?? lp.hanging ?? pp.hanging, firstLine: direct.firstLine });
+      const requestedIlvl = pp.ilvl ?? 0;
+      if (!Number.isInteger(requestedIlvl) || requestedIlvl < 0 || requestedIlvl > 8) {
+        this.warn(`Se ignoró w:ilvl inválido (${String(requestedIlvl)}) en un párrafo con numId ${pp.numId}.`);
+      } else {
+        prefix = this.numberPrefix(pp.numId, requestedIlvl);
+        if (prefix) {
+          const lp = prefix.lvl.p;
+          pp = merge<PP>(pp, { left: direct.left ?? lp.left ?? pp.left, hanging: direct.hanging ?? lp.hanging ?? pp.hanging, firstLine: direct.firstLine });
+        }
       }
     }
     const baseR = this.styleR(styleId);
@@ -377,7 +559,7 @@ class Reader {
             flush();
             const ty = attr(c, "w:fldCharType");
             if (ty === "begin") fields.push({ instr: "", phase: "instr", token: null });
-            else if (ty === "separate") { const f = fields[fields.length - 1]; if (f) { f.phase = "result"; const t = f.instr.trim().toUpperCase(); f.token = t.startsWith("NUMPAGES") ? "\uE001" : t.startsWith("PAGE") ? "\uE000" : null; if (f.token) spans.push(makeSpan(f.token, rp)); } }
+            else if (ty === "separate") { const f = fields[fields.length - 1]; if (f) { f.phase = "result"; const token = pageFieldToken(f.instr); f.token = this.resolvePageFields ? token : null; if (f.token) spans.push(makeSpan(f.token, rp)); else if (token) this.warn("Los campos PAGE y NUMPAGES del cuerpo principal conservan su resultado almacenado; no se recalculan durante la paginación."); } }
             else if (ty === "end") fields.pop();
             break;
           }
@@ -392,9 +574,9 @@ class Reader {
       for (const c of elems(n)) {
         if (c.name === "w:r") addRun(c);
         else if (c.name === "w:fldSimple") {
-          const t = (attr(c, "w:instr") ?? "").trim().toUpperCase();
-          const tok = t.startsWith("NUMPAGES") ? "\uE001" : t.startsWith("PAGE") ? "\uE000" : null;
-          if (tok) spans.push(makeSpan(tok, baseR)); else walk(c);
+          const tok = pageFieldToken(attr(c, "w:instr") ?? "");
+          if (tok && this.resolvePageFields) spans.push(makeSpan(tok, baseR));
+          else { if (tok) this.warn("Los campos PAGE y NUMPAGES del cuerpo principal conservan su resultado almacenado; no se recalculan durante la paginación."); walk(c); }
         } else if (["w:hyperlink", "w:ins", "w:smartTag", "w:sdt", "w:sdtContent", "w:customXml"].includes(c.name)) walk(c);
       }
     };
@@ -573,7 +755,7 @@ class Reader {
     const path = id ? this.rels.get(id) : undefined;
     const xml = path ? this.zip.text(path) : null;
     if (!xml) { this.warn("Gráfico no encontrado"); return null; }
-    const root = parseXml(xml);
+    const root = parseDocxXml(xml);
     const ch = kid(root, "c:chart");
     const find = (x: XNode, name: string): XNode | undefined => { if (x.name === name) return x; for (const c of elems(x)) { const f = find(c, name); if (f) return f; } return undefined; };
     const findAll = (x: XNode, name: string, acc: XNode[] = []): XNode[] => { if (x.name === name) acc.push(x); for (const c of elems(x)) findAll(c, name, acc); return acc; };
@@ -587,22 +769,59 @@ class Reader {
       return Array.from(out, (v) => v ?? "");
     };
     for (const c of elems(plot)) {
+      if (c.name === "c:area3DChart") {
+        this.warn("Gráfico de área 3D no soportado: se omite para no perder profundidad o proyección");
+        return null;
+      }
       let kind: ChartSpec["kind"] | null = null;
       if (/^c:(bar|bar3D)Chart$/.test(c.name)) kind = "bar";
-      else if (/^c:(line|line3D|area|area3D|scatter|radar)Chart$/.test(c.name)) kind = "line";
+      else if (/^c:(line|line3D)Chart$/.test(c.name)) kind = "line";
+      else if (c.name === "c:areaChart") kind = "area";
       else if (/^c:(pie|pie3D|doughnut|ofPie)Chart$/.test(c.name)) kind = "pie";
       if (!kind) continue;
-      if (kind === "bar" && attr(kid(c, "c:barDir"), "val") === "bar") this.warn("Gráfico de barras horizontales: se dibuja con columnas verticales");
+      const orientation = kind === "bar" && attr(kid(c, "c:barDir"), "val") === "bar" ? "horizontal" : "vertical";
       const grouping = attr(kid(c, "c:grouping"), "val") ?? "clustered";
+      if (grouping === "percentStacked" && kind !== "bar" && kind !== "area") {
+        this.warn("Agrupamiento percentStacked no válido para este tipo de gráfico; se omite");
+        return null;
+      }
       const series = kids(c, "c:ser").map((s) => ({
         name: pts(kid(s, "c:tx"))[0] ?? "",
         values: pts(kid(s, "c:val") ?? kid(s, "c:yVal")).map((v) => Number(v) || 0),
         color: this.clr(kid(kid(s, "c:spPr"), "a:solidFill")),
       }));
-      const cat = pts(kid(kids(c, "c:ser")[0], "c:cat") ?? kid(kids(c, "c:ser")[0], "c:xVal"));
+      if (grouping === "percentStacked") {
+        const count = Math.max(0, ...series.map((item) => item.values.length));
+        // Escalar antes de sumar evita que valores finitos grandes desborden
+        // el denominador a Infinity y conviertan silenciosamente todo a cero.
+        const positiveScale = Array.from({ length: count }, (_, i) =>
+          series.reduce((max, item) => Math.max(max, Math.max(0, item.values[i] ?? 0)), 0));
+        const negativeScale = Array.from({ length: count }, (_, i) =>
+          series.reduce((max, item) => Math.max(max, Math.abs(Math.min(0, item.values[i] ?? 0))), 0));
+        const positive = Array.from({ length: count }, (_, i) => positiveScale[i]
+          ? series.reduce((sum, item) => sum + Math.max(0, item.values[i] ?? 0) / positiveScale[i], 0)
+          : 0);
+        const negative = Array.from({ length: count }, (_, i) => negativeScale[i]
+          ? series.reduce((sum, item) => sum + Math.abs(Math.min(0, item.values[i] ?? 0)) / negativeScale[i], 0)
+          : 0);
+        for (const item of series) item.values = item.values.map((value, i) => value >= 0
+          ? (positive[i] ? (value / positiveScale[i]) / positive[i] * 100 : 0)
+          : (negative[i] ? (Math.abs(value) / negativeScale[i]) / negative[i] * -100 : 0));
+      }
+      const categoryCaches = kids(c, "c:ser").map((item) => pts(kid(item, "c:cat") ?? kid(item, "c:xVal")));
+      // Los cachés OOXML suelen repetir las categorías en cada serie; si uno
+      // está truncado, conserva el caché más completo disponible.
+      const cat = categoryCaches.reduce((best, current) => current.length > best.length ? current : best, [] as string[]);
       const n = Math.max(cat.length, ...series.map((s) => s.values.length), 0);
       const labels = Array.from({ length: n }, (_, i) => cat[i] ?? String(i + 1));
-      return { t: "chart", w: ew || 360, h: eh || 220, align, spec: { kind, title, labels, series, stacked: grouping === "stacked" || grouping === "percentStacked" } };
+      // OOXML puede tener cachés de valores de distinta longitud entre series.
+      // El renderizador necesita una muestra por categoría: las ausentes son cero,
+      // no un motivo para abortar toda la conversión DOCX.
+      const alignedSeries = series.map((item) => ({
+        ...item,
+        values: Array.from({ length: n }, (_, index) => item.values[index] ?? 0),
+      }));
+      return { t: "chart", w: ew || 360, h: eh || 220, align, spec: { kind, title, labels, series: alignedSeries, stacked: grouping === "stacked" || grouping === "percentStacked", percent: grouping === "percentStacked", orientation } };
     }
     this.warn("Tipo de gráfico no soportado (se admiten barras, líneas, áreas y circulares)");
     return null;
@@ -644,6 +863,7 @@ class Reader {
     for (const tr of kids(t, "w:tr")) {
       const trp = kid(tr, "w:trPr");
       const header = !!kid(trp, "w:tblHeader");
+      const cantSplit = !!kid(trp, "w:cantSplit");
       const rh = kid(trp, "w:trHeight");
       const minH = rh ? tw(attr(rh, "w:val")) : undefined;
       const dataIdx = rowIdx - (firstRow ? 1 : 0);
@@ -651,11 +871,26 @@ class Reader {
       this.cellP = merge<PP>(baseP, cf?.p ?? {});
       this.cellR = merge<RP>(baseR, cf?.r ?? {});
       const cells: Cell[] = [];
+      const rawGridBefore = attr(kid(trp, "w:gridBefore"), "w:val");
+      const parsedGridBefore = rawGridBefore === undefined ? 0 : num(rawGridBefore);
+      let gridCursor = parsedGridBefore !== undefined && parsedGridBefore >= 0 && parsedGridBefore <= 1000
+        ? parsedGridBefore
+        : (rawGridBefore === undefined ? 0 : (this.warn(`gridBefore inválido (${rawGridBefore}); se usa 0`), 0));
       for (const tc of kids(tr, "w:tc")) {
         const tp = kid(tc, "w:tcPr");
-        const span = num(attr(kid(tp, "w:gridSpan"), "w:val")) ?? 1;
+        const rawSpan = attr(kid(tp, "w:gridSpan"), "w:val");
+        const parsedSpan = rawSpan === undefined ? 1 : num(rawSpan);
+        // Un gridSpan inválido no debe crear geometrías negativas, infinitas
+        // ni reservar una cantidad desproporcionada de columnas en el PDF.
+        const span = parsedSpan !== undefined && parsedSpan >= 1 && parsedSpan <= 1000
+          ? parsedSpan
+          : (rawSpan === undefined ? 1 : (this.warn(`gridSpan inválido (${rawSpan}); se usa 1`), 1));
         const vm = kid(tp, "w:vMerge");
-        const vmerge = vm ? (attr(vm, "w:val") === "restart" ? "restart" : "cont") : null;
+        const rawVmerge = attr(vm, "w:val");
+        const vmerge = !vm ? null
+          : rawVmerge === undefined || rawVmerge === "continue" ? "cont"
+          : rawVmerge === "restart" ? "restart"
+          : (this.warn(`vMerge inválido (${rawVmerge}); se ignora la combinación vertical`), null);
         const fill = attr(kid(tp, "w:shd"), "w:fill");
         const own = fill && fill !== "auto" ? "#" + fill : undefined;
         const blocks: Block[] = [];
@@ -664,17 +899,44 @@ class Reader {
           else if (c.name === "w:tbl") { const sp2 = this.cellP, sr2 = this.cellR; blocks.push({ t: "tbl", tbl: this.table(c) }); this.cellP = sp2; this.cellR = sr2; }
         }
         const cb = kid(tp, "w:tcBorders");
-        cells.push({ span, vmerge, fill: own ?? cf?.fill ?? (rowIdx === 0 && firstRow ? undefined : styleFill), blocks, borders: cb ? parseBorders(cb) : undefined, valign: attr(kid(tp, "w:vAlign"), "w:val") });
+        cells.push({ span, gridStart: gridCursor, vmerge, fill: own ?? cf?.fill ?? (rowIdx === 0 && firstRow ? undefined : styleFill), blocks, borders: cb ? parseBorders(cb) : undefined, valign: attr(kid(tp, "w:vAlign"), "w:val") });
+        gridCursor += span;
       }
-      tbl.rows.push({ header, minH, cells });
+      // gridAfter representa columnas omitidas al final de la fila. No se
+      // dibujan como celdas, pero deben validarse junto con el ancho declarado.
+      const rawGridAfter = attr(kid(trp, "w:gridAfter"), "w:val");
+      const parsedGridAfter = rawGridAfter === undefined ? 0 : num(rawGridAfter);
+      const gridAfter = parsedGridAfter !== undefined && parsedGridAfter >= 0 && parsedGridAfter <= 1000
+        ? parsedGridAfter
+        : (rawGridAfter === undefined ? 0 : (this.warn(`gridAfter inválido (${rawGridAfter}); se usa 0`), 0));
+      if (cols.length && gridCursor + gridAfter > cols.length) {
+        this.warn(`La fila ${rowIdx + 1} excede la cuadrícula declarada (${gridCursor + gridAfter} columnas frente a ${cols.length})`);
+      }
+      tbl.rows.push({ header, cantSplit, minH, cells });
       rowIdx++;
     }
-    // las celdas combinadas verticalmente heredan el fondo de la celda de origen
-    const starts = (cells: Cell[]): number[] => { let c = 0; return cells.map((x) => { const k = c; c += x.span; return k; }); };
+    // Una continuación vertical solo es válida si la fila anterior mantiene
+    // activa una celda con el mismo intervalo de columnas (inicio y gridSpan).
+    // Las continuaciones huérfanas o con geometría distinta no deben prolongar
+    // una combinación ni suprimir/dibujar bordes como si fueran válidas.
     tbl.rows.forEach((row, ri) => {
-      if (ri === 0) return;
-      const sc = starts(row.cells), up = tbl.rows[ri - 1], su = starts(up.cells);
-      row.cells.forEach((cell, ci) => { if (cell.vmerge === "cont" && !cell.fill) { const u = up.cells[su.indexOf(sc[ci])]; if (u) cell.fill = u.fill; } });
+      if (ri === 0) {
+        row.cells.forEach((cell) => { if (cell.vmerge === "cont") cell.vmerge = null; });
+        return;
+      }
+      const up = tbl.rows[ri - 1];
+      row.cells.forEach((cell) => {
+        if (cell.vmerge !== "cont") return;
+        const previousIndex = up.cells.findIndex((previous) =>
+          previous.gridStart === cell.gridStart && previous.span === cell.span
+        );
+        const previous = previousIndex < 0 ? undefined : up.cells[previousIndex];
+        if (!previous || previous.vmerge === null) {
+          cell.vmerge = null;
+          return;
+        }
+        if (!cell.fill) cell.fill = previous.fill;
+      });
     });
     this.cellP = savedP; this.cellR = savedR;
     if (!tbl.cols.length) tbl.cols = [100];
@@ -729,6 +991,22 @@ function fmtNum(n: number, fmt: string): string {
     case "lowerRoman": return roman(n);
     case "upperRoman": return roman(n).toUpperCase();
     case "decimalZero": return String(n).padStart(2, "0");
+    case "hex": return Math.max(0, Math.trunc(n)).toString(16).toUpperCase();
+    case "none": return "";
+    case "decimalEnclosedCircle":
+      // Unicode supplies precomposed circled digits 1–20.
+      return n >= 1 && n <= 20 && Number.isInteger(n)
+        ? String.fromCodePoint(0x2460 + n - 1) : String(n);
+    case "decimalEnclosedParen":
+      // Parenthesized digits 1–20 (U+2474–U+2487).
+      return n >= 1 && n <= 20 && Number.isInteger(n)
+        ? String.fromCodePoint(0x2474 + n - 1) : String(n);
+    case "decimalEnclosedFullstop":
+      // Digits followed by a full stop (U+2488–U+249B).
+      return n >= 1 && n <= 20 && Number.isInteger(n)
+        ? String.fromCodePoint(0x2488 + n - 1) : String(n);
+    case "decimalFullWidth":
+      return String(n).replace(/[0-9]/g, (digit) => String.fromCodePoint(0xff10 + Number(digit)));
     default: return String(n);
   }
 }
@@ -741,35 +1019,64 @@ export function readDocx(data: Buffer): DocxModel {
   const rd = new Reader(zip);
   rd.loadTheme(); rd.loadStyles(); rd.loadNumbering(); rd.rels = rd.loadRels();
   const settings = zip.text("word/settings.xml");
-  if (settings) { const dt = num(attr(kid(parseXml(settings), "w:defaultTabStop"), "w:val")); if (dt) rd.defaultTab = dt / 20; }
-  const root = parseXml(xml);
+  let evenAndOddHeaders = false;
+  if (settings) {
+    const settingRoot = parseDocxXml(settings);
+    const dt = num(attr(kid(settingRoot, "w:defaultTabStop"), "w:val"));
+    if (dt) rd.defaultTab = dt / 20;
+    const evenOdd = kid(settingRoot, "w:evenAndOddHeaders");
+    evenAndOddHeaders = !!evenOdd && !["0", "false", "off", "no"].includes((attr(evenOdd, "w:val") ?? "true").toLowerCase());
+  }
+  const root = parseDocxXml(xml);
   const bodyNode = kid(root, "w:body");
   if (!bodyNode) throw new Error("Documento sin cuerpo");
+  // PAGE/NUMPAGES are deferred until the final page count is known. This mode
+  // applies to body paragraphs, table cells and nested text containers.
+  rd.resolvePageFields = true;
   const blocks = rd.body(bodyNode);
   const sections = rd.sections.length ? rd.sections : [{ w: 595.3, h: 841.9, top: 72, right: 72, bottom: 72, left: 72, header: 36, footer: 36 } as Sect];
   const core = zip.text("docProps/core.xml");
   let title: string | undefined, author: string | undefined;
   const empty: XNode = { name: "", attrs: {}, children: [] };
-  if (core) { const c = parseXml(core); title = textOf(kid(c, "dc:title") ?? empty) || undefined; author = textOf(kid(c, "dc:creator") ?? empty) || undefined; }
+  if (core) { const c = parseDocxXml(core); title = textOf(kid(c, "dc:title") ?? empty) || undefined; author = textOf(kid(c, "dc:creator") ?? empty) || undefined; }
   const loadHF = (ref: string | undefined): Block[] => {
     const path = ref ? rd.rels.get(ref) : undefined;
     const x = path ? zip.text(path) : null;
     if (!x || !path) return [];
     const out: Block[] = [];
     const saved = rd.rels;
+    const savedPageFieldMode = rd.resolvePageFields;
     rd.rels = rd.loadRels(path); // las imágenes de encabezados y pies están en sus propias relaciones
-    for (const c of elems(parseXml(x))) if (c.name === "w:p") out.push(...rd.paragraph(c).filter((b) => b.t === "p" || b.t === "float" || b.t === "img" || b.t === "box"));
-    rd.rels = saved;
+    rd.resolvePageFields = true;
+    try {
+      for (const c of elems(parseDocxXml(x))) {
+        if (c.name === "w:p") out.push(...rd.paragraph(c).filter((b) => b.t === "p" || b.t === "float" || b.t === "img" || b.t === "box"));
+      }
+    } finally {
+      rd.rels = saved;
+      rd.resolvePageFields = savedPageFieldMode;
+    }
     return out;
   };
+  // Cada sección conserva sus propios encabezados y pies. En OOXML, la ausencia
+  // de una referencia en una sección posterior significa "vinculado al anterior".
+  for (let i = 0; i < sections.length; i++) {
+    const current = sections[i], previous = sections[i - 1];
+    current.headerBlocks = current.headerRef ? loadHF(current.headerRef) : (previous?.headerBlocks ?? []);
+    current.footerBlocks = current.footerRef ? loadHF(current.footerRef) : (previous?.footerBlocks ?? []);
+    current.headerFirstBlocks = current.headerFirstRef ? loadHF(current.headerFirstRef) : (previous?.headerFirstBlocks ?? []);
+    current.footerFirstBlocks = current.footerFirstRef ? loadHF(current.footerFirstRef) : (previous?.footerFirstBlocks ?? []);
+    current.headerEvenBlocks = current.headerEvenRef ? loadHF(current.headerEvenRef) : (previous?.headerEvenBlocks ?? []);
+    current.footerEvenBlocks = current.footerEvenRef ? loadHF(current.footerEvenRef) : (previous?.footerEvenBlocks ?? []);
+  }
   const s0 = sections[0];
-  return { blocks, sections, title, author, header: loadHF(s0.headerRef), footer: loadHF(s0.footerRef), warnings: rd.warnings };
+  return { blocks, sections, title, author, evenAndOddHeaders, header: s0.headerBlocks ?? [], footer: s0.footerBlocks ?? [], warnings: rd.warnings };
 }
 
 // ------------------------------------------------------------------ dibujo
 const sectOpts = (s: Sect): { pageSize: [number, number]; margin: { top: number; right: number; bottom: number; left: number } } => ({ pageSize: [s.w, s.h], margin: { top: s.top, right: s.right, bottom: s.bottom, left: s.left } });
 
-interface Item { h: number; draw: (x: number, y: number) => void }
+interface Item { h: number; draw: (x: number, y: number) => void; split?: (maxHeight: number) => Item[]; keepWithNext?: boolean }
 
 function alignedX(align: Align, width: number, w: number): number { return align === "center" ? (width - w) / 2 : align === "right" ? width - w : 0; }
 
@@ -779,7 +1086,53 @@ function prepBlocks(doc: PdfDocument, blocks: Block[], width: number): { h: numb
   for (const b of blocks) {
     if (b.t === "p") {
       const p = doc.prepareParagraph(b.spans, { ...b.st, spaceBefore: 0 }, width);
-      items.push({ h: p.height + (b.st.spaceAfter ?? 0), draw: p.draw });
+      const after = b.st.spaceAfter ?? 0;
+      const lineHeights = p.lines.map((line) => line.height);
+      const item: Item = {
+        h: p.height + after,
+        draw: p.draw,
+        keepWithNext: b.st.keepNext ?? false,
+        split: (maxHeight) => {
+          // Respeta keepLines si el párrafo cabe completo en una página; si
+          // supera una página, se permite el único corte posible por líneas.
+          if (item.h <= maxHeight || (b.st.keepLines && p.height <= maxHeight)) return [item];
+          const ranges: { start: number; end: number; height: number }[] = [];
+          let start = 0, used = 0;
+          for (let i = 0; i < lineHeights.length; i++) {
+            const lineHeight = lineHeights[i];
+            if (used > 0 && used + lineHeight > maxHeight) {
+              ranges.push({ start, end: i, height: used });
+              start = i; used = 0;
+            }
+            used += lineHeight;
+          }
+          if (start < lineHeights.length) ranges.push({ start, end: lineHeights.length, height: used });
+          // Control de viudas/huérfanas: evita dejar una única línea al inicio
+          // o al final de un fragmento cuando existe margen para reequilibrar.
+          if (b.st.widowControl !== false && ranges.length > 1) {
+            const last = ranges.length - 1, prev = last - 1;
+            if (ranges[last].end - ranges[last].start === 1 && ranges[prev].end - ranges[prev].start > 2) {
+              ranges[prev].end--;
+              ranges[prev].height -= lineHeights[ranges[prev].end];
+              ranges[last].start--;
+              ranges[last].height += lineHeights[ranges[last].start];
+            }
+            if (ranges[0].end - ranges[0].start === 1 && ranges[1].end - ranges[1].start > 2) {
+              ranges[0].end++;
+              ranges[0].height += lineHeights[ranges[0].end - 1];
+              ranges[1].start++;
+              ranges[1].height -= lineHeights[ranges[1].start - 1];
+            }
+          }
+          const chunks = ranges.map((range, index) => {
+            const height = range.height + (index === ranges.length - 1 ? after : 0);
+            const from = range.start, to = range.end;
+            return { h: height, draw: (x: number, y: number) => p.drawRange(x, y, from, to) };
+          });
+          return chunks.length > 1 && chunks.every((part) => part.h <= maxHeight) ? chunks : [item];
+        }
+      };
+      items.push(item);
     } else if (b.t === "img") {
       const w = Math.min(b.w || width, width), h = b.w ? (b.h * w) / b.w : 40;
       items.push({ h: h + 4, draw: (x, y) => { doc.image(b.buf, { x: x + alignedX(b.align, width, w), y, width: w, height: h, crop: b.crop, rotate: b.rot }); } });
@@ -854,12 +1207,13 @@ function prepBox(doc: PdfDocument, b: Extract<Block, { t: "box" }>, maxW: number
 
 function drawChart(doc: PdfDocument, s: ChartSpec, x: number, y: number, w: number, h: number): void {
   const series = s.series.map((v) => ({ name: v.name, values: v.values, color: v.color }));
-  if (s.kind === "bar") doc.groupedBarChart({ x, y, width: w, height: h, labels: s.labels, series, title: s.title, stacked: s.stacked });
+  if (s.kind === "bar") doc.groupedBarChart({ x, y, width: w, height: h, labels: s.labels, series, title: s.title, stacked: s.stacked, percent: s.percent, orientation: s.orientation });
   else if (s.kind === "line") doc.lineChart({ x, y, width: w, height: h, labels: s.labels, series, title: s.title });
+  else if (s.kind === "area") doc.areaChart({ x, y, width: w, height: h, labels: s.labels, series, title: s.title, stacked: s.stacked, percent: s.percent });
   else doc.pieChart({ x, y, width: w, height: h, title: s.title, data: s.labels.map((l, i) => ({ label: l, value: s.series[0]?.values[i] ?? 0 })) });
 }
 
-interface TRow { header: boolean; h: number; draw: (x: number, y: number) => void }
+interface TRow { header: boolean; h: number; draw: (x: number, y: number) => void; split: (maxHeight: number) => TRow[]; drawMergeEdge?: (x: number, y: number, edge: "top" | "bottom") => void }
 
 function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; width: number; rows: TRow[] } {
   const total = t.cols.reduce((a, b) => a + b, 0);
@@ -871,40 +1225,135 @@ function buildTable(doc: PdfDocument, t: Tbl, avail: number): { off: number; wid
   const nextCont = (ri: number, startCol: number): boolean => {
     const nr = t.rows[ri + 1];
     if (!nr) return false;
-    let c = 0;
-    for (const cell of nr.cells) { if (c === startCol) return cell.vmerge === "cont"; c += cell.span; }
-    return false;
+    const next = nr.cells.find((cell) => cell.gridStart === startCol);
+    return next?.vmerge === "cont";
   };
   const rows: TRow[] = t.rows.map((row, ri) => {
-    let col = 0;
+    let fallbackCol = 0;
     const infos = row.cells.map((c) => {
+      // gridBefore crea un hueco real al inicio de la fila. El renderizador
+      // debe conservarlo tanto al calcular el ancho como al ubicar la celda.
+      const col = c.gridStart ?? fallbackCol;
       const w = cols.slice(col, col + c.span).reduce((a, b) => a + b, 0);
       const rel = cols.slice(0, col).reduce((a, b) => a + b, 0);
       const info = { c, w, rel, c0: col, c1: col + c.span - 1, p: prepBlocks(doc, c.blocks, Math.max(w - 2 * t.padX, 4)) };
-      col += c.span;
+      fallbackCol = col + c.span;
       return info;
     });
     // como Word: contenido + márgenes de celda (0 por defecto) + grosor del borde horizontal
     const h = Math.max(...infos.map((i) => i.p.h), 10, row.minH ?? 0) + 2 * t.padY + (t.borders.insideH?.w ?? t.borders.top?.w ?? 0);
     const edge = (own: Edge | undefined, tbl: Edge | undefined): Edge | undefined => (own !== undefined ? own : tbl);
+    const drawPart = (x: number, y: number, height: number, chunks: Item[][], first: boolean, last: boolean): void => {
+      // gridBefore/gridAfter representan celdas omitidas, no un recorte de la
+      // tabla. Sus segmentos deben conservar los bordes exteriores y las
+      // líneas horizontales para que la cuadrícula siga cerrada visualmente.
+      const tableEdge = (own: Edge | undefined, fallback: Edge | undefined): Edge | undefined => own !== undefined ? own : fallback;
+      const drawGap = (left: number, gapWidth: number, outerLeft: boolean, outerRight: boolean): void => {
+        if (gapWidth <= 0) return;
+        const top = first ? tableEdge(undefined, ri === 0 ? t.borders.top : t.borders.insideH) : undefined;
+        const bottom = last ? tableEdge(undefined, ri === nrows - 1 ? t.borders.bottom : t.borders.insideH) : undefined;
+        const verticalLeft = outerLeft ? t.borders.left : undefined;
+        const verticalRight = outerRight ? t.borders.right : undefined;
+        if (top) doc.line(x + left, y, x + left + gapWidth, y, { stroke: top.color, lineWidth: top.w });
+        if (bottom) doc.line(x + left, y + height, x + left + gapWidth, y + height, { stroke: bottom.color, lineWidth: bottom.w });
+        if (verticalLeft) doc.line(x + left, y, x + left, y + height, { stroke: verticalLeft.color, lineWidth: verticalLeft.w });
+        if (verticalRight) doc.line(x + left + gapWidth, y, x + left + gapWidth, y + height, { stroke: verticalRight.color, lineWidth: verticalRight.w });
+      };
+      const firstInfo = infos[0], lastInfo = infos[infos.length - 1];
+      if (!infos.length) {
+        // Una fila puede omitir toda la cuadrícula. Aunque no haya celdas que
+        // dibujar, sus bordes de tabla siguen delimitando la fila vacía.
+        drawGap(0, width, true, true);
+      } else {
+        if (firstInfo && firstInfo.rel > 0) drawGap(0, firstInfo.rel, true, false);
+        if (lastInfo) {
+          const end = lastInfo.rel + lastInfo.w;
+          if (end < width) drawGap(end, width - end, false, true);
+        }
+      }
+      for (let ci = 0; ci < infos.length; ci++) {
+        const i = infos[ci], cx = x + i.rel;
+        if (i.c.fill) doc.rect(cx, y, i.w, height, { fill: i.c.fill });
+        const b = t.borders, cb = i.c.borders ?? {};
+        const top = !first || i.c.vmerge === "cont" ? null : edge(cb.top, ri === 0 ? b.top : b.insideH);
+        const bottom = !last || nextCont(ri, i.c0) ? null : edge(cb.bottom, ri === nrows - 1 ? b.bottom : b.insideH);
+        const left = edge(cb.left, i.c0 === 0 ? b.left : b.insideV), right = edge(cb.right, i.c1 === ncols - 1 ? b.right : b.insideV);
+        const ln = (e: Edge | undefined, x1: number, y1: number, x2: number, y2: number): void => { if (e) doc.line(x1, y1, x2, y2, { stroke: e.color, lineWidth: e.w }); };
+        ln(top, cx, y, cx + i.w, y); ln(bottom, cx, y + height, cx + i.w, y + height); ln(left, cx, y, cx, y + height); ln(right, cx + i.w, y, cx + i.w, y + height);
+        const items = chunks[ci] ?? [];
+        let yy = y + t.padY;
+        for (const it of items) { it.draw(cx + t.padX, yy); yy += it.h; }
+      }
+    };
+    const fullChunks = infos.map((i) => i.p.items);
+    const drawMergeEdge = (x: number, y: number, side: "top" | "bottom"): void => {
+      for (const i of infos) {
+        const applies = side === "top" ? i.c.vmerge === "cont" : nextCont(ri, i.c0);
+        if (!applies) continue;
+        const cb = i.c.borders ?? {}, own = side === "top" ? cb.top : cb.bottom;
+        const tableEdge = side === "top" ? (ri === 0 ? t.borders.top : t.borders.insideH) : (ri === nrows - 1 ? t.borders.bottom : t.borders.insideH);
+        const e = edge(own, tableEdge);
+        if (e) doc.line(x + i.rel, y, x + i.rel + i.w, y, { stroke: e.color, lineWidth: e.w });
+      }
+    };
     return {
       header: row.header,
       h,
-      draw: (x, y) => {
-        for (const i of infos) {
-          const cx = x + i.rel;
-          if (i.c.fill) doc.rect(cx, y, i.w, h, { fill: i.c.fill });
-          const b = t.borders, cb = i.c.borders ?? {};
-          const top = i.c.vmerge === "cont" ? null : edge(cb.top, ri === 0 ? b.top : b.insideH);
-          const bottom = nextCont(ri, i.c0) ? null : edge(cb.bottom, ri === nrows - 1 ? b.bottom : b.insideH);
-          const left = edge(cb.left, i.c0 === 0 ? b.left : b.insideV), right = edge(cb.right, i.c1 === ncols - 1 ? b.right : b.insideV);
-          const ln = (e: Edge | undefined, x1: number, y1: number, x2: number, y2: number): void => { if (e) doc.line(x1, y1, x2, y2, { stroke: e.color, lineWidth: e.w }); };
-          ln(top, cx, y, cx + i.w, y); ln(bottom, cx, y + h, cx + i.w, y + h); ln(left, cx, y, cx, y + h); ln(right, cx + i.w, y, cx + i.w, y + h);
-          const inner = h - 2 * t.padY, free = inner - i.p.h;
-          let yy = y + t.padY + (i.c.valign === "center" ? free / 2 : i.c.valign === "bottom" ? free : 0);
-          for (const it of i.p.items) { it.draw(cx + t.padX, yy); yy += it.h; }
-        }
-      },
+      drawMergeEdge,
+      draw: (x, y) => drawPart(x, y, h, fullChunks, true, true),
+      split: (maxHeight) => {
+        // Solo se divide entre bloques completos de celda. No se corta un párrafo,
+        // imagen, cuadro ni celda combinada por la mitad.
+        // w:cantSplit evita dividir la fila cuando cabe en una página. Si la fila
+        // completa supera incluso el área imprimible de una página nueva, se
+        // permite fragmentarla entre bloques para evitar que el PDF desborde.
+        if (h <= maxHeight || row.minH && row.minH > maxHeight || infos.some((i) => i.c.vmerge !== null)) return [{
+          header: row.header, h, draw: (x, y) => drawPart(x, y, h, fullChunks, true, true),
+          drawMergeEdge, split: () => []
+        }];
+        const innerLimit = maxHeight - 2 * t.padY - 2;
+        if (innerLimit <= 0) return [{ header: row.header, h, draw: (x, y) => drawPart(x, y, h, fullChunks, true, true), split: () => [] }];
+        const cellChunks: Item[][][] = infos.map((info) => {
+          const chunks: Item[][] = [];
+          let current: Item[] = [], used = 0;
+          const items = info.p.items;
+          for (let index = 0; index < items.length;) {
+            // Mantener juntos títulos y el siguiente párrafo cuando el grupo
+            // completo cabe en una página (w:keepNext).
+            const group: Item[] = [items[index]];
+            while (group[group.length - 1].keepWithNext && index + group.length < items.length) group.push(items[index + group.length]);
+            const groupHeight = group.reduce((sum, item) => sum + item.h, 0);
+            if (groupHeight <= innerLimit && current.length && used + groupHeight > innerLimit) {
+              chunks.push(current); current = []; used = 0;
+            }
+            for (const original of group) {
+              const parts = original.h > innerLimit && original.split ? original.split(innerLimit) : [original];
+              for (const item of parts) {
+                if (current.length && used + item.h > innerLimit) { chunks.push(current); current = []; used = 0; }
+                current.push(item); used += item.h;
+              }
+            }
+            index += group.length;
+          }
+          if (current.length) chunks.push(current);
+          return chunks;
+        });
+        const count = Math.max(1, ...cellChunks.map((chunks) => chunks.length));
+        const heights = Array.from({ length: count }, (_, index) =>
+          Math.max(10, ...cellChunks.map((chunks) => (chunks[index] ?? []).reduce((sum, item) => sum + item.h, 0))) + 2 * t.padY + (t.borders.insideH?.w ?? t.borders.top?.w ?? 0)
+        );
+        // Si un bloque individual supera el espacio imprimible, sigue siendo atómico:
+        // no generar fragmentos que también desbordarían.
+        if (heights.some((height) => height > maxHeight)) return [{ header: row.header, h, draw: (x, y) => drawPart(x, y, h, fullChunks, true, true), split: () => [] }];
+        return heights.map((height, index) => {
+          const chunks = cellChunks.map((parts) => parts[index] ?? []);
+          return {
+            header: row.header, h: height,
+            draw: (x: number, y: number) => drawPart(x, y, height, chunks, index === 0, index === count - 1),
+            split: () => []
+          };
+        });
+      }
     };
   });
   return { off, width, rows };
@@ -914,34 +1363,64 @@ function renderTable(doc: PdfDocument, t: Tbl): void {
   const m = doc.margins;
   const avail = doc.pageWidth - m.left - m.right;
   const T = buildTable(doc, t, avail);
-  const headers = T.rows.filter((r) => r.header);
-  const drawAt = (r: TRow): void => { r.draw(m.left + T.off, doc.y); doc.y += r.h; };
-  for (const r of T.rows) {
-    if (doc.y + r.h > doc.bottomLimit && doc.y > m.top + 0.5) {
-      doc.pageBreak();
-      if (!r.header) for (const hr of headers) drawAt(hr);
+  // En OOXML solo las filas de encabezado iniciales forman el bloque que
+  // debe repetirse. Una fila marcada más abajo no debe reaparecer en páginas
+  // posteriores como si fuera el encabezado de toda la tabla.
+  const headers: TRow[] = [];
+  for (const row of T.rows) {
+    if (!row.header) break;
+    headers.push(row);
+  }
+  const headerHeight = headers.reduce((sum, row) => sum + row.h, 0);
+  const pageRoom = doc.bottomLimit - m.top;
+  const drawAt = (r: TRow): number => {
+    const y = doc.y;
+    r.draw(m.left + T.off, y);
+    doc.y += r.h;
+    return y;
+  };
+  let previous: { row: TRow; y: number } | undefined;
+  for (const row of T.rows) {
+    const fragments = row.split(pageRoom);
+    for (const r of fragments) {
+      const mustBreak = doc.y + r.h > doc.bottomLimit && doc.y > m.top + 0.5;
+      if (mustBreak) {
+        // Una combinación vertical que atraviesa el salto necesita cerrar
+        // el borde en la página anterior y volver a abrirlo en la siguiente.
+        if (previous) previous.row.drawMergeEdge?.(m.left + T.off, previous.y + previous.row.h, "bottom");
+        doc.pageBreak();
+        if (!r.header && headers.length && headerHeight + r.h <= pageRoom) {
+          for (const hr of headers) drawAt(hr);
+        }
+        r.drawMergeEdge?.(m.left + T.off, doc.y, "top");
+      }
+      const y = drawAt(r);
+      previous = { row: r, y };
     }
-    drawAt(r);
   }
 }
 
-function drawHeaderFooter(doc: PdfDocument, model: DocxModel, s: Sect, pageIndex: number, total: number): void {
+function drawHeaderFooter(doc: PdfDocument, model: DocxModel, s: Sect, pageIndex: number, total: number, sectionPageIndex = 0): void {
   const sub = (spans: RichSpan[]): RichSpan[] => spans.map((r) => ({ ...r, text: r.text.replace(/\uE000/g, String(pageIndex + 1)).replace(/\uE001/g, String(total)) }));
   const pm = doc.pageMargins;
   const w = doc.pageWidth - pm.left - pm.right;
   const L = pm.left;
   const imgSize = (b: Extract<Block, { t: "img" }>): { w: number; h: number } => { const iw = Math.min(b.w || w, w); return { w: iw, h: b.w ? (b.h * iw) / b.w : 30 }; };
+  const firstPage = sectionPageIndex === 0 && !!s.titlePg;
+  const evenPage = model.evenAndOddHeaders && (pageIndex + 1) % 2 === 0;
+  const header = firstPage ? (s.headerFirstBlocks ?? []) : evenPage ? (s.headerEvenBlocks ?? []) : s.headerBlocks ?? model.header;
+  const footer = firstPage ? (s.footerFirstBlocks ?? []) : evenPage ? (s.footerEvenBlocks ?? []) : s.footerBlocks ?? model.footer;
   let y = s.header;
-  for (const b of model.header) {
+  for (const b of header) {
     if (b.t === "p") y += doc.text(sub(b.spans), L, y, { ...b.st, width: w }) + (b.st.spaceAfter ?? 0);
     else if (b.t === "float") placeFloat(doc, b, y);
     else if (b.t === "img") { const z = imgSize(b); doc.image(b.buf, { x: L + alignedX(b.align, w, z.w), y, width: z.w, height: z.h, crop: b.crop, rotate: b.rot }); y += z.h; }
   }
-  if (model.footer.length) {
-    const prep = model.footer.map((b) => (b.t === "p" ? doc.prepareParagraph(sub(b.spans), b.st, w) : null));
-    const h = model.footer.reduce((a, b, i) => a + (b.t === "p" ? prep[i]!.height : b.t === "img" ? imgSize(b).h : 0), 0);
+  if (footer.length) {
+    const prep = footer.map((b) => (b.t === "p" ? doc.prepareParagraph(sub(b.spans), b.st, w) : null));
+    const h = footer.reduce((a, b, i) => a + (b.t === "p" ? prep[i]!.height : b.t === "img" ? imgSize(b).h : 0), 0);
     let fy = doc.pageHeight - s.footer - h;
-    model.footer.forEach((b, i) => {
+    footer.forEach((b, i) => {
       if (b.t === "p") { prep[i]!.draw(L, fy); fy += prep[i]!.height; }
       else if (b.t === "float") placeFloat(doc, b, fy);
       else if (b.t === "img") { const z = imgSize(b); doc.image(b.buf, { x: L + alignedX(b.align, w, z.w), y: fy, width: z.w, height: z.h, crop: b.crop, rotate: b.rot }); fy += z.h; }
@@ -954,7 +1433,19 @@ export function renderDocx(doc: PdfDocument, model: DocxModel, opts: { continueD
   if (opts.continueDoc) doc.section({ ...sectOpts(s0), columns: s0.cols });
   else if (s0.cols) doc.setColumns(s0.cols.n, s0.cols.gap);
   let curSect = 0;
-  doc.setHeaderFooter(model.header.length || model.footer.length ? (d, pi, total) => drawHeaderFooter(d, model, model.sections[Math.min(curSect, model.sections.length - 1)] ?? s0, pi, total) : null);
+  // El callback de encabezados se ejecuta al serializar el PDF, después de
+  // renderizar todas las secciones. Guardamos la sección propietaria de cada
+  // página en vez de consultar curSect (que ya sería la última).
+  const pageSections: number[] = Array.from({ length: doc.pageCount }, () => 0);
+  const pageSectionPages: number[] = Array.from({ length: doc.pageCount }, (_, i) => i);
+  const sectionStartPages: number[] = [0];
+  const hasHeaderFooter = model.sections.some((s) => [s.headerBlocks, s.footerBlocks, s.headerFirstBlocks, s.footerFirstBlocks, s.headerEvenBlocks, s.footerEvenBlocks].some((v) => (v?.length ?? 0) > 0));
+  doc.setHeaderFooter((d, pi, total) => {
+    const sectionIndex = Math.min(pageSections[pi] ?? 0, model.sections.length - 1);
+    const section = model.sections[sectionIndex] ?? s0;
+    if (hasHeaderFooter) drawHeaderFooter(d, model, section, pi, total, pageSectionPages[pi] ?? Math.max(0, pi - (sectionStartPages[sectionIndex] ?? 0)));
+    d.drawDeferredPageFields(pi, total);
+  });
   const flowItem = (b: Block): void => {
     const m = doc.margins, avail = doc.pageWidth - m.left - m.right;
     const { h, items } = prepBlocks(doc, [b], avail);
@@ -965,10 +1456,47 @@ export function renderDocx(doc: PdfDocument, model: DocxModel, opts: { continueD
   };
   for (let bi = 0; bi < model.blocks.length; bi++) {
     const b = model.blocks[bi];
+    const pagesBefore = doc.pageCount;
     switch (b.t) {
       case "p": {
         if (b.pageBreakBefore && doc.y > doc.margins.top + 0.5) doc.pageBreak();
-        doc.paragraph(b.spans, b.st);
+        if (b.st.keepNext) {
+          // Evalúa la cadena real de párrafos keepNext, no una altura estimada
+          // del siguiente párrafo. Si el grupo cabe en una página pero no en
+          // el espacio restante, comienza completo en la página siguiente.
+          const group: Extract<Block, { t: "p" }>[] = [b];
+          while (group[group.length - 1].st.keepNext && bi + group.length < model.blocks.length) {
+            const next = model.blocks[bi + group.length];
+            if (next.t !== "p" || next.pageBreakBefore) break;
+            group.push(next);
+          }
+          if (group.length > 1) {
+            doc.flushSpace();
+            let groupHeight = 0;
+            let previousAfter = 0;
+            for (const paragraph of group) {
+              const style = paragraph.st;
+              const gap = Math.max(previousAfter, style.spaceBefore ?? 0);
+              const width = style.width ?? doc.contentWidth - (style.indentLeft ?? 0) - (style.indentRight ?? 0);
+              const measured = doc.prepareParagraph(paragraph.spans, style, width);
+              groupHeight += gap + measured.height;
+              previousAfter = style.spaceAfter ?? (style.size ?? 11) * 0.6;
+            }
+            groupHeight += previousAfter;
+            // Un título keepNext seguido directamente de una tabla debe
+            // permanecer con la primera fila de esa tabla cuando ambas caben.
+            const following = model.blocks[bi + group.length];
+            if (group[group.length - 1].st.keepNext && following?.t === "tbl") {
+              const firstRow = buildTable(doc, following.tbl, doc.contentWidth).rows[0];
+              if (firstRow) groupHeight += firstRow.h;
+            }
+            const pageCapacity = doc.bottomLimit - doc.margins.top;
+            if (groupHeight <= pageCapacity && doc.y > doc.margins.top + 0.5 && doc.y + groupHeight > doc.bottomLimit) doc.pageBreak();
+          }
+        }
+        // El salto del grupo ya se resolvió con las alturas reales; se evita
+        // que la heurística individual de keepNext contradiga esa decisión.
+        doc.paragraph(b.spans, b.st.keepNext ? { ...b.st, keepNext: false } : b.st);
         break;
       }
       case "img": {
@@ -992,10 +1520,35 @@ export function renderDocx(doc: PdfDocument, model: DocxModel, opts: { continueD
       case "cb": doc.columnBreak(); break;
       case "section": {
         const next = model.sections[b.index];
-        if (next && next.type !== "continuous") { curSect = b.index; doc.section({ ...sectOpts(next), columns: next.cols }); }
-        else if (next) { curSect = b.index; doc.setColumns(next.cols?.n ?? 1, next.cols?.gap); } // sección continua: solo cambian las columnas
+        if (next?.type === "nextColumn") {
+          // OOXML nextColumn continúa en la columna siguiente de la página actual.
+          // Cambia después la geometría de columnas sin forzar una página nueva.
+          doc.columnBreak();
+          curSect = b.index;
+          doc.setColumns(next.cols?.n ?? 1, next.cols?.gap);
+        } else if (next && next.type !== "continuous") {
+          curSect = b.index;
+          doc.section({ ...sectOpts(next), columns: next.cols });
+          sectionStartPages[curSect] = Math.max(0, doc.pageCount - 1);
+          // OOXML oddPage/evenPage pueden requerir una página en blanco
+          // para que la sección comience en el lado correcto.
+          const pageIsOdd = doc.pageCount % 2 === 1;
+          if ((next.type === "oddPage" && !pageIsOdd) || (next.type === "evenPage" && pageIsOdd)) doc.addPage();
+        } else if (next) {
+          curSect = b.index;
+          sectionStartPages[curSect] = Math.max(0, doc.pageCount - 1);
+          doc.setColumns(next.cols?.n ?? 1, next.cols?.gap);
+        } // sección continua: solo cambian las columnas
         break;
       }
+    }
+    for (let page = pagesBefore; page < doc.pageCount; page++) {
+      pageSections[page] = curSect;
+      pageSectionPages[page] = Math.max(0, page - (sectionStartPages[curSect] ?? 0));
+    }
+    if (b.t === "section" && doc.pageCount > 0) {
+      pageSections[doc.pageCount - 1] = curSect;
+      pageSectionPages[doc.pageCount - 1] = Math.max(0, doc.pageCount - 1 - (sectionStartPages[curSect] ?? 0));
     }
   }
 }

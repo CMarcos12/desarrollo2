@@ -23,6 +23,18 @@ interface ProfileSpec {
     pdfx?: "1a" | "3" | "4";
 }
 export declare const PALETTE: Color[];
+export declare function buildIccTransformCacheKey(src: Buffer, dst: Buffer, intent: Intent, blackPointCompensation: boolean): string;
+export type PdfA3AttachmentRelationship = "Source" | "Data" | "Alternative" | "Supplement" | "Unspecified";
+/** Archivo asociado e incrustado en un documento PDF/A-3. */
+export interface PdfA3Attachment {
+    filename: string;
+    data: Buffer;
+    mimeType: string;
+    relationship: PdfA3AttachmentRelationship;
+    description?: string;
+    /** Fecha de última modificación del archivo; si se omite se usa la fecha del documento. */
+    modDate?: Date;
+}
 export interface DocumentOptions {
     profile?: ProfileName;
     title?: string;
@@ -52,7 +64,7 @@ export interface DocumentOptions {
      * falten se toman de fuentes adecuadas a su escritura.
      */
     fontCatalog?: FontCatalog;
-    /** Perfil ICC CMYK de la imprenta (FOGRA39, SWOP…). Obligatorio en PDF/X salvo que indiques `outputConditionIdentifier`. */
+    /** Perfil ICC CMYK de destino (FOGRA39, SWOP…). Obligatorio y se incrusta en el OutputIntent PDF/X. */
     iccCmyk?: Buffer;
     outputConditionIdentifier?: string;
     outputCondition?: string;
@@ -60,10 +72,16 @@ export interface DocumentOptions {
      * Gestión de color con perfil ICC. Por defecto se activa en los perfiles CMYK/PDF/X cuando indicas `iccCmyk`.
      * `false` la desactiva. Un objeto permite elegir perfiles, intención y compensación de punto negro.
      */
+    /**
+     * Exige gestión ICC real al generar CMYK: requiere perfil de destino y rechaza
+     * conversiones RGB aproximadas o imágenes CMYK sin perfil de origen.
+     * Sin esta opción se conserva el modo de compatibilidad con advertencias.
+     */
+    requireIccColorManagement?: boolean;
     colorManagement?: boolean | {
         /** Perfil CMYK de destino (por defecto, `iccCmyk`). En PDF/A sirve para convertir imágenes/colores CMYK a RGB. */
         cmykProfile?: Buffer;
-        /** Perfil RGB de origen (por defecto sRGB). */
+        /** Perfil RGB: origen al generar CMYK; destino/output intent al generar PDF/A (por defecto sRGB). */
         rgbProfile?: Buffer;
         intent?: Intent;
         blackPointCompensation?: boolean;
@@ -72,6 +90,8 @@ export interface DocumentOptions {
     overprintBlackText?: boolean;
     compress?: boolean;
     date?: Date;
+    /** Archivos asociados. Solo se permiten en PDF/A-3b; cada uno debe declarar MIME y relación. */
+    attachments?: PdfA3Attachment[];
 }
 export interface TextStyle {
     font?: FontKey;
@@ -171,7 +191,10 @@ export interface PreflightReport {
         rgb: number;
         cmyk: number;
         gray: number;
+        spot: number;
     };
+    /** Máxima cobertura de tinta de un único color vectorial/texto; no suma objetos superpuestos. */
+    maxVectorTac: number | null;
     warnings: string[];
     /** true si no se detectaron problemas para el perfil elegido. */
     ok: boolean;
@@ -212,7 +235,10 @@ export declare class PdfDocument {
     private readonly pickCache;
     private readonly provider;
     private readonly images;
+    private readonly spotSpaces;
+    private readonly deviceNSpaces;
     private readonly pages;
+    private readonly deferredPageFields;
     private page;
     private cursor;
     private finished;
@@ -232,20 +258,59 @@ export declare class PdfDocument {
     private outCmyk;
     private rgbDefault;
     private srgbProfile;
+    private outputRgbProfile;
     private cmykBack;
     private cmOpts;
+    /** Distinguish an explicit BPC choice from the intent-dependent default. */
+    private cmBpcExplicit;
+    /** Bound retained 3D/4D CLUTs when a document embeds many distinct ICC profiles. */
+    private static readonly MAX_CACHED_COLOR_TRANSFORMS;
     private tcache;
     private pageOverprint;
     private cmx;
     private cmxBack;
+    private unmanagedCmykFallback;
+    private unmanagedCmykToRgbFallback;
+    private unmanagedCmykImageSource;
+    private unmanagedGrayToCmykFallback;
+    /** Máximo TAC especificado por un único color vectorial/texto; no modela solapamientos geométricos. */
+    private maxVectorTac;
+    private readonly attachments;
+    /** Defensive snapshot used both for ICC transforms and the embedded OutputIntent. */
+    private readonly iccCmyk;
+    /** Security/output switches are snapshotted; mutating the caller's options later must not weaken validation. */
+    private readonly requireIccColorManagement;
+    private readonly compress;
+    private readonly overprintBlackText;
+    private readonly outputConditionIdentifier;
+    private readonly outputCondition;
+    /** Document metadata is captured at construction so caller mutations cannot rewrite the PDF. */
+    private readonly title;
+    private readonly author;
+    private readonly subject;
+    private readonly keywords;
+    private readonly creator;
+    private readonly lang;
+    private readonly profileName;
+    private readonly fontCatalog;
     constructor(options?: DocumentOptions);
+    private validateAttachments;
+    private buildAssociatedFiles;
+    private validateMargins;
     private setupColorManagement;
     private transform;
     private parseIcc;
+    private grayBytesToCmyk;
     private convertPixels;
-    private isSrgbLike;
+    private toOutputRgbBytes;
+    private toOutputRgbComponents;
+    private isOutputRgbLike;
+    private hasCustomRgbOutput;
     private static maxTac;
+    private recordVectorTac;
     private cmykOf;
+    /** Convierte una tinta CMYK a componentes RGB continuos para funciones PDF. */
+    private rgbUnitOfCmyk;
     private rgbOf;
     addPage(size?: PageSize, landscape?: boolean): this;
     pageBreak(): this;
@@ -281,6 +346,8 @@ export declare class PdfDocument {
     }): this;
     /** Función que dibuja encabezados y pies en cada página (se ejecuta al generar el PDF). */
     setHeaderFooter(fn: ((doc: PdfDocument, pageIndex: number, total: number) => void) | null): this;
+    /** Inserta los campos PAGE/NUMPAGES del cuerpo cuando ya se conoce el total de páginas. */
+    drawDeferredPageFields(pageIndex: number, totalPages: number): void;
     /** Ejecuta `fn` con la página indicada como activa (para dibujar encabezados). */
     withPage(index: number, fn: () => void): void;
     get margins(): {
@@ -305,6 +372,11 @@ export declare class PdfDocument {
     spacer(h: number): this;
     /** Aplica el espacio pendiente del párrafo anterior (antes de colocar un objeto en el flujo). */
     flushSpace(): void;
+    private iccCmykColorSpaceObject;
+    /** Registra un espacio ICCBased CMYK para etiquetar los valores de dispositivo con el perfil de destino. */
+    private registerOutputIccColorSpace;
+    private registerSpotColor;
+    private registerDeviceNColor;
     private fillOp;
     private strokeOp;
     private resolveIn;
@@ -336,6 +408,7 @@ export declare class PdfDocument {
         height: number;
         lines: Line[];
         draw: (x: number, y: number) => void;
+        drawRange: (x: number, y: number, start: number, end: number) => void;
     };
     /** Zonas ocupadas por objetos flotantes: devuelve el hueco horizontal libre para una línea en (y, h). */
     private freeSpan;
@@ -449,6 +522,23 @@ export declare class PdfDocument {
         }[];
         title?: string;
         stacked?: boolean;
+        percent?: boolean;
+        orientation?: "horizontal" | "vertical";
+    }): this;
+    areaChart(o: {
+        x?: number;
+        y?: number;
+        width?: number;
+        height?: number;
+        labels: string[];
+        series: {
+            name: string;
+            values: number[];
+            color?: Color;
+        }[];
+        title?: string;
+        stacked?: boolean;
+        percent?: boolean;
     }): this;
     lineChart(o: {
         x?: number;
