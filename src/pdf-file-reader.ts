@@ -572,6 +572,52 @@ function calculateSfntTableChecksum(data: Buffer, offset: number, length: number
   return checksum >>> 0;
 }
 
+function validateSfntMetricTables(
+  data: Buffer,
+  tables: Map<string, { offset: number; length: number; checksum: number }>,
+  headerTag: "hhea" | "vhea",
+  metricsTag: "hmtx" | "vmtx",
+  numGlyphs: number,
+  label: string
+): void {
+  const header = tables.get(headerTag);
+  const metrics = tables.get(metricsTag);
+  if (!header && !metrics) return;
+  if (!header || !metrics) {
+    throw new Error(label + " debe contener conjuntamente las tablas /" + headerTag + " y /" + metricsTag);
+  }
+  if (header.length < 36) {
+    throw new Error(label + " contiene una tabla /" + headerTag + " truncada");
+  }
+  const start = header.offset;
+  if (data.readUInt32BE(start) !== 0x00010000) {
+    throw new Error(label + " contiene una versión /" + headerTag + " no válida");
+  }
+  const advanceWidthMax = data.readUInt16BE(start + 10);
+  const metricDataFormat = data.readInt16BE(start + 32);
+  const metricCount = data.readUInt16BE(start + 34);
+  if (metricDataFormat !== 0 || metricCount < 1 || metricCount > numGlyphs) {
+    throw new Error(label + " contiene campos /" + headerTag + " inválidos");
+  }
+  for (let offset = 24; offset < 32; offset += 2) {
+    if (data.readInt16BE(start + offset) !== 0) {
+      throw new Error(label + " contiene campos reservados /" + headerTag + " no nulos");
+    }
+  }
+  const requiredLength = metricCount * 4 + (numGlyphs - metricCount) * 2;
+  if (metrics.length < requiredLength) {
+    throw new Error(label + " contiene una tabla /" + metricsTag + " truncada para /maxp");
+  }
+  let actualMaximum = 0;
+  for (let index = 0; index < metricCount; index++) {
+    const advance = data.readUInt16BE(metrics.offset + index * 4);
+    if (advance > actualMaximum) actualMaximum = advance;
+  }
+  if (advanceWidthMax < actualMaximum) {
+    throw new Error(label + " declara /" + headerTag + " advanceWidthMax inferior a /" + metricsTag);
+  }
+}
+
 function validateSfntFontProgram(data: Buffer, label: string, allowOpenTypeCff: boolean): void {
   if (data.length < 12) throw new Error(label + " está truncado: falta la cabecera SFNT");
   const signature = data.readUInt32BE(0);
@@ -683,6 +729,8 @@ function validateSfntFontProgram(data: Buffer, label: string, allowOpenTypeCff: 
         throw new Error(label + " contiene maxZones inválido en /maxp");
       }
     }
+    validateSfntMetricTables(data, tables, "hhea", "hmtx", numGlyphs, label);
+    validateSfntMetricTables(data, tables, "vhea", "vmtx", numGlyphs, label);
     const cmap = tables.get("cmap");
     if (cmap) validateTrueTypeCmap(data, cmap, numGlyphs, label);
     const loca = tables.get("loca");
