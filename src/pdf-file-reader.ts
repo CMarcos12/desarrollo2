@@ -26,7 +26,7 @@ export interface PdfPageInfo {
 }
 
 const PDF_GLYPH_NAMES: Readonly<Record<string, string>> = {
-  space:" ", exclam:"!", quotedbl:"\\\"", numbersign:"#", dollar:"$", percent:"%", ampersand:"&",
+  space:" ", exclam:"!", quotedbl:String.fromCharCode(34), numbersign:"#", dollar:"$", percent:"%", ampersand:"&",
   quotesingle:"'", parenleft:"(", parenright:")", asterisk:"*", plus:"+", comma:",", hyphen:"-",
   period:".", slash:"/", colon:":", semicolon:";", less:"<", equal:"=", greater:">", question:"?",
   at:"@", bracketleft:"[", backslash:String.fromCharCode(92), bracketright:"]", asciicircum:"^", underscore:"_",
