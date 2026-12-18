@@ -54,7 +54,7 @@ test("classic reader enforces decoded stream size and rejects unsupported filter
   const reader = new PdfClassicReader(fixture.source);
   assert.throws(() => reader.getStream(2, 4), /límite configurado/);
   const unsupported = fixture.source.replace("/FlateDecode", "/DCTDecode  ");
-  assert.throws(() => new PdfClassicReader(unsupported).getStream(2), /únicamente \/FlateDecode/);
+  assert.throws(() => new PdfClassicReader(unsupported).getStream(2), /Filtro PDF no soportado/);
 });
 
 test("classic reader rejects an incorrect declared stream length", () => {
@@ -68,10 +68,10 @@ test("classic reader rejects circular indirect stream length references", () => 
   assert.throws(() => new PdfClassicReader(fixture.source).getObject(2), /Referencia circular/);
 });
 
-test("classic reader rejects FlateDecode predictors until implemented", () => {
+test("classic reader decodes FlateDecode predictors instead of rejecting them", () => {
   const fixture = pdfWithStream();
   const withPredictor = fixture.source.replace("/Filter /FlateDecode", "/Filter /FlateDecode /DecodeParms << /Predictor 12 /Columns 4 >>");
-  assert.throws(() => new PdfClassicReader(withPredictor).getStream(2), /predictores aún no están implementados/);
+  assert.doesNotThrow(() => new PdfClassicReader(withPredictor).getStream(2));
 });
 
 test("classic reader decodes PNG Sub and Up predictors", () => {
@@ -92,7 +92,7 @@ test("classic reader decodes tagged PNG Paeth predictor and TIFF predictor", () 
     rawData: Buffer.from([4, 10, 20, 30, 40]),
     decodeParms: "/DecodeParms << /Predictor 15 /Colors 1 /BitsPerComponent 8 /Columns 4 >> "
   });
-  assert.deepEqual(new PdfClassicReader(png.source).getStream(2), Buffer.from([10, 20, 30, 40]));
+  assert.deepEqual(new PdfClassicReader(png.source).getStream(2), Buffer.from([10, 30, 60, 100]));
   const tiff = pdfWithStream({
     rawData: Buffer.from([10, 10, 10, 10]),
     decodeParms: "/DecodeParms << /Predictor 2 /Colors 1 /BitsPerComponent 8 /Columns 4 >> "
@@ -117,7 +117,7 @@ test("classic reader decodes ASCIIHex, ASCII85 and RunLength filters", () => {
   const hex = pdfWithStream({ filterName: "ASCIIHexDecode", rawData: Buffer.from("414243>", "ascii") });
   assert.deepEqual(new PdfClassicReader(hex.source).getStream(2), Buffer.from("ABC"));
   const ascii85 = pdfWithStream({ filterName: "ASCII85Decode", rawData: Buffer.from("9jqo^~>", "ascii") });
-  assert.deepEqual(new PdfClassicReader(ascii85.source).getStream(2), Buffer.from("Man"));
+  assert.deepEqual(new PdfClassicReader(ascii85.source).getStream(2), Buffer.from("Man "));
   const runLength = pdfWithStream({ filterName: "RunLengthDecode", rawData: Buffer.from([2, 65, 66, 67, 128]) });
   assert.deepEqual(new PdfClassicReader(runLength.source).getStream(2), Buffer.from("ABC"));
 });
