@@ -3646,3 +3646,11 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Las pruebas usan perfiles sintéticos mínimos y verifican el rechazo específico de cada estructura malformada.
 - La implementación de producción no se modificó en esta tanda; se amplía la cobertura de seguridad del parser existente.
 - Validación de CI pendiente sobre el nuevo commit de pruebas.
+
+## 18/12/2026 — Prueba integral de perfil ICC de salida PDF/X
+
+- Se incorporó un perfil CMYK de salida sintético completo con los seis LUT A2B/B2A, tags mluc de descripción y copyright, punto blanco y LUT de gamut.
+- La prueba confirma que la validación PDF/X recorre las tres intenciones (perceptual, relativa y saturación), no solo la presencia de las etiquetas.
+- Se agregaron casos negativos para canales incompatibles en A2B2 y para un tag gamt que no devuelve exactamente un indicador.
+- No se modificó producción: se amplía la verificación integral de la ruta de aceptación de perfiles de salida.
+- La validación de esta tanda queda pendiente de CI sobre el commit de pruebas y sus commits documentales.
