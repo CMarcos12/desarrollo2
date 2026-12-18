@@ -153,3 +153,9 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - Las continuaciones escapadas CR, CRLF y LF siguen eliminándose sin insertar bytes.
 - Pruebas añadidas para CR, CRLF y LF. Commits: `30f1db0`, `91a9807`, `aef44d1`.
 - La documentación se registró en `CHANGELOG.md`; la ejecución CI del HEAD de esta tanda todavía no ha completado sus jobs.
+
+
+## Integridad de cabeceras /ObjStm
+- Después de leer los /N pares número/offset, el lector valida todo el espacio restante hasta /First: únicamente admite los seis bytes whitespace definidos por PDF y comentarios completos.
+- Se rechaza cualquier token residual en la cabecera, evitando aceptar datos estructurales ambiguos antes del primer objeto comprimido.
+- Prueba de regresión añadida para sintaxis inesperada antes del primer objeto.
