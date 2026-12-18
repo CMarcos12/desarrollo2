@@ -1,5 +1,5 @@
 import { inflateSync } from "node:zlib";
-import { parseJpegFrameInfo, parseJpegScanInfo, decodeJpegBaselineScan, renderJpegRgbImage } from "./pdf-jpeg.js";
+import { parseJpegFrameInfo, parseJpegScanInfo, parseJpegScansInfo, decodeJpegBaselineScan, renderJpegRgbImage } from "./pdf-jpeg.js";
 import { PdfValueParser, parsePdfIndirectObject } from "./pdf-reader.js";
 import { readPdfXref } from "./pdf-xref.js";
 function dictionaryNumber(dictionary, key, fallback) {
@@ -559,25 +559,56 @@ export class PdfClassicReader {
      * El modelo de color se exige explícitamente para no adivinar la semántica DCT.
      */
     getJpegBaselineRgbImage(reference, colorModel, maxPixels = 100_000_000) {
-        const scan = this.getJpegScanInfo(reference);
-        if (scan.components.length !== scan.frame.components ||
-            scan.frame.componentIds.some(id => !scan.components.some(component => component.componentId === id))) {
-            throw new Error("JPEG baseline con varias exploraciones no está soportado para salida RGB completa");
-        }
+        // Conserva las validaciones del XObject: tipo de filtro y dimensiones PDF/JPEG.
+        const firstScan = this.getJpegScanInfo(reference);
         const stream = this.getRawStream(reference);
-        const decoded = decodeJpegBaselineScan(stream.data, scan, maxPixels);
-        const markerOffset = decoded.nextMarkerOffset;
-        let markerCursor = markerOffset;
+        const scans = parseJpegScansInfo(stream.data);
+        if (scans.length === 0 || scans[0].entropyDataOffset !== firstScan.entropyDataOffset) {
+            throw new Error("No se pudo validar la primera exploración SOS del XObject JPEG");
+        }
+        const frame = scans[0].frame;
+        const decodedPlanes = new Map();
+        let expectedMarkerOffset = scans[0].entropyDataOffset;
+        for (const [index, scan] of scans.entries()) {
+            if (scan.frame.width !== frame.width || scan.frame.height !== frame.height ||
+                scan.frame.frameMarker !== 0xc0 || scan.frame.precision !== 8) {
+                throw new Error("Las exploraciones no pertenecen a un mismo fotograma JPEG baseline de 8 bits");
+            }
+            if (scan.components.length === 0 ||
+                scan.components.some(component => decodedPlanes.has(component.componentId))) {
+                throw new Error("Componente JPEG duplicado o ausente en la secuencia SOS");
+            }
+            const decoded = decodeJpegBaselineScan(stream.data, scan, maxPixels);
+            for (const plane of decoded.planes)
+                decodedPlanes.set(plane.componentId, plane);
+            expectedMarkerOffset = decoded.nextMarkerOffset;
+            if (index + 1 < scans.length) {
+                const next = scans[index + 1];
+                let cursor = expectedMarkerOffset;
+                while (cursor < stream.data.length && stream.data[cursor] === 0xff)
+                    cursor++;
+                if (cursor >= stream.data.length || stream.data[cursor] !== 0xda ||
+                    next.entropyDataOffset <= cursor) {
+                    throw new Error("Secuencia SOS JPEG incoherente entre exploraciones");
+                }
+            }
+        }
+        if (frame.componentIds.some(id => !decodedPlanes.has(id)) ||
+            decodedPlanes.size !== frame.components) {
+            throw new Error("La secuencia JPEG baseline no reconstruye todos los componentes");
+        }
+        let markerCursor = expectedMarkerOffset;
         while (markerCursor < stream.data.length && stream.data[markerCursor] === 0xff)
             markerCursor++;
-        if (markerOffset >= stream.data.length || stream.data[markerOffset] !== 0xff ||
+        if (expectedMarkerOffset >= stream.data.length || stream.data[expectedMarkerOffset] !== 0xff ||
             markerCursor >= stream.data.length || stream.data[markerCursor] !== 0xd9) {
-            throw new Error("La exploración JPEG no termina en EOI; no se puede asegurar una imagen completa");
+            throw new Error("La secuencia JPEG no termina en EOI; no se puede asegurar una imagen completa");
         }
+        const planes = frame.componentIds.map(id => decodedPlanes.get(id));
         return {
-            width: scan.frame.width,
-            height: scan.frame.height,
-            data: renderJpegRgbImage(scan.frame, decoded.planes, colorModel, maxPixels)
+            width: frame.width,
+            height: frame.height,
+            data: renderJpegRgbImage(frame, planes, colorModel, maxPixels)
         };
     }
     /**
