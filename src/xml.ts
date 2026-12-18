@@ -86,7 +86,7 @@ function validateNamespaces(root: XNode): void {
       }
       const uri = namespaces.get(prefix);
       if (uri === undefined) {
-        throw new Error(\`XML malformado: prefijo namespace no declarado "\${prefix}" en "\${name}"\`);
+        throw new Error('XML malformado: prefijo namespace no declarado "' + prefix + '" en "' + name + '"');
       }
       return uri + "\u0000" + local;
     };
@@ -97,7 +97,7 @@ function validateNamespaces(root: XNode): void {
       if (name === "xmlns" || name.startsWith("xmlns:")) continue;
       const expanded = resolveName(name, true);
       if (expandedAttributes.has(expanded)) {
-        throw new Error(\`XML malformado: atributos duplicados por namespace ("\${name}")\`);
+        throw new Error('XML malformado: atributos duplicados por namespace ("' + name + '")');
       }
       expandedAttributes.add(expanded);
     }
