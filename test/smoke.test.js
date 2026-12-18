@@ -4291,6 +4291,15 @@ test("DeviceN supports the advertised eight independent colorants",()=>{
  assert.match(functionMatch[1],/9 -1 roll/); assert.match(pdf,/0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 scn/);
  assert.throws(()=>deviceNColor([...names,"Ink 9"],[...alternates,{c:0,m:0,y:0,k:0}],[...tints,0.9]),/entre 2 y 8/);
 });
+test("image placement rejects finite inputs whose derived geometry overflows",()=>{
+ const doc=new PdfDocument({pageSize:"A4"});
+ assert.throws(()=>doc.image(tinyPng(),{width:Number.MAX_VALUE,height:Number.MAX_VALUE,rotate:45}),
+  /caja envolvente.*finitas y positivas/);
+ assert.throws(()=>doc.image(tinyPng(),{width:Number.MAX_VALUE,crop:{l:0.9999999999999999,t:0,r:0,b:0}}),
+  /dimensiones.*finitas y positivas|matriz.*no finitas/);
+ assert.equal(doc.y,doc.margins.top,"overflowing derived geometry must not move the document cursor");
+});
+
 test("image placement rejects invalid geometry before writing PDF operations",()=>{
  const doc=new PdfDocument({pageSize:"A4"});
  for(const options of [
