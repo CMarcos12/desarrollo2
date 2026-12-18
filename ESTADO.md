@@ -220,3 +220,11 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - Se admiten valores indirectos en `/CIDSystemInfo` y sus campos, de acuerdo con la resolución de objetos del lector.
 - Se añadieron regresiones negativas para campos ausentes, cadenas vacías y suplementos fraccionarios/negativos, además de un caso válido con referencias indirectas.
 - La comprobación estructural no supone todavía interpretación completa de CMaps de codificación ni extracción de CID a Unicode sin `/ToUnicode`.
+
+
+## CI de validación CIDSystemInfo (18-12-2026)
+- La tanda de validación de `/BaseFont` y `/CIDSystemInfo` pasó la matriz de compilación y pruebas en Node.js 18, 20, 22 y 24.
+- Node.js 24 reportó 541 pruebas aprobadas y 0 fallidas.
+- La ejecución #2976 completó con éxito veraPDF para PDF/A-1b, PDF/A-2b y PDF/A-3b.
+- El preflight estructural PDF/X-1a, PDF/X-3 y PDF/X-4 y el contraste Kura completaron correctamente. Kura es una prueba cruzada, no certificación.
+- Commit de código y pruebas: `af434b7046575f420f98aa4e4ddde2d88cfd08ab`. El CI generó después la distribución ESM/CommonJS en `83055465a23cd9c2c7957e0981d998d707416aae`.
