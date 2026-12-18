@@ -1176,16 +1176,30 @@ class Reader {
                 const fill = (0, xml_js_1.attr)((0, xml_js_1.kid)(tp, "w:shd"), "w:fill");
                 const own = fill && fill !== "auto" ? "#" + fill : undefined;
                 const blocks = [];
-                for (const c of (0, xml_js_1.elems)(tc)) {
-                    if (c.name === "w:p")
-                        blocks.push(...this.paragraph(c).filter((b) => b.t !== "section" && b.t !== "pb"));
-                    else if (c.name === "w:tbl") {
-                        const sp2 = this.cellP, sr2 = this.cellR;
-                        blocks.push({ t: "tbl", tbl: this.table(c) });
-                        this.cellP = sp2;
-                        this.cellR = sr2;
+                const appendCellBlocks = (container) => {
+                    for (const child of (0, xml_js_1.elems)(container)) {
+                        if (child.name === "w:p") {
+                            blocks.push(...this.paragraph(child).filter((block) => block.t !== "section" && block.t !== "pb"));
+                        }
+                        else if (child.name === "w:tbl") {
+                            const savedCellP = this.cellP, savedCellR = this.cellR;
+                            blocks.push({ t: "tbl", tbl: this.table(child) });
+                            this.cellP = savedCellP;
+                            this.cellR = savedCellR;
+                        }
+                        else if (child.name === "w:sdt") {
+                            const content = (0, xml_js_1.kid)(child, "w:sdtContent");
+                            if (content)
+                                appendCellBlocks(content);
+                            else
+                                this.warn("Se omitió un control de contenido DOCX sin w:sdtContent.");
+                        }
+                        else if (["w:ins", "w:moveTo", "w:customXml"].includes(child.name)) {
+                            appendCellBlocks(child);
+                        }
                     }
-                }
+                };
+                appendCellBlocks(tc);
                 const cb = (0, xml_js_1.kid)(tp, "w:tcBorders");
                 cells.push({ span, gridStart: gridCursor, vmerge, fill: own ?? cf?.fill ?? (rowIdx === 0 && firstRow ? undefined : styleFill), blocks, borders: cb ? parseBorders(cb) : undefined, valign: (0, xml_js_1.attr)((0, xml_js_1.kid)(tp, "w:vAlign"), "w:val") });
                 gridCursor += span;
@@ -1243,8 +1257,13 @@ class Reader {
                     const tb = this.table(c);
                     out.push(tb.float ? { t: "float", spec: tb.float, inner: { t: "tbl", tbl: tb } } : { t: "tbl", tbl: tb });
                 }
-                else if (c.name === "w:sdt")
-                    visit((0, xml_js_1.kid)(c, "w:sdtContent") ?? c);
+                else if (c.name === "w:sdt") {
+                    const content = (0, xml_js_1.kid)(c, "w:sdtContent");
+                    if (content)
+                        visit(content);
+                    else
+                        this.warn("Se omitió un control de contenido DOCX sin w:sdtContent.");
+                }
                 // Tracked insertions/move destinations and custom XML can wrap whole
                 // paragraphs or tables at body level, not only runs inside paragraphs.
                 // Walk their block children so accepted final-view content is retained.
