@@ -246,8 +246,22 @@ export class ZipReader {
       if (e.csize !== e.usize) throw new Error("ZIP dañado: tamaño almacenado inconsistente");
       data = Buffer.from(compressed);
     } else if (e.method === 8) {
-      try { data = inflateRawSync(compressed, { maxOutputLength: Math.max(1, e.usize) }); }
-      catch { throw new Error("ZIP dañado: flujo deflate inválido o tamaño descomprimido excesivo"); }
+      try {
+        // info:true exposes the number of compressed input bytes consumed.
+        // ZIP's compressed-size field delimits the DEFLATE stream exactly;
+        // accepting ignored trailing bytes makes malformed payloads ambiguous.
+        const result = inflateRawSync(compressed, {
+          maxOutputLength: Math.max(1, e.usize),
+          info: true,
+        }) as unknown as { buffer: Buffer; engine: { bytesWritten: number } };
+        if (result.engine.bytesWritten !== compressed.length) {
+          throw new Error("ZIP dañado: datos sobrantes después del flujo deflate");
+        }
+        data = result.buffer;
+      } catch (error) {
+        if (error instanceof Error && error.message.includes("datos sobrantes")) throw error;
+        throw new Error("ZIP dañado: flujo deflate inválido o tamaño descomprimido excesivo");
+      }
     } else {
       throw new Error(`Método de compresión ZIP no soportado: ${e.method}`);
     }

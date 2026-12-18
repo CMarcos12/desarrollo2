@@ -1,3 +1,12 @@
+## ZIP/DOCX: exigir consumo completo del flujo DEFLATE — 18/12/2026
+
+- El lector ZIP podía aceptar un flujo DEFLATE válido seguido de bytes adicionales dentro del tamaño comprimido declarado, porque zlib devolvía la salida sin informar al consumidor de esos bytes ignorados.
+- `ZipReader.read()` ahora usa `inflateRawSync(..., { info: true })` y exige `engine.bytesWritten === compressed.length`. Se conserva el límite de salida, la validación de tamaño y CRC-32.
+- Se agregan casos negativos para entradas con y sin descriptor de datos.
+- CI pendiente; no se marca como validado hasta completar Node.js 18/20/22/24 y los preflights.
+
+---
+
 ## PDF/X: validar OutputCondition al construir el documento — 18/12/2026
 
 - El constructor valida `outputCondition` para PDF/X-1a, PDF/X-3 y PDF/X-4 cuando se proporciona: solo acepta texto no vacío/no compuesto por espacios. El campo continúa siendo opcional.

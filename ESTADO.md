@@ -1,3 +1,12 @@
+## ZIP/DOCX: rechazar bytes sobrantes tras el flujo DEFLATE — 18/12/2026
+
+- La auditoría confirmó que `inflateRawSync` aceptaba datos adicionales después del final del flujo DEFLATE y devolvía el contenido válido, aunque el campo ZIP `compressed size` incluía esos bytes.
+- El lector ahora solicita el consumo de entrada del motor zlib y exige que coincida exactamente con el tamaño comprimido declarado. Se mantienen las comprobaciones de longitud descomprimida y CRC-32.
+- Se añadieron regresiones con y sin descriptor de datos para demostrar que los bytes residuales se rechazan.
+- Código y pruebas publicados; validación CI pendiente. La distribución `dist/` se sincronizará mediante la compilación automatizada de Node.js 24.
+
+---
+
 ## PDF/X: validar OutputCondition al construir el documento — 18/12/2026
 
 - La auditoría detectó que `outputCondition` se serializaba directamente en `toBuffer()` sin validación temprana. Un valor runtime no textual o vacío podía crear un documento parcialmente configurado y fallar solo al serializar el PDF.

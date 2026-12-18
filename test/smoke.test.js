@@ -323,8 +323,8 @@ function buildGrayProfile(whitePoint=[0.9642,1,0.8249]){
  return b;
 }
 function crc32(data){let c=0xffffffff;for(const b of data){c^=b;for(let i=0;i<8;i++)c=(c>>>1)^(c&1?0xedb88320:0);}return(c^0xffffffff)>>>0;}
-function zipDeflated(name,text,withDescriptor=false,descriptorSignature=true,dataOverride=null){
- const n=Buffer.from(name),d=dataOverride??Buffer.from(text),compressed=deflateRawSync(d),crc=crc32(d),flags=withDescriptor?8:0;
+function zipDeflated(name,text,withDescriptor=false,descriptorSignature=true,dataOverride=null,trailingCompressed=Buffer.alloc(0)){
+ const n=Buffer.from(name),d=dataOverride??Buffer.from(text),compressed=Buffer.concat([deflateRawSync(d),trailingCompressed]),crc=crc32(d),flags=withDescriptor?8:0;
  const l=Buffer.alloc(30+n.length);l.writeUInt32LE(0x04034b50);l.writeUInt16LE(20,4);l.writeUInt16LE(flags,6);l.writeUInt16LE(8,8);
  if(!withDescriptor){l.writeUInt32LE(crc,14);l.writeUInt32LE(compressed.length,18);l.writeUInt32LE(d.length,22);}
  l.writeUInt16LE(n.length,26);n.copy(l,30);
@@ -2318,6 +2318,25 @@ test("ZIP: descomprime DEFLATE con y sin descriptor de datos",()=>{
  for(const descriptor of [false,true]){
   const z=new ZipReader(zipDeflated("word/document.xml",expected,descriptor));
   assert.equal(z.text("word/document.xml"),expected);
+ }
+});
+
+test("ZIP: rejects trailing bytes outside the DEFLATE stream",()=>{
+ for(const descriptor of [false,true]){
+  const archive=zipDeflated(
+   "word/document.xml",
+   "<w:document>valid</w:document>",
+   descriptor,
+   true,
+   null,
+   Buffer.from([0xde,0xad,0xbe,0xef]),
+  );
+  const reader=new ZipReader(archive);
+  assert.throws(
+   ()=>reader.read("word/document.xml"),
+   /datos sobrantes después del flujo deflate/,
+   "compressed-size must cover exactly one complete DEFLATE stream",
+  );
  }
 });
 
