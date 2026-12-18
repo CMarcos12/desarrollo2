@@ -94,6 +94,243 @@ function pdfGlyphNameToUnicode(name) {
     }
     return undefined;
 }
+function validateTrueTypeCmap(data, table, label) {
+    const start = table.offset;
+    const end = start + table.length;
+    if (table.length < 4 || data.readUInt16BE(start) !== 0) {
+        throw new Error(label + " contiene una tabla /cmap con cabecera inválida");
+    }
+    const recordCount = data.readUInt16BE(start + 2);
+    if (recordCount < 1 || 4 + recordCount * 8 > table.length) {
+        throw new Error(label + " contiene un directorio /cmap truncado o vacío");
+    }
+    const seen = new Set();
+    for (let index = 0; index < recordCount; index++) {
+        const record = start + 4 + index * 8;
+        const platform = data.readUInt16BE(record);
+        const encoding = data.readUInt16BE(record + 2);
+        const relative = data.readUInt32BE(record + 4);
+        if (relative < 4 + recordCount * 8 || relative > table.length - 2) {
+            throw new Error(label + " contiene un offset /cmap fuera de los límites");
+        }
+        const key = platform + ":" + encoding + ":" + relative;
+        if (seen.has(key))
+            continue;
+        seen.add(key);
+        const sub = start + relative;
+        const format = data.readUInt16BE(sub);
+        let length;
+        if (format === 0 || format === 4 || format === 6) {
+            if (relative > table.length - 4)
+                throw new Error(label + " contiene una subtabla /cmap truncada");
+            length = data.readUInt16BE(sub + 2);
+        }
+        else if (format === 10 || format === 12 || format === 13) {
+            if (relative > table.length - 8)
+                throw new Error(label + " contiene una subtabla /cmap truncada");
+            length = data.readUInt32BE(sub + 4);
+        }
+        else {
+            // Preserve forward compatibility for cmap formats not interpreted here.
+            continue;
+        }
+        if (length < 4 || length > end - sub) {
+            throw new Error(label + " contiene una subtabla /cmap fuera de los límites");
+        }
+        if (format === 0 && length !== 262) {
+            throw new Error(label + " contiene una subtabla /cmap formato 0 de longitud inválida");
+        }
+        if (format === 6) {
+            if (length < 10 || 10 + data.readUInt16BE(sub + 8) * 2 > length) {
+                throw new Error(label + " contiene una subtabla /cmap formato 6 truncada");
+            }
+        }
+        if (format === 10) {
+            if (length < 20 || 20 + data.readUInt32BE(sub + 16) * 2 > length) {
+                throw new Error(label + " contiene una subtabla /cmap formato 10 truncada");
+            }
+        }
+        if (format === 4) {
+            if (length < 16)
+                throw new Error(label + " contiene una subtabla /cmap formato 4 truncada");
+            const segments = data.readUInt16BE(sub + 6) / 2;
+            if (!Number.isInteger(segments) || segments < 1) {
+                throw new Error(label + " contiene un segCountX2 /cmap inválido");
+            }
+            const arraysEnd = 16 + segments * 8;
+            if (arraysEnd > length || data.readUInt16BE(sub + 14 + segments * 2) !== 0) {
+                throw new Error(label + " contiene arrays /cmap formato 4 inválidos");
+            }
+            let previousEnd = -1;
+            const endCodes = sub + 14;
+            const startCodes = sub + 16 + segments * 2;
+            const rangeOffsets = sub + 16 + segments * 6;
+            for (let segment = 0; segment < segments; segment++) {
+                const first = data.readUInt16BE(startCodes + segment * 2);
+                const last = data.readUInt16BE(endCodes + segment * 2);
+                const range = data.readUInt16BE(rangeOffsets + segment * 2);
+                if (first > last || last < previousEnd) {
+                    throw new Error(label + " contiene segmentos /cmap formato 4 desordenados");
+                }
+                previousEnd = last;
+                if (range !== 0) {
+                    const rangeWord = rangeOffsets + segment * 2;
+                    const glyphStart = rangeWord + range;
+                    const glyphBytes = (last - first + 1) * 2;
+                    if (glyphStart < sub || glyphStart + glyphBytes > sub + length) {
+                        throw new Error(label + " contiene idRangeOffset /cmap fuera de los límites");
+                    }
+                }
+            }
+        }
+        if (format === 12 || format === 13) {
+            if (length < 16)
+                throw new Error(label + " contiene una subtabla /cmap formato " + format + " truncada");
+            const groups = data.readUInt32BE(sub + 12);
+            if (groups > Math.floor((length - 16) / 12)) {
+                throw new Error(label + " contiene grupos /cmap fuera de los límites");
+            }
+            let previousEnd = -1;
+            for (let group = 0; group < groups; group++) {
+                const at = sub + 16 + group * 12;
+                const first = data.readUInt32BE(at);
+                const last = data.readUInt32BE(at + 4);
+                const glyph = data.readUInt32BE(at + 8);
+                if (first > last || last > 0x10ffff || first <= previousEnd ||
+                    (format === 12 && glyph + (last - first) > 0xffffffff)) {
+                    throw new Error(label + " contiene grupos /cmap formato " + format + " inválidos");
+                }
+                previousEnd = last;
+            }
+        }
+    }
+}
+function validateTrueTypeGlyphData(data, loca, glyf, numGlyphs, indexToLocFormat, label) {
+    const entrySize = indexToLocFormat === 0 ? 2 : 4;
+    const requiredLocaLength = (numGlyphs + 1) * entrySize;
+    if (loca.length < requiredLocaLength) {
+        throw new Error(label + " contiene una tabla /loca truncada");
+    }
+    const glyphOffsets = [];
+    let previous = 0;
+    for (let index = 0; index <= numGlyphs; index++) {
+        const at = loca.offset + index * entrySize;
+        const current = indexToLocFormat === 0
+            ? data.readUInt16BE(at) * 2
+            : data.readUInt32BE(at);
+        if (current < previous || current > glyf.length) {
+            throw new Error(label + " contiene offsets /loca desordenados o fuera de /glyf");
+        }
+        glyphOffsets.push(current);
+        previous = current;
+    }
+    for (let glyph = 0; glyph < numGlyphs; glyph++) {
+        const glyphStart = glyphOffsets[glyph];
+        const glyphEnd = glyphOffsets[glyph + 1];
+        const glyphLength = glyphEnd - glyphStart;
+        if (glyphLength === 0)
+            continue;
+        if (glyphLength < 10) {
+            throw new Error(label + " contiene un registro de glifo /glyf truncado");
+        }
+        const at = glyf.offset + glyphStart;
+        const contours = data.readInt16BE(at);
+        if (contours < -1)
+            throw new Error(label + " contiene un número de contornos /glyf inválido");
+        if (contours >= 0) {
+            const endpointsEnd = 10 + contours * 2;
+            if (endpointsEnd + 2 > glyphLength) {
+                throw new Error(label + " contiene endpoints de glifo /glyf truncados");
+            }
+            let previousEndpoint = -1;
+            for (let point = 0; point < contours; point++) {
+                const endpoint = data.readUInt16BE(at + 10 + point * 2);
+                if (endpoint <= previousEndpoint) {
+                    throw new Error(label + " contiene endpoints /glyf no crecientes");
+                }
+                previousEndpoint = endpoint;
+            }
+            const instructionLength = data.readUInt16BE(at + endpointsEnd);
+            let cursor = endpointsEnd + 2 + instructionLength;
+            if (cursor > glyphLength) {
+                throw new Error(label + " contiene instrucciones /glyf truncadas");
+            }
+            const pointCount = contours === 0 ? 0 : previousEndpoint + 1;
+            const flags = [];
+            while (flags.length < pointCount) {
+                if (cursor >= glyphLength) {
+                    throw new Error(label + " contiene flags de puntos /glyf truncados");
+                }
+                const flag = data[at + cursor++];
+                flags.push(flag);
+                if ((flag & 0x08) !== 0) {
+                    if (cursor >= glyphLength) {
+                        throw new Error(label + " contiene una repetición de flags /glyf truncada");
+                    }
+                    const repeat = data[at + cursor++];
+                    if (flags.length + repeat > pointCount) {
+                        throw new Error(label + " contiene una repetición de flags /glyf excesiva");
+                    }
+                    for (let repeatIndex = 0; repeatIndex < repeat; repeatIndex++)
+                        flags.push(flag);
+                }
+            }
+            for (const flag of flags) {
+                if ((flag & 0x02) !== 0)
+                    cursor += 1;
+                else if ((flag & 0x10) === 0)
+                    cursor += 2;
+                if (cursor > glyphLength) {
+                    throw new Error(label + " contiene coordenadas X /glyf truncadas");
+                }
+            }
+            for (const flag of flags) {
+                if ((flag & 0x04) !== 0)
+                    cursor += 1;
+                else if ((flag & 0x20) === 0)
+                    cursor += 2;
+                if (cursor > glyphLength) {
+                    throw new Error(label + " contiene coordenadas Y /glyf truncadas");
+                }
+            }
+            continue;
+        }
+        let cursor = 10;
+        let flags = 0;
+        let hasInstructions = false;
+        let components = 0;
+        do {
+            if (cursor + 4 > glyphLength || ++components > Math.floor(glyphLength / 4)) {
+                throw new Error(label + " contiene componentes compuestos /glyf truncados o excesivos");
+            }
+            flags = data.readUInt16BE(at + cursor);
+            const componentGlyph = data.readUInt16BE(at + cursor + 2);
+            if (componentGlyph >= numGlyphs) {
+                throw new Error(label + " contiene una referencia a glifo compuesto fuera de /maxp");
+            }
+            cursor += 4;
+            cursor += (flags & 0x0001) !== 0 ? 4 : 2;
+            if ((flags & 0x0008) !== 0)
+                cursor += 2;
+            else if ((flags & 0x0040) !== 0)
+                cursor += 4;
+            else if ((flags & 0x0080) !== 0)
+                cursor += 8;
+            if (cursor > glyphLength)
+                throw new Error(label + " contiene argumentos o transformaciones /glyf truncados");
+            if ((flags & 0x0100) !== 0)
+                hasInstructions = true;
+        } while ((flags & 0x0020) !== 0);
+        if (hasInstructions) {
+            if (cursor + 2 > glyphLength)
+                throw new Error(label + " carece de longitud de instrucciones compuestas /glyf");
+            const instructionLength = data.readUInt16BE(at + cursor);
+            if (cursor + 2 + instructionLength > glyphLength) {
+                throw new Error(label + " contiene instrucciones compuestas /glyf truncadas");
+            }
+        }
+    }
+}
 function validateSfntFontProgram(data, label, allowOpenTypeCff) {
     if (data.length < 12)
         throw new Error(label + " está truncado: falta la cabecera SFNT");
@@ -180,6 +417,17 @@ function validateSfntFontProgram(data, label, allowOpenTypeCff) {
         if ((maxpVersion !== 0x00005000 && maxpVersion !== 0x00010000) ||
             (maxpVersion === 0x00010000 && maxp.length < 32) || numGlyphs === 0) {
             throw new Error(label + " contiene una tabla TrueType /maxp inválida");
+        }
+        const cmap = tables.get("cmap");
+        if (cmap)
+            validateTrueTypeCmap(data, cmap, label);
+        const loca = tables.get("loca");
+        const glyf = tables.get("glyf");
+        if (!!loca !== !!glyf) {
+            throw new Error(label + " debe contener conjuntamente las tablas /loca y /glyf");
+        }
+        if (loca && glyf) {
+            validateTrueTypeGlyphData(data, loca, glyf, numGlyphs, indexToLocFormat, label);
         }
     }
     else {
