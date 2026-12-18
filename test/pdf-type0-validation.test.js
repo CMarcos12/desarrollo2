@@ -59,6 +59,17 @@ test("CIDFontType2 accepts /CIDToGIDMap /Identity and bounded even-length stream
   assert.equal(stream.getPageTextRuns(stream.getPages()[0]).length, 1);
 });
 
+test("CIDFontType2 accepts an indirect /Identity CIDToGIDMap name", () => {
+  const reader = makeType0Reader(
+    "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>",
+    {
+      6: "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /CIDToGIDMap 12 0 R >>",
+      12: "/Identity"
+    }
+  );
+  assert.equal(reader.getPageTextRuns(reader.getPages()[0]).length, 1);
+});
+
 test("CIDFontType2 rejects malformed /CIDToGIDMap values and odd stream lengths", () => {
   const type0 = "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>";
   const base = "/Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>";
