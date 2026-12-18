@@ -1,0 +1,72 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { inflateSync } from "node:zlib";
+import { PdfWriter, num, pdfText } from "../dist/pdf.js";
+
+test("PDF number serialization rejects non-finite and exponent-overflow values", () => {
+  assert.equal(num(12.3456), "12.346");
+  assert.equal(num(-0), "0");
+  for (const value of [NaN, Infinity, -Infinity, 1e21, -1e21]) {
+    assert.throws(() => num(value), RangeError);
+  }
+});
+
+test("PDF text serialization escapes delimiters and emits UTF-16BE", () => {
+  assert.equal(pdfText("a(b)\\c"), "(a\\(b\\)\\\\c)");
+  assert.equal(pdfText("á"), "<feff00e1>");
+  assert.throws(() => pdfText("\\ud800"), /sustituto UTF-16 alto/);
+  assert.throws(() => pdfText("\\udc00"), /sustituto UTF-16 bajo/);
+});
+
+test("writer creates byte-accurate classic xref entries and a valid trailer", () => {
+  const writer = new PdfWriter();
+  const catalog = writer.add("<< /Type /Catalog >>");
+  const info = writer.add("<< /Producer (MIConversorPDF) >>");
+  const id = Buffer.from("00112233445566778899aabbccddeeff", "hex");
+  const output = writer.build(catalog, info, id);
+  const source = output.toString("latin1");
+
+  assert.ok(source.startsWith("%PDF-1.7\n"));
+  const startXref = Number(/startxref\n(\\d+)\n%%EOF/.exec(source)?.[1]);
+  assert.ok(Number.isSafeInteger(startXref));
+  assert.equal(source.slice(startXref, startXref + 4), "xref");
+  const objectOffsets = [...source.matchAll(/(\\d{10}) 00000 n/g)].map((match) => Number(match[1]));
+  assert.equal(objectOffsets.length, 2);
+  assert.equal(source.slice(objectOffsets[0], objectOffsets[0] + 7), "1 0 obj");
+  assert.equal(source.slice(objectOffsets[1], objectOffsets[1] + 7), "2 0 obj");
+  assert.match(source, /\\/Root 1 0 R/);
+  assert.match(source, /\\/Info 2 0 R/);
+  assert.match(source, /\\/ID \\[<00112233445566778899aabbccddeeff> <00112233445566778899aabbccddeeff>\\]/);
+});
+
+test("writer snapshots buffers and records the exact compressed stream length", () => {
+  const writer = new PdfWriter();
+  const original = Buffer.from("MIConversorPDF - contenido binario");
+  const streamObject = writer.addStream("/Type /EmbeddedFile", original, true);
+  original.fill(0);
+  const catalog = writer.add("<< /Type /Catalog >>");
+  const info = writer.add("<< >>");
+  const output = writer.build(catalog, info, Buffer.alloc(16, 7));
+  const marker = Buffer.from(streamObject + " 0 obj\n", "latin1");
+  const start = output.indexOf(marker);
+  assert.notEqual(start, -1);
+  const streamStart = output.indexOf(Buffer.from("stream\n", "latin1"), start) + 7;
+  const streamEnd = output.indexOf(Buffer.from("\nendstream", "latin1"), streamStart);
+  const compressed = output.subarray(streamStart, streamEnd);
+  const dictionary = output.subarray(start, streamStart).toString("latin1");
+  assert.match(dictionary, new RegExp("/Length " + compressed.length + "\\b"));
+  assert.equal(inflateSync(compressed).toString(), "MIConversorPDF - contenido binario");
+});
+
+test("writer rejects undefined objects, invalid references, ids and versions", () => {
+  const id = Buffer.alloc(16);
+  const writer = new PdfWriter();
+  const root = writer.alloc();
+  const info = writer.add("<< >>");
+  assert.throws(() => writer.build(root, info, id), /sin definir/);
+  writer.set(root, "<< /Type /Catalog >>");
+  assert.throws(() => writer.build(0, info, id), /Root/);
+  assert.throws(() => writer.build(root, info, Buffer.alloc(15)), /16 bytes/);
+  writer.version = "1.8";
+  assert.throws(() => writer.build(root, info, id), /Versión PDF no válida/);
+});
