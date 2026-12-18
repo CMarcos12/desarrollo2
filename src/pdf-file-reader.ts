@@ -1063,9 +1063,32 @@ export class PdfClassicReader {
       baseEncoding === "MacRomanEncoding" ? "macintosh" : undefined;
     const standard = baseEncoding === "StandardEncoding";
     if (label === undefined && !standard) return undefined;
-    let unicode = standard
-      ? Array.from(bytes, byte => standardEncodingCharacter(byte) ?? "").join("")
-      : new TextDecoder(label as string).decode(bytes);
+    let unicode: string;
+    if (standard) {
+      unicode = Array.from(bytes, byte => standardEncodingCharacter(byte) ?? "").join("");
+    } else {
+      const decoded = Array.from(new TextDecoder(label as string).decode(bytes));
+      if (label === "windows-1252") {
+        // Node's WHATWG TextDecoder may expose 0x80..0x9F as C1 controls
+        // on builds without the Windows-1252 index. PDF WinAnsi requires
+        // the Adobe/Windows punctuation mappings in this range.
+        const winAnsiHigh: Array<string | undefined> = [
+          "€", undefined, "‚", "ƒ", "„", "…", "†", "‡",
+          "ˆ", "‰", "Š", "‹", "Œ", undefined, "Ž", undefined,
+          undefined, "‘", "’", "“", "”", "•", "–", "—",
+          "˜", "™", "š", "›", "œ", undefined, "ž", "Ÿ"
+        ];
+        for (let index = 0; index < bytes.length; index++) {
+          const byte = bytes[index];
+          if (byte >= 0x80 && byte <= 0x9f) {
+            const mapped = winAnsiHigh[byte - 0x80];
+            if (mapped === undefined) return undefined;
+            decoded[index] = mapped;
+          }
+        }
+      }
+      unicode = decoded.join("");
+    }
     if (differences === undefined) return standard && Array.from(bytes, standardEncodingCharacter).some(character => character === undefined) ? undefined : unicode;
     const overrides = new Map<number, string>();
     let code = -1;
