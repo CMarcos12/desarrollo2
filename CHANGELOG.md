@@ -1,3 +1,13 @@
+## PDF: instantánea de tamaños de página configurados — 18/12/2026
+
+- `DocumentOptions.pageSize` acepta una tupla mutable. El constructor conservaba la referencia del llamador como tamaño predeterminado; modificarla después de crear el documento podía alterar silenciosamente las páginas añadidas mediante `addPage()` o `pageBreak()`.
+- El tamaño predeterminado ahora se copia al construir el documento, de forma coherente con la copia que ya realiza `section()`.
+- Se añade una regresión que modifica ambas dimensiones de la tupla original y verifica que la página siguiente conserva las dimensiones configuradas inicialmente.
+- Código: `56a775c49a23268196dae995ece1d12d1931b042`; prueba: `86911202762e301eb22cef1749e326f2653adb1f`.
+- CI y preflights para esta revisión pendientes; no se atribuye PASS antes de completarlos.
+
+---
+
 ## ZIP: prioridad del nombre UTF-8 sobre Unicode Path — 18/12/2026
 
 - `ZipReader` ignora el campo extra Info-ZIP Unicode Path (`0x7075`) cuando el bit 11 del encabezado ZIP declara que el nombre ya está codificado en UTF-8. En ese caso, el nombre UTF-8 original es autoritativo y un campo extra contradictorio no puede cambiar la ruta efectiva.
