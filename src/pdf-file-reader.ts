@@ -23,7 +23,9 @@ function decodePngPredictor(data: Buffer, predictor: number, colors: number, bit
   if (colors < 1 || columns < 1 || ![1, 2, 4, 8, 16].includes(bits)) {
     throw new Error("Parámetros PNG predictor fuera de rango");
   }
-  const rowBytes = Math.ceil(colors * bits * columns / 8);
+  const rowBits = colors * bits * columns;
+  if (!Number.isSafeInteger(rowBits) || rowBits < 1) throw new Error("Dimensiones PNG predictor fuera de rango");
+  const rowBytes = Math.ceil(rowBits / 8);
   const bytesPerPixel = Math.max(1, Math.ceil(colors * bits / 8));
   if (!Number.isSafeInteger(rowBytes) || rowBytes < 1) throw new Error("Tamaño de fila PNG inválido");
   const tagged = predictor === 15;
