@@ -5127,6 +5127,23 @@ test("PNG: el intent sRGB gobierna la transformación ICC y respeta cICP/iCCP",(
  assert.equal(pngInfo(cicpOverIccp).renderingIntent,undefined,"cICP over iCCP must not inherit an inactive sRGB intent");
 });
 
+test("PNG: rechaza bytes sobrantes después del flujo zlib IDAT y acepta IDAT fragmentado",()=>{
+ const signature=Buffer.from([137,80,78,71,13,10,26,10]);
+ const header=Buffer.alloc(13);header.writeUInt32BE(1,0);header.writeUInt32BE(1,4);header[8]=8;header[9]=2;
+ const raw=Buffer.from([0,255,0,0]);
+ const compressed=require("node:zlib").deflateSync(raw);
+ const make=(parts)=>Buffer.concat([signature,pngChunk("IHDR",header),...parts.map(part=>pngChunk("IDAT",part)),pngChunk("IEND")]);
+ const trailing=make([Buffer.concat([compressed,Buffer.from([0xde,0xad,0xbe,0xef])])]);
+ assert.throws(()=>decodePng(trailing),/datos sobrantes.*IDAT/,
+  "el decoder no debe ignorar bytes fuera del flujo zlib declarado");
+ const secondStream=make([Buffer.concat([compressed,require("node:zlib").deflateSync(Buffer.alloc(0))])]);
+ assert.throws(()=>decodePng(secondStream),/datos sobrantes.*IDAT/,
+  "un segundo flujo zlib concatenado no pertenece al único datastream PNG");
+ const split=make([compressed.subarray(0,2),compressed.subarray(2)]);
+ assert.deepEqual([...decodePng(split).data],[255,0,0],
+  "fragmentar un único flujo zlib entre varios chunks IDAT sigue siendo válido");
+});
+
 test("PNG: valida la estructura y unidad del chunk pHYs",()=>{
  const signature=Buffer.from([137,80,78,71,13,10,26,10]);
  const header=Buffer.alloc(13);header.writeUInt32BE(1,0);header.writeUInt32BE(1,4);header[8]=8;header[9]=2;
