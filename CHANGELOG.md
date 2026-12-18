@@ -3917,3 +3917,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Validación del nombre /Identity (directo o indirecto) y streams de mapeo CID→GID con límite de 16 MiB y entradas de dos bytes.
 - Rechazo de valores desconocidos, streams vacíos o de longitud impar y uso del campo en /CIDFontType0.
 - La extracción de texto sigue exponiendo CID; no se afirma decodificación de glifos ni renderizado de fuentes.
+
+
+### Validación de fuentes CID incrustadas
+- Se añade validación estructural acotada de programas TrueType/SFNT en /FontFile2 y OpenType/CFF en /FontFile3.
+- Se comprueban cabeceras, directorios, tags duplicados, límites de tablas y requisitos mínimos de /head y /maxp.
+- Se valida la cabecera CFF 1.x de /Type1C y /CIDFontType0C y se rechazan combinaciones incompatibles de subtipo/stream.
+- Los límites de expansión son 64 MiB; no se afirma soporte de renderizado ni validación semántica completa de los programas.
