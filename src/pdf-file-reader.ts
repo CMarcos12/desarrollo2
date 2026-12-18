@@ -273,8 +273,8 @@ function validateTrueTypeGlyphData(
     let hasInstructions = false;
     let components = 0;
     do {
-      if (cursor + 4 > glyphLength || ++components > numGlyphs + 1) {
-        throw new Error(label + " contiene componentes compuestos /glyf truncados o cíclicos");
+      if (cursor + 4 > glyphLength || ++components > Math.floor(glyphLength / 4)) {
+        throw new Error(label + " contiene componentes compuestos /glyf truncados o excesivos");
       }
       flags = data.readUInt16BE(at + cursor);
       const componentGlyph = data.readUInt16BE(at + cursor + 2);
