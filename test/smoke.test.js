@@ -4297,6 +4297,10 @@ test("image placement rejects finite inputs whose derived geometry overflows",()
   /caja envolvente.*finitas y positivas/);
  assert.throws(()=>doc.image(tinyPng(),{width:Number.MAX_VALUE,crop:{l:0.9999999999999999,t:0,r:0,b:0}}),
   /dimensiones.*finitas y positivas|matriz.*no finitas/);
+ assert.throws(()=>doc.image(tinyPng(),{x:Number.MAX_VALUE,width:Number.MAX_VALUE,height:10,rotate:45}),
+  /matriz.*no finitas/);
+ assert.throws(()=>doc.image(tinyPng(),{width:1e-300,height:Number.MAX_VALUE}),
+  /ajuste de tamaño.*no finitas o no positivas/);
  assert.equal(doc.y,doc.margins.top,"overflowing derived geometry must not move the document cursor");
 });
 
