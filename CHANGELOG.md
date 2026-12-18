@@ -4007,3 +4007,5 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Validar que los GID de las asignaciones no predeterminadas de `cmap` formato 14 estén dentro del rango definido por `maxp.numGlyphs`.
 
 - Corregida la validación OpenType `post` 2.5: ahora lee y contrasta el campo `numGlyphs` con `/maxp`, y comienza el array de offsets en el byte 34. El formato Apple 4.0 mantiene su array desde el byte 32.
+
+- Evitar falsos positivos en Apple `post` formato 4: tratar sus entradas como códigos de carácter de impresora uint16, no como escalares Unicode; `0xFFFF` sigue siendo el marcador de ausencia.
