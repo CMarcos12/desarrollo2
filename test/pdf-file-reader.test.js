@@ -451,8 +451,9 @@ test("page text extraction enforces balanced BT/ET text objects", () => {
     3: "<< /Type /Page /Parent 2 0 R /Contents 4 0 R >>",
     4: "<< /Length " + Buffer.byteLength(content, "latin1") + " >>\nstream\n" + content + "\nendstream"
   }));
-  assert.throws(() => makeReader("(outside) Tj").getPageTextRuns(makeReader("(outside) Tj").getPages()[0]),
-    /dentro de un objeto de texto BT\/ET/);
+  const outside = makeReader("(outside) Tj");
+  assert.throws(() => outside.getPageTextRuns(outside.getPages()[0]),
+    /dentro de un objeto de texto BT\\/ET/);
   const nested = makeReader("BT BT (x) Tj ET ET");
   assert.throws(() => nested.getPageTextRuns(nested.getPages()[0]), /No se permite anidar operadores BT/);
   const unmatched = makeReader("ET");
