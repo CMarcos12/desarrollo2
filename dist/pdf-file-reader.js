@@ -127,6 +127,11 @@ function validateTrueTypeCmap(data, table, label) {
                 throw new Error(label + " contiene una subtabla /cmap truncada");
             length = data.readUInt32BE(sub + 4);
         }
+        else if (format === 14) {
+            if (relative > table.length - 6)
+                throw new Error(label + " contiene una subtabla /cmap formato 14 truncada");
+            length = data.readUInt32BE(sub + 2);
+        }
         else {
             // Preserve forward compatibility for cmap formats not interpreted here.
             continue;
@@ -198,6 +203,55 @@ function validateTrueTypeCmap(data, table, label) {
                     throw new Error(label + " contiene grupos /cmap formato " + format + " inválidos");
                 }
                 previousEnd = last;
+            }
+        }
+        if (format === 14) {
+            if (length < 10)
+                throw new Error(label + " contiene una subtabla /cmap formato 14 truncada");
+            const selectorCount = data.readUInt32BE(sub + 6);
+            if (selectorCount > Math.floor((length - 10) / 11)) {
+                throw new Error(label + " contiene registros de selectores /cmap formato 14 fuera de los límites");
+            }
+            const isVariationSelector = (point) => (point >= 0xfe00 && point <= 0xfe0f) || (point >= 0xe0100 && point <= 0xe01ef);
+            const isUnicodeScalar = (point) => point <= 0x10ffff && !(point >= 0xd800 && point <= 0xdfff);
+            const checkedRanges = new Set();
+            let previousSelector = -1;
+            for (let selectorIndex = 0; selectorIndex < selectorCount; selectorIndex++) {
+                const record = sub + 10 + selectorIndex * 11;
+                const selector = data.readUIntBE(record, 3);
+                const defaultOffset = data.readUInt32BE(record + 3);
+                const nonDefaultOffset = data.readUInt32BE(record + 7);
+                if (!isVariationSelector(selector) || selector <= previousSelector) {
+                    throw new Error(label + " contiene selectores de variación /cmap formato 14 inválidos o desordenados");
+                }
+                previousSelector = selector;
+                for (const [kind, relativeOffset] of [["default", defaultOffset], ["non-default", nonDefaultOffset]]) {
+                    if (relativeOffset === 0)
+                        continue;
+                    if (relativeOffset < 10 + selectorCount * 11 || relativeOffset > length - 4) {
+                        throw new Error(label + " contiene un offset de secuencia " + kind + " /cmap formato 14 fuera de los límites");
+                    }
+                    const absolute = sub + relativeOffset;
+                    const count = data.readUInt32BE(absolute);
+                    const recordSize = kind === "default" ? 4 : 5;
+                    if (count > Math.floor((sub + length - absolute - 4) / recordSize)) {
+                        throw new Error(label + " contiene registros de secuencia " + kind + " /cmap formato 14 truncados");
+                    }
+                    const key = kind + ":" + relativeOffset;
+                    if (checkedRanges.has(key))
+                        continue;
+                    checkedRanges.add(key);
+                    let previousCodePoint = -1;
+                    for (let item = 0; item < count; item++) {
+                        const at = absolute + 4 + item * recordSize;
+                        const point = data.readUIntBE(at, 3);
+                        if (!isUnicodeScalar(point) || point <= previousCodePoint ||
+                            (kind === "default" && point + data[at + 3] > 0x10ffff)) {
+                            throw new Error(label + " contiene rangos Unicode /cmap formato 14 inválidos o desordenados");
+                        }
+                        previousCodePoint = kind === "default" ? point + data[at + 3] : point;
+                    }
+                }
             }
         }
     }
