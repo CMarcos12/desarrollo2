@@ -248,3 +248,9 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - /ToUnicode continúa decodificando los códigos fuente originales directamente a Unicode; esta relación es distinta de la asignación código→CID.
 - Se rechazan expresamente nombres CMap predefinidos no implementados y secuencias de longitud impar en Identity-H/V. No se afirma todavía soporte de orientación/posicionamiento vertical ni de CMaps predefinidos generales.
 - Se añadieron regresiones de Identity-H, Identity-V, CMap de codificación en stream combinado con ToUnicode y rechazos explícitos.
+
+## Validación de FontDescriptor para fuentes CID
+- Se exige /FontDescriptor con /Type /FontDescriptor, /FontName, /Flags, /FontBBox, /ItalicAngle, /Ascent, /Descent y /StemV válidos.
+- Se comprueba la geometría de /FontBBox, finitud de métricas y límites de flags/StemV.
+- Se inspeccionan /FontFile, /FontFile2 y /FontFile3 como streams indirectos, se rechazan declaraciones conflictivas y se valida /Subtype en FontFile3.
+- Esta validación estructural no equivale a validar completamente las tablas internas de cada formato de fuente ni a garantizar que la fuente incrustada pueda renderizarse.
