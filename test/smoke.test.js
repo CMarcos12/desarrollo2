@@ -2653,14 +2653,14 @@ test("XML: rejects malformed structures, invalid entities and resource exhaustio
   ["atributo duplicado",'<root a="1" a="2"/>',/atributo duplicado/]
  ];
  for(const [label,input,expected] of cases)assert.throws(()=>parseXml(input),expected,`XML malformado: ${label}`);
- assert.throws(()=>parseXml("<w:root/>"),/prefijo namespace no declarado/,
+ assert.throws(()=>parseXml('<root xmlns:p="urn:scope"><w:child/></root>'),/prefijo namespace no declarado/,
   "qualified element names must not use undeclared prefixes");
  assert.throws(()=>parseXml('<root xmlns:a="urn:ids" xmlns:b="urn:ids" a:id="1" b:id="2"/>'),
   /atributos duplicados por namespace/,
   "attributes with different prefixes but the same expanded name are duplicates");
  assert.throws(()=>parseXml('<root xmlns:xml="urn:wrong"/>'),/namespace reservado incompatible/,
   "the xml prefix must retain its reserved namespace URI");
- assert.throws(()=>parseXml("<xmlns:root/>"),/prefijo xmlns está reservado/,
+ assert.throws(()=>parseXml('<root xmlns:p="urn:scope"><xmlns:child/></root>'),/prefijo xmlns está reservado/,
   "the xmlns prefix cannot be used as an element namespace");
  assert.doesNotThrow(()=>parseXml('<root xmlns="urn:default"><child xml:lang="es"/></root>'),
   "default namespaces and the implicit xml namespace must remain valid");
