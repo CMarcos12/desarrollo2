@@ -223,7 +223,6 @@ function validateTrueTypeCmap(data: Buffer, table: { offset: number; length: num
         (point >= 0xfe00 && point <= 0xfe0f) || (point >= 0xe0100 && point <= 0xe01ef);
       const isUnicodeScalar = (point: number): boolean =>
         point <= 0x10ffff && !(point >= 0xd800 && point <= 0xdfff);
-      const checkedRanges = new Set<string>();
       let previousSelector = -1;
       for (let selectorIndex = 0; selectorIndex < selectorCount; selectorIndex++) {
         const record = sub + 10 + selectorIndex * 11;
@@ -247,7 +246,6 @@ function validateTrueTypeCmap(data: Buffer, table: { offset: number; length: num
           if (count > Math.floor((sub + length - absolute - 4) / recordSize)) {
             throw new Error(label + " contiene registros de secuencia " + kind + " /cmap formato 14 truncados");
           }
-          const key = kind + ":" + relativeOffset;
           let previousCodePoint = -1;
           for (let item = 0; item < count; item++) {
             const at = absolute + 4 + item * recordSize;
@@ -260,7 +258,6 @@ function validateTrueTypeCmap(data: Buffer, table: { offset: number; length: num
             else nonDefaultPoints.push(point);
             previousCodePoint = last;
           }
-          checkedRanges.add(key);
         }
         // A Unicode scalar cannot be assigned both a default and a non-default
         // mapping for the same variation selector.
