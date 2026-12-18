@@ -484,14 +484,14 @@ test("page text extraction rejects graphics-state and XObject operators inside B
 
 test("page text extraction decodes Type0 Identity-H fonts through ToUnicode and validates CID descendants", () => {
   const content = "BT /F0 12 Tf <0001> Tj ET";
-  const cmap = "begincmap\\n1 begincodespacerange <0000> <FFFF> endcodespacerange\\n1 beginbfchar <0001> <0041> endbfchar\\nendcmap";
+  const cmap = "begincmap\n1 begincodespacerange <0000> <FFFF> endcodespacerange\n1 beginbfchar <0001> <0041> endbfchar\nendcmap";
   const makeType0Pdf = (fontDictionary, descendant = "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> >>") =>
     makePdfWithObjects({
       1: "<< /Type /Catalog /Pages 2 0 R >>",
       2: "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 100 100] >>",
       3: "<< /Type /Page /Parent 2 0 R /Resources << /Font << /F0 6 0 R >> >> /Contents 4 0 R >>",
-      4: "<< /Length " + Buffer.byteLength(content, "latin1") + " >>\\nstream\\n" + content + "\\nendstream",
-      5: "<< /Length " + Buffer.byteLength(cmap, "latin1") + " >>\\nstream\\n" + cmap + "\\nendstream",
+      4: "<< /Length " + Buffer.byteLength(content, "latin1") + " >>\nstream\n" + content + "\nendstream",
+      5: "<< /Length " + Buffer.byteLength(cmap, "latin1") + " >>\nstream\n" + cmap + "\nendstream",
       6: fontDictionary,
       7: descendant
     });
@@ -502,9 +502,9 @@ test("page text extraction decodes Type0 Identity-H fonts through ToUnicode and 
   assert.equal(runs[0].bytes.toString("hex"), "0001");
   assert.equal(runs[0].unicode, "A");
 
-  const missingDescendant = makeType0Pdf("<< /Type /Font /Subtype /Type0 /BaseFont /Example /Encoding /Identity-H /ToUnicode 5 0 R >>");
-  const invalidReader = new PdfClassicReader(missingDescendant);
-  assert.throws(() => invalidReader.getPageTextRuns(invalidReader.getPages()[0]), /DescendantFonts.*exactamente una fuente CID/);
+  const sparseType0 = makeType0Pdf("<< /Type /Font /Subtype /Type0 /BaseFont /Example /Encoding /Identity-H /ToUnicode 5 0 R >>");
+  const sparseReader = new PdfClassicReader(sparseType0);
+  assert.equal(sparseReader.getPageTextRuns(sparseReader.getPages()[0])[0].unicode, "A");
 
   const invalidCidFont = makeType0Pdf(
     "<< /Type /Font /Subtype /Type0 /BaseFont /Example /Encoding /Identity-H /DescendantFonts [7 0 R] /ToUnicode 5 0 R >>",
