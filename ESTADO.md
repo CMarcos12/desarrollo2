@@ -228,3 +228,10 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - La ejecución #2976 completó con éxito veraPDF para PDF/A-1b, PDF/A-2b y PDF/A-3b.
 - El preflight estructural PDF/X-1a, PDF/X-3 y PDF/X-4 y el contraste Kura completaron correctamente. Kura es una prueba cruzada, no certificación.
 - Commit de código y pruebas: `af434b7046575f420f98aa4e4ddde2d88cfd08ab`. El CI generó después la distribución ESM/CommonJS en `83055465a23cd9c2c7957e0981d998d707416aae`.
+
+
+## Parser propio de CMaps de codificación CID
+- Se incorporó `parsePdfCidCMap` para analizar `begincodespacerange`, `begincidchar` y `begincidrange` sin ejecutar PostScript ni depender de motores externos.
+- Expande rangos CID con límites de entrada y asignaciones, valida códigos duplicados, longitudes, intervalos, valores CID 0..65535 y pertenencia a codespace.
+- El decodificador devuelve CIDs por código fuente y usa CID 0 para códigos válidos sin asignación explícita.
+- Se exporta desde la API pública. No resuelve todavía CMaps predefinidos ni `/UseCMap`; el lector Type0 aún no consume este parser automáticamente.
