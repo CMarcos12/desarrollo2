@@ -1,3 +1,12 @@
+## Validación temprana de metadatos PDF — 18/12/2026
+
+- Se añadió validación de tipos en el constructor para título, autor, asunto, palabras clave, creador, idioma y los dos campos de condición de salida.
+- Los valores no textuales fallan ahora en el límite de la API, antes de construir el documento o alcanzar la serialización; los metadatos descriptivos vacíos siguen permitidos.
+- Se incorporó una regresión parametrizada para los ocho campos y un caso de compatibilidad para cadenas vacías.
+- Pendiente: CI completo en Node 18/20/22/24 y validadores PDF/A/PDF/X de la rama actual.
+
+---
+
 ## PDF: instantánea inmutable de metadatos del documento — 18/12/2026
 
 - La revisión de `toBuffer()` encontró que título, autor, asunto, palabras clave, creador e idioma seguían leyéndose desde el objeto `options` del llamador. A diferencia de la compresión y de los campos OutputCondition ya protegidos, podían cambiarse después del constructor y alterar la salida PDF.
