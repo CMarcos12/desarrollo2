@@ -235,3 +235,5 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - Expande rangos CID con límites de entrada y asignaciones, valida códigos duplicados, longitudes, intervalos, valores CID 0..65535 y pertenencia a codespace.
 - El decodificador devuelve CIDs por código fuente y usa CID 0 para códigos válidos sin asignación explícita.
 - Se exporta desde la API pública. No resuelve todavía CMaps predefinidos ni `/UseCMap`; el lector Type0 aún no consume este parser automáticamente.
+
+- La pertenencia de códigos a codespaces se indexa por longitud y búsqueda binaria con máximos de prefijo; evita el recorrido lineal de todos los rangos por cada asignación y reduce el riesgo de consumo cuadrático de CPU en CMaps hostiles.
