@@ -212,6 +212,93 @@ function validateTrueTypeCmap(data: Buffer, table: { offset: number; length: num
   }
 }
 
+function validateTrueTypeGlyphData(
+  data: Buffer,
+  loca: { offset: number; length: number },
+  glyf: { offset: number; length: number },
+  numGlyphs: number,
+  indexToLocFormat: number,
+  label: string
+): void {
+  const entrySize = indexToLocFormat === 0 ? 2 : 4;
+  const requiredLocaLength = (numGlyphs + 1) * entrySize;
+  if (loca.length < requiredLocaLength) {
+    throw new Error(label + " contiene una tabla /loca truncada");
+  }
+  const glyphOffsets: number[] = [];
+  let previous = 0;
+  for (let index = 0; index <= numGlyphs; index++) {
+    const at = loca.offset + index * entrySize;
+    const current = indexToLocFormat === 0
+      ? data.readUInt16BE(at) * 2
+      : data.readUInt32BE(at);
+    if (current < previous || current > glyf.length) {
+      throw new Error(label + " contiene offsets /loca desordenados o fuera de /glyf");
+    }
+    glyphOffsets.push(current);
+    previous = current;
+  }
+  for (let glyph = 0; glyph < numGlyphs; glyph++) {
+    const glyphStart = glyphOffsets[glyph];
+    const glyphEnd = glyphOffsets[glyph + 1];
+    const glyphLength = glyphEnd - glyphStart;
+    if (glyphLength === 0) continue;
+    if (glyphLength < 10) {
+      throw new Error(label + " contiene un registro de glifo /glyf truncado");
+    }
+    const at = glyf.offset + glyphStart;
+    const contours = data.readInt16BE(at);
+    if (contours < -1) throw new Error(label + " contiene un número de contornos /glyf inválido");
+    if (contours >= 0) {
+      const endpointsEnd = 10 + contours * 2;
+      if (endpointsEnd + 2 > glyphLength) {
+        throw new Error(label + " contiene endpoints de glifo /glyf truncados");
+      }
+      let previousEndpoint = -1;
+      for (let point = 0; point < contours; point++) {
+        const endpoint = data.readUInt16BE(at + 10 + point * 2);
+        if (endpoint <= previousEndpoint) {
+          throw new Error(label + " contiene endpoints /glyf no crecientes");
+        }
+        previousEndpoint = endpoint;
+      }
+      const instructionLength = data.readUInt16BE(at + endpointsEnd);
+      if (endpointsEnd + 2 + instructionLength > glyphLength) {
+        throw new Error(label + " contiene instrucciones /glyf truncadas");
+      }
+      continue;
+    }
+    let cursor = 10;
+    let flags = 0;
+    let hasInstructions = false;
+    let components = 0;
+    do {
+      if (cursor + 4 > glyphLength || ++components > numGlyphs + 1) {
+        throw new Error(label + " contiene componentes compuestos /glyf truncados o cíclicos");
+      }
+      flags = data.readUInt16BE(at + cursor);
+      const componentGlyph = data.readUInt16BE(at + cursor + 2);
+      if (componentGlyph >= numGlyphs) {
+        throw new Error(label + " contiene una referencia a glifo compuesto fuera de /maxp");
+      }
+      cursor += 4;
+      cursor += (flags & 0x0001) !== 0 ? 4 : 2;
+      if ((flags & 0x0008) !== 0) cursor += 2;
+      else if ((flags & 0x0040) !== 0) cursor += 4;
+      else if ((flags & 0x0080) !== 0) cursor += 8;
+      if (cursor > glyphLength) throw new Error(label + " contiene argumentos o transformaciones /glyf truncados");
+      if ((flags & 0x0100) !== 0) hasInstructions = true;
+    } while ((flags & 0x0020) !== 0);
+    if (hasInstructions) {
+      if (cursor + 2 > glyphLength) throw new Error(label + " carece de longitud de instrucciones compuestas /glyf");
+      const instructionLength = data.readUInt16BE(at + cursor);
+      if (cursor + 2 + instructionLength > glyphLength) {
+        throw new Error(label + " contiene instrucciones compuestas /glyf truncadas");
+      }
+    }
+  }
+}
+
 function validateSfntFontProgram(data: Buffer, label: string, allowOpenTypeCff: boolean): void {
   if (data.length < 12) throw new Error(label + " está truncado: falta la cabecera SFNT");
   const signature = data.readUInt32BE(0);
@@ -297,6 +384,14 @@ function validateSfntFontProgram(data: Buffer, label: string, allowOpenTypeCff: 
     }
     const cmap = tables.get("cmap");
     if (cmap) validateTrueTypeCmap(data, cmap, label);
+    const loca = tables.get("loca");
+    const glyf = tables.get("glyf");
+    if (!!loca !== !!glyf) {
+      throw new Error(label + " debe contener conjuntamente las tablas /loca y /glyf");
+    }
+    if (loca && glyf) {
+      validateTrueTypeGlyphData(data, loca, glyf, numGlyphs, indexToLocFormat, label);
+    }
   } else {
     const cff = tables.get("CFF ");
     const cff2 = tables.get("CFF2");
