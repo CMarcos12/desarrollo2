@@ -502,8 +502,12 @@ class Reader {
                 this.warn("Se ignoró la relación " + JSON.stringify(id) + " con TargetMode no válido " + JSON.stringify(mode) + " en " + part + ".");
                 continue;
             }
-            if (mode === "External")
+            if (mode === "External") {
+                if (((0, xml_js_1.attr)(r, "Type") ?? "").endsWith("/hyperlink")) {
+                    this.warn("Se conservó el texto del hipervínculo externo DOCX (relación " + JSON.stringify(id) + "), pero no se creó un enlace clicable en el PDF.");
+                }
                 continue;
+            }
             const resolved = resolveInternalPartPath(part, target);
             if (!resolved) {
                 this.warn("Se ignoró el destino interno inseguro " + JSON.stringify(target) + " de la relación " + JSON.stringify(id) + " en " + part + ".");
