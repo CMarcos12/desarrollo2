@@ -118,3 +118,17 @@ test("CID encoding CMap enforces input and expansion limits", () => {
   assert.throws(() => parsePdfCidCMap(input, { maxEntries: 8 }), /límite de asignaciones/);
   assert.throws(() => parsePdfCidCMap(input, { maxEntries: 0 }), /límites del CMap CID/);
 });
+
+
+test("CID encoding CMap indexes overlapping codespaces without rejecting covered codes", () => {
+  const cmap = parsePdfCidCMap(`begincmap
+2 begincodespacerange
+<10> <20>
+<18> <30>
+endcodespacerange
+2 begincidchar
+<17> 7
+<2F> 9
+endcidchar endcmap`);
+  assert.deepEqual(cmap.decode(Buffer.from([0x17, 0x2f])), [7, 9]);
+});
