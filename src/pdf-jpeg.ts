@@ -822,16 +822,15 @@ export function renderJpegRgbImage(
     planes.length !== expectedComponents) {
     throw new Error("Número de componentes incompatible con el modelo de color JPEG");
   }
+  const layout = calculateJpegMcuLayout(frame);
   const byId = new Map(planes.map(plane => [plane.componentId, plane]));
   if (byId.size !== planes.length) throw new Error("Planos JPEG duplicados");
-  const expanded = frame.componentIds.map((componentId, index) => {
-    const plane = byId.get(componentId);
+  const expanded = layout.components.map(component => {
+    const plane = byId.get(component.componentId);
     if (!plane) throw new Error("Falta un plano de componente JPEG");
-    const sampling = frame.samplingFactors[index];
-    const maxH = Math.max(...frame.samplingFactors.map(value => value.horizontal));
-    const maxV = Math.max(...frame.samplingFactors.map(value => value.vertical));
     return upsampleJpegComponentPlane(
-      plane, sampling.horizontal, sampling.vertical, maxH, maxV,
+      plane, component.horizontalSampling, component.verticalSampling,
+      layout.maximumHorizontalSampling, layout.maximumVerticalSampling,
       frame.width, frame.height, maxPixels
     );
   });
