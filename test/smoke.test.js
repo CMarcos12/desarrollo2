@@ -5543,7 +5543,7 @@ test("PDF colorant names: escapes delimiters and UTF-8 bytes in Separation and D
   [0.5,0.75],
  )});
  const pdf=doc.toBuffer().toString("latin1");
- assert.ok(pdf.includes("/Separation "+encodedSpot+" /DeviceRGB"),
+ assert.ok(pdf.includes("/Separation "+encodedSpot+" /DeviceCMYK"),
   "Separation names must encode PDF delimiters and UTF-8 bytes as #XX escapes");
  for(const [index,expected] of [
   [1,"/Canal#20#23#2F#C3#B1#20#28"+"1#29"],
