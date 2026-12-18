@@ -607,9 +607,9 @@ function minimalMft2Tag(inputChannels, outputChannels) {
   return tag;
 }
 
-function minimalPdfxOutputProfile(gamutOutputChannels = 1) {
+function minimalPdfxOutputProfile(gamutOutputChannels = 1, descriptionTag = minimalMlucTag()) {
   const tags = [
-    ["desc", minimalMlucTag()],
+    ["desc", descriptionTag],
     ["cprt", minimalMlucTag()],
     ["wtpt", (() => {
       const tag = Buffer.alloc(20);
@@ -719,4 +719,46 @@ test("PDF/X rejects malformed mluc record alignment and unpaired UTF-16 surrogat
     /Tag ICC desc mluc contiene UTF-16 con surrogate incompleto/,
     "mluc must reject an unpaired high surrogate",
   );
+});
+
+function mlucTagWithLocales(records) {
+  const encoded = records.map(({ language, country, value }) => ({
+    language,
+    country,
+    bytes: Buffer.from(value, "utf16le").swap16(),
+  }));
+  const tableEnd = 16 + encoded.length * 12;
+  const total = tableEnd + encoded.reduce((sum, record) => sum + record.bytes.length, 0);
+  const tag = Buffer.alloc(total);
+  tag.write("mluc", 0, "latin1");
+  tag.writeUInt32BE(encoded.length, 8);
+  tag.writeUInt32BE(12, 12);
+  let offset = tableEnd;
+  encoded.forEach((record, index) => {
+    const entry = 16 + index * 12;
+    tag.write(record.language, entry, "latin1");
+    tag.write(record.country, entry + 2, "latin1");
+    tag.writeUInt32BE(record.bytes.length, entry + 4);
+    tag.writeUInt32BE(offset, entry + 8);
+    record.bytes.copy(tag, offset);
+    offset += record.bytes.length;
+  });
+  return tag;
+}
+
+test("ICC profile description prefers en-US and falls back to the first mluc locale", () => {
+  const localized = IccProfile.parse(minimalPdfxOutputProfile(1, mlucTagWithLocales([
+    { language: "fr", country: "FR", value: "Profil français" },
+    { language: "en", country: "US", value: "English output profile" },
+    { language: "de", country: "DE", value: "Deutsches Profil" },
+  ])));
+  assert.equal(localized.description(), "English output profile",
+    "a later en-US record must be selected instead of blindly returning the first locale");
+
+  const fallback = IccProfile.parse(minimalPdfxOutputProfile(1, mlucTagWithLocales([
+    { language: "pt", country: "BR", value: "Perfil de saída" },
+    { language: "de", country: "DE", value: "Ausgabeprofil" },
+  ])));
+  assert.equal(fallback.description(), "Perfil de saída",
+    "when en-US is absent, preserve the first declared locale");
 });
