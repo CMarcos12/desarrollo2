@@ -128,3 +128,6 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - Se comprueba que el contador coincide con el número real de rangos, pares o entradas de rango; no se confunde la cantidad de códigos expandidos por un `bfrange` con el número de entradas declaradas.
 - Se rechazan contadores ausentes, no representables y discrepancias entre el encabezado y el contenido del bloque.
 - Las pruebas cubren discrepancias en los tres tipos de bloque y bloques múltiples con contadores correctos.
+
+- En la revisión de complejidad, se añadió un límite explícito también para la cantidad de rangos codespace.
+- La cobertura de códigos y la decodificación se indexan por longitud (1–4 bytes), con intervalos ordenados y búsqueda binaria; se mantiene la selección de la coincidencia más larga y se evita recorrer todos los rangos para cada byte/código.
