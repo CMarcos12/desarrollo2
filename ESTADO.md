@@ -94,3 +94,8 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - Se añadieron pruebas de regresión para ambos punteros fuera de orden. Esta comprobación refuerza la coherencia cronológica, sin afirmar que el lector cubra todas las variantes PDF.
 
 - La cabecera de `/ObjStm` también rechaza identificadores de objeto repetidos; una prueba específica cubre este caso además de offsets no crecientes y sintaxis residual.
+
+
+## Marcadores EOD obligatorios en filtros ASCII PDF
+- Los decodificadores propios /ASCIIHexDecode y /ASCII85Decode ahora exigen sus marcadores de fin de datos ( y ~> respectivamente). Antes podían aceptar silenciosamente streams truncados que terminaban sin EOD.
+- Se añadieron pruebas negativas para ambas formas truncadas; los streams válidos y las cadenas de filtros existentes conservan su comportamiento.
