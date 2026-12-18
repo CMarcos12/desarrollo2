@@ -1174,7 +1174,24 @@ export class PdfClassicReader {
     return this.readCidEncodingCMap(reference, new Set<string>()).decode(bytes);
   }
 
-  /** Resuelve /UseCMap de codificación CID con caché, ciclos y profundidad acotada. */
+  /** CMap CID Identity-H/Identity-V: códigos de 16 bits asignados al mismo CID. */
+  private createIdentityCidCMap(): PdfCidCMap {
+    const mappings = new Map<string, number>();
+    for (let cid = 0; cid <= 0xffff; cid++) mappings.set(cid.toString(16).padStart(4, "0").toUpperCase(), cid);
+    return {
+      mappings,
+      codeSpaceRanges: [{ start: "0000", end: "FFFF" }],
+      decode(data: Buffer): number[] {
+        if (!Buffer.isBuffer(data)) throw new TypeError("Los códigos CID deben ser un Buffer");
+        if (data.length % 2 !== 0) throw new Error("Identity-H/V requiere una cantidad par de bytes");
+        const result: number[] = [];
+        for (let offset = 0; offset < data.length; offset += 2) result.push(data.readUInt16BE(offset));
+        return result;
+      }
+    };
+  }
+
+  /** Resuelve CMaps predefinidos Identity y /UseCMap con caché, ciclos y profundidad acotada. */
   private readCidEncodingCMap(reference: PdfReference, visiting: Set<string>): PdfCidCMap {
     const cacheKey = reference.object + ":" + reference.generation;
     const cached = this.cidEncodingCache.get(cacheKey);
@@ -1185,15 +1202,26 @@ export class PdfClassicReader {
     try {
       const stream = this.getRawStream(reference);
       const baseValue = stream.dictionary.entries.get("UseCMap");
+      const data = this.getStream(reference, 16 * 1024 * 1024);
+      const source = data.toString("latin1");
+      const contentBase = source.match(/\\/(Identity-[HV])\\s+usecmap\\b/i)?.[1];
       let baseCMap: PdfCidCMap | undefined;
       if (baseValue !== undefined) {
-        if (baseValue === null || typeof baseValue !== "object" || Array.isArray(baseValue) ||
-          !("type" in baseValue) || baseValue.type !== "reference") {
-          throw new Error("/UseCMap de codificación CID debe ser una referencia a stream; los CMaps predefinidos por nombre aún no están soportados");
+        if (baseValue !== null && typeof baseValue === "object" && !Array.isArray(baseValue) &&
+          "type" in baseValue && baseValue.type === "reference") {
+          baseCMap = this.readCidEncodingCMap(baseValue as PdfReference, visiting);
+        } else if (baseValue !== null && typeof baseValue === "object" && !Array.isArray(baseValue) &&
+          "type" in baseValue && baseValue.type === "name" &&
+          (baseValue.value === "Identity-H" || baseValue.value === "Identity-V")) {
+          baseCMap = this.createIdentityCidCMap();
+        } else {
+          throw new Error("/UseCMap CID solo admite streams indirectos o /Identity-H y /Identity-V; otros nombres predefinidos no están soportados");
         }
-        baseCMap = this.readCidEncodingCMap(baseValue as PdfReference, visiting);
       }
-      const data = this.getStream(reference, 16 * 1024 * 1024);
+      if (contentBase !== undefined) {
+        if (baseCMap !== undefined) throw new Error("El CMap CID declara /UseCMap tanto en el stream como en su contenido");
+        baseCMap = this.createIdentityCidCMap();
+      }
       const cmap = parsePdfCidCMap(data, {
         maxInputBytes: 16 * 1024 * 1024,
         maxEntries: 1_000_000,
