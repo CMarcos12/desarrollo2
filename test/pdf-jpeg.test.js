@@ -47,7 +47,7 @@ test("JPEG parser rejects invalid component descriptors and unsupported precisio
   duplicate[15] = duplicate[12];
   assert.throws(() => parseJpegFrameInfo(duplicate), /componente/);
   const precision = jpegFrame();
-  precision[10] = 16;
+  precision[6] = 16;
   assert.throws(() => parseJpegFrameInfo(precision), /precisión/);
 });
 
