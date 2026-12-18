@@ -1,5 +1,14 @@
 ## [Unreleased]
 
+### Added
+- Integrate page font `/ToUnicode` streams into `PdfClassicReader.getPageTextRuns()`: resolve the active `Tf` resource, decode Flate-filtered CMaps, preserve original bytes, and expose optional Unicode text and font resource metadata.
+- Add regression coverage for multibyte source codes, non-ASCII Unicode destinations, `TJ` arrays, compressed CMap streams, and unmapped codespace values.
+
+### Fixed
+- Return the actual U+FFFD replacement character for valid codespace values without an explicit CMap mapping.
+
+## [Unreleased]
+
 ### Verification
 - GitHub Actions run [#50314481514](https://github.com/CMarcos12/desarrollo2/actions/runs/50314481514) passed on commit `858a430d0f8187f4a4cbf31d62f302cf23604608`: Node.js 18/20/22/24, structural PDF/X-1a/3/4 preflight, and veraPDF PDF/A-1b/2b/3b. Licensed callas preflight remains skipped because its CLI, profiles, and self-hosted runner are not configured.
 
