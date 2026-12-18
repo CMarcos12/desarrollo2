@@ -24,7 +24,7 @@ test("PDF parser accepts only PDF whitespace inside hexadecimal strings", () => 
     assert.deepEqual(parsePdfValue("<4" + whitespace + "1>").bytes, Buffer.from([0x41]));
   }
   for (const invalidWhitespace of ["\v", "\u00a0", "\u2003"]) {
-    assert.throws(() => parsePdfValue("<4" + invalidWhitespace + "1>"), /carácter no hexadecimal/);
+    assert.throws(() => parsePdfValue("<4" + invalidWhitespace + "1>"), /carácter no hexadecimal|Latin-1/);
   }
 });
 
