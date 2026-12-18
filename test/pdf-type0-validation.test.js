@@ -776,6 +776,28 @@ test("TrueType horizontal and vertical metric tables are internally consistent",
     if (item.expected) assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), item.expected);
     else assert.equal(reader.getPageTextRuns(reader.getPages()[0]).length, 1);
   }
+  const cff2Metrics = makeSfntWithAdditionalTables(base, [
+    ...makeMetrics("hhea", "hmtx"),
+    ["CFF2", makeMinimalCff2()]
+  ]);
+  cff2Metrics.writeUInt32BE(0x4f54544f, 0);
+  const cff2Reader = makeType0Reader(type0, {
+    6: "<< " + cid + " /FontDescriptor 11 0 R >>",
+    11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile3 12 0 R >>",
+    12: makeFontStream(cff2Metrics, "OpenType")
+  });
+  assert.equal(cff2Reader.getPageTextRuns(cff2Reader.getPages()[0]).length, 1);
+  const brokenCff2Metrics = makeSfntWithAdditionalTables(base, [
+    ...makeMetrics("hhea", "hmtx", header => header.writeUInt16BE(3, 34)),
+    ["CFF2", makeMinimalCff2()]
+  ]);
+  brokenCff2Metrics.writeUInt32BE(0x4f54544f, 0);
+  const brokenCff2Reader = makeType0Reader(type0, {
+    6: "<< " + cid + " /FontDescriptor 11 0 R >>",
+    11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile3 12 0 R >>",
+    12: makeFontStream(brokenCff2Metrics, "OpenType")
+  });
+  assert.throws(() => brokenCff2Reader.getPageTextRuns(brokenCff2Reader.getPages()[0]), /campos \/hhea inválidos/);
 });
 
 test("TrueType loca and glyf tables validate offsets and glyph records", () => {
