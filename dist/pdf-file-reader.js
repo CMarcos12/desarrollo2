@@ -416,22 +416,35 @@ export class PdfClassicReader {
         const headerParser = new PdfValueParser(decoded.subarray(0, first).toString('latin1'));
         const objectNumbers = [];
         const offsets = [];
+        const seenObjectNumbers = new Set();
         for (let i = 0; i < count; i++) {
             const number = headerParser.parseValue();
             const relativeOffset = headerParser.parseValue();
-            if (typeof number !== 'number' || !Number.isSafeInteger(number) || number < 1 || typeof relativeOffset !== 'number' || !Number.isSafeInteger(relativeOffset) || relativeOffset < 0)
+            if (typeof number !== 'number' || !Number.isSafeInteger(number) || number < 1 ||
+                typeof relativeOffset !== 'number' || !Number.isSafeInteger(relativeOffset) || relativeOffset < 0) {
                 throw new Error('Cabecera inválida en object stream ' + objectStreamNumber);
+            }
+            if (seenObjectNumbers.has(number))
+                throw new Error('Número de objeto duplicado en object stream ' + objectStreamNumber);
+            seenObjectNumbers.add(number);
+            if ((i === 0 && relativeOffset !== 0) || (i > 0 && relativeOffset <= offsets[i - 1])) {
+                throw new Error('Offsets no crecientes en object stream ' + objectStreamNumber);
+            }
+            if (relativeOffset >= decoded.length - first)
+                throw new Error('Offset fuera de rango en object stream ' + objectStreamNumber);
             objectNumbers.push(number);
             offsets.push(relativeOffset);
         }
-        if (headerParser.offset > first || objectNumbers[objectIndex] !== object)
+        if (objectNumbers[objectIndex] !== object) {
             throw new Error('El índice del objeto ' + object + ' no coincide con la cabecera del object stream');
+        }
         const start = first + offsets[objectIndex];
         const nextOffset = objectIndex + 1 < count ? offsets[objectIndex + 1] : decoded.length - first;
-        if (start < first || nextOffset < offsets[objectIndex] || first + nextOffset > decoded.length)
+        if (nextOffset <= offsets[objectIndex] || first + nextOffset > decoded.length) {
             throw new Error('Offset fuera de rango para objeto comprimido ' + object);
+        }
         const parser = new PdfValueParser(decoded.subarray(start, first + nextOffset).toString('latin1'));
-        const value = parser.parseValue();
+        const value = parser.parseCompleteValue();
         const parsed = { object, generation: 0, value, endOffset: start + parser.offset };
         this.cache.set(object, parsed);
         return parsed;
