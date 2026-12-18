@@ -78,7 +78,7 @@ function validateStreamDictionaryEntries(entries: string, compress: boolean): vo
     }
     if (dictionaries === 0 && arrays === 0 && ch === "/") {
       let end = i + 1;
-      while (end < entries.length && !/[\\s()<>\\[\\]{}/%]/.test(entries[end])) end++;
+      while (end < entries.length && !/\s/.test(entries[end]) && !"()<>[]{}/%".includes(entries[end])) end++;
       topLevelNames.push(entries.slice(i + 1, end));
       i = end - 1;
       continue;
@@ -101,12 +101,11 @@ function validateStreamDictionaryEntries(entries: string, compress: boolean): vo
   if (literalDepth !== 0 || inHexString || arrays !== 0 || dictionaries !== 0) {
     throw new Error("Las entradas del diccionario PDF contienen delimitadores sin cerrar");
   }
-  if (/\/Length\b/.test(entries)) {
+  if (topLevelNames.includes("Length")) {
     throw new Error("La longitud del stream PDF la administra PdfWriter y no puede declararse en entries");
   }
-  if (compress && /\/Filter\b/.test(entries)) {
+  if (compress && topLevelNames.includes("Filter")) {
     throw new Error("Un stream comprimido por PdfWriter no puede declarar otro /Filter");
-  }
 }
 
 export class PdfWriter {
