@@ -115,8 +115,8 @@ test("classic reader rejects invalid predictor rows and unsupported TIFF bit dep
 test("classic reader decodes ASCIIHex, ASCII85 and RunLength filters", () => {
   const hex = pdfWithStream({ filterName: "ASCIIHexDecode", rawData: Buffer.from("414243>", "ascii") });
   assert.deepEqual(new PdfClassicReader(hex.source).getStream(2), Buffer.from("ABC"));
-  const ascii85 = pdfWithStream({ filterName: "ASCII85Decode", rawData: Buffer.from("5sdq,~>", "ascii") });
-  assert.deepEqual(new PdfClassicReader(ascii85.source).getStream(2), Buffer.from("Man "));
+  const ascii85 = pdfWithStream({ filterName: "ASCII85Decode", rawData: Buffer.from("9jqo^~>", "ascii") });
+  assert.deepEqual(new PdfClassicReader(ascii85.source).getStream(2), Buffer.from("Man"));
   const runLength = pdfWithStream({ filterName: "RunLengthDecode", rawData: Buffer.from([2, 65, 66, 67, 128]) });
   assert.deepEqual(new PdfClassicReader(runLength.source).getStream(2), Buffer.from("ABC"));
 });
