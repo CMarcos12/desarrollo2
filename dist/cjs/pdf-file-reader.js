@@ -784,12 +784,8 @@ function validateSfntPostTable(data, table, numGlyphs, label) {
     if (32 + numGlyphs * 2 > length) {
         throw new Error(label + " contiene códigos de glifo /post formato 4 truncados");
     }
-    for (let glyph = 0; glyph < numGlyphs; glyph++) {
-        const characterCode = data.readUInt16BE(start + 32 + glyph * 2);
-        if (characterCode !== 0xffff && characterCode >= 0xd800 && characterCode <= 0xdfff) {
-            throw new Error(label + " contiene un código sustituto Unicode en /post formato 4");
-        }
-    }
+    // Apple format 4 stores printer character codes, not Unicode scalar values.
+    // Preserve all 16-bit codes except 0xFFFF, which is the specified no-code marker.
 }
 function validateSfntFontProgram(data, label, allowOpenTypeCff) {
     if (data.length < 12)
