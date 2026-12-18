@@ -3997,3 +3997,6 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 ### Validación de fuentes OpenType
 - Añadir validación estructural de la tabla `post` para formatos 1.0, 2.0, 2.5, 3.0 y 4.0, incluyendo coherencia del número de glifos con `maxp`, límites de nombres personalizados e índices por glifo.
 - Incorporar regresiones válidas y malformadas para cada variante soportada.
+
+
+- Corregida la interpretación de `post` 2.5 y 4.0: sus arrays se dimensionan mediante `maxp.numGlyphs` y comienzan en el byte 32, sin contador adicional en la tabla.
