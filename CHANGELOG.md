@@ -3749,3 +3749,8 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Una traducción `en-US` correcta ya no puede ocultar registros multilingües adyacentes malformados; se conserva la prioridad `en-US`, después otro idioma inglés y finalmente el primer registro.
 - Se añadieron regresiones para bytes reservados no nulos y un surrogate malformado en un registro no seleccionado.
 - La distribución ESM/CommonJS se sincronizó mediante la compilación del repositorio; la validación CI de este HEAD está pendiente.
+
+
+## [Unreleased] — 18/12/2026
+
+- PDF: `PdfDocument.image()` rechaza desbordamientos en geometría derivada de imágenes (proporciones visibles, dimensiones inferidas, caja envolvente tras rotación y matriz de recorte), incluso cuando cada entrada numérica aislada es finita. Se añaden regresiones que verifican que el cursor no avance ante estos errores.
