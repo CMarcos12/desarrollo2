@@ -58,16 +58,36 @@ function pdfText(s) {
     return "<" + b.toString("hex") + ">";
 }
 /** Escritor de bajo nivel: numera objetos, comprime flujos y genera la tabla xref. */
-/** Valida que el fragmento no pueda cerrar el diccionario que envuelve un stream. */
+/** Decodifica escapes #XX de un nombre PDF para comparar claves por su valor real. */
+function decodePdfNameToken(token) {
+    let decoded = "";
+    for (let i = 0; i < token.length; i++) {
+        if (token[i] !== "#") {
+            decoded += token[i];
+            continue;
+        }
+        const escape = token.slice(i + 1, i + 3);
+        if (!/^[0-9a-fA-F]{2}$/.test(escape)) {
+            throw new Error("Nombre PDF contiene un escape hexadecimal #XX no válido");
+        }
+        decoded += String.fromCharCode(Number.parseInt(escape, 16));
+        i += 2;
+    }
+    return decoded;
+}
+/** Valida la sintaxis delimitadora y las claves administradas del diccionario de un stream. */
 function validateStreamDictionaryEntries(entries, compress) {
-    let dictionaries = 0, arrays = 0, literalDepth = 0;
-    let inHexString = false, escaped = false;
+    const stack = [];
     const topLevelNames = [];
+    let literalDepth = 0;
+    let escaped = false;
+    let inHexString = false;
     for (let i = 0; i < entries.length; i++) {
         const ch = entries[i];
         if (literalDepth > 0) {
-            if (ch === "\n" || ch === "\r")
+            if (ch === "\n" || ch === "\r") {
                 throw new Error("Las entradas del diccionario PDF no pueden contener saltos de línea");
+            }
             if (escaped) {
                 escaped = false;
                 continue;
@@ -85,20 +105,13 @@ function validateStreamDictionaryEntries(entries, compress) {
         if (inHexString) {
             if (ch === ">")
                 inHexString = false;
-            else if (ch === "\n" || ch === "\r")
-                throw new Error("Las entradas del diccionario PDF no pueden contener saltos de línea");
+            else if (ch === "\n" || ch === "\r" || /[^0-9a-fA-F\x09\x0c ]/.test(ch)) {
+                throw new Error("Cadena hexadecimal PDF con carácter no válido en las entradas del stream");
+            }
             continue;
         }
         if (ch === "\n" || ch === "\r" || ch === "%") {
             throw new Error("Las entradas del diccionario PDF no pueden contener saltos de línea ni comentarios");
-        }
-        if (dictionaries === 0 && arrays === 0 && ch === "/") {
-            let end = i + 1;
-            while (end < entries.length && !/\s/.test(entries[end]) && !"()<>[]{}/%".includes(entries[end]))
-                end++;
-            topLevelNames.push(entries.slice(i + 1, end));
-            i = end - 1;
-            continue;
         }
         if (ch === "(") {
             literalDepth = 1;
@@ -106,25 +119,15 @@ function validateStreamDictionaryEntries(entries, compress) {
         }
         if (ch === ")")
             throw new Error("Cadena literal PDF con cierre sin apertura en las entradas del stream");
-        if (ch === "[") {
-            arrays++;
-            continue;
-        }
-        if (ch === "]") {
-            if (arrays === 0)
-                throw new Error("Array PDF sin apertura en las entradas del stream");
-            arrays--;
-            continue;
-        }
         if (ch === "<" && entries[i + 1] === "<") {
-            dictionaries++;
+            stack.push(">>");
             i++;
             continue;
         }
         if (ch === ">" && entries[i + 1] === ">") {
-            if (dictionaries === 0)
-                throw new Error("Las entradas del stream no pueden cerrar su diccionario PDF contenedor");
-            dictionaries--;
+            if (stack.pop() !== ">>") {
+                throw new Error("Diccionario PDF anidado sin apertura o con delimitadores cruzados");
+            }
             i++;
             continue;
         }
@@ -134,8 +137,27 @@ function validateStreamDictionaryEntries(entries, compress) {
         }
         if (ch === ">")
             throw new Error("Delimitador hexadecimal PDF inesperado en las entradas del stream");
+        if (ch === "[") {
+            stack.push("]");
+            continue;
+        }
+        if (ch === "]") {
+            if (stack.pop() !== "]")
+                throw new Error("Array PDF sin apertura o con delimitadores cruzados en las entradas del stream");
+            continue;
+        }
+        if (stack.length === 0 && ch === "/") {
+            let tokenEnd = i + 1;
+            while (tokenEnd < entries.length && !/\s/.test(entries[tokenEnd]) &&
+                !"()<>[]{}/%".includes(entries[tokenEnd]))
+                tokenEnd++;
+            if (tokenEnd === i + 1)
+                throw new Error("Nombre PDF vacío en las entradas del stream");
+            topLevelNames.push(decodePdfNameToken(entries.slice(i + 1, tokenEnd)));
+            i = tokenEnd - 1;
+        }
     }
-    if (literalDepth !== 0 || inHexString || arrays !== 0 || dictionaries !== 0) {
+    if (literalDepth !== 0 || inHexString || stack.length !== 0) {
         throw new Error("Las entradas del diccionario PDF contienen delimitadores sin cerrar");
     }
     if (topLevelNames.includes("Length")) {
@@ -187,13 +209,13 @@ class PdfWriter {
         if (typeof entries !== "string" || hasNonLatin1(entries)) {
             throw new TypeError("Las entradas del diccionario PDF deben usar solo caracteres Latin-1");
         }
-        validateStreamDictionaryEntries(entries, compress);
         if (!Buffer.isBuffer(data)) {
             throw new TypeError("Los datos del stream PDF deben ser un Buffer");
         }
         if (typeof compress !== "boolean") {
             throw new TypeError("La opción compress del stream PDF debe ser booleana");
         }
+        validateStreamDictionaryEntries(entries, compress);
         let d = data;
         let filter = "";
         if (compress) {
