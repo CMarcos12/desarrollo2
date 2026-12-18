@@ -2222,8 +2222,18 @@ export class PdfDocument {
     }
     xmp(title, documentId, instanceId) {
         const e = (s) => {
-            if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/u.test(s)) {
-                throw new Error("Los metadatos XMP contienen caracteres no permitidos por XML 1.0.");
+            // XML 1.0 Char production permits TAB, LF, CR, valid BMP scalar values,
+            // and supplementary code points. Iterating by code point accepts valid
+            // surrogate pairs but rejects isolated UTF-16 surrogates.
+            for (const character of s) {
+                const codePoint = character.codePointAt(0);
+                const allowed = codePoint === 0x09 || codePoint === 0x0a || codePoint === 0x0d
+                    || (codePoint >= 0x20 && codePoint <= 0xd7ff)
+                    || (codePoint >= 0xe000 && codePoint <= 0xfffd)
+                    || (codePoint >= 0x10000 && codePoint <= 0x10ffff);
+                if (!allowed) {
+                    throw new Error("Los metadatos XMP contienen caracteres no permitidos por XML 1.0.");
+                }
             }
             return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
         };
