@@ -3924,3 +3924,8 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Se comprueban cabeceras, directorios, tags duplicados, límites de tablas y requisitos mínimos de /head y /maxp.
 - Se valida la cabecera CFF 1.x de /Type1C y /CIDFontType0C y se rechazan combinaciones incompatibles de subtipo/stream.
 - Los límites de expansión son 64 MiB; no se afirma soporte de renderizado ni validación semántica completa de los programas.
+
+
+### Compatibilidad de extracción y validación CID
+- La validación estructural estricta de fuentes Type0/CID pasa a ser opt-in mediante `PdfClassicReaderOptions.validateFontStructures`.
+- El modo predeterminado mantiene la extracción de texto y los mapas /ToUnicode independientes, incluso en PDFs que omiten descriptores CID no necesarios para esa operación.
