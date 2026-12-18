@@ -2886,8 +2886,8 @@ test("XMP: rejects XML 1.0 forbidden control characters in metadata text",()=>{
   }
   for(const field of ["title","author","subject","keywords","creator"]){
     assert.throws(
-      ()=>new PdfDocument({profile:"pdfa-2b",[field]:"isolated\\uD800surrogate"}).toBuffer(),
-      /metadatos XMP.*XML 1\\.0/,
+      ()=>new PdfDocument({profile:"pdfa-2b",[field]:"isolated\uD800surrogate"}).toBuffer(),
+      /metadatos XMP.*XML 1\.0/,
       field+" must reject an unpaired UTF-16 surrogate",
     );
   }
