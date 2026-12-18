@@ -1808,7 +1808,7 @@ class PdfDocument {
             x += (bw - w) / 2;
             y += (bh - h) / 2;
         }
-            const fw = w / visFrac, fh = h / visFracV;
+        const fw = w / visFrac, fh = h / visFracV;
         const fx = x - (cr ? cr.l * fw : 0), fy = y - (cr ? cr.t * fh : 0);
         const matrixValues = [x, y, w, h, fw, fh, fx, fy, x + w, y + h, fy + fh];
         if (o.rotate) {
@@ -1826,7 +1826,7 @@ class PdfDocument {
             throw new Error("La matriz de colocación de la imagen contiene coordenadas o dimensiones no finitas.");
         }
         this.page.images.set(im.name, im.obj);
-        im.placements.push({ w, h, pixelW: im.w * visFrac, pixelH: im.h * visFracV });
+        im.placements.push({ w: w, h: h, pixelW: im.w * visFrac, pixelH: im.h * visFracV });
         let pre = "", post = "";
         if (o.rotate) {
             const a = (-o.rotate * Math.PI) / 180, cx = x + w / 2, cy = this.py(y + h / 2);
