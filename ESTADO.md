@@ -36,10 +36,10 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 
 ## Lector PDF propio (fase inicial)
 - Se añadió `PdfValueParser` para analizar valores PDF, nombres con escapes, cadenas, arrays, diccionarios, referencias y objetos indirectos. La API se exporta desde el paquete.
-- Se añadió `pdf-xref.ts` para localizar el último `startxref` y analizar tablas xref clásicas con subsecciones, entradas libres/activas y diccionario `trailer`.
+- Se añadió `pdf-xref.ts` para localizar el último `startxref` y analizar tablas xref clásicas y xref streams (`/Type /XRef`), con entradas libres, directas y comprimidas, diccionario `trailer`, campos `/W` e intervalos `/Index`.
 - El lector verifica que los offsets de entradas activas apunten a la cabecera del objeto y que los identificadores estén dentro de los límites declarados por `/Size`.
 - Pruebas nuevas cubren estructuras válidas, punteros incorrectos, entradas duplicadas, filas malformadas, `/Size` inválido y ausencia de `trailer`.
-- Alcance actual: no resuelve todavía xref streams, archivos híbridos, cadenas incrementales mediante `/Prev`, streams de objetos comprimidos ni filtros de contenido. No anunciarlo como lector PDF completo.
+- El lector ya selecciona tablas xref clásicas o xref streams. Los xref streams admiten datos sin filtro y `/FlateDecode` con predictores PNG de 8 bits; registra entradas de objetos comprimidos, pero aún no extrae esos objetos. Siguen pendientes archivos híbridos (`/XRefStm`), cadenas incrementales mediante `/Prev` y la lectura de object streams. No anunciarlo como lector PDF completo.
 
 ## Streams PDF: filtros y predictores
 - `PdfValueParser.parseIndirectObject()` reconoce objetos stream y extrae los bytes usando el valor exacto de `/Length`; admite longitudes directas e indirectas.
@@ -48,4 +48,4 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - `/LZWDecode` implementa lectura de códigos MSB-first, tabla dinámica de hasta 4096 entradas, códigos Clear/EOD, caso especial KwKwK y `/EarlyChange` 0/1. `/FlateDecode` y `/LZWDecode` admiten los predictores PNG (10–15) y TIFF (2, componentes de 8 y 16 bits). Los predictores PNG contemplan Sub, Up, Average, Paeth y selector por fila.
 - Los decodificadores comprueban longitudes, terminadores, dimensiones y límites configurables de salida; las referencias circulares de `/Length` se rechazan.
 - Pruebas cubren streams binarios, longitudes indirectas, filtros simples y encadenados, predictores, entradas truncadas, filtros no soportados y límites de salida.
-- Siguen pendientes DCT/JPEG, JPX, CCITT, JBIG2, xref streams, archivos híbridos, `/Prev` y streams de objetos comprimidos. No anunciar el lector como compatible con todos los PDFs.
+- Siguen pendientes DCT/JPEG, JPX, CCITT, JBIG2, archivos híbridos, `/Prev` y extracción de streams de objetos comprimidos. No anunciar el lector como compatible con todos los PDFs.
