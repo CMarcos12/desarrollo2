@@ -558,3 +558,145 @@ test("ICC tag directory rejects duplicate, malformed, misaligned and out-of-rang
     assert.throws(() => IccProfile.parse(profile), scenario.expected, scenario.name);
   }
 });
+
+function minimalMlucTag() {
+  const tag = Buffer.alloc(30);
+  tag.write("mluc", 0, "latin1");
+  tag.writeUInt32BE(1, 8);
+  tag.writeUInt32BE(12, 12);
+  tag.write("enUS", 16, "latin1");
+  tag.writeUInt32BE(2, 20);
+  tag.writeUInt32BE(28, 24);
+  tag.writeUInt16BE(0, 28);
+  return tag;
+}
+
+function minimalMft2Tag(inputChannels, outputChannels) {
+  const grid = 2;
+  const inputBytes = inputChannels * 2 * 2;
+  const clutBytes = (grid ** inputChannels) * outputChannels * 2;
+  const outputBytes = outputChannels * 2 * 2;
+  const tag = Buffer.alloc(52 + inputBytes + clutBytes + outputBytes);
+  tag.write("mft2", 0, "latin1");
+  tag[8] = inputChannels;
+  tag[9] = outputChannels;
+  tag[10] = grid;
+  for (let index = 0; index < 9; index++) {
+    tag.writeInt32BE(index % 4 === 0 ? 65536 : 0, 12 + index * 4);
+  }
+  tag.writeUInt16BE(2, 48);
+  tag.writeUInt16BE(2, 50);
+  let offset = 52;
+  for (let channel = 0; channel < inputChannels; channel++) {
+    tag.writeUInt16BE(0, offset);
+    tag.writeUInt16BE(65535, offset + 2);
+    offset += 4;
+  }
+  for (let node = 0; node < grid ** inputChannels; node++) {
+    for (let channel = 0; channel < outputChannels; channel++) {
+      const bit = Math.floor(node / (grid ** (inputChannels - channel - 1))) % grid;
+      tag.writeUInt16BE(bit ? 65535 : 0, offset);
+      offset += 2;
+    }
+  }
+  for (let channel = 0; channel < outputChannels; channel++) {
+    tag.writeUInt16BE(0, offset);
+    tag.writeUInt16BE(65535, offset + 2);
+    offset += 4;
+  }
+  return tag;
+}
+
+function minimalPdfxOutputProfile() {
+  const tags = [
+    ["desc", minimalMlucTag()],
+    ["cprt", minimalMlucTag()],
+    ["wtpt", (() => {
+      const tag = Buffer.alloc(20);
+      tag.write("XYZ ", 0, "latin1");
+      [0.9642, 1, 0.8249].forEach((value, index) =>
+        tag.writeInt32BE(Math.round(value * 65536), 8 + index * 4),
+      );
+      return tag;
+    })()],
+    ["A2B0", minimalMft2Tag(4, 3)],
+    ["A2B1", minimalMft2Tag(4, 3)],
+    ["A2B2", minimalMft2Tag(4, 3)],
+    ["B2A0", minimalMft2Tag(3, 4)],
+    ["B2A1", minimalMft2Tag(3, 4)],
+    ["B2A2", minimalMft2Tag(3, 4)],
+    ["gamt", minimalMft2Tag(3, 1)],
+  ];
+  let offset = 132 + tags.length * 12;
+  const entries = [];
+  for (const [signature, payload] of tags) {
+    offset = (offset + 3) & ~3;
+    entries.push({ signature, offset, payload });
+    offset += payload.length;
+  }
+  const profile = Buffer.alloc(offset);
+  profile.writeUInt32BE(profile.length, 0);
+  profile[8] = 4;
+  profile[9] = 0x30;
+  profile.write("prtr", 12, "latin1");
+  profile.write("CMYK", 16, "latin1");
+  profile.write("XYZ ", 20, "latin1");
+  [2024, 1, 1, 0, 0, 0].forEach((value, index) =>
+    profile.writeUInt16BE(value, 24 + index * 2),
+  );
+  profile.write("acsp", 36, "latin1");
+  [0.9642, 1, 0.8249].forEach((value, index) =>
+    profile.writeInt32BE(Math.round(value * 65536), 68 + index * 4),
+  );
+  profile.writeUInt32BE(tags.length, 128);
+  entries.forEach(({ signature, offset: tagOffset, payload }, index) => {
+    const entry = 132 + index * 12;
+    profile.write(signature, entry, "latin1");
+    profile.writeUInt32BE(tagOffset, entry + 4);
+    profile.writeUInt32BE(payload.length, entry + 8);
+    payload.copy(profile, tagOffset);
+  });
+  return profile;
+}
+
+test("PDF/X validates every CMYK output LUT intent and the gamut indicator", () => {
+  const valid = IccProfile.parse(minimalPdfxOutputProfile());
+  assert.doesNotThrow(
+    () => valid.validatePdfxOutputProfile(),
+    "a complete CMYK output profile with all three A2B/B2A intents and a valid gamut LUT must pass",
+  );
+
+  const malformedIntent = minimalPdfxOutputProfile();
+  let intentOffset = -1;
+  for (let index = 0; index < malformedIntent.readUInt32BE(128); index++) {
+    const entry = 132 + index * 12;
+    if (malformedIntent.toString("latin1", entry, entry + 4) === "A2B2") {
+      intentOffset = malformedIntent.readUInt32BE(entry + 4);
+      break;
+    }
+  }
+  assert.ok(intentOffset >= 0, "fixture must contain A2B2");
+  malformedIntent[intentOffset + 8] = 3;
+  assert.throws(
+    () => IccProfile.parse(malformedIntent).validatePdfxOutputProfile(),
+    /Canales LUT ICC incompatibles con el perfil/,
+    "saturation intent must be parsed and validated rather than accepted by tag presence alone",
+  );
+
+  const malformedGamut = minimalPdfxOutputProfile();
+  let gamutOffset = -1;
+  for (let index = 0; index < malformedGamut.readUInt32BE(128); index++) {
+    const entry = 132 + index * 12;
+    if (malformedGamut.toString("latin1", entry, entry + 4) === "gamt") {
+      gamutOffset = malformedGamut.readUInt32BE(entry + 4);
+      break;
+    }
+  }
+  assert.ok(gamutOffset >= 0, "fixture must contain gamt");
+  malformedGamut[gamutOffset + 9] = 2;
+  assert.throws(
+    () => IccProfile.parse(malformedGamut).validatePdfxOutputProfile(),
+    /Tag ICC gamt debe transformar tres canales PCS en un indicador de gamut de un canal/,
+    "the gamut tag must return exactly one indicator channel",
+  );
+});
