@@ -184,3 +184,9 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - Se rechazan BT anidados, ET sin BT, BT sin ET y operadores Tf/Tj/TJ/comillas fuera de un objeto de texto.
 - Pruebas de regresión agregadas en `test/pdf-file-reader.test.js`.
 - CI de la punta final pendiente.
+
+## Validación adicional de operadores gráficos (18-12-2026)
+
+- `q`/`Q` se validan sin operandos y no se permiten dentro de objetos de texto.
+- `Do` se rechaza dentro de `BT`/`ET`.
+- Pruebas añadidas en `test/pdf-file-reader.test.js`; CI del HEAD de esta ampliación pendiente.
