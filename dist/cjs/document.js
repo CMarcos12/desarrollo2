@@ -2241,7 +2241,8 @@ class PdfDocument {
             return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
         };
         const iso = this.date.toISOString().replace(/\.\d{3}Z$/, "Z");
-        let d = `<rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title><rdf:Alt><rdf:li xml:lang="x-default">${e(title)}</rdf:li></rdf:Alt></dc:title>`;
+        const language = e(this.lang ?? "en-US");
+        let d = `<rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title><rdf:Alt><rdf:li xml:lang="x-default">${e(title)}</rdf:li></rdf:Alt></dc:title><dc:language><rdf:Bag><rdf:li>${language}</rdf:li></rdf:Bag></dc:language>`;
         if (this.author)
             d += `<dc:creator><rdf:Seq><rdf:li>${e(this.author)}</rdf:li></rdf:Seq></dc:creator>`;
         if (this.subject)
