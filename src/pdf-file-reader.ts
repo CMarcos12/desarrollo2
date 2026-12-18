@@ -1,4 +1,5 @@
-import { parsePdfIndirectObject, type ParsedPdfObject, type PdfReference, type PdfValue } from "./pdf-reader.js";
+import { inflateSync } from "node:zlib";
+import { parsePdfIndirectObject, type ParsedPdfObject, type PdfReference, type PdfStream, type PdfValue } from "./pdf-reader.js";
 import { readClassicPdfXref, type PdfXrefSection } from "./pdf-xref.js";
 
 /**
@@ -27,12 +28,53 @@ export class PdfClassicReader {
     }
     const cached = this.cache.get(object);
     if (cached) return cached;
-    const parsed = parsePdfIndirectObject(this.source.slice(entry.offset));
+    const parsed = parsePdfIndirectObject(this.source.slice(entry.offset), 100, (lengthValue) => this.resolveStreamLength(lengthValue));
     if (parsed.object !== object || parsed.generation !== entry.generation) {
       throw new Error(`La cabecera del objeto PDF ${object} no coincide con la tabla xref`);
     }
     this.cache.set(object, parsed);
     return parsed;
+  }
+
+  private resolveStreamLength(value: PdfValue): number {
+    const resolved = value !== null && typeof value === "object" && !Array.isArray(value) &&
+      "type" in value && value.type === "reference" ? this.getObject(value as PdfReference).value : value;
+    if (typeof resolved !== "number" || !Number.isSafeInteger(resolved) || resolved < 0) {
+      throw new Error("El /Length indirecto del stream PDF no resuelve a un entero no negativo");
+    }
+    return resolved;
+  }
+
+  /** Devuelve los bytes de un stream; FlateDecode se expande con límite de memoria. */
+  getStream(reference: number | PdfReference, maxDecodedBytes = 256 * 1024 * 1024): Buffer {
+    if (!Number.isSafeInteger(maxDecodedBytes) || maxDecodedBytes < 1) {
+      throw new RangeError("El límite de salida del stream debe ser un entero positivo");
+    }
+    const object = this.getObject(reference);
+    const value = object.value;
+    if (value === null || typeof value !== "object" || Array.isArray(value) ||
+      !("type" in value) || value.type !== "stream") {
+      throw new Error("El objeto PDF solicitado no contiene un stream");
+    }
+    const stream = value as PdfStream;
+    const filter = stream.dictionary.entries.get("Filter");
+    if (filter === undefined) {
+      if (stream.data.length > maxDecodedBytes) throw new Error("El stream PDF supera el límite de memoria configurado");
+      return Buffer.from(stream.data);
+    }
+    const filters = Array.isArray(filter) ? filter : [filter];
+    if (filters.length !== 1) throw new Error("La cadena de filtros PDF aún no está soportada; solo se admite un filtro");
+    const name = filters[0];
+    if (name === null || typeof name !== "object" || Array.isArray(name) ||
+      !("type" in name) || name.type !== "name" ||
+      (name.value !== "FlateDecode" && name.value !== "Fl")) {
+      throw new Error("Filtro PDF no soportado: se admite únicamente /FlateDecode");
+    }
+    try {
+      return inflateSync(stream.data, { maxOutputLength: maxDecodedBytes });
+    } catch (error) {
+      throw new Error("No se pudo descomprimir el stream /FlateDecode o excede el límite configurado", { cause: error });
+    }
   }
 
   resolve(value: PdfValue): PdfValue {
