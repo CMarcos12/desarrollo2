@@ -126,6 +126,7 @@ test("writer.addStream rejects dictionary breakout, malformed delimiters and con
     ">> /Root 1 0 R",
     "/Params << /Size 7",
     "/Name (unterminated",
+    "/Name value)",
     "/Array [1 2",
     "/Name (safe) % comment",
     "/Name (line\nbreak)",
