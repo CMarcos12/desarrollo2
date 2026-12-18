@@ -325,7 +325,7 @@ test("JPEG MCU geometry calculates 4:2:0 component planes and padded block grids
   const layout = calculateJpegMcuLayout(frame);
   assert.equal(layout.mcuColumns, 3);
   assert.equal(layout.mcuRows, 2);
-  assert.equal(layout.totalMcus, 4);
+  assert.equal(layout.totalMcus, 6);
   assert.deepEqual(
     layout.components.map(component => [component.width, component.height, component.blockColumns, component.blockRows]),
     [[33, 17, 6, 4], [17, 9, 3, 2], [17, 9, 3, 2]]
