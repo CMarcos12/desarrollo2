@@ -35,7 +35,7 @@ export class PdfValueParser {
     }
   }
 
-  get offset(): number { return this.position; }
+  get offset(): number { return this.position; }\n\n  parseCompleteValue(): PdfValue {\n    const value = this.parseValue();\n    this.skipSpace();\n    if (this.position !== this.source.length) this.fail("contenido adicional después del valor PDF");\n    return value;\n  }
 
   private fail(message: string): never {
     throw new Error(`PDF inválido en byte ${this.position}: ${message}`);
@@ -247,7 +247,7 @@ export class PdfValueParser {
 }
 
 export function parsePdfValue(source: string, maxDepth = 100): PdfValue {
-  return new PdfValueParser(source, maxDepth).parseValue();
+  return new PdfValueParser(source, maxDepth).parseCompleteValue();
 }
 
 export function parsePdfIndirectObject(source: string, maxDepth = 100): ParsedPdfObject {
