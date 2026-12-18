@@ -390,11 +390,11 @@ export class PdfClassicReader {
     }
     const stream = this.getRawStream(reference);
     const subtype = stream.dictionary.entries.get("Subtype");
-    if (subtype === undefined || this.resolve(subtype) === null ||
-      typeof this.resolve(subtype) !== "object" ||
-      !("type" in (this.resolve(subtype) as object)) ||
-      (this.resolve(subtype) as { type: string; value?: string }).type !== "name" ||
-      (this.resolve(subtype) as { type: string; value?: string }).value !== "Image") {
+    const resolvedSubtype = subtype === undefined ? undefined : this.resolve(subtype);
+    if (resolvedSubtype === undefined || resolvedSubtype === null ||
+      typeof resolvedSubtype !== "object" || Array.isArray(resolvedSubtype) ||
+      !("type" in resolvedSubtype) || resolvedSubtype.type !== "name" ||
+      resolvedSubtype.value !== "Image") {
       throw new Error("El stream PDF no es un XObject /Subtype /Image");
     }
     const readPositiveInteger = (key: string): number => {
