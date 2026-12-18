@@ -35,8 +35,11 @@ function makeSfntProgram(signature = Buffer.from([0, 1, 0, 0])) {
   data.writeUInt32BE(100, 36);
   data.writeUInt32BE(6, 40);
   data.writeUInt32BE(0x00010000, 44);
-  data.writeUInt16BE(1, 98);
-  data.writeUInt32BE(0x00010000, 100);
+  data.writeUInt32BE(0x5f0f3cf5, 56);
+  data.writeUInt16BE(1000, 62);
+  data.writeInt16BE(0, 94);
+  data.writeUInt32BE(0x00005000, 100);
+  data.writeUInt16BE(1, 104);
   return data;
 }
 
@@ -180,20 +183,40 @@ test("CID font rejects unaligned and overlapping SFNT table data", () => {
         data.writeUInt16BE(32, 6);
         data.writeUInt16BE(1, 8);
         data.writeUInt16BE(16, 10);
-        data.write("head", 12, "ascii");
-        data.writeUInt32BE(60, 20);
-        data.writeUInt32BE(64, 24);
-        data.write("maxp", 28, "ascii");
-        data.writeUInt32BE(64, 36);
-        data.writeUInt32BE(6, 40);
-        data.write("cmap", 44, "ascii");
-        data.writeUInt32BE(72, 52);
-        data.writeUInt32BE(4, 56);
+        data.write("cmap", 12, "ascii");
+        data.writeUInt32BE(72, 20);
+        data.writeUInt32BE(4, 24);
+        data.write("head", 28, "ascii");
+        data.writeUInt32BE(60, 36);
+        data.writeUInt32BE(64, 40);
+        data.write("maxp", 44, "ascii");
+        data.writeUInt32BE(64, 52);
+        data.writeUInt32BE(6, 56);
         data.writeUInt16BE(1, 122);
         return data;
       })(),
       expected: /tablas SFNT solapadas/
     }
+  ];
+  for (const item of cases) {
+    const reader = makeType0Reader(type0, {
+      6: "<< " + cid + " /FontDescriptor 11 0 R >>",
+      11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile2 12 0 R >>",
+      12: makeFontStream(item.bytes)
+    });
+    assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), item.expected);
+  }
+});
+
+test("TrueType SFNT requires ordered tags and valid head/maxp core fields", () => {
+  const type0 = "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>";
+  const cid = "/Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>";
+  const cases = [
+    { bytes: (() => { const b = makeSfntProgram(); b.write("maxp", 12, "ascii"); b.write("head", 28, "ascii"); return b; })(), expected: /etiquetas SFNT fuera de orden/ },
+    { bytes: (() => { const b = makeSfntProgram(); b.writeUInt32BE(0, 56); return b; })(), expected: /head con versión o magicNumber inválidos/ },
+    { bytes: (() => { const b = makeSfntProgram(); b.writeUInt16BE(15, 62); return b; })(), expected: /métricas \/head fuera de los límites/ },
+    { bytes: (() => { const b = makeSfntProgram(); b.writeUInt32BE(0x00020000, 100); return b; })(), expected: /tabla TrueType \/maxp inválida/ },
+    { bytes: (() => { const b = makeSfntProgram(); b.writeUInt16BE(0, 104); return b; })(), expected: /tabla TrueType \/maxp inválida/ }
   ];
   for (const item of cases) {
     const reader = makeType0Reader(type0, {
