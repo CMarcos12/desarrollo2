@@ -445,3 +445,9 @@ Esta verificación incluye las validaciones de las tablas OpenType `name` y `OS/
 - Ajustada la lectura según el formato real: las versiones 2.5 y 4.0 no almacenan un campo `numGlyphs`; el número de entradas se obtiene de `/maxp`. Los arrays comienzan inmediatamente después de la cabecera de 32 bytes.
 - Se corrigieron los fixtures para representar tablas conformes y se añadieron regresiones explícitas que evitan reintroducir un contador inexistente.
 - La verificación CI de esta corrección está pendiente.
+
+
+### Endurecimiento de nombres personalizados OpenType /post 2.0
+- Los nombres Pascal personalizados se validan según la especificación OpenType: ASCII limitado a letras, dígitos, punto y guion bajo; longitud de 1 a 63 caracteres.
+- Se agregaron regresiones para caracteres prohibidos, nombres vacíos y nombres de más de 63 caracteres.
+- La matriz CI de esta ampliación está pendiente.
