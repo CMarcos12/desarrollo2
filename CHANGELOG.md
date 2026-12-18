@@ -1,6 +1,11 @@
 ## [Unreleased]
 
 ### Fixed
+- Honor the document's snapshotted compression setting when serializing page content streams.
+
+## [Unreleased]
+
+### Fixed
 - Bound legacy ICC `desc` ASCII parsing to its tag and validate the reserved bytes, declared string length, and required NUL terminator.
 
 ## Corrección de validación ICC — 18/12/2026
