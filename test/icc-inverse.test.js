@@ -101,3 +101,30 @@ test("ICC inverse TRC resolves narrow transitions in high-resolution sampled cur
     );
   });
 });
+
+
+test("ICC fromXyz rejects sparse, missing and non-array PCS coordinates", () => {
+  const profile = IccProfile.parse(buildRgbProfileWithNarrowHighResolutionTrc());
+  const sparse = [0.5, 0.5, 0.5];
+  delete sparse[1];
+
+  const invalidInputs = [
+    sparse,
+    new Array(3),
+    [0.5, undefined, 0.5],
+    [0.5, Number.NaN, 0.5],
+    [0.5, 0.5],
+    [0.5, 0.5, 0.5, 0.5],
+    new Float64Array([0.5, 0.5, 0.5]),
+  ];
+
+  for (const input of invalidInputs) {
+    assert.throws(
+      () => profile.fromXyz(input, "relative"),
+      /PCS XYZ ICC debe contener exactamente tres componentes finitos/,
+      "PCS coordinates must be a dense three-element array of finite numbers",
+    );
+  }
+
+  assert.equal(profile.fromXyz([0.5, 0.5, 0.5], "relative").length, 3);
+});
