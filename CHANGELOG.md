@@ -3872,3 +3872,5 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 ## PDF reader
 - Se endurece la validación de fuentes compuestas `/Type0`: `/DescendantFonts` es obligatorio y debe contener exactamente una fuente CID de subtipo `/CIDFontType0` o `/CIDFontType2`. Se agregan pruebas positivas y negativas.
+
+- Se exige `/Type /Font` en el diccionario de la fuente CID descendiente. Los fixtures PDF/Type0 de las pruebas de `/ToUnicode` y `/UseCMap` se actualizaron para incluir una fuente CID estructuralmente válida; el caso deliberadamente incompleto ahora comprueba el rechazo explícito.
