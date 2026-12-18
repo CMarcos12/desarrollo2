@@ -1,6 +1,13 @@
 ## [Unreleased]
 
 ### Fixed
+- Validate Unicode glyph names using `uniXXXX...` syntax as UTF-16 code units: accept valid surrogate pairs and reject isolated high/low surrogates rather than returning malformed Unicode strings.
+
+### Tests
+- Cover supplementary-plane glyph names (`uniD83DDE00`, `u1F600`) and malformed surrogate glyph names in simple-font `/Differences`.
+
+
+### Fixed
 - Validate the declared entry counts of `begincodespacerange`, `beginbfchar`, and `beginbfrange` blocks in PDF ToUnicode CMaps; reject missing or inconsistent counts.
 
 ### Performance and hardening
