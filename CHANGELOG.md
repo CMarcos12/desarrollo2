@@ -1,10 +1,12 @@
 ## [Unreleased]
 
 ### Added
+- Enforce TrueType `/maxp` version 1.0 limits for simple and composite glyph points, contours, zone count, component count and nesting depth; reject invalid glyph bounds and reserved simple-point flags.
 - Extend strict TrueType embedded-font inspection with structural validation of cmap formats 4 and 12, loca/glyf offsets, simple-glyph endpoints/flags/coordinate bounds, composite-glyph references and cycle detection.
 - Reject reserved or incompatible composite-glyph transform flags and instruction flags placed before the final component.
 
 ### Tests
+- Cover `/maxp` aggregate composite point/contour limits, component depth/count, zone constraints, reserved flags and inverted glyph bounds.
 - Add regressions for cmap format 12 group boundaries, simple-glyph flags and coordinate truncation, cyclic composite references, and invalid composite transforms.
 
 - Validate Type0 composite fonts before Unicode extraction: require an encoding and exactly one descendant CIDFont with subtype CIDFontType0 or CIDFontType2.

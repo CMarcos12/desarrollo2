@@ -324,3 +324,12 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - Los artefactos ESM y CommonJS fueron regenerados y publicados posteriormente por el workflow en el commit 145eac1d9802.
 - Alcance pendiente: validar más formatos cmap, semántica adicional de glifos y tablas OpenType, checksums SFNT y pruebas con una colección más amplia de fuentes reales. Esta mejora no representa una validación completa de fuentes OpenType.
 - El PR #5 permanece abierto y sin fusionar; main no se ha modificado.
+
+## Límites métricos TrueType `/maxp` — 18-12-2026
+
+- Se amplió la validación de `/maxp` versión 1.0: `maxPoints`, `maxContours`, `maxCompositePoints`, `maxCompositeContours`, `maxZones`, `maxComponentElements` y `maxComponentDepth`.
+- El lector agrega iterativamente los puntos y contornos de los componentes de glifos compuestos, limita los acumuladores al umbral declarado y detecta profundidades superiores a `maxComponentDepth` sin recursión.
+- Se añadieron pruebas para límites agregados de puntos/contornos, número de componentes, zonas, profundidad de anidamiento, bits reservados y cajas delimitadoras invertidas.
+- CI de la revisión de código `cf876c8d3761` aprobada: 584 pruebas por entorno en Node 18, 20 y 22; Node 24 también aprobó. Preflight PDF/X-1a, PDF/X-3 y PDF/X-4 y veraPDF para PDF/A-1b, PDF/A-2b y PDF/A-3b aprobados.
+- Las distribuciones ESM y CommonJS se regeneraron en el commit `4e9c6efd1bb9`; verificado que ambas incluyen los límites compuestos de `/maxp`.
+- El PR #5 sigue abierto, dirigido a `main` y sin fusionar; `main` permanece intacta.
