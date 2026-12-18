@@ -17,13 +17,6 @@ export interface JpegInfo {
     dpi: number | null;
 }
 export declare function isJpeg(b: Buffer): boolean;
-/**
- * Comprueba que el flujo JPEG contiene un marcador EOI real después de sus
- * datos de imagen. jpegInfo valida la cabecera, pero los JPEG conservados como
- * DCTDecode no pasan por el decodificador; sin este control un stream truncado
- * podía llegar intacto al PDF.
- */
-export declare function validateJpegEnd(buf: Buffer): void;
 export declare function jpegInfo(buf: Buffer): JpegInfo;
 export interface DecodedJpeg {
     width: number;

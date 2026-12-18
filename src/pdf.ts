@@ -1,54 +1,15 @@
 import { deflateSync } from "node:zlib";
 
-/** Comprueba Latin-1 sin crear un array temporal proporcional al tamaño de la cadena. */
-function hasNonLatin1(value: string): boolean {
-  for (let index = 0; index < value.length; index++) {
-    if (value.charCodeAt(index) > 0xff) return true;
-  }
-  return false;
-}
-
 /** Redondea números para el flujo de contenido PDF (sin notación científica). */
 export function num(v: number): string {
-  // PDF real numbers cannot contain NaN, Infinity or exponent notation.
-  // Keep this final serialization boundary defensive even when callers
-  // already validate their geometry and color components.
-  if (!Number.isFinite(v) || Math.abs(v) >= 1e21) {
-    throw new RangeError("Número PDF fuera del rango serializable");
-  }
-  const r = Number(v.toFixed(3));
+  const r = Math.round(v * 1000) / 1000;
   return Object.is(r, -0) ? "0" : String(r);
 }
 
 /** Cadena de texto PDF: ASCII entre paréntesis, o UTF-16BE en hexadecimal. */
 export function pdfText(s: string): string {
-  if (typeof s !== "string") throw new TypeError("El texto PDF debe ser una cadena");
-  // PDF literal strings can safely contain printable ASCII only; escape all
-  // delimiters and reverse solidus exactly once at the serialization boundary.
-  if (/^[\x20-\x7e]*$/.test(s)) {
-    return "(" + s.replace(/[\\()]/g, (m) => "\\" + m) + ")";
-  }
-  // PDF Unicode text strings are UTF-16BE. JavaScript can contain isolated
-  // surrogate code units; reject them rather than emitting ill-formed UTF-16.
-  for (let i = 0; i < s.length; i++) {
-    const unit = s.charCodeAt(i);
-    if (unit >= 0xd800 && unit <= 0xdbff) {
-      const next = s.charCodeAt(i + 1);
-      if (!(next >= 0xdc00 && next <= 0xdfff)) throw new Error("Texto PDF contiene un sustituto UTF-16 alto sin pareja");
-      i++;
-    } else if (unit >= 0xdc00 && unit <= 0xdfff) {
-      throw new Error("Texto PDF contiene un sustituto UTF-16 bajo sin pareja");
-    }
-  }
-  // Allocate the final UTF-16BE payload once. Building an intermediate UTF-16LE
-  // Buffer, swapping it and concatenating the BOM used to retain multiple
-  // full-size copies of long metadata strings at the serialization boundary.
-  const b = Buffer.allocUnsafe(2 + s.length * 2);
-  b[0] = 0xfe;
-  b[1] = 0xff;
-  for (let i = 0; i < s.length; i++) {
-    b.writeUInt16BE(s.charCodeAt(i), 2 + i * 2);
-  }
+  if (/^[\x20-\x7e]*$/.test(s)) return "(" + s.replace(/[\\()]/g, (m) => "\\" + m) + ")";
+  const b = Buffer.concat([Buffer.from([0xfe, 0xff]), Buffer.from(s, "utf16le").swap16()]);
   return "<" + b.toString("hex") + ">";
 }
 
@@ -63,21 +24,7 @@ export class PdfWriter {
   }
 
   set(n: number, body: string | Buffer): void {
-    if (!Number.isSafeInteger(n) || n < 1 || n > this.objs.length) {
-      throw new RangeError("Número de objeto PDF fuera de los objetos reservados");
-    }
-    if (typeof body !== "string" && !Buffer.isBuffer(body)) {
-      throw new TypeError("El cuerpo de un objeto PDF debe ser texto o Buffer");
-    }
-    // Object bodies are serialized as raw Latin-1 PDF syntax bytes. Node's
-    // latin1 encoder silently truncates code points above U+00FF, which can
-    // turn malformed caller input into different PDF operators or strings.
-    // Unicode text must be encoded explicitly with pdfText() or supplied as
-    // a Buffer containing the intended bytes.
-    if (typeof body === "string" && hasNonLatin1(body)) {
-      throw new TypeError("El cuerpo de un objeto PDF debe usar solo caracteres Latin-1; codifique el texto Unicode con pdfText() o proporcione un Buffer");
-    }
-    this.objs[n - 1] = typeof body === "string" ? Buffer.from(body, "latin1") : Buffer.from(body);
+    this.objs[n - 1] = typeof body === "string" ? Buffer.from(body, "latin1") : body;
   }
 
   add(body: string | Buffer): number {
@@ -88,15 +35,6 @@ export class PdfWriter {
 
   /** `entries` son pares clave/valor ya serializados, p. ej. "/Type /XObject". */
   addStream(entries: string, data: Buffer, compress = true): number {
-    if (typeof entries !== "string" || hasNonLatin1(entries)) {
-      throw new TypeError("Las entradas del diccionario PDF deben usar solo caracteres Latin-1");
-    }
-    if (!Buffer.isBuffer(data)) {
-      throw new TypeError("Los datos del stream PDF deben ser un Buffer");
-    }
-    if (typeof compress !== "boolean") {
-      throw new TypeError("La opción compress del stream PDF debe ser booleana");
-    }
     let d = data;
     let filter = "";
     if (compress) {
@@ -108,19 +46,6 @@ export class PdfWriter {
   }
 
   build(root: number, info: number, id: Buffer): Buffer {
-    // The public version field must never allow header injection or an invalid
-    // PDF version token to reach the serialized file header.
-    if (typeof this.version !== "string" || !/^(?:1\.[0-7]|2\.0)$/.test(this.version)) {
-      throw new Error("Versión PDF no válida; use un valor entre 1.0 y 1.7, o 2.0");
-    }
-    for (const [label, object] of [["Root", root], ["Info", info]] as const) {
-      if (!Number.isSafeInteger(object) || object < 1 || object > this.objs.length || !this.objs[object - 1]) {
-        throw new Error(`Referencia /${label} apunta a un objeto PDF inexistente o sin definir`);
-      }
-    }
-    if (!Buffer.isBuffer(id) || id.length !== 16) {
-      throw new Error("El identificador PDF debe ser un digest de 16 bytes");
-    }
     const parts: Buffer[] = [Buffer.from(`%PDF-${this.version}\n%\xE2\xE3\xCF\xD3\n`, "latin1")];
     let pos = parts[0].length;
     const offsets: number[] = [];

@@ -1,13 +1,8 @@
-export interface ZipReaderOptions {
-    maxEntrySize?: number;
-    maxTotalUncompressedSize?: number;
-    maxEntries?: number;
-}
+/** Lector mínimo de archivos ZIP (almacenado y deflate), suficiente para .docx. */
 export declare class ZipReader {
-    private entries;
-    private centralOffset;
     private readonly buf;
-    constructor(buf: Buffer, options?: ZipReaderOptions);
+    private entries;
+    constructor(buf: Buffer);
     has(name: string): boolean;
     names(): string[];
     read(name: string): Buffer | null;

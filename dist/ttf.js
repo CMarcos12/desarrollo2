@@ -1,12 +1,6 @@
 export class TtfFont {
-    sourceData;
-    /** Copia aislada de los bytes originales; no expone el buffer interno mutable. */
-    get data() { return Buffer.from(this.sourceData); }
-    tableRecords = new Map();
-    /** Copia de los registros de tabla; editarla no altera los offsets internos. */
-    get tables() {
-        return new Map([...this.tableRecords].map(([tag, record]) => [tag, { ...record }]));
-    }
+    data;
+    tables = new Map();
     unitsPerEm = 1000;
     ascent = 0;
     descent = 0;
@@ -20,8 +14,6 @@ export class TtfFont {
     lineAscent = 0;
     lineDescent = 0;
     fsType = 0;
-    isCollection = false;
-    sfntOffset = 0;
     postScriptName = "Font";
     locaLong = false;
     /** Tras `subset()`: glifo original → glifo nuevo. */
@@ -34,100 +26,47 @@ export class TtfFont {
     cffCidKeyed = false;
     cff = null;
     constructor(data, index = 0) {
-        if (!Buffer.isBuffer(data) || data.length < 12)
-            throw new Error("Fuente dañada: cabecera SFNT truncada");
-        // Keep a private snapshot: lazy glyph/table reads and later font embedding
-        // must not observe mutations to the caller's original Buffer.
-        this.sourceData = Buffer.from(data);
-        data = this.sourceData;
+        this.data = data;
         let base = 0;
         let tag = data.readUInt32BE(0);
         if (tag === 0x74746366) { // colección .ttc
-            this.isCollection = true;
-            if (data.length < 12)
-                throw new Error("Fuente dañada: cabecera TTC truncada");
             const num = data.readUInt32BE(8);
-            if (!num || num > 4096 || !Number.isSafeInteger(index) || index < 0 || index >= num) {
+            if (index < 0 || index >= num)
                 throw new Error(`La colección tiene ${num} fuentes; índice ${index} no válido`);
-            }
-            if (12 + num * 4 > data.length)
-                throw new Error("Fuente dañada: directorio TTC truncado");
             base = data.readUInt32BE(12 + index * 4);
-            if (base > data.length - 12)
-                throw new Error("Fuente dañada: offset SFNT fuera de la colección");
             tag = data.readUInt32BE(base);
         }
-        this.sfntOffset = base;
         if (tag === 0x4f54544f)
             this.isCff = true;
         else if (tag !== 0x00010000 && tag !== 0x74727565)
             throw new Error("Archivo de fuente no válido (se esperaba TrueType u OpenType)");
         const n = data.readUInt16BE(base + 4);
-        if (!n || n > 4096 || base + 12 + n * 16 > data.length)
-            throw new Error("Fuente dañada: directorio de tablas truncado o excesivo");
         for (let i = 0; i < n; i++) {
             const p = base + 12 + i * 16;
-            const name = data.toString("latin1", p, p + 4);
-            const offset = data.readUInt32BE(p + 8), length = data.readUInt32BE(p + 12);
-            if (offset > data.length || length > data.length - offset)
-                throw new Error(`Fuente dañada: tabla '${name}' fuera de los límites`);
-            if (this.tableRecords.has(name))
-                throw new Error(`Fuente dañada: tabla '${name}' duplicada`);
-            this.tableRecords.set(name, { offset, length });
+            this.tables.set(data.toString("latin1", p, p + 4), {
+                offset: data.readUInt32BE(p + 8),
+                length: data.readUInt32BE(p + 12),
+            });
         }
         const required = ["head", "hhea", "maxp", "hmtx", "cmap", ...(this.isCff ? ["CFF "] : ["loca", "glyf"])];
         for (const t of required)
-            if (!this.tableRecords.has(t))
+            if (!this.tables.has(t))
                 throw new Error(`Falta la tabla '${t}' en la fuente`);
-        const headTable = this.tableRecords.get("head"), hheaTable = this.tableRecords.get("hhea");
-        const maxpTable = this.tableRecords.get("maxp"), hmtxTable = this.tableRecords.get("hmtx");
-        const cmapTable = this.tableRecords.get("cmap");
-        if (headTable.length < 54 || hheaTable.length < 36 || maxpTable.length < 6 || cmapTable.length < 4) {
-            throw new Error("Fuente dañada: una tabla SFNT obligatoria está truncada");
-        }
-        const unitsPerEm = data.readUInt16BE(headTable.offset + 18);
-        if (unitsPerEm < 16 || unitsPerEm > 16384)
-            throw new Error("Fuente dañada: unitsPerEm fuera del rango TrueType");
-        const glyphCount = data.readUInt16BE(maxpTable.offset + 4);
-        const metricCount = data.readUInt16BE(hheaTable.offset + 34);
-        if (!glyphCount || !metricCount || metricCount > glyphCount)
-            throw new Error("Fuente dañada: recuento de glifos o métricas horizontales inconsistente");
-        const requiredHmtx = metricCount * 4 + (glyphCount - metricCount) * 2;
-        if (hmtxTable.length < requiredHmtx)
-            throw new Error("Fuente dañada: tabla hmtx insuficiente para sus glifos");
-        if (!this.isCff) {
-            const locaTable = this.tableRecords.get("loca"), locaFormat = data.readInt16BE(headTable.offset + 50);
-            if (locaFormat !== 0 && locaFormat !== 1)
-                throw new Error("Fuente dañada: formato de tabla loca desconocido");
-            const requiredLoca = (glyphCount + 1) * (locaFormat === 1 ? 4 : 2);
-            if (locaTable.length < requiredLoca)
-                throw new Error("Fuente dañada: tabla loca truncada");
-        }
-        const os2Table = this.tableRecords.get("OS/2");
-        if (os2Table && os2Table.length < 10)
-            throw new Error("Fuente dañada: tabla OS/2 truncada");
-        const postTable = this.tableRecords.get("post");
-        if (postTable && postTable.length < 16)
-            throw new Error("Fuente dañada: tabla post truncada");
-        if (this.isCff) {
-            const cffTable = this.tableRecords.get("CFF ");
-            if (cffTable.length < 4)
-                throw new Error("Fuente dañada: tabla CFF truncada");
+        if (this.isCff)
             this.parseCff();
-        }
-        const head = this.tableRecords.get("head").offset;
+        const head = this.tables.get("head").offset;
         this.unitsPerEm = data.readUInt16BE(head + 18);
         this.bbox = [
             data.readInt16BE(head + 36), data.readInt16BE(head + 38),
             data.readInt16BE(head + 40), data.readInt16BE(head + 42),
         ];
         this.locaLong = !this.isCff && data.readInt16BE(head + 50) === 1;
-        const hhea = this.tableRecords.get("hhea").offset;
+        const hhea = this.tables.get("hhea").offset;
         this.ascent = data.readInt16BE(hhea + 4);
         this.descent = data.readInt16BE(hhea + 6);
         this.numHMetrics = data.readUInt16BE(hhea + 34);
-        this.numGlyphs = data.readUInt16BE(this.tableRecords.get("maxp").offset + 4);
-        const os2 = this.tableRecords.get("OS/2");
+        this.numGlyphs = data.readUInt16BE(this.tables.get("maxp").offset + 4);
+        const os2 = this.tables.get("OS/2");
         this.lineAscent = this.ascent;
         this.lineDescent = -this.descent;
         this.capHeight = Math.round(this.ascent * 0.7);
@@ -152,25 +91,22 @@ export class TtfFont {
                     this.capHeight = ch;
             }
         }
-        const post = this.tableRecords.get("post");
+        const post = this.tables.get("post");
         if (post) {
             this.italicAngle = Math.round((data.readInt32BE(post.offset + 4) / 65536) * 100) / 100;
             this.isFixedPitch = data.readUInt32BE(post.offset + 12) !== 0;
         }
         this.parseName();
         this.parseCmap();
-        // OS/2 fsType: 0x0002 prohíbe incrustar; 0x0200 solo permite bitmaps;
-        // 0x0100 permite incrustar, pero prohíbe crear subconjuntos.
+        // Licencia: bit 1 (0x0002) = "restricted license embedding"
         if (this.fsType & 0x0002)
             throw new Error("Esta fuente prohíbe su incrustación en documentos (fsType). Usa otra fuente.");
-        if (this.fsType & 0x0200)
-            throw new Error("Esta fuente solo permite incrustación de mapas de bits (fsType); el conversor necesita contornos vectoriales.");
     }
     parseName() {
-        const t = this.tableRecords.get("name");
+        const t = this.tables.get("name");
         if (!t)
             return;
-        const d = this.sourceData;
+        const d = this.data;
         const count = d.readUInt16BE(t.offset + 2);
         const strOff = t.offset + d.readUInt16BE(t.offset + 4);
         for (let i = 0; i < count; i++) {
@@ -192,110 +128,33 @@ export class TtfFont {
         }
     }
     parseCmap() {
-        const t = this.tableRecords.get("cmap");
-        const d = this.sourceData;
-        const end = t.offset + t.length;
-        const fail = () => { throw new Error("Fuente dañada: tabla cmap Unicode truncada o inconsistente"); };
-        if (t.length < 4 || d.readUInt16BE(t.offset) !== 0)
-            fail();
+        const t = this.tables.get("cmap");
+        const d = this.data;
         const n = d.readUInt16BE(t.offset + 2);
-        if (4 + n * 8 > t.length)
-            fail();
         let best = null;
         for (let i = 0; i < n; i++) {
             const p = t.offset + 4 + i * 8;
             const plat = d.readUInt16BE(p), enc = d.readUInt16BE(p + 2);
-            const relative = d.readUInt32BE(p + 4);
-            if (relative > t.length - 2)
-                fail();
-            const off = t.offset + relative;
-            const format = d.readUInt16BE(off);
+            const off = t.offset + d.readUInt32BE(p + 4);
+            const fmt = d.readUInt16BE(off);
             let score = 0;
-            if (format === 12 && ((plat === 3 && enc === 10) || plat === 0))
+            if (fmt === 12 && ((plat === 3 && enc === 10) || plat === 0))
                 score = 4;
-            else if (format === 4 && plat === 3 && enc === 1)
+            else if (fmt === 4 && plat === 3 && enc === 1)
                 score = 3;
-            else if (format === 4 && plat === 0)
+            else if (fmt === 4 && plat === 0)
                 score = 2;
-            else if (format === 12)
+            else if (fmt === 12)
                 score = 1;
-            if (!score)
-                continue;
-            let length = 0;
-            if (format === 12) {
-                if (relative > t.length - 16)
-                    fail();
-                length = d.readUInt32BE(off + 4);
-                if (length < 16 || length > end - off || d.readUInt16BE(off + 2) !== 0)
-                    fail();
-                const groups = d.readUInt32BE(off + 12);
-                if (groups > Math.floor((length - 16) / 12))
-                    fail();
-                let previousEnd = -1;
-                for (let group = 0; group < groups; group++) {
-                    const q = off + 16 + group * 12;
-                    const start = d.readUInt32BE(q), finish = d.readUInt32BE(q + 4), firstGlyph = d.readUInt32BE(q + 8);
-                    if (start > finish || finish > 0x10ffff || start <= previousEnd ||
-                        firstGlyph + (finish - start) >= this.numGlyphs)
-                        fail();
-                    previousEnd = finish;
-                }
-            }
-            else {
-                if (relative > t.length - 7)
-                    fail();
-                length = d.readUInt16BE(off + 2);
-                if (length < 16 || length > end - off)
-                    fail();
-                const segX2 = d.readUInt16BE(off + 6);
-                if (!segX2 || (segX2 & 1))
-                    fail();
-                const segments = segX2 / 2;
-                if (16 + segments * 8 > length)
-                    fail();
-                const endO = off + 14, startO = endO + segX2 + 2;
-                const deltaO = startO + segX2, rangeO = deltaO + segX2;
-                if (d.readUInt16BE(startO - 2) !== 0)
-                    fail();
-                let previousEnd = -1;
-                for (let segment = 0; segment < segments; segment++) {
-                    const start = d.readUInt16BE(startO + segment * 2);
-                    const finish = d.readUInt16BE(endO + segment * 2);
-                    const range = d.readUInt16BE(rangeO + segment * 2);
-                    if (start > finish || finish <= previousEnd)
-                        fail();
-                    previousEnd = finish;
-                    if (range) {
-                        const first = rangeO + segment * 2 + range;
-                        const last = first + (finish - start) * 2;
-                        if (first < rangeO + segments * 2 || last + 2 > off + length)
-                            fail();
-                        for (let cp = start; cp <= finish; cp++) {
-                            const glyph = d.readUInt16BE(first + (cp - start) * 2);
-                            if (glyph && ((glyph + d.readInt16BE(deltaO + segment * 2)) & 0xffff) >= this.numGlyphs)
-                                fail();
-                        }
-                    }
-                    else {
-                        const delta = d.readInt16BE(deltaO + segment * 2);
-                        if (((start + delta) & 0xffff) >= this.numGlyphs || ((finish + delta) & 0xffff) >= this.numGlyphs)
-                            fail();
-                    }
-                }
-                if (d.readUInt16BE(endO + (segments - 1) * 2) !== 0xffff)
-                    fail();
-            }
-            if (!best || score > best.score)
-                best = { off, format, length, score };
+            if (score && (!best || score > best.score))
+                best = { off, score };
         }
         if (!best)
             throw new Error("La fuente no tiene una tabla cmap Unicode utilizable");
         const off = best.off;
-        if (best.format === 12) {
+        if (d.readUInt16BE(off) === 12) {
             const groups = d.readUInt32BE(off + 12);
             this.lookup = (cp) => {
-                if (!Number.isInteger(cp) || cp < 0 || cp > 0x10ffff)
-                    return 0;
                 let lo = 0, hi = groups - 1;
                 while (lo <= hi) {
                     const mid = (lo + hi) >> 1;
@@ -316,7 +175,7 @@ export class TtfFont {
             const seg = segX2 / 2;
             const endO = off + 14, startO = endO + segX2 + 2, deltaO = startO + segX2, rangeO = deltaO + segX2;
             this.lookup = (cp) => {
-                if (!Number.isInteger(cp) || cp < 0 || cp > 0xffff)
+                if (cp > 0xffff)
                     return 0;
                 let lo = 0, hi = seg - 1;
                 while (lo <= hi) {
@@ -343,12 +202,10 @@ export class TtfFont {
     }
     /** Contenido crudo de una tabla (o null). */
     table(tag) {
-        const t = this.tableRecords.get(tag);
-        return t ? Buffer.from(this.sourceData.subarray(t.offset, t.offset + t.length)) : null;
+        const t = this.tables.get(tag);
+        return t ? this.data.subarray(t.offset, t.offset + t.length) : null;
     }
     hasGlyph(cp) { return this.glyphId(cp) !== 0; }
-    /** true cuando OS/2 fsType prohíbe crear subconjuntos de esta fuente. */
-    get noSubsetting() { return (this.fsType & 0x0100) !== 0; }
     /** Código de carácter que se escribe en el PDF para un glifo (GID, o CID en CFF CID-keyed). */
     codeOf(gid) {
         return this.cffCidKeyed && this.cff ? this.cff.cids[gid] ?? 0 : gid;
@@ -439,8 +296,6 @@ export class TtfFont {
     }
     /** Tabla CFF con los glifos no usados vaciados (se mantienen los mismos números de glifo). */
     subsetCff(used) {
-        if (this.noSubsetting)
-            throw new Error("La licencia de esta fuente prohíbe crear subconjuntos (OS/2 fsType 0x0100).");
         const out = Buffer.from(this.table("CFF "));
         const { csStart, csOffsets } = this.cff;
         used.add(0);
@@ -464,9 +319,9 @@ export class TtfFont {
         return g;
     }
     advance(gid) {
-        const hm = this.tableRecords.get("hmtx").offset;
+        const hm = this.tables.get("hmtx").offset;
         const i = gid < this.numHMetrics ? gid : this.numHMetrics - 1;
-        return this.sourceData.readUInt16BE(hm + i * 4);
+        return this.data.readUInt16BE(hm + i * 4);
     }
     textWidth(text, size) {
         let w = 0;
@@ -475,71 +330,10 @@ export class TtfFont {
         return (w * size) / this.unitsPerEm;
     }
     readLoca() {
-        const t = this.tableRecords.get("loca");
+        const t = this.tables.get("loca");
         const out = [];
-        const glyfLength = this.tableRecords.get("glyf").length;
-        for (let i = 0; i <= this.numGlyphs; i++) {
-            const offset = this.locaLong ? this.sourceData.readUInt32BE(t.offset + i * 4) : this.sourceData.readUInt16BE(t.offset + i * 2) * 2;
-            if (offset < (out[out.length - 1] ?? 0) || offset > glyfLength) {
-                throw new Error("Fuente dañada: offsets de loca desordenados o fuera de glyf");
-            }
-            out.push(offset);
-        }
-        return out;
-    }
-    /**
-     * Extrae una cara TTC como SFNT autónomo sin eliminar tablas ni glifos.
-     * DSIG se omite porque su firma deja de ser válida al reconstruir el contenedor.
-     */
-    fullFont() {
-        if (!this.isCollection)
-            return Buffer.from(this.sourceData);
-        const entries = [...this.tableRecords.entries()]
-            .filter(([tag]) => tag !== "DSIG")
-            .map(([tag, table]) => [tag, Buffer.from(this.sourceData.subarray(table.offset, table.offset + table.length))]);
-        const head = entries.find(([tag]) => tag === "head");
-        if (!head || head[1].length < 12)
-            throw new Error("Fuente TTC dañada: falta una tabla head válida.");
-        head[1].writeUInt32BE(0, 8);
-        entries.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
-        const count = entries.length;
-        let power = 1, selector = 0;
-        while (power * 2 <= count) {
-            power *= 2;
-            selector++;
-        }
-        let offset = 12 + count * 16;
-        const header = Buffer.alloc(offset);
-        header.writeUInt32BE(this.sourceData.readUInt32BE(this.sfntOffset), 0);
-        header.writeUInt16BE(count, 4);
-        header.writeUInt16BE(power * 16, 6);
-        header.writeUInt16BE(selector, 8);
-        header.writeUInt16BE(count * 16 - power * 16, 10);
-        const bodies = [];
-        let headOffset = -1;
-        entries.forEach(([tag, table], index) => {
-            const padded = Buffer.alloc((table.length + 3) & ~3);
-            table.copy(padded);
-            let checksum = 0;
-            for (let p = 0; p < padded.length; p += 4)
-                checksum = (checksum + padded.readUInt32BE(p)) >>> 0;
-            const record = 12 + index * 16;
-            header.write(tag, record, "latin1");
-            header.writeUInt32BE(checksum, record + 4);
-            header.writeUInt32BE(offset, record + 8);
-            header.writeUInt32BE(table.length, record + 12);
-            if (tag === "head")
-                headOffset = offset;
-            bodies.push(padded);
-            offset += padded.length;
-        });
-        if (headOffset < 0)
-            throw new Error("Fuente TTC dañada: no se pudo reconstruir la tabla head.");
-        const out = Buffer.concat([header, ...bodies]);
-        let wholeChecksum = 0;
-        for (let p = 0; p < out.length; p += 4)
-            wholeChecksum = (wholeChecksum + out.readUInt32BE(p)) >>> 0;
-        out.writeUInt32BE((0xB1B0AFBA - wholeChecksum) >>> 0, headOffset + 8);
+        for (let i = 0; i <= this.numGlyphs; i++)
+            out.push(this.locaLong ? this.data.readUInt32BE(t.offset + i * 4) : this.data.readUInt16BE(t.offset + i * 2) * 2);
         return out;
     }
     /**
@@ -547,11 +341,9 @@ export class TtfFont {
      * (los no usados quedan vacíos). Así el PDF puede usar CIDToGIDMap /Identity.
      */
     subset(used) {
-        if (this.noSubsetting)
-            throw new Error("La licencia de esta fuente prohíbe crear subconjuntos (OS/2 fsType 0x0100).");
-        const d = this.sourceData;
+        const d = this.data;
         const loca = this.readLoca();
-        const glyf = this.tableRecords.get("glyf");
+        const glyf = this.tables.get("glyf");
         used.add(0);
         const queue = [...used];
         while (queue.length) {
@@ -619,7 +411,7 @@ export class TtfFont {
         });
         newLoca.writeUInt32BE(pos, n * 4);
         // hmtx nuevo: una métrica completa por glifo conservado
-        const hm = this.tableRecords.get("hmtx").offset;
+        const hm = this.tables.get("hmtx").offset;
         const newHmtx = Buffer.alloc(n * 4);
         order.forEach((g, gi) => {
             newHmtx.writeUInt16BE(this.advance(g), gi * 4);
@@ -627,7 +419,7 @@ export class TtfFont {
             newHmtx.writeInt16BE(lsb, gi * 4 + 2);
         });
         const copy = (name) => {
-            const t = this.tableRecords.get(name);
+            const t = this.tables.get(name);
             return t ? Buffer.from(d.subarray(t.offset, t.offset + t.length)) : null;
         };
         const head = copy("head");
