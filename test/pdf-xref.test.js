@@ -169,6 +169,19 @@ test("readPdfXref rejects cyclic and out-of-range /Prev pointers", () => {
   assert.throws(() => readPdfXref(outside), /Prev/);
 });
 
+test("readPdfXref rejects /Prev pointers that move forward in the file", () => {
+  const original = makePdf();
+  const firstXrefOffset = Buffer.byteLength(original, "latin1");
+  const firstSection = "xref\\n0 1\\n0000000000 65535 f \\ntrailer\\n<< /Size 2 /Root 1 0 R /Prev " +
+    (firstXrefOffset + 70) + " >>\\n";
+  const secondXrefOffset = firstXrefOffset + Buffer.byteLength(firstSection, "latin1");
+  const secondSection = "xref\\n0 1\\n0000000000 65535 f \\ntrailer\\n<< /Size 2 /Root 1 0 R >>\\n";
+  const correctedFirst = firstSection.replace(String(firstXrefOffset + 70), String(secondXrefOffset));
+  const pdf = original + correctedFirst + secondSection +
+    "startxref\\n" + firstXrefOffset + "\\n%%EOF\\n";
+  assert.throws(() => readPdfXref(pdf), /Prev debe apuntar a una revisión xref anterior/);
+});
+
 test("readPdfXref merges hybrid-reference files with /XRefStm", () => {
   const pdf = makeHybridPdf();
   const xref = readPdfXref(pdf);
@@ -182,6 +195,13 @@ test("readPdfXref merges hybrid-reference files with /XRefStm", () => {
 test("readPdfXref rejects invalid hybrid /XRefStm offsets", () => {
   const pdf = makePdf().replace("/Size 2 /Root 1 0 R", "/Size 2 /Root 1 0 R /XRefStm 999999");
   assert.throws(() => readPdfXref(pdf), /XRefStm/);
+});
+
+test("readPdfXref rejects a hybrid /XRefStm pointer to a later offset", () => {
+  const pdf = makeHybridPdf();
+  const classicOffset = findPdfStartXref(pdf);
+  const malformed = pdf.replace(/\\/XRefStm \\d+/, "/XRefStm " + (classicOffset + 1));
+  assert.throws(() => readPdfXref(malformed), /XRefStm debe apuntar/);
 });
 
 test("readPdfXref follows /Prev when the previous revision uses an xref stream", () => {
