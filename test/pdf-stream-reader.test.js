@@ -360,6 +360,10 @@ test("classic reader decodes baseline JPEG DCT image data into component planes"
   assert.equal(decoded.blocksDecoded, 1);
   assert.equal(decoded.planes[0].componentId, 1);
   assert.deepEqual(Array.from(decoded.planes[0].data), Array(6).fill(128));
+  const rgb = new PdfClassicReader(pdf.source).getJpegBaselineRgbImage(2, "gray");
+  assert.equal(rgb.width, 2);
+  assert.equal(rgb.height, 3);
+  assert.deepEqual(Array.from(rgb.data), Array(18).fill(128));
 });
 
 test("classic reader exposes JPEG quantization and Huffman tables from DCT image streams", () => {
