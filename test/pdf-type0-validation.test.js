@@ -424,8 +424,8 @@ test("TrueType cmap formats 0, 4, 6 and 10 reject nonexistent glyphs", () => {
     { cmap: makeCmapFormat10(1), expected: null },
     { cmap: makeCmapFormat10(2), expected: /GID \/cmap formato 10 inválido/ },
     { cmap: makeCmapFormat10(1, 0xd800), expected: /GID \/cmap formato 10 inválido/ },
-    { cmap: makeCmapFormat4Segments([{ start: 0x41, end: 0x41, delta: 0xffc1 }, { start: 0xffff, end: 0xffff, delta: 1 }]), expected: null },
-    { cmap: makeCmapFormat4Segments([{ start: 0x41, end: 0x41, delta: 0xffc2 }, { start: 0xffff, end: 0xffff, delta: 1 }]), expected: /GID \/cmap formato 4 inexistente/ }
+    { cmap: makeCmapFormat4Segments([{ start: 0x41, end: 0x41, delta: 0xffc0 }, { start: 0xffff, end: 0xffff, delta: 1 }]), expected: null },
+    { cmap: makeCmapFormat4Segments([{ start: 0x41, end: 0x41, delta: 0xffc1 }, { start: 0xffff, end: 0xffff, delta: 1 }]), expected: /GID \/cmap formato 4 inexistente/ }
   ];
   for (const item of cases) {
     const reader = makeType0Reader(type0, {
