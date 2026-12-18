@@ -129,6 +129,15 @@ test("classic xref parser reads free and in-use entries and trailer", () => {
   assert.deepEqual(parsed.trailer.entries.get("Root"), { type: "reference", object: 1, generation: 0 });
 });
 
+test("xref offsets must point to the first byte of an indirect object header", () => {
+  const pdf = makePdf();
+  const objectOffset = pdf.indexOf("1 0 obj");
+  const exact = String(objectOffset).padStart(10, "0") + " 00000 n";
+  const precedingWhitespace = String(objectOffset - 1).padStart(10, "0") + " 00000 n";
+  const malformed = pdf.replace(exact, precedingWhitespace);
+  assert.throws(() => readClassicPdfXref(malformed), /no apunta a su cabecera/);
+});
+
 test("xref parser rejects a pointer that does not address its declared object", () => {
   const pdf = makePdf({ wrongOffset: true });
   assert.throws(() => readClassicPdfXref(pdf), /no apunta a su cabecera/);
