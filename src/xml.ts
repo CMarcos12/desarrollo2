@@ -74,7 +74,7 @@ function validateNamespaces(root: XNode, allowUndeclaredNamespaces = false): voi
         namespaces.set("", uri);
       } else if (name.startsWith("xmlns:")) {
         const prefix = name.slice(6);
-        if (!prefix || prefix === "xmlns" || !uri) {
+        if (!prefix || prefix.includes(":") || prefix === "xmlns" || !uri) {
           throw new Error("XML malformado: declaración de prefijo namespace no válida");
         }
         if (prefix === "xml" ? uri !== xmlNamespace : uri === xmlNamespace || uri === xmlnsNamespace) {
@@ -87,6 +87,9 @@ function validateNamespaces(root: XNode, allowUndeclaredNamespaces = false): voi
     const resolveName = (name: string, isAttribute: boolean): string => {
       const separator = name.indexOf(":");
       if (separator < 0) return isAttribute ? "\u0000" + name : (namespaces.get("") ?? "") + "\u0000" + name;
+      if (separator === 0 || separator === name.length - 1 || name.indexOf(":", separator + 1) !== -1) {
+        throw new Error('XML malformado: QName no válido "' + name + '"');
+      }
       const prefix = name.slice(0, separator);
       const local = name.slice(separator + 1);
       if (prefix === "xmlns") {
