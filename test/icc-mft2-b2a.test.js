@@ -626,3 +626,32 @@ test("ICC CMYK convertBytes: hash-slot collisions never alias distinct pixels", 
     }
   }
 });
+
+test("ICC PCS XYZ: rechaza componentes ausentes en arrays dispersos", () => {
+  const profile = IccProfile.parse(buildMinimalCmykLutProfile(
+    "B2A0",
+    buildMft2Tag(3, 4, 3, (x, y, z) => [x, y, z, (x + y + z) / 3]),
+  ));
+  const sparseInputs = [
+    [, 0.25, 0.75],
+    [0.25, , 0.75],
+    [0.25, 0.75, ,],
+  ];
+  for (const input of sparseInputs) {
+    assert.equal(input.length, 3);
+    assert.throws(
+      () => profile.fromXyz(input, "relative"),
+      /PCS XYZ ICC debe contener exactamente tres componentes finitos/,
+    );
+  }
+  for (const input of [
+    [0.25, NaN, 0.75],
+    [0.25, Infinity, 0.75],
+    [0.25, "0.5", 0.75],
+  ]) {
+    assert.throws(
+      () => profile.fromXyz(input, "relative"),
+      /PCS XYZ ICC debe contener exactamente tres componentes finitos/,
+    );
+  }
+});
