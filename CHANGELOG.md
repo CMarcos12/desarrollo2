@@ -2,30 +2,10 @@
 
 ### Fixed
 - Use snapshotted author, subject, and keywords when writing PDF/A and PDF/X XMP metadata, preventing post-construction option mutations from changing embedded metadata.
-
-## [Unreleased]
-
-### Fixed
 - Validate PDF title, author, subject, keywords, creator, and language types during construction rather than deferring type errors until serialization.
-
-## [Unreleased]
-
-### Fixed
 - Snapshot PDF title, author, subject, keywords, creator, and language metadata at document construction.
-
-## [Unreleased]
-
-### Fixed
 - Snapshot validated PDF/X output-condition metadata so later caller mutations cannot bypass constructor validation.
-
-## [Unreleased]
-
-### Fixed
 - Honor the document's snapshotted compression setting when serializing page content streams.
-
-## [Unreleased]
-
-### Fixed
 - Bound legacy ICC `desc` ASCII parsing to its tag and validate the reserved bytes, declared string length, and required NUL terminator.
 
 ## Corrección de validación ICC — 18/12/2026
