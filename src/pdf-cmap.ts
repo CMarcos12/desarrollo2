@@ -145,6 +145,7 @@ export function parsePdfCidCMap(input: Buffer | string, options: { maxInputBytes
     fail("usecmap requiere resolver explícitamente el CMap base antes del análisis CID");
   }
   const codeSpaceRanges: PdfCMapCodeSpaceRange[] = [...(baseCMap?.codeSpaceRanges ?? [])];
+  if (codeSpaceRanges.length > maxEntries) fail("el CMap CID base supera el límite de rangos codespace");
   const mappings = new Map<string, number>(baseCMap?.mappings ?? []);
   if (mappings.size > maxEntries) fail("el CMap CID base supera el límite de asignaciones");
   const localMappings = new Set<string>();
