@@ -3879,3 +3879,9 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 ## Endurecimiento de fuentes CID
 - Se valida `/BaseFont` y la estructura obligatoria de `/CIDSystemInfo` en las fuentes CID descendientes de recursos Type0.
 - Se comprueban `/Registry`, `/Ordering` y `/Supplement`, incluyendo resolución de valores indirectos. Se agregan pruebas de estructuras incompletas y válidas.
+
+
+## Validación CI de fuentes CID
+- 541/541 pruebas aprobadas en Node.js 24; matriz Node 18/20/22/24 aprobada.
+- veraPDF: fixtures PDF/A-1b, PDF/A-2b y PDF/A-3b aprobados.
+- Preflight estructural PDF/X-1a/3/4 y contraste Kura aprobados (sin declarar certificación PDF/X).
