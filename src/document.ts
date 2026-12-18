@@ -657,7 +657,7 @@ export class PdfDocument {
           throw new Error("La imagen CMYK no contiene un perfil ICC de origen; la gestión ICC estricta no puede asumir su condición de impresión.");
         }
         return prof && this.outCmyk
-          ? (prof.buf.equals(this.outCmyk.buf) ? new Uint8Array(data) : this.transform(prof, this.outCmyk, intent).convertBytes(data))
+          ? (prof.isByteIdenticalTo(this.outCmyk) ? new Uint8Array(data) : this.transform(prof, this.outCmyk, intent).convertBytes(data))
           : data;
       }
       const outputRgb = this.outputRgbProfile ?? this.srgbProfile!;
@@ -682,23 +682,23 @@ export class PdfDocument {
   }
   private toOutputRgbBytes(data: Uint8Array, intent?: Intent): Uint8Array {
     const output = this.outputRgbProfile ?? this.srgbProfile!;
-    if (!this.srgbProfile || output.buf.equals(this.srgbProfile.buf)) return new Uint8Array(data);
+    if (!this.srgbProfile || output.isByteIdenticalTo(this.srgbProfile)) return new Uint8Array(data);
     return this.transform(this.srgbProfile, output, intent).convertBytes(data);
   }
   private toOutputRgbComponents(rgb: number[]): number[] {
     const output = this.outputRgbProfile ?? this.srgbProfile!;
-    if (!this.srgbProfile || output.buf.equals(this.srgbProfile.buf)) return rgb;
+    if (!this.srgbProfile || output.isByteIdenticalTo(this.srgbProfile)) return rgb;
     return this.transform(this.srgbProfile, output).convertColor(rgb.map((value) => value / 255))
       .map((value) => Math.round(value * 255));
   }
   private isOutputRgbLike(p: IccProfile): boolean {
     // Compare profile bytes, not untrusted description metadata.
     const output = this.outputRgbProfile ?? this.srgbProfile;
-    return output !== null && p.buf.equals(output.buf);
+    return output !== null && p.isByteIdenticalTo(output);
   }
   private hasCustomRgbOutput(): boolean {
     return !!this.outputRgbProfile && !!this.srgbProfile &&
-      !this.outputRgbProfile.buf.equals(this.srgbProfile.buf);
+      !this.outputRgbProfile.isByteIdenticalTo(this.srgbProfile);
   }
   private static maxTac(cmyk: Uint8Array, alpha?: Uint8Array | null): number {
     let m = 0;
@@ -1579,7 +1579,7 @@ export class PdfDocument {
       if (info.components === 1) convert = target === "cmyk" || (target === "rgb" && !!prof);
       else if (info.components === 3) convert = target === "cmyk" ||
         (target === "rgb" && (prof ? !this.isOutputRgbLike(prof) : this.hasCustomRgbOutput()));
-      else if (info.components === 4) convert = target === "rgb" || (this.options.requireIccColorManagement && !prof) || (!!prof && !!this.outCmyk && !prof.buf.equals(this.outCmyk.buf));
+      else if (info.components === 4) convert = target === "rgb" || (this.options.requireIccColorManagement && !prof) || (!!prof && !!this.outCmyk && !prof.isByteIdenticalTo(this.outCmyk));
       if (!convert) {
         const decode = info.components === 4 && info.adobe ? "/Decode [1 0 1 0 1 0 1 0] " : "";
         const imageCs = info.components === 4 && useIccCmyk ? "CSICC" : csName;
