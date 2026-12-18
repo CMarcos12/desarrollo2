@@ -883,3 +883,92 @@ export function renderJpegRgbImage(
   }
   return rgb;
 }
+
+
+export interface PdfJpegDecodedBaselineScan {
+  readonly planes: readonly PdfJpegComponentPlane[];
+  readonly mcusDecoded: number;
+  readonly blocksDecoded: number;
+  readonly nextMarkerOffset: number;
+}
+
+/**
+ * Decodifica una exploración JPEG baseline completa (intercalada o de un
+ * componente), incluyendo intervalos restart, y devuelve planos espaciales.
+ */
+export function decodeJpegBaselineScan(
+  data: Uint8Array,
+  scan: PdfJpegScanInfo,
+  maxPixels = 100_000_000
+): PdfJpegDecodedBaselineScan {
+  if (scan.frame.frameMarker !== 0xc0 || scan.frame.precision !== 8 ||
+    scan.spectralStart !== 0 || scan.spectralEnd !== 63 ||
+    scan.successiveApproximationHigh !== 0 || scan.successiveApproximationLow !== 0 ||
+    scan.components.length < 1 || scan.components.length > scan.frame.components ||
+    !Number.isSafeInteger(scan.restartInterval) || scan.restartInterval < 0) {
+    throw new Error("Exploración JPEG no compatible con baseline secuencial");
+  }
+  const layout = calculateJpegMcuLayout(scan.frame);
+  if (!Number.isSafeInteger(maxPixels) || maxPixels < 1 ||
+    scan.frame.width > Math.floor(maxPixels / scan.frame.height)) {
+    throw new Error("Imagen JPEG supera el presupuesto de píxeles");
+  }
+  const componentLayouts = new Map(layout.components.map(component => [component.componentId, component]));
+  const tables = new Map<number, PdfJpegBaselineComponentTables>();
+  const planes = new Map<number, PdfJpegComponentPlane>();
+  for (const component of scan.components) {
+    if (tables.has(component.componentId)) throw new Error("Componente duplicado en exploración JPEG");
+    const componentLayout = componentLayouts.get(component.componentId);
+    if (!componentLayout) throw new Error("Componente SOS ausente del fotograma JPEG");
+    tables.set(component.componentId, prepareJpegBaselineComponent(scan, component.componentId));
+    planes.set(component.componentId, createJpegComponentPlane(componentLayout, maxPixels));
+  }
+
+  const interleaved = scan.components.length > 1;
+  const firstLayout = componentLayouts.get(scan.components[0].componentId)!;
+  const mcuColumns = interleaved ? layout.mcuColumns : firstLayout.blockColumns;
+  const mcuRows = interleaved ? layout.mcuRows : firstLayout.blockRows;
+  const totalMcus = mcuColumns * mcuRows;
+  if (!Number.isSafeInteger(totalMcus) || totalMcus < 1) throw new Error("Cantidad MCU JPEG inválida");
+  const reader = new JpegEntropyBitReader(data, scan.entropyDataOffset);
+  const predictors = new Map(scan.components.map(component => [component.componentId, 0]));
+  let restartIndex = 0;
+  let blocksDecoded = 0;
+
+  for (let mcu = 0; mcu < totalMcus; mcu++) {
+    if (scan.restartInterval > 0 && mcu > 0 && mcu % scan.restartInterval === 0) {
+      reader.readRestartMarker(restartIndex);
+      restartIndex = (restartIndex + 1) & 7;
+      for (const component of scan.components) predictors.set(component.componentId, 0);
+    }
+    const mcuX = mcu % mcuColumns;
+    const mcuY = Math.floor(mcu / mcuColumns);
+    for (const scanComponent of scan.components) {
+      const componentLayout = componentLayouts.get(scanComponent.componentId)!;
+      const blocksHorizontal = interleaved ? componentLayout.blocksPerMcuHorizontal : 1;
+      const blocksVertical = interleaved ? componentLayout.blocksPerMcuVertical : 1;
+      const plane = planes.get(scanComponent.componentId)!;
+      const componentTables = tables.get(scanComponent.componentId)!;
+      let predictor = predictors.get(scanComponent.componentId)!;
+      for (let blockY = 0; blockY < blocksVertical; blockY++) {
+        for (let blockX = 0; blockX < blocksHorizontal; blockX++) {
+          const decoded = decodeAndReconstructJpegBaselineBlock(reader, componentTables, predictor);
+          predictor = decoded.dcPredictor;
+          const targetBlockX = interleaved ? mcuX * blocksHorizontal + blockX : mcuX;
+          const targetBlockY = interleaved ? mcuY * blocksVertical + blockY : mcuY;
+          writeJpegBlockToPlane(plane, targetBlockX, targetBlockY, decoded.samples);
+          blocksDecoded++;
+        }
+      }
+      predictors.set(scanComponent.componentId, predictor);
+    }
+  }
+
+  const nextMarkerOffset = reader.finishScan();
+  return {
+    planes: [...planes.values()],
+    mcusDecoded: totalMcus,
+    blocksDecoded,
+    nextMarkerOffset
+  };
+}
