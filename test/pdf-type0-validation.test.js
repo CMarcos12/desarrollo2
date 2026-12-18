@@ -276,6 +276,8 @@ function makeSfntProgramWithGlyphTables(loca, glyf, numGlyphs = 1) {
   maxp.writeUInt16BE(0xffff, 10);
   maxp.writeUInt16BE(0x7fff, 12);
   maxp.writeUInt16BE(2, 14);
+  // Keep unrelated glyph-record fixtures permissive; dedicated tests lower this field.
+  maxp.writeUInt16BE(0xffff, 26);
   maxp.writeUInt16BE(0xffff, 28);
   maxp.writeUInt16BE(0xffff, 30);
   const tables = [
