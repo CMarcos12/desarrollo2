@@ -1,6 +1,35 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { findPdfStartXref, parseClassicPdfXref, readClassicPdfXref } from "../dist/pdf-xref.js";
+import { findPdfStartXref, parseClassicPdfXref, readClassicPdfXref, parsePdfXrefStream, readPdfXref } from "../dist/pdf-xref.js";
+import { PdfClassicReader } from "../dist/pdf-file-reader.js";
+
+
+function makeXrefStreamPdf() {
+  const parts = ["%PDF-1.7\\n"];
+  const offsets = [];
+  function add(id, body) {
+    offsets[id] = Buffer.byteLength(parts.join(""), "latin1");
+    parts.push(id + " 0 obj\\n" + body + "\\nendobj\\n");
+  }
+  add(1, "<< /Type /Catalog /Pages 2 0 R >>");
+  add(2, "<< /Type /Pages /Count 0 /Kids [] >>");
+  const xrefOffset = Buffer.byteLength(parts.join(""), "latin1");
+  offsets[3] = xrefOffset;
+  const row = (type, field2, field3) => [
+    type,
+    (field2 >>> 24) & 255, (field2 >>> 16) & 255, (field2 >>> 8) & 255, field2 & 255,
+    (field3 >>> 8) & 255, field3 & 255
+  ];
+  const bytes = Buffer.from([
+    ...row(0, 0, 65535),
+    ...row(1, offsets[1], 0),
+    ...row(1, offsets[2], 0),
+    ...row(1, offsets[3], 0)
+  ]);
+  add(3, "<< /Type /XRef /Size 4 /Root 1 0 R /W [1 4 2] /Index [0 4] /Length " + bytes.length + " >>\\nstream\\n" + bytes.toString("latin1") + "\\nendstream");
+  parts.push("startxref\\n", String(xrefOffset), "\\n%%EOF\\n");
+  return parts.join("");
+}
 
 function makePdf({ wrongOffset = false, duplicate = false } = {}) {
   const parts = ["%PDF-1.7\n"];
@@ -61,4 +90,23 @@ test("xref parser rejects a non-xref offset and malformed entry rows", () => {
   const activeOffset = String(pdf.indexOf("1 0 obj")).padStart(10, "0") + " 00000 n";
   const bad = pdf.replace(activeOffset, "9999999999 00000 n");
   assert.throws(() => readClassicPdfXref(bad), /offset inválido/);
+});
+
+test("xref stream parser reads binary entries and the reader resolves its catalog", () => {
+  const pdf = makeXrefStreamPdf();
+  const offset = findPdfStartXref(pdf);
+  const parsed = parsePdfXrefStream(pdf, offset);
+  assert.equal(parsed.entries.get(1).offset, pdf.indexOf("1 0 obj"));
+  assert.equal(parsed.entries.get(2).inUse, true);
+  assert.equal(parsed.entries.get(0).inUse, false);
+  assert.equal(parsed.trailer.entries.get("Size"), 4);
+  const reader = new PdfClassicReader(pdf);
+  assert.equal(reader.getRootObject().object, 1);
+  assert.equal(reader.resolve(reader.getRootObject().value.entries.get("Pages")).type, "dictionary");
+});
+
+test("xref stream parser rejects malformed widths, data lengths and filters", () => {
+  const pdf = makeXrefStreamPdf();
+  assert.throws(() => parsePdfXrefStream(pdf.replace("/W [1 4 2]", "/W [1 9 2]"), findPdfStartXref(pdf)), /anchos/);
+  assert.throws(() => parsePdfXrefStream(pdf.replace("/Length 28", "/Length 27"), findPdfStartXref(pdf)), /longitud|endstream/);
 });
