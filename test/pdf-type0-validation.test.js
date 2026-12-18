@@ -772,7 +772,7 @@ test("OpenType OS/2 table validates versions and typographic metrics", () => {
     { table: makeOs2(5), expected: null },
     { table: (() => { const b = makeOs2(); b.writeUInt16BE(0, 4); return b; })(), expected: /campos \/OS\/2 fuera de rango/ },
     { table: (() => { const b = makeOs2(); b.writeUInt16BE(10, 6); return b; })(), expected: /campos \/OS\/2 fuera de rango/ },
-    { table: (() => { const b = makeOs2(); b.writeUInt16BE(0xffff, 64); return b; })(), expected: /campos \/OS\/2 fuera de rango/ },
+    { table: (() => { const b = makeOs2(); b.writeUInt16BE(0xffff, 64); b.writeUInt16BE(0, 66); return b; })(), expected: /campos \/OS\/2 fuera de rango/ },
     { table: (() => { const b = makeOs2(); b.writeUInt16BE(6, 0); return b; })(), expected: /versión \/OS\/2 no admitida/ },
     { table: makeOs2(5).subarray(0, 96), expected: /tabla \/OS\/2 truncada para su versión/ },
     { table: (() => { const b = makeOs2(2); b.writeInt16BE(-1, 86); return b; })(), expected: /xHeight\/capHeight \/OS\/2 negativas/ },
