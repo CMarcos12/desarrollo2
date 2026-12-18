@@ -1,3 +1,12 @@
+## XMP/XML 1.0: rechazo de sustitutos UTF-16 aislados — 18/12/2026
+
+- La auditoría del escapado XMP encontró que el filtro anterior bloqueaba controles XML y U+FFFE/U+FFFF, pero permitía sustitutos UTF-16 aislados (por ejemplo U+D800). Esos valores no son puntos de código XML 1.0 válidos y podían producir paquetes XMP malformados.
+- La validación ahora recorre puntos de código Unicode y aplica explícitamente la producción Char de XML 1.0: acepta TAB/LF/CR, rangos BMP válidos y puntos suplementarios; rechaza sustitutos aislados, controles prohibidos y U+FFFE/U+FFFF.
+- La regresión prueba el rechazo en los cinco campos textuales XMP y conserva un emoji válido como caso suplementario permitido.
+- Pendiente CI Node 18/20/22/24, veraPDF y preflight PDF/X para este commit.
+
+---
+
 ## PDF/A y PDF/X: metadatos XMP vinculados a la instantánea del documento — 18/12/2026
 
 - La revisión de la ruta XMP detectó que autor, asunto y palabras clave todavía se leían desde el objeto mutable `options`, aunque el diccionario Info y el catálogo ya utilizaban una instantánea.
