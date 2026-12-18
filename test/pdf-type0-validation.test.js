@@ -71,3 +71,14 @@ test("Type0 font accepts one supported descendant CID font", () => {
   assert.equal(runs[0].bytes.toString("latin1"), "A");
   assert.equal(runs[0].unicode, undefined);
 });
+
+test("Type0 font rejects a descendant dictionary without /Type /Font", () => {
+  const reader = makeType0Reader(
+    "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>",
+    { 6: "<< /Type /Example /Subtype /CIDFontType2 >>" }
+  );
+  assert.throws(
+    () => reader.getPageTextRuns(reader.getPages()[0]),
+    /debe declarar \/Type \/Font/
+  );
+});
