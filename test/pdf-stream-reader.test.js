@@ -52,7 +52,7 @@ test("classic reader enforces decoded stream size and rejects unsupported filter
   const fixture = pdfWithStream();
   const reader = new PdfClassicReader(fixture.source);
   assert.throws(() => reader.getStream(2, 4), /límite configurado/);
-  const unsupported = fixture.source.replace("/FlateDecode", "/DCTDecode");
+  const unsupported = fixture.source.replace("/FlateDecode", "/DCTDecode  ");
   assert.throws(() => new PdfClassicReader(unsupported).getStream(2), /únicamente \/FlateDecode/);
 });
 
