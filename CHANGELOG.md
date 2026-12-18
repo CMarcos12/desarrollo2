@@ -3741,3 +3741,11 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Las secuencias altas/bajas aisladas o mal emparejadas devuelven descripción vacía; los pares válidos se conservan sin alteración.
 - Se añadieron regresiones para descripción malformada en un perfil ICC genérico (fuera de la validación específica PDF/X) y para un carácter suplementario válido.
 - La corrección evita que el decodificador UTF-16 sustituya silenciosamente datos ICC inválidos por U+FFFD. CI pendiente sobre el HEAD actualizado.
+
+
+## 18/12/2026 — Validación integral de tablas ICC mluc
+
+- `IccProfile.description()` valida ahora los bytes reservados del encabezado `mluc`, los códigos de idioma/país, los límites y la alineación de cada cadena, y las secuencias UTF-16 de todos los registros antes de devolver una descripción.
+- Una traducción `en-US` correcta ya no puede ocultar registros multilingües adyacentes malformados; se conserva la prioridad `en-US`, después otro idioma inglés y finalmente el primer registro.
+- Se añadieron regresiones para bytes reservados no nulos y un surrogate malformado en un registro no seleccionado.
+- La distribución ESM/CommonJS se sincronizó mediante la compilación del repositorio; la validación CI de este HEAD está pendiente.
