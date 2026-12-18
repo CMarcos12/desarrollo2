@@ -57,6 +57,7 @@ export function pdfText(s: string): string {
 function validateStreamDictionaryEntries(entries: string, compress: boolean): void {
   let dictionaries = 0, arrays = 0, literalDepth = 0;
   let inHexString = false, escaped = false;
+  const topLevelNames: string[] = [];
   for (let i = 0; i < entries.length; i++) {
     const ch = entries[i];
     if (literalDepth > 0) {
@@ -74,6 +75,13 @@ function validateStreamDictionaryEntries(entries: string, compress: boolean): vo
     }
     if (ch === "\n" || ch === "\r" || ch === "%") {
       throw new Error("Las entradas del diccionario PDF no pueden contener saltos de línea ni comentarios");
+    }
+    if (dictionaries === 0 && arrays === 0 && ch === "/") {
+      let end = i + 1;
+      while (end < entries.length && !/[\\s()<>\\[\\]{}/%]/.test(entries[end])) end++;
+      topLevelNames.push(entries.slice(i + 1, end));
+      i = end - 1;
+      continue;
     }
     if (ch === "(") { literalDepth = 1; continue; }
     if (ch === ")") throw new Error("Cadena literal PDF con cierre sin apertura en las entradas del stream");
