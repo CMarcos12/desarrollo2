@@ -167,5 +167,5 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - La cabecera `n g obj` valida ahora whitespace PDF exacto (NUL, TAB, LF, FF, CR y espacio) y rechaza separadores Unicode o tabulador vertical.
 - Los terminadores `endobj` y `endstream` requieren un límite de token PDF real; se evita aceptar prefijos de palabras clave seguidos de caracteres que no forman un delimitador válido.
 - Se añadieron pruebas negativas para `objx`, `endobjx` y whitespace inválido.
-- Commits: `cfe06d1`, `3f85d3d`, `e49736f`.
+- Commits: `cfe06d1`, `3f85d3d`, `e49736f`, `b92519a`, `c97bd04`, `cd545db`, `e180e9e`.
 - La compilación y la matriz CI de esta tanda quedan pendientes de ejecución sobre el HEAD actualizado; no se declara todavía validada.
