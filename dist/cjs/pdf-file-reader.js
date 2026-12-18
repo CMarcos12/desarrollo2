@@ -112,6 +112,7 @@ function validateSfntFontProgram(data, label, allowOpenTypeCff) {
         throw new Error(label + " tiene un directorio SFNT truncado");
     const tags = new Set();
     const tables = new Map();
+    const tableRanges = [];
     for (let index = 0; index < tableCount; index++) {
         const at = 12 + index * 16;
         const tag = data.toString("ascii", at, at + 4);
@@ -123,7 +124,24 @@ function validateSfntFontProgram(data, label, allowOpenTypeCff) {
         if (offset < directoryEnd || offset > data.length || length > data.length - offset) {
             throw new Error(label + " contiene una tabla SFNT fuera de los límites: " + tag);
         }
+        if (offset % 4 !== 0) {
+            throw new Error(label + " contiene una tabla SFNT sin alineación de 4 bytes: " + tag);
+        }
         tables.set(tag, { offset, length });
+        if (length > 0)
+            tableRanges.push({ tag, offset, end: offset + length });
+    }
+    tableRanges.sort((left, right) => left.offset - right.offset || left.end - right.end);
+    let furthestEnd = -1;
+    let furthestTag = "";
+    for (const current of tableRanges) {
+        if (current.offset < furthestEnd) {
+            throw new Error(label + " contiene tablas SFNT solapadas: " + furthestTag + " y " + current.tag);
+        }
+        if (current.end > furthestEnd) {
+            furthestEnd = current.end;
+            furthestTag = current.tag;
+        }
     }
     if (isTrueType) {
         const head = tables.get("head");
