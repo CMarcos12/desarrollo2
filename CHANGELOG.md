@@ -3973,3 +3973,8 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 ### Fixed
 - Validate TrueType `head` bounding-box ordering, fontDirectionHint and glyphDataFormat; report malformed cmap format 4 sentinels before interpreting their glyph mappings.
+
+
+### Fixed
+- Keep cmap format 12 fixtures consistent with their mapped glyph range and test format 4 idRangeOffset bounds without corrupting the mandatory sentinel.
+- Preserve distinct diagnostics for TrueType head metrics and invalid header fields.
