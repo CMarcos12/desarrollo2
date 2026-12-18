@@ -5767,3 +5767,11 @@ test("DOCX: informa de notas, comentarios y objetos OLE que aún no se importan"
  assert.ok(model.warnings.some(w=>w.includes("comentario DOCX")));
  assert.ok(model.warnings.some(w=>w.includes("objeto OLE")));
 });
+
+test("DOCX: conserva el texto de hipervínculos externos e informa que no son clicables", () => {
+ const xml='<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body><w:p><w:hyperlink r:id="externalLink"><w:r><w:t>OpenAI</w:t></w:r></w:hyperlink></w:p></w:body></w:document>';
+ const rels='<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="externalLink" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="https://example.com/" TargetMode="External"/></Relationships>';
+ const model=readDocx(zipPackage([["word/document.xml",xml],["word/_rels/document.xml.rels",rels]]));
+ assert.ok(model.blocks.some(block=>block.t==="p"&&block.spans.some(span=>span.text==="OpenAI")));
+ assert.ok(model.warnings.some(w=>w.includes("hipervínculo externo DOCX")&&w.includes("externalLink")));
+});
