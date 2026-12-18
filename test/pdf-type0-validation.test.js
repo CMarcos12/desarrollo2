@@ -340,6 +340,36 @@ test("TrueType cmap format 12 validates Unicode groups", () => {
   }
 });
 
+test("TrueType simple glyph point flags and coordinates stay inside glyph records", () => {
+  const type0 = "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>";
+  const cid = "/Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>";
+  const makeGlyph = (bytes) => {
+    const glyph = Buffer.alloc(bytes.length + 12);
+    glyph.writeInt16BE(1, 0);
+    glyph.writeUInt16BE(0, 10);
+    glyph.writeUInt16BE(0, 12);
+    Buffer.from(bytes).copy(glyph, 14);
+    return glyph;
+  };
+  const cases = [
+    { glyph: makeGlyph([0x06, 0x10, 0x20]), expected: null },
+    { glyph: makeGlyph([0x0e, 0x02, 0x20]), expected: /repetición de flags \/glyf excesiva/ },
+    { glyph: makeGlyph([0x06, 0x10]), expected: /coordenadas Y \/glyf truncadas/ }
+  ];
+  for (const item of cases) {
+    const glyph = item.glyph;
+    const end = glyph.length;
+    const loca = Buffer.from([0, 0, (end / 2) >> 8, (end / 2) & 0xff]);
+    const reader = makeType0Reader(type0, {
+      6: "<< " + cid + " /FontDescriptor 11 0 R >>",
+      11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile2 12 0 R >>",
+      12: makeFontStream(makeSfntProgramWithGlyphTables(loca, glyph))
+    });
+    if (item.expected) assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), item.expected);
+    else assert.equal(reader.getPageTextRuns(reader.getPages()[0]).length, 1);
+  }
+});
+
 test("TrueType loca and glyf tables validate offsets and glyph records", () => {
   const type0 = "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>";
   const cid = "/Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>";
