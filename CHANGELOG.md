@@ -3935,3 +3935,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - La validación de fuentes TrueType/OpenType incrustadas ahora exige que cada tabla comience en un offset alineado a 4 bytes.
 - Se rechazan intervalos de tablas no vacíos que se solapan, además de los tags duplicados y los offsets/longitudes fuera del stream.
 - Se añaden regresiones negativas para offsets desalineados y tablas solapadas. La ejecución de CI sobre este cambio queda pendiente; no se considera validado hasta completar la matriz.
+
+
+### Validación estructural de CFF/CFF2
+- CFF 1.x ahora recorre Name, Top DICT, String y Global Subr INDEX; comprueba contadores, offSize, primer offset, orden de offsets y límites de cada bloque de objetos.
+- CFF2 valida el tamaño y los límites de Top DICT y la estructura Global Subr INDEX de 32 bits.
+- Se sustituyeron fixtures CFF que solo contenían una cabecera por estructuras INDEX mínimas coherentes, y se añadieron regresiones para offsets corruptos, índices truncados, Top DICT vacío y límites CFF2.
+- La validación sigue siendo estructural: no interpreta completamente operadores DICT, charstrings, FDSelect/FDArray ni ejecuta glifos.
