@@ -1,3 +1,11 @@
+## ICC: continuidad de bloques de etiquetas — 18/12/2026
+
+- El parser ya rechazaba rangos ICC parcialmente solapados y permitía alias exactos. Se completó la regla de ICC.1:2022 7.3: las etiquetas distintas deben formar una secuencia contigua, con solo el relleno de alineación de 0–3 bytes; se rechazan huecos y bytes sobrantes al final del perfil.
+- Se amplió el fixture para cubrir alias exacto permitido, solapamiento parcial rechazado y hueco entre etiquetas rechazado.
+- La validación de esta revisión queda pendiente de CI; no se declara aprobada hasta que termine la matriz completa.
+
+---
+
 ## PDF: aislamiento del catálogo de fuentes y perfil reportado — 18/12/2026
 
 - La auditoría encontró dos lecturas diferidas de `DocumentOptions`: el catálogo de fuentes podía sustituirse después de crear el documento y el informe de preflight podía mostrar un perfil distinto del que realmente se había construido.
