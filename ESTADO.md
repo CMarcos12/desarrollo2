@@ -281,3 +281,9 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - Los streams /FontFile3 /Type1C y /CIDFontType0C validan la cabecera CFF 1.x y solo se aceptan en /CIDFontType0.
 - Se rechaza /FontFile en descriptores CID y /FontFile2 en /CIDFontType0.
 - Estas comprobaciones detectan estructuras truncadas o incoherentes, pero no sustituyen un parser completo de glifos, charstrings, tablas OpenType ni una prueba de renderizado.
+
+
+## Modo de validación estricta de fuentes CID
+- La extracción de texto mantiene la resolución de /ToUnicode independiente de la validación completa del descriptor CID, para no bloquear PDFs que contienen mapas Unicode útiles aunque omitan metadatos de fuente.
+- La validación estructural completa descrita en esta sección se activa explícitamente con `new PdfClassicReader(pdf, { validateFontStructures: true })`.
+- El modo predeterminado conserva compatibilidad de extracción; no debe confundirse con una certificación o renderizado de la fuente.
