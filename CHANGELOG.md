@@ -3978,3 +3978,7 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 ### Fixed
 - Keep cmap format 12 fixtures consistent with their mapped glyph range and test format 4 idRangeOffset bounds without corrupting the mandatory sentinel.
 - Preserve distinct diagnostics for TrueType head metrics and invalid header fields.
+
+
+### Fixed
+- Verify SFNT table directory checksums against table contents, including the required zeroed `head.checkSumAdjustment` calculation.
