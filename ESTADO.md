@@ -1,3 +1,12 @@
+## PDF: instantánea inmutable de metadatos del documento — 18/12/2026
+
+- La revisión de `toBuffer()` encontró que título, autor, asunto, palabras clave, creador e idioma seguían leyéndose desde el objeto `options` del llamador. A diferencia de la compresión y de los campos OutputCondition ya protegidos, podían cambiarse después del constructor y alterar la salida PDF.
+- El documento ahora captura esos seis valores al construirse y utiliza la instantánea al escribir el catálogo y el diccionario Info.
+- Se añadió una regresión que muta cada campo tras crear el documento y verifica que el PDF conserva los valores originales.
+- La ejecución CI de esta corrección queda pendiente; no se declara aprobada hasta finalizar Node 18/20/22/24 y los preflights configurados.
+
+---
+
 ## PDF/X: instantánea de OutputCondition validado — 18/12/2026
 
 - La auditoría detectó que PDF/X validaba `OutputConditionIdentifier` y `OutputCondition` al construir el documento, pero volvía a leer el objeto de opciones mutable durante la serialización. Una mutación posterior podía eludir la validación inicial y cambiar la condición declarada en el OutputIntent.
