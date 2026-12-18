@@ -3397,3 +3397,14 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - **Regresión:** bytes idénticos reutilizan un XObject y contabilizan dos colocaciones; un raster con bytes distintos genera un segundo XObject.
 - **Archivos:** `src/document.ts`, `dist/document.js`, `dist/cjs/document.js`, `test/smoke.test.js`, `CHANGELOG.md`, `ESTADO.md`.
 - **Validación:** pendiente de la nueva ejecución CI sobre el HEAD actualizado. No se atribuyen resultados de commits anteriores a este cambio.
+
+
+## CI completa de caché SHA-256 y geometría de imágenes — 18/12/2026
+
+- La ejecución GitHub Actions [#50314481514](https://github.com/CMarcos12/desarrollo2/actions/runs/50314481514), sobre el HEAD `858a430d0f8187f4a4cbf31d62f302cf23604608`, terminó con conclusión **success**.
+- Matriz de pruebas y compilación: Node.js 18, 20, 22 y 24 — PASS.
+- Preflight estructural PDF/X-1a, PDF/X-3 y PDF/X-4 — PASS.
+- Validación PDF/A-1b, PDF/A-2b y PDF/A-3b mediante veraPDF — PASS.
+- Queda confirmado en CI el test de regresión SHA-256 de la caché de imágenes, junto con las pruebas de geometría y registro diferido de recursos incluidas en ese HEAD.
+- callas pdfToolbox independiente: SKIPPED; siguen faltando CLI/licencia, perfiles KFPX y runner self-hosted. No se declara certificación normativa independiente PDF/X ni conformidad ISO 15930.
+- El PR #5 permanece abierto, en borrador y sin fusionar; `main` no se modifica.
