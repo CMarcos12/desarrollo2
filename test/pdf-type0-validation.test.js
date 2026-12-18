@@ -52,7 +52,7 @@ function makeMinimalCmapFormat4() {
   cmap.writeUInt32BE(12, 8);
   cmap.writeUInt16BE(4, 12);
   cmap.writeUInt16BE(24, 14);
-  cmap.writeUInt16BE(1, 18);
+  cmap.writeUInt16BE(2, 18);
   cmap.writeUInt16BE(2, 20);
   cmap.writeUInt16BE(0, 22);
   cmap.writeUInt16BE(0, 24);
