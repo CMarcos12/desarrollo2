@@ -2599,6 +2599,20 @@ test("ICC: validates declared size, tag table and tag offsets before parsing",()
  assert.throws(()=>IccProfile.parse(duplicate),/Etiqueta ICC duplicada/);
 });
 
+test("PDF: margin getters return defensive snapshots",()=>{
+ const doc=new PdfDocument({margin:20});
+ const margins=doc.margins;
+ margins.left=500;
+ assert.equal(doc.margins.left,20,"mutating margins getter output must not alter document state");
+ const pageMargins=doc.pageMargins;
+ pageMargins.right=500;
+ assert.equal(doc.pageMargins.right,20,"mutating pageMargins getter output must not alter document state");
+ doc.setColumns(2,10);
+ const fullPageMargins=doc.pageMargins;
+ fullPageMargins.left=500;
+ assert.equal(doc.pageMargins.left,20,"the base page margins must also be protected while columns are active");
+});
+
 test("PDF: snapshots caller-owned default page-size tuples",()=>{
  const requestedSize=[300,400];
  const doc=new PdfDocument({pageSize:requestedSize});
