@@ -366,6 +366,7 @@ function validateTrueTypeGlyphData(
     maxContours: number;
     maxCompositePoints: number;
     maxCompositeContours: number;
+    maxSizeOfInstructions: number;
     maxComponentElements: number;
     maxComponentDepth: number;
   },
@@ -427,6 +428,9 @@ function validateTrueTypeGlyphData(
         previousEndpoint = endpoint;
       }
       const instructionLength = data.readUInt16BE(at + endpointsEnd);
+      if (instructionLength > maxpMetrics.maxSizeOfInstructions) {
+        throw new Error(label + " excede maxSizeOfInstructions declarado en /maxp");
+      }
       let cursor = endpointsEnd + 2 + instructionLength;
       if (cursor > glyphLength) {
         throw new Error(label + " contiene instrucciones /glyf truncadas");
@@ -511,6 +515,9 @@ function validateTrueTypeGlyphData(
     if (hasInstructions) {
       if (cursor + 2 > glyphLength) throw new Error(label + " carece de longitud de instrucciones compuestas /glyf");
       const instructionLength = data.readUInt16BE(at + cursor);
+      if (instructionLength > maxpMetrics.maxSizeOfInstructions) {
+        throw new Error(label + " excede maxSizeOfInstructions declarado en /maxp");
+      }
       if (cursor + 2 + instructionLength > glyphLength) {
         throw new Error(label + " contiene instrucciones compuestas /glyf truncadas");
       }
@@ -1020,6 +1027,7 @@ function validateSfntFontProgram(data: Buffer, label: string, allowOpenTypeCff: 
           maxContours: data.readUInt16BE(maxpStart + 8),
           maxCompositePoints: data.readUInt16BE(maxpStart + 10),
           maxCompositeContours: data.readUInt16BE(maxpStart + 12),
+          maxSizeOfInstructions: data.readUInt16BE(maxpStart + 26),
           maxComponentElements: data.readUInt16BE(maxpStart + 28),
           maxComponentDepth: data.readUInt16BE(maxpStart + 30)
         }
