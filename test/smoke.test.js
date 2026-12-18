@@ -149,9 +149,9 @@ test("PDF reader: resuelve /UseCMap indirecto, hereda códigos y aplica override
  assert.equal(runs[0].unicode,"AΩ");
 });
 test("PDF reader: rechaza ciclos y CMaps predefinidos por nombre en /UseCMap",()=>{
- const cmap="1 begincodespacerange <00> <FF> endcodespacerange\\n1 beginbfchar <01> <0041> endbfchar";
+ const cmap="1 begincodespacerange <00> <FF> endcodespacerange\n1 beginbfchar <01> <0041> endbfchar";
  const content="BT /F1 12 Tf <01> Tj ET";
- const stream=(dictionary,body)=>"<< /Length "+Buffer.byteLength(body,"latin1")+" "+dictionary+" >>\\nstream\\n"+body+"\\nendstream";
+ const stream=(dictionary,body)=>"<< /Length "+Buffer.byteLength(body,"latin1")+" "+dictionary+" >>\nstream\n"+body+"\nendstream";
  const makePdf=(toUnicode)=>buildSimplePdf([
   "<< /Type /Catalog /Pages 2 0 R >>",
   "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
