@@ -39,8 +39,8 @@ function makeSfntProgram(signature = Buffer.from([0, 1, 0, 0])) {
 
 function makeFontStream(bytes, subtype) {
   const subtypeEntry = subtype ? " /Subtype /" + subtype : "";
-  return "<< /Length " + bytes.length + subtypeEntry + " >>\\nstream\\n" +
-    bytes.toString("latin1") + "\\nendstream";
+  return "<< /Length " + bytes.length + subtypeEntry + " >>\nstream\n" +
+    bytes.toString("latin1") + "\nendstream";
 }
 
 function makeType0Reader(fontDictionary, extraObjects = {}, content = "BT /F1 10 Tf <0041> Tj ET") {
