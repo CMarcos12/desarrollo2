@@ -325,8 +325,18 @@ export class Clut {
             // valores de la muestra anterior cuando un callback deja una salida sin asignar.
             out.fill(Number.NaN);
             fn(inp, out);
-            for (let c = 0; c < outCh; c++)
-                data[k * outCh + c] = out[c];
+            for (let c = 0; c < outCh; c++) {
+                const value = out[c];
+                // Validate before Float32 assignment: typed-array writes coerce strings,
+                // booleans and null into numbers, which must not become valid ICC samples.
+                if (typeof value !== "number" || !Number.isFinite(value)) {
+                    throw new Error("Muestra CLUT ICC debe contener únicamente números finitos");
+                }
+                if (value < 0 || value > 1) {
+                    throw new Error("Muestra CLUT ICC fuera del rango normalizado [0,1]");
+                }
+                data[k * outCh + c] = value;
+            }
         }
         return Clut.fromOwnedSamples(new Array(inCh).fill(n), outCh, data);
     }
