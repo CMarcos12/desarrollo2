@@ -479,3 +479,8 @@ Esta verificación incluye las validaciones de las tablas OpenType `name` y `OS/
 - Se valida la cabecera de versión 0, límites y versiones de subtablas, coverage reservado, longitudes, campos de búsqueda binaria, orden estricto de pares y GID contra `/maxp`.
 - Se tolera el sentinel final Apple `0xFFFF/0xFFFF/0` como excepción documentada; no se interpreta la variante Apple de cabecera versión 1 como OpenType versión 0.
 - Añadidas pruebas positivas y negativas de pares, GID, búsqueda, longitudes y coverage. CI pendiente.
+
+
+### Coherencia de `maxSizeOfInstructions`
+- Se contrasta el tamaño del programa de instrucciones de cada glifo simple y compuesto con el límite declarado por `/maxp.maxSizeOfInstructions`.
+- Añadidas regresiones positivas y negativas para ambas clases de glifo.
