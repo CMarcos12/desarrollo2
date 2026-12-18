@@ -112,7 +112,7 @@ test("classic reader decodes tagged PNG Paeth predictor and TIFF predictor", () 
   assert.deepEqual(new PdfClassicReader(tiff.source).getStream(2), Buffer.from([10, 20, 30, 40]));
 });
 
-test("classic reader rejects invalid predictor rows and unsupported TIFF bit depths", () => {
+test("classic reader rejects invalid predictor rows and invalid TIFF bit depths", () => {
   const invalid = pdfWithStream({
     rawData: Buffer.from([1, 2, 3]),
     decodeParms: "/DecodeParms << /Predictor 11 /Colors 1 /BitsPerComponent 8 /Columns 4 >> "
@@ -120,9 +120,33 @@ test("classic reader rejects invalid predictor rows and unsupported TIFF bit dep
   assert.throws(() => new PdfClassicReader(invalid.source).getStream(2), /filas del predictor PNG/);
   const unsupported = pdfWithStream({
     rawData: Buffer.from([1, 2, 3, 4]),
-    decodeParms: "/DecodeParms << /Predictor 2 /Colors 1 /BitsPerComponent 4 /Columns 8 >> "
+    decodeParms: "/DecodeParms << /Predictor 2 /Colors 1 /BitsPerComponent 3 /Columns 8 >> "
   });
-  assert.throws(() => new PdfClassicReader(unsupported.source).getStream(2), /8 o 16 bits/);
+  assert.throws(() => new PdfClassicReader(unsupported.source).getStream(2), /TIFF predictor 2/);
+});
+
+test("classic reader decodes packed TIFF predictor samples at 1, 2 and 4 bits", () => {
+  const cases = [
+    { bits: 1, columns: 8, encoded: [0b11011001], expected: [0b10010001] },
+    { bits: 2, columns: 4, encoded: [0b01011011], expected: [0b01100011] },
+    { bits: 4, columns: 4, encoded: [0x12, 0x34], expected: [0x13, 0x6a] }
+  ];
+  for (const item of cases) {
+    const pdf = pdfWithStream({
+      rawData: Buffer.from(item.encoded),
+      decodeParms: "/DecodeParms << /Predictor 2 /Colors 1 /BitsPerComponent " +
+        item.bits + " /Columns " + item.columns + " >> "
+    });
+    assert.deepEqual(new PdfClassicReader(pdf.source).getStream(2), Buffer.from(item.expected));
+  }
+});
+
+test("classic reader decodes packed TIFF predictor with multiple color components", () => {
+  const pdf = pdfWithStream({
+    rawData: Buffer.from([0x11, 0x22]),
+    decodeParms: "/DecodeParms << /Predictor 2 /Colors 2 /BitsPerComponent 4 /Columns 2 >> "
+  });
+  assert.deepEqual(new PdfClassicReader(pdf.source).getStream(2), Buffer.from([0x12, 0x24]));
 });
 
 test("classic reader decodes ASCIIHex, ASCII85 and RunLength filters", () => {
