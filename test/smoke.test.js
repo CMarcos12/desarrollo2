@@ -163,7 +163,7 @@ test("PDF reader: decodifica fuentes simples WinAnsi y aplica /Encoding /Differe
  const unknownDifference=new PdfClassicReader(makePdf("<< /BaseEncoding /WinAnsiEncoding /Differences [65 /UnknownGlyphName] >>","BT /F1 12 Tf (A) Tj ET").toString("latin1"));
  assert.equal(unknownDifference.getPageTextRuns(unknownDifference.getPages()[0])[0].unicode,undefined);
  const composite=new PdfClassicReader(makePdf("/WinAnsiEncoding","BT /F1 12 Tf (A) Tj ET","/Type0").toString("latin1"));
- assert.equal(composite.getPageTextRuns(composite.getPages()[0])[0].unicode,undefined);
+ assert.throws(()=>composite.getPageTextRuns(composite.getPages()[0]),/debe declarar \/DescendantFonts/);
  const cmap="1 begincodespacerange <00> <FF> endcodespacerange\n1 beginbfchar <41> <03A9> endbfchar";
  const priorityPdf=buildSimplePdf([
   "<< /Type /Catalog /Pages 2 0 R >>",
@@ -186,9 +186,10 @@ test("PDF reader: getPageTextRuns resuelve /ToUnicode desde el recurso de fuente
   "<< /Type /Catalog /Pages 2 0 R >>",
   "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
   "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 6 0 R >>",
-  "<< /Type /Font /Subtype /Type0 /BaseFont /TestFont /Encoding /Identity-H /ToUnicode 5 0 R >>",
+  << /Type /Font /Subtype /Type0 /BaseFont /TestFont /Encoding /Identity-H /DescendantFonts [7 0 R] /ToUnicode 5 0 R >>",
   cmapStream,
-  contentStream
+  contentStream,
+  "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /TestFont /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> >>"
  ]);
  const reader=new PdfClassicReader(pdf.toString("latin1"));
  const runs=reader.getPageTextRuns(reader.getPages()[0]);
@@ -223,10 +224,11 @@ test("PDF reader: rechaza ciclos y CMaps predefinidos por nombre en /UseCMap",()
   "<< /Type /Catalog /Pages 2 0 R >>",
   "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
   "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 7 0 R >>",
-  "<< /Type /Font /Subtype /Type0 /BaseFont /TestFont /Encoding /Identity-H /ToUnicode "+toUnicode+" >>",
+  << /Type /Font /Subtype /Type0 /BaseFont /TestFont /Encoding /Identity-H /DescendantFonts [8 0 R] /ToUnicode "+toUnicode+" >>",
   stream("/UseCMap 6 0 R",cmap),
   stream("/UseCMap 5 0 R",cmap),
-  stream("",content)
+  stream("",content),
+  "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /TestFont /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> >>"
  ]);
  const cyclic=new PdfClassicReader(makePdf("5 0 R").toString("latin1"));
  assert.throws(()=>cyclic.getPageTextRuns(cyclic.getPages()[0]),/Cadena circular de \/UseCMap/);
@@ -234,9 +236,10 @@ test("PDF reader: rechaza ciclos y CMaps predefinidos por nombre en /UseCMap",()
   "<< /Type /Catalog /Pages 2 0 R >>",
   "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
   "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 6 0 R >>",
-  "<< /Type /Font /Subtype /Type0 /BaseFont /TestFont /Encoding /Identity-H /ToUnicode 5 0 R >>",
+  << /Type /Font /Subtype /Type0 /BaseFont /TestFont /Encoding /Identity-H /DescendantFonts [7 0 R] /ToUnicode 5 0 R >>",
   stream("/UseCMap /Identity-H",cmap),
-  stream("",content)
+  stream("",content),
+  "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /TestFont /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> >>"
  ]);
  const named=new PdfClassicReader(namedPdf.toString("latin1"));
  assert.throws(()=>named.getPageTextRuns(named.getPages()[0]),/predefinidos por nombre aún no están soportados/);
@@ -6103,9 +6106,9 @@ test("PDF Type0: valida la fuente CID descendiente sin impedir mapas ToUnicode i
   "<< /Type /Font /Subtype /Type0 /BaseFont /Example /Encoding /Identity-H /DescendantFonts [7 0 R] /ToUnicode 5 0 R >>",
   descendant
  ]);
- const valid=new PdfClassicReader(makePdf("<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> >>"));
+ const valid=new PdfClassicReader(makePdf("<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> >>").toString("latin1"));
  const runs=valid.getPageTextRuns(valid.getPages()[0]);
  assert.equal(runs[0].unicode,"A");
- const invalid=new PdfClassicReader(makePdf("<< /Type /Font /Subtype /Type1 /BaseFont /Example >>"));
+ const invalid=new PdfClassicReader(makePdf("<< /Type /Font /Subtype /Type1 /BaseFont /Example >>").toString("latin1"));
  assert.throws(()=>invalid.getPageTextRuns(invalid.getPages()[0]),/CIDFontType0.*CIDFontType2/);
 });
