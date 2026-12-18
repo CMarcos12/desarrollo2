@@ -280,3 +280,54 @@ test("page content reader rejects non-reference content entries and missing stre
   const missingReader = new PdfClassicReader(missing);
   assert.throws(() => missingReader.getPageContentStreams(missingReader.getPages()[0]), /no tiene una entrada xref activa/);
 });
+
+
+test("page content operations parse text, graphics, arrays and keep stream boundaries", () => {
+  const pdf = makePdfWithObjects({
+    1: "<< /Type /Catalog /Pages 2 0 R >>",
+    2: "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 100 100] >>",
+    3: "<< /Type /Page /Parent 2 0 R /Contents [4 0 R 5 0 R] >>",
+    4: "<< /Length 31 >>\nstream\nBT /F1 12 Tf (Hola) Tj ET\nendstream",
+    5: "<< /Length 20 >>\nstream\nq 1 0 0 1 10 20 cm Q\nendstream"
+  });
+  const reader = new PdfClassicReader(pdf);
+  const operations = reader.getPageContentOperations(reader.getPages()[0]);
+  assert.deepEqual(operations.map(x => [x.streamIndex, x.operator]), [
+    [0, "BT"], [0, "Tf"], [0, "Tj"], [0, "ET"],
+    [1, "q"], [1, "cm"], [1, "Q"]
+  ]);
+  assert.equal(operations[1].operands[0].type, "name");
+  assert.equal(operations[1].operands[1], 12);
+  assert.equal(operations[2].operands[0].type, "string");
+  assert.equal(operations[2].operands[0].bytes.toString("latin1"), "Hola");
+  assert.deepEqual(operations[5].operands, [1, 0, 0, 1, 10, 20]);
+});
+
+test("page content operations reject dangling operands, inline images and operation overflows", () => {
+  const dangling = makePdfWithObjects({
+    1: "<< /Type /Catalog /Pages 2 0 R >>",
+    2: "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 100 100] >>",
+    3: "<< /Type /Page /Parent 2 0 R /Contents 4 0 R >>",
+    4: "<< /Length 2 >>\nstream\n42\nendstream"
+  });
+  const danglingReader = new PdfClassicReader(dangling);
+  assert.throws(() => danglingReader.getPageContentOperations(danglingReader.getPages()[0]), /operandos sin operador/);
+
+  const inline = makePdfWithObjects({
+    1: "<< /Type /Catalog /Pages 2 0 R >>",
+    2: "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 100 100] >>",
+    3: "<< /Type /Page /Parent 2 0 R /Contents 4 0 R >>",
+    4: "<< /Length 13 >>\nstream\nBI /W 1 ID x EI\nendstream"
+  });
+  const inlineReader = new PdfClassicReader(inline);
+  assert.throws(() => inlineReader.getPageContentOperations(inlineReader.getPages()[0]), /Inline images/);
+
+  const limited = makePdfWithObjects({
+    1: "<< /Type /Catalog /Pages 2 0 R >>",
+    2: "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 100 100] >>",
+    3: "<< /Type /Page /Parent 2 0 R /Contents 4 0 R >>",
+    4: "<< /Length 8 >>\nstream\nq Q q Q\nendstream"
+  });
+  const limitedReader = new PdfClassicReader(limited);
+  assert.throws(() => limitedReader.getPageContentOperations(limitedReader.getPages()[0], { maxOperations: 2 }), /límite de operaciones/);
+});

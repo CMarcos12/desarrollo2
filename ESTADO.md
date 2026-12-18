@@ -42,6 +42,11 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - Pruebas nuevas cubren estructuras válidas, punteros incorrectos, entradas duplicadas, filas malformadas, `/Size` inválido y ausencia de `trailer`.
 - El lector ya selecciona tablas xref clásicas o xref streams. Los xref streams admiten datos sin filtro y `/FlateDecode` con predictores PNG de 8 bits. Se extraen objetos comprimidos desde `/ObjStm`, validando `/N`, `/First`, el índice y los offsets; las referencias circulares se bloquean. El lector combina secciones xref de revisiones incrementales mediante `/Prev`, da prioridad a las entradas más recientes y evita ciclos o punteros fuera del archivo. También incorpora xref streams suplementarios de archivos híbridos mediante `/XRefStm`; las entradas del stream suplementario prevalecen sobre las de la tabla clásica cuando se solapan. No anunciarlo como lector PDF completo.
 
+## Parser de operadores de contenido PDF
+- `parsePdfContentStream(Buffer)` tokeniza operandos PDF y los agrupa por operador, conservando valores tipados (números, nombres, cadenas, arrays y diccionarios). Admite límites configurables de operaciones y operandos.
+- `PdfClassicReader.getPageContentOperations(page, options)` aplica el parser a cada stream `/Contents`, conserva el índice del stream y mantiene su orden en la página.
+- Esta fase no ejecuta operadores gráficos ni resuelve codificaciones de fuentes; los bloques inline image (`BI/ID/EI`) se rechazan explícitamente en lugar de tratar sus bytes como sintaxis.
+
 ## Contenido de páginas PDF
 - `PdfClassicReader.getPageContentStreams(page, maxDecodedBytes)` recupera los streams `/Contents` en el orden declarado, tanto una referencia a stream como arrays directos o indirectos de referencias.
 - Decodifica cada stream con los filtros PDF que el lector admite y aplica un presupuesto acumulado de bytes para evitar que una página exceda el límite de memoria solicitado.
