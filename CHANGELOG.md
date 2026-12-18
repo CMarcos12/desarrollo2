@@ -1,6 +1,11 @@
 ## [Unreleased]
 
 ### Security
+- Frame ICC source/destination profile lengths in SHA-256 color-transform cache keys to prevent ambiguous profile-pair encodings; add focused regression coverage and synchronize ESM/CommonJS build artifacts.
+
+## [Unreleased]
+
+### Security
 - Frame ICC source/destination profile lengths in SHA-256 color-transform cache keys to prevent ambiguous profile-pair encodings; add focused regression coverage.
 
 ## [Unreleased]
