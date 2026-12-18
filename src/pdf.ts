@@ -53,6 +53,52 @@ export function pdfText(s: string): string {
 }
 
 /** Escritor de bajo nivel: numera objetos, comprime flujos y genera la tabla xref. */
+/** Valida que el fragmento no pueda cerrar el diccionario que envuelve un stream. */
+function validateStreamDictionaryEntries(entries: string, compress: boolean): void {
+  let dictionaries = 0, arrays = 0, literalDepth = 0;
+  let inHexString = false, escaped = false;
+  for (let i = 0; i < entries.length; i++) {
+    const ch = entries[i];
+    if (literalDepth > 0) {
+      if (escaped) { escaped = false; continue; }
+      if (ch === "\\") { escaped = true; continue; }
+      if (ch === "(") literalDepth++;
+      else if (ch === ")") literalDepth--;
+      continue;
+    }
+    if (inHexString) {
+      if (ch === ">") inHexString = false;
+      else if (ch === "\n" || ch === "\r") throw new Error("Las entradas del diccionario PDF no pueden contener saltos de línea");
+      continue;
+    }
+    if (ch === "\n" || ch === "\r" || ch === "%") {
+      throw new Error("Las entradas del diccionario PDF no pueden contener saltos de línea ni comentarios");
+    }
+    if (ch === "(") { literalDepth = 1; continue; }
+    if (ch === "[") { arrays++; continue; }
+    if (ch === "]") {
+      if (arrays === 0) throw new Error("Array PDF sin apertura en las entradas del stream");
+      arrays--; continue;
+    }
+    if (ch === "<" && entries[i + 1] === "<") { dictionaries++; i++; continue; }
+    if (ch === ">" && entries[i + 1] === ">") {
+      if (dictionaries === 0) throw new Error("Las entradas del stream no pueden cerrar su diccionario PDF contenedor");
+      dictionaries--; i++; continue;
+    }
+    if (ch === "<") { inHexString = true; continue; }
+    if (ch === ">") throw new Error("Delimitador hexadecimal PDF inesperado en las entradas del stream");
+  }
+  if (literalDepth !== 0 || inHexString || arrays !== 0 || dictionaries !== 0) {
+    throw new Error("Las entradas del diccionario PDF contienen delimitadores sin cerrar");
+  }
+  if (/\/Length\b/.test(entries)) {
+    throw new Error("La longitud del stream PDF la administra PdfWriter y no puede declararse en entries");
+  }
+  if (compress && /\/Filter\b/.test(entries)) {
+    throw new Error("Un stream comprimido por PdfWriter no puede declarar otro /Filter");
+  }
+}
+
 export class PdfWriter {
   version = "1.7";
   private objs: (Buffer | null)[] = [];
@@ -99,6 +145,7 @@ export class PdfWriter {
     if (typeof entries !== "string" || hasNonLatin1(entries)) {
       throw new TypeError("Las entradas del diccionario PDF deben usar solo caracteres Latin-1");
     }
+    validateStreamDictionaryEntries(entries, compress);
     if (!Buffer.isBuffer(data)) {
       throw new TypeError("Los datos del stream PDF deben ser un Buffer");
     }
