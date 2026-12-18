@@ -2884,8 +2884,15 @@ test("XMP: rejects XML 1.0 forbidden control characters in metadata text",()=>{
       /metadatos XMP.*XML 1\.0/
     );
   }
-  const safe=new PdfDocument({profile:"pdfa-2b",title:"A&B <valid>"}).toBuffer().toString("utf8");
-  assert.match(safe,/A&amp;B &lt;valid&gt;/);
+  for(const field of ["title","author","subject","keywords","creator"]){
+    assert.throws(
+      ()=>new PdfDocument({profile:"pdfa-2b",[field]:"isolated\\uD800surrogate"}).toBuffer(),
+      /metadatos XMP.*XML 1\\.0/,
+      field+" must reject an unpaired UTF-16 surrogate",
+    );
+  }
+  const safe=new PdfDocument({profile:"pdfa-2b",title:"A&B <valid> 😀"}).toBuffer().toString("utf8");
+  assert.match(safe,/A&amp;B &lt;valid&gt; 😀/);
 });
 
 test("PDF/X: requires an embedded CMYK ICC profile for all supported revisions",()=>{
