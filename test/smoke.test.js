@@ -1297,6 +1297,22 @@ test("PDF metadata date is isolated from caller Date mutation",()=>{
  assert.match(pdf,/<xmp:CreateDate>2026-01-02T03:04:05Z<\/xmp:CreateDate>/);
 });
 
+test("PDF: compression option is snapshotted when the document is created",()=>{
+ const options={profile:"pdf",compress:false};
+ const doc=new PdfDocument(options);
+ doc.rect(10,20,30,40,{fill:"#ff0000"});
+ options.compress=true;
+ const pdf=doc.toBuffer().toString("latin1");
+ const contentRef=/\/Contents\s+(\d+)\s+0\s+R/.exec(pdf);
+ assert.ok(contentRef,"page content reference must exist");
+ const object=new RegExp("\\n"+contentRef[1]+" 0 obj\\n([\\s\\S]*?)\\nendobj").exec(pdf);
+ assert.ok(object,"page content object must exist");
+ assert.doesNotMatch(object[1],/\/Filter\s*\/FlateDecode/,
+  "mutating caller options must not enable compression after construction");
+ assert.match(object[1],/stream\\nq\\n/,
+  "uncompressed page content must be written as a plain stream");
+});
+
 test("generates a structurally complete minimal PDF without requiring a font",()=>{const doc=new PdfDocument({title:"MiConversorPDF smoke test",date:new Date("2026-01-02T03:04:05Z")});const report=doc.report();assert.equal(report.pages,1);assert.equal(report.profile,"pdf");const bytes=doc.toBuffer();const pdf=bytes.toString("latin1");assert.ok(pdf.startsWith("%PDF-1.7"));assert.match(pdf,/xref\n/);assert.match(pdf,/trailer\n/);assert.ok(pdf.trimEnd().endsWith("%%EOF"));assert.ok(bytes.length>200);assert.throws(()=>doc.toBuffer(),/ya fue generado/);});
 test("rejects unknown output profiles instead of silently falling back",()=>{assert.throws(()=>new PdfDocument({profile:"not-a-profile"}),/Perfil desconocido/);});
 test("PDF/X: refuses an output-condition label without an embedded destination ICC profile",()=>{
