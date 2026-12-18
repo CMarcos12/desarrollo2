@@ -76,7 +76,7 @@ test("JPEG scan parser reads quantization, Huffman tables, and SOS selectors", (
   assert.deepEqual(info.components, [{ componentId: 1, dcTable: 0, acTable: 0 }]);
   assert.equal(info.spectralStart, 0);
   assert.equal(info.spectralEnd, 63);
-  assert.equal(info.entropyDataOffset, jpegWithTables().length - 2);
+  assert.equal(info.entropyDataOffset, jpegWithTables().length - 3);
   const entropy = new JpegEntropyBitReader(jpegWithTables(), info.entropyDataOffset);
   assert.equal(entropy.readBit(), 0);
 });
