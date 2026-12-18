@@ -5389,7 +5389,10 @@ test("DOCX: conserva y dibuja tablas en encabezados y pies", () => {
   ["word/_rels/document.xml.rels",relationships],
   ["word/header1.xml",headerXml],
   ["word/footer1.xml",footerXml],
- ]),{compress:false}).doc.toBuffer().toString("latin1");
+ ]),{
+  compress:false,
+  fonts:{regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),bold:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")},
+ }).doc.toBuffer().toString("latin1");
  assert.ok(pdf.includes("Header table cell"),"header table cell text must be drawn into the PDF");
  assert.ok(pdf.includes("Footer table cell"),"footer table cell text must be drawn into the PDF");
 });
