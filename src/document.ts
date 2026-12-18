@@ -844,7 +844,7 @@ export class PdfDocument {
     return this;
   }
   /** Márgenes de la página completa (sin tener en cuenta las columnas). */
-  get pageMargins(): { top: number; right: number; bottom: number; left: number } { return this.baseM ?? this.m; }
+  get pageMargins(): { top: number; right: number; bottom: number; left: number } { return { ...(this.baseM ?? this.m) }; }
 
   /** Inicia una sección nueva (en página nueva) con tamaño y márgenes propios. */
   section(o: { pageSize?: PageSize; landscape?: boolean; margin?: number | { top: number; right: number; bottom: number; left: number }; columns?: { n: number; gap?: number } } = {}): this {
@@ -919,7 +919,7 @@ export class PdfDocument {
     this.page = this.pages[index];
     try { fn(); } finally { this.page = keep; this.cursor = keepY; }
   }
-  get margins(): { top: number; right: number; bottom: number; left: number } { return this.m; }
+  get margins(): { top: number; right: number; bottom: number; left: number } { return { ...this.m }; }
   /** Reserva espacio: salta de página si no caben `h` puntos. */
   ensureRoom(h: number): void { this.ensureSpace(h); }
   get bottomLimit(): number { return this.bottom(); }
