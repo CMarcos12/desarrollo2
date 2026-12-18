@@ -814,14 +814,21 @@ function validateSfntGaspTable(
 ): void {
   const start = table.offset;
   const length = table.length;
-  if (length < 8) throw new Error(label + " contiene una tabla /gasp truncada");
+  if (length < 4) throw new Error(label + " contiene una cabecera /gasp truncada");
   const version = data.readUInt16BE(start);
   const numRanges = data.readUInt16BE(start + 2);
   if (version !== 0 && version !== 1) {
     throw new Error(label + " contiene una versión /gasp no admitida");
   }
-  if (numRanges === 0 || 4 + numRanges * 4 !== length) {
-    throw new Error(label + " contiene un número de rangos /gasp inválido o una tabla truncada");
+  if (numRanges === 0) {
+    throw new Error(label + " contiene un número de rangos /gasp inválido");
+  }
+  const expectedLength = 4 + numRanges * 4;
+  if (expectedLength > length) {
+    throw new Error(label + " contiene rangos /gasp truncados");
+  }
+  if (expectedLength < length) {
+    throw new Error(label + " contiene bytes sobrantes en la tabla /gasp");
   }
   const allowedFlags = version === 0 ? 0x0003 : 0x000f;
   let previousPpem = -1;
