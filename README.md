@@ -140,3 +140,23 @@ const unicodeText = cmap.decode(Buffer.from([0x01, 0x02]));
 El parser admite códigos fuente de uno a cuatro bytes, destinos UTF-16BE y pares sustitutos, y aplica límites configurables `maxInputBytes` (16 MiB por defecto) y `maxEntries` (1.000.000 por defecto). Los códigos sin asignación explícita dentro del codespace se representan con U+FFFD; códigos fuera de los intervalos declarados se rechazan.
 
 **Alcance actual:** este parser es un componente de bajo nivel. La resolución automática de `/ToUnicode` desde los recursos de fuente de cada página y su integración en `getPageTextRuns()` todavía están pendientes; no debe confundirse con extracción Unicode completa de cualquier PDF.
+
+## Extracción de texto Unicode desde PDF
+
+El lector PDF propio conserva los bytes originales de cada cadena de texto y, cuando el recurso de fuente activo declara un stream `/ToUnicode`, devuelve también su interpretación Unicode:
+
+```js
+import { readFileSync } from "node:fs";
+import { PdfClassicReader } from "mi-conversor-pdf";
+
+const pdf = readFileSync("documento.pdf").toString("latin1");
+const reader = new PdfClassicReader(pdf);
+const pages = reader.getPages();
+const runs = reader.getPageTextRuns(pages[0]);
+
+for (const run of runs) {
+  console.log(run.unicode ?? "(fuente sin /ToUnicode)", run.bytes);
+}
+```
+
+La API interpreta los mapas `/ToUnicode` propios con codespace ranges, `bfchar` y `bfrange`, incluso cuando el stream está comprimido con filtros admitidos. Los resultados conservan `bytes` y añaden `fontResourceName` y `unicode` cuando existe un mapa. Las fuentes sin `/ToUnicode`, los CMaps externos `/UseCMap` y las codificaciones estándar aún no resueltas no se convierten por inferencia.
