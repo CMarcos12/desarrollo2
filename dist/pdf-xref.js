@@ -322,11 +322,74 @@ export function parsePdfXrefStream(data, offset) {
             fail(`objeto ${object} fuera de /Size`);
     return { entries, trailer: stream.dictionary, offset };
 }
-/** Selecciona tabla clásica o xref stream a partir de startxref. */
+function trailerOffset(trailer, key, dataLength) {
+    const value = trailer.entries.get(key);
+    if (value === undefined)
+        return undefined;
+    if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0 || value >= dataLength) {
+        fail(`/ ${key} debe apuntar a una sección xref válida`.replace("/ ", "/"));
+    }
+    return value;
+}
+function mergeTrailer(primary, supplemental, older) {
+    const entries = new Map();
+    if (older)
+        for (const [key, value] of older.entries)
+            entries.set(key, value);
+    if (supplemental)
+        for (const [key, value] of supplemental.entries)
+            if (!entries.has(key))
+                entries.set(key, value);
+    for (const [key, value] of primary.entries)
+        entries.set(key, value);
+    return { type: "dictionary", entries };
+}
+/**
+ * Lee la cadena xref activa. Las entradas de la revisión más reciente prevalecen;
+ * /XRefStm complementa su tabla clásica y /Prev incorpora revisiones anteriores.
+ */
 export function readPdfXref(data) {
-    const offset = findPdfStartXref(data);
-    const probe = skipWhite(data, offset);
-    return data.slice(probe, probe + 4) === "xref"
-        ? parseClassicPdfXref(data, offset)
-        : parsePdfXrefStream(data, offset);
+    if (typeof data !== "string")
+        throw new TypeError("El PDF debe proporcionarse como cadena Latin-1");
+    const initialOffset = findPdfStartXref(data);
+    const visited = new Set();
+    const readAt = (offset, depth) => {
+        if (depth > 100)
+            fail("cadena /Prev demasiado profunda", offset);
+        if (visited.has(offset))
+            fail("ciclo detectado en la cadena xref", offset);
+        visited.add(offset);
+        const probe = skipWhite(data, offset);
+        const classic = data.slice(probe, probe + 4) === "xref";
+        const current = classic ? parseClassicPdfXref(data, offset) : parsePdfXrefStream(data, offset);
+        let supplemental;
+        if (classic) {
+            const hybridOffset = trailerOffset(current.trailer, "XRefStm", data.length);
+            if (hybridOffset !== undefined) {
+                if (visited.has(hybridOffset))
+                    fail("ciclo detectado en /XRefStm", hybridOffset);
+                visited.add(hybridOffset);
+                supplemental = parsePdfXrefStream(data, hybridOffset);
+            }
+        }
+        const previousOffset = trailerOffset(current.trailer, "Prev", data.length);
+        const older = previousOffset === undefined ? undefined : readAt(previousOffset, depth + 1);
+        const entries = new Map();
+        if (older)
+            for (const [object, entry] of older.entries)
+                entries.set(object, entry);
+        if (supplemental)
+            for (const [object, entry] of supplemental.entries)
+                entries.set(object, entry);
+        for (const [object, entry] of current.entries) {
+            if (!supplemental?.entries.has(object))
+                entries.set(object, entry);
+        }
+        return {
+            entries,
+            trailer: mergeTrailer(current.trailer, supplemental?.trailer, older?.trailer),
+            offset
+        };
+    };
+    return readAt(initialOffset, 0);
 }

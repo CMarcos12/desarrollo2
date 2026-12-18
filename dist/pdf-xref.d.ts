@@ -24,5 +24,8 @@ export declare function parseClassicPdfXref(data: string, offset: number): PdfXr
 export declare function readClassicPdfXref(data: string): PdfXrefSection;
 /** Analiza un objeto stream /Type /XRef y sus entradas binarias /W e /Index. */
 export declare function parsePdfXrefStream(data: string, offset: number): PdfXrefSection;
-/** Selecciona tabla clásica o xref stream a partir de startxref. */
+/**
+ * Lee la cadena xref activa. Las entradas de la revisión más reciente prevalecen;
+ * /XRefStm complementa su tabla clásica y /Prev incorpora revisiones anteriores.
+ */
 export declare function readPdfXref(data: string): PdfXrefSection;
