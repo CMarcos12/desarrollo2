@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.PdfClassicReader = void 0;
 const node_zlib_1 = require("node:zlib");
+const pdf_content_js_1 = require("./pdf-content.js");
 const pdf_jpeg_js_1 = require("./pdf-jpeg.js");
 const pdf_reader_js_1 = require("./pdf-reader.js");
 const pdf_xref_js_1 = require("./pdf-xref.js");
@@ -924,6 +925,34 @@ class PdfClassicReader {
                 throw new Error("El contenido decodificado de la página supera el límite configurado");
             }
             output.push(decoded);
+        }
+        return output;
+    }
+    /**
+     * Interpreta la secuencia léxica de operadores y operandos de las páginas.
+     * No ejecuta operadores gráficos ni decodifica todavía cadenas mediante fuentes.
+     */
+    getPageContentOperations(page, options = {}) {
+        const maxDecodedBytes = options.maxDecodedBytes ?? 256 * 1024 * 1024;
+        const streams = this.getPageContentStreams(page, maxDecodedBytes);
+        const output = [];
+        const maxOperations = options.maxOperations ?? 1_000_000;
+        const maxOperands = options.maxOperands ?? 10_000;
+        if (!Number.isSafeInteger(maxOperations) || maxOperations < 1 ||
+            !Number.isSafeInteger(maxOperands) || maxOperands < 1) {
+            throw new RangeError("Los límites del parser de contenido deben ser enteros positivos");
+        }
+        for (let streamIndex = 0; streamIndex < streams.length; streamIndex++) {
+            const operations = (0, pdf_content_js_1.parsePdfContentStream)(streams[streamIndex], {
+                maxOperations: Math.max(1, maxOperations - output.length),
+                maxOperands
+            });
+            for (const operation of operations) {
+                output.push({ streamIndex, operator: operation.operator, operands: [...operation.operands] });
+            }
+            if (output.length > maxOperations) {
+                throw new Error("La página supera el límite de operaciones configurado");
+            }
         }
         return output;
     }

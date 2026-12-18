@@ -81,5 +81,18 @@ export declare class PdfClassicReader {
      * Cada stream se decodifica por separado y el presupuesto limita la suma de bytes.
      */
     getPageContentStreams(page: PdfPageInfo, maxDecodedBytes?: number): Buffer[];
+    /**
+     * Interpreta la secuencia léxica de operadores y operandos de las páginas.
+     * No ejecuta operadores gráficos ni decodifica todavía cadenas mediante fuentes.
+     */
+    getPageContentOperations(page: PdfPageInfo, options?: {
+        maxDecodedBytes?: number;
+        maxOperations?: number;
+        maxOperands?: number;
+    }): Array<{
+        streamIndex: number;
+        operator: string;
+        operands: PdfValue[];
+    }>;
     getRootObject(): ParsedPdfObject;
 }

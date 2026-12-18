@@ -7,4 +7,5 @@ export { FontCatalog } from "./fontcatalog.js";
 export { PdfValueParser, parsePdfValue, parsePdfIndirectObject } from "./pdf-reader.js";
 export { findPdfStartXref, parseClassicPdfXref, readClassicPdfXref, parsePdfXrefStream, readPdfXref } from "./pdf-xref.js";
 export { PdfClassicReader } from "./pdf-file-reader.js";
+export { parsePdfContentStream } from "./pdf-content.js";
 export { parseJpegFrameInfo, parseJpegScanInfo, parseJpegScansInfo, buildJpegHuffmanLookup, decodeJpegHuffmanSymbol, extendJpegMagnitude, decodeJpegBaselineBlock, JpegEntropyBitReader, dequantizeJpegBlock, inverseJpegDctBlock, reconstructJpegBaselineBlock, JPEG_ZIGZAG_TO_NATURAL, prepareJpegBaselineComponent, decodeAndReconstructJpegBaselineBlock, convertJpegYCbCrToRgb, calculateJpegMcuLayout, createJpegComponentPlane, writeJpegBlockToPlane, upsampleJpegComponentPlane, renderJpegRgbImage, decodeJpegBaselineScan } from "./pdf-jpeg.js";
