@@ -3,7 +3,7 @@
 - La auditoría encontró dos lecturas diferidas de `DocumentOptions`: el catálogo de fuentes podía sustituirse después de crear el documento y el informe de preflight podía mostrar un perfil distinto del que realmente se había construido.
 - `PdfDocument` captura la referencia del catálogo en el constructor y el nombre del perfil efectivo; la selección de fuentes y `report()` ya no vuelven a consultar esos campos mutables del objeto de opciones.
 - Se añadió una regresión que muta el perfil y sustituye el catálogo después de crear el documento. Comprueba que el informe conserva el perfil real y que el catálogo sustituto no se consulta.
-- Código: `58dc29015b47d1f22d8c13d85d79c79ac136994a`; prueba: `a0f02d01feaf563d79fc2b34a75ac835d90624eb`.
+- Código: `58dc29015b47d1f22d8c13d85d79c79ac136994a`; prueba: `c8e06c6c760d8c6b492cd6be0f7b5420b2c616a6`.
 - CI pendiente para esta revisión.
 
 ---
