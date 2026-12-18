@@ -305,6 +305,7 @@ export function parseXml(src: string, options: XmlParseOptions = {}): XNode {
   if (stack.length !== 1) fail(`elemento <${stack[stack.length - 1].name}> sin cierre`, n);
   const elements = root.children.filter((child): child is XNode => typeof child !== "string");
   if (elements.length !== 1) fail("se requiere exactamente un elemento raíz", n);
+  validateNamespaces(elements[0]);
   return elements[0];
 }
 
