@@ -159,3 +159,5 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - Después de leer los /N pares número/offset, el lector valida todo el espacio restante hasta /First: únicamente admite los seis bytes whitespace definidos por PDF y comentarios completos.
 - Se rechaza cualquier token residual en la cabecera, evitando aceptar datos estructurales ambiguos antes del primer objeto comprimido.
 - Prueba de regresión añadida para sintaxis inesperada antes del primer objeto.
+
+- La comprobación de la cabecera admite comentarios PDF y los seis bytes whitespace permitidos, con prueba positiva para comentario terminado en CRLF.
