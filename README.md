@@ -314,3 +314,7 @@ En BMP de 1, 4 y 8 bits, el lector comprueba que `biClrImportant` no exceda el n
 ## Comparación eficiente de perfiles ICC
 
 Las rutas de conversión de imágenes comparan perfiles ICC mediante `IccProfile.isByteIdenticalTo()`. La comparación sigue siendo exacta byte a byte, pero evita crear copias completas a través del getter defensivo `buf` en cada comprobación. El acceso público `buf` conserva su semántica de copia defensiva.
+
+## Nombres Unicode de tintas planas y DeviceN
+
+Los nombres de colorantes Separation y DeviceN se serializan como nombres PDF mediante escapes #XX por byte UTF-8. Los espacios, delimitadores PDF y caracteres no ASCII no se insertan directamente en la sintaxis del nombre. La suite incluye una prueba de integración con nombres Unicode y caracteres reservados.
