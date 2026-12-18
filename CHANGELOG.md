@@ -3823,3 +3823,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 ### Extracción de texto de fuentes simples
 - Soporte inicial para el subconjunto ASCII y varios glifos extendidos de StandardEncoding (incluido como valor predeterminado), WinAnsiEncoding y MacRomanEncoding en fuentes simples sin `/ToUnicode`, incluyendo `/Differences` con glifos reconocidos. `/ToUnicode` mantiene prioridad; codificaciones no implementadas no se adivinan.
+
+
+## 18/12/2026 — Validación del límite entre cabecera y datos en /ObjStm
+
+- El lector comprueba ahora que, tras los pares número de objeto/offset declarados por /N, el resto de bytes hasta /First contiene únicamente whitespace PDF o comentarios.
+- Se rechaza sintaxis residual en esa región, que antes podía quedar ignorada aunque el primer objeto empezara en el offset indicado.
+- Se añadió una regresión con un token inesperado entre la cabecera y el primer objeto comprimido.
