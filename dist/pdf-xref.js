@@ -138,7 +138,7 @@ export function parseClassicPdfXref(data, offset) {
             if (inUse) {
                 if (objectOffset <= 0 || objectOffset >= data.length)
                     fail(`offset inválido para objeto ${object}`, cursor.value);
-                const header = /^\s*(\d+)[ \t]+(\d+)[ \t]+obj(?:\s|$)/.exec(data.slice(objectOffset, Math.min(data.length, objectOffset + 80)));
+                const header = /^(\d+)[ \t]+(\d+)[ \t]+obj(?:\s|$)/.exec(data.slice(objectOffset, Math.min(data.length, objectOffset + 80)));
                 if (!header || Number(header[1]) !== object || Number(header[2]) !== generation) {
                     fail(`el offset del objeto ${object} no apunta a su cabecera declarada`, objectOffset);
                 }
@@ -315,7 +315,7 @@ export function parsePdfXrefStream(data, offset) {
             else if (entryType === 1) {
                 if (field2 <= 0 || field2 >= data.length || field3 > 65_535)
                     fail(`entrada xref inválida para objeto ${object}`);
-                const header = /^\s*(\d+)[ \t]+(\d+)[ \t]+obj(?:\s|$)/.exec(data.slice(field2, Math.min(data.length, field2 + 80)));
+                const header = /^(\d+)[ \t]+(\d+)[ \t]+obj(?:\s|$)/.exec(data.slice(field2, Math.min(data.length, field2 + 80)));
                 if (!header || Number(header[1]) !== object || Number(header[2]) !== field3)
                     fail(`offset xref no apunta al objeto ${object}`, field2);
                 entries.set(object, { object, generation: field3, offset: field2, inUse: true });
