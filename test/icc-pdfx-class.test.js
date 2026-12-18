@@ -512,3 +512,49 @@ test("ICC version field validates decimal BCD nibbles and reserved version bytes
     );
   }
 });
+
+test("ICC tag directory rejects duplicate, malformed, misaligned and out-of-range entries", () => {
+  const scenarios = [
+    {
+      name: "duplicate signature",
+      mutate(profile) { profile.write("tst1", 144, "latin1"); },
+      expected: /Etiqueta ICC duplicada: tst1/,
+    },
+    {
+      name: "non-printable signature",
+      mutate(profile) { profile[132] = 0x1f; },
+      expected: /Firma de etiqueta ICC debe contener cuatro caracteres ASCII imprimibles/,
+    },
+    {
+      name: "payload offset before the tag data area",
+      mutate(profile) { profile.writeUInt32BE(152, 136); },
+      expected: /Etiqueta ICC fuera de los límites del perfil: tst1/,
+    },
+    {
+      name: "unaligned payload offset",
+      mutate(profile) { profile.writeUInt32BE(157, 136); },
+      expected: /Etiqueta ICC no alineada a 4 bytes: tst1/,
+    },
+    {
+      name: "payload extends beyond the declared profile",
+      mutate(profile) { profile.writeUInt32BE(172, 148); },
+      expected: /Etiqueta ICC fuera de los límites del perfil: tst2/,
+    },
+    {
+      name: "payload shorter than its mandatory type signature",
+      mutate(profile) { profile.writeUInt32BE(3, 152); },
+      expected: /Etiqueta ICC fuera de los límites del perfil: tst2/,
+    },
+    {
+      name: "tag directory exceeds the declared profile",
+      mutate(profile) { profile.writeUInt32BE(0xffffffff, 128); },
+      expected: /Tabla de etiquetas ICC truncada o excesiva/,
+    },
+  ];
+
+  for (const scenario of scenarios) {
+    const profile = profileWithTwoTagRanges(168);
+    scenario.mutate(profile);
+    assert.throws(() => IccProfile.parse(profile), scenario.expected, scenario.name);
+  }
+});
