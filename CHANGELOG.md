@@ -3471,3 +3471,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Los fixtures PDF/A-1b/2b/3b pasaron veraPDF; los fixtures PDF/X-1a/3/4 pasaron qpdf, preflight estructural y Kura 1.4.1.
 - Ejecución: [GitHub Actions #50190875089](https://github.com/CMarcos12/desarrollo2/actions/runs/50190875089), HEAD `bcb729ff4c89f8fffd0dcc2b058d3a36a4d9792f`.
 - callas sigue omitido por falta de entorno licenciado; no se afirma certificación independiente ISO 15930.
+
+
+## 18/12/2026 — Comparación ICC sin copias temporales
+
+- Las comparaciones de igualdad de perfiles en el registro y conversión de imágenes usan `isByteIdenticalTo()` y evitan clonar los buffers ICC completos mediante el getter `buf`.
+- Se conserva la comparación exacta byte a byte y el getter público mantiene su copia defensiva.
+- Distribuciones ESM y CommonJS sincronizadas. CI del nuevo cambio pendiente.
