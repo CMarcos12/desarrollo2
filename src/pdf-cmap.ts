@@ -69,9 +69,9 @@ function blockBodies(source: string, begin: string, end: string): string[] {
   return [...source.matchAll(expression)].map(match => match[1]);
 }
 function tokens(body: string): string[] {
-  const clean = body.replace(/%[^\\r\\n]*/g, "");
+  const clean = body.replace(/%[^\r\n]*/g, "");
   const result: string[] = [];
-  const expression = /<([0-9a-fA-F]+)>|(\\[|\\])/g;
+  const expression = /<([0-9a-fA-F]+)>|(\[|\])/g;
   let position = 0;
   for (const match of clean.matchAll(expression)) {
     if (clean.slice(position, match.index).trim()) fail("token inesperado dentro de bloque CMap");
@@ -94,11 +94,15 @@ export function parsePdfToUnicodeCMap(input: Buffer | string, options: PdfCMapOp
   }
   if (!Buffer.isBuffer(input) && typeof input !== "string") throw new TypeError("El CMap debe ser Buffer o string");
   const source = Buffer.isBuffer(input) ? input.toString("latin1") : input;
+  if ([...source].some(character => character.charCodeAt(0) > 0xff)) {
+    fail("el CMap string debe representar bytes Latin-1, no texto UTF-8");
+  }
   if (Buffer.byteLength(source, "latin1") > maxInputBytes) fail("el CMap supera el límite de entrada");
+  const syntax = source.replace(/%[^\r\n]*/g, "");
   const mappings = new Map<string, string>();
   const codeSpaceRanges: PdfCMapCodeSpaceRange[] = [];
   let entryCount = 0;
-  for (const body of blockBodies(source, "begincodespacerange", "endcodespacerange")) {
+  for (const body of blockBodies(syntax, "begincodespacerange", "endcodespacerange")) {
     const values = tokens(body);
     if (values.length === 0 || values.length % 2 !== 0) fail("cantidad incorrecta de códigos codespace");
     for (let i = 0; i < values.length; i += 2) {
@@ -116,14 +120,14 @@ export function parsePdfToUnicodeCMap(input: Buffer | string, options: PdfCMapOp
     entryCount++;
     if (entryCount > maxEntries) fail("el CMap supera el límite de entradas");
   };
-  for (const body of blockBodies(source, "beginbfchar", "endbfchar")) {
+  for (const body of blockBodies(syntax, "beginbfchar", "endbfchar")) {
     const values = tokens(body);
     if (values.length === 0 || values.length % 2 !== 0) fail("cantidad incorrecta de pares bfchar");
     for (let i = 0; i < values.length; i += 2) {
       addMapping(parseHexToken(values[i], "código bfchar"), parseHexToken(values[i + 1], "destino bfchar"));
     }
   }
-  for (const body of blockBodies(source, "beginbfrange", "endbfrange")) {
+  for (const body of blockBodies(syntax, "beginbfrange", "endbfrange")) {
     const values = tokens(body);
     let i = 0;
     while (i < values.length) {
@@ -151,6 +155,16 @@ export function parsePdfToUnicodeCMap(input: Buffer | string, options: PdfCMapOp
   }
   if (codeSpaceRanges.length === 0) fail("falta begincodespacerange");
   if (mappings.size === 0) fail("no se encontraron asignaciones bfchar/bfrange");
+  for (const key of mappings.keys()) {
+    const code = Buffer.from(key, "hex");
+    const value = sourceNumber(code);
+    const covered = codeSpaceRanges.some(range => {
+      const start = Buffer.from(range.start, "hex");
+      const end = Buffer.from(range.end, "hex");
+      return start.length === code.length && value >= sourceNumber(start) && value <= sourceNumber(end);
+    });
+    if (!covered) fail("código asignado fuera de los codespace: <" + key + ">");
+  }
   const ranges = codeSpaceRanges.map(range => ({
     start: Buffer.from(range.start, "hex"), end: Buffer.from(range.end, "hex")
   })).sort((a, b) => b.start.length - a.start.length);
