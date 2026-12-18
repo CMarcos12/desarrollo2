@@ -54,7 +54,6 @@ function standardEncodingCharacter(code) {
     const glyphName = extendedGlyphs[code];
     return glyphName === undefined ? undefined : pdfGlyphNameToUnicode(glyphName);
 }
-
 function pdfGlyphNameToUnicode(name) {
     const glyph = name.split(".")[0];
     if (glyph.length === 1 && /[A-Za-z]/.test(glyph))
