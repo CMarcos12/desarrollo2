@@ -1,6 +1,9 @@
 name: MiConversorPDF verification
 
 on:
+  push:
+    branches:
+      - work/continue-pdf-library
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     branches:
