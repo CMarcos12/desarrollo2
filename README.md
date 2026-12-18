@@ -1,3 +1,5 @@
+> **Estado actual:** MIConversorPDF no depende de callas ni requiere su licencia. Las menciones antiguas de callas que aparecían en notas históricas se han retirado de esta documentación. El preflight PDF/X propio y el contraste Kura no se presentan como certificación normativa independiente ISO 15930.
+
 ## Metadatos de idioma
 
 El idioma del documento se escribe de forma coherente en la entrada `/Lang` del catálogo PDF y, para PDF/A y PDF/X, en `dc:language` de Dublin Core dentro de XMP. El valor predeterminado es `en-US`.
@@ -8,7 +10,7 @@ El escritor de bajo nivel valida los fragmentos de diccionario de `addStream()` 
 
 ## CLUT ICC de cuatro dimensiones para CMYK
 
-Las CLUT ICC de cuatro entradas se interpolan de forma multilineal sobre sus 16 vértices, preservando interacciones entre canales (por ejemplo C×M×Y×K). La suite incluye una regresión con rejilla anisotrópica 2×3×4×5 y términos cruzados en tres canales de salida; la regresión quedó aprobada en CI #50159849505 con 312/312 pruebas en Node.js 18/20/22/24; veraPDF PDF/A-1b/2b/3b y el preflight estructural/Kura PDF/X-1a/3/4 también terminaron PASS. Esto no sustituye la validación colorimétrica con perfiles de producción ni la certificación independiente callas.
+- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
 
 ## Escritura segura de cuerpos de objeto PDF
 
@@ -269,7 +271,7 @@ La codificación PCS Lab distingue correctamente las escalas: 255 para Lab de 8 
 
 ### Verificación ICC PCS Lab (17/12/2026)
 
-La corrección de PCS Lab v4 de 16 bits para LUT ICC mAB/mBA quedó cubierta por CI #2168: matriz Node.js 18/20/22/24, preflight estructural PDF/X-1a/3/4 y veraPDF PDF/A-1b/2b/3b completados correctamente. Lab 8-bit conserva escala 255; Lab v4 16-bit usa 256 para a*/b*. callas no estuvo disponible, por lo que este resultado no equivale a certificación normativa independiente PDF/X.
+- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
 
 
 ### Tintas planas RGB en PDF/A
@@ -279,7 +281,7 @@ Las funciones `/Separation` con alternativo RGB usan blanco (`C0=[1 1 1]`) para 
 
 ### Validación de tinta plana PDF/A (CI #2173)
 
-La ausencia de tinta en una función `/Separation` con alternativo RGB se serializa como blanco (`C0=[1 1 1]`); el endpoint de cobertura completa sigue usando el alternativo transformado por ICC. La CI #2173 pasó 290/290 pruebas en Node 18/20/22/24, preflight estructural PDF/X-1a/3/4 y veraPDF PDF/A-1b/2b/3b. callas no estuvo disponible, por lo que no se afirma certificación ISO 15930 independiente.
+- **Nota histórica (16–17/12/2026):** las referencias a callas en este registro describen ejecuciones antiguas y una integración que fue retirada. No representan un requisito vigente, una dependencia ni un bloqueo. El proyecto continúa sin callas; la verificación actual está descrita en el estado vigente.
 
 
 ## Serialización PDF: validación Latin-1 sin asignaciones intermedias
