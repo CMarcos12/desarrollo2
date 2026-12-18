@@ -536,6 +536,14 @@ class PdfClassicReader {
             objectNumbers.push(number);
             offsets.push(relativeOffset);
         }
+        // /First delimita exactamente el final de la cabecera: solo puede quedar
+        // espacio PDF o comentarios antes del primer objeto comprimido.
+        const headerRemainder = decoded.subarray(headerParser.offset, first).toString('latin1')
+            .replace(/%[^\r\n]*(?:\r\n|\r|\n|$)/g, '')
+            .replace(/[\x00\x09\x0a\x0c\x0d\x20]/g, '');
+        if (headerRemainder.length !== 0) {
+            throw new Error('Contenido residual en la cabecera del object stream ' + objectStreamNumber);
+        }
         if (objectNumbers[objectIndex] !== object) {
             throw new Error('El índice del objeto ' + object + ' no coincide con la cabecera del object stream');
         }
