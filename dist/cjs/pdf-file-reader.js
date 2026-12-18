@@ -327,10 +327,16 @@ function validateTrueTypeCmap(data, table, numGlyphs, label) {
                         if (!isUnicodeScalar(point) || !isUnicodeScalar(last) || point <= previousCodePoint) {
                             throw new Error(label + " contiene rangos Unicode /cmap formato 14 inválidos o desordenados");
                         }
-                        if (kind === "default")
+                        if (kind === "default") {
                             defaultRanges.push([point, last]);
-                        else
+                        }
+                        else {
+                            const glyphId = data.readUInt16BE(at + 3);
+                            if (glyphId >= numGlyphs) {
+                                throw new Error(label + " contiene un GID inexistente en /cmap formato 14");
+                            }
                             nonDefaultPoints.push(point);
+                        }
                         previousCodePoint = last;
                     }
                 }
@@ -699,6 +705,92 @@ function validateSfntMetricTables(data, tables, headerTag, metricsTag, numGlyphs
         throw new Error(label + " declara /" + headerTag + " advanceWidthMax inferior a /" + metricsTag);
     }
 }
+function validateSfntPostTable(data, table, numGlyphs, label) {
+    const start = table.offset;
+    const length = table.length;
+    if (length < 32)
+        throw new Error(label + " contiene una tabla /post truncada");
+    const version = data.readUInt32BE(start);
+    if (version === 0x00010000 || version === 0x00030000)
+        return;
+    if (version !== 0x00020000 && version !== 0x00025000 && version !== 0x00040000) {
+        throw new Error(label + " contiene una versión /post no admitida");
+    }
+    if (version === 0x00020000 && length < 34)
+        throw new Error(label + " contiene una tabla /post truncada");
+    if (numGlyphs === null) {
+        throw new Error(label + " requiere /maxp para validar el número de glifos /post");
+    }
+    if (version === 0x00020000) {
+        const declaredGlyphs = data.readUInt16BE(start + 32);
+        if (declaredGlyphs !== numGlyphs) {
+            throw new Error(label + " declara un número de glifos /post distinto de /maxp");
+        }
+        const indicesEnd = 34 + declaredGlyphs * 2;
+        if (indicesEnd > length)
+            throw new Error(label + " contiene índices de glifo /post truncados");
+        let maximumCustomIndex = 257;
+        for (let glyph = 0; glyph < declaredGlyphs; glyph++) {
+            const nameIndex = data.readUInt16BE(start + 34 + glyph * 2);
+            if (nameIndex >= 258 && nameIndex > maximumCustomIndex)
+                maximumCustomIndex = nameIndex;
+        }
+        let cursor = start + indicesEnd;
+        const customNames = maximumCustomIndex >= 258 ? maximumCustomIndex - 257 : 0;
+        for (let index = 0; index < customNames; index++) {
+            if (cursor >= start + length)
+                throw new Error(label + " contiene nombres personalizados /post truncados");
+            const nameLength = data[cursor++];
+            if (nameLength === 0) {
+                throw new Error(label + " contiene un nombre personalizado /post vacío");
+            }
+            if (nameLength > 63) {
+                throw new Error(label + " contiene un nombre personalizado /post que excede 63 caracteres");
+            }
+            if (nameLength > start + length - cursor) {
+                throw new Error(label + " contiene un nombre personalizado /post fuera de los límites");
+            }
+            for (let character = 0; character < nameLength; character++) {
+                const code = data[cursor + character];
+                const valid = (code >= 0x41 && code <= 0x5a) ||
+                    (code >= 0x61 && code <= 0x7a) ||
+                    (code >= 0x30 && code <= 0x39) || code === 0x2e || code === 0x5f;
+                if (!valid) {
+                    throw new Error(label + " contiene caracteres no permitidos en un nombre personalizado /post");
+                }
+            }
+            cursor += nameLength;
+        }
+        return;
+    }
+    if (version === 0x00025000) {
+        if (length < 34)
+            throw new Error(label + " contiene una tabla /post formato 2.5 truncada");
+        const declaredGlyphs = data.readUInt16BE(start + 32);
+        if (declaredGlyphs !== numGlyphs) {
+            throw new Error(label + " declara un número de glifos /post distinto de /maxp");
+        }
+        if (34 + numGlyphs > length) {
+            throw new Error(label + " contiene offsets de glifo /post formato 2.5 truncados");
+        }
+        for (let glyph = 0; glyph < numGlyphs; glyph++) {
+            const nameIndex = glyph + data.readInt8(start + 34 + glyph);
+            if (nameIndex < 0 || nameIndex > 257) {
+                throw new Error(label + " contiene un índice de nombre /post formato 2.5 fuera de rango");
+            }
+        }
+        return;
+    }
+    if (32 + numGlyphs * 2 > length) {
+        throw new Error(label + " contiene códigos de glifo /post formato 4 truncados");
+    }
+    for (let glyph = 0; glyph < numGlyphs; glyph++) {
+        const characterCode = data.readUInt16BE(start + 32 + glyph * 2);
+        if (characterCode !== 0xffff && characterCode >= 0xd800 && characterCode <= 0xdfff) {
+            throw new Error(label + " contiene un código sustituto Unicode en /post formato 4");
+        }
+    }
+}
 function validateSfntFontProgram(data, label, allowOpenTypeCff) {
     if (data.length < 12)
         throw new Error(label + " está truncado: falta la cabecera SFNT");
@@ -837,6 +929,14 @@ function validateSfntFontProgram(data, label, allowOpenTypeCff) {
     const nameTable = tables.get("name");
     if (nameTable)
         validateSfntNameTable(data, nameTable, label);
+    const postTable = tables.get("post");
+    if (postTable) {
+        const maxpTable = tables.get("maxp");
+        const postGlyphCount = maxpTable && maxpTable.length >= 6
+            ? data.readUInt16BE(maxpTable.offset + 4)
+            : null;
+        validateSfntPostTable(data, postTable, postGlyphCount, label);
+    }
     if (!isTrueType) {
         const cff = tables.get("CFF ");
         const cff2 = tables.get("CFF2");
