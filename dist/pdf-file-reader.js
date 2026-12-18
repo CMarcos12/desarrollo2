@@ -1305,11 +1305,28 @@ export class PdfClassicReader {
         };
         const processOperations = (items, resources, initialFont, depth, streamBase) => {
             let activeFont = initialFont;
+            let inTextObject = false;
             const fontStack = [];
             const resourcePage = resources === undefined
                 ? page
                 : { ...page, resources };
             for (const operation of items) {
+                if (operation.operator === "BT") {
+                    if (operation.operands.length !== 0)
+                        throw new Error("El operador BT no admite operandos");
+                    if (inTextObject)
+                        throw new Error("No se permite anidar operadores BT");
+                    inTextObject = true;
+                    continue;
+                }
+                if (operation.operator === "ET") {
+                    if (operation.operands.length !== 0)
+                        throw new Error("El operador ET no admite operandos");
+                    if (!inTextObject)
+                        throw new Error("El operador ET no tiene un BT correspondiente");
+                    inTextObject = false;
+                    continue;
+                }
                 if (operation.operator === "q") {
                     fontStack.push(activeFont);
                     continue;
@@ -1321,6 +1338,8 @@ export class PdfClassicReader {
                     continue;
                 }
                 if (operation.operator === "Tf") {
+                    if (!inTextObject)
+                        throw new Error("El operador Tf debe aparecer dentro de un objeto de texto BT/ET");
                     const fontName = operation.operands[0];
                     if (operation.operands.length !== 2 || fontName === null || typeof fontName !== "object" ||
                         Array.isArray(fontName) || !("type" in fontName) || fontName.type !== "name" ||
@@ -1414,6 +1433,9 @@ export class PdfClassicReader {
                     }
                     strings = operation.operands[0];
                 }
+                if (!inTextObject) {
+                    throw new Error("El operador " + operation.operator + " debe aparecer dentro de un objeto de texto BT/ET");
+                }
                 for (let partIndex = 0; partIndex < strings.length; partIndex++) {
                     const value = strings[partIndex];
                     if (value !== null && typeof value === "object" && !Array.isArray(value) &&
@@ -1440,6 +1462,8 @@ export class PdfClassicReader {
                     }
                 }
             }
+            if (inTextObject)
+                throw new Error("El content stream termina sin cerrar el objeto de texto con ET");
         };
         processOperations(operations, page.resources, undefined, 0, 0);
         return output;
