@@ -471,3 +471,5 @@ Esta verificación incluye las validaciones de las tablas OpenType `name` y `OS/
 ### Validación OpenType `gasp`
 - Se valida la tabla TrueType `gasp`: versiones 0/1, número y longitud exactos de rangos, orden estricto de PPEM, flags permitidos por versión y sentinel final `0xFFFF`.
 - Añadidas pruebas positivas para ambas versiones y negativas para truncamiento, rangos desordenados, sentinel ausente, flags reservados y versiones inválidas. CI pendiente.
+
+- Afinado el diagnóstico de `gasp`: diferencia cabecera truncada, contador cero, array de rangos truncado y bytes sobrantes.
