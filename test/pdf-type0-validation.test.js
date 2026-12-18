@@ -327,7 +327,7 @@ test("TrueType cmap format 12 validates Unicode groups", () => {
     { cmap: makeMinimalCmapFormat12(), expected: null },
     { cmap: (() => { const b = makeMinimalCmapFormat12(); b.writeUInt32BE(2, 24); return b; })(), expected: /grupos \/cmap fuera de los límites/ },
     { cmap: (() => { const b = makeMinimalCmapFormat12(); b.writeUInt32BE(0x110000, 32); return b; })(), expected: /grupos \/cmap formato 12 inválidos/ },
-    { cmap: (() => { const b = makeMinimalCmapFormat12(); b.writeUInt32BE(0x10ffff, 28); b.writeUInt32BE(0x10ffff, 32); b.writeUInt32BE(0xffffffff, 36); return b; })(), expected: /grupos \/cmap formato 12 inválidos/ }
+    { cmap: (() => { const b = makeMinimalCmapFormat12(); b.writeUInt32BE(0x10fffe, 28); b.writeUInt32BE(0x10ffff, 32); b.writeUInt32BE(0xffffffff, 36); return b; })(), expected: /grupos \/cmap formato 12 inválidos/ }
   ];
   for (const item of cases) {
     const reader = makeType0Reader(type0, {
