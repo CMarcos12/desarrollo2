@@ -83,7 +83,7 @@ test("PDF /ToUnicode: acepta varios bloques con contadores exactos",()=>{
   "1 beginbfchar <01> <0041> endbfchar",
   "1 beginbfchar <02> <03A9> endbfchar",
   "1 beginbfrange <10> <11> <0061> endbfrange"
- ].join("\\n"));
+ ].join("\n"));
  assert.equal(cmap.decode(Buffer.from([1,2,16,17])),"AΩab");
 });
 test("PDF /ToUnicode: CMap sustituye códigos válidos sin asignación con U+FFFD real",()=>{
