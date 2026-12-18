@@ -113,6 +113,7 @@ export interface PdfJpegScanInfo {
   readonly successiveApproximationLow: number;
   /** Offset del primer byte del flujo de entropía tras SOS. */
   readonly entropyDataOffset: number;
+  readonly restartInterval: number;
 }
 
 /**
@@ -125,6 +126,7 @@ export function parseJpegScanInfo(data: Uint8Array): PdfJpegScanInfo {
   const quantization = new Map<number, PdfJpegQuantizationTableInfo>();
   const huffman = new Map<string, PdfJpegHuffmanTableInfo>();
   const frameComponents = new Set(frame.componentIds);
+  let restartInterval = 0;
   let offset = 2;
 
   while (offset < data.length) {
@@ -176,7 +178,8 @@ export function parseJpegScanInfo(data: Uint8Array): PdfJpegScanInfo {
         spectralEnd,
         successiveApproximationHigh,
         successiveApproximationLow,
-        entropyDataOffset: offset + length
+        entropyDataOffset: offset + length,
+        restartInterval
       };
     }
 
@@ -190,7 +193,10 @@ export function parseJpegScanInfo(data: Uint8Array): PdfJpegScanInfo {
     const end = offset + length;
     let cursor = offset + 2;
 
-    if (marker === 0xdb) {
+    if (marker === 0xdd) {
+      if (length !== 4) throw new Error("Segmento DRI JPEG inválido");
+      restartInterval = data[cursor] * 256 + data[cursor + 1];
+    } else if (marker === 0xdb) {
       while (cursor < end) {
         const descriptor = data[cursor++];
         const precision = descriptor >> 4;
@@ -361,6 +367,12 @@ export class JpegEntropyBitReader {
     if (!Number.isSafeInteger(expectedIndex) || expectedIndex < 0 || expectedIndex > 7) {
       throw new Error("Índice de marcador restart JPEG fuera de rango");
     }
+    if (this.remainingBits > 0) {
+      const paddingMask = (1 << this.remainingBits) - 1;
+      if ((this.currentByte & paddingMask) !== paddingMask) {
+        throw new Error("Bits de relleno JPEG antes de restart no son todos unos");
+      }
+    }
     this.remainingBits = 0;
     if (this.offset >= this.data.length || this.data[this.offset] !== 0xff) {
       throw new Error("Falta marcador restart JPEG");
@@ -371,6 +383,23 @@ export class JpegEntropyBitReader {
     if (marker !== 0xd0 + expectedIndex) {
       throw new Error("Marcador restart JPEG inesperado");
     }
+  }
+
+  /** Valida el relleno final de bits y devuelve el offset del siguiente marcador. */
+  finishScan(): number {
+    if (this.remainingBits > 0) {
+      const paddingMask = (1 << this.remainingBits) - 1;
+      if ((this.currentByte & paddingMask) !== paddingMask) {
+        throw new Error("Bits de relleno final JPEG no son todos unos");
+      }
+      this.remainingBits = 0;
+    }
+    let markerOffset = this.offset;
+    while (markerOffset < this.data.length && this.data[markerOffset] === 0xff) markerOffset++;
+    if (markerOffset === this.offset || markerOffset >= this.data.length || this.data[markerOffset] === 0x00) {
+      throw new Error("No se encontró el marcador posterior al escaneo JPEG");
+    }
+    return this.offset;
   }
 
   private readEntropyByte(): number {
