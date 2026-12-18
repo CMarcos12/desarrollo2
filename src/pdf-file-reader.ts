@@ -29,7 +29,7 @@ const PDF_GLYPH_NAMES: Readonly<Record<string, string>> = {
   space:" ", exclam:"!", quotedbl:"\\\"", numbersign:"#", dollar:"$", percent:"%", ampersand:"&",
   quotesingle:"'", parenleft:"(", parenright:")", asterisk:"*", plus:"+", comma:",", hyphen:"-",
   period:".", slash:"/", colon:":", semicolon:";", less:"<", equal:"=", greater:">", question:"?",
-  at:"@", bracketleft:"[", backslash:"\\\\", bracketright:"]", asciicircum:"^", underscore:"_",
+  at:"@", bracketleft:"[", backslash:String.fromCharCode(92), bracketright:"]", asciicircum:"^", underscore:"_",
   grave:"`", braceleft:"{", bar:"|", braceright:"}", asciitilde:"~",
   Euro:"€", bullet:"•", ellipsis:"…", endash:"–", emdash:"—", quoteleft:"‘", quoteright:"’",
   quotedblleft:"“", quotedblright:"”", quotedblbase:"„", quotesinglbase:"‚", trademark:"™",
@@ -56,7 +56,7 @@ function pdfGlyphNameToUnicode(name: string): string | undefined {
   }
   const direct = PDF_GLYPH_NAMES[glyph];
   if (direct !== undefined) return direct;
-  if (/^uni(?:[0-9A-Fa-f]{4})+$/.test(glyph)) {
+  if (glyph.length <= 67 && /^uni(?:[0-9A-Fa-f]{4})+$/.test(glyph)) {
     const units = glyph.slice(3).match(/.{4}/g) ?? [];
     try { return String.fromCharCode(...units.map(unit => Number.parseInt(unit, 16))); } catch { return undefined; }
   }
