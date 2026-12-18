@@ -3,6 +3,16 @@ import { PdfValueParser, parsePdfIndirectObject } from "./pdf-reader.js";
 function fail(message, offset) {
     throw new Error(`Tabla xref PDF inválida${offset === undefined ? "" : ` en byte ${offset}`}: ${message}`);
 }
+/** Los offsets PDF son offsets de bytes; esta API representa cada byte con un carácter Latin-1. */
+function assertLatin1(data) {
+    if (typeof data !== "string")
+        throw new TypeError("El PDF debe proporcionarse como cadena Latin-1");
+    for (let i = 0; i < data.length; i++) {
+        if (data.charCodeAt(i) > 0xff) {
+            throw new TypeError("El contenido PDF debe estar codificado en Latin-1 (un carácter por byte)");
+        }
+    }
+}
 function isWhite(c) {
     return c === 0 || c === 9 || c === 10 || c === 12 || c === 13 || c === 32;
 }
@@ -13,8 +23,7 @@ function skipWhite(data, at) {
 }
 /** Encuentra el último startxref y devuelve el offset de la sección xref. */
 export function findPdfStartXref(data) {
-    if (typeof data !== "string")
-        throw new TypeError("El PDF debe proporcionarse como cadena Latin-1");
+    assertLatin1(data);
     let marker = -1;
     let from = data.length;
     while (from > 0) {
@@ -89,8 +98,7 @@ function expectWord(data, cursor, expected) {
  * a la cabecera del objeto indirecto correspondiente.
  */
 export function parseClassicPdfXref(data, offset) {
-    if (typeof data !== "string")
-        throw new TypeError("El PDF debe proporcionarse como cadena Latin-1");
+    assertLatin1(data);
     if (!Number.isSafeInteger(offset) || offset < 0 || offset >= data.length)
         fail("offset xref fuera del archivo", offset);
     const cursor = { value: offset };
@@ -237,6 +245,7 @@ function decodeXrefStream(stream) {
 }
 /** Analiza un objeto stream /Type /XRef y sus entradas binarias /W e /Index. */
 export function parsePdfXrefStream(data, offset) {
+    assertLatin1(data);
     if (!Number.isSafeInteger(offset) || offset < 0 || offset >= data.length)
         fail("offset xref stream fuera del archivo", offset);
     const parsed = parsePdfIndirectObject(data.slice(offset));
