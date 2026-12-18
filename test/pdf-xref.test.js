@@ -58,6 +58,7 @@ test("xref parser validates /Size and rejects missing trailer or bad startxref",
 test("xref parser rejects a non-xref offset and malformed entry rows", () => {
   const pdf = makePdf();
   assert.throws(() => parseClassicPdfXref(pdf, 0), /se esperaba xref/);
-  const bad = pdf.replace("0000000000 65535 f", "9999999999 65535 f");
-  assert.throws(() => readClassicPdfXref(bad), /entrada xref malformada/);
+  const activeOffset = String(pdf.indexOf("1 0 obj")).padStart(10, "0") + " 00000 n";
+  const bad = pdf.replace(activeOffset, "9999999999 00000 n");
+  assert.throws(() => readClassicPdfXref(bad), /offset inválido/);
 });
