@@ -69,6 +69,23 @@ function buildSimplePdf(objects) {
  source+="trailer\n<< /Size "+offsets.length+" /Root 1 0 R >>\nstartxref\n"+xrefOffset+"\n%%EOF\n";
  return Buffer.from(source,"latin1");
 }
+test("PDF /ToUnicode: rechaza contadores de bloque que no coinciden con las entradas",()=>{
+ const cases=[
+  "2 begincodespacerange <00> <FF> endcodespacerange 1 beginbfchar <01> <0041> endbfchar",
+  "1 begincodespacerange <00> <FF> endcodespacerange 2 beginbfchar <01> <0041> endbfchar",
+  "1 begincodespacerange <00> <FF> endcodespacerange 2 beginbfrange <01> <02> <0041> endbfrange"
+ ];
+ for(const source of cases) assert.throws(()=>parsePdfToUnicodeCMap(source),/contador/);
+});
+test("PDF /ToUnicode: acepta varios bloques con contadores exactos",()=>{
+ const cmap=parsePdfToUnicodeCMap([
+  "1 begincodespacerange <00> <FF> endcodespacerange",
+  "1 beginbfchar <01> <0041> endbfchar",
+  "1 beginbfchar <02> <03A9> endbfchar",
+  "1 beginbfrange <10> <11> <0061> endbfrange"
+ ].join("\\n"));
+ assert.equal(cmap.decode(Buffer.from([1,2,16,17])),"AΩab");
+});
 test("PDF /ToUnicode: CMap sustituye códigos válidos sin asignación con U+FFFD real",()=>{
  const cmap=parsePdfToUnicodeCMap("1 begincodespacerange <0000> <FFFF> endcodespacerange\n1 beginbfchar <0001> <0041> endbfchar");
  assert.equal(cmap.decode(Buffer.from([0,1,0,2])),"A\uFFFD");
