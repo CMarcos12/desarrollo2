@@ -105,6 +105,8 @@ endcmap`);
 endcmap`, { baseCMap });
   assert.deepEqual(child.decode(Buffer.from([0x41, 0x42, 0x43])), [9, 8, 10]);
   assert.equal(child.mappings.size, 3);
+  assert.throws(() => parsePdfCidCMap(`begincmap endcmap`, { baseCMap, maxEntries: 1 }),
+    /CMap CID base supera el límite de asignaciones/);
 });
 
 test("CID encoding CMap rejects malformed counts, duplicate codes and invalid CID ranges", () => {
