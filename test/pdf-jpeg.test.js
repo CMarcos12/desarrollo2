@@ -241,3 +241,27 @@ test("JPEG dequantization and IDCT reject malformed blocks and quantizers", () =
   assert.throws(() => dequantizeJpegBlock(Array(64).fill(0), quantizers), /DQT/);
   assert.throws(() => inverseJpegDctBlock(Array(63).fill(0)), /64 enteros/);
 });
+
+
+test("JPEG baseline block decoder applies ZRL without overrunning the 63 AC positions", () => {
+  const dc = buildJpegHuffmanLookup({
+    tableClass: "dc", tableId: 0,
+    codeCounts: [1, ...Array(15).fill(0)], symbols: [0]
+  });
+  const ac = buildJpegHuffmanLookup({
+    tableClass: "ac", tableId: 0,
+    codeCounts: [1, 1, ...Array(14).fill(0)], symbols: [0xf0, 0x00]
+  });
+  const block = decodeJpegBaselineBlock(new JpegEntropyBitReader(Buffer.from([0x08]), 0), dc, ac, 0);
+  assert.equal(block.coefficientsInZigZagOrder.length, 64);
+  assert.equal(block.coefficientsInZigZagOrder.every(value => value === 0), true);
+});
+
+test("JPEG IDCT output remains within the selected sample precision", () => {
+  const coefficients = Array(64).fill(0);
+  coefficients[1] = 1000;
+  const samples8 = inverseJpegDctBlock(coefficients, 8);
+  const samples12 = inverseJpegDctBlock(coefficients, 12);
+  assert.equal(samples8.every(value => value >= 0 && value <= 255), true);
+  assert.equal(samples12.every(value => value >= 0 && value <= 4095), true);
+});
