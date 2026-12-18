@@ -62,12 +62,24 @@ function incrementBytes(bytes: Buffer, amount: number): Buffer {
   if (carry > 0) fail("desbordamiento al expandir un destino bfrange");
   return result;
 }
-function blockBodies(source: string, begin: string, end: string): string[] {
+interface CMapBlock {
+  readonly body: string;
+  readonly declaredCount: number;
+}
+function blockBodies(source: string, begin: string, end: string): CMapBlock[] {
   const starts = [...source.matchAll(new RegExp("\\b" + begin + "\\b", "g"))].length;
   const ends = [...source.matchAll(new RegExp("\\b" + end + "\\b", "g"))].length;
   if (starts !== ends) fail("bloques " + begin + "/" + end + " incompletos");
-  const expression = new RegExp("\\b" + begin + "\\b([\\s\\S]*?)\\b" + end + "\\b", "g");
-  return [...source.matchAll(expression)].map(match => match[1]);
+  const expression = new RegExp("(?:^|\\s)(\\d+)\\s+" + begin + "\\b([\\s\\S]*?)\\b" + end + "\\b", "g");
+  const blocks = [...source.matchAll(expression)].map(match => ({
+    body: match[2],
+    declaredCount: Number(match[1])
+  }));
+  if (blocks.length !== starts) fail("falta el contador entero antes de " + begin);
+  for (const block of blocks) {
+    if (!Number.isSafeInteger(block.declaredCount)) fail("contador inválido en bloque " + begin);
+  }
+  return blocks;
 }
 function tokens(body: string): string[] {
   const clean = body.replace(/%[^\r\n]*/g, "");
@@ -103,9 +115,10 @@ export function parsePdfToUnicodeCMap(input: Buffer | string, options: PdfCMapOp
   const mappings = new Map<string, string>();
   const codeSpaceRanges: PdfCMapCodeSpaceRange[] = [];
   let entryCount = 0;
-  for (const body of blockBodies(syntax, "begincodespacerange", "endcodespacerange")) {
-    const values = tokens(body);
+  for (const block of blockBodies(syntax, "begincodespacerange", "endcodespacerange")) {
+    const values = tokens(block.body);
     if (values.length === 0 || values.length % 2 !== 0) fail("cantidad incorrecta de códigos codespace");
+    if (values.length / 2 !== block.declaredCount) fail("el contador begincodespacerange no coincide con sus rangos");
     for (let i = 0; i < values.length; i += 2) {
       const start = parseHexToken(values[i], "codespace inicial");
       const end = parseHexToken(values[i + 1], "codespace final");
@@ -121,17 +134,20 @@ export function parsePdfToUnicodeCMap(input: Buffer | string, options: PdfCMapOp
     entryCount++;
     if (entryCount > maxEntries) fail("el CMap supera el límite de entradas");
   };
-  for (const body of blockBodies(syntax, "beginbfchar", "endbfchar")) {
-    const values = tokens(body);
+  for (const block of blockBodies(syntax, "beginbfchar", "endbfchar")) {
+    const values = tokens(block.body);
     if (values.length === 0 || values.length % 2 !== 0) fail("cantidad incorrecta de pares bfchar");
+    if (values.length / 2 !== block.declaredCount) fail("el contador beginbfchar no coincide con sus pares");
     for (let i = 0; i < values.length; i += 2) {
       addMapping(parseHexToken(values[i], "código bfchar"), parseHexToken(values[i + 1], "destino bfchar"));
     }
   }
-  for (const body of blockBodies(syntax, "beginbfrange", "endbfrange")) {
-    const values = tokens(body);
+  for (const block of blockBodies(syntax, "beginbfrange", "endbfrange")) {
+    const values = tokens(block.body);
     let i = 0;
+    let rangeCount = 0;
     while (i < values.length) {
+      rangeCount++;
       if (i + 2 >= values.length) fail("entrada bfrange incompleta");
       const start = parseHexToken(values[i++], "inicio bfrange");
       const end = parseHexToken(values[i++], "fin bfrange");
@@ -153,6 +169,7 @@ export function parsePdfToUnicodeCMap(input: Buffer | string, options: PdfCMapOp
         }
       }
     }
+    if (rangeCount !== block.declaredCount) fail("el contador beginbfrange no coincide con sus rangos");
   }
   if (codeSpaceRanges.length === 0) fail("falta begincodespacerange");
   if (mappings.size === 0) fail("no se encontraron asignaciones bfchar/bfrange");
