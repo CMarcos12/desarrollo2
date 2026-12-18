@@ -1414,6 +1414,28 @@ test("PDF/X: rejects monitor-class ICC profiles as output intents before parsing
   assert.throws(()=>new PdfDocument({profile,iccCmyk:monitor}),/clase Output \(prtr\)/);
  }
 });
+test("PDF/X: XMP and Info identify each supported revision consistently",()=>{
+ const cases=[
+  ["pdfx-1a","PDF/X-1a:2003","pdfx","http://ns.adobe.com/pdfx/1.3/"],
+  ["pdfx-3","PDF/X-3:2003","pdfx","http://ns.adobe.com/pdfx/1.3/"],
+  ["pdfx-4","PDF/X-4","pdfxid","http://www.npes.org/pdfx/ns/id/"],
+ ];
+ for(const [profile,version,prefix,namespace] of cases){
+  const pdf=new PdfDocument({
+   profile,iccCmyk:buildMinimalPdfxOutputProfile(2),
+   outputConditionIdentifier:"XMP revision test",compress:false,
+  }).toBuffer().toString("latin1");
+  assert.ok(pdf.includes(`xmlns:${prefix}="${namespace}"`),profile+" must declare its revision-specific XMP namespace");
+  assert.ok(pdf.includes(`<${prefix}:GTS_PDFXVersion>${version}</${prefix}:GTS_PDFXVersion>`),
+   profile+" XMP must identify its exact supported revision");
+  assert.ok(pdf.includes(`/GTS_PDFXVersion (${version})`),
+   profile+" Info dictionary and XMP must agree on the PDF/X revision");
+  const other=prefix==="pdfx"?"pdfxid":"pdfx";
+  assert.doesNotMatch(pdf,new RegExp(`xmlns:${other}=`),
+   profile+" must not emit the other revision family's XMP namespace");
+ }
+});
+
 test("PDF/X: output-condition metadata uses the validated constructor snapshot",()=>{
  const options={
   profile:"pdfx-4",iccCmyk:buildMinimalPdfxOutputProfile(2),
