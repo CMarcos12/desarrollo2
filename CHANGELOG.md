@@ -3944,3 +3944,5 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - La validación sigue siendo estructural: no interpreta completamente operadores DICT, charstrings, FDSelect/FDArray ni ejecuta glifos.
 
 - Se añadió una regresión específica para un Global Subr INDEX CFF2 truncado, y se corrigieron dos fixtures de prueba que inicialmente no representaban correctamente el formato CFF/CFF2.
+
+- La cabecera SFNT también valida `searchRange`, `entrySelector` y `rangeShift` contra `numTables`, y rechaza cantidades de tablas que no caben en los campos normativos.
