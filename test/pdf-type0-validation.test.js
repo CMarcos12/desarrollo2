@@ -376,7 +376,7 @@ test("TrueType cmap format 4 validates directory, lengths and segment bounds", (
   assert.equal(reader.getPageTextRuns(reader.getPages()[0]).length, 1);
   const cases = [
     { cmap: (() => { const b = makeMinimalCmapFormat4(); b.writeUInt32BE(0xfffffff0, 8); return b; })(), expected: /offset \/cmap fuera de los límites/ },
-    { cmap: (() => { const b = makeMinimalCmapFormat4(); b.writeUInt16BE(23, 14); return b; })(), expected: /subtabla \/cmap fuera de los límites/ },
+    { cmap: (() => { const b = makeMinimalCmapFormat4(); b.writeUInt16BE(23, 14); return b; })(), expected: /arrays \/cmap formato 4 inválidos/ },
     { cmap: (() => { const b = makeMinimalCmapFormat4(); b.writeUInt16BE(0, 26); return b; })(), expected: /segmentos \/cmap formato 4 desordenados/ },
     { cmap: (() => { const b = makeMinimalCmapFormat4(); b.writeUInt16BE(0xfffe, 34); return b; })(), expected: /idRangeOffset \/cmap fuera de los límites/ },
     { cmap: (() => { const b = makeMinimalCmapFormat4(); b.writeUInt16BE(3, 18); return b; })(), expected: /segCountX2 \/cmap inválido/ }
