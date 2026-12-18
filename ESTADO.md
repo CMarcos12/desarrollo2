@@ -3,7 +3,7 @@
 - La auditoría confirmó que `inflateRawSync` aceptaba datos adicionales después del final del flujo DEFLATE y devolvía el contenido válido, aunque el campo ZIP `compressed size` incluía esos bytes.
 - El lector ahora solicita el consumo de entrada del motor zlib y exige que coincida exactamente con el tamaño comprimido declarado. Se mantienen las comprobaciones de longitud descomprimida y CRC-32.
 - Se añadieron regresiones con y sin descriptor de datos para demostrar que los bytes residuales se rechazan.
-- Código y pruebas publicados; validación CI pendiente. La distribución `dist/` se sincronizará mediante la compilación automatizada de Node.js 24.
+- Código y pruebas publicados; validación CI pendiente. La ejecución #2362 se inició a las 09:40:08Z, antes de que el commit de código `4395c5b8a26570020d3cc425d568db80eda64590` llegara a la rama (09:40:56Z); su checkout fue `7d6e229` y no valida esta corrección. Se requiere una ejecución posterior sobre el nuevo HEAD. La distribución `dist/` se sincronizará mediante la compilación automatizada de Node.js 24.
 
 ---
 

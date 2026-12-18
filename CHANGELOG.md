@@ -3,7 +3,7 @@
 - El lector ZIP podía aceptar un flujo DEFLATE válido seguido de bytes adicionales dentro del tamaño comprimido declarado, porque zlib devolvía la salida sin informar al consumidor de esos bytes ignorados.
 - `ZipReader.read()` ahora usa `inflateRawSync(..., { info: true })` y exige `engine.bytesWritten === compressed.length`. Se conserva el límite de salida, la validación de tamaño y CRC-32.
 - Se agregan casos negativos para entradas con y sin descriptor de datos.
-- CI pendiente; no se marca como validado hasta completar Node.js 18/20/22/24 y los preflights.
+- CI pendiente; no se marca como validado hasta completar Node.js 18/20/22/24 y los preflights. La ejecución #2362 se inició a las 09:40:08Z, antes de que el commit de código `4395c5b8a26570020d3cc425d568db80eda64590` llegara a la rama (09:40:56Z); su checkout fue `7d6e229` y no valida esta corrección. Se requiere una ejecución posterior sobre el nuevo HEAD.
 
 ---
 
