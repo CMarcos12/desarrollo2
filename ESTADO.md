@@ -1,3 +1,8 @@
+## Validación de cmap formato 14 (OpenType)
+- Se amplió el lector estricto de fuentes incrustadas para reconocer y validar las subtablas `cmap` formato 14.
+- Se comprueban selectores de variación Unicode válidos y ordenados, offsets de secuencias dentro de la subtabla, contadores de registros y valores Unicode escalares en secuencias predeterminadas y no predeterminadas.
+- Se añadieron regresiones positivas y negativas para selectores incorrectos, offsets desbordados, valores sustitutos Unicode y recuentos truncados. La validación de esta tanda queda sujeta a CI.
+
 # Estado actual de MIConversorPDF
 
 ## Extracción de fuentes compuestas Type0
