@@ -394,7 +394,8 @@ test("page text runs reject malformed text-show operands instead of coercing the
     1: "<< /Type /Catalog /Pages 2 0 R >>",
     2: "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 100 100] >>",
     3: "<< /Type /Page /Parent 2 0 R /Contents 4 0 R >>",
-    4: "<< /Length 11 >>\nstream\nBT 42 Tj ET\nendstream"  });
+    4: "<< /Length 11 >>\nstream\nBT 42 Tj ET\nendstream"
+  });
   const reader = new PdfClassicReader(pdf);
   assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), /no es cadena PDF/);
 });
