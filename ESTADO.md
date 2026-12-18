@@ -484,3 +484,8 @@ Esta verificación incluye las validaciones de las tablas OpenType `name` y `OS/
 ### Coherencia de `maxSizeOfInstructions`
 - Se contrasta el tamaño del programa de instrucciones de cada glifo simple y compuesto con el límite declarado por `/maxp.maxSizeOfInstructions`.
 - Añadidas regresiones positivas y negativas para ambas clases de glifo.
+
+
+### Validación OpenType `hdmx`
+- Se valida la tabla TrueType `hdmx`: versión, número de registros, tamaño alineado derivado de `/maxp.numGlyphs`, longitud total, PPEM ordenados, `maxWidth` y padding cero.
+- Añadidas pruebas válidas y negativas para tamaños, truncamiento, PPEM, anchos máximos y padding. CI pendiente.
