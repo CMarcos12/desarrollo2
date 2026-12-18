@@ -273,3 +273,11 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - Los streams se decodifican con un límite de 16 MiB y deben contener una cantidad no vacía y par de bytes, conforme a entradas GID de 16 bits.
 - Se rechazan nombres desconocidos y el uso de /CIDToGIDMap en /CIDFontType0.
 - La comprobación es estructural: el lector aún no aplica este mapa para convertir CID a GID ni renderiza glifos.
+
+
+## Validación de programas de fuente CID incrustados (18-12-2026)
+- Los streams /FontFile2 se decodifican con un límite de 64 MiB y se valida su cabecera SFNT, directorio de tablas, tags únicos y límites de offsets/longitudes. Para SFNT TrueType se exige /head y /maxp con tamaños mínimos.
+- Los streams /FontFile3 con /Subtype /OpenType reciben validación SFNT equivalente; se exige una tabla CFF/CFF2 cuando la firma es OTTO.
+- Los streams /FontFile3 /Type1C y /CIDFontType0C validan la cabecera CFF 1.x y solo se aceptan en /CIDFontType0.
+- Se rechaza /FontFile en descriptores CID y /FontFile2 en /CIDFontType0.
+- Estas comprobaciones detectan estructuras truncadas o incoherentes, pero no sustituyen un parser completo de glifos, charstrings, tablas OpenType ni una prueba de renderizado.
