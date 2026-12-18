@@ -1271,6 +1271,64 @@ export class PdfClassicReader {
       if (typeof supplement !== "number" || !Number.isSafeInteger(supplement) || supplement < 0) {
         throw new Error("Fuente CID /CIDSystemInfo /Supplement debe ser un entero no negativo");
       }
+      const descriptorValue = descendant.entries.get("FontDescriptor");
+      if (descriptorValue === undefined) {
+        throw new Error("La fuente CID descendiente debe declarar /FontDescriptor");
+      }
+      const descriptor = asDictionary(descriptorValue, "Fuente CID /FontDescriptor");
+      const descriptorType = descriptor.entries.get("Type");
+      if (descriptorType === null || typeof descriptorType !== "object" ||
+        Array.isArray(descriptorType) || !("type" in descriptorType) ||
+        descriptorType.type !== "name" || descriptorType.value !== "FontDescriptor") {
+        throw new Error("El descriptor CID debe declarar /Type /FontDescriptor");
+      }
+      const descriptorName = descriptor.entries.get("FontName");
+      if (descriptorName === null || typeof descriptorName !== "object" ||
+        Array.isArray(descriptorName) || !("type" in descriptorName) ||
+        descriptorName.type !== "name" || descriptorName.value.length === 0) {
+        throw new Error("El descriptor CID debe declarar /FontName como nombre PDF no vacío");
+      }
+      const flags = descriptor.entries.get("Flags");
+      if (typeof flags !== "number" || !Number.isSafeInteger(flags) || flags < 0) {
+        throw new Error("El descriptor CID /Flags debe ser un entero no negativo");
+      }
+      const fontBBoxValue = descriptor.entries.get("FontBBox");
+      const fontBBox = fontBBoxValue === undefined ? undefined : this.resolve(fontBBoxValue);
+      if (!Array.isArray(fontBBox) || fontBBox.length !== 4 ||
+        fontBBox.some(value => typeof value !== "number" || !Number.isFinite(value)) ||
+        (fontBBox[0] as number) > (fontBBox[2] as number) ||
+        (fontBBox[1] as number) > (fontBBox[3] as number)) {
+        throw new Error("El descriptor CID /FontBBox debe contener cuatro números finitos en orden");
+      }
+      for (const key of ["ItalicAngle", "Ascent", "Descent", "StemV"] as const) {
+        const value = descriptor.entries.get(key);
+        if (typeof value !== "number" || !Number.isFinite(value) ||
+          (key === "StemV" && value < 0)) {
+          throw new Error("El descriptor CID /" + key + " debe ser un número finito válido");
+        }
+      }
+      const embeddedFontKeys = ["FontFile", "FontFile2", "FontFile3"] as const;
+      const embeddedFontEntries = embeddedFontKeys.filter(key => descriptor.entries.has(key));
+      if (embeddedFontEntries.length > 1) {
+        throw new Error("El descriptor CID no puede declarar más de un stream FontFile");
+      }
+      for (const key of embeddedFontEntries) {
+        const value = descriptor.entries.get(key);
+        if (value === null || typeof value !== "object" || Array.isArray(value) ||
+          !("type" in value) || value.type !== "reference") {
+          throw new Error("El descriptor CID /" + key + " debe ser una referencia a stream");
+        }
+        const embeddedStream = this.getRawStream(value as PdfReference);
+        if (key === "FontFile3") {
+          const fontFileSubtype = embeddedStream.dictionary.entries.get("Subtype");
+          if (fontFileSubtype === null || typeof fontFileSubtype !== "object" ||
+            Array.isArray(fontFileSubtype) || !("type" in fontFileSubtype) ||
+            fontFileSubtype.type !== "name" ||
+            !["Type1C", "CIDFontType0C", "OpenType"].includes(fontFileSubtype.value)) {
+            throw new Error("El stream /FontFile3 debe declarar un /Subtype de fuente compacto válido");
+          }
+        }
+      }
     } else if (subtype.value !== "Type1" && subtype.value !== "MMType1" &&
       subtype.value !== "TrueType" && subtype.value !== "Type3") {
       throw new Error("Subtipo de fuente PDF no soportado para extracción de texto: /" + subtype.value);
