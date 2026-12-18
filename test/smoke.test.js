@@ -2599,6 +2599,18 @@ test("ICC: validates declared size, tag table and tag offsets before parsing",()
  assert.throws(()=>IccProfile.parse(duplicate),/Etiqueta ICC duplicada/);
 });
 
+test("PDF: snapshots caller-owned default page-size tuples",()=>{
+ const requestedSize=[300,400];
+ const doc=new PdfDocument({pageSize:requestedSize});
+ assert.equal(doc.pageWidth,300);
+ assert.equal(doc.pageHeight,400);
+ requestedSize[0]=100;
+ requestedSize[1]=100;
+ doc.addPage();
+ assert.equal(doc.pageWidth,300,"mutating the original tuple must not change subsequent page widths");
+ assert.equal(doc.pageHeight,400,"mutating the original tuple must not change subsequent page heights");
+});
+
 test("PDF: rejects invalid page dimensions, margins, bleed, dates and column geometry",()=>{
  const fonts={regular:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),bold:readFileSync("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")};
  assert.throws(()=>new PdfDocument({pageSize:[0,100]}),/Tamaño de página/);
