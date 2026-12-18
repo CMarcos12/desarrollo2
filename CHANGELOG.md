@@ -1,6 +1,7 @@
 ## [Unreleased]
 
 ### Fixed
+- Emit the snapshotted document language as Dublin Core `dc:language` in XMP, matching the PDF catalog `/Lang` entry for PDF/A and PDF/X documents.
 - Add cross-revision PDF/X XMP identification regression coverage for PDF/X-1a:2003, PDF/X-3:2003 and PDF/X-4, including namespace isolation and Info/XMP version consistency.
 - Reject unpaired UTF-16 surrogates in XMP metadata according to the XML 1.0 character production while preserving valid supplementary Unicode characters.
 - Use snapshotted author, subject, and keywords when writing PDF/A and PDF/X XMP metadata, preventing post-construction option mutations from changing embedded metadata.
