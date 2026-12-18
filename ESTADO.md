@@ -3363,3 +3363,11 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - Una traducción `en-US` correcta ya no puede ocultar registros multilingües adyacentes malformados; se conserva la prioridad `en-US`, después otro idioma inglés y finalmente el primer registro.
 - Se añadieron regresiones para bytes reservados no nulos y un surrogate malformado en un registro no seleccionado.
 - La distribución ESM/CommonJS se sincronizó mediante la compilación del repositorio; la validación CI de este HEAD está pendiente.
+
+
+## Geometría derivada de imágenes: rechazo de desbordamientos — 18/12/2026
+
+- `PdfDocument.image()` valida ahora la proporción visible, las dimensiones inferidas y la caja envolvente después de aplicar rotación. También comprueba que las dimensiones y coordenadas de la matriz de recorte sean finitas antes de serializar operadores PDF.
+- Se añadieron regresiones con entradas individualmente finitas (`Number.MAX_VALUE`) que antes podían desbordar al calcular la caja rotada o al reconstruir el tamaño completo de una imagen recortada. Los casos deben rechazarse sin mover el cursor del documento.
+- Código: `c2aee527ada81b146d151fb2a0ca9f0db746e2e0`; pruebas: `2f1cee5d6b1278b5c6e3177d1b0aa94754cfc24c`.
+- La matriz CI para el nuevo HEAD queda pendiente; no se declara PASS hasta que termine.
