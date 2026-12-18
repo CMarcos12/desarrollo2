@@ -2227,7 +2227,7 @@ export class PdfDocument {
       : sp.pdfx === "3" ? "/GTS_PDFXVersion (PDF/X-3:2003)"
       : sp.pdfx === "4" ? "/GTS_PDFXVersion (PDF/X-4)" : "";
     const d = this.datePdf();
-    const info = w.add(`<< /Title ${pdfText(title)}${this.author ? ` /Author ${pdfText(this.author)}` : ""}${this.subject ? ` /Subject ${pdfText(this.subject)}` : ""}${this.keywords ? ` /Keywords ${pdfText(this.keywords)}` : ""} /Creator ${pdfText(o.creator ?? PRODUCER)} /Producer ${pdfText(PRODUCER)} /CreationDate (${d}) /ModDate (${d}) /Trapped /False ${gts} >>`);
+    const info = w.add(`<< /Title ${pdfText(title)}${this.author ? ` /Author ${pdfText(this.author)}` : ""}${this.subject ? ` /Subject ${pdfText(this.subject)}` : ""}${this.keywords ? ` /Keywords ${pdfText(this.keywords)}` : ""} /Creator ${pdfText(this.creator ?? PRODUCER)} /Producer ${pdfText(PRODUCER)} /CreationDate (${d}) /ModDate (${d}) /Trapped /False ${gts} >>`);
     return w.build(this.catalogObj, info, id);
   }
 
