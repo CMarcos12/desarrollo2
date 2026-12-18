@@ -31,6 +31,7 @@ function makeXrefStreamPdf() {
   return parts.join("");
 }
 
+\nfunction makeIncrementalPdf() {\n  const original = makePdf();\n  const previousXref = findPdfStartXref(original);\n  const updatedOffset = Buffer.byteLength(original, 'latin1');\n  const update = '1 0 obj\n<< /Type /Catalog /Revision 2 >>\nendobj\n';\n  const xrefOffset = updatedOffset + Buffer.byteLength(update, 'latin1');\n  const row = String(updatedOffset).padStart(10, '0') + ' 00000 n \n';\n  return original + update + 'xref\n1 1\n' + row + 'trailer\n<< /Size 2 /Root 1 0 R /Prev ' + previousXref + ' >>\nstartxref\n' + xrefOffset + '\n%%EOF\n';\n}\n
 function makePdf({ wrongOffset = false, duplicate = false } = {}) {
   const parts = ["%PDF-1.7\n"];
   const offsets = [0, parts.join("").length];
@@ -110,3 +111,4 @@ test("xref stream parser rejects malformed widths, data lengths and filters", ()
   assert.throws(() => parsePdfXrefStream(pdf.replace("/W [1 4 2]", "/W [1 9 2]"), findPdfStartXref(pdf)), /anchos/);
   assert.throws(() => parsePdfXrefStream(pdf.replace("/Length 28", "/Length 27"), findPdfStartXref(pdf)), /longitud|endstream/);
 });
+\ntest('readPdfXref merges incremental revisions and gives newest objects precedence', () => {\n  const pdf = makeIncrementalPdf();\n  const xref = readPdfXref(pdf);\n  assert.equal(xref.entries.get(1).offset, pdf.indexOf('1 0 obj'));\n  assert.equal(xref.entries.get(0).inUse, false);\n  assert.equal(xref.trailer.entries.get('Prev'), findPdfStartXref(pdf.slice(0, pdf.indexOf('1 0 obj', 10))));\n  const reader = new PdfClassicReader(pdf);\n  assert.equal(reader.getRootObject().object, 1);\n  assert.equal(reader.getObject(1).value.entries.get('Revision'), 2);\n});\n\ntest('readPdfXref rejects cyclic and out-of-range /Prev pointers', () => {\n  const pdf = makePdf();\n  const xrefOffset = findPdfStartXref(pdf);\n  const cyclic = pdf.replace('/Size 2 /Root 1 0 R', '/Size 2 /Root 1 0 R /Prev ' + xrefOffset);\n  assert.throws(() => readPdfXref(cyclic), /ciclo/);\n  const outside = pdf.replace('/Size 2 /Root 1 0 R', '/Size 2 /Root 1 0 R /Prev 999999');\n  assert.throws(() => readPdfXref(outside), /Prev/);\n});\n
