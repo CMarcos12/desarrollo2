@@ -428,6 +428,39 @@ test("TrueType simple glyph point flags and coordinates stay inside glyph record
   }
 });
 
+test("TrueType maxp constrains aggregate points and contours in composites", () => {
+  const type0 = "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>";
+  const cid = "/Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>";
+  const simple = Buffer.alloc(16);
+  simple.writeInt16BE(1, 0);
+  simple.writeUInt16BE(0, 10);
+  simple.writeUInt16BE(0, 12);
+  simple[14] = 0x30;
+  const composite = Buffer.alloc(16);
+  composite.writeInt16BE(-1, 0);
+  composite.writeUInt16BE(0, 10);
+  composite.writeUInt16BE(0, 12);
+  const cases = [
+    { field: 10, expected: /excede maxCompositePoints declarado en \/maxp/ },
+    { field: 12, expected: /excede maxCompositeContours declarado en \/maxp/ }
+  ];
+  for (const item of cases) {
+    const font = makeSfntProgramWithGlyphTables(
+      Buffer.from([0, 0, 0, 8, 0, 16]),
+      Buffer.concat([simple, composite]),
+      2
+    );
+    const maxpOffset = font.readUInt32BE(12 + 4 * 16 + 8);
+    font.writeUInt16BE(0, maxpOffset + item.field);
+    const reader = makeType0Reader(type0, {
+      6: "<< " + cid + " /FontDescriptor 11 0 R >>",
+      11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile2 12 0 R >>",
+      12: makeFontStream(font)
+    });
+    assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), item.expected);
+  }
+});
+
 test("TrueType maxp enforces composite nesting depth", () => {
   const type0 = "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>";
   const cid = "/Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>";
