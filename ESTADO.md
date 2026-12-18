@@ -45,7 +45,7 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - `PdfValueParser.parseIndirectObject()` reconoce objetos stream y extrae los bytes usando el valor exacto de `/Length`; admite longitudes directas e indirectas.
 - `PdfClassicReader.getStream()` admite streams sin filtro y los filtros `/ASCIIHexDecode`, `/ASCII85Decode`, `/RunLengthDecode`, `/FlateDecode` y `/LZWDecode`, incluidos sus alias abreviados.
 - Se pueden encadenar varios filtros y se aplican en el orden declarado por `/Filter`; los parámetros se alinean con `/DecodeParms`.
-- `/LZWDecode` implementa lectura de códigos MSB-first, tabla dinámica de hasta 4096 entradas, códigos Clear/EOD, caso especial KwKwK y `/EarlyChange` 0/1. `/FlateDecode` y `/LZWDecode` admiten los predictores PNG (10–15) y TIFF (2, componentes de 8 y 16 bits). Los predictores PNG contemplan Sub, Up, Average, Paeth y selector por fila.
+- `/LZWDecode` implementa lectura de códigos MSB-first, tabla dinámica de hasta 4096 entradas, códigos Clear/EOD, caso especial KwKwK y `/EarlyChange` 0/1. `/FlateDecode` y `/LZWDecode` admiten los predictores PNG (10–15) y TIFF (2, componentes de 1, 2, 4, 8 y 16 bits), incluidos componentes empaquetados y varios canales. Los predictores PNG contemplan Sub, Up, Average, Paeth y selector por fila.
 - Los decodificadores comprueban longitudes, terminadores, dimensiones y límites configurables de salida; las referencias circulares de `/Length` se rechazan.
 - Pruebas cubren streams binarios, longitudes indirectas, filtros simples y encadenados, predictores, entradas truncadas, filtros no soportados y límites de salida.
-- Siguen pendientes DCT/JPEG, JPX, CCITT y JBIG2. No anunciar el lector como compatible con todos los PDFs. No anunciar el lector como compatible con todos los PDFs.
+- Siguen pendientes DCT/JPEG, JPX, CCITT y JBIG2. No anunciar el lector como compatible con todos los PDFs.
