@@ -41,7 +41,7 @@ function buildIccTransformCacheKey(src, dst, intent, blackPointCompensation) {
     const dstLength = Buffer.allocUnsafe(4);
     srcLength.writeUInt32BE(src.length);
     dstLength.writeUInt32BE(dst.length);
-    return createHash("sha256")
+    return (0, node_crypto_1.createHash)("sha256")
         .update(srcLength).update(src)
         .update(dstLength).update(dst)
         .update(intent, "ascii")
