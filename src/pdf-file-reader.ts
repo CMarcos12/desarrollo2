@@ -107,6 +107,52 @@ function pdfGlyphNameToUnicode(name: string): string | undefined {
   return undefined;
 }
 
+function validateSfntFontProgram(data: Buffer, label: string, allowOpenTypeCff: boolean): void {
+  if (data.length < 12) throw new Error(label + " está truncado: falta la cabecera SFNT");
+  const signature = data.readUInt32BE(0);
+  const isTrueType = signature === 0x00010000 || signature === 0x74727565;
+  const isOpenTypeCff = signature === 0x4f54544f;
+  if (!isTrueType && !(allowOpenTypeCff && isOpenTypeCff)) {
+    throw new Error(label + " tiene una firma SFNT no válida");
+  }
+  const tableCount = data.readUInt16BE(4);
+  if (tableCount < 1 || tableCount > 4096) {
+    throw new Error(label + " declara una cantidad de tablas SFNT no válida");
+  }
+  const directoryEnd = 12 + tableCount * 16;
+  if (directoryEnd > data.length) throw new Error(label + " tiene un directorio SFNT truncado");
+  const tags = new Set<string>();
+  const tables = new Map<string, { offset: number; length: number }>();
+  for (let index = 0; index < tableCount; index++) {
+    const at = 12 + index * 16;
+    const tag = data.toString("ascii", at, at + 4);
+    const offset = data.readUInt32BE(at + 8);
+    const length = data.readUInt32BE(at + 12);
+    if (tags.has(tag)) throw new Error(label + " contiene una tabla SFNT duplicada: " + tag);
+    tags.add(tag);
+    if (offset < directoryEnd || offset > data.length || length > data.length - offset) {
+      throw new Error(label + " contiene una tabla SFNT fuera de los límites: " + tag);
+    }
+    tables.set(tag, { offset, length });
+  }
+  if (isTrueType) {
+    const head = tables.get("head");
+    const maxp = tables.get("maxp");
+    if (!head || head.length < 54 || !maxp || maxp.length < 6) {
+      throw new Error(label + " carece de tablas TrueType /head o /maxp válidas");
+    }
+  } else if (!tables.has("CFF ") && !tables.has("CFF2")) {
+    throw new Error(label + " declara OpenType CFF sin tabla CFF/CFF2");
+  }
+}
+
+function validateCffFontProgram(data: Buffer, label: string): void {
+  if (data.length < 4 || data[0] !== 1 || data[1] !== 0 ||
+    data[2] < 4 || data[2] > data.length || data[3] < 1 || data[3] > 4) {
+    throw new Error(label + " no contiene una cabecera CFF 1.x válida");
+  }
+}
+
 function dictionaryNumber(dictionary: PdfDictionary, key: string, fallback: number): number {
   const value = dictionary.entries.get(key);
   if (value === undefined) return fallback;
@@ -1393,19 +1439,38 @@ export class PdfClassicReader {
         throw new Error("El descriptor CID no puede declarar más de un stream FontFile");
       }
       for (const key of embeddedFontEntries) {
+        if (key === "FontFile") {
+          throw new Error("/FontFile no es válido para un descriptor de fuente CID");
+        }
+        if (key === "FontFile2" && descendantSubtype.value !== "CIDFontType2") {
+          throw new Error("/FontFile2 solo es válido para /CIDFontType2");
+        }
         const value = descriptor.entries.get(key);
         if (value === null || typeof value !== "object" || Array.isArray(value) ||
           !("type" in value) || value.type !== "reference") {
           throw new Error("El descriptor CID /" + key + " debe ser una referencia a stream");
         }
-        const embeddedStream = this.getRawStream(value as PdfReference);
-        if (key === "FontFile3") {
+        if (key === "FontFile2") {
+          const fontProgram = this.getStream(value as PdfReference, 64 * 1024 * 1024);
+          validateSfntFontProgram(fontProgram, "El programa /FontFile2", false);
+        } else {
+          const embeddedStream = this.getRawStream(value as PdfReference);
           const fontFileSubtype = embeddedStream.dictionary.entries.get("Subtype");
           if (fontFileSubtype === null || typeof fontFileSubtype !== "object" ||
             Array.isArray(fontFileSubtype) || !("type" in fontFileSubtype) ||
             fontFileSubtype.type !== "name" ||
             !["Type1C", "CIDFontType0C", "OpenType"].includes(fontFileSubtype.value)) {
             throw new Error("El stream /FontFile3 debe declarar un /Subtype de fuente compacto válido");
+          }
+          if (fontFileSubtype.value === "OpenType") {
+            const fontProgram = this.getStream(value as PdfReference, 64 * 1024 * 1024);
+            validateSfntFontProgram(fontProgram, "El programa OpenType /FontFile3", true);
+          } else {
+            if (descendantSubtype.value !== "CIDFontType0") {
+              throw new Error("/FontFile3 /" + fontFileSubtype.value + " solo es válido para /CIDFontType0");
+            }
+            const fontProgram = this.getStream(value as PdfReference, 64 * 1024 * 1024);
+            validateCffFontProgram(fontProgram, "El programa CFF /FontFile3");
           }
         }
       }
