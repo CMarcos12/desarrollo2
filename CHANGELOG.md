@@ -3892,3 +3892,5 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - La resolución de `/UseCMap` y nombres predefinidos queda explícitamente fuera de esta primera implementación.
 
 - Optimizada la validación de pertenencia a codespace en CMaps CID mediante índices ordenados por longitud y búsqueda binaria; se añade regresión para rangos solapados.
+
+- Corregido el reconocimiento de operandos decimales en bloques `cidchar` y `cidrange`; el caso fue detectado y reproducido en la matriz CI.
