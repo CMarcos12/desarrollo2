@@ -1,7 +1,7 @@
 ## [Unreleased]
 
 ### Fixed
-- Validate PDF document metadata types during construction rather than deferring type errors until serialization.
+- Validate PDF title, author, subject, keywords, creator, and language types during construction rather than deferring type errors until serialization.
 
 ## [Unreleased]
 
