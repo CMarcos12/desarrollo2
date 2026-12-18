@@ -3190,3 +3190,10 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - Se agregaron casos negativos para canales incompatibles en A2B2 y para un tag gamt que no devuelve exactamente un indicador.
 - No se modificó producción: se amplía la verificación integral de la ruta de aceptación de perfiles de salida.
 - La validación de esta tanda queda pendiente de CI sobre el commit de pruebas y sus commits documentales.
+
+## 18/12/2026 — Corrección del fixture de gamut PDF/X
+
+- CI #2410 detectó que el caso negativo del tag gamt alteraba el número de canales de un LUT mft2 sin ampliar su payload, por lo que el parser lo rechazaba antes por truncamiento.
+- Se corrigió el fixture para construir desde el inicio una tabla mft2 estructuralmente completa de tres canales de entrada y dos de salida. Así, la prueba alcanza la validación semántica específica de gamt.
+- No se debilitó ni cambió el parser de producción; el fallo era de la prueba, no de la lógica ICC.
+- Nueva ejecución de CI pendiente sobre el commit corregido.
