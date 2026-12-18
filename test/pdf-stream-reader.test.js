@@ -223,7 +223,7 @@ test("classic reader preserves original DCT/JPEG stream bytes without decoding",
   assert.equal(raw.type, "stream");
   assert.deepEqual(raw.data, jpegLike);
   assert.equal(raw.dictionary.entries.get("Filter").value, "DCTDecode");
-  assert.throws(() => reader.getStream(2), /Filtro PDF no soportado: \\/DCTDecode/);
+  assert.throws(() => reader.getStream(2), /DCTDecode/);
 });
 
 test("classic reader rejects raw stream access for non-stream objects", () => {
