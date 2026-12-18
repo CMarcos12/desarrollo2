@@ -121,6 +121,12 @@ test("PDF reader: decodifica fuentes simples WinAnsi y aplica /Encoding /Differe
  assert.equal(winAnsi.getPageTextRuns(winAnsi.getPages()[0])[0].unicode,"café");
  const differences=new PdfClassicReader(makePdf("<< /BaseEncoding /WinAnsiEncoding /Differences [65 /Euro] >>","BT /F1 12 Tf (A) Tj ET").toString("latin1"));
  assert.equal(differences.getPageTextRuns(differences.getPages()[0])[0].unicode,"€");
+ const glyphSequence=new PdfClassicReader(makePdf("<< /BaseEncoding /WinAnsiEncoding /Differences [65 /uniD83DDE00] >>","BT /F1 12 Tf (A) Tj ET").toString("latin1"));
+ assert.equal(glyphSequence.getPageTextRuns(glyphSequence.getPages()[0])[0].unicode,"😀");
+ const glyphScalar=new PdfClassicReader(makePdf("<< /BaseEncoding /WinAnsiEncoding /Differences [65 /u1F600] >>","BT /F1 12 Tf (A) Tj ET").toString("latin1"));
+ assert.equal(glyphScalar.getPageTextRuns(glyphScalar.getPages()[0])[0].unicode,"😀");
+ const invalidGlyph=new PdfClassicReader(makePdf("<< /BaseEncoding /WinAnsiEncoding /Differences [65 /uniD800] >>","BT /F1 12 Tf (A) Tj ET").toString("latin1"));
+ assert.equal(invalidGlyph.getPageTextRuns(invalidGlyph.getPages()[0])[0].unicode,undefined);
  const winAnsiEuro=new PdfClassicReader(makePdf("/WinAnsiEncoding","BT /F1 12 Tf (\\200) Tj ET").toString("latin1"));
  assert.equal(winAnsiEuro.getPageTextRuns(winAnsiEuro.getPages()[0])[0].unicode,"€");
  const standardDifference=new PdfClassicReader(makePdf("<< /BaseEncoding /StandardEncoding /Differences [128 /Euro] >>","BT /F1 12 Tf (\\200) Tj ET").toString("latin1"));
