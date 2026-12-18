@@ -95,6 +95,18 @@ endcmap`);
   assert.equal(cmap.mappings.size, 4);
 });
 
+test("CID encoding CMap inherits codespaces and mappings while local mappings override the base", () => {
+  const baseCMap = parsePdfCidCMap(`begincmap
+1 begincodespacerange <00> <FF> endcodespacerange
+2 begincidchar <41> 7 <42> 8 endcidchar
+endcmap`);
+  const child = parsePdfCidCMap(`begincmap
+2 begincidchar <41> 9 <43> 10 endcidchar
+endcmap`, { baseCMap });
+  assert.deepEqual(child.decode(Buffer.from([0x41, 0x42, 0x43])), [9, 8, 10]);
+  assert.equal(child.mappings.size, 3);
+});
+
 test("CID encoding CMap rejects malformed counts, duplicate codes and invalid CID ranges", () => {
   const malformed = [
     `begincmap 1 begincodespacerange <00> <FF> endcodespacerange
