@@ -1,3 +1,13 @@
+## PDF/ICC: instantánea de opciones de seguridad y salida — 18/12/2026
+
+- `PdfDocument` conservaba una referencia mutable a `DocumentOptions`. Cambiar `requireIccColorManagement` después de construir el documento podía desactivar en tiempo de uso la exigencia de perfil ICC y permitir una conversión aproximada no solicitada; también podía cambiar la compresión de adjuntos y la sobreimpresión predeterminada.
+- El documento ahora captura esas opciones al construirse. La mutación posterior del objeto del llamador no altera la política ICC estricta ni las decisiones de salida ya configuradas.
+- Se añadió una regresión que intenta desactivar el modo ICC estricto después de crear el documento y confirma que una imagen gris sin perfil de origen sigue siendo rechazada.
+- Código: `e96b17887d3975f9a36b1f1c7665bd7c12867ac6`; prueba: `dc766f30960c0d84c0edf6557243b031b1b8231f`.
+- La CI para estos commits está pendiente; no se atribuyen resultados de ejecuciones anteriores a esta regresión.
+
+---
+
 ## PDF: getters de márgenes con instantáneas defensivas — 18/12/2026
 
 - Los getters públicos `margins` y `pageMargins` exponían los objetos internos del documento. Un consumidor podía mutar accidentalmente sus márgenes y alterar la geometría de contenido o columnas después de validar el diseño.
