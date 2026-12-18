@@ -4017,3 +4017,5 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Añadida validación de `kern` OpenType versión 0/formato 0: pares ordenados, GID existentes, campos de búsqueda y límites de subtablas.
 
 - Validar el tamaño de instrucciones TrueType de glifos simples y compuestos contra `/maxp.maxSizeOfInstructions`.
+
+- Añadida validación de la tabla TrueType `hdmx`, contrastando el tamaño de registros con `/maxp`, el orden PPEM, el ancho máximo y el padding.
