@@ -266,3 +266,10 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - Se reconocen además los CMaps base predefinidos /Identity-H y /Identity-V cuando aparecen como /UseCMap del diccionario de un stream o como operador de contenido `/Identity-H usecmap` / `/Identity-V usecmap`.
 - Esta herencia identity asigna cada código de 16 bits al CID del mismo valor. No implica soporte de las métricas ni del posicionamiento vertical de Identity-V.
 - Se agregaron pruebas de integración para ambas formas de declarar el CMap base identity.
+
+
+## Validación de /CIDToGIDMap en fuentes CID (18-12-2026)
+- Para /CIDFontType2, se valida /CIDToGIDMap si está presente: admite /Identity directo o indirecto, o una referencia a stream.
+- Los streams se decodifican con un límite de 16 MiB y deben contener una cantidad no vacía y par de bytes, conforme a entradas GID de 16 bits.
+- Se rechazan nombres desconocidos y el uso de /CIDToGIDMap en /CIDFontType0.
+- La comprobación es estructural: el lector aún no aplica este mapa para convertir CID a GID ni renderiza glifos.
