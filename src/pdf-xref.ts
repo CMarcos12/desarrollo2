@@ -194,7 +194,7 @@ function decodeXrefStream(stream: PdfStream): Buffer {
   if (typeof params !== "object" || Array.isArray(params) || !("type" in params) || params.type !== "dictionary") {
     fail("/DecodeParms inválido en xref stream");
   }
-  const predictor = integerValue(params.entries.get("Predictor"), "Predictor", 1);
+  const predictor = integerValue(params.entries.get("Predictor") ?? 1, "Predictor", 1);
   if (predictor === 1) return decoded;
   if (predictor < 10 || predictor > 15) fail("predictor no soportado en xref stream");
   const colors = integerValue(params.entries.get("Colors") ?? 1, "Colors", 1);
