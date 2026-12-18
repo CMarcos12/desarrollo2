@@ -163,7 +163,7 @@ test("JPEG signed magnitude extension follows RECEIVE category rules", () => {
   assert.equal(extendJpegMagnitude(0, 0), 0);
   assert.equal(extendJpegMagnitude(0, 1), -1);
   assert.equal(extendJpegMagnitude(1, 1), 1);
-  assert.equal(extendJpegMagnitude(3, 2), -4);
+  assert.equal(extendJpegMagnitude(3, 3), -4);
   assert.equal(extendJpegMagnitude(7, 3), 7);
   assert.throws(() => extendJpegMagnitude(4, 2), /fuera de rango/);
 });
