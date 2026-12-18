@@ -212,3 +212,20 @@ test("newer free xref entries override older in-use objects", () => {
   assert.equal(xref.entries.get(1).inUse, false);
   assert.equal(xref.entries.get(1).generation, 1);
 });
+
+
+test("PDF xref APIs reject strings that cannot represent byte-accurate Latin-1 offsets", () => {
+  const classic = makePdf();
+  const invalidClassic = classic + "\u0100";
+  assert.throws(() => findPdfStartXref(invalidClassic), /Latin-1/);
+  assert.throws(() => readPdfXref(invalidClassic), /Latin-1/);
+  assert.throws(() => parseClassicPdfXref(invalidClassic, classic.indexOf("xref\\n")), /Latin-1/);
+
+  const xrefStream = makeXrefStreamPdf();
+  const invalidStream = xrefStream + "\u0100";
+  assert.throws(
+    () => parsePdfXrefStream(invalidStream, findPdfStartXref(xrefStream)),
+    /Latin-1/
+  );
+  assert.throws(() => new PdfClassicReader(invalidStream), /Latin-1/);
+});

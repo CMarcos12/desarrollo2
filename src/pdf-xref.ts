@@ -20,6 +20,16 @@ function fail(message: string, offset?: number): never {
   throw new Error(`Tabla xref PDF inválida${offset === undefined ? "" : ` en byte ${offset}`}: ${message}`);
 }
 
+/** Los offsets PDF son offsets de bytes; esta API representa cada byte con un carácter Latin-1. */
+function assertLatin1(data: string): void {
+  if (typeof data !== "string") throw new TypeError("El PDF debe proporcionarse como cadena Latin-1");
+  for (let i = 0; i < data.length; i++) {
+    if (data.charCodeAt(i) > 0xff) {
+      throw new TypeError("El contenido PDF debe estar codificado en Latin-1 (un carácter por byte)");
+    }
+  }
+}
+
 function isWhite(c: number): boolean {
   return c === 0 || c === 9 || c === 10 || c === 12 || c === 13 || c === 32;
 }
@@ -31,7 +41,7 @@ function skipWhite(data: string, at: number): number {
 
 /** Encuentra el último startxref y devuelve el offset de la sección xref. */
 export function findPdfStartXref(data: string): number {
-  if (typeof data !== "string") throw new TypeError("El PDF debe proporcionarse como cadena Latin-1");
+  assertLatin1(data);
   let marker = -1;
   let from = data.length;
   while (from > 0) {
@@ -98,7 +108,7 @@ function expectWord(data: string, cursor: { value: number }, expected: string): 
  * a la cabecera del objeto indirecto correspondiente.
  */
 export function parseClassicPdfXref(data: string, offset: number): PdfXrefSection {
-  if (typeof data !== "string") throw new TypeError("El PDF debe proporcionarse como cadena Latin-1");
+  assertLatin1(data);
   if (!Number.isSafeInteger(offset) || offset < 0 || offset >= data.length) fail("offset xref fuera del archivo", offset);
   const cursor = { value: offset };
   expectWord(data, cursor, "xref");
@@ -233,6 +243,7 @@ function decodeXrefStream(stream: PdfStream): Buffer {
 
 /** Analiza un objeto stream /Type /XRef y sus entradas binarias /W e /Index. */
 export function parsePdfXrefStream(data: string, offset: number): PdfXrefSection {
+  assertLatin1(data);
   if (!Number.isSafeInteger(offset) || offset < 0 || offset >= data.length) fail("offset xref stream fuera del archivo", offset);
   const parsed = parsePdfIndirectObject(data.slice(offset));
   const value = parsed.value;
