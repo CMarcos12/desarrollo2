@@ -72,7 +72,7 @@ function makeSfntProgramWithCmap(cmap) {
   head.writeInt16BE(0, 50);
   const maxp = Buffer.alloc(6);
   maxp.writeUInt32BE(0x00005000, 0);
-  maxp.writeUInt16BE(1, 4);
+  maxp.writeUInt16BE(2, 4);
   const directoryEnd = 60;
   const cmapOffset = directoryEnd;
   const headOffset = Math.ceil((cmapOffset + cmap.length) / 4) * 4;
@@ -381,7 +381,11 @@ test("TrueType cmap format 12 validates Unicode groups", () => {
     { cmap: makeMinimalCmapFormat12(), expected: null },
     { cmap: (() => { const b = makeMinimalCmapFormat12(); b.writeUInt32BE(2, 24); return b; })(), expected: /grupos \/cmap fuera de los límites/ },
     { cmap: (() => { const b = makeMinimalCmapFormat12(); b.writeUInt32BE(0x110000, 32); return b; })(), expected: /grupos \/cmap formato 12 inválidos/ },
-    { cmap: (() => { const b = makeMinimalCmapFormat12(); b.writeUInt32BE(0x10fffe, 28); b.writeUInt32BE(0x10ffff, 32); b.writeUInt32BE(0xffffffff, 36); return b; })(), expected: /grupos \/cmap formato 12 inválidos/ }
+    { cmap: (() => { const b = makeMinimalCmapFormat12(); b.writeUInt32BE(0x10fffe, 28); b.writeUInt32BE(0x10ffff, 32); b.writeUInt32BE(0xffffffff, 36); return b; })(), expected: /grupos \/cmap formato 12 inválidos/ },
+    { cmap: (() => { const b = makeMinimalCmapFormat12(); b.writeUInt32BE(0xd7ff, 28); b.writeUInt32BE(0xe000, 32); return b; })(), expected: /grupos \/cmap formato 12 inválidos/ },
+    { cmap: (() => { const b = makeMinimalCmapFormat12(); b.writeUInt32BE(2, 36); return b; })(), expected: /referencias a glifos inexistentes/ },
+    { cmap: (() => { const b = makeMinimalCmapFormat12(); b.writeUInt16BE(13, 12); return b; })(), expected: null },
+    { cmap: (() => { const b = makeMinimalCmapFormat12(); b.writeUInt16BE(13, 12); b.writeUInt32BE(2, 36); return b; })(), expected: /referencias a glifos inexistentes/ }
   ];
   for (const item of cases) {
     const reader = makeType0Reader(type0, {
