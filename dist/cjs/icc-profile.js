@@ -1188,7 +1188,8 @@ class IccProfile {
                 if (count < 1 || count > t.size - 12)
                     return "";
                 const end = t.o + 12 + count;
-                if (b[end - 1] !== 0)
+                if (b[end - 1] !== 0 ||
+                    !b.subarray(t.o + 12, end - 1).every((byte) => byte <= 0x7f))
                     return "";
                 return b.toString("latin1", t.o + 12, end - 1);
             }
