@@ -30,7 +30,16 @@ function makeXrefStreamPdf({ predictor = 1 } = {}) {
   let encoded = bytes;
   let filterDictionary = "";
   if (predictor >= 10 && predictor <= 14) {
-    encoded = deflateSync(bytes);
+    const filtered = Buffer.from(bytes);
+    if (predictor === 11) {
+      for (let rowIndex = 0; rowIndex < bytes.length / 7; rowIndex++) {
+        const rowStart = rowIndex * 7;
+        for (let column = 1; column < 7; column++) {
+          filtered[rowStart + column] = (bytes[rowStart + column] - bytes[rowStart + column - 1] + 256) & 255;
+        }
+      }
+    }
+    encoded = deflateSync(filtered);
     filterDictionary = " /Filter /FlateDecode /DecodeParms << /Predictor " + predictor +
       " /Colors 1 /BitsPerComponent 8 /Columns 7 >>";
   } else if (predictor === 15) {
@@ -167,6 +176,13 @@ test("xref stream decodes fixed PNG predictors without per-row filter bytes", ()
   const parsed = parsePdfXrefStream(pdf, findPdfStartXref(pdf));
   assert.equal(parsed.entries.get(1).offset, pdf.indexOf("1 0 obj"));
   assert.equal(parsed.entries.get(3).inUse, true);
+});
+
+test("xref stream applies the fixed PNG Sub predictor without a row tag", () => {
+  const pdf = makeXrefStreamPdf({ predictor: 11 });
+  const parsed = parsePdfXrefStream(pdf, findPdfStartXref(pdf));
+  assert.equal(parsed.entries.get(2).offset, pdf.indexOf("2 0 obj"));
+  assert.equal(parsed.entries.get(3).offset, pdf.indexOf("3 0 obj"));
 });
 
 test("xref stream decodes PNG predictor 15 with per-row filter bytes", () => {
