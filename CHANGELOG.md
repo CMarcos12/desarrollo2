@@ -3536,3 +3536,11 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - El constructor valida ahora que `outputCondition`, cuando se proporciona en PDF/X-1a, PDF/X-3 o PDF/X-4, sea una cadena no vacía.
 - Se conserva su carácter opcional; el identificador obligatorio `outputConditionIdentifier` mantiene su validación independiente.
 - Se agregan pruebas runtime para null, números, booleanos, cadenas vacías y valores válidos en las tres variantes.
+
+
+## 18/12/2026 — Validación estructural de campos extra ZIP
+
+- El lector ZIP valida ahora el encuadre TLV de los campos extra tanto del directorio central como de cada cabecera local antes de ignorar sus contenidos.
+- Rechaza encabezados de campo incompletos y longitudes que exceden el área declarada; mantiene la compatibilidad con campos extra opacos bien formados.
+- Se añadieron regresiones para campo extra válido, encabezado truncado, payload fuera de límites y corrupción exclusiva de la cabecera local.
+- La validación de esta revisión queda pendiente de GitHub Actions; no se atribuyen resultados de commits anteriores a este cambio.

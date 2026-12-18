@@ -343,7 +343,7 @@ function zipPackage(entries){
  const central=Buffer.concat(centrals),end=Buffer.alloc(22);end.writeUInt32LE(0x06054b50);end.writeUInt16LE(entries.length,8);end.writeUInt16LE(entries.length,10);end.writeUInt32LE(central.length,12);end.writeUInt32LE(offset,16);
  return Buffer.concat([...locals,central,end]);
 }
-function zip(name,text,bad=false,comment=Buffer.alloc(0)){const n=Buffer.from(name),d=Buffer.from(text),crc=(crc32(d)+(bad?1:0))>>>0,l=Buffer.alloc(30+n.length+d.length);l.writeUInt32LE(0x04034b50);l.writeUInt16LE(20,4);l.writeUInt32LE(crc,14);l.writeUInt32LE(d.length,18);l.writeUInt32LE(d.length,22);l.writeUInt16LE(n.length,26);n.copy(l,30);d.copy(l,30+n.length);const c=Buffer.alloc(46+n.length);c.writeUInt32LE(0x02014b50);c.writeUInt16LE(20,4);c.writeUInt16LE(20,6);c.writeUInt32LE(crc,16);c.writeUInt32LE(d.length,20);c.writeUInt32LE(d.length,24);c.writeUInt16LE(n.length,28);n.copy(c,46);const e=Buffer.alloc(22);e.writeUInt32LE(0x06054b50);e.writeUInt16LE(1,8);e.writeUInt16LE(1,10);e.writeUInt32LE(c.length,12);e.writeUInt32LE(l.length,16);e.writeUInt16LE(comment.length,20);return Buffer.concat([l,c,e,comment]);}
+function zip(name,text,bad=false,comment=Buffer.alloc(0),extra=Buffer.alloc(0)){const n=Buffer.from(name),d=Buffer.from(text),crc=(crc32(d)+(bad?1:0))>>>0,l=Buffer.alloc(30+n.length+extra.length+d.length);l.writeUInt32LE(0x04034b50);l.writeUInt16LE(20,4);l.writeUInt32LE(crc,14);l.writeUInt32LE(d.length,18);l.writeUInt32LE(d.length,22);l.writeUInt16LE(n.length,26);l.writeUInt16LE(extra.length,28);n.copy(l,30);extra.copy(l,30+n.length);d.copy(l,30+n.length+extra.length);const c=Buffer.alloc(46+n.length+extra.length);c.writeUInt32LE(0x02014b50);c.writeUInt16LE(20,4);c.writeUInt16LE(20,6);c.writeUInt32LE(crc,16);c.writeUInt32LE(d.length,20);c.writeUInt32LE(d.length,24);c.writeUInt16LE(n.length,28);c.writeUInt16LE(extra.length,30);n.copy(c,46);extra.copy(c,46+n.length);const e=Buffer.alloc(22);e.writeUInt32LE(0x06054b50);e.writeUInt16LE(1,8);e.writeUInt16LE(1,10);e.writeUInt32LE(c.length,12);e.writeUInt32LE(l.length,16);e.writeUInt16LE(comment.length,20);return Buffer.concat([l,c,e,comment]);}
 function pngChunk(type, body=Buffer.alloc(0)) {
  const name=Buffer.from(type), crcInput=Buffer.concat([name,body]), out=Buffer.alloc(12+body.length);
  out.writeUInt32BE(body.length,0);name.copy(out,4);body.copy(out,8);out.writeUInt32BE(crc32(crcInput),8+body.length);return out;
@@ -2161,6 +2161,21 @@ test("ZIP/DOCX: rejects truncated UTF-16 text instead of silently dropping a byt
  const validBe=Buffer.concat([Buffer.from([0xfe,0xff]),Buffer.from('<?xml version="1.0" encoding="UTF-16BE"?><root/>',"utf16le").swap16()]);
  assert.match(new ZipReader(zip("word/document.xml",validLe)).text("word/document.xml"),/<root\/>/);
  assert.match(new ZipReader(zip("word/document.xml",validBe)).text("word/document.xml"),/<root\/>/);
+});
+test("ZIP: valida el encuadre de campos extra locales y centrales",()=>{
+ const validExtra=Buffer.from([0xfe,0xca,0,0]);
+ const valid=zip("a.txt","ok",false,Buffer.alloc(0),validExtra);
+ assert.equal(new ZipReader(valid).text("a.txt"),"ok","well-formed opaque extra fields remain supported");
+ const truncatedHeader=zip("a.txt","ok",false,Buffer.alloc(0),Buffer.from([0xfe,0xca]));
+ assert.throws(()=>new ZipReader(truncatedHeader),/Campo extra ZIP truncado \(central\)/);
+ const truncatedPayload=zip("a.txt","ok",false,Buffer.alloc(0),Buffer.from([0xfe,0xca,3,0,0x41]));
+ assert.throws(()=>new ZipReader(truncatedPayload),/Longitud de campo extra ZIP fuera de límites \(central\)/);
+ const localOnly=Buffer.from(valid);
+ const localNameLength=localOnly.readUInt16LE(26);
+ localOnly.writeUInt16LE(2,28);
+ localOnly[30+localNameLength]=0xfe;
+ localOnly[31+localNameLength]=0xca;
+ assert.throws(()=>new ZipReader(localOnly),/Campo extra ZIP truncado \(local\)/);
 });
 test("ZIP: CRC-32 usa el vector de comprobación estándar ISO-HDLC",()=>{
  const fixture=zip("crc.txt","123456789");

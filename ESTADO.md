@@ -3072,3 +3072,11 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - **Distribución:** sincronizadas dist/icc-profile.js y dist/cjs/icc-profile.js con TypeScript.
 - **Validación previa:** GitHub Actions #50192171223 terminó success sobre el HEAD anterior 121f1b565a9788bfa0e459331f14cc200e66d1b9; esa ejecución no cubre esta nueva regresión.
 - **Validación de este commit:** pendiente de GitHub Actions Node.js 18/20/22/24 y de los preflights PDF/A/PDF/X. callas continúa condicionado a licencia, perfiles KFPX y runner self-hosted.
+
+
+## 18/12/2026 — Validación estructural de campos extra ZIP
+
+- El lector ZIP valida ahora el encuadre TLV de los campos extra tanto del directorio central como de cada cabecera local antes de ignorar sus contenidos.
+- Rechaza encabezados de campo incompletos y longitudes que exceden el área declarada; mantiene la compatibilidad con campos extra opacos bien formados.
+- Se añadieron regresiones para campo extra válido, encabezado truncado, payload fuera de límites y corrupción exclusiva de la cabecera local.
+- La validación de esta revisión queda pendiente de GitHub Actions; no se atribuyen resultados de commits anteriores a este cambio.
