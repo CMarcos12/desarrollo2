@@ -1,5 +1,5 @@
 import { type PdfJpegFrameInfo, type PdfJpegScanInfo, type PdfJpegDecodedBaselineScan } from "./pdf-jpeg.js";
-import { type ParsedPdfObject, type PdfReference, type PdfStream, type PdfValue } from "./pdf-reader.js";
+import { type ParsedPdfObject, type PdfDictionary, type PdfReference, type PdfStream, type PdfValue } from "./pdf-reader.js";
 import { type PdfXrefSection } from "./pdf-xref.js";
 export interface PdfImageStream {
     readonly stream: PdfStream;
@@ -8,6 +8,16 @@ export interface PdfImageStream {
     readonly bitsPerComponent: number;
     readonly imageMask: boolean;
     readonly colorSpace?: PdfValue;
+}
+/** Página resuelta desde el árbol /Pages, con atributos heredados aplicados. */
+export interface PdfPageInfo {
+    readonly object: number;
+    readonly generation: number;
+    readonly dictionary: PdfDictionary;
+    readonly mediaBox: readonly [number, number, number, number];
+    readonly cropBox: readonly [number, number, number, number];
+    readonly resources?: PdfValue;
+    readonly rotate: number;
 }
 /**
  * Lector PDF propio con tablas xref clásicas y xref streams.
@@ -61,5 +71,10 @@ export declare class PdfClassicReader {
     /** Devuelve los bytes de un stream; FlateDecode se expande con límite de memoria. */
     getStream(reference: number | PdfReference, maxDecodedBytes?: number): Buffer;
     resolve(value: PdfValue): PdfValue;
+    /**
+     * Recorre el árbol de páginas y aplica los atributos heredados de nodos /Pages.
+     * Rechaza ciclos, nodos compartidos, relaciones /Parent incoherentes y /Count incorrectos.
+     */
+    getPages(maxPages?: number, maxDepth?: number): PdfPageInfo[];
     getRootObject(): ParsedPdfObject;
 }
