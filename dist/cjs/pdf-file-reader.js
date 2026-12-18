@@ -1261,6 +1261,31 @@ class PdfClassicReader {
                 (descendantSubtype.value !== "CIDFontType0" && descendantSubtype.value !== "CIDFontType2")) {
                 throw new Error("La fuente descendiente Type0 debe ser /CIDFontType0 o /CIDFontType2");
             }
+            const descendantBaseFont = descendant.entries.get("BaseFont");
+            if (descendantBaseFont === undefined || descendantBaseFont === null ||
+                typeof descendantBaseFont !== "object" || Array.isArray(descendantBaseFont) ||
+                !("type" in descendantBaseFont) || descendantBaseFont.type !== "name" ||
+                descendantBaseFont.value.length === 0) {
+                throw new Error("La fuente CID descendiente debe declarar un /BaseFont no vacío");
+            }
+            const cidSystemInfoValue = descendant.entries.get("CIDSystemInfo");
+            if (cidSystemInfoValue === undefined) {
+                throw new Error("La fuente CID descendiente debe declarar /CIDSystemInfo");
+            }
+            const cidSystemInfo = asDictionary(cidSystemInfoValue, "Fuente CID /CIDSystemInfo");
+            for (const key of ["Registry", "Ordering"]) {
+                const value = cidSystemInfo.entries.get(key);
+                const resolved = value === undefined ? undefined : this.resolve(value);
+                if (resolved === null || typeof resolved !== "object" || Array.isArray(resolved) ||
+                    !("type" in resolved) || resolved.type !== "string" || resolved.bytes.length === 0) {
+                    throw new Error("Fuente CID /CIDSystemInfo /" + key + " debe ser una cadena no vacía");
+                }
+            }
+            const supplementValue = cidSystemInfo.entries.get("Supplement");
+            const supplement = supplementValue === undefined ? undefined : this.resolve(supplementValue);
+            if (typeof supplement !== "number" || !Number.isSafeInteger(supplement) || supplement < 0) {
+                throw new Error("Fuente CID /CIDSystemInfo /Supplement debe ser un entero no negativo");
+            }
         }
         else if (subtype.value !== "Type1" && subtype.value !== "MMType1" &&
             subtype.value !== "TrueType" && subtype.value !== "Type3") {
