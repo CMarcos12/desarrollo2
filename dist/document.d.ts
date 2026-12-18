@@ -277,6 +277,10 @@ export declare class PdfDocument {
     private readonly attachments;
     /** Defensive snapshot used both for ICC transforms and the embedded OutputIntent. */
     private readonly iccCmyk;
+    /** Security/output switches are snapshotted; mutating the caller's options later must not weaken validation. */
+    private readonly requireIccColorManagement;
+    private readonly compress;
+    private readonly overprintBlackText;
     constructor(options?: DocumentOptions);
     private validateAttachments;
     private buildAssociatedFiles;

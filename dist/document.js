@@ -149,6 +149,10 @@ export class PdfDocument {
     attachments;
     /** Defensive snapshot used both for ICC transforms and the embedded OutputIntent. */
     iccCmyk;
+    /** Security/output switches are snapshotted; mutating the caller's options later must not weaken validation. */
+    requireIccColorManagement;
+    compress;
+    overprintBlackText;
     constructor(options = {}) {
         this.options = options;
         if (options.iccCmyk !== undefined && !Buffer.isBuffer(options.iccCmyk)) {
@@ -161,6 +165,9 @@ export class PdfDocument {
         if (options.overprintBlackText !== undefined && typeof options.overprintBlackText !== "boolean") {
             throw new Error("overprintBlackText debe ser booleano.");
         }
+        this.requireIccColorManagement = options.requireIccColorManagement ?? false;
+        this.compress = options.compress;
+        this.overprintBlackText = options.overprintBlackText;
         const profile = options.profile ?? "pdf";
         this.spec = PROFILES[profile];
         if (!this.spec)
@@ -197,7 +204,7 @@ export class PdfDocument {
             const profile = IccProfile.parse(bytes);
             if (profile.space !== "CMYK")
                 throw new Error("El archivo ICC indicado no es un perfil CMYK válido.");
-            if (this.spec.pdfx || (this.options.requireIccColorManagement && this.spec.colorSpace === "cmyk")) {
+            if (this.spec.pdfx || (this.requireIccColorManagement && this.spec.colorSpace === "cmyk")) {
                 // Strict generic CMYK output accepts a destination profile after its
                 // own class-specific diagnostics; PDF/X additionally requires prtr.
                 profile.validatePdfxOutputProfile(Boolean(this.spec.pdfx));
@@ -327,7 +334,7 @@ export class PdfDocument {
             const mimeName = item.mimeType.replace(/[^A-Za-z0-9_.+-]/g, (character) => `#${character.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0")}`);
             const checksum = createHash("md5").update(item.data).digest("hex").toUpperCase();
             const modDate = this.datePdf(item.modDate ?? this.date);
-            const embedded = this.w.addStream(`/Type /EmbeddedFile /Subtype /${mimeName} /Params << /Size ${item.data.length} /CheckSum <${checksum}> /ModDate (${modDate}) >>`, item.data, this.options.compress !== false);
+            const embedded = this.w.addStream(`/Type /EmbeddedFile /Subtype /${mimeName} /Params << /Size ${item.data.length} /CheckSum <${checksum}> /ModDate (${modDate}) >>`, item.data, this.compress !== false);
             const fileSpec = this.w.add(`<< /Type /Filespec /F ${pdfText(item.filename)} /UF ${pdfText(item.filename)} /Desc ${pdfText(item.description ?? item.filename)} /AFRelationship /${item.relationship} /EF << /F ${embedded} 0 R /UF ${embedded} 0 R >> >>`);
             names.push(`${pdfText(item.filename)} ${fileSpec} 0 R`);
             associated.push(`${fileSpec} 0 R`);
@@ -366,7 +373,7 @@ export class PdfDocument {
                 throw new Error("La intención ICC absoluta no admite compensación de punto negro (BPC).");
             }
         }
-        if ((this.spec.pdfx || this.options.requireIccColorManagement) && cm === false) {
+        if ((this.spec.pdfx || this.requireIccColorManagement) && cm === false) {
             throw new Error("PDF/X no permite desactivar la gestión ICC; requireIccColorManagement también exige mantenerla activa.");
         }
         if (cm === false)
@@ -394,12 +401,12 @@ export class PdfDocument {
         }
         const cmykBuf = this.spec.pdfx ? this.iccCmyk : obj.cmykProfile ?? (this.spec.colorSpace === "cmyk" ? this.iccCmyk : undefined);
         if (!cmykBuf) {
-            if (this.spec.colorSpace === "cmyk" && this.options.requireIccColorManagement) {
+            if (this.spec.colorSpace === "cmyk" && this.requireIccColorManagement) {
                 throw new Error("CMYK con gestión ICC estricta requiere un perfil ICC CMYK de destino (iccCmyk o colorManagement.cmykProfile).");
             }
             return;
         }
-        if (this.options.requireIccColorManagement && this.spec.colorSpace === "cmyk") {
+        if (this.requireIccColorManagement && this.spec.colorSpace === "cmyk") {
             if (cmykBuf.toString("latin1", 12, 16) !== "prtr") {
                 throw new Error("La gestión ICC estricta CMYK requiere un perfil de destino de clase Output (prtr).");
             }
@@ -456,7 +463,7 @@ export class PdfDocument {
         try {
             const p = IccProfile.parse(buf);
             if (p.space !== space) {
-                if (this.spec.pdfx || this.options.requireIccColorManagement) {
+                if (this.spec.pdfx || this.requireIccColorManagement) {
                     throw new Error(`el perfil declara ${p.space} y la imagen requiere ${space}`);
                 }
                 return null;
@@ -464,7 +471,7 @@ export class PdfDocument {
             return p;
         }
         catch (error) {
-            if (this.spec.pdfx || this.options.requireIccColorManagement) {
+            if (this.spec.pdfx || this.requireIccColorManagement) {
                 const context = this.spec.pdfx ? "PDF/X" : "CMYK con gestión ICC estricta";
                 throw new Error(`${context}: el perfil ICC incrustado en una imagen no es válido: ${error instanceof Error ? error.message : String(error)}`);
             }
@@ -492,13 +499,13 @@ export class PdfDocument {
                 if (from === "GRAY") {
                     if (prof && this.outCmyk)
                         return this.transform(prof, this.outCmyk, intent).convertBytes(data);
-                    if (this.options.requireIccColorManagement) {
+                    if (this.requireIccColorManagement) {
                         throw new Error("La imagen en escala de grises no contiene un perfil ICC de origen; la gestión ICC estricta no puede asumir su condición de impresión.");
                     }
                     this.unmanagedGrayToCmykFallback = true;
                     return this.grayBytesToCmyk(data);
                 }
-                if (this.options.requireIccColorManagement && !prof) {
+                if (this.requireIccColorManagement && !prof) {
                     throw new Error("La imagen CMYK no contiene un perfil ICC de origen; la gestión ICC estricta no puede asumir su condición de impresión.");
                 }
                 return prof && this.outCmyk
@@ -515,7 +522,7 @@ export class PdfDocument {
             return prof ? this.transform(prof, outputRgb, intent).convertBytes(data) : this.toOutputRgbBytes(data, intent);
         }
         catch (error) {
-            if (this.spec.pdfx || this.options.requireIccColorManagement) {
+            if (this.spec.pdfx || this.requireIccColorManagement) {
                 throw new Error(`Falló la conversión ICC ${from.trim()} → ${target.toUpperCase()}: ${error instanceof Error ? error.message : String(error)}`);
             }
             if (from === "RGB " && target === "cmyk")
@@ -600,7 +607,7 @@ export class PdfDocument {
                 this.recordVectorTac(components);
             return components;
         }
-        if (this.options.requireIccColorManagement) {
+        if (this.requireIccColorManagement) {
             throw new Error("CMYK con gestión ICC estricta no admite conversión RGB aproximada: configure un perfil ICC de destino.");
         }
         this.unmanagedCmykFallback = true;
@@ -1244,7 +1251,7 @@ export class PdfDocument {
             pen += w;
         }
     }
-    get overprint() { return this.options.overprintBlackText ?? this.spec.colorSpace === "cmyk"; }
+    get overprint() { return this.overprintBlackText ?? this.spec.colorSpace === "cmyk"; }
     isPureK(c) { if (isSpotColor(c) || isDeviceNColor(c))
         return false; const k = this.cmykOf(c); return k[0] === 0 && k[1] === 0 && k[2] === 0 && k[3] === 1; }
     lineAlign(st) { return st.align ?? "start"; }
@@ -1572,7 +1579,7 @@ export class PdfDocument {
             // En modo estricto, rechazar la ausencia del perfil de origen antes de
             // intentar decodificar el raster: el metadato de color es requisito
             // independiente de que el JPEG contenga tablas DQT/DHT completas.
-            if (info.components === 4 && this.options.requireIccColorManagement && !prof) {
+            if (info.components === 4 && this.requireIccColorManagement && !prof) {
                 throw new Error("La imagen CMYK no contiene perfil ICC de origen; la gestión ICC estricta requiere un perfil incrustado.");
             }
             if (info.components === 4 && target === "cmyk" && useIccCmyk && !prof)
@@ -1584,7 +1591,7 @@ export class PdfDocument {
                 convert = target === "cmyk" ||
                     (target === "rgb" && (prof ? !this.isOutputRgbLike(prof) : this.hasCustomRgbOutput()));
             else if (info.components === 4)
-                convert = target === "rgb" || (this.options.requireIccColorManagement && !prof) || (!!prof && !!this.outCmyk && !prof.isByteIdenticalTo(this.outCmyk));
+                convert = target === "rgb" || (this.requireIccColorManagement && !prof) || (!!prof && !!this.outCmyk && !prof.isByteIdenticalTo(this.outCmyk));
             if (!convert) {
                 const decode = info.components === 4 && info.adobe ? "/Decode [1 0 1 0 1 0 1 0] " : "";
                 const imageCs = info.components === 4 && useIccCmyk ? "CSICC" : csName;
@@ -1638,7 +1645,7 @@ export class PdfDocument {
                     }
             }
             const prof = img.channels === 3 ? this.parseIcc(img.icc, "RGB ") : img.channels === 1 ? this.parseIcc(img.icc, "GRAY") : null;
-            if (img.colorWarning && target === "cmyk" && (this.options.requireIccColorManagement || this.spec.pdfx)) {
+            if (img.colorWarning && target === "cmyk" && (this.requireIccColorManagement || this.spec.pdfx)) {
                 throw new Error("La gestión ICC estricta no puede convertir la imagen PNG: " + img.colorWarning);
             }
             let cs = "DeviceGray", out = data, converted = false;
