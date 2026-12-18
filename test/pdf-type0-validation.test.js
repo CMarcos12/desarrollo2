@@ -123,6 +123,45 @@ function makeCmapFormat4Segments(segments) {
   return cmap;
 }
 
+function makeSingleRecordCmap(subtable, format, platform = 3, encoding = 1) {
+  const cmap = Buffer.alloc(12 + subtable.length);
+  cmap.writeUInt16BE(0, 0);
+  cmap.writeUInt16BE(1, 2);
+  cmap.writeUInt16BE(platform, 4);
+  cmap.writeUInt16BE(encoding, 6);
+  cmap.writeUInt32BE(12, 8);
+  subtable.copy(cmap, 12);
+  return cmap;
+}
+
+function makeCmapFormat0(glyph = 1) {
+  const sub = Buffer.alloc(262);
+  sub.writeUInt16BE(0, 0);
+  sub.writeUInt16BE(262, 2);
+  sub[6 + 0x41] = glyph;
+  return makeSingleRecordCmap(sub, 0);
+}
+
+function makeCmapFormat6(glyph = 1) {
+  const sub = Buffer.alloc(12);
+  sub.writeUInt16BE(6, 0);
+  sub.writeUInt16BE(12, 2);
+  sub.writeUInt16BE(0x41, 6);
+  sub.writeUInt16BE(1, 8);
+  sub.writeUInt16BE(glyph, 10);
+  return makeSingleRecordCmap(sub, 6);
+}
+
+function makeCmapFormat10(glyph = 1, firstCode = 0x41) {
+  const sub = Buffer.alloc(22);
+  sub.writeUInt16BE(10, 0);
+  sub.writeUInt32BE(22, 4);
+  sub.writeUInt32BE(firstCode, 12);
+  sub.writeUInt32BE(1, 16);
+  sub.writeUInt16BE(glyph, 20);
+  return makeSingleRecordCmap(sub, 10, 3, 10);
+}
+
 function makeMinimalCmapFormat12() {
   const cmap = Buffer.alloc(40);
   cmap.writeUInt16BE(0, 0);
@@ -371,6 +410,31 @@ test("CID font rejects unaligned and overlapping SFNT table data", () => {
       12: makeFontStream(item.bytes)
     });
     assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), item.expected);
+  }
+});
+
+test("TrueType cmap formats 0, 4, 6 and 10 reject nonexistent glyphs", () => {
+  const type0 = "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>";
+  const cid = "/Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>";
+  const cases = [
+    { cmap: makeCmapFormat0(1), expected: null },
+    { cmap: makeCmapFormat0(2), expected: /GID \/cmap formato 0 inexistente/ },
+    { cmap: makeCmapFormat6(1), expected: null },
+    { cmap: makeCmapFormat6(2), expected: /GID \/cmap formato 6 inexistente/ },
+    { cmap: makeCmapFormat10(1), expected: null },
+    { cmap: makeCmapFormat10(2), expected: /GID \/cmap formato 10 inválido/ },
+    { cmap: makeCmapFormat10(1, 0xd800), expected: /GID \/cmap formato 10 inválido/ },
+    { cmap: makeCmapFormat4Segments([{ start: 0x41, end: 0x41, delta: 0xffc1 }, { start: 0xffff, end: 0xffff, delta: 1 }]), expected: null },
+    { cmap: makeCmapFormat4Segments([{ start: 0x41, end: 0x41, delta: 0xffc2 }, { start: 0xffff, end: 0xffff, delta: 1 }]), expected: /GID \/cmap formato 4 inexistente/ }
+  ];
+  for (const item of cases) {
+    const reader = makeType0Reader(type0, {
+      6: "<< " + cid + " /FontDescriptor 11 0 R >>",
+      11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile2 12 0 R >>",
+      12: makeFontStream(makeSfntProgramWithCmap(item.cmap))
+    });
+    if (item.expected) assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), item.expected);
+    else assert.equal(reader.getPageTextRuns(reader.getPages()[0]).length, 1);
   }
 });
 
