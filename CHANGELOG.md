@@ -3899,3 +3899,6 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - Integrada la decodificación de /Identity-H y /Identity-V y de CMaps CID personalizados en el lector. PdfTextRun.cidCodes expone CIDs sin adivinar Unicode.
 - /ToUnicode se aplica a los códigos fuente originales, manteniendo separadas las capas de codificación CID y texto Unicode.
 - Los CMaps predefinidos distintos de Identity-H/V y la herencia /UseCMap de codificación siguen sin estar soportados y se rechazan explícitamente.
+
+## Validación de fuentes CID
+- Añadida validación estructural de /FontDescriptor, métricas y bbox para CID fonts, incluida la coherencia de los streams de fuente incrustada y el subtipo de FontFile3.
