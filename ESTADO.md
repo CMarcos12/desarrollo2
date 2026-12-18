@@ -1,3 +1,12 @@
+## PDF/A y PDF/X: metadatos XMP vinculados a la instantánea del documento — 18/12/2026
+
+- La revisión de la ruta XMP detectó que autor, asunto y palabras clave todavía se leían desde el objeto mutable `options`, aunque el diccionario Info y el catálogo ya utilizaban una instantánea.
+- La serialización XMP ahora usa las propiedades capturadas al construir el documento para autor, asunto y palabras clave. Título y creador ya usan su instantánea.
+- Se añadió una regresión PDF/A-2b que modifica los seis campos y el idioma después del constructor y verifica los valores efectivos en XMP y en el catálogo.
+- Pendiente CI y veraPDF para esta corrección; la tanda anterior sí aprobó veraPDF y los preflights estructurales PDF/X.
+
+---
+
 ## Validación temprana de metadatos PDF — 18/12/2026
 
 - Se añadió validación de tipos en el constructor para título, autor, asunto, palabras clave, creador e idioma. Los campos OutputCondition conservan su validación PDF/X específica.
