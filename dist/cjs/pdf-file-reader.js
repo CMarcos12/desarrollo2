@@ -1157,14 +1157,13 @@ class PdfClassicReader {
         }
         if (overrides.size === 0)
             return standard && Array.from(bytes, standardEncodingCharacter).some(character => character === undefined) ? undefined : unicode;
-        const characters = Array.from({ length: bytes.length }, (_, index) => unicode[index] ?? "");
-        for (const [index, mapped] of overrides)
-            if (index < characters.length)
-                characters[index] = mapped;
+        // /Differences maps character codes (byte values), not text positions.
+        // Decode the original byte sequence so sparse/high codes override the right glyph.
+        const baseCharacters = Array.from(unicode);
+        const characters = Array.from(bytes, (byte, index) => overrides.get(byte) ?? baseCharacters[index] ?? "");
         if (characters.some(character => character.length === 0))
             return undefined;
-        unicode = characters.join("");
-        return unicode;
+        return characters.join("");
     }
     /** Resuelve y cachea el mapa /ToUnicode de un recurso de fuente de página. */
     getFontToUnicodeCMap(page, fontResourceName) {
