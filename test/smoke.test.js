@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { PdfDocument, buildSrgbProfile, FontCatalog, IccProfile, ColorTransform, convertDocx, appendDocx, readDocx, renderDocx, spotColor, deviceNColor } from "../dist/index.js";
+import { PdfDocument, PdfClassicReader, parsePdfToUnicodeCMap, buildSrgbProfile, FontCatalog, IccProfile, ColorTransform, convertDocx, appendDocx, readDocx, renderDocx, spotColor, deviceNColor } from "../dist/index.js";
 import { Clut } from "../dist/icc-profile.js";
 function setIccD50Header(profile) {
  // Shared synthetic ICC fixture header: keep dateTimeNumber valid now that
@@ -52,6 +52,46 @@ import { TtfFont } from "../dist/ttf.js";
 import { parseXml, textOf } from "../dist/xml.js";
 import { resolveBidi } from "../dist/bidi.js";
 const require = createRequire(import.meta.url);
+
+
+function buildSimplePdf(objects) {
+ let source="%PDF-1.7\n";
+ const offsets=[0];
+ for(let index=0;index<objects.length;index++){
+  offsets.push(Buffer.byteLength(source,"latin1"));
+  source+=(index+1)+" 0 obj\n"+objects[index]+"\nendobj\n";
+ }
+ const xrefOffset=Buffer.byteLength(source,"latin1");
+ source+="xref\n0 "+offsets.length+"\n0000000000 65535 f \n";
+ for(let index=1;index<offsets.length;index++){
+  source+=String(offsets[index]).padStart(10,"0")+" 00000 n \n";
+ }
+ source+="trailer\n<< /Size "+offsets.length+" /Root 1 0 R >>\nstartxref\n"+xrefOffset+"\n%%EOF\n";
+ return Buffer.from(source,"latin1");
+}
+test("PDF /ToUnicode: CMap sustituye códigos válidos sin asignación con U+FFFD real",()=>{
+ const cmap=parsePdfToUnicodeCMap("1 begincodespacerange <0000> <FFFF> endcodespacerange\n1 beginbfchar <0001> <0041> endbfchar");
+ assert.equal(cmap.decode(Buffer.from([0,1,0,2])),"A\uFFFD");
+});
+test("PDF reader: getPageTextRuns resuelve /ToUnicode desde el recurso de fuente activo",()=>{
+ const cmap="1 begincodespacerange <0000> <FFFF> endcodespacerange\n2 beginbfchar <0001> <0041> <0002> <03A9> endbfchar";
+ const content="BT /F1 12 Tf <0001> Tj [<0002> 120 <0001>] TJ ET";
+ const cmapStream="<< /Length "+Buffer.byteLength(cmap,"latin1")+" >>\nstream\n"+cmap+"\nendstream";
+ const contentStream="<< /Length "+Buffer.byteLength(content,"latin1")+" >>\nstream\n"+content+"\nendstream";
+ const pdf=buildSimplePdf([
+  "<< /Type /Catalog /Pages 2 0 R >>",
+  "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+  "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 6 0 R >>",
+  "<< /Type /Font /Subtype /Type0 /BaseFont /TestFont /Encoding /Identity-H /ToUnicode 5 0 R >>",
+  cmapStream,
+  contentStream
+ ]);
+ const reader=new PdfClassicReader(pdf.toString("latin1"));
+ const runs=reader.getPageTextRuns(reader.getPages()[0]);
+ assert.deepEqual(runs.map(run=>run.unicode),["A","Ω","A"]);
+ assert.ok(runs.every(run=>run.fontResourceName==="F1"));
+ assert.deepEqual(runs.map(run=>[...run.bytes]),[[0,1],[0,2],[0,1]]);
+});
 
 function findPdfImageStream(pdf, colorSpaceToken, matchIndex=0) {
  const latin=pdf.toString("latin1"), marker="/Subtype /Image";
