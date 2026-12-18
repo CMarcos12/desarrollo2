@@ -241,3 +241,10 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - El tokenizer de CMaps CID reconoce operandos hexadecimales y enteros decimales por separado; se corrigió un fallo detectado por CI que impedía procesar los CID de `cidchar`/`cidrange`.
 
 - Se corrigió la expresión regular del tokenizer CID para reconocer correctamente CR/LF en comentarios y operandos decimales. El commit `9fdf537` contiene la corrección posterior al fallo observado en la ejecución CI #2983; queda pendiente la nueva matriz completa sobre este HEAD.
+
+## Integración de codificación CID en extracción Type0
+- El lector ahora decodifica /Identity-H y /Identity-V en códigos CID de 16 bits y publica cidCodes en cada PdfTextRun, sin convertir CID en Unicode por inferencia.
+- Las fuentes Type0 con /Encoding como stream CMap se analizan mediante parsePdfCidCMap, con caché por referencia indirecta y límites de 16 MiB / 1.000.000 de asignaciones.
+- /ToUnicode continúa decodificando los códigos fuente originales directamente a Unicode; esta relación es distinta de la asignación código→CID.
+- Se rechazan expresamente nombres CMap predefinidos no implementados y secuencias de longitud impar en Identity-H/V. No se afirma todavía soporte de orientación/posicionamiento vertical ni de CMaps predefinidos generales.
+- Se añadieron regresiones de Identity-H, Identity-V, CMap de codificación en stream combinado con ToUnicode y rechazos explícitos.
