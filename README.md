@@ -155,7 +155,7 @@ const pages = reader.getPages();
 const runs = reader.getPageTextRuns(pages[0]);
 
 for (const run of runs) {
-  console.log(run.unicode ?? "(fuente sin /ToUnicode)", run.bytes);
+  console.log(run.unicode ?? "(sin decodificación Unicode compatible)", run.bytes);
 }
 ```
 
