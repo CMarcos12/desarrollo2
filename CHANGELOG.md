@@ -3763,3 +3763,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - El registro del XObject y de sus colocaciones se difiere hasta superar la validación completa; una entrada rechazada no deja recursos ni operadores parciales.
 - Se añadió una regresión con coordenadas y dimensiones finitas cuyo giro de 45° desborda una esquina transformada.
 - La validación CI del nuevo HEAD queda pendiente; no se atribuyen resultados de ejecuciones anteriores a este cambio.
+
+
+## 18/12/2026 — Clave SHA-256 para la caché de imágenes
+
+- La caché de XObjects de imagen deja de identificar contenido externo mediante SHA-1 y usa SHA-256. Esto evita que una colisión práctica de SHA-1 pueda hacer que dos archivos de imagen distintos compartan por error el mismo recurso PDF.
+- Se añadió una regresión que verifica la reutilización de bytes idénticos, la separación de imágenes con contenido distinto, el contador de usos y el número de XObjects serializados.
+- Se sincronizaron las salidas ESM y CommonJS con el código TypeScript.

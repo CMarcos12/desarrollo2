@@ -1614,7 +1614,7 @@ class PdfDocument {
         return this.w.addStream(`/Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /${cs} /BitsPerComponent 8 ${extra}`, Buffer.from(data));
     }
     registerImage(buf) {
-        const key = (0, node_crypto_1.createHash)("sha1").update(buf).digest("hex");
+        const key = (0, node_crypto_1.createHash)("sha256").update(buf).digest("hex");
         const hit = this.images.get(key);
         if (hit)
             return hit;

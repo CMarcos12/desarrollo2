@@ -4113,6 +4113,21 @@ test("DOCX: keeps outer and inside borders continuous across an empty grid row",
  assert.ok(lines.some(l=>Math.abs(l.x1-124)<0.1&&Math.abs(l.x2-124)<0.1&&l.y2>l.y1),"right outer border must remain continuous across the empty row");
 });
 
+test("image cache uses content identity and reuses only byte-identical rasters",()=>{
+ const first=tinyPng({raw:Buffer.from([0,255,0,0])});
+ const sameBytes=Buffer.from(first);
+ const different=tinyPng({raw:Buffer.from([0,0,255,0])});
+ const doc=new PdfDocument({pageSize:"A4",margin:36});
+ doc.image(first,{width:36,height:36});
+ doc.image(sameBytes,{width:36,height:36});
+ doc.image(different,{width:36,height:36});
+ const report=doc.report();
+ assert.equal(report.images.length,2,"byte-identical input must share one cached image resource, while different bytes remain distinct");
+ assert.deepEqual(report.images.map(image=>image.uses).sort((a,b)=>a-b),[1,2],"the shared resource must retain both placements");
+ const pdf=doc.toBuffer();
+ assert.equal((pdf.toString("latin1").match(/\/Subtype \/Image/g)||[]).length,2,"the serialized PDF must contain exactly the two distinct image XObjects");
+});
+
 test("rotated flow images recalculate their bounding box after vertical fitting",()=>{
  const doc=new PdfDocument({pageSize:"A4",margin:36});
  const top=doc.y, bottom=doc.bottomLimit, available=bottom-top;

@@ -1610,7 +1610,7 @@ export class PdfDocument {
         return this.w.addStream(`/Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /${cs} /BitsPerComponent 8 ${extra}`, Buffer.from(data));
     }
     registerImage(buf) {
-        const key = createHash("sha1").update(buf).digest("hex");
+        const key = createHash("sha256").update(buf).digest("hex");
         const hit = this.images.get(key);
         if (hit)
             return hit;

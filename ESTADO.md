@@ -3389,3 +3389,11 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - La ejecución #50313621158 sobre el commit intermedio `0cb71b0a` ejecutó la matriz Node 18/20/22/24 y terminó con dos fallos de pruebas: una aserción previa de PPI visible y la regresión nueva de recursos, esta última porque el commit intermedio aún registraba el XObject antes de comprobar la geometría.
 - El registro anticipado se eliminó en los commits posteriores; la rama actual debe volver a ejecutar la suite para verificar esa corrección. El fallo de PPI se conserva como fallo observado y no se marca como resuelto sin una ejecución que lo confirme.
 - No se consideran ejecutados los preflights PDF/A/PDF/X de esa ejecución: sus jobs dependientes quedaron omitidos tras fallar la matriz.
+
+
+## Caché de imágenes: identidad de contenido SHA-256 — 18/12/2026
+
+- **Implementado:** la caché de imágenes usa SHA-256 sobre los bytes de entrada en lugar de SHA-1. La deduplicación sigue siendo por contenido exacto, sin cambiar la salida para entradas ordinarias.
+- **Regresión:** bytes idénticos reutilizan un XObject y contabilizan dos colocaciones; un raster con bytes distintos genera un segundo XObject.
+- **Archivos:** `src/document.ts`, `dist/document.js`, `dist/cjs/document.js`, `test/smoke.test.js`, `CHANGELOG.md`, `ESTADO.md`.
+- **Validación:** pendiente de la nueva ejecución CI sobre el HEAD actualizado. No se atribuyen resultados de commits anteriores a este cambio.

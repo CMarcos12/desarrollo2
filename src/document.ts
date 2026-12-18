@@ -1617,7 +1617,7 @@ export class PdfDocument {
   }
 
   private registerImage(buf: Buffer): ImgRes {
-    const key = createHash("sha1").update(buf).digest("hex");
+    const key = createHash("sha256").update(buf).digest("hex");
     const hit = this.images.get(key);
     if (hit) return hit;
     const target = this.spec.colorSpace;
