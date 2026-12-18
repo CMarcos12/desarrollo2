@@ -37,6 +37,20 @@ function makeSfntProgram(signature = Buffer.from([0, 1, 0, 0])) {
   return data;
 }
 
+function makeMinimalCff() {
+  return Buffer.from([
+    1, 0, 4, 4,
+    0, 1, 1, 1, 2, 65,
+    0, 1, 1, 1, 2, 0,
+    0, 0,
+    0, 0
+  ]);
+}
+
+function makeMinimalCff2() {
+  return Buffer.from([2, 0, 5, 0, 1, 0, 0, 0, 0]);
+}
+
 function makeFontStream(bytes, subtype) {
   const subtypeEntry = subtype ? " /Subtype /" + subtype : "";
   return "<< /Length " + bytes.length + subtypeEntry + " >>\nstream\n" +
@@ -102,7 +116,7 @@ test("CIDFontType0 validates embedded CFF FontFile3 headers", () => {
   const reader = makeType0Reader(type0, {
     6: "<< " + cid + " /FontDescriptor 11 0 R >>",
     11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile3 12 0 R >>",
-    12: makeFontStream(Buffer.from([1, 0, 4, 4, 0]), "CIDFontType0C")
+    12: makeFontStream(makeMinimalCff(), "CIDFontType0C")
   });
   assert.equal(reader.getPageTextRuns(reader.getPages()[0]).length, 1);
 });
@@ -120,13 +134,14 @@ test("CID font rejects incompatible embedded font stream keys and subtypes", () 
 
 
 test("CIDFontType2 validates OpenType FontFile3 SFNT tables", () => {
-  const data = Buffer.alloc(32);
+  const cff = makeMinimalCff();
+  const data = Buffer.alloc(28 + cff.length);
   data.write("OTTO", 0, "ascii");
   data.writeUInt16BE(1, 4);
   data.write("CFF ", 12, "ascii");
   data.writeUInt32BE(28, 20);
-  data.writeUInt32BE(4, 24);
-  data.set([1, 0, 4, 4], 28);
+  data.writeUInt32BE(cff.length, 24);
+  cff.copy(data, 28);
   const reader = makeType0Reader(
     "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>",
     {
@@ -224,6 +239,77 @@ test("OpenType CFF tables reject invalid nested CFF headers", () => {
     }
   );
   assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), /cabecera CFF 1.x válida/);
+});
+
+test("CFF 1.x validates all INDEX offset arrays and object bounds", () => {
+  const valid = makeMinimalCff();
+  assert.doesNotThrow(() => {
+    const reader = makeType0Reader(
+      "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>",
+      {
+        6: "<< /Type /Font /Subtype /CIDFontType0 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor 11 0 R >>",
+        11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile3 12 0 R >>",
+        12: makeFontStream(valid, "CIDFontType0C")
+      }
+    );
+    reader.getPageTextRuns(reader.getPages()[0]);
+  });
+  const malformed = [
+    { bytes: (() => { const b = Buffer.from(valid); b[7] = 2; return b; })(), expected: /offsets INDEX no crecientes o inválidos/ },
+    { bytes: valid.subarray(0, 10), expected: /Top DICT INDEX/ },
+    { bytes: (() => { const b = Buffer.from(valid); b[14] = 2; return b; })(), expected: /offsets INDEX no crecientes o inválidos/ },
+    { bytes: (() => { const b = Buffer.from(valid); b[10] = 0; b[11] = 0; return b; })(), expected: /Top DICT INDEX no puede estar vacío/ }
+  ];
+  for (const item of malformed) {
+    const reader = makeType0Reader(
+      "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>",
+      {
+        6: "<< /Type /Font /Subtype /CIDFontType0 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor 11 0 R >>",
+        11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile3 12 0 R >>",
+        12: makeFontStream(item.bytes, "CIDFontType0C")
+      }
+    );
+    assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), item.expected);
+  }
+});
+
+test("OpenType CFF2 validates Top DICT bounds and Global Subr INDEX", () => {
+  const cff2 = makeMinimalCff2();
+  const data = Buffer.alloc(28 + cff2.length);
+  data.write("OTTO", 0, "ascii");
+  data.writeUInt16BE(1, 4);
+  data.write("CFF2", 12, "ascii");
+  data.writeUInt32BE(28, 20);
+  data.writeUInt32BE(cff2.length, 24);
+  cff2.copy(data, 28);
+  const reader = makeType0Reader(
+    "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>",
+    {
+      6: "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor 11 0 R >>",
+      11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile3 12 0 R >>",
+      12: makeFontStream(data, "OpenType")
+    }
+  );
+  assert.doesNotThrow(() => reader.getPageTextRuns(reader.getPages()[0]));
+
+  const invalid = Buffer.from(cff2);
+  invalid.writeUInt16BE(100, 3);
+  const broken = Buffer.alloc(28 + invalid.length);
+  broken.write("OTTO", 0, "ascii");
+  broken.writeUInt16BE(1, 4);
+  broken.write("CFF2", 12, "ascii");
+  broken.writeUInt32BE(28, 20);
+  broken.writeUInt32BE(invalid.length, 24);
+  invalid.copy(broken, 28);
+  const badReader = makeType0Reader(
+    "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>",
+    {
+      6: "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor 11 0 R >>",
+      11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile3 12 0 R >>",
+      12: makeFontStream(broken, "OpenType")
+    }
+  );
+  assert.throws(() => badReader.getPageTextRuns(badReader.getPages()[0]), /Top DICT CFF2 vacío o fuera de los límites/);
 });
 
 test("CIDFontType2 accepts /CIDToGIDMap /Identity and bounded even-length streams", () => {
