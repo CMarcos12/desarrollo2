@@ -3080,7 +3080,7 @@ test("PDF/A: emits versioned XMP identification and an sRGB output intent",()=>{
   assert.match(pdf,/\/OutputIntents\s*\[/);
   assert.match(pdf,/\/S \/GTS_PDFA1/);
   assert.match(pdf,/\/DestOutputProfile \d+ 0 R/);
-  assert.match(pdf,new RegExp("<pdfaid:part>"+part+"<\\/pdfaid:part>"));
+  assert.match(pdf,new RegExp("<pdfaid:part>"+part+"<\/pdfaid:part>"));
   assert.match(pdf,/<pdfaid:conformance>B<\/pdfaid:conformance>/);
   assert.match(pdf,/\/Metadata \d+ 0 R/);
  }
