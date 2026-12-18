@@ -172,6 +172,35 @@ test("Type0 custom CID encoding CMap integrates with ToUnicode extraction", () =
   assert.equal(run.unicode, "Ω");
 });
 
+test("Type0 CID encoding resolves /UseCMap streams and inherits base mappings", () => {
+  const baseCMap = "begincmap\\n1 begincodespacerange <0000> <FFFF> endcodespacerange\\n1 begincidchar <0041> 4 endcidchar\\nendcmap";
+  const childCMap = "begincmap\\n1 begincidchar <0042> 5 endcidchar\\nendcmap";
+  const reader = makeType0Reader(
+    "<< /Type /Font /Subtype /Type0 /Encoding 8 0 R /DescendantFonts [6 0 R] >>",
+    {
+      6: "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> >>",
+      8: "<< /Length " + Buffer.byteLength(childCMap, "latin1") + " /UseCMap 10 0 R >>\\nstream\\n" + childCMap + "\\nendstream",
+      10: "<< /Length " + Buffer.byteLength(baseCMap, "latin1") + " >>\\nstream\\n" + baseCMap + "\\nendstream"
+    },
+    "BT /F1 10 Tf <00410042> Tj ET"
+  );
+  const [run] = reader.getPageTextRuns(reader.getPages()[0]);
+  assert.deepEqual(run.cidCodes, [4, 5]);
+});
+
+test("Type0 CID encoding rejects circular /UseCMap stream chains", () => {
+  const cmap = "begincmap\\n1 begincodespacerange <0000> <FFFF> endcodespacerange\\n1 begincidchar <0041> 4 endcidchar\\nendcmap";
+  const reader = makeType0Reader(
+    "<< /Type /Font /Subtype /Type0 /Encoding 8 0 R /DescendantFonts [6 0 R] >>",
+    {
+      6: "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> >>",
+      8: "<< /Length " + Buffer.byteLength(cmap, "latin1") + " /UseCMap 10 0 R >>\\nstream\\n" + cmap + "\\nendstream",
+      10: "<< /Length " + Buffer.byteLength(cmap, "latin1") + " /UseCMap 8 0 R >>\\nstream\\n" + cmap + "\\nendstream"
+    }
+  );
+  assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), /Cadena circular de \/UseCMap/);
+});
+
 test("Type0 Identity-H rejects odd-length character byte sequences", () => {
   const reader = makeType0Reader(
     "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>",
