@@ -136,6 +136,9 @@ test("writer.addStream rejects dictionary breakout, malformed delimiters and con
   }
   assert.throws(() => writer.addStream("/Filter /DCTDecode", payload, true), new RegExp("otro /Filter"));
   assert.throws(() => writer.addStream("/Length 7", payload, false), /longitud del stream/);
+  assert.throws(() => writer.addStream("/#4Cength 7", payload, false), /longitud del stream/);
+  assert.throws(() => writer.addStream("/#46ilter /DCTDecode", payload, true), /otro \/Filter/);
+  assert.throws(() => writer.addStream("/Bad#escape 1", payload, false), /escape hexadecimal/);
 });
 
 test("writer.addStream accepts nested dictionaries, arrays, literal and hexadecimal strings", () => {
