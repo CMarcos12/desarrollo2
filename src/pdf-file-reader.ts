@@ -10,6 +10,7 @@ import { readClassicPdfXref, type PdfXrefSection } from "./pdf-xref.js";
 export class PdfClassicReader {
   readonly xref: PdfXrefSection;
   private readonly cache = new Map<number, ParsedPdfObject>();
+  private readonly loading = new Set<number>();
 
   constructor(private readonly source: string) {
     this.xref = readClassicPdfXref(source);
@@ -28,12 +29,18 @@ export class PdfClassicReader {
     }
     const cached = this.cache.get(object);
     if (cached) return cached;
-    const parsed = parsePdfIndirectObject(this.source.slice(entry.offset), 100, (lengthValue) => this.resolveStreamLength(lengthValue));
-    if (parsed.object !== object || parsed.generation !== entry.generation) {
-      throw new Error(`La cabecera del objeto PDF ${object} no coincide con la tabla xref`);
+    if (this.loading.has(object)) throw new Error(`Referencia circular al resolver el objeto PDF ${object}`);
+    this.loading.add(object);
+    try {
+      const parsed = parsePdfIndirectObject(this.source.slice(entry.offset), 100, (lengthValue) => this.resolveStreamLength(lengthValue));
+      if (parsed.object !== object || parsed.generation !== entry.generation) {
+        throw new Error(`La cabecera del objeto PDF ${object} no coincide con la tabla xref`);
+      }
+      this.cache.set(object, parsed);
+      return parsed;
+    } finally {
+      this.loading.delete(object);
     }
-    this.cache.set(object, parsed);
-    return parsed;
   }
 
   private resolveStreamLength(value: PdfValue): number {
