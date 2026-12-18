@@ -21,15 +21,15 @@ export class PdfClassicReader {
       throw new RangeError("El número de objeto PDF debe ser un entero positivo");
     }
     const entry = this.xref.entries.get(object);
-    if (!entry || !entry.inUse) throw new Error(\`El objeto PDF \${object} no tiene una entrada xref activa\`);
+    if (!entry || !entry.inUse) throw new Error(`El objeto PDF ${object} no tiene una entrada xref activa`);
     if (requestedGeneration !== undefined && requestedGeneration !== entry.generation) {
-      throw new Error(\`Generación incorrecta para el objeto PDF \${object}: se solicitó \${requestedGeneration}, existe \${entry.generation}\`);
+      throw new Error(`Generación incorrecta para el objeto PDF ${object}: se solicitó ${requestedGeneration}, existe ${entry.generation}`);
     }
     const cached = this.cache.get(object);
     if (cached) return cached;
     const parsed = parsePdfIndirectObject(this.source.slice(entry.offset));
     if (parsed.object !== object || parsed.generation !== entry.generation) {
-      throw new Error(\`La cabecera del objeto PDF \${object} no coincide con la tabla xref\`);
+      throw new Error(`La cabecera del objeto PDF ${object} no coincide con la tabla xref`);
     }
     this.cache.set(object, parsed);
     return parsed;
