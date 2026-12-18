@@ -1616,12 +1616,12 @@ test("TrueType gasp validates versions, sorted PPEM ranges, flags, and final sen
     { table: makeGasp(1, [[8, 0x000a], [16, 0x0005], [0xffff, 0x000f]]), expected: null },
     { table: makeGasp(2, [[0xffff, 0]]), expected: /versión \/gasp no admitida/ },
     { table: makeGasp(1, []), expected: /número de rangos \/gasp inválido/ },
-    { table: makeGasp(1, [[0xffff, 0]]).subarray(0, 7), expected: /tabla \/gasp truncada/ },
+    { table: makeGasp(1, [[0xffff, 0]]).subarray(0, 7), expected: /rangos \/gasp truncados/ },
     { table: makeGasp(1, [[16, 1], [8, 2], [0xffff, 3]]), expected: /rangos \/gasp desordenados/ },
     { table: makeGasp(1, [[8, 1], [16, 2]]), expected: /sentinel final 0xFFFF en \/gasp/ },
     { table: makeGasp(0, [[0xffff, 4]]), expected: /flags \/gasp reservados/ },
     { table: makeGasp(1, [[0xffff, 0x0010]]), expected: /flags \/gasp reservados/ },
-    { table: Buffer.concat([makeGasp(1, [[0xffff, 0]]), Buffer.from([0])]), expected: /número de rangos \/gasp inválido/ }
+    { table: Buffer.concat([makeGasp(1, [[0xffff, 0]]), Buffer.from([0])]), expected: /bytes sobrantes en la tabla \/gasp/ }
   ];
   for (const item of cases) {
     const font = makeSfntWithAdditionalTables(base, [["gasp", item.table]]);
