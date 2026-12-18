@@ -386,6 +386,7 @@ test("TrueType maxp limits constrain simple and composite glyph data", () => {
   glyph.writeInt16BE(1, 0);
   glyph.writeUInt16BE(0, 10);
   glyph.writeUInt16BE(0, 12);
+  glyph[14] = 0x30;
   const font = makeSfntProgramWithGlyphTables(Buffer.from([0, 0, 0, 8]), glyph);
   const maxpOffset = font.readUInt32BE(12 + 4 * 16 + 8);
   font.writeUInt16BE(0, maxpOffset + 6);
