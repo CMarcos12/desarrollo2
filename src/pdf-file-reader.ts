@@ -303,8 +303,10 @@ export class PdfClassicReader {
     if (!streamEntry || !streamEntry.inUse || streamEntry.objectStream !== undefined) throw new Error('El object stream ' + objectStreamNumber + ' no es un objeto PDF directo');
     const streamObject = this.getObject(objectStreamNumber);
     const streamValue = streamObject.value;
-    if (streamValue === null || typeof streamValue !== 'object' || Array.isArray(streamValue) || !('type' in streamValue) || streamValue.type !== 'stream' || streamValue.dictionary.entries.get('Type')?.type !== 'name' || (streamValue.dictionary.entries.get('Type') as { value?: string }).value !== 'ObjStm') throw new Error('El objeto ' + objectStreamNumber + ' no es un /Type /ObjStm válido');
+    if (streamValue === null || typeof streamValue !== 'object' || Array.isArray(streamValue) || !('type' in streamValue) || streamValue.type !== 'stream') throw new Error('El objeto ' + objectStreamNumber + ' no contiene un stream');
     const dictionary = streamValue.dictionary;
+    const streamType = dictionary.entries.get('Type');
+    if (streamType === null || typeof streamType !== 'object' || Array.isArray(streamType) || !('type' in streamType) || streamType.type !== 'name' || streamType.value !== 'ObjStm') throw new Error('El objeto ' + objectStreamNumber + ' no es un /Type /ObjStm válido');
     const count = dictionaryNumber(dictionary, 'N', -1);
     const first = dictionaryNumber(dictionary, 'First', -1);
     if (!Number.isSafeInteger(count) || count < 1 || count > 1_000_000 || !Number.isSafeInteger(first) || first < 0) throw new Error('/N o /First inválido en object stream ' + objectStreamNumber);
