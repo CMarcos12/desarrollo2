@@ -175,7 +175,7 @@ test("JPEG baseline block decoder reconstructs DC differences and AC run-size va
     tableClass: "ac", tableId: 0,
     codeCounts: [1, 1, ...Array(14).fill(0)], symbols: [0x01, 0x00]
   });
-  const reader = new JpegEntropyBitReader(Buffer.from([0x58]), 0);
+  const reader = new JpegEntropyBitReader(Buffer.from([0x48]), 0);
   const block = decodeJpegBaselineBlock(reader, dc, ac, 0);
   assert.equal(block.dcPredictor, 1);
   assert.equal(block.coefficientsInZigZagOrder[0], 1);
