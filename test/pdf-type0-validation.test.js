@@ -114,6 +114,28 @@ function makeMinimalCmapFormat12() {
   return cmap;
 }
 
+function makeMinimalCmapFormat14() {
+  const cmap = Buffer.alloc(46);
+  cmap.writeUInt16BE(0, 0);
+  cmap.writeUInt16BE(1, 2);
+  cmap.writeUInt16BE(0, 4);
+  cmap.writeUInt16BE(5, 6);
+  cmap.writeUInt32BE(12, 8);
+  cmap.writeUInt16BE(14, 12);
+  cmap.writeUInt32BE(34, 14);
+  cmap.writeUInt32BE(1, 18);
+  cmap.writeUIntBE(0xfe0f, 22, 3);
+  cmap.writeUInt32BE(21, 25);
+  cmap.writeUInt32BE(29, 29);
+  cmap.writeUInt32BE(1, 33);
+  cmap.writeUIntBE(0x41, 37, 3);
+  cmap[40] = 0;
+  cmap.writeUInt32BE(1, 41);
+  cmap.writeUIntBE(0x42, 45, 3);
+  cmap.writeUInt16BE(1, 48);
+  return cmap;
+}
+
 function makeSfntProgramWithGlyphTables(loca, glyf, numGlyphs = 1) {
   const head = Buffer.alloc(54);
   head.writeUInt32BE(0x00010000, 0);
@@ -1078,4 +1100,26 @@ test("CID FontDescriptor rejects conflicting embedded font streams", () => {
     }
   );
   assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), /más de un stream FontFile/);
+});
+
+
+test("TrueType cmap format 14 validates variation selector records", () => {
+  const type0 = "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>";
+  const cid = "/Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>";
+  const cases = [
+    { cmap: makeMinimalCmapFormat14(), expected: null },
+    { cmap: (() => { const b = makeMinimalCmapFormat14(); b.writeUIntBE(0x41, 22, 3); return b; })(), expected: /selectores de variación \/cmap formato 14 inválidos/ },
+    { cmap: (() => { const b = makeMinimalCmapFormat14(); b.writeUInt32BE(0xfffffff0, 25); return b; })(), expected: /offset de secuencia default \/cmap formato 14 fuera de los límites/ },
+    { cmap: (() => { const b = makeMinimalCmapFormat14(); b.writeUIntBE(0xd800, 37, 3); return b; })(), expected: /rangos Unicode \/cmap formato 14 inválidos/ },
+    { cmap: (() => { const b = makeMinimalCmapFormat14(); b.writeUInt32BE(2, 33); return b; })(), expected: /registros de secuencia default \/cmap formato 14 truncados/ }
+  ];
+  for (const item of cases) {
+    const reader = makeType0Reader(type0, {
+      6: "<< " + cid + " /FontDescriptor 11 0 R >>",
+      11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile2 12 0 R >>",
+      12: makeFontStream(makeSfntProgramWithCmap(item.cmap))
+    });
+    if (item.expected) assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), item.expected);
+    else assert.equal(reader.getPageTextRuns(reader.getPages()[0]).length, 1);
+  }
 });
