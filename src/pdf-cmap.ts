@@ -183,7 +183,7 @@ export function parsePdfToUnicodeCMap(input: Buffer | string, options: PdfCMapOp
           const candidate = data.subarray(position, position + length);
           const value = sourceNumber(candidate);
           if (value < sourceNumber(range.start) || value > sourceNumber(range.end)) continue;
-          output += mappings.get(sourceKey(candidate)) ?? "\\uFFFD";
+          output += mappings.get(sourceKey(candidate)) ?? "\uFFFD";
           position += length;
           matched = true;
           break;
