@@ -1634,3 +1634,53 @@ test("TrueType gasp validates versions, sorted PPEM ranges, flags, and final sen
     else assert.equal(reader.getPageTextRuns(reader.getPages()[0]).length, 1);
   }
 });
+
+
+test("TrueType kern format 0 validates pair ordering, glyph ids, and binary-search fields", () => {
+  const type0 = "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>";
+  const cid = "/Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>";
+  const base = makeSfntProgramWithCmap(makeMinimalCmapFormat4(), 2);
+  const makeKern = (pairs, mutate = () => {}) => {
+    const table = Buffer.alloc(4 + 6 + 8 + pairs.length * 6);
+    table.writeUInt16BE(0, 0);
+    table.writeUInt16BE(1, 2);
+    table.writeUInt16BE(0, 4);
+    table.writeUInt16BE(14 + pairs.length * 6, 6);
+    table.writeUInt16BE(1, 8);
+    table.writeUInt16BE(pairs.length, 10);
+    const power = pairs.length === 0 ? 0 : 2 ** Math.floor(Math.log2(pairs.length));
+    table.writeUInt16BE(power * 6, 12);
+    table.writeUInt16BE(power === 0 ? 0 : Math.log2(power), 14);
+    table.writeUInt16BE((pairs.length - power) * 6, 16);
+    pairs.forEach(([left, right, value], index) => {
+      const at = 18 + index * 6;
+      table.writeUInt16BE(left, at);
+      table.writeUInt16BE(right, at + 2);
+      table.writeInt16BE(value, at + 4);
+    });
+    mutate(table);
+    return table;
+  };
+  const cases = [
+    { table: makeKern([[0, 1, -20]]), expected: null },
+    { table: makeKern([[0, 1, -20], [0xffff, 0xffff, 0]]), expected: null },
+    { table: makeKern([[1, 0, -20], [0, 1, -10]]), expected: /pares \/kern formato 0 desordenados/ },
+    { table: makeKern([[0, 1, -20], [0, 1, -10]]), expected: /pares \/kern formato 0 desordenados/ },
+    { table: makeKern([[0, 2, -20]]), expected: /GID inexistente en \/kern formato 0/ },
+    { table: makeKern([[0, 1, -20]], table => table.writeUInt16BE(12, 12)), expected: /campos de búsqueda \/kern formato 0 incoherentes/ },
+    { table: makeKern([[0, 1, -20]]).subarray(0, 24), expected: /pares \/kern formato 0 truncados/ },
+    { table: makeKern([[0, 1, -20]], table => table.writeUInt16BE(0x0011, 8)), expected: /bits reservados en coverage \/kern/ },
+    { table: makeKern([[0, 1, -20]], table => table.writeUInt16BE(13, 6)), expected: /longitud inválidas/ },
+    { table: Buffer.from([0, 0, 0, 0]), expected: /sin subtablas/ }
+  ];
+  for (const item of cases) {
+    const font = makeSfntWithAdditionalTables(base, [["kern", item.table]]);
+    const reader = makeType0Reader(type0, {
+      6: "<< " + cid + " /FontDescriptor 11 0 R >>",
+      11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile2 12 0 R >>",
+      12: makeFontStream(font)
+    });
+    if (item.expected) assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), item.expected);
+    else assert.equal(reader.getPageTextRuns(reader.getPages()[0]).length, 1);
+  }
+});
