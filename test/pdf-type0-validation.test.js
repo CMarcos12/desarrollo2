@@ -54,7 +54,7 @@ test("CIDFontType2 accepts /CIDToGIDMap /Identity and bounded even-length stream
   const mapBytes = Buffer.from([0, 0, 0, 1, 0, 2]);
   const stream = makeType0Reader(type0, {
     6: "<< " + base + " /CIDToGIDMap 12 0 R >>",
-    12: "<< /Length 6 >>\\nstream\\n" + mapBytes.toString("latin1") + "\\nendstream"
+    12: "<< /Length 6 >>\nstream\n" + mapBytes.toString("latin1") + "\nendstream"
   });
   assert.equal(stream.getPageTextRuns(stream.getPages()[0]).length, 1);
 });
@@ -67,7 +67,7 @@ test("CIDFontType2 rejects malformed /CIDToGIDMap values and odd stream lengths"
     {
       objects: {
         6: "<< " + base + " /CIDToGIDMap 12 0 R >>",
-        12: "<< /Length 3 >>\\nstream\\n" + Buffer.from([0, 1, 2]).toString("latin1") + "\\nendstream"
+        12: "<< /Length 3 >>\nstream\n" + Buffer.from([0, 1, 2]).toString("latin1") + "\nendstream"
       },
       expected: /pares de bytes GID/
     }
