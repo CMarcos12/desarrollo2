@@ -611,6 +611,19 @@ export function prepareJpegBaselineComponent(
     throw new Error("Falta una tabla DQT de 8 bits requerida por el componente JPEG");
   }
   if (!dc || !ac) throw new Error("Falta una tabla Huffman DC o AC requerida por el componente JPEG");
+  // Las tablas Huffman pueden ser estructuralmente válidas y aun así contener
+  // símbolos que el proceso secuencial baseline no permite.
+  if (dc.symbols.some(category => !Number.isInteger(category) || category < 0 || category > 11)) {
+    throw new Error("La tabla Huffman DC contiene categorías fuera de baseline JPEG");
+  }
+  if (ac.symbols.some(symbol => {
+    if (!Number.isInteger(symbol) || symbol < 0 || symbol > 255) return true;
+    const run = symbol >> 4;
+    const size = symbol & 0x0f;
+    return size > 10 || (size === 0 && run !== 0 && run !== 15);
+  })) {
+    throw new Error("La tabla Huffman AC contiene símbolos fuera de baseline JPEG");
+  }
   return {
     componentId,
     quantizationValuesInZigZagOrder: [...quantization.values],
