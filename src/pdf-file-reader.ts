@@ -66,7 +66,7 @@ function standardEncodingCharacter(code: number): string | undefined {
     186:"quotedblright",187:"guillemotright",188:"ellipsis",189:"perthousand",
     191:"questiondown",192:"grave",193:"acute",194:"circumflex",195:"tilde",196:"macron",
     197:"breve",198:"dotaccent",199:"dieresis",201:"ring",202:"cedilla",203:"hungarumlaut",
-    204:"ogonek",205:"caron",206:"emdash",207:"AE",208:"ordmasculine",209:"Lslash",
+    204:"ogonek",205:"caron",206:"emdash",207:"AE",208:"ordfeminine",209:"Lslash",
     210:"Oslash",211:"OE",212:"ordmasculine",213:"ae",214:"lslash",215:"oslash",
     216:"oe",217:"germandbls"
   };
