@@ -36,6 +36,7 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 
 ## Lector PDF propio (fase inicial)
 - Se añadió `PdfValueParser` para analizar valores PDF, nombres con escapes, cadenas, arrays, diccionarios, referencias y objetos indirectos. La API se exporta desde el paquete.
+- El lector y las funciones xref que reciben el documento como `string` exigen una representación Latin-1 (un carácter por byte). Se rechazan caracteres Unicode fuera de U+00FF antes de calcular offsets, porque los offsets PDF son posiciones de bytes y una cadena UTF-8 interpretada como texto alteraría silenciosamente las posiciones de objetos y streams.
 - Se añadió `pdf-xref.ts` para localizar el último `startxref` y analizar tablas xref clásicas y xref streams (`/Type /XRef`), con entradas libres, directas y comprimidas, diccionario `trailer`, campos `/W` e intervalos `/Index`.
 - El lector verifica que los offsets de entradas activas apunten a la cabecera del objeto y que los identificadores estén dentro de los límites declarados por `/Size`.
 - Pruebas nuevas cubren estructuras válidas, punteros incorrectos, entradas duplicadas, filas malformadas, `/Size` inválido y ausencia de `trailer`.
