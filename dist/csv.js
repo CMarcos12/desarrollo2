@@ -1,5 +1,23 @@
-/** CSV parser with quoted delimiters, escaped quotes and multiline fields. */
-export function parseCsv(input) {
+export function parseCsv(input, options = {}) {
+    if (typeof input !== "string")
+        throw new TypeError("CSV debe ser una cadena.");
+    if (options === null || typeof options !== "object" || Array.isArray(options)) {
+        throw new TypeError("Las opciones CSV deben ser un objeto.");
+    }
+    const limits = {
+        maxInputLength: options.maxInputLength ?? 64 * 1024 * 1024,
+        maxRows: options.maxRows ?? 1_000_000,
+        maxColumns: options.maxColumns ?? 16_384,
+        maxCellLength: options.maxCellLength ?? 16 * 1024 * 1024,
+    };
+    for (const [label, value] of Object.entries(limits)) {
+        if (!Number.isSafeInteger(value) || value < 1) {
+            throw new RangeError(`Límite CSV inválido: ${label} debe ser un entero positivo.`);
+        }
+    }
+    if (input.length > limits.maxInputLength) {
+        throw new RangeError(`CSV supera la longitud máxima permitida (${limits.maxInputLength}).`);
+    }
     const text = input.charCodeAt(0) === 0xfeff ? input.slice(1) : input;
     const firstRecordCounts = { ",": 0, ";": 0, "\t": 0 };
     let quoted = false;
@@ -21,9 +39,21 @@ export function parseCsv(input) {
     const delim = [",", ";", "\t"].reduce((best, candidate) => firstRecordCounts[candidate] > firstRecordCounts[best] ? candidate : best, ",");
     const rows = [];
     let row = [], cell = "", inQuotes = false, afterQuote = false;
-    let line = 1, column = 0;
+    let line = 1, column = 0, recordCount = 0;
     const fail = (message) => { throw new Error(`CSV inválido en línea ${line}, columna ${Math.max(1, column)}: ${message}`); };
+    const append = (value) => {
+        if (cell.length + value.length > limits.maxCellLength) {
+            throw new RangeError(`Campo CSV supera la longitud máxima permitida (${limits.maxCellLength}) en línea ${line}, columna ${Math.max(1, column)}.`);
+        }
+        cell += value;
+    };
     const pushRow = () => {
+        if (row.length + 1 > limits.maxColumns) {
+            throw new RangeError(`Registro CSV supera el máximo de columnas permitido (${limits.maxColumns}) en línea ${line}.`);
+        }
+        if (++recordCount > limits.maxRows) {
+            throw new RangeError(`CSV supera el máximo de registros permitido (${limits.maxRows}).`);
+        }
         row.push(cell);
         if (row.some((value) => value !== ""))
             rows.push(row);
@@ -37,7 +67,7 @@ export function parseCsv(input) {
         if (inQuotes) {
             if (c === '"') {
                 if (text[i + 1] === '"') {
-                    cell += '"';
+                    append('"');
                     i++;
                     column++;
                 }
@@ -47,7 +77,7 @@ export function parseCsv(input) {
                 }
             }
             else {
-                cell += c;
+                append(c);
                 if (c === "\n") {
                     line++;
                     column = 0;
@@ -61,6 +91,9 @@ export function parseCsv(input) {
         }
         if (afterQuote) {
             if (c === delim) {
+                if (row.length + 2 > limits.maxColumns) {
+                    throw new RangeError(`Registro CSV supera el máximo de columnas permitido (${limits.maxColumns}) en línea ${line}.`);
+                }
                 row.push(cell);
                 cell = "";
                 afterQuote = false;
@@ -82,6 +115,9 @@ export function parseCsv(input) {
             inQuotes = true;
         }
         else if (c === delim) {
+            if (row.length + 2 > limits.maxColumns) {
+                throw new RangeError(`Registro CSV supera el máximo de columnas permitido (${limits.maxColumns}) en línea ${line}.`);
+            }
             row.push(cell);
             cell = "";
         }
@@ -93,7 +129,7 @@ export function parseCsv(input) {
             column = 0;
         }
         else
-            cell += c;
+            append(c);
     }
     if (inQuotes)
         fail("campo entrecomillado sin cierre");
