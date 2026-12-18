@@ -3339,3 +3339,11 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - Se mantienen casos positivos con coordenadas XYZ y valores de dispositivo válidos; los tests verifican el rechazo antes de ejecutar las transformaciones.
 - No se modificó el algoritmo de color: la tanda protege los límites de entrada ya implementados contra huecos de arrays que `Array.prototype.some()` puede omitir.
 - CI pendiente sobre el HEAD actualizado.
+
+
+## 18/12/2026 — Validación ASCII de descripciones ICC v2
+
+- `IccProfile.description()` ahora rechaza `descType` cuyo texto contiene bytes fuera del rango ASCII de 7 bits, además de exigir longitud válida y terminador NUL.
+- Se añadieron regresiones para una descripción ASCII v2 válida y otra con un byte no ASCII; la descripción malformada devuelve cadena vacía en vez de exponer texto Latin-1 no conforme.
+- No se altera la lectura `mluc` de perfiles v4 ni la validación de OutputIntent PDF/X.
+- CI pendiente sobre el HEAD que contiene la corrección y su prueba.
