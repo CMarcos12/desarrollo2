@@ -153,6 +153,8 @@ export class PdfDocument {
     requireIccColorManagement;
     compress;
     overprintBlackText;
+    outputConditionIdentifier;
+    outputCondition;
     profileName;
     fontCatalog;
     constructor(options = {}) {
@@ -188,6 +190,8 @@ export class PdfDocument {
             throw new Error("PDF/X requiere un OutputConditionIdentifier de texto no vacío para identificar la condición de salida.");
         if (this.spec.pdfx && options.outputCondition !== undefined && (typeof options.outputCondition !== "string" || !options.outputCondition.trim()))
             throw new Error("PDF/X requiere un OutputCondition de texto no vacío cuando se especifica.");
+        this.outputConditionIdentifier = options.outputConditionIdentifier;
+        this.outputCondition = options.outputCondition;
         if (this.iccCmyk) {
             const bytes = this.iccCmyk;
             if (bytes.length < 132 || bytes.readUInt32BE(0) < 132 || bytes.readUInt32BE(0) > bytes.length ||
@@ -2320,8 +2324,8 @@ export class PdfDocument {
             outputIntent = `/OutputIntents [${oi} 0 R]`;
         }
         if (sp.pdfx) {
-            const cond = o.outputCondition ?? o.outputConditionIdentifier ?? "Custom";
-            const id = o.outputConditionIdentifier ?? "Custom";
+            const cond = this.outputCondition ?? this.outputConditionIdentifier ?? "Custom";
+            const id = this.outputConditionIdentifier ?? "Custom";
             const icc = w.addStream("/N 4 /Alternate /DeviceCMYK", this.iccCmyk);
             const oi = w.add(`<< /Type /OutputIntent /S /GTS_PDFX /OutputConditionIdentifier ${pdfText(id)} /OutputCondition ${pdfText(cond)} /RegistryName (http://www.color.org) /Info ${pdfText(cond)} /DestOutputProfile ${icc} 0 R >>`);
             outputIntent = `/OutputIntents [${oi} 0 R]`;

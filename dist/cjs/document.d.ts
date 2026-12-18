@@ -281,6 +281,8 @@ export declare class PdfDocument {
     private readonly requireIccColorManagement;
     private readonly compress;
     private readonly overprintBlackText;
+    private readonly outputConditionIdentifier;
+    private readonly outputCondition;
     private readonly profileName;
     private readonly fontCatalog;
     constructor(options?: DocumentOptions);
