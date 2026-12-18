@@ -114,9 +114,13 @@ export function parsePdfToUnicodeCMap(input: Buffer | string, options: PdfCMapOp
   }
   if (Buffer.byteLength(source, "latin1") > maxInputBytes) fail("el CMap supera el límite de entrada");
   const syntax = source.replace(/%[^\r\n]*/g, "");
-  const mappings = new Map<string, string>();
-  const codeSpaceRanges: PdfCMapCodeSpaceRange[] = [];
-  let entryCount = 0;
+  const baseCMap = options.baseCMap;
+  if (/\busecmap\b/.test(syntax) && !baseCMap) fail("usecmap requiere un CMap base resuelto");
+  const mappings = new Map<string, string>(baseCMap?.mappings ?? []);
+  const localMappings = new Set<string>();
+  const codeSpaceRanges: PdfCMapCodeSpaceRange[] = [...(baseCMap?.codeSpaceRanges ?? [])];
+  let entryCount = mappings.size;
+  if (entryCount > maxEntries || codeSpaceRanges.length > maxEntries) fail("el CMap base supera los límites de entradas");
   for (const block of blockBodies(syntax, "begincodespacerange", "endcodespacerange")) {
     const values = tokens(block.body);
     if (values.length === 0 || values.length % 2 !== 0) fail("cantidad incorrecta de códigos codespace");
