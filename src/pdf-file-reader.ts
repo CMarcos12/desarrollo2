@@ -154,6 +154,90 @@ function decodeRunLength(data: Buffer, limit: number): Buffer {
   return Buffer.from(output);
 }
 
+function decodeLzw(data: Buffer, earlyChange: number, limit: number): Buffer {
+  if (earlyChange !== 0 && earlyChange !== 1) throw new Error("/EarlyChange debe ser 0 o 1");
+  const prefix = new Int16Array(4096);
+  const suffix = new Uint8Array(4096);
+  const stack = new Uint8Array(4097);
+  let bitPosition = 0;
+  let codeSize = 9;
+  let nextCode = 258;
+  let previous = -1;
+  let ended = false;
+  const output: number[] = [];
+  const readCode = (): number | null => {
+    if (bitPosition + codeSize > data.length * 8) return null;
+    let value = 0;
+    for (let i = 0; i < codeSize; i++) {
+      const bit = bitPosition++;
+      value = (value << 1) | ((data[bit >> 3] >> (7 - (bit & 7))) & 1);
+    }
+    return value;
+  };
+  while (true) {
+    const code = readCode();
+    if (code === null) break;
+    if (code === 256) {
+      codeSize = 9;
+      nextCode = 258;
+      previous = -1;
+      continue;
+    }
+    if (code === 257) { ended = true; break; }
+    if (code > nextCode || code >= 4096 || (code === nextCode && previous < 0)) {
+      throw new Error("Código inválido en /LZWDecode");
+    }
+    let first: number;
+    let stackLength = 0;
+    let current = code;
+    if (code === nextCode) {
+      let walk = previous;
+      while (walk >= 258) {
+        if (stackLength >= stack.length) throw new Error("Cadena LZW circular o excesiva");
+        stack[stackLength++] = suffix[walk];
+        walk = prefix[walk];
+      }
+      if (walk < 0 || walk > 255) throw new Error("Prefijo LZW inválido");
+      first = walk;
+      stack[stackLength++] = first;
+      while (stackLength >= 2) {
+        const tmp = stack[stackLength - 1];
+        stack[stackLength - 1] = stack[stackLength - 2];
+        stack[stackLength - 2] = tmp;
+        // Reverse the expansion below with a bounded in-place reversal.
+        break;
+      }
+      for (let left = 0, right = stackLength - 1; left < right; left++, right--) {
+        const tmp = stack[left]; stack[left] = stack[right]; stack[right] = tmp;
+      }
+      if (output.length + stackLength + 1 > limit) throw new Error("El stream decodificado supera el límite configurado");
+      for (let i = 0; i < stackLength; i++) output.push(stack[i]);
+      output.push(first);
+    } else {
+      let walk = current;
+      while (walk >= 258) {
+        if (walk >= nextCode || stackLength >= stack.length) throw new Error("Cadena LZW inválida");
+        stack[stackLength++] = suffix[walk];
+        walk = prefix[walk];
+      }
+      if (walk < 0 || walk > 255) throw new Error("Prefijo LZW inválido");
+      first = walk;
+      stack[stackLength++] = first;
+      if (output.length + stackLength > limit) throw new Error("El stream decodificado supera el límite configurado");
+      for (let i = stackLength - 1; i >= 0; i--) output.push(stack[i]);
+    }
+    if (previous >= 0 && nextCode < 4096) {
+      prefix[nextCode] = previous;
+      suffix[nextCode] = first;
+      nextCode++;
+      if (codeSize < 12 && nextCode + earlyChange === (1 << codeSize)) codeSize++;
+    }
+    previous = code;
+  }
+  if (!ended) throw new Error("Falta el marcador EOD en /LZWDecode");
+  return Buffer.from(output);
+}
+
 function filterName(value: PdfValue): string {
   if (value === null || typeof value !== "object" || Array.isArray(value) ||
     !("type" in value) || value.type !== "name") throw new Error("Cada elemento de /Filter debe ser un nombre PDF");
@@ -264,6 +348,13 @@ export class PdfClassicReader {
         } catch (error) {
           throw new Error("No se pudo descomprimir el stream /FlateDecode o excede el límite configurado", { cause: error });
         }
+        decoded = applyDecodeParameters(decoded, params, maxDecodedBytes);
+      } else if (name === "LZWDecode" || name === "LZW") {
+        const dictionary = params !== null && params !== undefined &&
+          typeof params === "object" && !Array.isArray(params) && "type" in params &&
+          params.type === "dictionary" ? params as PdfDictionary : undefined;
+        const earlyChange = dictionary ? dictionaryNumber(dictionary, "EarlyChange", 1) : 1;
+        decoded = decodeLzw(decoded, earlyChange, maxDecodedBytes);
         decoded = applyDecodeParameters(decoded, params, maxDecodedBytes);
       } else {
         if (params !== null && params !== undefined) {
