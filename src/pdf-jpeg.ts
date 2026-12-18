@@ -703,7 +703,8 @@ export interface PdfJpegMcuLayout {
 /** Calcula geometría MCU y planos de componentes, sin decodificar el flujo de entropía. */
 export function calculateJpegMcuLayout(frame: PdfJpegFrameInfo): PdfJpegMcuLayout {
   if (!Number.isSafeInteger(frame.width) || frame.width < 1 ||
-    !Number.isSafeInteger(frame.height) || frame.height < 1 ||
+    !Number.isSafeInteger(frame.height) || frame.height < 1 || frame.height > 65535 ||
+    frame.width > 65535 || !Number.isSafeInteger(frame.components) ||
     frame.componentIds.length !== frame.components ||
     frame.samplingFactors.length !== frame.components ||
     frame.components < 1 || frame.components > 4) {
@@ -765,7 +766,10 @@ export function createJpegComponentPlane(
 ): PdfJpegComponentPlane {
   if (!Number.isSafeInteger(maxPixels) || maxPixels < 1 ||
     !Number.isSafeInteger(layout.width) || !Number.isSafeInteger(layout.height) ||
-    layout.width < 1 || layout.height < 1 || layout.width > Math.floor(maxPixels / layout.height)) {
+    !Number.isSafeInteger(layout.paddedWidth) || !Number.isSafeInteger(layout.paddedHeight) ||
+    layout.width < 1 || layout.height < 1 || layout.paddedWidth < layout.width ||
+    layout.paddedHeight < layout.height || layout.paddedWidth % 8 !== 0 || layout.paddedHeight % 8 !== 0 ||
+    layout.width > Math.floor(maxPixels / layout.height)) {
     throw new Error("Dimensiones del plano JPEG exceden el presupuesto");
   }
   return {
