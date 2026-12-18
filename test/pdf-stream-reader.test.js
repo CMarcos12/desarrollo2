@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { deflateSync } from "node:zlib";
 import { PdfClassicReader } from "../dist/pdf-file-reader.js";
 
-function pdfWithStream({ indirectLength = false, circularLength = false, filter = true, corruptLength = false } = {}) {
+function pdfWithStream({ indirectLength = false, circularLength = false, filter = true, corruptLength = false, rawData, decodeParms = "" } = {}) {
   const payload = Buffer.from("MIConversorPDF: stream de prueba\n", "latin1");
-  const encoded = filter ? deflateSync(payload) : payload;
+  const encoded = filter ? deflateSync(rawData ?? payload) : (rawData ?? payload);
   const parts = ["%PDF-1.7\n"];
   const offsets = [];
   function addObject(id, body) {
@@ -15,7 +15,7 @@ function pdfWithStream({ indirectLength = false, circularLength = false, filter 
   addObject(1, "<< /Type /Catalog /Data 2 0 R >>");
   const length = encoded.length + (corruptLength ? 2 : 0);
   const lengthEntry = circularLength ? "/Length 2 0 R" : (indirectLength ? "/Length 3 0 R" : "/Length " + length);
-  const filterEntry = filter ? "/Filter /FlateDecode " : "";
+  const filterEntry = (filter ? "/Filter /FlateDecode " : "") + decodeParms;
   offsets[2] = Buffer.byteLength(parts.join(""), "latin1");
   parts.push("2 0 obj\n<< " + lengthEntry + " " + filterEntry + ">>\nstream\n");
   parts.push(encoded.toString("latin1"), "\nendstream\nendobj\n");
@@ -71,4 +71,43 @@ test("classic reader rejects FlateDecode predictors until implemented", () => {
   const fixture = pdfWithStream();
   const withPredictor = fixture.source.replace("/Filter /FlateDecode", "/Filter /FlateDecode /DecodeParms << /Predictor 12 /Columns 4 >>");
   assert.throws(() => new PdfClassicReader(withPredictor).getStream(2), /predictores aún no están implementados/);
+});
+
+test("classic reader decodes PNG Sub and Up predictors", () => {
+  const sub = pdfWithStream({
+    rawData: Buffer.from([1, 1, 1, 1]),
+    decodeParms: "/DecodeParms << /Predictor 11 /Colors 1 /BitsPerComponent 8 /Columns 4 >> "
+  });
+  assert.deepEqual(new PdfClassicReader(sub.source).getStream(2), Buffer.from([1, 2, 3, 4]));
+  const up = pdfWithStream({
+    rawData: Buffer.from([1, 2, 3, 4, 5, 6, 7, 8]),
+    decodeParms: "/DecodeParms << /Predictor 12 /Colors 1 /BitsPerComponent 8 /Columns 4 >> "
+  });
+  assert.deepEqual(new PdfClassicReader(up.source).getStream(2), Buffer.from([1, 2, 3, 4, 6, 8, 10, 12]));
+});
+
+test("classic reader decodes tagged PNG Paeth predictor and TIFF predictor", () => {
+  const png = pdfWithStream({
+    rawData: Buffer.from([4, 10, 20, 30, 40]),
+    decodeParms: "/DecodeParms << /Predictor 15 /Colors 1 /BitsPerComponent 8 /Columns 4 >> "
+  });
+  assert.deepEqual(new PdfClassicReader(png.source).getStream(2), Buffer.from([10, 20, 30, 40]));
+  const tiff = pdfWithStream({
+    rawData: Buffer.from([10, 10, 10, 10]),
+    decodeParms: "/DecodeParms << /Predictor 2 /Colors 1 /BitsPerComponent 8 /Columns 4 >> "
+  });
+  assert.deepEqual(new PdfClassicReader(tiff.source).getStream(2), Buffer.from([10, 20, 30, 40]));
+});
+
+test("classic reader rejects invalid predictor rows and unsupported TIFF bit depths", () => {
+  const invalid = pdfWithStream({
+    rawData: Buffer.from([1, 2, 3]),
+    decodeParms: "/DecodeParms << /Predictor 11 /Colors 1 /BitsPerComponent 8 /Columns 4 >> "
+  });
+  assert.throws(() => new PdfClassicReader(invalid.source).getStream(2), /filas del predictor PNG/);
+  const unsupported = pdfWithStream({
+    rawData: Buffer.from([1, 2, 3, 4]),
+    decodeParms: "/DecodeParms << /Predictor 2 /Colors 1 /BitsPerComponent 4 /Columns 8 >> "
+  });
+  assert.throws(() => new PdfClassicReader(unsupported.source).getStream(2), /8 o 16 bits/);
 });
