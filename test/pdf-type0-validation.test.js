@@ -1111,7 +1111,7 @@ test("TrueType cmap format 14 validates variation selector records", () => {
     { cmap: (() => { const b = makeMinimalCmapFormat14(); b.writeUIntBE(0x41, 22, 3); return b; })(), expected: /selectores de variación \/cmap formato 14 inválidos/ },
     { cmap: (() => { const b = makeMinimalCmapFormat14(); b.writeUInt32BE(0xfffffff0, 25); return b; })(), expected: /offset de secuencia default \/cmap formato 14 fuera de los límites/ },
     { cmap: (() => { const b = makeMinimalCmapFormat14(); b.writeUIntBE(0xd800, 37, 3); return b; })(), expected: /rangos Unicode \/cmap formato 14 inválidos/ },
-    { cmap: (() => { const b = makeMinimalCmapFormat14(); b.writeUInt32BE(2, 33); return b; })(), expected: /registros de secuencia default \/cmap formato 14 truncados/ }
+    { cmap: (() => { const b = makeMinimalCmapFormat14(); b.writeUInt32BE(4, 33); return b; })(), expected: /registros de secuencia default \/cmap formato 14 truncados/ }
   ];
   for (const item of cases) {
     const reader = makeType0Reader(type0, {
