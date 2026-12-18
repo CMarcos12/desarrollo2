@@ -770,3 +770,23 @@ test("ICC profile description prefers en-US and falls back to the first mluc loc
   assert.equal(englishFallback.description(), "English output profile (UK)",
     "when en-US is absent, prefer another English locale before unrelated locales");
 });
+
+
+function minimalDescTypeTag(valueBytes) {
+  const tag = Buffer.alloc(12 + valueBytes.length);
+  tag.write("desc", 0, "latin1");
+  tag.writeUInt32BE(valueBytes.length, 8);
+  Buffer.from(valueBytes).copy(tag, 12);
+  return tag;
+}
+
+test("ICC v2 descType descriptions reject non-ASCII bytes", () => {
+  const valid = minimalPdfxOutputProfile(1, minimalDescTypeTag([0x50, 0x72, 0x69, 0x6e, 0x74, 0]));
+  valid[8] = 2;
+  assert.equal(IccProfile.parse(valid).description(), "Print");
+
+  const malformed = minimalPdfxOutputProfile(1, minimalDescTypeTag([0x50, 0x72, 0x80, 0x6e, 0x74, 0]));
+  malformed[8] = 2;
+  assert.equal(IccProfile.parse(malformed).description(), "",
+    "descType ASCIIString must not expose bytes outside the 7-bit ASCII range");
+});
