@@ -3902,3 +3902,10 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 ## Validación de fuentes CID
 - Añadida validación estructural de /FontDescriptor, métricas y bbox para CID fonts, incluida la coherencia de los streams de fuente incrustada y el subtipo de FontFile3.
+
+
+### PDF Type0 — herencia de CMaps CID
+- Soporte de /UseCMap en streams de codificación CID con herencia de codespaces y asignaciones.
+- Sobrescritura local segura de asignaciones heredadas; detección de ciclos y profundidad máxima de 32 niveles.
+- Pruebas de parser y de integración del lector para herencia, sobrescritura y ciclos.
+- Los CMaps predefinidos por nombre permanecen explícitamente fuera del alcance de esta implementación.
