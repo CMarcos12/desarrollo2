@@ -1,3 +1,12 @@
+## XMP: sincronización del idioma Dublin Core con el catálogo — 18/12/2026
+
+- El catálogo PDF ya declaraba /Lang con el idioma configurado (o en-US por defecto), pero el paquete XMP omitía dc:language. Eso dejaba incompleta la representación de metadatos lingüísticos y dificultaba mantener coherentes ambas declaraciones.
+- XMP ahora incluye dc:language como rdf:Bag, conforme al modelo Dublin Core, usando el mismo snapshot de idioma que /Lang. El valor se escapa y valida mediante el mismo control XML 1.0 que el resto de metadatos.
+- La cobertura añade pruebas para PDF/A-1b/2b/3b y PDF/X-1a/3/4, más el fallback en-US y el snapshot del idioma ante mutaciones posteriores.
+- Pendiente CI Node 18/20/22/24, veraPDF y preflight PDF/X para este commit.
+
+---
+
 ## PDF/X: regresión de identificación XMP por revisión — 18/12/2026
 
 - Se añadió una prueba transversal para PDF/X-1a:2003, PDF/X-3:2003 y PDF/X-4 que comprueba que XMP declara el namespace de identificación correspondiente a cada revisión y que su GTS_PDFXVersion coincide con el valor del diccionario Info.
