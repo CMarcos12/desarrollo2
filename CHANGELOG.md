@@ -1,6 +1,11 @@
 ## [Unreleased]
 
 ### Security
+- Frame ICC source/destination profile lengths in SHA-256 color-transform cache keys to prevent ambiguous profile-pair encodings; add focused regression coverage.
+
+## [Unreleased]
+
+### Security
 - Use SHA-256 for ICC color-transform cache keys so caller-controlled profiles cannot alias distinct cached transforms through practical MD5 collision attacks.
 
 ## [Unreleased]
