@@ -3382,3 +3382,10 @@ La revisión de CI detectó que la primera corrección había dejado el factor 2
 - **Archivos:** `src/document.ts`, distribuciones ESM/CommonJS, `test/smoke.test.js`, README, CHANGELOG y ESTADO.
 - **Validación:** pendiente de GitHub Actions sobre el commit que contiene este cambio. La ejecución #50290756554 del HEAD anterior terminó `action_required`, sin jobs ejecutados; no se considera PASS.
 - **Limitación:** callas pdfToolbox continúa condicionado a CLI/licencia, perfiles KFPX y runner self-hosted.
+
+
+## CI de revisión intermedia de geometría de imágenes — 18/12/2026
+
+- La ejecución #50313621158 sobre el commit intermedio `0cb71b0a` ejecutó la matriz Node 18/20/22/24 y terminó con dos fallos de pruebas: una aserción previa de PPI visible y la regresión nueva de recursos, esta última porque el commit intermedio aún registraba el XObject antes de comprobar la geometría.
+- El registro anticipado se eliminó en los commits posteriores; la rama actual debe volver a ejecutar la suite para verificar esa corrección. El fallo de PPI se conserva como fallo observado y no se marca como resuelto sin una ejecución que lo confirme.
+- No se consideran ejecutados los preflights PDF/A/PDF/X de esa ejecución: sus jobs dependientes quedaron omitidos tras fallar la matriz.
