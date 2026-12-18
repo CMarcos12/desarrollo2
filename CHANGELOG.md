@@ -3986,3 +3986,7 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 ### Added
 - Validate consistency of horizontal and vertical metric table pairs (`hhea`/`hmtx`, `vhea`/`vmtx`) in TrueType and OpenType CFF/CFF2 fonts.
+
+
+### Added
+- Validate OpenType `name` table formats 0 and 1, including string storage bounds, UTF-16BE string lengths, language-tag records and format 1 language references.
