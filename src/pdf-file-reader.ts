@@ -107,7 +107,7 @@ function pdfGlyphNameToUnicode(name: string): string | undefined {
   return undefined;
 }
 
-function validateTrueTypeCmap(data: Buffer, table: { offset: number; length: number }, label: string): void {
+function validateTrueTypeCmap(data: Buffer, table: { offset: number; length: number }, numGlyphs: number, label: string): void {
   const start = table.offset;
   const end = start + table.length;
   if (table.length < 4 || data.readUInt16BE(start) !== 0) {
@@ -226,9 +226,13 @@ function validateTrueTypeCmap(data: Buffer, table: { offset: number; length: num
         const first = data.readUInt32BE(at);
         const last = data.readUInt32BE(at + 4);
         const glyph = data.readUInt32BE(at + 8);
+        const intersectsSurrogates = first <= 0xdfff && last >= 0xd800;
+        const glyphRangeEnd = format === 12 ? glyph + (last - first) : glyph;
         if (first > last || last > 0x10ffff || first <= previousEnd ||
-          (format === 12 && glyph + (last - first) > 0xffffffff)) {
-          throw new Error(label + " contiene grupos /cmap formato " + format + " inválidos");
+          intersectsSurrogates || first >= 0xd800 && first <= 0xdfff ||
+          glyph >= numGlyphs || glyphRangeEnd >= numGlyphs ||
+          !Number.isSafeInteger(glyphRangeEnd)) {
+          throw new Error(label + " contiene grupos /cmap formato " + format + " inválidos o referencias a glifos inexistentes");
         }
         previousEnd = last;
       }
@@ -603,7 +607,7 @@ function validateSfntFontProgram(data: Buffer, label: string, allowOpenTypeCff: 
       }
     }
     const cmap = tables.get("cmap");
-    if (cmap) validateTrueTypeCmap(data, cmap, label);
+    if (cmap) validateTrueTypeCmap(data, cmap, numGlyphs, label);
     const loca = tables.get("loca");
     const glyf = tables.get("glyf");
     if (!!loca !== !!glyf) {
