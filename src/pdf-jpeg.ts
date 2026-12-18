@@ -753,6 +753,8 @@ export interface PdfJpegComponentPlane {
   readonly componentId: number;
   readonly width: number;
   readonly height: number;
+  readonly paddedWidth: number;
+  readonly paddedHeight: number;
   readonly data: Uint8Array;
 }
 
@@ -770,6 +772,8 @@ export function createJpegComponentPlane(
     componentId: layout.componentId,
     width: layout.width,
     height: layout.height,
+    paddedWidth: layout.paddedWidth,
+    paddedHeight: layout.paddedHeight,
     data: new Uint8Array(layout.width * layout.height)
   };
 }
@@ -783,7 +787,7 @@ export function writeJpegBlockToPlane(
 ): void {
   validateJpegBlock(samples, "El bloque de muestras JPEG");
   if (!Number.isSafeInteger(blockX) || !Number.isSafeInteger(blockY) ||
-    blockX < 0 || blockY < 0 || blockX * 8 >= plane.width || blockY * 8 >= plane.height ||
+    blockX < 0 || blockY < 0 || blockX * 8 >= plane.paddedWidth || blockY * 8 >= plane.paddedHeight ||
     plane.data.length !== plane.width * plane.height) {
     throw new Error("Posición o dimensiones del plano JPEG inválidas");
   }
