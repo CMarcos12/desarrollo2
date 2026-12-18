@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.FontCatalog = exports.renderDocx = exports.readDocx = exports.appendDocx = exports.convertDocx = exports.ColorTransform = exports.IccProfile = exports.buildSrgbProfile = exports.isDeviceNColor = exports.isSpotColor = exports.deviceNColor = exports.spotColor = exports.PdfDocument = void 0;
+exports.parsePdfIndirectObject = exports.parsePdfValue = exports.PdfValueParser = exports.FontCatalog = exports.renderDocx = exports.readDocx = exports.appendDocx = exports.convertDocx = exports.ColorTransform = exports.IccProfile = exports.buildSrgbProfile = exports.isDeviceNColor = exports.isSpotColor = exports.deviceNColor = exports.spotColor = exports.PdfDocument = void 0;
 var document_js_1 = require("./document.js");
 Object.defineProperty(exports, "PdfDocument", { enumerable: true, get: function () { return document_js_1.PdfDocument; } });
 var color_js_1 = require("./color.js");
@@ -20,3 +20,7 @@ Object.defineProperty(exports, "readDocx", { enumerable: true, get: function () 
 Object.defineProperty(exports, "renderDocx", { enumerable: true, get: function () { return docx_js_1.renderDocx; } });
 var fontcatalog_js_1 = require("./fontcatalog.js");
 Object.defineProperty(exports, "FontCatalog", { enumerable: true, get: function () { return fontcatalog_js_1.FontCatalog; } });
+var pdf_reader_js_1 = require("./pdf-reader.js");
+Object.defineProperty(exports, "PdfValueParser", { enumerable: true, get: function () { return pdf_reader_js_1.PdfValueParser; } });
+Object.defineProperty(exports, "parsePdfValue", { enumerable: true, get: function () { return pdf_reader_js_1.parsePdfValue; } });
+Object.defineProperty(exports, "parsePdfIndirectObject", { enumerable: true, get: function () { return pdf_reader_js_1.parsePdfIndirectObject; } });
