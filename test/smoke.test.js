@@ -2133,6 +2133,24 @@ test("ZIP: reader keeps a private snapshot of the archive buffer",()=>{
  assert.equal(reader.text("word/document.xml"),"<w:document>stable</w:document>");
 });
 test("ZIP/DOCX: rechaza UTF-8 malformado en las partes de texto en vez de sustituir bytes",()=>{const invalid=zip("word/document.xml",Buffer.from([0xc3,0x28]));const reader=new ZipReader(invalid);assert.throws(()=>reader.text("word/document.xml"),/no contiene UTF-8 válido/);assert.throws(()=>readDocx(invalid),/no contiene UTF-8 válido/);});
+test("ZIP/DOCX: decodifica XML OOXML UTF-16LE y UTF-16BE con y sin BOM",()=>{
+ const xml='<?xml version="1.0" encoding="UTF-16"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Hola 東京</w:t></w:r></w:p></w:body></w:document>';
+ const le=Buffer.concat([Buffer.from([0xff,0xfe]),Buffer.from(xml,"utf16le")]);
+ const bePayload=Buffer.from(xml,"utf16le").swap16();
+ const be=Buffer.concat([Buffer.from([0xfe,0xff]),bePayload]);
+ const leNoBom=Buffer.from(xml,"utf16le");
+ const beNoBom=Buffer.from(xml,"utf16le").swap16();
+ for(const [label,payload] of [["UTF-16LE BOM",le],["UTF-16BE BOM",be],["UTF-16LE signature",leNoBom],["UTF-16BE signature",beNoBom]]){
+  const archive=zip("word/document.xml",payload);
+  assert.equal(new ZipReader(archive).text("word/document.xml"),xml,label);
+  const model=readDocx(archive);
+  assert.ok(model.blocks.some(block=>block.t==="p"&&block.spans.some(span=>span.text.includes("Hola 東京"))),label);
+ }
+});
+test("ZIP/DOCX: rejects truncated UTF-16 text instead of silently dropping a byte",()=>{
+ const invalid=zip("word/document.xml",Buffer.from([0xff,0xfe,0x3c]));
+ assert.throws(()=>new ZipReader(invalid).text("word/document.xml"),/no contiene UTF-16 válido/);
+});
 test("ZIP: CRC-32 usa el vector de comprobación estándar ISO-HDLC",()=>{
  const fixture=zip("crc.txt","123456789");
  assert.equal(fixture.readUInt32LE(14),0xcbf43926);

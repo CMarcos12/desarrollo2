@@ -1,3 +1,11 @@
+## DOCX/ZIP: soporte de XML UTF-16 — 18/12/2026
+
+- `ZipReader.text()` ahora detecta y decodifica XML UTF-16LE/UTF-16BE a partir de BOM o de la firma inicial XML, además de conservar UTF-8 estricto.
+- Las pruebas verifican las cuatro variantes mediante `readDocx()` y rechazan payloads UTF-16 truncados.
+- CI pendiente; no se marca como validado hasta completar Node.js 18/20/22/24 y los preflights.
+
+---
+
 ## ZIP/DOCX: exigir consumo completo del flujo DEFLATE — 18/12/2026
 
 - El lector ZIP podía aceptar un flujo DEFLATE válido seguido de bytes adicionales dentro del tamaño comprimido declarado, porque zlib devolvía la salida sin informar al consumidor de esos bytes ignorados.

@@ -1,3 +1,12 @@
+## DOCX/ZIP: compatibilidad de XML UTF-16 — 18/12/2026
+
+- La lectura de partes de texto ZIP aceptaba solo UTF-8; OOXML también permite XML UTF-16LE y UTF-16BE.
+- `ZipReader.text()` detecta BOM y firmas XML UTF-16, decodifica ambos órdenes de bytes y rechaza longitudes impares o secuencias no reversibles. UTF-8 mantiene su validación estricta.
+- Se añadieron pruebas de integración `readDocx()` con XML UTF-16LE/BE con y sin BOM, además de un caso truncado negativo.
+- Código y pruebas publicados; CI pendiente. Las distribuciones `dist/` se sincronizarán por el workflow de Node.js 24.
+
+---
+
 ## ZIP/DOCX: rechazar bytes sobrantes tras el flujo DEFLATE — 18/12/2026
 
 - La auditoría confirmó que `inflateRawSync` aceptaba datos adicionales después del final del flujo DEFLATE y devolvía el contenido válido, aunque el campo ZIP `compressed size` incluía esos bytes.
