@@ -54,3 +54,17 @@ test("ToUnicode CMap enforces input and mapping limits", () => {
   assert.throws(() => parsePdfToUnicodeCMap(base + `1 beginbfchar <01> <0041> endbfchar endcmap`, { maxInputBytes: 8 }), /límite de entrada/);
   assert.throws(() => parsePdfToUnicodeCMap(base + `1 beginbfrange <00> <FF> <0041> endbfrange endcmap`, { maxEntries: 8 }), /límite de entradas/);
 });
+
+test("ToUnicode CMap ignores comments and rejects mappings outside codespace ranges", () => {
+  const withComment = `begincmap
+% begincodespacerange text inside a comment is ignored
+1 begincodespacerange <00> <7F> endcodespacerange
+1 beginbfchar <41> <0041> endbfchar
+endcmap`;
+  assert.equal(parsePdfToUnicodeCMap(withComment).decode(Buffer.from([0x41])), "A");
+  const outside = `begincmap
+1 begincodespacerange <00> <7F> endcodespacerange
+1 beginbfchar <80> <0041> endbfchar
+endcmap`;
+  assert.throws(() => parsePdfToUnicodeCMap(outside), /fuera de los codespace/);
+});
