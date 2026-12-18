@@ -754,8 +754,23 @@ function validateSfntPostTable(
     for (let index = 0; index < customNames; index++) {
       if (cursor >= start + length) throw new Error(label + " contiene nombres personalizados /post truncados");
       const nameLength = data[cursor++];
+      if (nameLength === 0) {
+        throw new Error(label + " contiene un nombre personalizado /post vacío");
+      }
+      if (nameLength > 63) {
+        throw new Error(label + " contiene un nombre personalizado /post que excede 63 caracteres");
+      }
       if (nameLength > start + length - cursor) {
         throw new Error(label + " contiene un nombre personalizado /post fuera de los límites");
+      }
+      for (let character = 0; character < nameLength; character++) {
+        const code = data[cursor + character];
+        const valid = (code >= 0x41 && code <= 0x5a) ||
+          (code >= 0x61 && code <= 0x7a) ||
+          (code >= 0x30 && code <= 0x39) || code === 0x2e || code === 0x5f;
+        if (!valid) {
+          throw new Error(label + " contiene caracteres no permitidos en un nombre personalizado /post");
+        }
       }
       cursor += nameLength;
     }
