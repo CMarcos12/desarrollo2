@@ -1298,6 +1298,26 @@ export class PdfClassicReader {
         (descendantSubtype.value !== "CIDFontType0" && descendantSubtype.value !== "CIDFontType2")) {
         throw new Error("La fuente descendiente Type0 debe ser /CIDFontType0 o /CIDFontType2");
       }
+      const cidToGidMap = descendant.entries.get("CIDToGIDMap");
+      if (descendantSubtype.value === "CIDFontType0" && cidToGidMap !== undefined) {
+        throw new Error("/CIDToGIDMap solo es válido para /CIDFontType2");
+      }
+      if (descendantSubtype.value === "CIDFontType2" && cidToGidMap !== undefined) {
+        if (cidToGidMap !== null && typeof cidToGidMap === "object" &&
+          !Array.isArray(cidToGidMap) && "type" in cidToGidMap && cidToGidMap.type === "name") {
+          if (cidToGidMap.value !== "Identity") {
+            throw new Error("/CIDToGIDMap debe ser /Identity o una referencia a stream");
+          }
+        } else if (cidToGidMap !== null && typeof cidToGidMap === "object" &&
+          !Array.isArray(cidToGidMap) && "type" in cidToGidMap && cidToGidMap.type === "reference") {
+          const mapBytes = this.getStream(cidToGidMap as PdfReference, 16 * 1024 * 1024);
+          if (mapBytes.length === 0 || mapBytes.length % 2 !== 0) {
+            throw new Error("El stream /CIDToGIDMap debe contener pares de bytes GID y no estar vacío");
+          }
+        } else {
+          throw new Error("/CIDToGIDMap debe ser /Identity o una referencia a stream");
+        }
+      }
       const descendantBaseFont = descendant.entries.get("BaseFont");
       if (descendantBaseFont === undefined || descendantBaseFont === null ||
         typeof descendantBaseFont !== "object" || Array.isArray(descendantBaseFont) ||
