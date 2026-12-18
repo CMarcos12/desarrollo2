@@ -4,6 +4,8 @@ export interface PdfXrefEntry {
     readonly generation: number;
     readonly offset: number;
     readonly inUse: boolean;
+    readonly objectStream?: number;
+    readonly objectIndex?: number;
 }
 export interface PdfXrefSection {
     readonly entries: ReadonlyMap<number, PdfXrefEntry>;
@@ -20,3 +22,7 @@ export declare function findPdfStartXref(data: string): number;
 export declare function parseClassicPdfXref(data: string, offset: number): PdfXrefSection;
 /** Resuelve la tabla xref clásica indicada por el último startxref del archivo. */
 export declare function readClassicPdfXref(data: string): PdfXrefSection;
+/** Analiza un objeto stream /Type /XRef y sus entradas binarias /W e /Index. */
+export declare function parsePdfXrefStream(data: string, offset: number): PdfXrefSection;
+/** Selecciona tabla clásica o xref stream a partir de startxref. */
+export declare function readPdfXref(data: string): PdfXrefSection;

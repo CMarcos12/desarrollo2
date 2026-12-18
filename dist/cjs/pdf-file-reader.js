@@ -328,7 +328,7 @@ class PdfClassicReader {
     loading = new Set();
     constructor(source) {
         this.source = source;
-        this.xref = (0, pdf_xref_js_1.readClassicPdfXref)(source);
+        this.xref = (0, pdf_xref_js_1.readPdfXref)(source);
     }
     getObject(reference) {
         const object = typeof reference === "number" ? reference : reference.object;
@@ -337,6 +337,8 @@ class PdfClassicReader {
             throw new RangeError("El número de objeto PDF debe ser un entero positivo");
         }
         const entry = this.xref.entries.get(object);
+        if (entry?.objectStream !== undefined)
+            throw new Error(`El objeto PDF ${object} está comprimido en un object stream; su extracción aún no está disponible`);
         if (!entry || !entry.inUse)
             throw new Error(`El objeto PDF ${object} no tiene una entrada xref activa`);
         if (requestedGeneration !== undefined && requestedGeneration !== entry.generation) {

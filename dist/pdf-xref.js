@@ -1,4 +1,5 @@
-import { PdfValueParser } from "./pdf-reader.js";
+import { inflateSync } from "node:zlib";
+import { PdfValueParser, parsePdfIndirectObject } from "./pdf-reader.js";
 function fail(message, offset) {
     throw new Error(`Tabla xref PDF inválida${offset === undefined ? "" : ` en byte ${offset}`}: ${message}`);
 }
@@ -160,4 +161,172 @@ export function parseClassicPdfXref(data, offset) {
 /** Resuelve la tabla xref clásica indicada por el último startxref del archivo. */
 export function readClassicPdfXref(data) {
     return parseClassicPdfXref(data, findPdfStartXref(data));
+}
+function dictValue(dictionary, key) {
+    return dictionary.entries.get(key);
+}
+function integerValue(value, label, minimum = 0) {
+    if (typeof value !== "number" || !Number.isSafeInteger(value) || value < minimum) {
+        fail(`/${label} debe ser un entero válido`);
+    }
+    return value;
+}
+function decodeXrefStream(stream) {
+    const filter = stream.dictionary.entries.get("Filter");
+    if (filter === undefined)
+        return Buffer.from(stream.data);
+    const name = filter !== null && typeof filter === "object" && !Array.isArray(filter) &&
+        "type" in filter && filter.type === "name" ? filter.value : "";
+    if (name !== "FlateDecode" && name !== "Fl")
+        fail("filtro no soportado en xref stream");
+    let decoded;
+    try {
+        decoded = inflateSync(stream.data, { maxOutputLength: 256 * 1024 * 1024 });
+    }
+    catch (error) {
+        throw new Error("No se pudo descomprimir el xref stream", { cause: error });
+    }
+    const params = stream.dictionary.entries.get("DecodeParms");
+    if (params === undefined || params === null)
+        return decoded;
+    if (typeof params !== "object" || Array.isArray(params) || !("type" in params) || params.type !== "dictionary") {
+        fail("/DecodeParms inválido en xref stream");
+    }
+    const predictor = integerValue(params.entries.get("Predictor") ?? 1, "Predictor", 1);
+    if (predictor === 1)
+        return decoded;
+    if (predictor < 10 || predictor > 15)
+        fail("predictor no soportado en xref stream");
+    const colors = integerValue(params.entries.get("Colors") ?? 1, "Colors", 1);
+    const bits = integerValue(params.entries.get("BitsPerComponent") ?? 8, "BitsPerComponent", 1);
+    const columns = integerValue(params.entries.get("Columns") ?? 1, "Columns", 1);
+    if (bits !== 8)
+        fail("xref stream solo admite predictor PNG de 8 bits");
+    const rowBytes = colors * columns;
+    if (!Number.isSafeInteger(rowBytes) || rowBytes < 1 || decoded.length % (rowBytes + 1) !== 0) {
+        fail("filas inválidas en predictor de xref stream");
+    }
+    const output = Buffer.alloc((decoded.length / (rowBytes + 1)) * rowBytes);
+    let source = 0, target = 0;
+    while (source < decoded.length) {
+        const tag = decoded[source++];
+        if (tag > 4)
+            fail("filtro PNG inválido en xref stream");
+        for (let i = 0; i < rowBytes; i++) {
+            const raw = decoded[source++];
+            const left = i >= colors ? output[target + i - colors] : 0;
+            const up = target >= rowBytes ? output[target + i - rowBytes] : 0;
+            const upperLeft = target >= rowBytes && i >= colors ? output[target + i - rowBytes - colors] : 0;
+            let value = raw;
+            if (tag === 1)
+                value += left;
+            else if (tag === 2)
+                value += up;
+            else if (tag === 3)
+                value += Math.floor((left + up) / 2);
+            else if (tag === 4) {
+                const p = left + up - upperLeft;
+                const pa = Math.abs(p - left), pb = Math.abs(p - up), pc = Math.abs(p - upperLeft);
+                value += pa <= pb && pa <= pc ? left : pb <= pc ? up : upperLeft;
+            }
+            output[target + i] = value & 255;
+        }
+        target += rowBytes;
+    }
+    return output;
+}
+/** Analiza un objeto stream /Type /XRef y sus entradas binarias /W e /Index. */
+export function parsePdfXrefStream(data, offset) {
+    if (!Number.isSafeInteger(offset) || offset < 0 || offset >= data.length)
+        fail("offset xref stream fuera del archivo", offset);
+    const parsed = parsePdfIndirectObject(data.slice(offset));
+    const value = parsed.value;
+    if (value === null || typeof value !== "object" || Array.isArray(value) || !("type" in value) || value.type !== "stream") {
+        fail("startxref no apunta a un objeto stream", offset);
+    }
+    const stream = value;
+    const type = stream.dictionary.entries.get("Type");
+    if (type === null || typeof type !== "object" || Array.isArray(type) || !("type" in type) ||
+        type.type !== "name" || type.value !== "XRef")
+        fail("el stream no declara /Type /XRef", offset);
+    const size = integerValue(dictValue(stream.dictionary, "Size"), "Size", 1);
+    const widths = dictValue(stream.dictionary, "W");
+    if (!Array.isArray(widths) || widths.length !== 3)
+        fail("/W debe contener tres anchos");
+    const w = widths.map((item, index) => integerValue(item, `W[${index}]`));
+    if (w.some(width => width > 8) || w.reduce((sum, width) => sum + width, 0) < 1)
+        fail("anchos /W fuera de rango");
+    const indexValue = dictValue(stream.dictionary, "Index");
+    let ranges;
+    if (indexValue === undefined)
+        ranges = [0, size];
+    else {
+        if (!Array.isArray(indexValue) || indexValue.length === 0 || indexValue.length % 2 !== 0)
+            fail("/Index debe contener pares de enteros");
+        ranges = indexValue.map((item, index) => integerValue(item, `Index[${index}]`));
+    }
+    let entryCount = 0;
+    for (let i = 0; i < ranges.length; i += 2) {
+        if (ranges[i] + ranges[i + 1] > size || ranges[i] + ranges[i + 1] > 2_147_483_648)
+            fail("/Index excede /Size");
+        entryCount += ranges[i + 1];
+    }
+    const rowWidth = w.reduce((sum, width) => sum + width, 0);
+    if (!Number.isSafeInteger(entryCount * rowWidth) || entryCount * rowWidth > 256 * 1024 * 1024)
+        fail("xref stream demasiado grande");
+    const bytes = decodeXrefStream(stream);
+    if (bytes.length !== entryCount * rowWidth)
+        fail("longitud de datos no coincide con /W e /Index");
+    const entries = new Map();
+    let position = 0;
+    const readField = (width) => {
+        let value = 0;
+        for (let i = 0; i < width; i++) {
+            value = value * 256 + bytes[position++];
+            if (!Number.isSafeInteger(value))
+                fail("campo xref fuera de rango");
+        }
+        return value;
+    };
+    for (let range = 0; range < ranges.length; range += 2) {
+        for (let object = ranges[range]; object < ranges[range] + ranges[range + 1]; object++) {
+            const entryType = w[0] === 0 ? 1 : readField(w[0]);
+            const field2 = readField(w[1]);
+            const field3 = readField(w[2]);
+            if (entries.has(object))
+                fail(`objeto ${object} duplicado en xref stream`);
+            if (entryType === 0) {
+                if (field3 > 65_535)
+                    fail("generación libre fuera de rango");
+                entries.set(object, { object, generation: field3, offset: field2, inUse: false });
+            }
+            else if (entryType === 1) {
+                if (field2 <= 0 || field2 >= data.length || field3 > 65_535)
+                    fail(`entrada xref inválida para objeto ${object}`);
+                const header = /^\\s*(\\d+)[ \\t]+(\\d+)[ \\t]+obj(?:\\s|$)/.exec(data.slice(field2, Math.min(data.length, field2 + 80)));
+                if (!header || Number(header[1]) !== object || Number(header[2]) !== field3)
+                    fail(`offset xref no apunta al objeto ${object}`, field2);
+                entries.set(object, { object, generation: field3, offset: field2, inUse: true });
+            }
+            else if (entryType === 2) {
+                if (field2 < 1 || field2 >= size || field3 > 2_147_483_647)
+                    fail(`referencia a object stream inválida para objeto ${object}`);
+                entries.set(object, { object, generation: 0, offset: 0, inUse: true, objectStream: field2, objectIndex: field3 });
+            }
+            else
+                fail(`tipo de entrada xref desconocido: ${entryType}`);
+        }
+    }
+    for (const object of entries.keys())
+        if (object >= size)
+            fail(`objeto ${object} fuera de /Size`);
+    return { entries, trailer: stream.dictionary, offset };
+}
+/** Selecciona tabla clásica o xref stream a partir de startxref. */
+export function readPdfXref(data) {
+    const offset = findPdfStartXref(data);
+    const probe = skipWhite(data, offset);
+    return data.slice(probe, probe + 4) === "xref"
+        ? parseClassicPdfXref(data, offset)
+        : parsePdfXrefStream(data, offset);
 }
