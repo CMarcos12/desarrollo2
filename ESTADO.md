@@ -287,3 +287,10 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - En modo predeterminado se validan los elementos esenciales de Type0 (/Encoding, /DescendantFonts y tipo/subtipo CID), pero la resolución de /ToUnicode no exige descriptor completo. Esto conserva la extracción de PDFs con mapas Unicode útiles aunque omitan metadatos de fuente.
 - La validación estructural completa descrita en esta sección se activa explícitamente con `new PdfClassicReader(pdf, { validateFontStructures: true })`.
 - La validación adicional de /FontDescriptor, /CIDToGIDMap y programas incrustados se activa explícitamente con `new PdfClassicReader(pdf, { validateFontStructures: true })`. No debe confundirse con certificación o renderizado de la fuente.
+
+
+## Endurecimiento del directorio SFNT (18-12-2026)
+- `validateSfntFontProgram` exige alineación de 4 bytes para los offsets de tabla y rechaza solapamientos entre regiones de datos no vacías.
+- Se mantienen las comprobaciones existentes de tags duplicados, límites de directorio y rangos, además de los requisitos mínimos TrueType y cabeceras CFF/CFF2.
+- Se añadieron pruebas para una tabla con offset desalineado y para dos tablas que apuntan a regiones solapadas.
+- Cambios publicados en `work/continue-pdf-library`. La ejecución de la matriz CI para este HEAD aún no está disponible: la ejecución anterior sobre `2a8dbf2` quedó en `action_required` sin jobs. No se declara la tanda validada hasta ejecutar las pruebas y la matriz.
