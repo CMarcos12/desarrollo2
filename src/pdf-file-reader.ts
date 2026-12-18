@@ -603,8 +603,12 @@ function validateSfntNameTable(
   for (let index = 0; index < count; index++) {
     const record = start + 6 + index * 12;
     const platform = data.readUInt16BE(record);
+    const languageId = data.readUInt16BE(record + 4);
     const stringLength = data.readUInt16BE(record + 8);
     const stringOffset = data.readUInt16BE(record + 10);
+    if (format === 1 && languageId >= 0x8000 && languageId - 0x8000 >= languageTagCount) {
+      throw new Error(label + " contiene una referencia a idioma /name inexistente");
+    }
     if (stringOffset > length - storageOffset || stringLength > length - storageOffset - stringOffset) {
       throw new Error(label + " contiene una cadena /name fuera del almacenamiento");
     }
