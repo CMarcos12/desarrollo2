@@ -149,6 +149,25 @@ test("CID font rejects unaligned and overlapping SFNT table data", () => {
     {
       bytes: (() => { const data = makeSfntProgram(); data.writeUInt32BE(44, 36); return data; })(),
       expected: /tablas SFNT solapadas/
+    },
+    {
+      bytes: (() => {
+        const data = Buffer.alloc(124);
+        data.writeUInt32BE(0x00010000, 0);
+        data.writeUInt16BE(3, 4);
+        data.write("head", 12, "ascii");
+        data.writeUInt32BE(60, 20);
+        data.writeUInt32BE(64, 24);
+        data.write("maxp", 28, "ascii");
+        data.writeUInt32BE(64, 36);
+        data.writeUInt32BE(6, 40);
+        data.write("cmap", 44, "ascii");
+        data.writeUInt32BE(72, 52);
+        data.writeUInt32BE(4, 56);
+        data.writeUInt16BE(1, 122);
+        return data;
+      })(),
+      expected: /tablas SFNT solapadas/
     }
   ];
   for (const item of cases) {
