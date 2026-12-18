@@ -3942,3 +3942,5 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 - CFF2 valida el tamaño y los límites de Top DICT y la estructura Global Subr INDEX de 32 bits.
 - Se sustituyeron fixtures CFF que solo contenían una cabecera por estructuras INDEX mínimas coherentes, y se añadieron regresiones para offsets corruptos, índices truncados, Top DICT vacío y límites CFF2.
 - La validación sigue siendo estructural: no interpreta completamente operadores DICT, charstrings, FDSelect/FDArray ni ejecuta glifos.
+
+- Se añadió una regresión específica para un Global Subr INDEX CFF2 truncado, y se corrigieron dos fixtures de prueba que inicialmente no representaban correctamente el formato CFF/CFF2.
