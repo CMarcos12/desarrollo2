@@ -65,28 +65,46 @@ function decodePngPredictor(data, predictor, colors, bits, columns, limit) {
     return output;
 }
 function decodeTiffPredictor(data, colors, bits, columns, limit) {
-    if (colors < 1 || columns < 1 || ![8, 16].includes(bits)) {
-        throw new Error("TIFF predictor 2 admite actualmente componentes de 8 o 16 bits");
+    if (!Number.isSafeInteger(colors) || colors < 1 || !Number.isSafeInteger(columns) ||
+        columns < 1 || ![1, 2, 4, 8, 16].includes(bits)) {
+        throw new Error("Parámetros no válidos para TIFF predictor 2");
     }
-    const bytesPerSample = bits / 8;
-    const rowBytes = colors * columns * bytesPerSample;
-    const pixelBytes = colors * bytesPerSample;
+    const samplesPerRow = colors * columns;
+    const rowBits = samplesPerRow * bits;
+    const rowBytes = Math.ceil(rowBits / 8);
     if (!Number.isSafeInteger(rowBytes) || rowBytes < 1 || data.length % rowBytes !== 0) {
         throw new Error("Tamaño de fila TIFF predictor inválido");
     }
     if (data.length > limit)
         throw new Error("El stream decodificado supera el límite configurado");
     const output = Buffer.from(data);
-    const modulus = bits === 8 ? 0x100 : 0x10000;
+    const modulus = 2 ** bits;
+    const mask = modulus - 1;
+    const readSample = (row, sample) => {
+        if (bits === 8)
+            return output[row + sample];
+        if (bits === 16)
+            return output.readUInt16BE(row + sample * 2);
+        const bitOffset = sample * bits;
+        const shift = 8 - bits - (bitOffset % 8);
+        return (output[row + Math.floor(bitOffset / 8)] >>> shift) & mask;
+    };
+    const writeSample = (row, sample, value) => {
+        if (bits === 8)
+            output[row + sample] = value;
+        else if (bits === 16)
+            output.writeUInt16BE(value, row + sample * 2);
+        else {
+            const bitOffset = sample * bits;
+            const byteOffset = row + Math.floor(bitOffset / 8);
+            const shift = 8 - bits - (bitOffset % 8);
+            const fieldMask = mask << shift;
+            output[byteOffset] = (output[byteOffset] & ~fieldMask) | ((value & mask) << shift);
+        }
+    };
     for (let row = 0; row < data.length; row += rowBytes) {
-        for (let i = pixelBytes; i < rowBytes; i += bytesPerSample) {
-            const current = bits === 8 ? output[row + i] : output.readUInt16BE(row + i);
-            const previous = bits === 8 ? output[row + i - pixelBytes] : output.readUInt16BE(row + i - pixelBytes);
-            const decoded = (current + previous) % modulus;
-            if (bits === 8)
-                output[row + i] = decoded;
-            else
-                output.writeUInt16BE(decoded, row + i);
+        for (let sample = colors; sample < samplesPerRow; sample++) {
+            writeSample(row, sample, (readSample(row, sample) + readSample(row, sample - colors)) & mask);
         }
     }
     return output;
