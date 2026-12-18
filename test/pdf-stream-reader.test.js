@@ -247,3 +247,50 @@ test("classic reader rejects PNG predictor dimensions that overflow safe arithme
   });
   assert.throws(() => new PdfClassicReader(pdf.source).getStream(2), /Dimensiones PNG predictor fuera de rango/);
 });
+
+test("classic reader validates image XObject metadata and preserves encoded bytes", () => {
+  const imageBytes = Buffer.from([0xff, 0xd8, 0xff, 0xd9]);
+  const pdf = pdfWithStream({
+    filterName: "DCTDecode",
+    encodedData: imageBytes,
+    decodeParms: "/Subtype /Image /Width 2 /Height 3 /BitsPerComponent 8 /ColorSpace /DeviceRGB "
+  });
+  const image = new PdfClassicReader(pdf.source).getImageStream(2);
+  assert.equal(image.width, 2);
+  assert.equal(image.height, 3);
+  assert.equal(image.bitsPerComponent, 8);
+  assert.equal(image.imageMask, false);
+  assert.equal(image.colorSpace.type, "name");
+  assert.equal(image.colorSpace.value, "DeviceRGB");
+  assert.deepEqual(image.stream.data, imageBytes);
+});
+
+test("classic reader accepts one-bit image masks without an explicit color space", () => {
+  const pdf = pdfWithStream({
+    filter: false,
+    rawData: Buffer.from([0xaa]),
+    decodeParms: "/Subtype /Image /Width 8 /Height 1 /ImageMask true "
+  });
+  const image = new PdfClassicReader(pdf.source).getImageStream(2);
+  assert.equal(image.bitsPerComponent, 1);
+  assert.equal(image.imageMask, true);
+  assert.equal(image.colorSpace, undefined);
+});
+
+test("classic reader rejects image XObjects above the configured pixel budget", () => {
+  const pdf = pdfWithStream({
+    filter: false,
+    rawData: Buffer.from([0]),
+    decodeParms: "/Subtype /Image /Width 10 /Height 10 /BitsPerComponent 8 /ColorSpace /DeviceGray "
+  });
+  assert.throws(() => new PdfClassicReader(pdf.source).getImageStream(2, 99), /supera el límite de píxeles/);
+});
+
+test("classic reader rejects malformed image XObject metadata", () => {
+  const pdf = pdfWithStream({
+    filter: false,
+    rawData: Buffer.from([0]),
+    decodeParms: "/Subtype /Image /Width 0 /Height 1 /BitsPerComponent 8 /ColorSpace /DeviceGray "
+  });
+  assert.throws(() => new PdfClassicReader(pdf.source).getImageStream(2), /Width inválido/);
+});
