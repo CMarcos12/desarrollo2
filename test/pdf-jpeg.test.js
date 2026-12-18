@@ -87,7 +87,7 @@ test("JPEG scan parser rejects malformed quantization tables", () => {
 
 test("JPEG scan parser rejects oversubscribed Huffman tables", () => {
   const data = jpegWithTables();
-  const dhtCountsOffset = 2 + 69 + 3;
+  const dhtCountsOffset = 2 + 69 + 5;
   data[dhtCountsOffset] = 3;
   assert.throws(() => parseJpegScanInfo(data), /sobreasignada/);
 });
