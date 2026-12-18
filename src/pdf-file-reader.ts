@@ -750,6 +750,17 @@ function validateSfntFontProgram(data: Buffer, label: string, allowOpenTypeCff: 
     if (!cff && !cff2) throw new Error(label + " declara OpenType CFF sin tabla CFF/CFF2");
     if (cff) validateCffFontProgram(data.subarray(cff.offset, cff.offset + cff.length), label + " tabla CFF");
     if (cff2) validateCff2FontProgram(data.subarray(cff2.offset, cff2.offset + cff2.length), label + " tabla CFF2");
+    const hasMetricTables = ["hhea", "hmtx", "vhea", "vmtx"].some(tag => tables.has(tag));
+    if (hasMetricTables) {
+      const maxp = tables.get("maxp");
+      if (!maxp || maxp.length < 6) {
+        throw new Error(label + " requiere /maxp para validar las tablas de métricas OpenType");
+      }
+      const numGlyphs = data.readUInt16BE(maxp.offset + 4);
+      if (numGlyphs === 0) throw new Error(label + " contiene una cantidad /maxp de glifos no válida");
+      validateSfntMetricTables(data, tables, "hhea", "hmtx", numGlyphs, label);
+      validateSfntMetricTables(data, tables, "vhea", "vmtx", numGlyphs, label);
+    }
   }
   for (const [tag, table] of tables) {
     const actualChecksum = calculateSfntTableChecksum(data, table.offset, table.length, tag === "head");
