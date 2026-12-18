@@ -114,3 +114,11 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 
 - La validación adicional comprueba que cada código asignado pertenece a un intervalo codespace declarado; los comentarios PostScript no interfieren con la detección de bloques.
 - Los códigos hexadecimales siguen la regla PDF de completar con cero a la derecha cuando el literal contiene un número impar de dígitos.
+
+## Extracción Unicode automática de texto PDF
+- `PdfClassicReader.getPageTextRuns(page)` sigue conservando los bytes originales de cada cadena de texto, y ahora sigue el recurso de fuente activo declarado por `Tf`.
+- Cuando la fuente contiene `/ToUnicode`, el lector resuelve el stream indirecto, aplica los filtros PDF admitidos y decodifica cada cadena con el CMap propio. Los resultados incluyen `fontResourceName` y `unicode`; si la fuente no proporciona `/ToUnicode`, no se inventa una codificación Unicode.
+- Los CMaps se cachean por número y generación de objeto. La lectura del stream CMap queda limitada a 16 MiB y el parser conserva el límite de un millón de asignaciones.
+- Se corrige el carácter de sustitución para códigos dentro del codespace sin asignación: ahora devuelve U+FFFD real, no la secuencia literal de seis caracteres `\\uFFFD`.
+- Pruebas nuevas cubren decodificación de dos bytes, caracteres no ASCII, arrays `TJ`, conservación de bytes originales y códigos sin asignación.
+- Alcance: no sustituye todavía la interpretación de fuentes sin `/ToUnicode`, los CMaps externos `/UseCMap` ni la decodificación de codificaciones PDF estándar.
