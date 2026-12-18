@@ -129,6 +129,17 @@ test("PDF reader: decodifica fuentes simples WinAnsi y aplica /Encoding /Differe
  assert.equal(unknownDifference.getPageTextRuns(unknownDifference.getPages()[0])[0].unicode,undefined);
  const composite=new PdfClassicReader(makePdf("/WinAnsiEncoding","BT /F1 12 Tf (A) Tj ET","/Type0").toString("latin1"));
  assert.equal(composite.getPageTextRuns(composite.getPages()[0])[0].unicode,undefined);
+ const cmap="1 begincodespacerange <00> <FF> endcodespacerange\n1 beginbfchar <41> <03A9> endbfchar";
+ const priorityPdf=buildSimplePdf([
+  "<< /Type /Catalog /Pages 2 0 R >>",
+  "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+  "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 6 0 R >>",
+  "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding /ToUnicode 5 0 R >>",
+  "<< /Length "+Buffer.byteLength(cmap,"latin1")+" >>\nstream\n"+cmap+"\nendstream",
+  "<< /Length 23 >>\nstream\nBT /F1 12 Tf (A) Tj ET\nendstream"
+ ]);
+ const priority=new PdfClassicReader(priorityPdf.toString("latin1"));
+ assert.equal(priority.getPageTextRuns(priority.getPages()[0])[0].unicode,"Ω");
 });
 test("PDF reader: getPageTextRuns resuelve /ToUnicode desde el recurso de fuente activo",()=>{
  const cmap="1 begincodespacerange <0000> <FFFF> endcodespacerange\n2 beginbfchar <0001> <0041> <0002> <03A9> endbfchar";
