@@ -212,7 +212,11 @@ export class PdfDocument {
         this.bleed = options.bleed ?? 0;
         if (!Number.isFinite(this.bleed) || this.bleed < 0)
             throw new Error("El sangrado debe ser un número finito no negativo.");
-        this.defaultSize = options.pageSize ?? "A4";
+        // PageSize may be a caller-owned mutable tuple. Snapshot it so later
+        // mutations cannot silently change the geometry of pageBreak()/addPage().
+        this.defaultSize = Array.isArray(options.pageSize)
+            ? [options.pageSize[0], options.pageSize[1]]
+            : options.pageSize ?? "A4";
         if (options.landscape !== undefined && typeof options.landscape !== "boolean")
             throw new Error("La orientación de página debe ser booleana.");
         this.defaultLandscape = options.landscape;
@@ -716,7 +720,7 @@ export class PdfDocument {
         return this;
     }
     /** Márgenes de la página completa (sin tener en cuenta las columnas). */
-    get pageMargins() { return this.baseM ?? this.m; }
+    get pageMargins() { return { ...(this.baseM ?? this.m) }; }
     /** Inicia una sección nueva (en página nueva) con tamaño y márgenes propios. */
     section(o = {}) {
         if (o.landscape !== undefined && typeof o.landscape !== "boolean")
@@ -801,7 +805,7 @@ export class PdfDocument {
             this.cursor = keepY;
         }
     }
-    get margins() { return this.m; }
+    get margins() { return { ...this.m }; }
     /** Reserva espacio: salta de página si no caben `h` puntos. */
     ensureRoom(h) { this.ensureSpace(h); }
     get bottomLimit() { return this.bottom(); }
