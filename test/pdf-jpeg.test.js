@@ -88,13 +88,13 @@ test("JPEG scan parser rejects malformed quantization tables", () => {
 
 test("JPEG scan parser rejects oversubscribed Huffman tables", () => {
   const data = jpegWithTables();
-  const dhtCountsOffset = 2 + 69 + 5;
+  const dhtCountsOffset = 2 + 69 + 3;
   data[dhtCountsOffset] = 3;
   assert.throws(() => parseJpegScanInfo(data), /sobreasignada/);
 });
 
 test("JPEG scan parser rejects SOS components absent from the frame", () => {
   const data = jpegWithTables();
-  data[data.length - 7] = 9;
+  data[data.length - 8] = 9;
   assert.throws(() => parseJpegScanInfo(data), /Selector de componente/);
 });
