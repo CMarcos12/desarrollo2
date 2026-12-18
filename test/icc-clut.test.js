@@ -33,7 +33,17 @@ test("CLUT: rechaza buffers sobredimensionados antes de copiarlos", () => {
 test("CLUT: valida longitud y finitud de entradas/salidas antes de escribir", () => {
   const clut = new Clut([2, 2], 1, new Float32Array([0, 0.25, 0.5, 1]));
   const output = new Float64Array([0.125]);
-  for (const input of [[0.5], [0.5, 0.5, 0.5], [NaN, 0.5], [Infinity, 0.5]]) {
+  for (const input of [
+    [0.5],
+    [0.5, 0.5, 0.5],
+    [NaN, 0.5],
+    [Infinity, 0.5],
+    [, 0.5],
+    [0.5, ,],
+    [undefined, 0.5],
+    [0.5, "0.5"],
+    [0.5, null],
+  ]) {
     assert.throws(() => clut.eval(input, output), /Entrada CLUT ICC/);
     assert.equal(output[0], 0.125);
   }
