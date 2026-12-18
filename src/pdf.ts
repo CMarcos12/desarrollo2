@@ -77,8 +77,8 @@ function validateStreamDictionaryEntries(entries: string, compress: boolean): vo
 
     if (inHexString) {
       if (ch === ">") inHexString = false;
-      else if (ch === "\n" || ch === "\r") {
-        throw new Error("Las entradas del diccionario PDF no pueden contener saltos de línea");
+      else if (ch === "\n" || ch === "\r" || /[^0-9a-fA-F\\t\\f ]/.test(ch)) {
+        throw new Error("Cadena hexadecimal PDF con carácter no válido en las entradas del stream");
       }
       continue;
     }
