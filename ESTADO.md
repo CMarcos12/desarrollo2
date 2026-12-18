@@ -141,7 +141,7 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 
 
 ### Extracción de fuentes simples sin `/ToUnicode` (18-12-2026)
-- `PdfClassicReader.getPageTextRuns` decodifica el subconjunto ASCII de `StandardEncoding` (también cuando es la codificación predeterminada) y fuentes simples Type1/TrueType/Type3 con `/Encoding /WinAnsiEncoding` o `/MacRomanEncoding` explícitos.
+- `PdfClassicReader.getPageTextRuns` decodifica el subconjunto ASCII y los glifos extendidos implementados de `StandardEncoding` (también cuando es la codificación predeterminada) y fuentes simples Type1/TrueType/Type3 con `/Encoding /WinAnsiEncoding` o `/MacRomanEncoding` explícitos.
 - Se admiten diccionarios `/Encoding` con `/BaseEncoding` WinAnsi/MacRoman y `/Differences`; los nombres de glifo reconocidos se aplican sobre el mapa base, incluidos alfabetos, dígitos, puntuación y un conjunto acotado de glifos frecuentes y nombres `uniXXXX`/`uXXXXX`.
 - `/ToUnicode` conserva prioridad. Las fuentes Type0, encodings Standard/Custom no implementados y nombres de glifo desconocidos no reciben una decodificación adivinada; el campo `unicode` queda ausente.
 - Pruebas añadidas para WinAnsi, MacRoman, override `/Differences`, rechazo de StandardEncoding/glifos desconocidos y exclusión de fuentes Type0.
