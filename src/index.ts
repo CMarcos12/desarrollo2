@@ -9,4 +9,6 @@ export { convertDocx, appendDocx, readDocx, renderDocx } from "./docx.js";
 export { FontCatalog } from "./fontcatalog.js";
 
 export { PdfValueParser, parsePdfValue, parsePdfIndirectObject } from "./pdf-reader.js";
+export { findPdfStartXref, parseClassicPdfXref, readClassicPdfXref } from "./pdf-xref.js";
+export type { PdfXrefEntry, PdfXrefSection } from "./pdf-xref.js";
 export type { PdfValue, PdfName, PdfString, PdfReference, PdfDictionary, ParsedPdfObject } from "./pdf-reader.js";
