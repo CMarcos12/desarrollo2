@@ -340,7 +340,9 @@ test("classic reader rejects JPEG frame dimensions that disagree with the PDF im
     encodedData: jpeg,
     decodeParms: "/Subtype /Image /Width 4 /Height 3 /BitsPerComponent 8 /ColorSpace /DeviceGray "
   });
-  assert.throws(() => new PdfClassicReader(pdf.source).getJpegFrameInfo(2), /no coinciden/);
+  const reader = new PdfClassicReader(pdf.source);
+  assert.throws(() => reader.getJpegFrameInfo(2), /no coinciden/);
+  assert.throws(() => reader.getJpegBaselineRgbImage(2, "gray"), /no coinciden/);
 });
 
 test("classic reader decodes baseline JPEG DCT image data into component planes", () => {
