@@ -3982,3 +3982,7 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 
 ### Fixed
 - Verify SFNT table directory checksums against table contents, including the required zeroed `head.checkSumAdjustment` calculation.
+
+
+### Added
+- Validate consistency of TrueType horizontal and vertical metric table pairs (`hhea`/`hmtx`, `vhea`/`vmtx`).
