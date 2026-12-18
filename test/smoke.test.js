@@ -123,8 +123,12 @@ test("PDF reader: decodifica fuentes simples WinAnsi y aplica /Encoding /Differe
  assert.equal(differences.getPageTextRuns(differences.getPages()[0])[0].unicode,"€");
  const macRoman=new PdfClassicReader(makePdf("/MacRomanEncoding","BT /F1 12 Tf (\\200) Tj ET").toString("latin1"));
  assert.equal(macRoman.getPageTextRuns(macRoman.getPages()[0])[0].unicode,"Ä");
- const unsupported=new PdfClassicReader(makePdf("/StandardEncoding","BT /F1 12 Tf (A) Tj ET").toString("latin1"));
+ const standard=new PdfClassicReader(makePdf("/StandardEncoding","BT /F1 12 Tf (A) Tj ET").toString("latin1"));
+ assert.equal(standard.getPageTextRuns(standard.getPages()[0])[0].unicode,"A");
+ const unsupported=new PdfClassicReader(makePdf("/StandardEncoding","BT /F1 12 Tf (\\200) Tj ET").toString("latin1"));
  assert.equal(unsupported.getPageTextRuns(unsupported.getPages()[0])[0].unicode,undefined);
+ const standardQuote=new PdfClassicReader(makePdf("/StandardEncoding","BT /F1 12 Tf (\\047) Tj ET").toString("latin1"));
+ assert.equal(standardQuote.getPageTextRuns(standardQuote.getPages()[0])[0].unicode,"’");
  const unknownDifference=new PdfClassicReader(makePdf("<< /BaseEncoding /WinAnsiEncoding /Differences [65 /UnknownGlyphName] >>","BT /F1 12 Tf (A) Tj ET").toString("latin1"));
  assert.equal(unknownDifference.getPageTextRuns(unknownDifference.getPages()[0])[0].unicode,undefined);
  const composite=new PdfClassicReader(makePdf("/WinAnsiEncoding","BT /F1 12 Tf (A) Tj ET","/Type0").toString("latin1"));
