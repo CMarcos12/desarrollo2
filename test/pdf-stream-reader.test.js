@@ -343,6 +343,25 @@ test("classic reader rejects JPEG frame dimensions that disagree with the PDF im
   assert.throws(() => new PdfClassicReader(pdf.source).getJpegFrameInfo(2), /no coinciden/);
 });
 
+test("classic reader decodes baseline JPEG DCT image data into component planes", () => {
+  const sof = [0xff, 0xc0, 0x00, 0x0b, 8, 0, 3, 0, 2, 1, 1, 0x11, 0];
+  const dqt = [0xff, 0xdb, 0x00, 0x43, 0, ...Array(64).fill(1)];
+  const dht = descriptor => [0xff, 0xc4, 0x00, 0x14, descriptor, 1, ...Array(15).fill(0), 0];
+  const sos = [0xff, 0xda, 0x00, 0x08, 1, 1, 0, 0, 63, 0];
+  const jpeg = Buffer.from([
+    0xff, 0xd8, ...dqt, ...dht(0), ...dht(0x10), ...sof, ...sos, 0x3f, 0xff, 0xd9
+  ]);
+  const pdf = pdfWithStream({
+    filterName: "DCTDecode",
+    encodedData: jpeg,
+    decodeParms: "/Subtype /Image /Width 2 /Height 3 /BitsPerComponent 8 /ColorSpace /DeviceGray "
+  });
+  const decoded = new PdfClassicReader(pdf.source).getJpegBaselineScan(2);
+  assert.equal(decoded.blocksDecoded, 1);
+  assert.equal(decoded.planes[0].componentId, 1);
+  assert.deepEqual(Array.from(decoded.planes[0].data), Array(6).fill(128));
+});
+
 test("classic reader exposes JPEG quantization and Huffman tables from DCT image streams", () => {
   const sof = [0xff, 0xc0, 0x00, 0x0b, 8, 0, 3, 0, 2, 1, 1, 0x11, 0];
   const dqt = [0xff, 0xdb, 0x00, 0x43, 0, ...Array(64).fill(1)];
