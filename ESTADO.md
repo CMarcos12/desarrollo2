@@ -212,3 +212,11 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - CI de esta corrección pendiente.
 
 - La fuente CID descendiente también debe declarar `/Type /Font`; se rechazan diccionarios que solo imitan el subtipo CID sin el tipo de objeto requerido. Regresión negativa añadida.
+
+
+## Validación de diccionarios de fuentes CID descendientes
+- Las fuentes CID usadas por una fuente Type0 deben declarar `/BaseFont` como nombre PDF no vacío.
+- Se exige `/CIDSystemInfo` y se valida su estructura: `/Registry` y `/Ordering` deben resolver a cadenas no vacías; `/Supplement` debe resolver a un entero no negativo.
+- Se admiten valores indirectos en `/CIDSystemInfo` y sus campos, de acuerdo con la resolución de objetos del lector.
+- Se añadieron regresiones negativas para campos ausentes, cadenas vacías y suplementos fraccionarios/negativos, además de un caso válido con referencias indirectas.
+- La comprobación estructural no supone todavía interpretación completa de CMaps de codificación ni extracción de CID a Unicode sin `/ToUnicode`.
