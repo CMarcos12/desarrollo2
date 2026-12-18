@@ -9,6 +9,8 @@ export interface XmlParseOptions {
   maxNodes?: number;
   /** Longitud máxima del texto XML en unidades UTF-16 (predeterminado: 64 MiB). */
   maxInputLength?: number;
+  /** Compatibilidad para fragmentos OOXML históricos sin declaraciones namespace. */
+  allowUndeclaredNamespaces?: boolean;
 }
 
 const ENT: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
@@ -31,24 +33,27 @@ function isXmlName(name: string): boolean {
 }
 
 /** Valida la buena formación de nombres cualificados y espacios de nombres XML 1.0. */
-function validateNamespaces(root: XNode): void {
+function validateNamespaces(root: XNode, allowUndeclaredNamespaces = false): void {
   // Preserve legacy namespace-less XML fragments used by DOCX fixtures.
   // When a document declares namespaces, validate every qualified name and
   // expanded attribute across the complete element tree.
   const scan: XNode[] = [root];
   let requiresNamespaceValidation = false;
+  let hasNamespaceDeclarations = false;
   while (scan.length) {
     const current = scan.pop()!;
-    if (current.name.includes(":") || Object.keys(current.attrs).some(name =>
-      name.includes(":") || name === "xmlns")) {
+    const attributes = Object.keys(current.attrs);
+    if (attributes.some(name => name === "xmlns" || name.startsWith("xmlns:"))) {
+      hasNamespaceDeclarations = true;
+    }
+    if (current.name.includes(":") || attributes.some(name => name.includes(":"))) {
       requiresNamespaceValidation = true;
-      break;
     }
     for (const child of current.children) if (typeof child !== "string") scan.push(child);
   }
-  // Unqualified legacy fragments remain accepted, but a colon always denotes
-  // a namespace-qualified name and must resolve even without xmlns declarations.
-  if (!requiresNamespaceValidation) return;
+  // Legacy OOXML fixtures may omit every namespace declaration. This exception
+  // is opt-in for the DOCX importer only; normal XML parsing stays strict.
+  if (!requiresNamespaceValidation || (allowUndeclaredNamespaces && !hasNamespaceDeclarations)) return;
 
   const xmlNamespace = "http://www.w3.org/XML/1998/namespace";
   const xmlnsNamespace = "http://www.w3.org/2000/xmlns/";
@@ -323,7 +328,7 @@ export function parseXml(src: string, options: XmlParseOptions = {}): XNode {
   if (stack.length !== 1) fail(`elemento <${stack[stack.length - 1].name}> sin cierre`, n);
   const elements = root.children.filter((child): child is XNode => typeof child !== "string");
   if (elements.length !== 1) fail("se requiere exactamente un elemento raíz", n);
-  validateNamespaces(elements[0]);
+  validateNamespaces(elements[0], options.allowUndeclaredNamespaces === true);
   return elements[0];
 }
 
