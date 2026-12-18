@@ -215,6 +215,7 @@ function validateTrueTypeCmap(data: Buffer, table: { offset: number; length: num
     if (format === 14) {
       if (length < 10) throw new Error(label + " contiene una subtabla /cmap formato 14 truncada");
       const selectorCount = data.readUInt32BE(sub + 6);
+      const selectorRecordsEnd = 10 + selectorCount * 11;
       if (selectorCount > Math.floor((length - 10) / 11)) {
         throw new Error(label + " contiene registros de selectores /cmap formato 14 fuera de los límites");
       }
@@ -233,9 +234,11 @@ function validateTrueTypeCmap(data: Buffer, table: { offset: number; length: num
           throw new Error(label + " contiene selectores de variación /cmap formato 14 inválidos o desordenados");
         }
         previousSelector = selector;
+        const defaultRanges: Array<[number, number]> = [];
+        const nonDefaultPoints: number[] = [];
         for (const [kind, relativeOffset] of [["default", defaultOffset], ["non-default", nonDefaultOffset]] as const) {
           if (relativeOffset === 0) continue;
-          if (relativeOffset < 10 + selectorCount * 11 || relativeOffset > length - 4) {
+          if (relativeOffset < selectorRecordsEnd || relativeOffset > length - 4) {
             throw new Error(label + " contiene un offset de secuencia " + kind + " /cmap formato 14 fuera de los límites");
           }
           const absolute = sub + relativeOffset;
@@ -245,17 +248,28 @@ function validateTrueTypeCmap(data: Buffer, table: { offset: number; length: num
             throw new Error(label + " contiene registros de secuencia " + kind + " /cmap formato 14 truncados");
           }
           const key = kind + ":" + relativeOffset;
-          if (checkedRanges.has(key)) continue;
-          checkedRanges.add(key);
           let previousCodePoint = -1;
           for (let item = 0; item < count; item++) {
             const at = absolute + 4 + item * recordSize;
             const point = data.readUIntBE(at, 3);
-            if (!isUnicodeScalar(point) || point <= previousCodePoint ||
-              (kind === "default" && point + data[at + 3] > 0x10ffff)) {
+            const last = kind === "default" ? point + data[at + 3] : point;
+            if (!isUnicodeScalar(point) || !isUnicodeScalar(last) || point <= previousCodePoint) {
               throw new Error(label + " contiene rangos Unicode /cmap formato 14 inválidos o desordenados");
             }
-            previousCodePoint = kind === "default" ? point + data[at + 3] : point;
+            if (kind === "default") defaultRanges.push([point, last]);
+            else nonDefaultPoints.push(point);
+            previousCodePoint = last;
+          }
+          checkedRanges.add(key);
+        }
+        // A Unicode scalar cannot be assigned both a default and a non-default
+        // mapping for the same variation selector.
+        let rangeIndex = 0;
+        for (const point of nonDefaultPoints) {
+          while (rangeIndex < defaultRanges.length && defaultRanges[rangeIndex][1] < point) rangeIndex++;
+          if (rangeIndex < defaultRanges.length &&
+            defaultRanges[rangeIndex][0] <= point && point <= defaultRanges[rangeIndex][1]) {
+            throw new Error(label + " contiene asignaciones predeterminadas y no predeterminadas /cmap formato 14 solapadas");
           }
         }
       }
