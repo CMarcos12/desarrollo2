@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parsePdfToUnicodeCMap } from "../dist/pdf-cmap.js";
+import { parsePdfCidCMap, parsePdfToUnicodeCMap } from "../dist/pdf-cmap.js";
 const base = `/CIDInit /ProcSet findresource begin
 begincmap
 1 begincodespacerange
@@ -75,4 +75,46 @@ test("ToUnicode CMap follows PDF odd-nibble hexadecimal string padding", () => {
 1 beginbfchar <A> <0041> endbfchar
 endcmap`);
   assert.equal(cmap.decode(Buffer.from([0xA0])), "A");
+});
+
+
+test("CID encoding CMap decodes cidchar and sequential cidrange mappings", () => {
+  const cmap = parsePdfCidCMap(`begincmap
+2 begincodespacerange
+<00> <7F>
+<8100> <81FF>
+endcodespacerange
+1 begincidchar
+<41> 7
+endcidchar
+1 begincidrange
+<8101> <8103> 100
+endcidrange
+endcmap`);
+  assert.deepEqual(cmap.decode(Buffer.from([0x41, 0x81, 0x01, 0x81, 0x02, 0x81, 0x03])), [7, 100, 101, 102]);
+  assert.equal(cmap.mappings.size, 4);
+});
+
+test("CID encoding CMap rejects malformed counts, duplicate codes and invalid CID ranges", () => {
+  const malformed = [
+    `begincmap 1 begincodespacerange <00> <FF> endcodespacerange
+2 begincidchar <01> 1 endcidchar endcmap`,
+    `begincmap 1 begincodespacerange <00> <FF> endcodespacerange
+2 begincidchar <01> 1 <01> 2 endcidchar endcmap`,
+    `begincmap 1 begincodespacerange <00> <FF> endcodespacerange
+1 begincidchar <01> 65536 endcidchar endcmap`,
+    `begincmap 1 begincodespacerange <00> <FF> endcodespacerange
+1 begincidrange <01> <02> 65535 endcidrange endcmap`,
+    `begincmap 1 begincodespacerange <00> <7F> endcodespacerange
+1 begincidchar <80> 1 endcidchar endcmap`
+  ];
+  for (const input of malformed) assert.throws(() => parsePdfCidCMap(input), /CMap PDF inválido/);
+});
+
+test("CID encoding CMap enforces input and expansion limits", () => {
+  const input = `begincmap 1 begincodespacerange <00> <FF> endcodespacerange
+1 begincidrange <00> <FF> 0 endcidrange endcmap`;
+  assert.throws(() => parsePdfCidCMap(input, { maxInputBytes: 8 }), /límite de entrada/);
+  assert.throws(() => parsePdfCidCMap(input, { maxEntries: 8 }), /límite de asignaciones/);
+  assert.throws(() => parsePdfCidCMap(input, { maxEntries: 0 }), /límites del CMap CID/);
 });
