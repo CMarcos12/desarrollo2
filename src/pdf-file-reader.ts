@@ -430,8 +430,8 @@ export class PdfClassicReader {
       throw new Error("Un XObject /ImageMask no puede declarar /ColorSpace");
     }
     if (colorSpace !== undefined && colorSpace !== null &&
-      typeof colorSpace === "object" && !Array.isArray(colorSpace) &&
-      (!("type" in colorSpace) || colorSpace.type !== "name" && colorSpace.type !== "array")) {
+      !Array.isArray(colorSpace) &&
+      (typeof colorSpace !== "object" || colorSpace.type !== "name")) {
       throw new Error("/ColorSpace debe ser un nombre o un array PDF");
     }
     return {
