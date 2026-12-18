@@ -101,9 +101,9 @@ function parseHexToken(token: string, label: string): Buffer {
   return hexBytes(token.slice(1, -1), label);
 }
 function cidTokens(body: string): string[] {
-  const clean = body.replace(/%[^\\r\\n]*/g, "");
+  const clean = body.replace(/%[^\r\n]*/g, "");
   const result: string[] = [];
-  const expression = /<([0-9a-fA-F]+)>|(\\d+)/g;
+  const expression = /<([0-9a-fA-F]+)>|(\d+)/g;
   let position = 0;
   for (const match of clean.matchAll(expression)) {
     if (clean.slice(position, match.index).trim()) fail("token inesperado dentro de bloque CMap CID");
