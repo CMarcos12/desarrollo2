@@ -377,11 +377,17 @@ export function readPdfXref(data) {
             if (hybridOffset !== undefined) {
                 if (visited.has(hybridOffset))
                     fail("ciclo detectado en /XRefStm", hybridOffset);
+                if (hybridOffset >= offset) {
+                    fail("/XRefStm debe apuntar al stream suplementario anterior a la tabla xref clásica", hybridOffset);
+                }
                 visited.add(hybridOffset);
                 supplemental = parsePdfXrefStream(data, hybridOffset);
             }
         }
         const previousOffset = trailerOffset(current.trailer, "Prev", data.length);
+        if (previousOffset !== undefined && previousOffset > offset) {
+            fail("/Prev debe apuntar a una revisión xref anterior, no posterior", previousOffset);
+        }
         const older = previousOffset === undefined ? undefined : readAt(previousOffset, depth + 1);
         const entries = new Map();
         if (older)
