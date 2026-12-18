@@ -32,3 +32,4 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - Se rechazan cadenas hexadecimales con caracteres ajenos a dígitos hexadecimales y espacios permitidos, además de los casos previos de cadenas o delimitadores incompletos.
 - Los argumentos de `addStream` (Buffer de datos y bandera booleana de compresión) se validan antes de procesar el fragmento del diccionario.
 - Esta validación protege el límite de serialización del escritor; no interpreta objetos PDF completos ni sustituye el análisis semántico del documento.
+- La comparación de claves administradas decodifica los escapes `#XX` de los nombres PDF; así, variantes como `/#4Cength` no pueden eludir el control de `/Length` y `/Filter`. Los escapes hexadecimales malformados en nombres de nivel superior se rechazan.
