@@ -64,7 +64,7 @@ function makeMinimalCmapFormat4() {
   return cmap;
 }
 
-function makeSfntProgramWithCmap(cmap) {
+function makeSfntProgramWithCmap(cmap, numGlyphs = 2) {
   const head = Buffer.alloc(54);
   head.writeUInt32BE(0x00010000, 0);
   head.writeUInt32BE(0x5f0f3cf5, 12);
@@ -72,7 +72,7 @@ function makeSfntProgramWithCmap(cmap) {
   head.writeInt16BE(0, 50);
   const maxp = Buffer.alloc(6);
   maxp.writeUInt32BE(0x00005000, 0);
-  maxp.writeUInt16BE(2, 4);
+  maxp.writeUInt16BE(numGlyphs, 4);
   const directoryEnd = 60;
   const cmapOffset = directoryEnd;
   const headOffset = Math.ceil((cmapOffset + cmap.length) / 4) * 4;
@@ -117,7 +117,7 @@ function makeCmapFormat4Segments(segments) {
     const segment = segments[index];
     cmap.writeUInt16BE(segment.end, endCodes + index * 2);
     cmap.writeUInt16BE(segment.start, startCodes + index * 2);
-    cmap.writeInt16BE(segment.delta ?? 1, deltas + index * 2);
+    cmap.writeUInt16BE((segment.delta ?? 1) & 0xffff, deltas + index * 2);
     cmap.writeUInt16BE(segment.rangeOffset ?? 0, rangeOffsets + index * 2);
   }
   return cmap;
@@ -459,7 +459,7 @@ test("TrueType cmap format 12 validates Unicode groups", () => {
     const reader = makeType0Reader(type0, {
       6: "<< " + cid + " /FontDescriptor 11 0 R >>",
       11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile2 12 0 R >>",
-      12: makeFontStream(makeSfntProgramWithCmap(item.cmap))
+      12: makeFontStream(makeSfntProgramWithCmap(item.cmap, 128))
     });
     if (item.expected) assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), item.expected);
     else assert.equal(reader.getPageTextRuns(reader.getPages()[0]).length, 1);
@@ -730,7 +730,7 @@ test("TrueType cmap format 4 rejects overlapping, surrogate and invalid terminal
   const makeReader = (cmap) => makeType0Reader(type0, {
     6: "<< " + cid + " /FontDescriptor 11 0 R >>",
     11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile2 12 0 R >>",
-    12: makeFontStream(makeSfntProgramWithCmap(cmap))
+    12: makeFontStream(makeSfntProgramWithCmap(cmap, 128))
   });
 
   const valid = makeCmapFormat4Segments([
