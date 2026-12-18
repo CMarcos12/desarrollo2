@@ -1,3 +1,12 @@
+## [Unreleased]
+
+### Added
+- Validate Type0 composite fonts before Unicode extraction: require an encoding and exactly one descendant CIDFont with subtype CIDFontType0 or CIDFontType2.
+- Decode Type0 source character codes through their explicit /ToUnicode CMap, including Identity-H fonts; preserve original bytes and do not infer Unicode from CID values.
+
+### Tests
+- Add an end-to-end Type0 Identity-H extraction fixture and malformed descendant-font regressions.
+
 ## Corrección del lector PDF — 18-12-2026
 
 - El parser de cadenas literales normaliza los finales de línea no escapados CR y CRLF a LF, conforme a las reglas de cadenas PDF.
