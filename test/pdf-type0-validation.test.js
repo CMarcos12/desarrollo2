@@ -428,6 +428,29 @@ test("TrueType simple glyph point flags and coordinates stay inside glyph record
   }
 });
 
+test("TrueType maxp enforces composite nesting depth", () => {
+  const type0 = "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>";
+  const cid = "/Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>";
+  const base = Buffer.alloc(12);
+  const firstComposite = Buffer.alloc(16);
+  firstComposite.writeInt16BE(-1, 0);
+  firstComposite.writeUInt16BE(0, 10);
+  firstComposite.writeUInt16BE(0, 12);
+  const secondComposite = Buffer.from(firstComposite);
+  secondComposite.writeUInt16BE(1, 12);
+  const glyf = Buffer.concat([base, firstComposite, secondComposite]);
+  const loca = Buffer.from([0, 0, 0, 6, 0, 14, 0, 22]);
+  const font = makeSfntProgramWithGlyphTables(loca, glyf, 3);
+  const maxpOffset = font.readUInt32BE(12 + 4 * 16 + 8);
+  font.writeUInt16BE(1, maxpOffset + 30);
+  const reader = makeType0Reader(type0, {
+    6: "<< " + cid + " /FontDescriptor 11 0 R >>",
+    11: "<< /Type /FontDescriptor /FontName /Example /Flags 4 /FontBBox [0 0 1000 1000] /ItalicAngle 0 /Ascent 800 /Descent -200 /StemV 80 /FontFile2 12 0 R >>",
+    12: makeFontStream(font)
+  });
+  assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), /excede maxComponentDepth declarado en \/maxp/);
+});
+
 test("TrueType maxp rejects invalid zone and composite component limits", () => {
   const type0 = "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>";
   const cid = "/Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >>";
