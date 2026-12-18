@@ -1552,7 +1552,7 @@ test("OpenType post table validates versions and glyph-name records against maxp
     { table: makePost(0x00060000), expected: /versión \/post no admitida/ },
     { table: Buffer.alloc(31), expected: /tabla \/post truncada/ },
     { table: makePost(0x00020000, table => table.writeUInt16BE(1, 32)), expected: /número de glifos \/post distinto de \/maxp/ },
-    { table: makePost(0x00020000, table => table.writeUInt16BE(258, 36)), expected: /nombres personalizados \/post truncados/ },
+    { table: makePost(0x00020000, table => table.writeUInt16BE(259, 36)), expected: /nombres personalizados \/post truncados/ },
     { table: makePost(0x00025000, table => table.writeInt8(-2, 34)), expected: /índice de nombre \/post formato 2\.5 fuera de rango/ },
     { table: makePost(0x00040000, table => table.writeUInt16BE(0xd800, 34)), expected: /código sustituto Unicode en \/post formato 4/ }
   ];
