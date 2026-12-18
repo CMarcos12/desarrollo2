@@ -111,6 +111,8 @@ export interface PdfJpegScanInfo {
   readonly spectralEnd: number;
   readonly successiveApproximationHigh: number;
   readonly successiveApproximationLow: number;
+  /** Offset del primer byte del flujo de entropía tras SOS. */
+  readonly entropyDataOffset: number;
 }
 
 /**
@@ -173,7 +175,8 @@ export function parseJpegScanInfo(data: Uint8Array): PdfJpegScanInfo {
         spectralStart,
         spectralEnd,
         successiveApproximationHigh,
-        successiveApproximationLow
+        successiveApproximationLow,
+        entropyDataOffset: offset + length
       };
     }
 
