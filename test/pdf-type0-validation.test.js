@@ -64,7 +64,7 @@ test("Type0 font resources require exactly one descendant CID font", () => {
 test("Type0 font accepts one supported descendant CID font", () => {
   const reader = makeType0Reader(
     "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>",
-    { 6: "<< /Type /Font /Subtype /CIDFontType2 >>" }
+    { 6: "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> >>" }
   );
   const runs = reader.getPageTextRuns(reader.getPages()[0]);
   assert.equal(runs.length, 1);
@@ -81,4 +81,53 @@ test("Type0 font rejects a descendant dictionary without /Type /Font", () => {
     () => reader.getPageTextRuns(reader.getPages()[0]),
     /debe declarar \/Type \/Font/
   );
+});
+
+test("Type0 font requires CID BaseFont and a complete CIDSystemInfo dictionary", () => {
+  const type0 = "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>";
+  const validTail = "/Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo";
+  const cases = [
+    {
+      dictionary: "<< /Type /Font /Subtype /CIDFontType2 /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> >>",
+      expected: /debe declarar un \/BaseFont/
+    },
+    {
+      dictionary: "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Example >>",
+      expected: /debe declarar \/CIDSystemInfo/
+    },
+    {
+      dictionary: "<< " + validTail + " << /Ordering (Identity) /Supplement 0 >> >>",
+      expected: /\/CIDSystemInfo \/Registry debe ser una cadena no vacía/
+    },
+    {
+      dictionary: "<< " + validTail + " << /Registry (Adobe) /Ordering () /Supplement 0 >> >>",
+      expected: /\/CIDSystemInfo \/Ordering debe ser una cadena no vacía/
+    },
+    {
+      dictionary: "<< " + validTail + " << /Registry (Adobe) /Ordering (Identity) /Supplement -1 >> >>",
+      expected: /\/CIDSystemInfo \/Supplement debe ser un entero no negativo/
+    },
+    {
+      dictionary: "<< " + validTail + " << /Registry (Adobe) /Ordering (Identity) /Supplement 1.5 >> >>",
+      expected: /\/CIDSystemInfo \/Supplement debe ser un entero no negativo/
+    }
+  ];
+  for (const item of cases) {
+    const reader = makeType0Reader(type0, { 6: item.dictionary });
+    assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), item.expected);
+  }
+});
+
+test("Type0 font accepts indirect CIDSystemInfo values", () => {
+  const reader = makeType0Reader(
+    "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /DescendantFonts [6 0 R] >>",
+    {
+      6: "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Example /CIDSystemInfo 7 0 R >>",
+      7: "<< /Registry 8 0 R /Ordering 9 0 R /Supplement 10 0 R >>",
+      8: "(Adobe)",
+      9: "(Identity)",
+      10: "0"
+    }
+  );
+  assert.equal(reader.getPageTextRuns(reader.getPages()[0]).length, 1);
 });
