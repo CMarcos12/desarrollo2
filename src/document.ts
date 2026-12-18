@@ -349,6 +349,22 @@ export class PdfDocument {
   private readonly fontCatalog: FontCatalog | undefined;
 
   constructor(readonly options: DocumentOptions = {}) {
+    // Validate caller-supplied PDF metadata at the API boundary, not only when
+    // toBuffer() eventually serializes the Info dictionary and catalog.
+    for (const [name, value] of Object.entries({
+      title: options.title,
+      author: options.author,
+      subject: options.subject,
+      keywords: options.keywords,
+      creator: options.creator,
+      lang: options.lang,
+      outputConditionIdentifier: options.outputConditionIdentifier,
+      outputCondition: options.outputCondition,
+    })) {
+      if (value !== undefined && typeof value !== "string") {
+        throw new TypeError(`${name} debe ser texto.`);
+      }
+    }
     if (options.iccCmyk !== undefined && !Buffer.isBuffer(options.iccCmyk)) {
       throw new Error("iccCmyk debe ser un Buffer ICC.");
     }
