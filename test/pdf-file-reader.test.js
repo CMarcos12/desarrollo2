@@ -461,3 +461,22 @@ test("page text extraction enforces balanced BT/ET text objects", () => {
   const unclosed = makeReader("BT (x) Tj");
   assert.throws(() => unclosed.getPageTextRuns(unclosed.getPages()[0]), /termina sin cerrar el objeto de texto/);
 });
+
+
+test("page text extraction rejects graphics-state and XObject operators inside BT/ET", () => {
+  const makeReader = (content) => new PdfClassicReader(makePdfWithObjects({
+    1: "<< /Type /Catalog /Pages 2 0 R >>",
+    2: "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 100 100] >>",
+    3: "<< /Type /Page /Parent 2 0 R /Contents 4 0 R >>",
+    4: "<< /Length " + Buffer.byteLength(content, "latin1") + " >>\nstream\n" + content + "\nendstream"
+  }));
+  for (const operator of ["q", "Q", "/Fm1 Do"]) {
+    const reader = makeReader("BT " + operator + " ET");
+    assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]),
+      /no está permitido dentro de un objeto de texto BT\/ET/);
+  }
+  for (const content of ["1 q", "1 Q"]) {
+    const reader = makeReader(content);
+    assert.throws(() => reader.getPageTextRuns(reader.getPages()[0]), /no admite operandos/);
+  }
+});
