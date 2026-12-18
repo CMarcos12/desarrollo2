@@ -429,6 +429,12 @@ class Reader {
         this.warn("Se ignoró el destino interno inseguro " + JSON.stringify(target) + " de la relación " + JSON.stringify(id) + " en " + part + ".");
         continue;
       }
+      // A relationship is only useful when its target part actually exists in
+      // the OPC package. Reject dangling references instead of deferring errors.
+      if (!this.zip.has(resolved)) {
+        this.warn("Se ignoró la relación " + JSON.stringify(id) + " cuyo destino interno no existe en el paquete: " + JSON.stringify(resolved) + ".");
+        continue;
+      }
       m.set(id, resolved);
     }
     return m;

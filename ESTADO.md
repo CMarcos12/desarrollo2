@@ -1,3 +1,11 @@
+## DOCX/OPC: validación de destinos de relaciones — 18/12/2026
+
+- Las relaciones internas del archivo `.rels` se validan ahora contra el inventario real de entradas del ZIP. Un `Target` seguro desde el punto de vista de ruta pero inexistente en el paquete se descarta con advertencia.
+- Se evita propagar una referencia colgante a la carga de encabezados/pies o recursos gráficos y se agrega una prueba negativa específica.
+- La validación automatizada de esta revisión queda pendiente de GitHub Actions.
+
+---
+
 ## DOCX/ZIP: compatibilidad de XML UTF-16 — 18/12/2026
 
 - La lectura de partes de texto ZIP aceptaba solo UTF-8; OOXML también permite XML UTF-16LE y UTF-16BE.

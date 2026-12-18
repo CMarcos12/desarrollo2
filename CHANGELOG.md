@@ -1,3 +1,12 @@
+## DOCX/OPC: rechazar relaciones internas colgantes — 18/12/2026
+
+- `Reader.loadRels()` ahora verifica que cada destino interno resuelto exista como parte real del ZIP/paquete OPC.
+- Las relaciones con destino ausente se omiten con una advertencia explícita; encabezados, pies e imágenes ya no reciben rutas aparentemente válidas que no se pueden leer.
+- Se agregó una regresión con una relación de encabezado a `word/missing-header.xml`; comprueba tanto la advertencia como la ausencia de bloques de encabezado.
+- La CI de esta revisión queda pendiente; no se atribuyen resultados de ejecuciones anteriores a este cambio.
+
+---
+
 ## DOCX/ZIP: soporte de XML UTF-16 — 18/12/2026
 
 - `ZipReader.text()` ahora detecta y decodifica XML UTF-16LE/UTF-16BE a partir de BOM o de la firma inicial XML, además de conservar UTF-8 estricto.

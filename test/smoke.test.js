@@ -2476,6 +2476,15 @@ test("DOCX: blocks unsafe OPC relationship targets and duplicate relationship ID
  const invalidMode='<Relationships><Relationship Id="rId1" Target="header.xml" TargetMode="external" Type="header"/></Relationships>';
  const mode=readDocx(zipPackage([["word/document.xml",documentXml],["word/_rels/document.xml.rels",invalidMode],["word/header.xml","<w:hdr/>"]]));
  assert.ok(mode.warnings.some(w=>w.includes("TargetMode no válido")));
+ const danglingRels='<Relationships><Relationship Id="rId1" Target="missing-header.xml" Type="header"/></Relationships>';
+ const dangling=readDocx(zipPackage([
+  ["word/document.xml",documentXml],
+  ["word/_rels/document.xml.rels",danglingRels]
+ ]));
+ assert.ok(dangling.warnings.some(w=>w.includes("destino interno no existe")&&w.includes("word/missing-header.xml")),
+  "a relationship to a missing package part must be reported and excluded");
+ assert.deepEqual(dangling.sections[0].headerBlocks,[],
+  "a dangling header relationship must not be treated as a usable header");
 });
 
 test("ZIP: validates every local record and rejects a damaged unused entry",()=>{
