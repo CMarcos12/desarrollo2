@@ -205,7 +205,7 @@ function validateTrueTypeCmap(data, table, label) {
         }
     }
 }
-function validateTrueTypeGlyphData(data, loca, glyf, numGlyphs, indexToLocFormat, label) {
+function validateTrueTypeGlyphData(data, loca, glyf, numGlyphs, indexToLocFormat, maxpMetrics, label) {
     const entrySize = indexToLocFormat === 0 ? 2 : 4;
     const requiredLocaLength = (numGlyphs + 1) * entrySize;
     if (loca.length < requiredLocaLength) {
@@ -235,10 +235,20 @@ function validateTrueTypeGlyphData(data, loca, glyf, numGlyphs, indexToLocFormat
             throw new Error(label + " contiene un registro de glifo /glyf truncado");
         }
         const at = glyf.offset + glyphStart;
+        const xMin = data.readInt16BE(at + 2);
+        const yMin = data.readInt16BE(at + 4);
+        const xMax = data.readInt16BE(at + 6);
+        const yMax = data.readInt16BE(at + 8);
+        if (xMin > xMax || yMin > yMax) {
+            throw new Error(label + " contiene una caja delimitadora /glyf invertida");
+        }
         const contours = data.readInt16BE(at);
         if (contours < -1)
             throw new Error(label + " contiene un número de contornos /glyf inválido");
         if (contours >= 0) {
+            if (contours > maxpMetrics.maxContours) {
+                throw new Error(label + " excede maxContours declarado en /maxp");
+            }
             const endpointsEnd = 10 + contours * 2;
             if (endpointsEnd + 2 > glyphLength) {
                 throw new Error(label + " contiene endpoints de glifo /glyf truncados");
@@ -257,12 +267,18 @@ function validateTrueTypeGlyphData(data, loca, glyf, numGlyphs, indexToLocFormat
                 throw new Error(label + " contiene instrucciones /glyf truncadas");
             }
             const pointCount = contours === 0 ? 0 : previousEndpoint + 1;
+            if (pointCount > maxpMetrics.maxPoints) {
+                throw new Error(label + " excede maxPoints declarado en /maxp");
+            }
             const flags = [];
             while (flags.length < pointCount) {
                 if (cursor >= glyphLength) {
                     throw new Error(label + " contiene flags de puntos /glyf truncados");
                 }
                 const flag = data[at + cursor++];
+                if ((flag & 0xc0) !== 0) {
+                    throw new Error(label + " contiene bits reservados en flags de puntos /glyf");
+                }
                 flags.push(flag);
                 if ((flag & 0x08) !== 0) {
                     if (cursor >= glyphLength) {
@@ -305,6 +321,9 @@ function validateTrueTypeGlyphData(data, loca, glyf, numGlyphs, indexToLocFormat
                 throw new Error(label + " contiene componentes compuestos /glyf truncados o excesivos");
             }
             flags = data.readUInt16BE(at + cursor);
+            if (components > maxpMetrics.maxComponentElements) {
+                throw new Error(label + " excede maxComponentElements declarado en /maxp");
+            }
             const componentGlyph = data.readUInt16BE(at + cursor + 2);
             const transformFlags = flags & 0x00c8;
             if ((flags & 0xe000) !== 0 ||
@@ -341,28 +360,37 @@ function validateTrueTypeGlyphData(data, loca, glyf, numGlyphs, indexToLocFormat
             }
         }
     }
-    const componentIndegree = new Uint32Array(numGlyphs);
-    for (const dependencies of componentsByGlyph) {
-        for (const dependency of dependencies)
-            componentIndegree[dependency]++;
+    const unresolvedDependencies = new Uint32Array(numGlyphs);
+    const compositeParents = Array.from({ length: numGlyphs }, () => []);
+    for (let glyph = 0; glyph < numGlyphs; glyph++) {
+        unresolvedDependencies[glyph] = componentsByGlyph[glyph].length;
+        for (const dependency of componentsByGlyph[glyph])
+            compositeParents[dependency].push(glyph);
     }
     const acyclicQueue = [];
+    const componentDepth = new Uint32Array(numGlyphs);
     for (let glyph = 0; glyph < numGlyphs; glyph++) {
-        if (componentIndegree[glyph] === 0)
+        if (unresolvedDependencies[glyph] === 0)
             acyclicQueue.push(glyph);
     }
     let acyclicCount = 0;
     for (let cursor = 0; cursor < acyclicQueue.length; cursor++) {
         const glyph = acyclicQueue[cursor];
         acyclicCount++;
-        for (const dependency of componentsByGlyph[glyph]) {
-            componentIndegree[dependency]--;
-            if (componentIndegree[dependency] === 0)
-                acyclicQueue.push(dependency);
+        for (const parent of compositeParents[glyph]) {
+            componentDepth[parent] = Math.max(componentDepth[parent], componentDepth[glyph] + 1);
+            unresolvedDependencies[parent]--;
+            if (unresolvedDependencies[parent] === 0)
+                acyclicQueue.push(parent);
         }
     }
     if (acyclicCount !== numGlyphs) {
         throw new Error(label + " contiene referencias cíclicas entre glifos compuestos /glyf");
+    }
+    for (const depth of componentDepth) {
+        if (depth > maxpMetrics.maxComponentDepth) {
+            throw new Error(label + " excede maxComponentDepth declarado en /maxp");
+        }
     }
 }
 function validateSfntFontProgram(data, label, allowOpenTypeCff) {
@@ -452,6 +480,20 @@ function validateSfntFontProgram(data, label, allowOpenTypeCff) {
             (maxpVersion === 0x00010000 && maxp.length < 32) || numGlyphs === 0) {
             throw new Error(label + " contiene una tabla TrueType /maxp inválida");
         }
+        const maxpMetrics = maxpVersion === 0x00010000
+            ? {
+                maxPoints: data.readUInt16BE(maxpStart + 6),
+                maxContours: data.readUInt16BE(maxpStart + 8),
+                maxComponentElements: data.readUInt16BE(maxpStart + 28),
+                maxComponentDepth: data.readUInt16BE(maxpStart + 30)
+            }
+            : null;
+        if (maxpVersion === 0x00010000) {
+            const maxZones = data.readUInt16BE(maxpStart + 14);
+            if (maxZones !== 1 && maxZones !== 2) {
+                throw new Error(label + " contiene maxZones inválido en /maxp");
+            }
+        }
         const cmap = tables.get("cmap");
         if (cmap)
             validateTrueTypeCmap(data, cmap, label);
@@ -461,7 +503,10 @@ function validateSfntFontProgram(data, label, allowOpenTypeCff) {
             throw new Error(label + " debe contener conjuntamente las tablas /loca y /glyf");
         }
         if (loca && glyf) {
-            validateTrueTypeGlyphData(data, loca, glyf, numGlyphs, indexToLocFormat, label);
+            if (!maxpMetrics) {
+                throw new Error(label + " requiere /maxp versión 1.0 para validar contornos /glyf");
+            }
+            validateTrueTypeGlyphData(data, loca, glyf, numGlyphs, indexToLocFormat, maxpMetrics, label);
         }
     }
     else {
