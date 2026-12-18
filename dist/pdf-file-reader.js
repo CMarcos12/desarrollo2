@@ -817,12 +817,22 @@ export class PdfClassicReader {
                     throw new Error("El documento supera el límite de páginas configurado");
                 if (!nextInherited.mediaBox)
                     throw new Error("La página " + key + " no tiene /MediaBox heredado ni propio");
-                const cropBox = nextInherited.cropBox ?? nextInherited.mediaBox;
+                const rawCropBox = nextInherited.cropBox ?? nextInherited.mediaBox;
+                const mediaBox = nextInherited.mediaBox;
+                const cropBox = [
+                    Math.max(rawCropBox[0], mediaBox[0]),
+                    Math.max(rawCropBox[1], mediaBox[1]),
+                    Math.min(rawCropBox[2], mediaBox[2]),
+                    Math.min(rawCropBox[3], mediaBox[3])
+                ];
+                if (cropBox[2] <= cropBox[0] || cropBox[3] <= cropBox[1]) {
+                    throw new Error("/CropBox no tiene intersección visible con /MediaBox en la página " + key);
+                }
                 result.push({
                     object: parsed.object,
                     generation: parsed.generation,
                     dictionary,
-                    mediaBox: nextInherited.mediaBox,
+                    mediaBox,
                     cropBox,
                     ...(nextInherited.resources === undefined ? {} : { resources: nextInherited.resources }),
                     rotate: nextInherited.rotate
