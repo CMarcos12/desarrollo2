@@ -473,3 +473,9 @@ Esta verificación incluye las validaciones de las tablas OpenType `name` y `OS/
 - Añadidas pruebas positivas para ambas versiones y negativas para truncamiento, rangos desordenados, sentinel ausente, flags reservados y versiones inválidas. CI pendiente.
 
 - Afinado el diagnóstico de `gasp`: diferencia cabecera truncada, contador cero, array de rangos truncado y bytes sobrantes.
+
+
+### Validación OpenType `kern` formato 0
+- Se valida la cabecera de versión 0, límites y versiones de subtablas, coverage reservado, longitudes, campos de búsqueda binaria, orden estricto de pares y GID contra `/maxp`.
+- Se tolera el sentinel final Apple `0xFFFF/0xFFFF/0` como excepción documentada; no se interpreta la variante Apple de cabecera versión 1 como OpenType versión 0.
+- Añadidas pruebas positivas y negativas de pares, GID, búsqueda, longitudes y coverage. CI pendiente.
