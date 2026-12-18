@@ -124,7 +124,7 @@ export interface PdfCidCMap {
  * Analiza CMaps de codificación CID (begincidchar/begincidrange).
  * No ejecuta PostScript ni resuelve nombres CMap predefinidos.
  */
-export function parsePdfCidCMap(input: Buffer | string, options: Omit<PdfCMapOptions, "baseCMap"> = {}): PdfCidCMap {
+export function parsePdfCidCMap(input: Buffer | string, options: { maxInputBytes?: number; maxEntries?: number; baseCMap?: PdfCidCMap } = {}): PdfCidCMap {
   const maxInputBytes = options.maxInputBytes ?? 16 * 1024 * 1024;
   const maxEntries = options.maxEntries ?? 1_000_000;
   if (!Number.isSafeInteger(maxInputBytes) || maxInputBytes < 1 ||
@@ -140,11 +140,14 @@ export function parsePdfCidCMap(input: Buffer | string, options: Omit<PdfCMapOpt
   }
   if (Buffer.byteLength(source, "latin1") > maxInputBytes) fail("el CMap CID supera el límite de entrada");
   const syntax = source.replace(/%[^\r\n]*/g, "");
-  if (/\busecmap\b/.test(syntax)) {
+  const baseCMap = options.baseCMap;
+  if (/\busecmap\b/.test(syntax) && baseCMap === undefined) {
     fail("usecmap requiere resolver explícitamente el CMap base antes del análisis CID");
   }
-  const codeSpaceRanges: PdfCMapCodeSpaceRange[] = [];
-  const mappings = new Map<string, number>();
+  const codeSpaceRanges: PdfCMapCodeSpaceRange[] = [...(baseCMap?.codeSpaceRanges ?? [])];
+  const mappings = new Map<string, number>(baseCMap?.mappings ?? []);
+  if (mappings.size > maxEntries) fail("el CMap CID base supera el límite de asignaciones");
+  const localMappings = new Set<string>();
   for (const block of blockBodies(syntax, "begincodespacerange", "endcodespacerange")) {
     const values = cidTokens(block.body);
     if (values.length === 0 || values.length % 2 !== 0 ||
@@ -165,7 +168,8 @@ export function parsePdfCidCMap(input: Buffer | string, options: Omit<PdfCMapOpt
     if (code.length < 1 || code.length > 4) fail("los códigos CID fuente deben ocupar entre 1 y 4 bytes");
     if (!Number.isSafeInteger(cid) || cid < 0 || cid > 0xffff) fail("CID fuera del intervalo 0..65535");
     const key = sourceKey(code);
-    if (mappings.has(key)) fail("código CID duplicado: <" + key + ">");
+    if (localMappings.has(key)) fail("código CID duplicado: <" + key + ">");
+    localMappings.add(key);
     mappings.set(key, cid);
     if (mappings.size > maxEntries) fail("el CMap CID supera el límite de asignaciones");
   };
