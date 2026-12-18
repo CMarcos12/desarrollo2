@@ -3791,3 +3791,7 @@ La propuesta anterior de exigir universalmente el bit /Print y rechazar /Invisib
 ### ToUnicode: herencia de CMaps
 - Soporte para `/UseCMap` basado en referencias indirectas a streams: herencia de codespaces y asignaciones con override local, caché y detección de ciclos/profundidad.
 - Los CMaps predefinidos por nombre siguen sin estar soportados y se rechazan explícitamente.
+
+
+### Extracción de texto de fuentes simples
+- Soporte inicial para WinAnsiEncoding y MacRomanEncoding en fuentes simples sin `/ToUnicode`, incluyendo `/Differences` con glifos reconocidos. `/ToUnicode` mantiene prioridad; codificaciones no implementadas no se adivinan.
