@@ -1,6 +1,11 @@
 ## [Unreleased]
 
 ### Fixed
+- Validate PDF document metadata types during construction rather than deferring type errors until serialization.
+
+## [Unreleased]
+
+### Fixed
 - Snapshot PDF title, author, subject, keywords, creator, and language metadata at document construction.
 
 ## [Unreleased]
