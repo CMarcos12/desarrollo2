@@ -23,6 +23,7 @@ interface ProfileSpec {
     pdfx?: "1a" | "3" | "4";
 }
 export declare const PALETTE: Color[];
+export declare function buildIccTransformCacheKey(src: Buffer, dst: Buffer, intent: Intent, blackPointCompensation: boolean): string;
 export type PdfA3AttachmentRelationship = "Source" | "Data" | "Alternative" | "Supplement" | "Unspecified";
 /** Archivo asociado e incrustado en un documento PDF/A-3. */
 export interface PdfA3Attachment {
@@ -223,7 +224,6 @@ export interface TableOptions {
     rtl?: boolean;
     lang?: string;
 }
-export declare function buildIccTransformCacheKey(src: Buffer, dst: Buffer, intent: Intent, blackPointCompensation: boolean): string;
 export declare class PdfDocument {
     readonly options: DocumentOptions;
     readonly spec: ProfileSpec;

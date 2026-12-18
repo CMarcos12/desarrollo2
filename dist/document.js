@@ -27,7 +27,6 @@ const SIZES = {
 };
 export const PALETTE = ["#4E79A7", "#F28E2B", "#E15759", "#76B7B2", "#59A14F", "#EDC948", "#B07AA1", "#FF9DA7"];
 const MAX_PDF_A3_ATTACHMENT_BYTES = 64 * 1024 * 1024;
-
 // Derive a cache key from an unambiguous, length-delimited pair of ICC profiles.
 // Hashing src || dst without framing leaves the pair encoding ambiguous even
 // when the digest itself is collision-resistant.
