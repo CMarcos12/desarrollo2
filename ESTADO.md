@@ -138,3 +138,10 @@ Versión intermedia. El Pull Request #5 permanece abierto y en borrador. No fusi
 - El lector resuelve `/UseCMap` cuando el diccionario del stream apunta a otro stream CMap indirecto. Detecta ciclos y limita la cadena a 32 niveles; cada stream conserva el límite de 16 MiB y el parser el límite de un millón de entradas.
 - Los CMaps predefinidos referenciados por nombre (por ejemplo, `Identity-*`, `Uni*` y otros recursos CMap externos) todavía no se resuelven. Se rechazan explícitamente en lugar de producir una extracción Unicode parcial o engañosa.
 - Se añadieron pruebas de herencia, override local, codespaces heredados y resolución indirecta desde una fuente PDF.
+
+
+### Extracción de fuentes simples sin `/ToUnicode` (18-12-2026)
+- `PdfClassicReader.getPageTextRuns` decodifica fuentes simples Type1/TrueType con `/Encoding /WinAnsiEncoding` y `/MacRomanEncoding` explícitos.
+- Se admiten diccionarios `/Encoding` con `/BaseEncoding` WinAnsi/MacRoman y `/Differences`; los nombres de glifo reconocidos se aplican sobre el mapa base, incluidos alfabetos, dígitos, puntuación y un conjunto acotado de glifos frecuentes y nombres `uniXXXX`/`uXXXXX`.
+- `/ToUnicode` conserva prioridad. Las fuentes Type0, encodings Standard/Custom no implementados y nombres de glifo desconocidos no reciben una decodificación adivinada; el campo `unicode` queda ausente.
+- Pruebas añadidas para WinAnsi, MacRoman y override `/Differences`.
