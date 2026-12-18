@@ -197,7 +197,7 @@ export class PdfValueParser {
         if (hex.length % 2) hex += "0";
         return { type: "string", bytes: Buffer.from(hex, "hex"), hex: true };
       }
-      if (/\s/.test(c)) continue;
+      if (WHITE.has(c.charCodeAt(0))) continue;
       if (!/[0-9a-fA-F]/.test(c)) this.fail("carácter no hexadecimal en cadena PDF");
       hex += c;
     }
